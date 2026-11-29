@@ -241,6 +241,9 @@ def qgis(monkeypatch):
     }
     for name, fake in fakes.items():
         monkeypatch.setattr(core, name, fake, raising=False)
+    # $area in metres is checked in QGIS (tests/qgis_headless/check_agent_measures.py): a stand-in context here
+    measures = importlib.import_module(edits.__package__ + ".measures")
+    monkeypatch.setattr(measures, "measure_context", lambda layer: SimpleNamespace(), raising=True)
     yield
     _CURRENT.clear()
 
