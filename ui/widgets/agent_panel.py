@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QSettings, QSize, QStringListModel, Qt, QTimer,
+    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QPoint, QSettings, QSize, QStringListModel, Qt, QTimer,
     QUrl, pyqtSignal,
 )
 from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QTextCursor, QTextOption
@@ -821,7 +821,14 @@ class AgentPanel(QFrame):
         self.activity_menu.setObjectName("menu_agent_activity")
         self.activity_menu.setToolTipsVisible(True)
         self.activity_menu.aboutToShow.connect(self._fill_activity_menu)
-        self.activity_icon.setMenu(self.activity_menu)
+        # At rest with a provider and something on the map, a click makes the agent look at the map and propose
+        # (the controller sets ``look_starter``: True when the turn began); otherwise it opens the menu.
+        self.look_starter: Callable[[], bool] = lambda: False
+        self.activity_icon.clicked.connect(self._on_activity_clicked)
+        # A right click always opens the menu: the look at the map takes the click, and the menu is still within reach.
+        self.activity_icon.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.activity_icon.customContextMenuRequested.connect(lambda _position: self.open_activity_menu())
+        self.activity_icon.hint_provider = self._look_cost
         actions.addWidget(self.activity_icon)
         actions.addWidget(self.status, 1)
         actions.addWidget(self.fix_button)
@@ -2573,6 +2580,35 @@ class AgentPanel(QFrame):
             self._send_stops = stopping
             self._refresh_look()
 
+    def look_possible(self) -> bool:
+        """A click on the mark can make the agent look at the map: a provider is set up, no request runs, no dictation,
+        and there is a layer to look at."""
+        if not self._ready or self._working or self._speech_state != "idle" or self.history_shown:
+            return False
+        facts = self._read_facts()
+        return bool(facts.known and facts.layers > 0)
+
+    def _look_cost(self) -> str:
+        """What a click on the mark does and costs, for its tooltip, when it makes the agent look."""
+        if not self.look_possible():
+            return ""
+        return _tr("A click makes the agent look at the map and propose actions: a few requests go to the model, with an "
+                   "image of the map when it can read one. Right-click for the other actions.")
+
+    def _on_activity_clicked(self) -> None:
+        try:
+            if self.look_possible() and self.look_starter():
+                return
+        except Exception:  # a look that fails to begin leaves the menu, never an error of Python in a slot
+            import logging
+            logging.getLogger(__name__).debug("Agent: the look at the map could not begin", exc_info=True)
+        self.open_activity_menu()
+
+    def open_activity_menu(self) -> None:
+        """The menu of the mark under it (it fills when it opens)."""
+        icon = self.activity_icon
+        self.activity_menu.popup(icon.mapToGlobal(QPoint(0, icon.height())))
+
     def activity_entries(self) -> List[Tuple[str, str, Callable[[], None]]]:
         """What a click on the activity mark proposes now, as ``(text, tooltip, what a click does)``; nothing is done
         before one is chosen.
@@ -2895,10 +2931,11 @@ class AgentPanel(QFrame):
         self._in_answer = False
         return card
 
-    def add_link(self, label: str, on_click) -> None:
-        """A button the agent puts in the thread: the user goes to a setting when they want."""
+    def add_link(self, label: str, on_click, tooltip: str = "") -> None:
+        """A button the agent puts in the thread: the user goes to a setting when they want. ``tooltip``: what a click
+        sends or does, when the label is shorter than it."""
         self._show_conversation()
-        self.thread.add_link(label, on_click)
+        self.thread.add_link(label, on_click, tooltip)
         self._in_answer = False
 
     def add_note(self, text: str) -> None:

@@ -333,6 +333,11 @@ Egyetért?</translation>
         <translation>Javaslatok: semmi sem változik, amíg rá nem kattintasz valamelyikre.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Egyelőre nincs javaslat.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>{} használata a térképhez</translation>
@@ -3432,6 +3437,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Az ügynök tevékenysége: javasolt műveletek</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Egy kattintás hatására az ügynök megnézi a térképet, és műveleteket javasol: néhány kérés megy a modellnek, a térkép képével együtt, ha a modell tud képet olvasni. A többi művelethez kattintson jobb gombbal.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

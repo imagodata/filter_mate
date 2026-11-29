@@ -333,6 +333,11 @@ Do you agree?</source>
         <translation>Προτάσεις: τίποτα δεν αλλάζει μέχρι να κάνεις κλικ σε μία.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Καμία πρόταση προς το παρόν.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Χρήση του {} για τον χάρτη</translation>
@@ -3432,6 +3437,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Δραστηριότητα του πράκτορα: προτεινόμενες ενέργειες</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Ένα κλικ κάνει τον πράκτορα να εξετάσει τον χάρτη και να προτείνει ενέργειες: μερικά αιτήματα στέλνονται στο μοντέλο, με εικόνα του χάρτη αν το μοντέλο μπορεί να διαβάσει εικόνες. Δεξί κλικ για τις υπόλοιπες ενέργειες.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

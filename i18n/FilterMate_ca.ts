@@ -333,6 +333,11 @@ Hi esteu d'acord?</translation>
         <translation>Suggeriments: res no canvia fins que no en cliques un.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Cap suggeriment per ara.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Fes servir {} per al mapa</translation>
@@ -3432,6 +3437,11 @@ Vols activar el servidor MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Activitat de l'agent: accions suggerides</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Un clic fa que l'agent miri el mapa i proposi accions: s'envien unes quantes sol·licituds al model, amb una imatge del mapa si en sap llegir. Clic dret per a les altres accions.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -644,7 +644,7 @@ def test_the_menu_button_opens_the_actions_menu_with_mouse_or_keyboard_and_the_m
     menu = button.menu()
     opened = []
     panel.options_requested.connect(lambda: opened.append(True))
-    assert panel.activity_icon.menu() is panel.activity_menu  # the mark proposes actions; the menu of the agent is ⋯
+    assert panel.activity_icon.menu() is None and panel.activity_menu is not menu  # opened by hand; the agent's is ⋯
     assert panel.activity_icon.focusPolicy() == QtCore.Qt.FocusPolicy.TabFocus
     assert panel.activity_icon.cursor().shape() == QtCore.Qt.CursorShape.PointingHandCursor
     assert panel.activity_icon.accessibleName() == 'Agent activity: suggested actions'
@@ -972,4 +972,85 @@ def test_the_pace_after_a_request_is_the_effort_then_and_a_static_mark_is_not_re
     panel.activity_icon._renderer.load = lambda data: loads.append(1) or real(data)
     panel.set_effort_options(LADDER, "high")  # idle: the mark is static, its drawing does not depend on the pace
     assert not loads
+    panel.close()
+
+
+def _with_layers(panel, layers=2):
+    panel.facts_provider = lambda: panel_module.Facts(known=True, layers=layers, vectors=layers, active="vector",
+                                                      active_name="communes", vector_names=("communes",))
+    panel.refresh_examples()
+
+
+@pytest.mark.parametrize("keyboard", [False, True])
+def test_a_click_on_the_mark_at_rest_with_a_map_starts_the_look_and_opens_no_menu(keyboard):
+    panel = _ready_panel()
+    panel.show()
+    _with_layers(panel)
+    started = []
+    panel.look_starter = lambda: started.append(True) or True
+    icon = panel.activity_icon
+    icon.setFocus()
+    if keyboard:
+        QtTest.QTest.keyClick(icon, QtCore.Qt.Key.Key_Space)
+    else:
+        QtTest.QTest.mouseClick(icon, QtCore.Qt.MouseButton.LeftButton, pos=icon.rect().center())
+    assert started == [True] and not panel.activity_menu.isVisible()
+    panel.close()
+
+
+def test_the_menu_opens_when_the_look_cannot_start_or_there_is_nothing_to_look_at():
+    panel = _ready_panel()
+    panel.show()
+    _with_layers(panel)
+    asked = []
+    panel.look_starter = lambda: asked.append(True) or False  # the controller says no (a request runs...)
+    panel._on_activity_clicked()
+    assert asked == [True] and panel.activity_menu.isVisible()
+    panel.activity_menu.hide()
+    panel.facts_provider = lambda: panel_module.Facts(known=True)  # no layer: nothing to look at
+    asked.clear()
+    panel._on_activity_clicked()
+    assert not asked and panel.activity_menu.isVisible()
+    panel.activity_menu.hide()
+    panel.close()
+
+
+def test_during_a_request_and_without_a_provider_a_click_opens_the_menu_not_the_look():
+    panel = _ready_panel()
+    panel.show()
+    _with_layers(panel)
+    panel.look_starter = lambda: pytest.fail("no look while a request runs")
+    panel.set_working(True)
+    panel._on_activity_clicked()
+    assert panel.activity_menu.isVisible() and [a.text() for a in panel.activity_menu.actions()] == ["Stop the agent"]
+    panel.activity_menu.hide()
+    panel.set_working(False)
+    panel.set_ready(False)
+    panel._on_activity_clicked()
+    assert panel.activity_menu.isVisible()
+    panel.activity_menu.hide()
+    panel.close()
+
+
+def test_the_tooltip_and_the_description_say_what_the_click_costs_only_when_it_looks():
+    panel = _ready_panel()
+    _with_layers(panel)
+    assert "a few requests go to the model" in panel.activity_icon.hint_provider()
+    assert "image of the map when it can read one" in panel.activity_icon.hint_provider()
+    panel.set_working(True)
+    assert panel.activity_icon.hint_provider() == ""  # a click then opens the menu (Stop): no cost to announce
+    panel.set_working(False)
+    panel.facts_provider = lambda: panel_module.Facts(known=True)
+    assert panel.activity_icon.hint_provider() == ""
+    panel.close()
+
+
+def test_a_proposal_button_shows_the_request_it_will_send():
+    panel = _ready_panel()
+    sent = []
+    panel.add_link("Use RGF93", lambda: sent.append(1), "Set the project CRS to RGF93, the best fit for the area in view.")
+    button = panel.thread.findChild(QtWidgets.QPushButton, "pushButton_agent_link")
+    assert "Set the project CRS to RGF93" in button.toolTip() and button.text() == "Use RGF93"
+    button.click()
+    assert sent == [1]
     panel.close()

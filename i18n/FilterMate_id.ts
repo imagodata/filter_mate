@@ -333,6 +333,11 @@ Apakah Anda setuju?</translation>
         <translation>Saran: tidak ada yang berubah sampai Anda mengklik salah satunya.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Belum ada saran untuk saat ini.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Gunakan {} untuk peta</translation>
@@ -3432,6 +3437,11 @@ Aktifkan server MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Aktivitas agen: tindakan yang disarankan</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Satu klik membuat agen melihat peta dan mengusulkan tindakan: beberapa permintaan dikirim ke model, disertai gambar peta jika model dapat membaca gambar. Klik kanan untuk tindakan lainnya.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

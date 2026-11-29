@@ -1218,13 +1218,16 @@ class AgentThread(QScrollArea):
     def _close_question_item(item: "_Item", card: "QuestionCard") -> None:
         item.plain += "".join(f"\n   {line}" for line in card.summary_lines())
 
-    def add_link(self, label: str, on_click: Callable[[], None]) -> None:
-        """A button of the agent that takes the user somewhere (a tab of the settings, a setting)."""
+    def add_link(self, label: str, on_click: Callable[[], None], tooltip: str = "") -> None:
+        """A button of the agent that takes the user somewhere (a tab of the settings, a setting); ``tooltip``: what a
+        click sends or does, when the label says less."""
         row = QWidget(self._content)
         layout = QHBoxLayout(row)
         layout.setContentsMargins(0, 0, 0, 0)
         button = ElidedButton(label, row)
         button.setObjectName("pushButton_agent_link")
+        if tooltip:
+            button.setToolTip(plain_tooltip(tooltip))
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(on_click)
         layout.addWidget(button)

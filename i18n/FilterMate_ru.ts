@@ -333,6 +333,11 @@ Do you agree?</source>
         <translation>Предложения: ничего не изменится, пока ты не нажмёшь на одно из них.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Пока нет предложений.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Использовать {} для карты</translation>
@@ -3432,6 +3437,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Активность агента: предлагаемые действия</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Щелчок заставляет агента посмотреть на карту и предложить действия: модели отправляется несколько запросов, с изображением карты, если модель умеет читать изображения. Щелчок правой кнопкой — для остальных действий.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

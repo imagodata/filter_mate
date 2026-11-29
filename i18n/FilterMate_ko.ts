@@ -333,6 +333,11 @@ Do you agree?</source>
         <translation>제안: 하나를 클릭하기 전에는 아무것도 바뀌지 않습니다.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>지금은 제안이 없습니다.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>지도에 {} 사용</translation>
@@ -3432,6 +3437,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>에이전트 활동: 제안된 작업</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>클릭하면 에이전트가 지도를 보고 작업을 제안합니다. 모델에 요청이 몇 번 전송되며, 모델이 이미지를 읽을 수 있으면 지도 이미지도 함께 전송됩니다. 다른 작업은 오른쪽 클릭하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
