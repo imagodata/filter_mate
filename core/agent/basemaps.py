@@ -200,11 +200,27 @@ REGIONAL_BASEMAPS: Tuple[Basemap, ...] = (
 BASEMAPS += REGIONAL_BASEMAPS
 _BY_URL = {basemap.url: basemap for basemap in BASEMAPS}
 _BY_ID = {basemap.id: basemap for basemap in BASEMAPS}
+# The background a zoom on a map without any layer adds first, best first among those the user enabled: worldwide,
+# labelled before neutral, and no key needed (CARTO is never one: without a key its tiles say API KEY REQUIRED).
+# A regional or a custom source is not chosen for a place it may not cover.
+DEFAULT_BASEMAPS = ("osm_tiles", "esri_streets", "esri_topo", "esri_light_gray", "opentopomap", "esri_imagery",
+                    "google_satellite", "esri_dark_gray")
 
 
 def known(url: str) -> Optional[Basemap]:
     """The basemap of the list served at this template, for its title, its deepest zoom and its attribution."""
     return _BY_URL.get(url)
+
+
+def listed(platform: str) -> Optional[Basemap]:
+    """The basemap of the list with this id."""
+    return _BY_ID.get((platform or "").strip().lower())
+
+
+def default_basemap(enabled) -> str:
+    """The first of ``DEFAULT_BASEMAPS`` among the ids ``enabled`` (any case); "" when none is."""
+    names = {str(name).strip().lower() for name in enabled}
+    return next((name for name in DEFAULT_BASEMAPS if name in names), "")
 
 
 def access_problem(url: str) -> str:
@@ -291,9 +307,9 @@ def is_image(content: bytes) -> bool:
 
 def shown(platform: str, short: bool = False) -> str:
     """What the user reads of a basemap a model named: its title and its server, or the address the user added."""
-    listed = _BY_ID.get((platform or "").strip().lower())
-    if listed is not None:
-        return listed.title if short else f"{listed.title} · {default_title(listed.url)}"
+    found = listed(platform)
+    if found is not None:
+        return found.title if short else f"{found.title} · {default_title(found.url)}"
     platform = " ".join((platform or "").split())
     return default_title(platform) if short and "://" in platform else platform[:300]
 

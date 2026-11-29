@@ -76,11 +76,53 @@ def _summary(layer, count_features: bool = True) -> Dict[str, Any]:
             'feature_count': count if isinstance(count, int) else -1}
 
 
+NO_LAYER = ("the map has no layer, so nothing was zoomed: QGIS draws nothing on it, and the first layer added moves the "
+            "map to that layer and gives it its CRS")
+
+
+def map_has_layer() -> bool:
+    """Whether the layer tree holds a layer QGIS can place on the map: valid, with geometries or pixels.
+
+    Without one, QGIS draws nothing, and the first layer that comes gives the map its CRS and its extent a turn of the
+    event loop later: a zoom made before is lost (QGIS 3.22, 3.44 and 4.2, 2026-11-29). An unchecked layer counts:
+    the map keeps a zoom then.
+    """
+    from qgis.core import QgsProject
+    for node in QgsProject.instance().layerTreeRoot().findLayers():
+        layer = node.layer()
+        try:
+            if layer is not None and layer.isValid() and layer.isSpatial():
+                return True
+        except RuntimeError:  # a layer being deleted
+            continue
+    return False
+
+
+def _settle_canvas() -> None:
+    """Give the map now what QGIS gives it at the next turn of the event loop: the layers of the tree and, for the
+    first layer of an empty project, its CRS and its extent. A zoom right after that layer came was undone a moment
+    later, or its transition cut short (2026-11-29)."""
+    try:
+        bridge = _iface().layerTreeCanvasBridge()
+        if bridge is not None:
+            bridge.setCanvasLayers()
+    except (AttributeError, RuntimeError, TypeError):  # no window, or a host whose map follows the tree itself
+        pass
+
+
 def zoom_to(layer: Optional[str] = None, extent_wkt: Optional[str] = None, crs: Optional[str] = None,
             selected_only: bool = False) -> Dict[str, Any]:
-    """Zoom the map to a layer, its selection, or an extent given as WKT; None of them = the full extent."""
+    """Zoom the map to a layer, its selection, or an extent given as WKT; None of them = the full extent.
+
+    Raises:
+        ValueError: No map here, no layer on it (``NO_LAYER``: nothing would show, and the first layer added would
+            move the map), or nothing to zoom to.
+    """
     from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsGeometry, QgsProject
     canvas = _canvas()
+    _settle_canvas()  # before the CRS of the map is read: a first layer just added changes it
+    if not map_has_layer():
+        raise ValueError(NO_LAYER)
     project = QgsProject.instance()
     target = canvas.mapSettings().destinationCrs()
     if extent_wkt:
@@ -356,6 +398,7 @@ def suggest_crs(layers: Optional[List[str]] = None, purpose: str = 'general') ->
             continue
         rows.append(dict(row, units=QgsUnitTypes.toString(crs.mapUnits()),
                          area_of_use=_crs_area(crs, bounds), is_current=crs == current))
+
     # Preserve the purpose ranking, but do not recommend a national/UTM code
     # whose official domain excludes part of these data.
     def outside(row):

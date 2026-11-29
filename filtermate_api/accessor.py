@@ -521,9 +521,10 @@ class MapContext:
 
 @dataclass(frozen=True)
 class ViewState:
-    """Where the map looks after a zoom."""
+    """Where the map looks after a zoom; ``interrupted``: the user (or QGIS) moved the map before it ended."""
     extent_wkt: str = ""
     scale: Optional[float] = None
+    interrupted: bool = False
 
 
 @dataclass(frozen=True)
