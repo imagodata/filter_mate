@@ -508,6 +508,7 @@ class GroupBody(BaseModel):
     group: str = Field(default="", max_length=_MAX_NAME, description="Group path such as Base/Roads; empty: the top")
     at_top: bool = Field(default=True, description="First of the group, or last")
     above: str = Field(default="", max_length=_MAX_NAME, description="A layer: put them just above it, in its group")
+    position: int = Field(default=0, ge=0, le=1000, description="Their place in the group, 1 for the first; 0: unused")
 
 
 @router.post("/layers/group", response_model=LayerTreeChange)
@@ -515,7 +516,7 @@ def group_layers(payload: GroupBody, request: Request) -> LayerTreeChange:
     """Put layers in a group of the layer tree, made where missing, or just above a layer."""
     try:
         return _accessor(request).group_layers(payload.layers, group=payload.group, at_top=payload.at_top,
-                                               above=payload.above)
+                                               above=payload.above, position=payload.position)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 

@@ -21,6 +21,9 @@ MAX_CRS_CHARS = 80  # of a CRS that has no identifier: its description
 # Only a tool of the core is named (core/agent/families.py): the others take a call to use_tools first.
 HEADER = "Project when this request was sent (for reference; describe_layer gives the details of a layer):"
 CHANGES_HEADER = "Changed in QGIS since your last answer (by the user, or another application):"
+LAYERS_HEADER = "Layers, top of the map first (each is drawn over the ones below it):"
+MAX_ORDER_NAMES = 15  # layers named when the order changed
+MAX_STYLE_CHARS = 70  # of the style of one layer: its renderer, a colour, its labels
 # Token diet, lot 3: a request after the first sends what changed only, or this line.
 UNCHANGED = "Project unchanged since the last request."
 # Two extents closer than this share of their size are the same view.
@@ -89,6 +92,9 @@ def _layer_line(row: Mapping[str, Any], project_crs: str) -> str:
     expression = row.get("active_filter_expression") or ""
     if expression:
         parts.append(f"filter: {_cut(expression, MAX_FILTER_CHARS)}")
+    style = row.get("style") or ""
+    if style:
+        parts.append(f"style: {_cut(style, MAX_STYLE_CHARS)}")
     return f"- {_cut(row.get('name', ''), 100)} ({', '.join(parts)})"
 
 
@@ -105,7 +111,7 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
         name = str(row.get("name", ""))
         rows[str(row.get("layer_id") or name)] = {
             "name": name, "filter": str(row.get("active_filter_expression") or ""),
-            "visible": row.get("visible") is not False}
+            "visible": row.get("visible") is not False, "style": str(row.get("style") or "")}
     selected = {str(item.get("layer_id") or item.get("name", "")): (str(item.get("name", "")),
                                                                      int(item.get("selected_count") or 0))
                 for item in selections if isinstance(item, Mapping)}
@@ -220,6 +226,13 @@ def project_changes(before: Mapping[str, Any], after: Mapping[str, Any]) -> List
     say("filter removed", [row["name"] for was, row in kept if was["filter"] and not row["filter"]])
     say("now shown", [row["name"] for was, row in kept if row["visible"] and not was["visible"]])
     say("now hidden", [row["name"] for was, row in kept if was["visible"] and not row["visible"]])
+    say("style changed", [row["name"] for was, row in kept if row.get("style") and was.get("style") != row["style"]])
+    kept_old, kept_new = [key for key in old if key in new], [key for key in new if key in old]
+    if kept_old != kept_new:  # the layers that stayed, in another order: the order the tree has now, top first
+        names = [_cut(new[key]["name"], 40) for key in kept_new]
+        # All of them (the ones that did not move say where the others went), up to the layers a summary lists.
+        shown = ", ".join(names[:MAX_ORDER_NAMES]) + (" ..." if len(names) > MAX_ORDER_NAMES else "")
+        lines.append(f"- layer order changed, top first: {shown}")
     was_selected, selected = before.get("selections", {}), after.get("selections", {})
     say("selection changed", [f"{name} ({count} selected)" for key, (name, count) in selected.items()
                               if key in new and was_selected.get(key, ("", 0))[1] != count])
@@ -256,6 +269,8 @@ def project_summary(layers: Iterable[Mapping[str, Any]], selections: Iterable[Ma
     if fields:
         lines.append(f"Fields of the active layer: {fields}")
     project_crs = _crs(view.get("project_crs"))
+    if len(rows) > 1:
+        lines.append(LAYERS_HEADER)
     lines.extend(_layer_line(row, project_crs) for row in rows[:MAX_LAYERS])
     if len(rows) > MAX_LAYERS:
         lines.append(f"- and {len(rows) - MAX_LAYERS} more layers")
