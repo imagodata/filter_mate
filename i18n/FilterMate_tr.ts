@@ -3429,6 +3429,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Aracı etkinliği</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Aracı etkinliği: önerilen işlemler</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Diğer uygulamalar</translation>

@@ -3429,6 +3429,11 @@ Turn the MCP server on?</source>
         <translation>Δραστηριότητα του πράκτορα</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Δραστηριότητα του πράκτορα: προτεινόμενες ενέργειες</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Άλλες εφαρμογές</translation>

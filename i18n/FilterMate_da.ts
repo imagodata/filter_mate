@@ -3429,6 +3429,11 @@ Slå MCP-serveren til?</translation>
         <translation>Agentens aktivitet</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Agentens aktivitet: foreslåede handlinger</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Andre programmer</translation>

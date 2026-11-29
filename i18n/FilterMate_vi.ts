@@ -3429,6 +3429,11 @@ Bật máy chủ MCP?</translation>
         <translation>Hoạt động của tác tử</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Hoạt động của tác tử: các thao tác được đề xuất</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Ứng dụng khác</translation>

@@ -3429,6 +3429,11 @@ Turn the MCP server on?</source>
         <translation>กิจกรรมของเอเจนต์</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>กิจกรรมของเอเจนต์: การดำเนินการที่แนะนำ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>แอปพลิเคชันอื่น</translation>

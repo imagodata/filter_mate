@@ -3429,6 +3429,11 @@ De MCP-server inschakelen?</translation>
         <translation>Activiteit van de agent</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Activiteit van de agent: voorgestelde acties</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Andere toepassingen</translation>
