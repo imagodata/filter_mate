@@ -297,7 +297,7 @@ def build_server(client: FilterMateClient) -> Any:
         limit: Annotated[int, Field(ge=1, le=200)] = 20,
     ) -> Dict[str, Any]:
         """Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling.
-        No NULL. Refused on web services."""
+        Refused on web services."""
         return await call("GET", "/layers/field-values?" + urlencode(
             {"layer": layer, "field": field, "search": search, "limit": limit}))
 
@@ -388,11 +388,11 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """What a Processing algorithm does, and how to give each of its parameters to run_algorithm.
 
-        Returns help, parameters [{name, type, description, optional, default, options (an enum: give the index or
-        the text), parent (the layer a field or a distance belongs to), minimum, maximum, value (how to give it),
-        destination (storage chosen by FilterMate)}], outputs, provider, is_model, steps and requires_disk.
-        File-only providers need Save project and layers first, in the folder chosen by the user. left_out names
-        parameters that cannot be given (files, folders, connections, extra command-line options).
+        Returns help, parameters [{name, type, description, optional, default, options (an enum: give the index or the
+        text), parent (the layer a field or a distance belongs to), minimum, maximum, value (how to give it),
+        destination (storage chosen by FilterMate)}], outputs, provider, is_model, steps and requires_disk. Nothing to
+        choose first when requires_disk. left_out names parameters that cannot be given (files, folders, connections,
+        extra command-line options).
         """
         return await call("GET", "/processing/algorithm?" + urlencode({"id": algorithm_id}))
 
@@ -409,12 +409,11 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project.
 
-        Runs models and installed providers too. Outputs, of file-only providers too, are files in the temporary
-        folder of QGIS until the user saves the project and its layers. Undoing the turn removes output layers.
-        Returns layers [{output, layer_id, name, layer_kind, feature_count}], values (what the
-        algorithm answers besides layers: statistics...), not_made and messages (its warnings). Inputs are layers
-        of the project only, never a path or a URL; expressions take the functions of select_features and math,
-        text and geometry ones.
+        Runs models and installed providers too. Outputs, file-only providers included, are files in QGIS' temporary
+        folder until the user saves the project and layers. Undoing the turn removes output layers. Returns layers
+        [{output, layer_id, name, layer_kind, feature_count}], values (what the algorithm answers besides layers:
+        statistics...), not_made and messages (its warnings). Inputs are layers of the project only, never a path or a
+        URL; expressions take the functions of select_features and math, text and geometry ones.
         """
         return await call("POST", "/processing/run", _body(algorithm_id=algorithm_id, parameters=parameters or {},
                                                            names=names))
@@ -604,12 +603,13 @@ def build_server(client: FilterMateClient) -> Any:
         clear: Annotated[bool, Field(description="Empty the selection instead of selecting")] = False,
         add: Annotated[bool, Field(description="Add to the current selection instead of replacing it")] = False,
     ) -> Dict[str, Any]:
-        """Select the features of a vector layer matching a QGIS expression, as the user would in QGIS.
+        """Select features matching a QGIS expression.
 
-        A selection is not a filter: the features stay visible, they are highlighted. Use it to make the source of
-        cross_filter (which uses the selected features), or when the user asks to select. Returns layer_name and
-        selected_count. Comparisons, IN, LIKE and simple text, number, date and geometry functions are accepted; other
-        functions are refused.
+        A selection highlights features without filtering the layer; cross_filter uses selected features as its source.
+        Reads a worker snapshot, keeping the interface responsive. At most 100000 matching IDs and total selected IDs,
+        within the Undo limit; narrow larger requests. Stop, timeout or a manual change leaves the selection untouched.
+        Returns layer_name and selected_count. Comparisons, IN, LIKE and safe text, number, date and geometry functions
+        are accepted.
         """
         return await call("POST", "/layers/select", _body(layer=layer, expression=expression, clear=clear, add=add))
 
@@ -754,8 +754,8 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Delete features of a vector layer, in its edit buffer: they are gone from the data once the user saves.
 
-        Only when the user asks to delete features; to hide them, filter the layer instead. The chat of FilterMate
-        asks the user first. Returns deleted, editing and unsaved.
+        Only when the user asks to delete features; to hide them, filter the layer instead. Returns deleted, editing and
+        unsaved.
         """
         return await call("POST", "/layers/features/delete", _body(
             layer=layer, expression=expression, selected_only=selected_only))
@@ -814,9 +814,9 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Write a print layout of the project as PDF, PNG, JPG, SVG or TIFF in a sub-folder of the export root.
 
-        A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one
-        file per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). The chat of FilterMate
-        asks the user first. Returns path (relative to the sub-folder), bytes, and files and pages when several.
+        A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one file
+        per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). Returns path (relative to the
+        sub-folder), bytes, and files and pages when several.
         """
         return await call("POST", "/layouts/export", _body(name=name, format=format, dpi=dpi, subfolder=subfolder,
                                                          georeference=georeference, atlas=atlas,
@@ -893,10 +893,13 @@ def build_server(client: FilterMateClient) -> Any:
         purpose: Annotated[Literal["general", "areas", "distances", "shapes", "world", "web"], Field(description=(
             "areas: equal-area; distances; shapes: conformal; world; web"))] = "general",
     ) -> Dict[str, Any]:
-        """Projections suited to where the data lie and what the map is for, best first: the official system of the
-        country, the local zone (UTM, Lambert CC), continental or world ones, and projections made for the data
-        (PROJ: strings). Each says what it keeps. Returns bounds_wgs84, scale, current and suggestions [{crs, name,
-        keeps, why, units}], each crs usable by set_project_crs. It changes nothing.
+        """Recommend a CRS from data extent and intended use.
+
+        Returns bounds_wgs84, scale, current, current_assessment, recommendation {crs, name, why, action: keep/change}
+        (null if none fits), analysis_note and suggestions [{crs, name, keeps, why, units, area_of_use, is_current}].
+        Approximate areas of use are checked against the whole extent. Excludes basemaps when data layers are visible.
+        Each crs is usable by set_project_crs, which changes display only, not Processing input coordinates. This tool
+        changes nothing.
         """
         return await call("POST", "/map/crs/suggest", _body(layers=layers, purpose=purpose))
 
@@ -1218,10 +1221,10 @@ def build_server(client: FilterMateClient) -> Any:
         """Add a layer to the open project from a local file or a public https URL.
 
         Typical use after search_open_data: pick a geojson or gpkg resource url and add it, then filter it like any
-        other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip);
-        any other is copied to the temporary folder of QGIS until the user chooses to save it (512 MB and 3 minutes at most). When it cannot be added the
-        error says why: try another resource of the dataset, or a service layer. Returns the layer summary (layer_id,
-        name, layer_kind, provider_type, crs_authid, feature_count). The chat of FilterMate asks the user first.
+        other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip); any
+        other is copied to QGIS' temporary folder until the user saves it (512 MB and 3 minutes at most). When it cannot
+        be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary
+        (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).
         """
         return await call("POST", "/layers/add", _body(source=source, name=name, kind=kind), timeout=ADD_LAYER_TIMEOUT)
 
@@ -1239,8 +1242,7 @@ def build_server(client: FilterMateClient) -> Any:
 
         A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps,
         orthophotos of a year, cadastre, land cover): put with the basemaps at the bottom, it has no values to filter, read
-        nor export. Only a layer the service lists can be added. Returns the layer summary. The chat of FilterMate
-        asks the user first.
+        nor export. Only a layer the service lists can be added. Returns the layer summary.
         """
         return await call("POST", "/layers/add-service", _body(platform=platform, typename=typename, name=name))
 
@@ -1258,9 +1260,9 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Add a web basemap (XYZ tiles) to the project, at the bottom, over any basemap already there.
 
-        A basemap is an image drawn by its server as the map moves: a background, with no values to filter, read
-        nor export. Only a basemap of the list can be added, and in the chat of FilterMate only one the user ticked;
-        an address is never written here. Returns the layer summary. The chat of FilterMate asks the user first.
+        A basemap is an image drawn by its server as the map moves: a background, with no values to filter, read nor
+        export. Only a basemap of the list can be added, and in the chat of FilterMate only one the user ticked; an
+        address is never written here. Returns the layer summary.
         """
         return await call("POST", "/layers/add-basemap", _body(platform=platform, name=name))
 
@@ -1280,13 +1282,12 @@ def build_server(client: FilterMateClient) -> Any:
             "conformal or a stereographic does, else the UTM zone)"))] = "",
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project")] = "",
     ) -> Dict[str, Any]:
-        """Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an
-        elevation source the user allowed.
+        """Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an elevation source the user allowed.
 
         Written on a grid in metres, added under the data and above the basemaps. Already in the Terrain
         colors (arranged says it); then, when asked, a hillshade (duplicate_layer, set_layer_style) and contour_lines.
         Returns layer_id, name, crs_authid, resolution, minimum, maximum and mean
-        (the heights, in metres) and note. The chat of FilterMate asks the user first.
+        (the heights, in metres) and note.
         """
         return await call("POST", "/layers/add-elevation", _body(
             platform=platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, target_crs=target_crs,
@@ -1305,11 +1306,10 @@ def build_server(client: FilterMateClient) -> Any:
             "Pixel size in metres: 100 by default (a street), 1000 for a region"))] = None,
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project")] = "",
     ) -> Dict[str, Any]:
-        """Add the people of an area to the project as a raster of people per pixel, read from a population source
-        the user allowed: how many live there, where they are dense.
+        """Add the people of an area to the project as a raster of people per pixel, read from a population source the user allowed: how many live there, where they are dense.
 
         Pixels are summed, never averaged. Returns layer_id, total (the people of the rectangle around the area),
-        maximum (in one pixel), resolution and note. The chat of FilterMate asks the user first.
+        maximum (in one pixel), resolution and note.
         """
         return await call("POST", "/layers/add-population", _body(
             platform=platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, name=name),
@@ -1356,9 +1356,9 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Draw the contour lines of an elevation raster of the project as a new line layer, added with the lines (over polygons and rasters, under points).
 
-        Each line has elevation (its height) and is_index (1 for an index contour); the layer comes in thin lines
-        with the index contours thicker. A file in the temporary folder of QGIS: Save project and layers in the agent menu or export_layers keeps it. Returns layer_id, name,
-        feature_count, index_count, left_out, minimum and maximum (the levels drawn).
+        Each line has elevation (its height) and is_index (1 for an index contour); the layer comes in thin lines with
+        the index contours thicker. Temporary file: Save project and layers in the agent menu or export_layers keeps it.
+        Returns layer_id, name, feature_count, index_count, left_out, minimum and maximum (the levels drawn).
         """
         return await call("POST", "/layers/contours", _body(
             layer=layer, interval=interval, index_interval=index_interval, band=band, name=name,
@@ -1388,12 +1388,10 @@ def build_server(client: FilterMateClient) -> Any:
         crs: Annotated[str, Field(max_length=64, description=(
             "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty"))] = "",
     ) -> Dict[str, Any]:
-        """Copy a web service layer over an area to the temporary folder of QGIS (GeoPackage for features, GeoTIFF for
-        a web map), and the layer reads it with its style and filter: faster, and without the network.
+        """Copy a web service layer over an area to a temporary file (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, without the network.
 
-        A web map is copied as a still image at the finest level the budget affords. Returns reads, file,
-        feature_count or resolution, complete and notes. OpenStreetMap and Google tiles are refused. The chat of
-        FilterMate asks the user first.
+        A web map is copied as a still image at the finest level the budget affords. Returns reads, file, feature_count
+        or resolution, complete and notes. OpenStreetMap and Google tiles are refused.
         """
         return await call("POST", "/layers/local-copy", _body(layer=layer, action=action, extent_wkt=extent_wkt,
                                                                crs=crs), timeout=LOCAL_COPY_TIMEOUT)
@@ -1422,10 +1420,12 @@ def build_server(client: FilterMateClient) -> Any:
     async def remove_layers(
         layers: Annotated[LayerList, Field(description="Layer ids or names to remove from the project")],
     ) -> Dict[str, Any]:
-        """Remove layers from the project, only when the user asks to remove them: never to hide or to filter a
-        layer (set_layers_visibility, apply_filter). Their files are not deleted. The chat of FilterMate asks the user first,
-        and undoing the turn there brings the layers back with their styles and filters, except a layer held in
-        memory, whose features are lost. From another client it cannot be undone. Returns done and failed."""
+        """Remove layers from the project, only when the user asks to remove them: never to hide or to filter a layer (set_layers_visibility, apply_filter).
+
+        Their files are not deleted. In the chat of FilterMate, undoing the turn brings the layers back with their
+        styles and filters, except a layer held in memory, whose features are lost. From another client it cannot be
+        undone. Returns done and failed.
+        """
         return await call("POST", "/layers/remove", _body(layers=layers))
 
     @mcp.tool(annotations=ToolAnnotations(title="Search open data", readOnlyHint=True, openWorldHint=True))
