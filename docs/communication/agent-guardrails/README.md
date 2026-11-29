@@ -1,9 +1,8 @@
-# Trois garde-fous : la coupe du post LinkedIn (46 s, 4:5)
+# Trois garde-fous : la coupe du post LinkedIn (48 s, 16:9)
 
-Première vidéo de la feuille de route : un agent IA dans QGIS, à une condition, tout vérifier. Six plans, sans
+Première vidéo de la feuille de route : une phrase filtre les couches, un clic annule, un clic rétablit. Sans
 narrateur, pour le fil LinkedIn. Le scénario plan par plan est dans le doc de l'article, onglet « Vidéos », section
-« Coupe du post, 30 s : trois garde-fous » (le premier montage tenait en 30 s ; il a été allongé le 29/11, voir
-« Le temps de lire » plus bas).
+« Coupe du post, 30 s : trois garde-fous » ; le montage a changé trois fois le 29/11, voir « Le cadre » plus bas.
 
 **État au 29/11/2026 : la chaîne est écrite et une coupe de répétition existe. Rien n'est publiable.** Dans la
 répétition, le modèle est joué : un faux fournisseur local envoie des appels d'outils écrits d'avance. Tout le reste
@@ -11,31 +10,44 @@ est réel (QGIS 4.2.3, le plugin de `main`, les outils, les cartes d'autorisatio
 Chaque image de la répétition porte le bandeau « RÉPÉTITION · modèle joué · ne pas publier », et son nom de fichier
 finit par `-repetition`.
 
-## Les six plans
+## Les plans
 
-| Plan | Durée | À l'image | Légende |
+| Plan | Durée | Où est la caméra | Étiquette |
 | --- | --- | --- | --- |
-| Accroche | 0 à 9 s | Projet vide, mode Agir. La phrase se tape, les couches arrivent | Un agent IA dans QGIS ? À une condition : tout vérifier. |
-| 1, avant | 9 à 21 s | Menu des modes, « Proposer ». La demande de filtre, la carte « Autorisation », clic sur Oui | 1. Il demande avant d'agir. |
-| 2, pendant | 21 à 27 s | La seconde carte et son Oui, puis les comptes des deux étapes | 2. Chaque étape donne son compte. |
-| 3, après | 27 à 37 s | Comparer : le trait glisse. Annuler, puis Rétablir | 3. Comparez. Annulez d'un clic. |
-| Preuve | 37 à 41,5 s | Le compte final sur le total | 108 sur 2 995. Zonage officiel, crue centennale : une intersection, pas un diagnostic. |
-| Signature | 41,5 à 46 s | Carton de fin | L'agent QGIS qu'on peut vérifier. Gratuit, open source. Quelle ville ensuite ? |
+| Ouverture | 0 à 2 s | La fenêtre de QGIS, entière | Une phrase filtre vos couches. Un clic annule, un clic rétablit. |
+| Accroche | 2 à 11 s | Le champ de saisie du dock, puis la fenêtre entière : les couches arrivent | |
+| 1, avant | 11 à 23 s | Le menu des modes, le champ de saisie, la carte « Autorisation » | 1 · Il demande avant d'agir |
+| 2, pendant | 23 à 29 s | La seconde carte, le compte de l'étape, puis la fenêtre entière | 2 · Filtres spatiaux enchaînés : tampon 500 m, puis intersection. Puis : 2 · Chaque étape donne son compte |
+| 3, après | 29 à 40 s | La fenêtre entière pour Comparer, puis le bas du dock et la carte | 3 · Historique : comparez avant et après. Puis : 3 · Annuler : retour à 2 995 bâtiments. Puis : 3 · Rétablir : de nouveau 108 |
+| Preuve | 40 à 44 s | La fenêtre entière | 108 bâtiments sur 2 995. Dessus : Zonage officiel, crue centennale : une intersection, pas un diagnostic |
+| Signature | 44 à 47,5 s | Carton de fin | L'agent QGIS qu'on peut vérifier. Gratuit, open source. Quelle ville ensuite ? |
+
+Les nombres des étiquettes viennent de la prise (`proof.json`), et seulement ceux que le montage a vérifiés : Annuler a
+tout rendu, Rétablir a rendu le même compte.
 
 Les deux demandes tapées : « Ajoute les bâtiments, les voies et la rivière Urumea à Saint-Sébastien, avec la zone
 inondable. », puis « Garde les bâtiments à moins de 500 m de la rivière, dans la zone inondable. »
 
-## Le temps de lire
+## Le cadre
 
-Le premier montage tenait en 30 s : la frappe passait en une seconde, dans la police du dock, et personne ne
-pouvait lire les demandes. Depuis le 29/11 :
+L'image est la fenêtre de QGIS, entière, et une caméra qui va à ce qui compte, comme dans les vidéos du site : le
+montage reprend la caméra, le curseur et les étiquettes de `scripts/site_video_render.py`. Trois retours du 29/11 y ont
+mené :
 
-- **Chaque demande s'écrit en grand sur le bas de la carte**, lettre à lettre, calée sur la frappe réelle du dock
-  (repères `ask:` et `typed:` de la prise). Le texte vient du fil de la prise, pas du script de montage.
-- **Elle reste à l'écran après l'envoi** : la première 7 s en tout, la seconde 6,5 s.
-- **La frappe et les cartes d'autorisation passent à vitesse réelle** (0,9 à 1,2 ×) ; seules les attentes sont
-  raccourcies (l'arrivée des données, 5,9 ×).
-- `--pace 1.2` allonge tous les plans d'un cinquième, `--pace 0.8` les resserre.
+- **« On n'a pas le temps de voir les prompts. »** La frappe et les cartes d'autorisation passent à vitesse réelle
+  (0,9 à 1,2 ×). Seules les attentes sont raccourcies, et l'image le dit pendant qu'elle le fait (« Attente
+  raccourcie », en bas à droite). `--pace 1.2` allonge tous les plans d'un cinquième.
+- **« Mettre en valeur l'historique Annuler / Rétablir, les capacités de filtre. »** La phrase d'ouverture nomme les
+  deux ; les étiquettes disent les filtres enchaînés et donnent le compte d'Annuler et de Rétablir, qui passent à
+  1,6 × au lieu de 2,3 ×.
+- **« On voit deux fois le prompt », « vision QGIS globale et zoom comme sur les vidéos précédentes ».** Le premier
+  montage empilait la carte, une loupe sur le dock et la demande réécrite en grand (format 4:5). Il est remplacé :
+  la demande se lit là où elle est tapée, dans le dock, la caméra sur son champ (zoom 4 ×). Rien ne l'écrit une
+  seconde fois.
+
+Ce que le 16:9 coûte : sur un téléphone, la vidéo occupe moins de hauteur dans le fil qu'un 4:5, et le texte du dock
+y est petit hors des plans serrés.
+
 
 ## Tourner et monter
 
@@ -54,9 +66,8 @@ FM_GUARD_PROVIDER=ollama FM_AGENT_MODEL=qwen3:8b FM_DOCKER_ARGS="--network host"
 FM_GUARD_PROVIDER=anthropic FM_AGENT_KEY=<clé révocable> FM_AGENT_MODEL=<id exact> scripts/guardrails_take.sh cle-fr fr
 
 # Montage (PIL et ffmpeg sont dans l'image)
-cp scripts/guardrails_render.py ~/dev/fm-video-guardrails/scripts/
-docker run --rm --user "$(id -u):$(id -g)" -v ~/dev/fm-video-guardrails:/w fm-video-pdf-lot5 \
-  python3 /w/scripts/guardrails_render.py --take /w/out/rep-fr/urumea
+docker run --rm --user "$(id -u):$(id -g)" -v ~/dev/fm-video-guardrails:/w -v "$PWD:/src:ro" fm-video-pdf-lot5 \
+  python3 /src/scripts/guardrails_render.py --take /w/out/rep-fr/urumea
 ```
 
 Rien ne s'ouvre à l'écran : QGIS tourne dans Docker sous Xvfb, sur un profil jetable. Une prise dure environ
@@ -68,7 +79,7 @@ MP4, une planche de douze images, la couverture, `*.edl.json`).
 | --- | --- |
 | `scripts/guardrails_capture.py` | La scène, posée sur `scripts/site_videos.py` : frappe, clics, réponses aux cartes, repères |
 | `scripts/guardrails_take.sh` | Lance une prise sans écran et écrit sa provenance |
-| `scripts/guardrails_render.py` | Monte la coupe 4:5 : la carte, une loupe sur le dock, la légende |
+| `scripts/guardrails_render.py` | Monte la coupe 16:9 : la fenêtre entière, la caméra, les étiquettes (avec `scripts/site_video_render.py` et les polices de `resources/fonts/`) |
 
 ## Ce que la répétition du 29/11 a vérifié
 
@@ -99,8 +110,7 @@ mêmes entités que le filtre, ou si Annuler ne rend pas tout.
   (`in_view_by_itself: false` dans `r2-observed.json`). Le script fait défiler pour la prise. À corriger dans le
   plugin avant une prise publiable.
 - **La carte « Conserver ce travail ? » arrive après chaque demande** et pousse les comptes hors du fil. Le montage
-  la coupe après le filtre ; on la voit encore passer dans l'accroche, le temps du clic sur « Continuer en
-  mémoire ».
+  la coupe après le filtre ; elle reste dans le dock, petite, dans les plans où la fenêtre est entière.
 - **Les couches arrivent avec les couleurs aléatoires de QGIS**, visibles deux à trois secondes dans l'accroche.
 - **Le carton de fin est dessiné.** Le plan du gestionnaire d'extensions reste à tourner, sur un profil sans le
   plugin.

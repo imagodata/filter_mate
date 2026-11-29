@@ -1,82 +1,113 @@
-"""Edit a take of scripts/guardrails_capture.py into "Three guardrails", the cut of the LinkedIn post (4:5, 46 s).
+"""Edit a take of scripts/guardrails_capture.py into "Three guardrails", the cut of the LinkedIn post (16:9, 48 s).
 
-    python3 guardrails_render.py --take /w/out/<take>/urumea [--lang fr|en] [--pace 1.0]
+    docker run --rm --user "$(id -u):$(id -g)" -v ~/dev/fm-video-guardrails:/w -v "$PWD:/src:ro" fm-video-pdf-lot5 \\
+        python3 /src/scripts/guardrails_render.py --take /w/out/<take>/urumea [--lang fr|en] [--pace 1.0]
 
-A request is given the time to be read (2026-11-29: at 30 s nobody could read what was typed): its words are written
-large over the map as they are typed in the dock, and stay a moment after they are sent. ``--pace`` stretches or
-shortens every shot (1.2: a fifth slower).
+The picture is the window of QGIS, whole, and a camera that goes to what matters, as in the videos of the site: the
+camera, the cursor and the labels are the ones of scripts/site_video_render.py. Asked on 2026-11-29, after a first
+edit that stacked the map, a magnified strip of the dock and the request written large: "the request shows twice",
+"the whole of QGIS, and zooms as in the earlier videos". So a request is read where it is typed, in the dock, the
+camera on its field; nothing writes it a second time.
 
-Every picture is a frame of the take (the real plugin in a real QGIS): the map on top, a magnified strip of the dock
-under it, a caption below. Nothing is drawn but the cursor, the captions and the end card. Waits are shortened and the
-film says so. A take whose model was played (provider "scripted") is stamped as a rehearsal on every frame and in its
-file name: it is never published.
+Every picture is a frame of the take (the real plugin in a real QGIS). Nothing is drawn but the cursor, the labels,
+the opening line and the end card. Waits are shortened and the film says so while it does. ``--pace`` stretches or
+shortens every shot (1.2: a fifth slower). A take whose model was played (provider "scripted") is stamped as a
+rehearsal on every frame and in its file name: it is never published.
 """
 import argparse
 import bisect
 import hashlib
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+HERE = Path(__file__).resolve().parent
+PLEX = HERE.parent / 'resources' / 'fonts'
+if (PLEX / 'IBMPlexSans-SemiBold.ttf').exists():   # the typeface of the plugin
+    os.environ.setdefault('FM_FONT_BOLD', str(PLEX / 'IBMPlexSans-SemiBold.ttf'))
+    os.environ.setdefault('FM_FONT', str(PLEX / 'IBMPlexSans-Regular.ttf'))
+os.environ.setdefault('FM_SIZE', '1920x1080')
+sys.path.insert(0, str(HERE))
 
-W, H, FPS = 1080, 1350, 25
-FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
-BOLD = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+import site_video_render as svr  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
+
+W, H, FPS = svr.OUT_W, svr.OUT_H, svr.FPS
+svr.MAX_ZOOM = 4.0                    # the dock fills the picture: what is typed in it is read on a telephone
+SAFE_TOP, SAFE_BOTTOM = 0.10, 0.16    # what the labels may cover, kept clear by the camera
 BG = (15, 31, 44)
-INK = (247, 250, 251)
 BLUE = (63, 178, 211)
-AMBER = (242, 186, 71)
 RED = (196, 52, 44)
-MAP_BOX = (0, 86, W, 86 + 560)       # where the map goes in the film
-LOUPE_BOX = (0, 660, W, 660 + 530)   # the magnified strip of the dock: tall enough for a whole card
-CAPTION_Y = 1212
+INK, PAPER, ACCENT = svr.INK, svr.PAPER, svr.ACCENT
 
 TEXT = {
     'fr': {
-        'brand': 'FilterMate · extension QGIS gratuite',
         'rehearsal': 'RÉPÉTITION · modèle joué · ne pas publier',
-        'fast': 'Séquences réelles · attentes raccourcies',
-        'typed': 'Demande tapée dans l\'agent',
-        'r1': 'Ajoute les bâtiments, les voies et la rivière Urumea à Saint-Sébastien, avec la zone inondable.',
-        'r2': 'Garde les bâtiments à moins de 500 m de la rivière, dans la zone inondable.',
+        'fast': 'Attente raccourcie',
         'credits': '© Contributeurs OpenStreetMap (ODbL) · Zonage d\'inondabilité URA, GeoEuskadi',
-        'hook': 'Un agent IA dans QGIS ?\nÀ une condition : tout vérifier.',
-        'before': '1. Il demande avant d\'agir.',
-        'during': '2. Chaque étape donne son compte.',
-        'after': '3. Comparez. Annulez d\'un clic.',
-        'proof': '{kept} sur {total}.',
-        'proof_small': 'Zonage officiel, crue centennale :\nune intersection, pas un diagnostic.',
+        'opening': ['Une phrase filtre vos couches.', 'Un clic annule, un clic rétablit.'],
+        'title': 'FilterMate · l\'agent de QGIS',
+        'ask': '1 · Il demande avant d\'agir',
+        'filters': '2 · Filtres spatiaux enchaînés : tampon 500 m, puis intersection',
+        'counts': '2 · Chaque étape donne son compte',
+        'compare': '3 · Historique : comparez avant et après',
+        'undo': '3 · Annuler : retour à {total} bâtiments',
+        'redo': '3 · Rétablir : de nouveau {kept}',
+        'proof': '{kept} bâtiments sur {total}',
+        'proof_note': 'Zonage officiel, crue centennale : une intersection, pas un diagnostic',
         'end': ['L\'agent QGIS qu\'on peut vérifier.', 'Gratuit, open source.',
                 'Dans QGIS : Extensions › « FilterMate »', 'Quelle ville ensuite ?'],
     },
     'en': {
-        'brand': 'FilterMate · free QGIS plugin',
         'rehearsal': 'REHEARSAL · model played · do not publish',
-        'fast': 'Real footage · waits shortened',
-        'typed': 'Typed to the agent',
-        'r1': 'Add the buildings, the roads and the Urumea river in San Sebastián, with the flood zone.',
-        'r2': 'Keep the buildings within 500 m of the river, inside the flood zone.',
+        'fast': 'Wait shortened',
         'credits': '© OpenStreetMap contributors (ODbL) · URA flood zoning, GeoEuskadi',
-        'hook': 'An AI agent in QGIS?\nOn one condition: check everything.',
-        'before': '1. It asks before it acts.',
-        'during': '2. Every step gives its count.',
-        'after': '3. Compare. Undo in one click.',
-        'proof': '{kept} of {total}.',
-        'proof_small': 'Official zoning, 100-year flood:\nan intersection, not an assessment.',
+        'opening': ['One sentence filters your layers.', 'One click undoes it, one redoes it.'],
+        'title': 'FilterMate · the QGIS agent',
+        'ask': '1 · It asks before it acts',
+        'filters': '2 · Spatial filters, chained: a 500 m buffer, then an intersection',
+        'counts': '2 · Every step gives its count',
+        'compare': '3 · History: compare before and after',
+        'undo': '3 · Undo: back to {total} buildings',
+        'redo': '3 · Redo: {kept} again',
+        'proof': '{kept} buildings of {total}',
+        'proof_note': 'Official zoning, 100-year flood: an intersection, not an assessment',
         'end': ['The QGIS agent you can check.', 'Free, open source.',
                 'In QGIS: Plugins › "FilterMate"', 'Which city next?'],
     },
 }
 
 
-def font(size, bold=False):
-    return ImageFont.truetype(BOLD if bold else FONT, size)
+class Same:
+    """The clock of events already written in the time of the film."""
+
+    @staticmethod
+    def out(moment):
+        return moment
 
 
 def number(value, lang):
     text = f'{value:,}'
-    return text.replace(',', ' ') if lang == 'fr' else text
+    return text.replace(',', ' ') if lang == 'fr' else text
+
+
+def label(text, size, fill, ink, badge=None, widest=0.86):
+    """A label of the site videos, its letters made smaller when it would not hold in the picture."""
+    image = svr._pill(text, size, fill, ink, badge=badge, pad=(round(size * 0.85), round(size * 0.45)))
+    while image.width > widest * W and size > 20:
+        size -= 2
+        image = svr._pill(text, size, fill, ink, badge=badge, pad=(round(size * 0.85), round(size * 0.45)))
+    return image
+
+
+def faded(image, alpha):
+    if alpha >= 1:
+        return image
+    out = image.copy()
+    out.putalpha(out.getchannel('A').point(lambda v: int(v * max(alpha, 0.0))))
+    return out
 
 
 def main():
@@ -97,199 +128,192 @@ def main():
     # The film quotes a count only when the independent recount found the same features, and Undo gave all back.
     assert verified['same_features'] and verified['kept_by_the_filter'] == proof['kept'], verified
     assert proof['undo_restored_all'] and proof['redo_gave_back'] == proof['kept'], proof
+    figures = {'kept': number(proof['kept'], lang), 'total': number(proof['total'], lang)}
     times = meta['frames']
     events = meta['events']
+    win_w, win_h = meta['size']
+    dpr = meta['dpr']
     marks = {}
     for event in events:
         if event['kind'] == 'mark':
             marks.setdefault(event['name'], event['t'])
-    cursor_events = [(e['t'], e['x'], e['y'], e['kind'] == 'click') for e in events if e['kind'] in ('point', 'click')]
-    # What was typed, as the thread kept it: the first request opens the thread; the second is looked for in it.
-    first = json.loads((take / 'r1-observed.json').read_text())['thread'].split('\n')[0].strip()
-    whole = json.loads((take / 'r2-observed.json').read_text())['thread']
-    requests = {'r1': first or words['r1'],
-                'r2': next((line.strip() for line in whole.split('\n') if line.strip().startswith(words['r2'][:24])),
-                           words['r2'])}
+    pointer = [e for e in events if e['kind'] in ('point', 'click')]
     answers_r2 = sorted(t for name, t in marks.items() if name.startswith('answer:r2:'))
+    cards_r2 = sorted(t for name, t in marks.items() if name.startswith('card:r2:'))
+    # The second Yes is left before the next card comes (the offer to save the work, which the film does not show).
+    second_yes_until = min([answers_r2[1] + 0.7] + [t - 0.15 for t in cards_r2 if t > answers_r2[1]])
 
-    # ------------------------------------------------------------------ the edit: (source from, source to, seconds)
-    # Each piece: source from, source to, seconds in the film, the request written over the map (or None), and how
-    # long it stays there (None: the whole piece).
-    shots = [
-        ('hook', [(marks['ask:r1'], marks['sent:r1'], 4.6, 'r1', None),
-                  (marks['sent:r1'], marks['still:data'], 4.2, 'r1', 2.6)]),
-        ('before', [(marks['mode:menu'] - 0.9, marks['ask:r2'], 2.8, None, None),
-                    (marks['ask:r2'], marks['sent:r2'], 4.2, 'r2', None),
-                    (marks['sent:r2'], answers_r2[0] + 0.5, 5.0, 'r2', 2.2)]),
-        # The second card and its Yes, then the counts of the two steps (the offer to save the work is cut out).
-        ('during', [(answers_r2[0] + 0.5, answers_r2[1] + 0.7, 3.0, None, None),
-                    (marks['counts'] - 0.4, marks['still:filtered'], 3.6, None, None)]),
-        ('after', [(marks['compare:on'] - 0.9, marks['compare:off'], 5.4, None, None),
-                   (marks['undo'] - 0.9, marks['still:undone'], 2.2, None, None),
-                   (marks['redo'] - 0.9, marks['still:redone'], 2.0, None, None)]),
-        ('proof', [(marks['still:proof'], marks['still:proof'], 4.5, None, None)]),
-        ('end', [(marks['still:proof'], marks['still:proof'], 4.5, None, None)]),
+    def pointed(moment):
+        """Where the cursor was sent last, at ``moment`` of the take."""
+        before = [e for e in pointer if e['t'] <= moment + 0.05]
+        return (before[-1]['x'], before[-1]['y']) if before else (win_w // 2, win_h // 2)
+
+    # ------------------------------------------------------------------ what the camera frames (window pixels)
+    dock_x, _dock_y, dock_w, _dock_h = geometry['dock']
+    field = geometry['input']
+
+    def of_dock(top, bottom):
+        return [dock_x, top, dock_w, bottom - top]
+
+    wide = [0, 0, win_w, win_h]
+    typing = of_dock(field[1] - 120, field[1] + field[3] + 80)          # the field, and the end of the thread
+    chosen = [pointed(marks['mode:menu']), pointed(marks['mode:propose'])]
+    menu = of_dock(min(y for _x, y in chosen) - 70, max(y for _x, y in chosen) + 40)
+    first_card = of_dock(pointed(answers_r2[0])[1] - 215, pointed(answers_r2[0])[1] + 45)
+    second_card = of_dock(pointed(answers_r2[1])[1] - 215, pointed(answers_r2[1])[1] + 45)
+    # The count of a step, at the foot of what the camera frames: under it comes the offer to save the work, which
+    # the film does not show.
+    counted = of_dock(pointed(marks['counts'] + 0.1)[1] - 200, pointed(marks['counts'] + 0.1)[1] + 20)
+    # Undo and Redo: their buttons at the foot of the dock, and the map that answers them.
+    history = [win_w * 0.36, win_h * 0.36, win_w * 0.64, win_h * 0.64]
+
+    # ------------------------------------------------------------------ the edit
+    # Each piece: shot, source from, source to, seconds in the film, the moves of the camera [(seconds after the
+    # piece starts, what it frames, seconds of travel)], the label under the picture (or None), its style.
+    edit = [
+        ('opening', marks['ask:r1'] - 0.2, marks['ask:r1'] - 0.2, 2.2, [(0.0, wide, 0.0)], None, None),
+        ('hook', marks['ask:r1'], marks['sent:r1'] + 0.3, 4.6, [(0.0, typing, 0.9)], None, None),
+        ('hook', marks['sent:r1'] + 0.3, marks['still:data'], 4.0, [(0.1, wide, 1.2)], None, None),
+        ('before', marks['mode:menu'] - 0.9, marks['ask:r2'], 2.6, [(0.0, menu, 1.0)], 'ask', 'step'),
+        ('before', marks['ask:r2'], marks['sent:r2'] + 0.3, 4.2, [(0.0, typing, 0.7)], 'ask', 'step'),
+        ('before', marks['sent:r2'] + 0.3, answers_r2[0] + 0.5, 5.0, [(0.5, first_card, 0.9)], 'ask', 'step'),
+        ('during', answers_r2[0] + 0.5, second_yes_until, 3.0, [(0.0, second_card, 0.6)], 'filters', 'step'),
+        ('during', marks['counts'], marks['still:filtered'], 3.4, [(0.0, counted, 0.7), (1.7, wide, 1.0)],
+         'counts', 'step'),
+        ('after', marks['compare:on'] - 0.9, marks['compare:off'], 5.4, [(0.0, wide, 0.8)], 'compare', 'step'),
+        ('after', marks['undo'] - 0.9, marks['still:undone'], 3.0, [(0.0, history, 0.8)], 'undo', 'step'),
+        ('after', marks['redo'] - 0.9, marks['still:redone'], 2.8, [(0.0, history, 0.5)], 'redo', 'step'),
+        ('proof', marks['still:proof'], marks['still:proof'], 3.6, [(0.0, wide, 1.0)], 'proof', 'result'),
+        ('end', marks['still:proof'], marks['still:proof'], 3.8, [], None, None),
     ]
-    timeline = []  # (output start, output end, source start, source end, shot, request, request shown until)
-    clock = 0.0
-    for name, pieces in shots:
-        for start, end, seconds, request, stays in pieces:
-            seconds *= args.pace
-            until = clock + (seconds if stays is None else stays * args.pace)
-            timeline.append((clock, clock + seconds, start, end, name, request, until))
-            clock += seconds
+    pieces = []   # (film from, film to, source from, source to, shot, label, style)
+    camera_events, clock = [], 0.0
+    for shot, start, end, seconds, moves, caption, style in edit:
+        seconds *= args.pace
+        pieces.append((clock, clock + seconds, start, end, shot, caption, style))
+        for after, rect, travel in moves:
+            camera_events.append({'kind': 'camera', 't': clock + after * args.pace, 'rect': rect, 'dur': travel,
+                                  'drift': 1.03})
+        clock += seconds
     total = clock
+    starts = [piece[0] for piece in pieces]
 
-    def source_at(out_time):
-        for out_start, out_end, start, end, name, request, until in timeline:
-            if out_start <= out_time < out_end:
-                return (start + (end - start) * (out_time - out_start) / (out_end - out_start), name,
-                        (end - start) / (out_end - out_start), request if out_time < until else None)
-        return timeline[-1][3], timeline[-1][4], 0.0, None
+    def piece_at(moment):
+        return pieces[max(0, min(len(pieces) - 1, bisect.bisect_right(starts, moment) - 1))]
 
-    def typed_so_far(key, timestamp):
-        """The words of a request as far as they are typed at ``timestamp`` of the take, and whether it goes on."""
-        text = requests[key]
-        # The field is clicked, then typed in: the first letter comes about a second after the mark, and an image
-        # of the take shows a letter about a tenth of a second after it is typed (measured on take rep4).
-        start, end = marks['ask:' + key] + 1.02, marks['typed:' + key] + 0.12
-        share = min(1.0, max(0.0, (timestamp - start) / (end - start)))
-        return text[:round(len(text) * share)], share < 1.0
+    def source_time(moment):
+        film_from, film_to, start, end, *_rest = piece_at(moment)
+        return start + (end - start) * min(max((moment - film_from) / (film_to - film_from), 0.0), 1.0)
 
-    def wrapped(draw, text, face, width):
-        lines, line = [], ''
-        for word in text.split(' '):
-            trial = (line + ' ' + word).strip()
-            if line and draw.textlength(trial, font=face) > width:
-                lines.append(line)
-                line = word
-            else:
-                line = trial
-        return lines + [line]
+    def film_time(moment):
+        """When a moment of the take is shown, or None when the edit cuts it out."""
+        for film_from, film_to, start, end, *_rest in pieces:
+            if end > start and start <= moment < end:
+                return film_from + (moment - start) / (end - start) * (film_to - film_from)
+        return None
+
+    camera = svr.Camera(camera_events, Same, (win_w, win_h), (SAFE_TOP, SAFE_BOTTOM))
+    shown = [dict(e, t=film_time(e['t'])) for e in pointer if film_time(e['t']) is not None]
+    cursor = svr.Cursor(shown, Same)
+    sprite, hotspot = svr.cursor_sprite(44)
+    entry = (win_w * 0.55, win_h * 0.75)
+
+    # ------------------------------------------------------------------ the labels
+    title = label(words['title'], 34, INK + (215,), PAPER + (255,))
+    stamp = label(words['rehearsal'], 24, RED + (255,), PAPER + (255,)) if rehearsal else None
+    fast = label(words['fast'], 22, INK + (170,), PAPER + (255,))
+    note = label(words['proof_note'], 32, INK + (225,), PAPER + (255,))
+    captions = []   # (film from, film to, image, under the title when the camera is at the foot of the window)
+    for film_from, film_to, _start, _end, _shot, caption, style in pieces:
+        if caption is None:
+            continue
+        text = words[caption].format(**figures)
+        if captions and captions[-1][4] == text:   # the same line goes on over the next piece
+            captions[-1] = (captions[-1][0], film_to) + captions[-1][2:]
+            continue
+        if style == 'result':
+            image = label(text, 64, ACCENT + (245,), INK + (255,))
+        else:
+            badge, _, rest = text.partition(' · ')
+            image = label(rest, 52, INK + (228,), PAPER + (255,), badge=badge)
+        captions.append((film_from, film_to, image, style != 'result', text))
+    captions = [(a, b, image, top_allowed and camera.at_bottom(a, b), text) for a, b, image, top_allowed, text in captions]
+    opening_until = pieces[0][1]
 
     cache = {}
 
-    def raw(timestamp):
-        index = max(0, min(len(times) - 1, bisect.bisect_right(times, timestamp) - 1))
+    def raw(moment):
+        index = max(0, min(len(times) - 1, bisect.bisect_right(times, moment) - 1))
         if index not in cache:
             cache.clear()
             cache[index] = Image.open(take / 'frames' / f'{index:06d}.jpg').convert('RGB')
         return cache[index]
 
-    def cursor_at(timestamp):
-        """Where the cursor is: it travels to each point in the 0.6 s before it."""
-        previous = None
-        for moment, x, y, _click in cursor_events:
-            if moment <= timestamp:
-                previous = (moment, x, y)
-                continue
-            if previous is None:
-                return x, y
-            lead = min(0.6, moment - previous[0])
-            if timestamp < moment - lead:
-                return previous[1], previous[2]
-            share = (timestamp - (moment - lead)) / lead
-            share = share * share * (3 - 2 * share)
-            return previous[1] + (x - previous[1]) * share, previous[2] + (y - previous[2]) * share
-        return (previous[1], previous[2]) if previous else None
-
-    def clicked(timestamp, rate):
-        window = 0.28 * max(1.0, rate)
-        return next(((x, y, (timestamp - moment) / window) for moment, x, y, click in cursor_events
-                     if click and 0 <= timestamp - moment <= window), None)
-
-    cx, cy, cw, ch = geometry['canvas']
-    dx, dy, dw, dh = geometry['dock']
-    map_w, map_h = MAP_BOX[2] - MAP_BOX[0], MAP_BOX[3] - MAP_BOX[1]
-    crop_h = int(cw * map_h / map_w)                       # the canvas cut to the shape of its box, centred
-    map_crop = (cx, cy + (ch - crop_h) // 2, cx + cw, cy + (ch - crop_h) // 2 + crop_h)
-    loupe_w, loupe_h = LOUPE_BOX[2] - LOUPE_BOX[0], LOUPE_BOX[3] - LOUPE_BOX[1]
-    strip_h = int(dw * loupe_h / loupe_w)                  # the height of the dock the strip shows
-    state = {'centre': dy + dh - strip_h / 2}
-
-    def arrow(draw, x, y, scale):
-        shape = [(0, 0), (0, 17), (4.5, 13), (8, 20), (10.5, 19), (7, 12), (13, 12)]
-        points = [(x + px * scale, y + py * scale) for px, py in shape]
-        draw.polygon(points, fill=(20, 24, 28), outline=(255, 255, 255))
-
-    def compose(out_time):
-        timestamp, name, rate, request = source_at(out_time)
+    def end_card():
         frame = Image.new('RGB', (W, H), BG)
         draw = ImageDraw.Draw(frame)
-        if name == 'end':
-            draw.text((70, 300), 'FilterMate', font=font(104, True), fill=INK)
-            y = 470
-            for index, line in enumerate(words['end']):
-                face = font(50 if index in (0, 3) else 40, index in (0, 3))
-                draw.text((74, y), line, font=face, fill=BLUE if index == 3 else INK)
-                y += 96 if index in (0, 2) else 70
-            draw.text((74, H - 120), words['credits'], font=font(20), fill=(170, 190, 200))
+        draw.text((150, 210), 'FilterMate', font=svr._font(svr.FONT_BOLD, 150), fill=PAPER)
+        y = 440
+        for index, line in enumerate(words['end']):
+            strong = index in (0, 3)
+            draw.text((156, y), line, font=svr._font(svr.FONT_BOLD if strong else svr.FONT, 66 if strong else 50),
+                      fill=BLUE if index == 3 else PAPER)
+            y += 124 if index in (0, 2) else 84
+        draw.text((156, H - 110), words['credits'], font=svr._font(svr.FONT, 26), fill=(170, 190, 200))
+        return frame.convert('RGBA')
+
+    def compose(moment):
+        film_from, film_to, start, end, shot, _caption, _style = piece_at(moment)
+        if shot == 'end':
+            frame = end_card()
         else:
-            source = raw(timestamp)
-            frame.paste(source.crop(map_crop).resize((map_w, map_h), Image.Resampling.LANCZOS), MAP_BOX[:2])
-            cursor = cursor_at(timestamp)
-            if cursor is not None and cursor[0] >= dx:   # the strip follows the cursor while it is in the dock,
-                # kept in its lower third: what a button answers is above it (the words of a card, the thread)
-                wanted = min(max(cursor[1] - strip_h * 0.22, dy + strip_h / 2), dy + dh - strip_h / 2)
-                state['centre'] += (wanted - state['centre']) * 0.22
-            top = int(state['centre'] - strip_h / 2)
-            strip = source.crop((dx, top, dx + dw, top + strip_h)).resize((loupe_w, loupe_h), Image.Resampling.LANCZOS)
-            frame.paste(strip, LOUPE_BOX[:2])
-            draw.line((0, LOUPE_BOX[1] - 8, W, LOUPE_BOX[1] - 8), fill=BLUE, width=3)
-            if cursor is not None:
-                ring = clicked(timestamp, rate)
-                for box_, crop, zoom in ((MAP_BOX, map_crop, map_w / cw), (LOUPE_BOX, (dx, top, dx + dw, top + strip_h),
-                                                                              loupe_w / dw)):
-                    if crop[0] <= cursor[0] < crop[2] and crop[1] <= cursor[1] < crop[3]:
-                        x = box_[0] + (cursor[0] - crop[0]) * zoom
-                        y = box_[1] + (cursor[1] - crop[1]) * zoom
-                        if ring is not None:
-                            radius = 14 + 34 * ring[2]
-                            draw.ellipse((x - radius, y - radius, x + radius, y + radius), outline=AMBER, width=5)
-                        arrow(draw, x, y, 2.4)
-            draw.rounded_rectangle((MAP_BOX[2] - 470, MAP_BOX[1] + 10, MAP_BOX[2] - 14, MAP_BOX[1] + 44), radius=9,
-                                   fill=(15, 31, 44))
-            draw.text((MAP_BOX[2] - 456, MAP_BOX[1] + 16), words['fast'], font=font(20), fill=INK)
-            if request is not None:   # what is typed, large enough to be read, over the foot of the map
-                shown, typing = typed_so_far(request, timestamp)
-                face = font(38, True)
-                lines = wrapped(draw, requests[request], face, W - 120)
-                height = 54 + 50 * len(lines) + 22
-                top_ = MAP_BOX[3] - height - 14
-                draw.rounded_rectangle((24, top_, W - 24, top_ + height), radius=18, fill=(15, 31, 44),
-                                       outline=BLUE, width=3)
-                draw.text((48, top_ + 16), words['typed'], font=font(22, True), fill=BLUE)
-                left = len(shown)
-                for index, line in enumerate(lines):   # the lines keep their place: the words fill them in
-                    part = line[:max(0, left)]
-                    caret = '▌' if typing and 0 <= left <= len(line) else ''
-                    left -= len(line) + 1
-                    draw.text((48, top_ + 52 + 50 * index), part + caret, font=face, fill=INK)
-            caption = words[name] if name != 'proof' else words['proof'].format(
-                kept=number(proof['kept'], lang), total=number(proof['total'], lang))
-            y = CAPTION_Y
-            if name == 'proof':
-                face = font(62, True)
-                draw.text((40, y + 8), caption, font=face, fill=AMBER)
-                x = 40 + draw.textlength(caption, font=face) + 34
-                for index, line in enumerate(words['proof_small'].split('\n')):
-                    draw.text((x, y + 12 + index * 38), line, font=font(28), fill=INK)
+            cx, cy, width = camera.at(moment)
+            height = width / (W / H)
+            box = (max((cx - width / 2) * dpr, 0.0), max((cy - height / 2) * dpr, 0.0),
+                   min((cx + width / 2) * dpr, float(win_w * dpr)), min((cy + height / 2) * dpr, float(win_h * dpr)))
+            frame = raw(source_time(moment)).resize((W, H), Image.Resampling.BICUBIC, box=box).convert('RGBA')
+            zoom = W / (box[2] - box[0])
+            for clicked, x, y in cursor.clicks:
+                svr.draw_ripple(frame, (x * dpr - box[0]) * zoom, (y * dpr - box[1]) * zoom, moment - clicked)
+            at = cursor.at(moment, entry)
+            if at and at[2] > 0:
+                frame.alpha_composite(faded(sprite, at[2]), (int((at[0] * dpr - box[0]) * zoom - hotspot[0]),
+                                                             int((at[1] * dpr - box[1]) * zoom - hotspot[1])))
+            if moment < opening_until + 0.5:   # the opening line, over the whole window, then it leaves
+                alpha = min(1.0, (opening_until + 0.5 - moment) / 0.5)
+                over = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+                draw = ImageDraw.Draw(over)
+                draw.rectangle((0, 0, W, H), fill=BG + (int(150 * alpha),))
+                face = svr._font(svr.FONT_BOLD, 96)
+                widest = max(draw.textlength(line, font=face) for line in words['opening'])
+                left, top = (W - widest) / 2, H / 2 - 140
+                draw.rounded_rectangle((left - 70, top - 50, left + widest + 70, top + 290), radius=36,
+                                       fill=BG + (int(240 * alpha),))
+                for index, line in enumerate(words['opening']):
+                    draw.text((left, top + index * 124), line, font=face,
+                              fill=(PAPER if index == 0 else BLUE) + (int(255 * alpha),))
+                frame.alpha_composite(over)
             else:
-                for line in caption.split('\n'):
-                    draw.text((40, y), line, font=font(46, True), fill=INK)
-                    y += 60
-        draw.rectangle((0, 0, W, 86), fill=BG)
-        draw.text((30, 30), words['brand'], font=font(23, True), fill=INK)
-        if rehearsal:
-            label = words['rehearsal']
-            width = draw.textlength(label, font=font(20, True))
-            draw.rounded_rectangle((W - width - 42, 22, W - 14, 62), radius=9, fill=RED)
-            draw.text((W - width - 28, 30), label, font=font(20, True), fill=(255, 255, 255))
-        return frame
+                frame.alpha_composite(faded(title, min(1.0, (moment - opening_until - 0.5) / 0.3)), (33, 27))
+            rate = (end - start) / (film_to - film_from)
+            if rate > 1.5:   # said while it happens: the wait is shortened
+                frame.alpha_composite(fast, (W - fast.width - 33, H - fast.height - 27))
+            for a, b, image, top, _text in captions:
+                if a <= moment < b:
+                    alpha = min((moment - a) / 0.3, (b - moment) / 0.3, 1.0)
+                    rise = round((1 - svr.ease(min((moment - a) / 0.3, 1.0))) * 15)
+                    where = (33, 27 + title.height + 12 - rise) if top else (
+                        (W - image.width) // 2, H - image.height - 51 + rise)
+                    frame.alpha_composite(faded(image, alpha), where)
+                    if shot == 'proof':
+                        frame.alpha_composite(faded(note, alpha), ((W - note.width) // 2, where[1] - note.height - 14))
+        if stamp is not None:
+            frame.alpha_composite(stamp, (W - stamp.width - 33, 27))
+        return frame.convert('RGB')
 
     out = take.parent / 'final'
     out.mkdir(exist_ok=True)
-    stem = f'trois-garde-fous-{lang}-4x5' + ('-repetition' if rehearsal else '')
+    stem = f'trois-garde-fous-{lang}-16x9' + ('-repetition' if rehearsal else '')
     video = out / (stem + '.mp4')
     encode = subprocess.Popen(
         ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
@@ -298,31 +322,34 @@ def main():
          '-movflags', '+faststart', str(video)], stdin=subprocess.PIPE)
     count = round(total * FPS)
     thumbs = []
+    cover_at = round(opening_until * 0.6 * FPS)   # the opening line over the whole window
     for n in range(count):
         frame = compose(n / FPS)
         encode.stdin.write(frame.tobytes())
+        if n == cover_at:
+            frame.save(out / (stem + '-couverture.jpg'), quality=93)
         if n % (count // 12) == 0 and len(thumbs) < 12:
-            thumbs.append((n / FPS, frame.resize((360, 450), Image.Resampling.LANCZOS)))
+            thumbs.append((n / FPS, frame.resize((480, 270), Image.Resampling.LANCZOS)))
     encode.stdin.close()
     assert encode.wait() == 0
-    sheet = Image.new('RGB', (360 * 6 + 50, 450 * 2 + 30), (23, 31, 38))
+    sheet = Image.new('RGB', (480 * 4 + 30, 290 * 3), (23, 31, 38))
     draw = ImageDraw.Draw(sheet)
     for index, (moment, image) in enumerate(thumbs):
-        x, y = (index % 6) * 370, (index // 6) * 470
+        x, y = (index % 4) * 490, (index // 4) * 290
         sheet.paste(image, (x, y))
-        draw.text((x + 8, y + 452), f'{moment:.1f} s', font=font(14), fill=(240, 245, 247))
+        draw.text((x + 8, y + 272), f'{moment:.1f} s', font=svr._font(svr.FONT, 14), fill=(240, 245, 247))
     sheet.save(out / (stem + '-planche.jpg'), quality=90)
-    compose(1.0).save(out / (stem + '-couverture.jpg'), quality=93)
     probe = json.loads(subprocess.check_output(
         ['ffprobe', '-v', 'error', '-show_entries', 'format=duration,size:stream=codec_name,width,height,r_frame_rate',
          '-of', 'json', str(video)], text=True))
     subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-i', str(video), '-f', 'null', '-'], check=True)
     edl = {'video': video.name, 'duration_s': round(total, 2), 'size': [W, H], 'language': lang,
            'rehearsal_model_played': rehearsal, 'sha256': hashlib.sha256(video.read_bytes()).hexdigest(),
-           'shots': [{'shot': name, 'from_s': round(a, 2), 'to_s': round(b, 2), 'source_from_s': round(c, 2),
-                      'source_to_s': round(d, 2), 'speed': round((d - c) / (b - a), 1), 'request_shown': request}
-                     for a, b, c, d, name, request, _until in timeline],
-           'requests': requests, 'pace': args.pace,
+           'shots': [{'shot': shot, 'from_s': round(a, 2), 'to_s': round(b, 2), 'source_from_s': round(c, 2),
+                      'source_to_s': round(d, 2), 'speed': round((d - c) / (b - a), 1),
+                      'label': words[caption].format(**figures) if caption else None}
+                     for a, b, c, d, shot, caption, _style in pieces],
+           'opening': words['opening'], 'pace': args.pace,
            'counts': proof, 'independent_recount': {k: v for k, v in verified.items() if not k.startswith('only_')},
            'cards': json.loads((take / 'r2-observed.json').read_text())['cards'],
            'probe': probe, 'full_decode_check': 'passed', 'audio': 'silent track (no narrator, no music yet)',

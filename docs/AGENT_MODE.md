@@ -978,20 +978,22 @@ background remains an image of an area at one resolution; its notes and saving r
                                                             # call, against the reference before the token diet
 
 A description is read at every request. With every tool offered to a local model (the families off), the
-instructions and the tools must hold in the 32k context Ollama is asked for: beyond, it asks for 64k, which
+instructions and the tools no longer hold in the 32k context: since 2026-11-26 Ollama is asked for 64k there, which
 doubles the memory of the model. No model is sent what only checks an argument (`maxLength`, `minLength`,
 `maxItems`, `minItems`, `additionalProperties`, `title`), an empty default or a bound beyond a million, and an
 optional value (`anyOf` a type or null) is written as its type (`core/agent/tool_schema.for_model`; Ollama only
 until lot 2 of the token diet, 2026-11-16): the plugin checks every call against the whole schema of the catalog
-and takes its defaults from it, so nothing is lost. On 2026-11-15, 71 tools and the instructions
-weigh 94,343 characters for 100,352 at most: about 6,000 characters are left. A test fails when the step is
-passed (`test_ollama_provider.py`).
+and takes its defaults from it, so nothing is lost. On 2026-11-29, 108 tools and the instructions
+weigh 109,435 characters for the 100,352 the 32k step holds: about 9,000 too many (71 tools and 94,343 characters
+on 2026-11-15), which `scripts/agent_request_weight.py` reports by failing. A test keeps the two steps in use
+(`test_ollama_provider.py`): 64k with every tool, 16k with the filtering tools alone; the default request (the
+families on) stays at 16k too.
 
 That measure is the tools and the instructions alone. The notes about the sources ticked come on top, and are
 written by the chat controller, which needs QGIS: measured on 2026-11-15, 864 characters for a basemap, a
 geocoder, an elevation source, an OpenStreetMap server and a population grid, 2,086 with one source of every kind
-ticked: still under the step with the families off. With the families on (the default), a request is far under
-it. The conversation itself is not weighed either.
+ticked: on top of a request already past the 32k step with the families off. With the families on (the default),
+a request is far under it. The conversation itself is not weighed either.
 
 ### Only the tools a request needs (token diet, lot 1, 2026-11-16)
 
@@ -1297,7 +1299,8 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-107 cases in French and English (69 shared, the others with the skills), on a simulated project with attribute, spatial, raster, LiDAR, open data, export and
+217 cases in French and English (54 shared, the others with the skills; 213 run, the 4 of a skill whose tool is
+disabled left out), on a simulated project with attribute, spatial, raster, LiDAR, open data, export and
 read-only requests, and one attribute value holding a prompt injection. A case is scored on the filters finally applied.
 It is what decides whether a model, in particular a local one, is good enough to offer. `--json` writes, for each case, the tools called and their
 arguments (on the simulated project, no data of a user), to read a failure without running it again.

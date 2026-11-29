@@ -429,11 +429,6 @@
      }
     ],
     "default": null
-   },
-   "source": {
-    "default": "mcp",
-    "maxLength": 200,
-    "type": "string"
    }
   },
   "required": [

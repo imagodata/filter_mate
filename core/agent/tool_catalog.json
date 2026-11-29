@@ -4,7 +4,7 @@
   {
    "name": "list_layers",
    "title": "List layers",
-   "description": "List the layers of the open QGIS project that FilterMate knows, as {\"layers\": [...]}. Each layer has layer_id, name, provider_type, feature_count (-1 when unknown), geometry_type, crs_authid, layer_kind (vector, raster or point_cloud), has_active_filter and active_filter_expression (cut past 200 characters, with active_filter_expression_length: describe_layer gives it whole), visible (checked in the layer tree, with its groups) and group (the groups above it, joined by \" / \"). The layers come in the order of the layer tree, the one drawn on top first. \"more\" says how many matching layers were left out by limit. Call this first: the other tools take layer names or ids from it.",
+   "description": "List the layers of the open QGIS project that FilterMate knows, as {\"layers\": [...]}. Each layer has layer_id, name, provider_type, feature_count (-1 when unknown), geometry_type, crs_authid, layer_kind (vector, raster or point_cloud), has_active_filter and active_filter_expression (cut past 200 characters, with active_filter_expression_length: describe_layer gives it whole), visible (checked in the layer tree, with its groups) and group (the groups above it, joined by \" / \"). The layers come in the order of the layer tree, the one drawn on top first. \"more\" says how many matching layers were left out by limit. The other tools take layer names or ids from it.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -853,7 +853,7 @@
   {
    "name": "geometry_filter",
    "title": "Filter by a WKT geometry",
-   "description": "cross_filter with a WKT geometry (an extent, a drawn area) instead of a source layer. Same effect and answer; not in the undo history (clear_filters reverts).",
+   "description": "cross_filter with a WKT geometry (an extent, a drawn area) instead of a source layer. Same effect and answer; clear_filters reverts it.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -945,7 +945,7 @@
   {
    "name": "point_cloud_filter",
    "title": "Filter point clouds",
-   "description": "Keep only some points (class, elevation, intensity, return, expression) on point cloud layers, the same criteria on each (all the tiles of a LiDAR set). undo_filter does not undo it: clear_filters does. Returns done, failed and skipped.",
+   "description": "Keep only some points (class, elevation, intensity, return, expression) on point cloud layers, the same criteria on each (all the tiles of a LiDAR set). clear_filters reverts it. Returns done, failed and skipped.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
