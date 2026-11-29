@@ -343,24 +343,25 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             point_cloud_criteria=_point_cloud_criteria(args.get("point_cloud_criteria")),
             filter_source=args["filter_source"])
         answer = _with_nothing_kept(_report("Cross filter", _found(result, "Source layer not found.")))
-        if follow_panel and answer.get("filtered"):
-            _follow_in_panel(args)
+        if follow_panel and answer.get("filtered") and _follow_in_panel(args, answer["filtered"]):
+            answer["shown_in_panel"] = True  # the model need not set the options of the panel itself
         return answer
 
-    def _follow_in_panel(args: Dict[str, Any]) -> None:
+    def _follow_in_panel(args: Dict[str, Any], filtered: Sequence[str]) -> bool:
         """FilterMate's panel says the cross filter just made, as if the user had set it (the FILTERING options of its
-        source, the source shown); nothing without the panel (REST API, standalone app, headless), never a failure of
-        the filter, which is made."""
+        source, with the targets it filtered, the source shown); True when it does. Nothing without the panel (REST
+        API, standalone app, headless), never a failure of the filter, which is made."""
         follow = getattr(accessor, "follow_cross_filter", None)
         if follow is None:
-            return
+            return False
         try:
-            follow(args["source_layer"], list(args["target_layers"]), list(args["predicates"]), buffer=args["buffer"],
-                   operator=args.get("operator"), coverage_min=args["coverage_min"])
+            return bool(follow(args["source_layer"], list(filtered), list(args["predicates"]), buffer=args["buffer"],
+                               operator=args.get("operator"), coverage_min=args["coverage_min"]))
         except (QGISBusy, FilterRejected):
-            pass
+            return False
         except Exception:  # noqa: BLE001 - the filter is made: the model must not read it as failed
             logger.warning("Cross filter: the panel was not updated", exc_info=True)
+            return False
 
     def geometry_filter(args: Dict[str, Any]) -> Dict[str, Any]:
         return _with_nothing_kept(_report("Geometry filter", accessor.cross_filter_by_geometry(

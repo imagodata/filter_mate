@@ -188,17 +188,21 @@ def test_a_change_keeps_only_the_keys_the_turn_changed():
     assert state_change(before, before) == ({"values": {}, "absent": []}, {"values": {}, "absent": []})
 
 
-def _cross_handler(follow_panel=None):
-    """The cross_filter handler on an accessor that records what the panel is asked to show."""
+def _cross_handler(follow_panel=None, follows=True):
+    """The cross_filter handler on an accessor that records what the panel is asked to show; ``follows``: what the
+    panel answers (True, False, or an exception it raises)."""
     from filtermate_api.accessor import InMemoryAccessor, LayerSummary
     from filtermate_api.agent_tools import build_handlers
 
     class Recording(InMemoryAccessor):
         def follow_cross_filter(self, *args, **kwargs):
             self.followed.append((args, kwargs))
-            return True
+            if isinstance(follows, Exception):
+                raise follows
+            return follows
 
-    accessor = Recording(layers=[LayerSummary("r1", "Urumea", "ogr"), LayerSummary("b1", "Batiments", "ogr")])
+    accessor = Recording(layers=[LayerSummary("r1", "Urumea", "ogr"), LayerSummary("b1", "Batiments", "ogr"),
+                                 LayerSummary("v1", "Voies", "ogr")])
     accessor.followed = []
     options = {} if follow_panel is None else {"follow_panel": follow_panel}
     return build_handlers(accessor, export_root=None, **options)["cross_filter"], accessor
@@ -210,9 +214,18 @@ CROSS = {"source_layer": "Urumea", "target_layers": ["Batiments"], "predicates":
 
 def test_a_cross_filter_of_the_chat_is_shown_in_the_panel():
     handler, accessor = _cross_handler(follow_panel=True)
-    assert handler(dict(CROSS))["filtered"] == ["Batiments"]
+    answer = handler(dict(CROSS))
+    assert answer["filtered"] == ["Batiments"] and answer["shown_in_panel"] is True  # no set_layer_options needed
     assert accessor.followed == [(("Urumea", ["Batiments"], ["Intersect"]),
                                   {"buffer": 500.0, "operator": "AND", "coverage_min": 0.0})]
+
+
+def test_only_the_targets_filtered_go_to_the_panel():
+    """A target that failed or was skipped is not one the panel would filter again (review of 2026-11-29)."""
+    handler, accessor = _cross_handler(follow_panel=True)
+    answer = handler(dict(CROSS, target_layers=["Batiments", "nowhere", "Voies"]))
+    assert answer["failed"] == {"nowhere": "layer not found"}
+    assert accessor.followed[0][0][1] == ["Batiments", "Voies"]
 
 
 @pytest.mark.parametrize("follow_panel", [None, False])
@@ -220,10 +233,26 @@ def test_a_recipe_or_another_application_never_moves_the_panel(follow_panel):
     """2026-11-29: a live recipe runs by itself; its cross filter must not change the layer under the user's hands
     (recipes and the MCP server of the plugin build their handlers without follow_panel)."""
     handler, accessor = _cross_handler(follow_panel)
-    assert handler(dict(CROSS))["filtered"] == ["Batiments"] and accessor.followed == []
+    answer = handler(dict(CROSS))
+    assert answer["filtered"] == ["Batiments"] and accessor.followed == [] and "shown_in_panel" not in answer
 
 
 def test_nothing_filtered_shows_nothing():
     handler, accessor = _cross_handler(follow_panel=True)
-    handler(dict(CROSS, target_layers=["nowhere"]))
+    answer = handler(dict(CROSS, target_layers=["nowhere"]))
+    assert accessor.followed == [] and "shown_in_panel" not in answer
+
+
+def test_a_refused_filter_shows_nothing():
+    from core.agent.tool_executor import ToolFailure
+    handler, accessor = _cross_handler(follow_panel=True)
+    with pytest.raises(ToolFailure):
+        handler(dict(CROSS, source_layer="Urumea", target_layers=["Batiments"], raster_selection={"dock_objects": True}))
     assert accessor.followed == []
+
+
+@pytest.mark.parametrize("follows", [False, RuntimeError("the dock went away")])
+def test_a_panel_that_does_not_follow_never_fails_the_filter(follows):
+    handler, accessor = _cross_handler(follow_panel=True, follows=follows)
+    answer = handler(dict(CROSS))
+    assert answer["filtered"] == ["Batiments"] and "shown_in_panel" not in answer and len(accessor.followed) == 1

@@ -45,7 +45,7 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
 * ``("export_options", "", before, after)``: the export options of the project in that panel, the same way.
 * ``("exploring", "", changes, "")``: what set_exploring changed in the EXPLORING panel, in order, as JSON (the layer
   shown, a button of the rail turned on or off: ``adapters/public_api/exploring_drive.py``), and the source of a cross
-  filter the panel showed after it; each one is taken back
+  filter the panel showed after it, with the active layer of QGIS it moved; each one is taken back
   only while the panel is still as the call left it.
 
 A layer kept in memory has no definition that holds its features: removing it cannot be undone, and adding it
@@ -447,6 +447,11 @@ class EffectsRecorder:
         self._kept_selection: Set[str] = set()
 
     def before_call(self, call: Any, step: int = 0) -> None:
+        if getattr(call, "name", "") in PANEL_FOLLOW_TOOLS and self._record_settings:
+            # The panel follows the call only once what it changes there is kept, at the end of its branch below: a
+            # capture that fails before (the checkpoint lets a filter run without it) leaves it as it is.
+            from ..public_api.panel_options import arm_follow
+            arm_follow(None)
         self._selection_at_call = None
         project = QgsProject.instance()
         if self._ids_before is None:
@@ -597,19 +602,19 @@ class EffectsRecorder:
                 if selected is not None:
                     self._kept_selection.add(layer.id())
             elif name in PANEL_FOLLOW_TOOLS:
-                # The panel then says the filter: the options of its source and the layer it shows, as set_layer_options
-                # and set_exploring keep them; showing a layer may select on it (the selection sync of EXPLORING).
+                # The panel then says the filter: the options of its source and the layer it shows (with the active
+                # layer of QGIS, which a legend linked to the panel follows), as set_layer_options and set_exploring
+                # keep them. Never EXPLORING nor the selection of the source: the panel leaves them as they are.
                 from ..public_api.exploring_drive import journal_mark
-                from ..public_api.panel_options import layer_state, running_dock
+                from ..public_api.panel_options import arm_follow, layer_state, running_dock
                 layer = _resolve(project, arguments.get("source_layer"))
                 state = layer_state(running_dock(), layer.id()) if layer is not None else None
                 if state is not None:
                     if layer.id() not in self._panel_layers:
                         self._panel_layers[layer.id()] = (_panel_json(state), layer.name())
                     self._exploring_windows.append([journal_mark(), None])
-                    selected = _selection(layer)
-                    if selected is not None and layer.id() not in self._selection:
-                        self._selection[layer.id()] = selected
+                    if self._record_settings:  # the recorder of the turn, not of one of its steps
+                        arm_follow(layer.id())
             elif name == "set_layers_visibility":
                 for reference in _listed(arguments.get("layers")):
                     layer = _resolve(project, reference)
