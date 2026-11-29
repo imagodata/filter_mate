@@ -18,7 +18,7 @@ All notable changes to FilterMate will be documented in this file.
   to another skill for what they do themselves (the connectors, a relief map, a domain trace and the model of a chain,
   which are rare cases, still do). `cartography` loses its section on the background (the description of `add_basemap` and
   the note on the sources say it) and its mention of the tool. Bench, `--families`, 317 cases: 738 requests to the model as
-  before, 19.98 M characters sent before this tranche, 19.39 M after (-3 %); ceilings of `scripts/agent_eval_budgets.json`
+  before, 19.98 M characters sent before this tranche, 19.52 M after (-2 %); ceilings of `scripts/agent_eval_budgets.json`
   written again, none raised. Tests: `tests/unit/agent/test_skill_economy.py`,
   `tests/unit/ui/controllers/test_agent_preoffer.py`.
 - Work area, copy or stream by size, and tools that answer on a web layer (5.1.4). **One cascade for every tool that takes
