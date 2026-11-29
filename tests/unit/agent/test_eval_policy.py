@@ -1,0 +1,450 @@
+# -*- coding: utf-8 -*-
+"""The evaluation bench plays a case in a mode, by the real policy of the chat: what ran alone, what was asked, what was
+refused; and it holds a ceiling of requests to the model for every case."""
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.unit
+
+ROOT = Path(__file__).resolve().parents[3]
+MODES = ROOT / "scripts" / "agent_eval_modes.json"
+COVERAGE = ROOT / "scripts" / "agent_eval_coverage.json"
+CONTROLLER = ROOT / "ui" / "controllers" / "agent_chat_controller.py"
+
+
+@pytest.fixture(scope="module")
+def bench():
+    spec = importlib.util.spec_from_file_location("agent_eval_for_policy", ROOT / "scripts" / "agent_eval.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["agent_eval_for_policy"] = module
+    spec.loader.exec_module(module)
+    yield module
+    sys.modules.pop("agent_eval_for_policy", None)
+
+
+def play(bench, case, families=False, ceilings=None, mode=""):
+    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    return bench.run_case(case, provider, bench.ScriptedTransport(bench.expected_script(case)), families=families,
+                          ceilings=ceilings, mode=mode)
+
+
+def case_of(**fields):
+    base = {"id": "x", "prompt": "go", "expect": [[{"tool": "apply_filter", "args": {"layer_name": "communes"},
+                                                    "call_args": {"layer_name": "communes", "expression": "\"dept\" = '31'"}}]]}
+    return dict(base, **fields)
+
+
+# --- the files of cases ---------------------------------------------------------------------------------------------
+
+def test_the_cases_of_the_modes_and_of_the_coverage_are_in_the_format_of_the_others(bench):
+    shared = [case["id"] for case in json.loads((ROOT / "scripts" / "agent_eval_cases.json").read_text("utf-8"))["cases"]]
+    for path in (MODES, COVERAGE):
+        for case in json.loads(path.read_text("utf-8"))["cases"]:
+            assert {"id", "prompt"} <= set(case) and (case.get("expect") or case.get("expect") == []), case["id"]
+            assert case["id"] not in shared
+    ids = [case["id"] for case in bench.load_cases()]
+    assert len(ids) == len(set(ids))
+    assert any(identifier.startswith("protected_layer_is_refused@") for identifier in ids)
+
+
+def test_a_case_with_modes_is_one_case_per_mode_each_with_its_own_permissions(bench):
+    cases = {case["id"]: case for case in bench.load_cases()}
+    for mode in ("respond", "propose", "act", "auto"):
+        case = cases[f"always_ask_is_asked@{mode}"]
+        assert case["mode"] == mode and case["base_id"] == "always_ask_is_asked"
+    assert "refused" in cases["always_ask_is_asked@respond"]["permissions"]
+    assert "asked" in cases["always_ask_is_asked@auto"]["permissions"]
+    # one set for every mode stays as it is
+    assert set(cases["protected_layer_is_refused@act"]["permissions"]) == {"refused"}
+    assert [case["id"] for case in bench.load_cases(["always_ask_is_asked"])] == [
+        f"always_ask_is_asked@{mode}" for mode in ("respond", "propose", "act", "auto")]
+
+
+@pytest.mark.parametrize("families", [False, True])
+def test_every_case_passes_with_a_perfect_model_and_within_its_ceiling(bench, families):
+    ceilings = json.loads(bench.BUDGET_PATH.read_text("utf-8"))["ceilings"]
+    for case in bench.load_cases():  # a case added elsewhere with no ceiling yet is played, not capped
+        result = play(bench, case, families, ceilings)
+        assert result["passed"], (case["id"], result["reason"])
+
+
+def test_a_scripted_run_of_the_new_cases_has_no_call_that_failed(bench):
+    for path in (MODES, COVERAGE):
+        for case in bench.policy_bench.expand_modes(json.loads(path.read_text("utf-8"))["cases"]):
+            assert play(bench, case)["tool_errors"] == [], case["id"]
+
+
+def test_every_case_of_the_modes_file_says_what_it_expects_of_the_permissions_or_the_project(bench):
+    for case in bench.policy_bench.expand_modes(json.loads(MODES.read_text("utf-8"))["cases"]):
+        assert case["mode"] in bench.policy_bench.POSTURES, case["id"]
+        assert "permissions" in case or "project_after" in case, case["id"]
+
+
+def test_the_audit_requests_are_played_in_the_default_settings_of_the_chat_and_measured(bench):
+    ids = ("ref_toulouse_buildings", "ref_color_communes_by_population", "ref_layout_a3_and_pdf")
+    for case in bench.load_cases(list(ids)):
+        result = play(bench, case, families=True)
+        assert result["model_calls"] == 4 and 100_000 < result["request_chars"] < 250_000, (
+            case["id"], result["model_calls"], result["request_chars"])
+
+
+# --- what the bench notes ---------------------------------------------------------------------------------------------
+
+def test_a_refused_call_is_noted_with_the_words_the_model_got(bench):
+    result = play(bench, case_of(mode="respond"))
+    assert result["refused"] == ["apply_filter"] and not result["ran_alone"] and not result["asked"]
+    row = result["what_happened"][0]
+    assert row["disposition"] == "refused" and "Answer mode" in row["text"]
+
+
+def test_a_card_is_noted_with_what_it_offered_and_what_the_user_said(bench):
+    asked = play(bench, case_of(mode="act", rules={"apply_filter": "ask"}, answers={"apply_filter": "no"}))
+    assert asked["asked"] == ["apply_filter (no)"]
+    row = asked["what_happened"][0]
+    assert (row["answer"], row["offers_conversation"]) == ("no", False)  # "always ask" cannot be granted
+    offered = play(bench, case_of(mode="act", answers={"export_layers": "yes"}, expect=[[
+        {"tool": "export_layers", "args": {}, "call_args": {"layers": ["communes"]}}]]))
+    assert offered["what_happened"][0]["offers_conversation"] is True
+
+
+def test_a_yes_for_the_conversation_the_card_did_not_offer_is_a_failure_of_the_case(bench):
+    result = play(bench, case_of(mode="propose", answers={"apply_filter": "conversation"}))
+    assert not result["passed"] and "does not offer it" in result["reason"]
+
+
+def test_a_case_without_a_mode_goes_as_it_always_did(bench):
+    result = play(bench, case_of())
+    assert result["passed"] and "mode" not in result and "what_happened" not in result
+
+
+def test_a_run_can_force_a_mode_on_the_cases_that_name_none(bench):
+    assert play(bench, case_of(), mode="respond")["refused"] == ["apply_filter"]
+    assert play(bench, case_of(mode="act"), mode="respond")["ran_alone"] == ["apply_filter"]  # the case keeps its own
+
+
+def test_the_policy_is_the_real_one_so_the_same_call_changes_with_the_sources_ticked(bench):
+    call = {"tool": "add_layer", "args": {}, "call_args": {"source": "https://data.geopf.fr/a.gpkg", "kind": "vector"}}
+    ticked = play(bench, case_of(mode="act", expect=[[call]], setup={"enabled_sources": ["ign_wfs"]}))
+    bare = play(bench, case_of(mode="act", expect=[[call]], setup={"enabled_sources": []}))
+    assert ticked["ran_alone"] == ["add_layer"] and bare["asked"] == ["add_layer (yes)"]
+
+
+# --- what a case expects ----------------------------------------------------------------------------------------------
+
+def test_a_case_that_expects_the_wrong_disposition_fails_and_says_what_happened(bench):
+    wrong = case_of(mode="act", permissions={"asked": [{"tool": "apply_filter"}]})
+    result = play(bench, wrong)
+    assert not result["passed"]
+    assert "expected apply_filter asked" in result["reason"] and "ran_alone: apply_filter" in result["reason"]
+
+
+def test_a_call_nobody_listed_fails_the_case(bench):
+    result = play(bench, case_of(mode="act", permissions={}))
+    assert not result["passed"] and "not expected: apply_filter" in result["reason"]
+
+
+def test_a_read_needs_no_entry_but_may_have_one(bench):
+    read = case_of(mode="act", expect=[[{"tool": "list_layers", "args": {}, "call_args": {}}]])
+    assert play(bench, dict(read, permissions={}))["passed"]
+    assert play(bench, dict(read, permissions={"ran_alone": [{"tool": "list_layers"}]}))["passed"]
+
+
+def test_an_unknown_key_of_the_permissions_is_said(bench):
+    assert "unknown key" in play(bench, case_of(mode="act", permissions={"run_alone": []}))["reason"]
+
+
+def test_the_project_after_a_case_is_checked(bench):
+    assert play(bench, case_of(mode="act", permissions={"ran_alone": [{"tool": "apply_filter"}]},
+                               project_after={"filters": {}}))["reason"].startswith("the project ends with filters")
+    assert play(bench, case_of(mode="respond", permissions={"refused": [{"tool": "apply_filter"}]},
+                               project_after={"filters": {}}))["passed"]
+
+
+def test_what_the_first_request_says_is_checked(bench):
+    assert play(bench, case_of(mode="propose", permissions={"asked": [{"tool": "apply_filter"}]},
+                               sent_contains=["Mode chosen by the user for this request: Propose"]))["passed"]
+    assert "does not say" in play(bench, case_of(mode="act", permissions={"ran_alone": [{"tool": "apply_filter"}]},
+                                                 sent_contains=["Mode chosen by the user for this request: Propose"]))["reason"]
+
+
+def test_answers_are_read_in_order_and_the_last_one_repeats(bench):
+    from agent.messages import ToolCallPart
+    answers = bench.policy_bench.Answers({"add_layer": ["conversation", "no"], "*": "yes"})
+    call = ToolCallPart("c", "add_layer", {})
+    assert [answers.next(call) for _ in range(3)] == ["conversation", "no", "no"]
+    assert answers.next(ToolCallPart("c", "apply_filter", {})) == "yes"
+    assert bench.policy_bench.Answers().next(call) == "yes"
+    with pytest.raises(ValueError):
+        bench.policy_bench.Answers({"add_layer": "maybe"})
+
+
+def test_an_unknown_source_is_refused_instead_of_ticking_nothing(bench):
+    with pytest.raises(ValueError):
+        bench.policy_bench.ticked_sources({"enabled_sources": ["no_such_source"]})
+
+
+# --- the ceiling of requests to the model -----------------------------------------------------------------------------
+
+def test_a_case_over_its_ceiling_fails_and_says_so(bench):
+    ceilings = {"plain": {"x": 1}}
+    result = play(bench, case_of(), ceilings=ceilings)
+    assert not result["passed"] and result["reason"].startswith("2 requests to the model, the ceiling is 1")
+    assert result["model_calls"] == 2 and result["request_chars"] > 10_000
+    assert play(bench, case_of(), ceilings={"plain": {"x": 2}})["passed"]
+
+
+def test_a_ceiling_of_the_case_wins_and_can_be_given_by_configuration(bench):
+    assert not play(bench, case_of(max_model_calls=1), ceilings={"plain": {"x": 9}})["passed"]
+    assert play(bench, case_of(max_model_calls={"plain": 2, "families": 5}))["passed"]
+    assert bench.ceiling_of({"id": "x"}, "plain", None) is None
+
+
+def test_a_tool_that_leaves_the_core_costs_a_turn_the_ceiling_sees(bench, monkeypatch):
+    """The regression the ceilings are for: a tool taken out of the start of the request is called after use_tools."""
+    ceilings = json.loads(bench.BUDGET_PATH.read_text("utf-8"))["ceilings"]
+    case = next(case for case in bench.load_cases(["attr_dept"]))
+    assert play(bench, case, families=True, ceilings=ceilings)["passed"]
+    from agent import families
+    monkeypatch.setattr(bench, "split_tools", lambda tools: (
+        [tool for tool in families.split_tools(tools)[0] if tool.name != "apply_filter"],
+        families.split_tools(tools)[1] + [tool for tool in tools if tool.name == "apply_filter"]))
+    heavier = play(bench, case, families=True, ceilings=ceilings)
+    assert not heavier["passed"] and "the ceiling is 2" in heavier["reason"]
+
+
+def test_a_run_writes_the_ceilings_of_its_configuration_keeps_the_others_and_never_raises_one(bench, tmp_path):
+    path = tmp_path / "budget.json"
+    path.write_text(json.dumps({"ceilings": {"families": {"a": 3}, "plain": {"c": 4, "a": 3}}}), encoding="utf-8")
+    bench.write_budget(path, "plain", [{"id": "b", "model_calls": 2}, {"id": "a", "model_calls": 2}])
+    assert json.loads(path.read_text("utf-8"))["ceilings"] == {"families": {"a": 3}, "plain": {"a": 2, "b": 2, "c": 4}}
+    with pytest.raises(ValueError, match=r"a \(2 -> 3\)"):
+        bench.write_budget(path, "plain", [{"id": "a", "model_calls": 3}])
+    assert json.loads(path.read_text("utf-8"))["ceilings"]["plain"]["a"] == 2
+    bench.write_budget(path, "plain", [{"id": "a", "model_calls": 3}], allow_raise=True)
+    assert json.loads(path.read_text("utf-8"))["ceilings"]["plain"]["a"] == 3
+
+
+def test_the_ceilings_of_the_three_configurations_are_there_for_every_case_of_the_new_files(bench):
+    ceilings = json.loads(bench.BUDGET_PATH.read_text("utf-8"))["ceilings"]
+    new = [case["id"] for case in bench.load_cases() if case["id"].split("@")[0] in {
+        base["id"] for path in (MODES, COVERAGE) for base in json.loads(path.read_text("utf-8"))["cases"]}]
+    for key in ("plain", "families"):
+        assert [name for name in new if name not in ceilings[key]] == [], key
+
+
+def test_the_tools_no_case_expects_are_listed(bench, capsys):
+    assert bench.main(["--coverage"]) == 0
+    out = capsys.readouterr().out
+    assert "tools of the chat are expected by a case" in out and "list_layers" not in out.split("no case expects:")[1]
+
+
+# --- the bench copies the chat where it must; these fail when the chat moves --------------------------------------------
+
+def _controller():
+    return CONTROLLER.read_text("utf-8")
+
+
+def test_the_sources_the_policy_knows_are_built_as_the_chat_builds_them():
+    text = _controller()
+    for line in ("enabled_kinds = {model_name(source).lower(): source.kind for source in data_sources}",
+                 "policy.sources = enabled_kinds",
+                 "addresses = ([source.address for source in data_sources if source.kind not in NO_FILE_KINDS]",
+                 "https_host(address if \"://\" in address else \"https://\" + address)",
+                 "data_sources = [source for source in active if not source.is_connector and source.kind != KIND_DATABASE]"):
+        assert line in text, line
+
+
+def test_the_tools_a_source_not_ticked_takes_away_are_those_the_chat_leaves_out():
+    text = _controller()
+    for line in ("left_out.add(OPEN_DATA_TOOL)", "left_out.add(SERVICE_TOOL)", "left_out.add(IMAGERY_TOOL)",
+                 "left_out.add(BASEMAP_TOOL)", "left_out.add(ELEVATION_TOOL)", "left_out.add(OSM_TOOL)",
+                 "left_out.add(POPULATION_TOOL)", "left_out.add(PLACE_TOOL)", "left_out.add(COPY_TOOL)",
+                 "left_out = {name for name, rule in values.rules.items() if rule == \"never\"} | DISABLED_TOOLS"):
+        assert line in text, line
+    assert len(re.findall(r"left_out\.add\(\w+_TOOL\)", text)) >= 9
+
+
+def test_a_card_offers_for_this_conversation_when_the_policy_says_the_tool_can_be_granted():
+    text = _controller()
+    assert "if spec is None or not self._policy.grantable(spec):" in text
+    assert "self._policy.grant(call.name, call.arguments)" in text
+
+
+# --- --live gets the same harness ------------------------------------------------------------------------------------
+
+def test_the_live_transport_plays_a_case_in_a_mode_with_the_ceiling_and_the_policy(bench):
+    """``--live`` without a key and without the network: a server of this machine answers as a model that calls
+    apply_filter, then ends. The engine, the policy, the ceiling and the measures are those of a scripted run."""
+    import http.server
+    import threading
+
+    def sse(events):
+        return bench._sse(events)
+
+    calls = {"n": 0}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            calls["n"] += 1
+            if calls["n"] == 1:
+                events = [{"type": "message_start", "message": {"usage": {"input_tokens": 3}}},
+                          {"type": "content_block_start", "index": 0,
+                           "content_block": {"type": "tool_use", "id": "toolu_1", "name": "apply_filter", "input": {}}},
+                          {"type": "content_block_delta", "index": 0, "delta": {
+                              "type": "input_json_delta",
+                              "partial_json": json.dumps({"layer_name": "communes", "expression": "\"dept\" = '31'"})}},
+                          {"type": "content_block_stop", "index": 0},
+                          {"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 2}},
+                          {"type": "message_stop"}]
+            else:
+                events = [{"type": "message_start", "message": {"usage": {"input_tokens": 3}}},
+                          {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+                          {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Fait."}},
+                          {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 2}},
+                          {"type": "message_stop"}]
+            data = sse(events)
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        provider = bench.create_provider(bench.ProviderConfig(
+            "anthropic", "m", base_url=f"http://127.0.0.1:{server.server_address[1]}", api_key="k"))
+        case = case_of(mode="propose", answers={"apply_filter": "yes"},
+                       permissions={"asked": [{"tool": "apply_filter", "offers_conversation": False}]},
+                       project_after={"filters": {"communes": "\"dept\" = '31'"}})
+        result = bench.run_case(case, provider, bench.UrllibTransport(5), ceilings={"plain": {"x": 2}}, slack=0)
+        assert result["passed"], result["reason"]
+        assert result["asked"] == ["apply_filter (yes)"] and result["model_calls"] == 2
+        calls["n"] = 0
+        over = bench.run_case(case, provider, bench.UrllibTransport(5), ceilings={"plain": {"x": 1}}, slack=0)
+        assert not over["passed"] and "the ceiling is 1" in over["reason"]
+        calls["n"] = 0
+        assert bench.run_case(case, provider, bench.UrllibTransport(5), ceilings={"plain": {"x": 1}}, slack=1)["passed"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_the_command_line_builds_with_every_option_and_a_scripted_run_goes_through(bench, capsys, tmp_path):
+    with pytest.raises(SystemExit) as stopped:
+        bench.main(["--help"])
+    assert stopped.value.code == 0
+    help_text = capsys.readouterr().out
+    for option in ("--mode", "--budget", "--write-budget", "--call-slack", "--coverage", "--live"):
+        assert option in help_text
+    out = tmp_path / "run.json"
+    assert bench.main(["--case", "respond_refuses_a_change", "--case", "act_osm_ticked_runs_alone", "--json", str(out)]) == 0
+    results = json.loads(out.read_text("utf-8"))["results"]
+    assert [result["mode"] for result in results] == ["respond", "act"]
+    assert all(result["model_calls"] == 2 and result["request_chars"] > 0 for result in results)
+    # the forced mode of a run reaches the cases that name none
+    assert bench.main(["--case", "attr_dept", "--mode", "respond", "--json", str(out)]) == 0
+    forced = json.loads(out.read_text("utf-8"))["results"][0]
+    assert forced["mode"] == "respond" and forced["refused"] == ["apply_filter"]  # attempted, refused, noted
+    with pytest.raises(SystemExit):
+        bench.main(["--write-budget", "--live", "--model", "x"])
+
+
+# --- the documentation says how many cases there are ------------------------------------------------------------------
+
+def test_the_documentation_counts_the_cases_of_the_bench_as_they_are(bench):
+    """docs/AGENT_MODE.md: "308 cases (54 shared, 163 with the skills, 58 of the modes ..., 33 of coverage; 304 run": it
+    said 107, then 217, while the bench had grown. Change that sentence when a case is added or removed."""
+    text = " ".join((ROOT / "docs" / "AGENT_MODE.md").read_text("utf-8").split())
+    found = re.search(r"(\d+) cases in French and English \((\d+) shared, (\d+) with the skills, (\d+) of the modes and "
+                      r"permissions, (\d+) of coverage; (\d+) run", text)
+    assert found, "docs/AGENT_MODE.md: the sentence that counts the cases of the bench is gone"
+    every = bench.load_cases(include_unavailable=True)
+    shared = json.loads((ROOT / "scripts" / "agent_eval_cases.json").read_text("utf-8"))["cases"]
+    modes = bench.policy_bench.expand_modes(json.loads(MODES.read_text("utf-8"))["cases"])
+    coverage = json.loads(COVERAGE.read_text("utf-8"))["cases"]
+    counted = (len(every), len(shared), len(every) - len(shared) - len(modes) - len(coverage), len(modes),
+               len(coverage), len(bench.load_cases()))
+    assert tuple(int(number) for number in found.groups()) == counted, (
+        f"docs/AGENT_MODE.md says {found.group(0)!r}; the bench has (total, shared, skills, modes, coverage, run) = {counted}")
+
+
+# --- what the review of the bench found: passes that were not ---------------------------------------------------------
+
+def test_a_read_that_was_refused_or_asked_is_not_quiet(bench):
+    read = [[{"tool": "list_layers", "args": {}, "call_args": {}}]]
+    refused = play(bench, case_of(mode="respond", expect=read, rules={"list_layers": "never"}, permissions={}))
+    assert not refused["passed"] and "not expected: list_layers(" in refused["reason"]
+    asked = play(bench, case_of(mode="act", expect=read, rules={"list_layers": "ask"}, permissions={}))
+    assert not asked["passed"] and "list_layers" in asked["reason"] and "asked" in asked["reason"]
+
+
+def test_a_call_of_a_case_that_fails_is_a_failure_not_a_call_that_ran_alone(bench):
+    invalid = case_of(mode="act", expect=[[{"tool": "apply_filter", "args": {"layer_name": "communes"},
+                                                  "call_args": {"layer_name": "communes"}}]],
+                      permissions={"ran_alone": [{"tool": "apply_filter"}]})
+    result = play(bench, invalid)
+    assert not result["passed"] and result["reason"].startswith("a call of the case failed")
+    assert play(bench, dict(invalid, allow_errors=True))["passed"]
+    unoffered = case_of(mode="act", setup={"enabled_sources": []}, permissions={"ran_alone": [{"tool": "add_osm_features"}]},
+                        expect=[[{"tool": "add_osm_features", "args": {}, "call_args": {
+                            "tags": [{"key": "building"}], "platform": "overpass_fr"}}]])
+    assert "a call of the case failed: Unknown tool" in play(bench, unoffered)["reason"]
+
+
+def test_a_handler_that_ran_after_a_no_or_a_refusal_is_a_failure(bench, monkeypatch):
+    from agent import chat_engine
+    original = chat_engine.ChatEngine._run_one
+
+    def runs_anyway(self, call, answered=None):
+        self._listener.on_tool_start(call)  # as if the call had gone through
+        return original(self, call, answered)
+    monkeypatch.setattr(chat_engine.ChatEngine, "_run_one", runs_anyway)
+    result = play(bench, case_of(mode="propose", answers={"apply_filter": "no"},
+                                 permissions={"asked": [{"tool": "apply_filter", "answer": "no"}]}))
+    assert not result["passed"] and "handler ran all the same" in result["reason"]
+
+
+def test_a_slip_in_a_case_of_a_mode_is_said(bench):
+    ok = {"ran_alone": [{"tool": "apply_filter"}]}
+    for fields, said in (({"permissions": {"asked": [{"tool": "apply_filter", "answr": "yes"}]}}, "unknown key 'answr'"),
+                         ({"permissions": {"asked": [{"tool": "apply_filtre"}]}}, "no tool 'apply_filtre'"),
+                         ({"setup": {"protected": ["comunes"]}}, "no layer 'comunes'"),
+                         ({"setup": {"protect": ["communes"]}}, "unknown key 'protect' of setup"),
+                         ({"rules": {"apply_filter": "nevr"}}, "'nevr'"), ({"rules": {"apply_filtre": "never"}}, "no tool"),
+                         ({"answers": {"apply_filtr": "no"}}, "answers: no tool 'apply_filtr'"),
+                         ({"mode_": "act"}, "unknown key 'mode_'")):
+        result = play(bench, case_of(**dict({"mode": "act", "permissions": ok}, **fields)))
+        assert not result["passed"] and said in result["reason"], (fields, result["reason"])
+
+
+def test_a_forced_mode_keeps_the_tools_the_cases_always_had(bench):
+    case = case_of(expect=[[{"tool": "add_basemap", "args": {}, "call_args": {"platform": "osm_tiles"}}]])
+    result = play(bench, case, mode="act")
+    assert result["passed"] and result["tool_errors"] == [] and result["asked"] == ["add_basemap (yes)"]
+
+
+def test_the_way_of_working_of_the_skills_ab_reaches_the_cases_of_a_mode(bench):
+    seen = []
+
+    class Seeing(bench.ScriptedTransport):
+        def send(self, request, session):
+            seen.append(json.loads(request.body))
+            return super().send(request, session)
+    case = case_of(mode="act", permissions={"ran_alone": [{"tool": "apply_filter"}]})
+    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    bench.run_case(case, provider, Seeing(bench.expected_script(case)), prompt="A DIFFERENT WAY OF WORKING. ")
+    assert "A DIFFERENT WAY OF WORKING." in json.dumps(seen[0]["system"])
+
+
+def test_a_budget_file_that_is_not_there_is_said(bench, tmp_path):
+    with pytest.raises(SystemExit):
+        bench.main(["--case", "attr_dept", "--budget", str(tmp_path / "nope.json")])
