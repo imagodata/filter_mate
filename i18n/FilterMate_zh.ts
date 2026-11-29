@@ -15323,6 +15323,41 @@ Folder: {6}</source>
         <translation>此图层正在编辑：请保存或放弃编辑，然后再复制。</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>该图层曾按另一个图层过滤的范围被裁剪：副本保留该范围，该裁剪不再是图层的过滤器。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>{0} 的过滤器将按范围裁剪与副本无法保留的其他条件混合在一起：该图层仍留在其服务上。请取消其过滤，然后重新复制。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>该区域与此图层被裁剪所依据的范围不相交（由另一个图层过滤）：请复制其他区域，或取消图层的过滤。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>此图层的过滤器将按范围裁剪与其他条件混合在一起，副本无法保留：请取消图层的过滤，然后再复制。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>该区域在此图层的坐标中没有范围：请指定更大的区域。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>无法用此图层的坐标（{0}）表示该区域：它位于该坐标系有定义的范围之外。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>要复制的区域为空，或不是有限范围（没有任何内容的地图、没有要素的图层）：请先缩放到该位置，或指定区域。</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>此图层正在编辑：请保存或放弃编辑，然后再返回其服务。</translation>

@@ -15323,6 +15323,41 @@ Folder: {6}</translation>
         <translation>Lapisan ini sedang diedit: simpan atau buang editnya, lalu salin.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Lapisan dipotong menurut cakupan filter oleh lapisan lain: salinan menyimpan cakupan itu, dan pemotongan tersebut bukan lagi filter lapisan.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Filter {0} mencampur pemotongan menurut cakupan dengan kondisi lain yang tidak dapat dipertahankan oleh salinan: lapisan tetap berada di layanannya. Hapus filternya, lalu salin lagi.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Area tidak bertemu dengan cakupan tempat lapisan ini dipotong (filter oleh lapisan lain): salin area lain, atau hapus filter lapisan.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Filter lapisan ini mencampur pemotongan menurut cakupan dengan kondisi lain dengan cara yang tidak dapat dipertahankan oleh salinan: hapus filter lapisan, lalu salin.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Area tidak memiliki cakupan dalam koordinat lapisan ini: berikan yang lebih besar.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Area tidak dapat dinyatakan dalam koordinat lapisan ini ({0}): area itu berada di luar wilayah tempat sistem tersebut didefinisikan.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Area yang akan disalin kosong atau bukan cakupan yang terbatas (peta tanpa isi, lapisan tanpa fitur): perbesar dulu ke lokasinya, atau tentukan areanya.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Lapisan ini sedang diedit: simpan atau buang editnya, lalu kembali ke layanannya.</translation>

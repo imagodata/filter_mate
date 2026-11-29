@@ -858,9 +858,9 @@ class FilterMateAccessor(Protocol):
         ...
 
     def group_layers(self, layers: List[str], group: str = "", at_top: bool = True,
-                     above: str = "") -> LayerTreeChange:
-        """Put layers in a group of the layer tree, made where missing, or just above a layer; raises FilterRejected
-        when none is found."""
+                     above: str = "", position: int = 0) -> LayerTreeChange:
+        """Put layers in a group of the layer tree, made where missing, at a place of it (``position``, 1 is the first)
+        or just above a layer; raises FilterRejected when none is found."""
         ...
 
     def rename_layer(self, layer: str, name: str, group: bool = False) -> LayerRename:
@@ -1345,7 +1345,7 @@ class InMemoryAccessor:
         return Bookmarks(action=action, name=name, bookmarks=list(marks))
 
     def group_layers(self, layers: List[str], group: str = "", at_top: bool = True,
-                     above: str = "") -> LayerTreeChange:
+                     above: str = "", position: int = 0) -> LayerTreeChange:
         moved = [found.name for found in (self._find(name) for name in layers) if found is not None]
         if not moved:
             raise FilterRejected("no layer of the project among " + ", ".join(repr(name) for name in layers))

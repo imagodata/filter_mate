@@ -41,6 +41,7 @@ ASKED = []  # one entry per GetFeature of the WFS server
 REMOVED = set()  # numbers the WFS server no longer holds (a service that changes between two copies)
 REFUSED = []  # the status of every request a server refused: QGIS shows an empty layer for them, and says nothing
 TOO_LONG = []  # the length of every request the type ``strict`` refused on purpose
+NOPK = []  # every paged request the type ``nopk`` refused
 # A server stops reading an address at a length of its own: 8 KB for most (Apache, nginx, Tomcat), which is what
 # FilterMate counts on before sending a list of keys; some read less. The type ``strict`` reads 3,000 bytes: a
 # list FilterMate believes short enough is refused there, as a real WFS refused one (2026-11-15).
@@ -160,6 +161,20 @@ class WfsHandler(BaseHTTPRequestHandler):
         base = f"http://127.0.0.1:{self.server.server_port}/wfs"
         name = (query.get("typenames") or query.get("typename") or "fm:keyed").split(":")[-1]
         keyed = name in ("keyed", "strict", "capped", "cached")
+        if name == "nopk" and request == "getfeature" and "startindex" in query:
+            # A table with no primary key on a GeoServer (IGN Géoplateforme, 2026-11-29): any STARTINDEX, 0 too, is an
+            # error, as HTTP 400; the same request without it gives the features.
+            body = (b'<?xml version="1.0"?><ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0">'
+                    b'<ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>Cannot do natural order without a '
+                    b'primary key, please add it or specify a manual sort over existing attributes</ows:ExceptionText>'
+                    b'</ows:Exception></ows:ExceptionReport>')
+            NOPK.append(1)
+            self.send_response(400)
+            self.send_header("Content-Type", "text/xml")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if name == "strict" and request == "getfeature" and len(self.path) > STRICT_MAX:
             TOO_LONG.append(len(self.path))
             self.send_response(414)
@@ -167,7 +182,7 @@ class WfsHandler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if request == "getcapabilities":
-            body = capabilities(base, ("keyed", "keyless", "strict", "capped", "cached"))
+            body = capabilities(base, ("keyed", "keyless", "strict", "capped", "cached", "nopk"))
         elif request == "describefeaturetype":
             body = schema(name, keyed)
         elif request == "getfeature":

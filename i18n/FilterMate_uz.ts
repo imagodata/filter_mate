@@ -15323,6 +15323,41 @@ Papka: {6}</translation>
         <translation>Bu qatlam tahrirlanmoqda: tahrirlarni saqlang yoki bekor qiling, so'ng uni nusxalang.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Qatlam boshqa qatlam bilan filtrlash qamrovi bo'yicha kesilgan edi: nusxa shu qamrovni saqlaydi, kesish esa endi qatlam filtri emas.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>{0} filtri qamrov bo'yicha kesishni nusxa saqlay olmaydigan boshqa shartlar bilan aralashtiradi: qatlam o'z xizmatida qoladi. Filtrini olib tashlang, so'ng uni qayta nusxalang.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Hudud bu qatlam kesilgan qamrovga tegmaydi (boshqa qatlam bilan filtrlash): boshqa hududni nusxalang yoki qatlam filtrini olib tashlang.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Bu qatlam filtri qamrov bo'yicha kesishni boshqa shartlar bilan nusxa saqlay olmaydigan tarzda aralashtiradi: qatlam filtrini olib tashlang, so'ng uni nusxalang.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Hudud bu qatlam koordinatalarida qamrovga ega emas: kattaroq hudud bering.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Hududni bu qatlamning koordinatalarida ({0}) ifodalab bo'lmaydi: u o'sha tizim aniqlangan joydan tashqarida.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Nusxalanadigan hudud bo'sh yoki chekli qamrov emas (ichida hech narsa yo'q xarita, obyektsiz qatlam): avval joyga yaqinlashtiring yoki hududni bering.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Bu qatlam tahrirlanmoqda: tahrirlarni saqlang yoki bekor qiling, so'ng uning xizmatiga qayting.</translation>

@@ -139,19 +139,22 @@ def _symbol_color(symbol) -> str:
 
 
 def _vector_colors(renderer) -> List[str]:
+    """The colours of the symbols of a renderer. Each symbol is read while the category or the range that holds it is
+    alive: ``categories()`` and ``ranges()`` give copies, and a symbol read after its copy went (2026-11-29, QGIS 3.22
+    to 4.2) is a pointer to freed memory."""
     kind = str(renderer.type())
-    symbols: List[Any] = []
+    colors: List[str] = []
     if kind == 'categorizedSymbol':
-        symbols = [item.symbol() for item in renderer.categories()]
+        colors = [_symbol_color(item.symbol()) for item in renderer.categories()]
     elif kind == 'graduatedSymbol':
-        symbols = [item.symbol() for item in renderer.ranges()]
+        colors = [_symbol_color(item.symbol()) for item in renderer.ranges()]
     elif kind == 'RuleRenderer':
-        symbols = [rule_item.symbol() for rule_item in renderer.rootRule().descendants() if rule_item.symbol() is not None]
+        colors = [_symbol_color(item.symbol()) for item in renderer.rootRule().descendants() if item.symbol() is not None]
     elif hasattr(renderer, 'symbol'):
-        symbols = [renderer.symbol()]
-    if not symbols and hasattr(renderer, 'embeddedRenderer') and renderer.embeddedRenderer() is not None:
+        colors = [_symbol_color(renderer.symbol())]
+    if not colors and hasattr(renderer, 'embeddedRenderer') and renderer.embeddedRenderer() is not None:
         return _vector_colors(renderer.embeddedRenderer())
-    return [color for color in (_symbol_color(symbol) for symbol in symbols[:MAX_COLORS * 4]) if color]
+    return [color for color in colors[:MAX_COLORS * 4] if color]
 
 
 def _raster_colors(layer, renderer) -> List[str]:
@@ -202,8 +205,8 @@ def style_info(layer) -> Dict[str, Any]:
                 if hasattr(renderer, name):
                     info['classes'] = len(getattr(renderer, name)())
             if layer.labelsEnabled():
-                info['labels'] = 'on'
                 labeling = layer.labeling()
+                info['labels'] = 'rules'
                 if labeling is not None and labeling.type() == 'simple':
                     info['labels'] = str(labeling.settings().fieldName)[:40] or 'on'
         opacity = layer.opacity()

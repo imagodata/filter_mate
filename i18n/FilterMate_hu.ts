@@ -15323,6 +15323,41 @@ Mappa: {6}</translation>
         <translation>Ez a réteg szerkesztés alatt áll: mentse vagy vesse el a szerkesztéseket, majd másolja le.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>A réteget egy másik réteg általi szűrés kiterjedésére vágták ki: a másolat ezt a kiterjedést tartalmazza, és a kivágás már nem a réteg szűrője.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>A(z) {0} szűrője a kiterjedés szerinti kivágást olyan más feltételekkel keveri, amelyeket egy másolat nem tud megőrizni: a réteg a szolgáltatásán marad. Szüntesse meg a szűrését, majd másolja le újra.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>A terület nem metszi azt a kiterjedést, amelyre ez a réteg ki van vágva (egy másik réteg általi szűrés): másoljon egy másik területet, vagy szüntesse meg a réteg szűrését.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Ennek a rétegnek a szűrője a kiterjedés szerinti kivágást más feltételekkel úgy keveri, ahogyan egy másolat nem tudja megőrizni: szüntesse meg a réteg szűrését, majd másolja le.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>A területnek nincs kiterjedése ennek a rétegnek a koordinátáiban: adjon meg nagyobbat.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>A terület nem fejezhető ki ennek a rétegnek a koordinátáiban ({0}): kívül esik azon, ahol az a rendszer értelmezve van.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>A másolandó terület üres, vagy nem véges kiterjedésű (egy térkép, amelyen nincs semmi, egy objektum nélküli réteg): előbb nagyítson a helyre, vagy adja meg a területet.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Ez a réteg szerkesztés alatt áll: mentse vagy vesse el a szerkesztéseket, majd térjen vissza a szolgáltatásához.</translation>

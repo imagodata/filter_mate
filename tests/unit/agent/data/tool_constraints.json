@@ -2011,6 +2011,12 @@
     "maxItems": 1000,
     "minItems": 1,
     "type": "array"
+   },
+   "position": {
+    "default": 0,
+    "maximum": 1000,
+    "minimum": 0,
+    "type": "integer"
    }
   },
   "required": [

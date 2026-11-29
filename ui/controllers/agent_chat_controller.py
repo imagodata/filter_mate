@@ -155,6 +155,16 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
 
 
+def _style_of(digest, layer) -> str:
+    """How a layer is drawn, in a few words; "" when it cannot be read: one odd layer must not cost the request its
+    state of the project."""
+    try:
+        return digest(layer)
+    except Exception:  # noqa: BLE001
+        logger.debug("Agent: style of a layer not read", exc_info=True)
+        return ""
+
+
 def destination_text(preset: str, model: str) -> str:
     """Where the requests go, short, as the mockup heads the section: ``Claude · haiku-5-5``."""
     short = {"anthropic": "Claude"}.get(preset) or preset_label(preset)
@@ -3947,6 +3957,7 @@ class AgentChatController(QObject):
         end of each turn. Their count is left out (-1).
         """
         from ...adapters.public_api.introspection import tree_places
+        from ...adapters.public_api.map_coherence import style_digest
         from ...adapters.public_api.operations import layer_kind
         from ...adapters.qgis.coverage_layers.snapshots import registry
         from ...adapters.qgis.feature_count import COUNT_BUDGET, exact_feature_count, table_seconds
@@ -3972,7 +3983,8 @@ class AgentChatController(QObject):
                 rows.append((rank, {"layer_id": layer.id(), "name": layer.name(), "layer_kind": kind.value,
                                     "feature_count": count if isinstance(count, int) else -1,
                                     "crs_authid": layer.crs().authid(), "group": group, "visible": visible,
-                                    "active_filter_expression": subset or clip}))
+                                    "active_filter_expression": subset or clip,
+                                    "style": _style_of(style_digest, layer)}))
             except (RuntimeError, AttributeError):  # a layer deleted meanwhile: the others are still told
                 logger.debug("Agent: a layer left out of the summary", exc_info=True)
         return [row for _rank, row in sorted(rows, key=lambda item: item[0])]

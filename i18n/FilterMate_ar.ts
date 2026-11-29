@@ -15323,6 +15323,41 @@ Folder: {6}</source>
         <translation>هذه الطبقة قيد التحرير: احفظ التعديلات أو تجاهلها، ثم انسخها.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>قُصّت الطبقة بامتداد تصفية بطبقة أخرى: تحتفظ النسخة بهذا الامتداد، ولم يعد القص تصفية للطبقة.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>تخلط تصفية {0} بين القص بامتداد وشروط أخرى لا تستطيع النسخة الاحتفاظ بها: تبقى الطبقة على خدمتها. ألغِ تصفيتها، ثم انسخها من جديد.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>لا تلتقي المنطقة بالامتداد الذي قُصّت به هذه الطبقة (تصفية بطبقة أخرى): انسخ منطقة أخرى، أو ألغِ تصفية الطبقة.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>تخلط تصفية هذه الطبقة بين القص بامتداد وشروط أخرى على نحو لا تستطيع النسخة الاحتفاظ به: ألغِ تصفية الطبقة، ثم انسخها.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>لا امتداد للمنطقة في إحداثيات هذه الطبقة: حدّد منطقة أكبر.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>لا يمكن التعبير عن المنطقة بإحداثيات هذه الطبقة ({0}): فهي تقع خارج النطاق الذي يُعرَّف فيه ذلك النظام.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>المنطقة المراد نسخها فارغة أو ليست امتدادًا محدودًا (خريطة لا شيء فيها، أو طبقة بلا عناصر): قرّب أولًا إلى المكان، أو حدّد المنطقة.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>هذه الطبقة قيد التحرير: احفظ التعديلات أو تجاهلها، ثم ارجع إلى خدمتها.</translation>

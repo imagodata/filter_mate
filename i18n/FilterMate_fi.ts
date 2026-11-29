@@ -15323,6 +15323,41 @@ Kansio: {6}</translation>
         <translation>Tätä tasoa muokataan: tallenna tai hylkää muokkaukset ja kopioi sitten taso.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Taso rajattiin toisen tason suodatuksen laajuuteen: kopio sisältää sen laajuuden, eikä rajaus ole enää tason suodatus.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Tason {0} suodatus yhdistää laajuuteen rajaamisen muihin ehtoihin, joita kopio ei voi säilyttää: taso pysyy palvelussaan. Poista tason suodatus ja kopioi se sitten uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Alue ei osu siihen laajuuteen, johon tämä taso on rajattu (toisen tason suodatus): kopioi toinen alue tai poista tason suodatus.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Tämän tason suodatus yhdistää laajuuteen rajaamisen muihin ehtoihin tavalla, jota kopio ei voi säilyttää: poista tason suodatus ja kopioi se sitten.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Alueella ei ole laajuutta tämän tason koordinaateissa: anna suurempi alue.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Aluetta ei voi ilmaista tämän tason koordinaateissa ({0}): se on sen alueen ulkopuolella, jolla kyseinen järjestelmä on määritelty.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Kopioitava alue on tyhjä tai ei ole äärellinen laajuus (kartta, jossa ei ole mitään, tai taso ilman kohteita): zoomaa ensin paikkaan tai anna alue.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Tätä tasoa muokataan: tallenna tai hylkää muokkaukset ja palaa sitten sen palveluun.</translation>

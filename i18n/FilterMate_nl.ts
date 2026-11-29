@@ -15323,6 +15323,41 @@ Map: {6}</translation>
         <translation>Deze laag wordt bewerkt: sla de bewerkingen op of verwerp ze en kopieer de laag daarna.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>De laag was uitgesneden op de extent van een filter door een andere laag: de kopie bevat die extent en de uitsnede is geen filter van de laag meer.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Het filter van {0} combineert een uitsnede op extent met andere voorwaarden die een kopie niet kan behouden: de laag blijft op zijn dienst. Verwijder het filter en kopieer de laag daarna opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Het gebied raakt de extent niet waarop deze laag is uitgesneden (een filter door een andere laag): kopieer een ander gebied of verwijder het filter van de laag.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Het filter van deze laag combineert een uitsnede op extent met andere voorwaarden op een manier die een kopie niet kan behouden: verwijder het filter van de laag en kopieer de laag daarna.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Het gebied heeft geen extent in de coördinaten van deze laag: geef een groter gebied op.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Het gebied kan niet worden uitgedrukt in de coördinaten van deze laag ({0}): het ligt buiten waar dat stelsel is gedefinieerd.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Het te kopiëren gebied is leeg of geen eindige extent (een kaart zonder inhoud, een laag zonder object): zoom eerst naar de plek, of geef het gebied op.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Deze laag wordt bewerkt: sla de bewerkingen op of verwerp ze en ga daarna terug naar de dienst.</translation>

@@ -341,7 +341,131 @@ def main():
             render(os.path.join(shots, f"map_coherence_{scene.replace(' ', '_')}.png"))
         apply_effects(recorder.finish(), undo=True)
         check(f"[{scene}] one turn with every tool: Undo takes them all away", tree() == before_tree, (tree(), before_tree))
-    json.dumps({})  # nothing to serialise: kept for symmetry with the other benches
+    check_position_and_summary(work)
+
+
+def check_position_and_summary(work):
+    """What the model is told of the map (order and style of each layer, what changed since) and group_layers with a
+    position, undone with the turn."""
+    from filter_mate.adapters.agent.turn_effects import EffectsRecorder, apply_effects
+    from filter_mate.adapters.public_api import layer_tree, map_coherence as adapter, project_control
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.project_summary import LAYERS_HEADER, project_changes, project_state, project_summary
+    from filter_mate.core.domain.layer_kind import LayerKind
+    from filter_mate.adapters.public_api.operations import layer_kind
+    project = QgsProject.instance()
+    project.removeAllMapLayers()
+    project.layerTreeRoot().clear()
+    for name in ("points.geojson", "lines.geojson", "zones.geojson"):
+        project_control.add_layer(os.path.join(work, name))
+    for name in ("Data", "Other"):
+        project.layerTreeRoot().addGroup(name)
+
+    def names():
+        return [node.layer().name() if hasattr(node, "layer") and node.layer() is not None else node.name()
+                for node in project.layerTreeRoot().children()]
+
+    def rows():
+        found = []
+        for node in project.layerTreeRoot().findLayers():
+            layer = node.layer()
+            kind = layer_kind(layer)
+            found.append({"layer_id": layer.id(), "name": layer.name(), "layer_kind": kind.value,
+                          "style": adapter.style_digest(layer) if kind is not LayerKind.POINT_CLOUD else ""})
+        return found
+
+    order = names()
+    check("summary: the layers arrive points over lines over polygons (then the two groups the bench made)",
+          order[:3] == ["points.geojson", "lines.geojson", "zones.geojson"], order)
+    text = project_summary(rows())
+    lines = text.splitlines()
+    check("summary: the order is announced and each layer line tells its style",
+          LAYERS_HEADER in lines and any(line.startswith("- points.geojson") and "style: single #" in line for line in lines),
+          text)
+    layer = lambda name: project.mapLayersByName(name)[0]  # noqa: E731
+    before = project_state(rows())
+    recorder = EffectsRecorder()
+    recorder.before_call(ToolCallPart("g", "group_layers", {"layers": ["zones.geojson"]}))
+    done = layer_tree.group_layers(["zones.geojson"], position=1)
+    recorder.after_call()
+    check("group_layers: position 1 is the first of the top of the tree", names()[0] == "zones.geojson"
+          and done["moved"] == ["zones.geojson"], names())
+    check("summary: a new order is told as a change since the last answer",
+          project_changes(before, project_state(rows()))[0].startswith("- layer order changed, top first: zones.geojson, points"),
+          project_changes(before, project_state(rows())))
+    layer_tree.group_layers(["zones.geojson"], position=3)
+    check("group_layers: moved down in its own group it ends where asked, not one place higher",
+          [n for n in names() if n.endswith(".geojson")] == ["points.geojson", "lines.geojson", "zones.geojson"], names())
+    layer_tree.group_layers(["points.geojson"], position=2)
+    check("group_layers: position 2 is the second", names()[:2] == ["lines.geojson", "points.geojson"], names())
+    layer_tree.group_layers(["lines.geojson"], position=99)
+    check("group_layers: a position past the end is the last of the group",
+          [n for n in names() if n.endswith(".geojson")][-1] == "lines.geojson", names())
+    layer_tree.group_layers(["lines.geojson"], group="Data", position=1)
+    check("group_layers: a position in a group", [child.layer().name() for child in
+                                                  project.layerTreeRoot().findGroup("Data").children()]
+          == ["lines.geojson"], names())
+    try:
+        layer_tree.group_layers(["zones.geojson"], position=-1)
+        refused = False
+    except ValueError:
+        refused = True
+    check("group_layers: a position below 1 is refused", refused)
+    apply_effects(recorder.finish(), undo=True)
+    check("group_layers: undoing the turn puts the layers and the groups back as they were",
+          names() == order, (names(), order))
+    mid = project_state(rows())
+    from filter_mate.adapters.public_api import layer_style
+    layer_style.set_layer_style("lines.geojson", "single", color="#ff00ff")
+    check("summary: a new style is told as a change since the last answer",
+          "- style changed: lines.geojson" in project_changes(mid, project_state(rows())),
+          project_changes(mid, project_state(rows())))
+    from filter_mate.adapters.public_api import introspection
+    described = introspection.describe_layer("lines.geojson")["style"]
+    check("describe_layer: gives the colours of a layer", described.get("colors") == ["#ff00ff"], described)
+    # colours of every kind of renderer (the symbols of a category or a range are read while their copy is alive:
+    # read after it went, they crashed QGIS 3.22 to 4.2)
+    for mode, extra in (("categorized", {"field": "name"}), ("graduated", {"field": "population", "classes": 3}),
+                        ("rules", {"rules": [{"label": "big", "expression": '"population" > 2000', "color": "#aa0000"},
+                                             {"label": "others", "expression": "", "color": "#00aa00"}]})):
+        layer_style.set_layer_style("zones.geojson", mode, **extra)
+        QCoreApplication.processEvents()
+        found = adapter.layer_colors(layer("zones.geojson"))
+        check(f"colours: a {mode} layer gives its colours and its digest without a crash",
+              len(found) >= 1 and mode in adapter.style_digest(layer("zones.geojson")),
+              (found, adapter.style_digest(layer("zones.geojson"))))
+        described = introspection.describe_layer("zones.geojson")["style"]
+        check(f"colours: describe_layer of a {mode} layer lists them", described.get("colors") == found, described)
+    # several layers at a position, and a group between the layers: Undo and Redo keep the places
+    project.removeAllMapLayers()
+    project.layerTreeRoot().clear()
+    for name in ("a", "b", "c", "d", "e"):
+        write_layer(os.path.join(work, f"{name}.geojson"), "GeoJSON", name, QgsWkbTypes.Point, ["POINT(4.8 45.7)"])
+        project_control.add_layer(os.path.join(work, f"{name}.geojson"))
+    layer_tree.group_layers(["a.geojson", "b.geojson", "c.geojson", "d.geojson", "e.geojson"])
+    project.layerTreeRoot().insertGroup(2, "G")
+    base = names()
+    layer_tree.group_layers(["a.geojson", "b.geojson"], position=5)
+    check("group_layers: two layers at a position keep their order and land together, after the others",
+          names() == ["G", "c.geojson", "d.geojson", "e.geojson", "a.geojson", "b.geojson"], names())
+    layer_tree.group_layers(["e.geojson", "c.geojson"], position=2)
+    check("group_layers: two layers coming from above and below land at the position",
+          names() == ["G", "e.geojson", "c.geojson", "d.geojson", "a.geojson", "b.geojson"], names())
+    layer_tree.group_layers(["a.geojson", "a.geojson"], position=1)
+    check("group_layers: a layer given twice is moved once", names().count("a.geojson") == 1 and names()[0] == "a.geojson",
+          names())
+    recorder = EffectsRecorder()
+    recorder.before_call(ToolCallPart("g", "group_layers", {}))
+    before = names()
+    layer_tree.group_layers(["b.geojson"], position=1)
+    recorder.after_call()
+    effects = recorder.finish()
+    after = names()
+    apply_effects(effects, undo=True)
+    check("group_layers: Undo puts a layer back under a group as it was", names() == before, (names(), before))
+    apply_effects(effects, undo=False)
+    check("group_layers: Redo puts it back first", names() == after, (names(), after))
+    json.dumps(base)
 
 
 if __name__ == "__main__":
