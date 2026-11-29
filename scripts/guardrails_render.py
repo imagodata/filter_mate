@@ -1,6 +1,10 @@
-"""Edit a take of scripts/guardrails_capture.py into "Three guardrails", the 30 s cut of the LinkedIn post (4:5).
+"""Edit a take of scripts/guardrails_capture.py into "Three guardrails", the cut of the LinkedIn post (4:5, 46 s).
 
-    python3 guardrails_render.py --take /w/out/<take>/urumea [--lang fr|en]
+    python3 guardrails_render.py --take /w/out/<take>/urumea [--lang fr|en] [--pace 1.0]
+
+A request is given the time to be read (2026-11-29: at 30 s nobody could read what was typed): its words are written
+large over the map as they are typed in the dock, and stay a moment after they are sent. ``--pace`` stretches or
+shortens every shot (1.2: a fifth slower).
 
 Every picture is a frame of the take (the real plugin in a real QGIS): the map on top, a magnified strip of the dock
 under it, a caption below. Nothing is drawn but the cursor, the captions and the end card. Waits are shortened and the
@@ -33,6 +37,9 @@ TEXT = {
         'brand': 'FilterMate · extension QGIS gratuite',
         'rehearsal': 'RÉPÉTITION · modèle joué · ne pas publier',
         'fast': 'Séquences réelles · attentes raccourcies',
+        'typed': 'Demande tapée dans l\'agent',
+        'r1': 'Ajoute les bâtiments, les voies et la rivière Urumea à Saint-Sébastien, avec la zone inondable.',
+        'r2': 'Garde les bâtiments à moins de 500 m de la rivière, dans la zone inondable.',
         'credits': '© Contributeurs OpenStreetMap (ODbL) · Zonage d\'inondabilité URA, GeoEuskadi',
         'hook': 'Un agent IA dans QGIS ?\nÀ une condition : tout vérifier.',
         'before': '1. Il demande avant d\'agir.',
@@ -47,6 +54,9 @@ TEXT = {
         'brand': 'FilterMate · free QGIS plugin',
         'rehearsal': 'REHEARSAL · model played · do not publish',
         'fast': 'Real footage · waits shortened',
+        'typed': 'Typed to the agent',
+        'r1': 'Add the buildings, the roads and the Urumea river in San Sebastián, with the flood zone.',
+        'r2': 'Keep the buildings within 500 m of the river, inside the flood zone.',
         'credits': '© OpenStreetMap contributors (ODbL) · URA flood zoning, GeoEuskadi',
         'hook': 'An AI agent in QGIS?\nOn one condition: check everything.',
         'before': '1. It asks before it acts.',
@@ -73,6 +83,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--take', type=Path, required=True)
     parser.add_argument('--lang', default=None)
+    parser.add_argument('--pace', type=float, default=1.0)
     args = parser.parse_args()
     take = args.take
     meta = json.loads((take / 'meta.json').read_text())
@@ -93,34 +104,68 @@ def main():
         if event['kind'] == 'mark':
             marks.setdefault(event['name'], event['t'])
     cursor_events = [(e['t'], e['x'], e['y'], e['kind'] == 'click') for e in events if e['kind'] in ('point', 'click')]
+    # What was typed, as the thread kept it: the first request opens the thread; the second is looked for in it.
+    first = json.loads((take / 'r1-observed.json').read_text())['thread'].split('\n')[0].strip()
+    whole = json.loads((take / 'r2-observed.json').read_text())['thread']
+    requests = {'r1': first or words['r1'],
+                'r2': next((line.strip() for line in whole.split('\n') if line.strip().startswith(words['r2'][:24])),
+                           words['r2'])}
     answers_r2 = sorted(t for name, t in marks.items() if name.startswith('answer:r2:'))
 
     # ------------------------------------------------------------------ the edit: (source from, source to, seconds)
+    # Each piece: source from, source to, seconds in the film, the request written over the map (or None), and how
+    # long it stays there (None: the whole piece).
     shots = [
-        ('hook', [(marks['ask:r1'], marks['sent:r1'], 1.2), (marks['sent:r1'], marks['still:data'], 1.8)]),
-        ('before', [(marks['mode:menu'] - 0.9, marks['ask:r2'], 1.9), (marks['ask:r2'], marks['sent:r2'], 1.3),
-                    (marks['sent:r2'], answers_r2[0] + 0.5, 3.8)]),
+        ('hook', [(marks['ask:r1'], marks['sent:r1'], 4.6, 'r1', None),
+                  (marks['sent:r1'], marks['still:data'], 4.2, 'r1', 2.6)]),
+        ('before', [(marks['mode:menu'] - 0.9, marks['ask:r2'], 2.8, None, None),
+                    (marks['ask:r2'], marks['sent:r2'], 4.2, 'r2', None),
+                    (marks['sent:r2'], answers_r2[0] + 0.5, 5.0, 'r2', 2.2)]),
         # The second card and its Yes, then the counts of the two steps (the offer to save the work is cut out).
-        ('during', [(answers_r2[0] + 0.5, answers_r2[1] + 0.7, 2.2), (marks['counts'] - 0.4, marks['still:filtered'], 2.8)]),
-        ('after', [(marks['compare:on'] - 0.9, marks['compare:off'], 4.0), (marks['undo'] - 0.9, marks['still:undone'], 1.6),
-                   (marks['redo'] - 0.9, marks['still:redone'], 1.4)]),
-        ('proof', [(marks['still:proof'], marks['still:proof'], 4.0)]),
-        ('end', [(marks['still:proof'], marks['still:proof'], 4.0)]),
+        ('during', [(answers_r2[0] + 0.5, answers_r2[1] + 0.7, 3.0, None, None),
+                    (marks['counts'] - 0.4, marks['still:filtered'], 3.6, None, None)]),
+        ('after', [(marks['compare:on'] - 0.9, marks['compare:off'], 5.4, None, None),
+                   (marks['undo'] - 0.9, marks['still:undone'], 2.2, None, None),
+                   (marks['redo'] - 0.9, marks['still:redone'], 2.0, None, None)]),
+        ('proof', [(marks['still:proof'], marks['still:proof'], 4.5, None, None)]),
+        ('end', [(marks['still:proof'], marks['still:proof'], 4.5, None, None)]),
     ]
-    timeline = []  # (output start, output end, source start, source end, shot)
+    timeline = []  # (output start, output end, source start, source end, shot, request, request shown until)
     clock = 0.0
     for name, pieces in shots:
-        for start, end, seconds in pieces:
-            timeline.append((clock, clock + seconds, start, end, name))
+        for start, end, seconds, request, stays in pieces:
+            seconds *= args.pace
+            until = clock + (seconds if stays is None else stays * args.pace)
+            timeline.append((clock, clock + seconds, start, end, name, request, until))
             clock += seconds
     total = clock
 
     def source_at(out_time):
-        for out_start, out_end, start, end, name in timeline:
+        for out_start, out_end, start, end, name, request, until in timeline:
             if out_start <= out_time < out_end:
-                return start + (end - start) * (out_time - out_start) / (out_end - out_start), name, \
-                    (end - start) / (out_end - out_start)
-        return timeline[-1][3], timeline[-1][4], 0.0
+                return (start + (end - start) * (out_time - out_start) / (out_end - out_start), name,
+                        (end - start) / (out_end - out_start), request if out_time < until else None)
+        return timeline[-1][3], timeline[-1][4], 0.0, None
+
+    def typed_so_far(key, timestamp):
+        """The words of a request as far as they are typed at ``timestamp`` of the take, and whether it goes on."""
+        text = requests[key]
+        # The field is clicked, then typed in: the first letter comes about a second after the mark, and an image
+        # of the take shows a letter about a tenth of a second after it is typed (measured on take rep4).
+        start, end = marks['ask:' + key] + 1.02, marks['typed:' + key] + 0.12
+        share = min(1.0, max(0.0, (timestamp - start) / (end - start)))
+        return text[:round(len(text) * share)], share < 1.0
+
+    def wrapped(draw, text, face, width):
+        lines, line = [], ''
+        for word in text.split(' '):
+            trial = (line + ' ' + word).strip()
+            if line and draw.textlength(trial, font=face) > width:
+                lines.append(line)
+                line = word
+            else:
+                line = trial
+        return lines + [line]
 
     cache = {}
 
@@ -168,7 +213,7 @@ def main():
         draw.polygon(points, fill=(20, 24, 28), outline=(255, 255, 255))
 
     def compose(out_time):
-        timestamp, name, rate = source_at(out_time)
+        timestamp, name, rate, request = source_at(out_time)
         frame = Image.new('RGB', (W, H), BG)
         draw = ImageDraw.Draw(frame)
         if name == 'end':
@@ -202,9 +247,24 @@ def main():
                             radius = 14 + 34 * ring[2]
                             draw.ellipse((x - radius, y - radius, x + radius, y + radius), outline=AMBER, width=5)
                         arrow(draw, x, y, 2.4)
-            draw.rounded_rectangle((MAP_BOX[2] - 470, MAP_BOX[3] - 44, MAP_BOX[2] - 14, MAP_BOX[3] - 10), radius=9,
+            draw.rounded_rectangle((MAP_BOX[2] - 470, MAP_BOX[1] + 10, MAP_BOX[2] - 14, MAP_BOX[1] + 44), radius=9,
                                    fill=(15, 31, 44))
-            draw.text((MAP_BOX[2] - 456, MAP_BOX[3] - 38), words['fast'], font=font(20), fill=INK)
+            draw.text((MAP_BOX[2] - 456, MAP_BOX[1] + 16), words['fast'], font=font(20), fill=INK)
+            if request is not None:   # what is typed, large enough to be read, over the foot of the map
+                shown, typing = typed_so_far(request, timestamp)
+                face = font(38, True)
+                lines = wrapped(draw, requests[request], face, W - 120)
+                height = 54 + 50 * len(lines) + 22
+                top_ = MAP_BOX[3] - height - 14
+                draw.rounded_rectangle((24, top_, W - 24, top_ + height), radius=18, fill=(15, 31, 44),
+                                       outline=BLUE, width=3)
+                draw.text((48, top_ + 16), words['typed'], font=font(22, True), fill=BLUE)
+                left = len(shown)
+                for index, line in enumerate(lines):   # the lines keep their place: the words fill them in
+                    part = line[:max(0, left)]
+                    caret = '▌' if typing and 0 <= left <= len(line) else ''
+                    left -= len(line) + 1
+                    draw.text((48, top_ + 52 + 50 * index), part + caret, font=face, fill=INK)
             caption = words[name] if name != 'proof' else words['proof'].format(
                 kept=number(proof['kept'], lang), total=number(proof['total'], lang))
             y = CAPTION_Y
@@ -260,7 +320,9 @@ def main():
     edl = {'video': video.name, 'duration_s': round(total, 2), 'size': [W, H], 'language': lang,
            'rehearsal_model_played': rehearsal, 'sha256': hashlib.sha256(video.read_bytes()).hexdigest(),
            'shots': [{'shot': name, 'from_s': round(a, 2), 'to_s': round(b, 2), 'source_from_s': round(c, 2),
-                      'source_to_s': round(d, 2), 'speed': round((d - c) / (b - a), 1)} for a, b, c, d, name in timeline],
+                      'source_to_s': round(d, 2), 'speed': round((d - c) / (b - a), 1), 'request_shown': request}
+                     for a, b, c, d, name, request, _until in timeline],
+           'requests': requests, 'pace': args.pace,
            'counts': proof, 'independent_recount': {k: v for k, v in verified.items() if not k.startswith('only_')},
            'cards': json.loads((take / 'r2-observed.json').read_text())['cards'],
            'probe': probe, 'full_decode_check': 'passed', 'audio': 'silent track (no narrator, no music yet)',

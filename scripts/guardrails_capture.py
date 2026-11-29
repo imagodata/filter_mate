@@ -1,4 +1,4 @@
-# Run by QGIS --code (scripts/guardrails_take.sh): the take of "Three guardrails", the 30 s cut of the LinkedIn post.
+# Run by QGIS --code (scripts/guardrails_take.sh): the take of "Three guardrails", the cut of the LinkedIn post.
 # Scenario and proofs: docs/communication/agent-guardrails/README.md. The plugin filmed is the one mounted in
 # /w/plugins, unmodified; this script only types, clicks and answers the cards as a hand would.
 #
