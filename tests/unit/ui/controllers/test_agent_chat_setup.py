@@ -44,10 +44,11 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # starts from the state of the project sent, not from list_layers and map_context (review of lot 1); lot 2: the
     # sources not ticked in one paragraph, a shorter way of working. 2026-11-26: Esri and regional basemap IDs, then explicit layer/output hyperlink syntax; condensed for the model designer entry.
     # 2026-11-29 (5.1.4, four modes): "Follow the mode", the word the user reads, in place of "the posture" (-3).
-    "default": (3986, "88b305143d43cf09b2fb6b78816676422a38e1883e7b02b8b251a7effe70e5b8"),
-    "no_values_local": (4470, "e9a5362e5ce5ab2e858ec04c8885f1488d147035a13be3fb83400a21b328d71c"),
+    # 2026-11-29 (map coherence): the line about the layers the agent adds, placed and styled (+255).
+    "default": (4241, "7bebf3b4f7d205fee2eba4a862ed6186397fc899ae65623a48f4d66a4b3d2eda"),
+    "no_values_local": (4725, "e7ab9dd6a4ae6b7a1a7e9d349f89570805c1ace8951c6b1ddd2410648ef6ec11"),
     # 2026-11-27: the optional web-search source adds its explicit scope; default sources remain unchanged.
-    "every_source": (6020, "f6f857981dbab49050bf0e55ba21f8be8a6a7100013c37cf37b73fea49c1ce1c"),
+    "every_source": (6275, "e4a8898627ff07b201108f6228e1611a8d41f47cffdcfde02308d208d72d8028"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {

@@ -776,6 +776,36 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
 - Checked by `tests/qgis_headless/check_agent_osm.py` in QGIS 3.22, LTR and latest (65 checks; an Overpass server
   of this machine that can be busy, stop short, be cut, redirect or go slow; with `FM_NET=1` the real ones).
 
+### What the agent adds: where it goes and how it starts (2026-11-29)
+
+Every tool that brings a layer in (`add_layer`, `add_service_layer`, `add_basemap`, `add_osm_features`,
+`add_elevation`, `add_population`, `add_database_table`, `contour_lines`, `make_cartogram`, `run_algorithm`) ends in
+`adapters/public_api/map_coherence.settle`, which applies the rule of `core/agent/map_coherence.py`. It is part of the
+addition: no question of its own, in any mode that lets the tool run (the Answer mode runs none).
+
+- **Place.** Each layer has a level: points, lines, polygons, point clouds, rasters, then what a server draws (an XYZ
+  basemap, a WMS or WMTS image). A new layer goes just above the first child of the top of the tree of its own level
+  or a lower one: the newest of a kind is over the older ones of it, never over a layer of a higher level. A group
+  counts as its topmost kind, a table without geometry as nothing. Nothing the user placed moves.
+- **Style.** A vector layer starts as `design_style` makes one (mode single, the `filtermate` palette): the first
+  colour that no visible layer uses (OKLab distance of 15 at least from the dominant colour of each, read from the
+  symbols, categories and classes), polygons `outlined` (a tint and a stroke, they sit on other layers), lines and
+  points `flat`. The variant is `dark` when the first visible basemap says so (dark, night) or is photographs
+  (satellite, imagery, ortho, aerial), `light` for a street map or an image that says nothing, and the colour of the
+  project background when no basemap is shown. The relief starts in the Terrain ramp (cut 2), the population in
+  YlOrRd (Magma on a dark map) with the pixels under half a person transparent. A file or a table that holds a style of
+  its own (a `.qml`, a style saved in the GeoPackage or the database; `loadDefaultStyle()` says so the same way in
+  QGIS 3.22, 3.44 and 4.2) keeps it. Contours keep their own (brown, index lines thicker).
+- **Answer.** Each answer carries `arranged` ("placed between 'A' and 'B'; styled #2a78d6, outlined, for a light
+  map"); `add_osm_features` gives each layer its own, its count, and `counts` instead of one total of points, lines and
+  polygons. `describe_layer` gives the colours of a layer (`style.colors`).
+- **Undo.** The layers are ones the turn added: undoing it removes them, redoing it brings them back from their
+  definition, at the same place, with the same style (`turn_effects`).
+- **The user's layers.** The agent does not restyle, relabel, reorder or reproject them unasked: it proposes it in a
+  sentence (system prompt, skill cartography).
+- Checked by `tests/qgis_headless/check_agent_map_coherence.py` in QGIS 3.22, LTR and latest: each tool on an empty
+  map, over a light and over a dark basemap, then Undo and Redo, and every tool in one turn.
+
 ### Population (2026-11-15)
 
 "How many people live in Pune", "the density of each district", "the people more than 2 km from a hospital".
@@ -1317,7 +1347,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-311 cases in French and English (54 shared, 163 with the skills, 61 of the modes and permissions, 33 of coverage; 307
+312 cases in French and English (54 shared, 164 with the skills, 61 of the modes and permissions, 33 of coverage; 308
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

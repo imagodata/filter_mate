@@ -206,8 +206,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return answer
 
     def list_layers(args: Dict[str, Any]) -> Dict[str, Any]:
-        return select_layers((asdict(layer) for layer in accessor.list_layers()), args.get("kind"),
-                             args.get("name_contains"), args.get("limit"))
+        # What the agent did to a layer it added (``arranged``) is no news in a list: left out when empty, so that
+        # every row of every list does not carry it.
+        rows = ({key: value for key, value in asdict(layer).items() if key != "arranged"}
+                for layer in accessor.list_layers())
+        return select_layers(rows, args.get("kind"), args.get("name_contains"), args.get("limit"))
 
     def filter_state(_: Dict[str, Any]) -> Dict[str, Any]:
         return {"layers": [short_filter(asdict(layer), "subset") for layer in accessor.get_filter_state()]}

@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Tuple
 from ...core.agent.cartograms import (
     DEFAULT_ITERATIONS, KINDS, CartogramError, contiguous, errors, noncontiguous, symbol_ring, symbols,
 )
+from . import map_coherence
 from .operations import resolve_layer
 
 logger = logging.getLogger("FilterMate.agent")
@@ -204,10 +205,8 @@ def make_cartogram(layer: str, field: str, kind: str = "contiguous", iterations:
     result = QgsVectorLayer(f"{path}|layername=cartogram", title, "ogr")
     if not result.isValid():
         raise ValueError("the cartogram could not be read back")
-    project = QgsProject.instance()
-    project.addMapLayer(result, False)
-    project.layerTreeRoot().insertLayer(0, result)
     answer: Dict[str, Any] = {"layer": result.name(), "layer_id": result.id(), "kind": kind,
+                              "arranged": map_coherence.settle(result),
                               "features": len(shaped), "field": field,
                               "crs": crs.authid() or crs.description() or made_for or "made for the layer",
                               "value_field": value_name}

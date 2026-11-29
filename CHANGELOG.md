@@ -4,6 +4,23 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Map coherence, 1 of 3 (5.1.4): the layers the agent adds arrive placed and styled, by one rule shared by every tool
+  that brings a layer in (a file, a service, OpenStreetMap, a basemap, the relief, the population, contours,
+  cartograms, Processing outputs, a PostgreSQL table). Placed by kind in the layer tree: points over lines over
+  polygons over point clouds and rasters, what a server draws (basemap, WMS or WMTS image) at the bottom, the newest
+  layer of a kind over the older ones of it; a group counts as its topmost kind, and no layer of the user is moved.
+  Styled: a vector layer starts as one symbol in a colour of the FilterMate palette that no layer shown uses (polygons
+  tinted with a stroke, lines and points flat), in the dark variant of the palette when the first visible basemap is
+  dark, a photograph, or the project background is dark, instead of the random colour of QGIS; the relief arrives in
+  the Terrain ramp, the population in a ramp whose empty pixels stay transparent. A file or a table that brings a
+  style of its own (a .qml, a style saved in the GeoPackage or the database) keeps it. Undoing the turn removes the
+  layers, redoing it brings them back at the same place with the same style (a redo put a layer one place too high:
+  fixed). The answer of each tool says it (`arranged`); `add_osm_features` no longer adds points, lines and polygons
+  into one `feature_count` (null for several layers, `counts` and the count of each layer instead); `describe_layer`
+  gives the colours of a layer. The agent is told not to restyle, relabel, reorder or reproject the user's own layers
+  unasked, and to propose it. Fixed weight of a request: 22,878 to 22,096 characters (the "Returns ..." sentences of
+  the tools of the core are cut). Tests: `tests/unit/agent/test_map_coherence.py`,
+  `tests/qgis_headless/check_agent_map_coherence.py` (three maps, empty, light and dark, then Undo and Redo).
 - QGIS crash after a layer on its local copy was moved in the Layers panel (5.1.3, QGIS 3.22, LTR and stable): QGIS
   died on signal 11 while drawing the layer tree (`QIcon::paint`). A drag and drop, a grouping, a layer removed or a
   project closed deletes the node of the layer; the mark of the copy was taken off only after, when the view could
