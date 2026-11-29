@@ -234,8 +234,8 @@ operations (cross, geometry, point cloud, clear, favorites); revert those with `
 
 `POST /export` only writes below the export root of the server (`FILTERMATE_API_EXPORT_ROOT`, or `API.export_root`
 in `config.json`; default: the user's selected agent export folder, otherwise `~/Documents/FilterMate/exports`).
-The chat asks for a folder on its first actual export and remembers the choice; **Default export folder…** in the
-agent menu changes it. Cancelling writes nothing. Exports into the active QGIS profile or sibling profiles are
+The chat asks for a folder on its first actual export and remembers the choice; the agent settings (tab
+**Permissions**, *Folder of the exports*) change it. Cancelling writes nothing. Exports into the active QGIS profile or sibling profiles are
 refused, including configured destinations and resolved links. Clients give a sub-folder name, never a path.
 New roots are created private (0700). Explicitly selected existing folders retain their permissions; other roots
 are made private. A root

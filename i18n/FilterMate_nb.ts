@@ -2467,6 +2467,71 @@ Godtar du alle? Nei utfører ingen av dem.</translation>
         <translation>Vent til den nåværende forespørselen er ferdig før du endrer eksportmappen.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Start with a few sources?</source>
+        <translation>Starte med noen få kilder?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turning them on sends your searches and the places you look up to those servers (OpenStreetMap, Photon); nothing is turned on without your click. Settings &gt; Sources has the rest of the catalog.</source>
+        <translation>Når du slår dem på, sendes søkene dine og stedene du slår opp til disse serverne (OpenStreetMap, Photon); ingenting slås på uten at du klikker. Innstillinger &gt; Kilder har resten av katalogen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turn them on</source>
+        <translation>Slå dem på</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Sources turned on.</source>
+        <translation>Kilder slått på.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Not now: Settings &gt; Sources when you want.</source>
+        <translation>Ikke nå: Innstillinger &gt; Kilder når du vil.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>OpenStreetMap: roads, buildings, shops, hospitals, by tags</source>
+        <translation>OpenStreetMap: veier, bygninger, butikker, sykehus, etter tagger</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>A basemap without a key: the OpenStreetMap tiles</source>
+        <translation>Et bakgrunnskart uten nøkkel: OpenStreetMap-rutene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Place search, worldwide: Photon</source>
+        <translation>Stedssøk i hele verden: Photon</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2707"/>
+        <source>A source of a live recipe was saved while FilterMate was busy: run the recipe again from History &gt; Recipes.</source>
+        <translation>En kilde til en live-oppskrift ble lagret mens FilterMate var opptatt: kjør oppskriften på nytt fra Historikk &gt; Oppskrifter.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1585"/>
+        <source>Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.</source>
+        <translation>Eksport avbrutt. Velg en standardmappe for eksport i agentinnstillingene (fanen Tillatelser) for å eksportere.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1605"/>
+        <source>No layer of the agent lives in the temporary folder of QGIS.</source>
+        <translation>Ingen lag fra agenten ligger i QGIS' midlertidige mappe.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1325"/>
+        <source>Open the settings: {}</source>
+        <translation>Åpne innstillingene: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2766"/>
+        <source>Recipe kept: {} ({} steps). Run it from History &gt; Recipes.</source>
+        <translation>Oppskrift beholdt: {} ({} trinn). Kjør den fra Historikk &gt; Oppskrifter.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Standard eksportmappe: {}</translation>
@@ -3084,6 +3149,234 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Åpne innstillingene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
+
+Use Auto?</source>
+        <translation>Auto gjør alt uten å spørre: det leser enhver adresse, skriver eksporter, fjerner lag og sletter objekter. Det spør fortsatt før det kjører kode, endrer innstillingene til FilterMate og bruker koblinger.
+
+Bruke Auto?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto mode</source>
+        <translation>Auto-modus</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
+        <source>Back to the history</source>
+        <translation>Tilbake til historikken</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2061"/>
+        <source>Choose sources…</source>
+        <translation>Velg kilder…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3143"/>
+        <source>Choose…</source>
+        <translation>Velg…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3142"/>
+        <source>Default export folder</source>
+        <translation>Standardmappe for eksport</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
+        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
+        <translation>Dikter en forespørsel i stedet for å skrive den: tjenesten som transkriberer den, og nøkkelen dens.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
+        <source>Exceptions by tool ({})</source>
+        <translation>Unntak per verktøy ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3137"/>
+        <source>FOLDER OF THE EXPORTS</source>
+        <translation>MAPPE FOR EKSPORTENE</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3187"/>
+        <source>Filter the tools</source>
+        <translation>Filtrer verktøyene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
+        <source>Give feedback…</source>
+        <translation>Gi tilbakemelding…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="883"/>
+        <source>Help</source>
+        <translation>Hjelp</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3059"/>
+        <source>Integrations</source>
+        <translation>Integrasjoner</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1240"/>
+        <source>Keep the changes of this request to run them again without the model. Only the last request that changed something can be kept.</source>
+        <translation>Behold endringene fra denne forespørselen for å kjøre dem på nytt uten modellen. Bare den siste forespørselen som endret noe, kan beholdes.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
+        <source>Layers protected from the agent</source>
+        <translation>Lag beskyttet mot agenten</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>MCP server</source>
+        <translation>MCP-server</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
+        <source>MICROPHONE</source>
+        <translation>MIKROFON</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
+        <source>Memory &amp; history</source>
+        <translation>Minne og historikk</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="995"/>
+        <source>New</source>
+        <translation>Ny</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1194"/>
+        <source>No recipe in this project yet. Select a request in This project and keep it as a recipe.</source>
+        <translation>Ingen oppskrift i dette prosjektet ennå. Velg en forespørsel i Dette prosjektet og behold den som oppskrift.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2059"/>
+        <source>No source enabled</source>
+        <translation>Ingen kilde aktivert</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3139"/>
+        <source>Not chosen yet: asked at the first export</source>
+        <translation>Ikke valgt ennå: det spørres ved første eksport</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3055"/>
+        <source>Permissions</source>
+        <translation>Tillatelser</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1311"/>
+        <source>Read only: this conversation belongs to another project. Nothing in it is replayed or sent.</source>
+        <translation>Skrivebeskyttet: denne samtalen tilhører et annet prosjekt. Ingenting i den spilles av på nytt eller sendes.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1239"/>
+        <source>Save as recipe</source>
+        <translation>Lagre som oppskrift</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3623"/>
+        <source>Search the sources</source>
+        <translation>Søk i kildene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
+        <source>Set up the microphone…</source>
+        <translation>Sett opp mikrofonen…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="880"/>
+        <source>Settings…</source>
+        <translation>Innstillinger…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
+        <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
+        <translation>Stiler, etiketter, QGIS-korttemaer og utskriftsoppsett, utformet sammen. Agenten starter på nytt med andre verktøy. Skriv /ideas, /styles, /layout eller /themes i chatlinjen for å få en redigerbar forespørsel.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
+
+Turn the MCP server on?</source>
+        <translation>MCP-serveren lar andre programmer på denne datamaskinen styre QGIS med verktøyene til FilterMate, innenfor rammene av modusen Utfør: de samme kildene, beskyttede lagene og bekreftelsene. Bare et program som har tilgangstokenet, kan koble til. Programmet sender det det leser til sin egen AI-leverandør.
+
+Slå på MCP-serveren?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
+        <source>The conversation</source>
+        <translation>Samtalen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1177"/>
+        <source>The conversations kept</source>
+        <translation>De lagrede samtalene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1180"/>
+        <source>The recipes of this project</source>
+        <translation>Oppskriftene i dette prosjektet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1175"/>
+        <source>The requests of every project</source>
+        <translation>Forespørslene fra alle prosjekter</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
+        <source>The requests of every project kept on this computer</source>
+        <translation>Forespørslene fra alle prosjekter lagret på denne datamaskinen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1173"/>
+        <source>The requests of this project</source>
+        <translation>Forespørslene i dette prosjektet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1157"/>
+        <source>The requests of this project and what they changed</source>
+        <translation>Forespørslene i dette prosjektet og hva de endret</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1188"/>
+        <source>The steps of the recipe</source>
+        <translation>Trinnene i oppskriften</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="787"/>
+        <source>Undone: this change is no longer on the map</source>
+        <translation>Angret: denne endringen er ikke lenger på kartet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="788"/>
+        <source>Undone: {}</source>
+        <translation>Angret: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
+        <source>live</source>
+        <translation>live</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
+        <source>{} recipe(s)</source>
+        <translation>{} oppskrift(er)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1613"/>
+        <source>{} steps</source>
+        <translation>{} trinn</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity</source>
+        <translation>Agentaktivitet</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15445,6 +15738,41 @@ Mappe: {6}</translation>
         <location filename="../adapters/qgis/stream_copy.py" line="279"/>
         <source>This layer is being edited: save or discard the edits, then copy it.</source>
         <translation>Dette laget redigeres: lagre eller forkast redigeringene, og kopier det deretter.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Laget ble beskåret etter utstrekningen av et filter fra et annet lag: kopien beholder denne utstrekningen, og beskjæringen er ikke lenger et filter på laget.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Filteret på {0} blander en beskjæring etter utstrekning med andre betingelser som en kopi ikke kan beholde: laget blir på tjenesten sin. Fjern filteret, og kopier det deretter på nytt.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Området treffer ikke utstrekningen dette laget er beskåret etter (et filter fra et annet lag): kopier et annet område, eller fjern filteret på laget.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Filteret på dette laget blander en beskjæring etter utstrekning med andre betingelser på en måte en kopi ikke kan beholde: fjern filteret på laget, og kopier det deretter.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Området har ingen utstrekning i dette lagets koordinater: oppgi et større.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Området kan ikke uttrykkes i dette lagets koordinater ({0}): det ligger utenfor der dette systemet er definert.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Området som skal kopieres, er tomt eller ikke en endelig utstrekning (et kart uten innhold, et lag uten objekter): zoom først til stedet, eller oppgi området.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>

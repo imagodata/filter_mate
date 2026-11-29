@@ -134,7 +134,7 @@ def test_user_interactions_are_static_except_live_dictation_and_never_replace_ac
     parent.show()
     widget.set_interaction('queued')
     assert widget.display_phase == 'queued' and not widget._renderer.animated()
-    assert widget.accessibleName() == 'More actions' and 'queued' in widget.accessibleDescription()
+    assert widget.accessibleName() == 'Agent activity' and 'queued' in widget.accessibleDescription()
     assert 'queued' in widget.toolTip()
 
 

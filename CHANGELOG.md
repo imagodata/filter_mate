@@ -19,6 +19,80 @@ All notable changes to FilterMate will be documented in this file.
   on a raster or a point cloud, and of `point_cloud_filter`, are words, not JSON: `Slope ≤ 10 %`, `Aspect from 135° to
   225°`, `Pixel classes 1, 3, 5`, `Classes 2 (Ground), 6 (Building)`, `at least 50 % of the area of the feature`, the
   masked source. Tests: `tests/unit/ui/controllers/test_agent_card_words.py`, `tests/qgis_headless/check_agent_cards.py`.
+- Agent menus redone, and the History in the chat (5.1.4). **Under the line**: one row, with the mode written out
+  (`Act ▾`, `Auto`…) instead of an icon read as "play", the reasoning effort when the model has one, **History**,
+  **New** and a real **⋯** button, usable during a request (the network mark above the line is only a mark of what
+  the agent does, with no menu). **The menu ⋯ has six entries**: Sources ▸ (the sources ticked, and *Choose
+  sources…*), Model ▸ (providers, *Reasoning effort*, *Other provider or model…*), Save project and layers…
+  (enabled when layers of the agent live in the temporary folder), Settings…, Help ▸ (How FilterMate works, Set up
+  FilterMate…, Give feedback…). Out of the menu: New conversation and History (buttons), Recipes (a tab of the
+  History), Default export folder, the MCP server, Microphone settings and Advanced Designer workspace (the settings),
+  Brainstorm and the four Designer buttons (commands of the line: `/ideas`, `/styles`, `/layout`, `/themes` write an
+  editable request; `/brainstorm` is the skill), Push / Queue (Enter during a request still guides it, as before;
+  the default is a setting, Ctrl+Shift+Enter does the other). **Settings in five tabs**: Provider (with an Advanced
+  part: Designer workspace, what Enter does, the tools sent), Sources (with a search), Permissions (the former
+  Autonomy and Tools: expert mode, protected layers, the folder of the exports, the exceptions by tool folded and
+  filterable), Memory & history, Integrations (the MCP server and the microphone). The old tab names still open
+  their new tab. **Two questions**: the first time Auto is picked (what it does without asking, what it still asks;
+  refused, the mode does not change; agreed once, not asked again) and when the MCP server is turned on in the
+  settings (other applications of the computer drive QGIS with the tools of FilterMate, within the limits of Act;
+  refused, it stays off). **A card on first use** offers three sources to switch on in one click (OpenStreetMap data, the
+  OpenStreetMap tiles as a basemap without a key, the Photon place search) and says what goes over the network:
+  nothing is ticked without the click, and the offer is made once. **The History is a page of the AGENT section, in place of the thread, never a window**: a
+  conversation of another project is read there too (it opened a window), with a way back; tabs This project, All
+  projects, Conversations and **Recipes** (run, run again when the source is saved, remove; *Save as recipe* on the
+  line of the last request that changed something); buttons with their words (two or three to a row, from 280 to
+  380 px and wider); each line is one sentence for a screen reader; opening a conversation returns to the thread. The
+  cards of a turn that was undone now say so (`↶`, dimmed, no Undo) and still do when the project is saved and
+  opened again; they came back with a check mark, as if applied. The text of an export without a folder, the link
+  *Open the settings* of the agent, `show_settings_link` (targets `permissions` and `integrations`, the old ones
+  still accepted) and the skills for other applications name the new places. Renamed in `agent_panel.py`: see the
+  docs. Tests: `tests/unit/ui/widgets/test_agent_panel_*_qt.py`, `tests/unit/ui/test_agent_settings_tabs_qt.py`,
+  `tests/qgis_headless/check_agent_chat.py` (`check_history_in_the_chat`).
+- What Undo and Redo left of a request (5.1.4, audit of 2026-11-29, P6). A favorite kept by `save_favorite` stays in the
+  list after Undo, naming a layer that Undo renamed back: the request now records it, Undo takes it away (unless the user
+  renamed or rewrote it since) and Redo brings it back with its id, its fields and its dates. A layer the request
+  duplicated with features selected came back from Redo with none selected (a layer definition holds no selection): the
+  selection is recorded and played again. And `undo_agent_step`, called after a Redo, answered `"left": ["communes"]`
+  and kept the graduated style and the labels: QGIS does not write a graduated style back as it read it
+  (`trimtrailingzeroes="1"` becomes `"0"`), so the style put back by the Redo looked changed by the user; the check now
+  compares it with the style the request left read and written again on a copy of the layer (not for WFS and OAPIF
+  layers, which a copy would ask the server for). Not undone, as announced: files already exported, edits already saved.
+  Tests: `tests/qgis_headless/check_agent_chat.py` (`check_undo_leftovers`; two fail on main, none here, on QGIS 3.22,
+  LTR and stable), `run_gui_smoke.py` `FM_ONLY=agent_undo` (the favorite), `tests/unit/core/services/test_favorites_restore.py`.
+- Cross filter between two web layers, and the refusals that blamed the wrong cause (5.1.4). A WFS layer cut by the
+  extent of a source (`intersects_bbox`, a filter for the server) that was then copied kept that filter on the
+  GeoPackage, where it is "no such function": the layer read **no feature, without an error** (statistics at 0, styles
+  "no value to make classes from"); the copy now holds the extent the layer was cut by (the area asked is reduced to it,
+  and when none is asked, it is that extent), takes the cut off the layer, and says so in its notes; a filter that mixes
+  the cut with other conditions in a way a copy cannot keep is refused with what to do. A cross filter whose every
+  target failed answered `error: null` with the cause only in `failed`: `error` now says it, target by target.
+  A copy of a WFS table with **no primary key** (a layer of the Géoplateforme in EPSG:2154: "the service gave no
+  feature over the visible map" while a direct request gave them) no longer comes back empty: GeoServer answers any
+  paged request (`STARTINDEX`, 0 too) by HTTP 400 "Cannot do natural order without a primary key"; a bounded read that
+  gave nothing is asked again in one request without paging (the answer a server cuts short is still said not
+  complete). Checked on the real service, bounded to 6 features: 4 reads out of 4 on QGIS 4.2.3 (3 out of 3 failed
+  before); QGIS 3.44 reads those answers, flags them and refuses the read as before, never with wrong data. The
+  coordinates were not the cause: the area is transformed to the CRS of the layer correctly, and the count
+  (`resultType=hits`) and the read take the same rectangle.
+  "The selection is empty" no longer accuses the user when a negative buffer erased the features read: it names the
+  buffer. `local_copy` over an empty or not finite area ("The visible map cannot be expressed in the coordinates of
+  this layer", three times in a row in one session) says what is wrong with the area, and names the CRS only when it
+  is the CRS. `apply_filter` on a raster, a WMTS or a point cloud says it is no vector layer instead of "Layer not
+  found." Tests: `tests/qgis_headless/check_stream_chain.py` (21 checks on LTR and stable: the chain WFS source, WFS
+  target, copy, read, compared to the points the server holds; 2 on 3.22, which refuses a service it cannot check),
+  `check_agent_tools.py`, unit tests of `split_extent_subset` and of the report of a cross filter.
+
+- Map coherence, 2 of 3 (5.1.4): the model knows what is on the map. The state of the project sent with a request lists
+  the layers top of the map first (a line says so) and gives each one's style in a few words (`single #2a78d6`,
+  `categorized by nature (6)`, labels, opacity); what changed since the last answer now includes a new order of the
+  layers and a new style (`layer order changed, top first: …`, `style changed: …`). `group_layers` takes a `position`
+  (1 is the first of the group, drawn over the others): a layer moved down in its own group ends where asked. Undone
+  with the turn like the rest of the tree, which now puts back a layer that sat under a group (the groups have their
+  place in what is kept). Fixed from 1 of 3: `describe_layer` of a categorized or graduated layer read the symbols of
+  copies already freed and could crash QGIS (3.22 to 4.2). The skill cartography says the user's layers are theirs and how to move one.
+  Tests: `test_project_summary.py`, three cases of the bench (`skills/cartography/evals.json`: order asked, position asked,
+  order proposed and not applied), `check_agent_map_coherence.py` (summary, position, Undo, colours of `describe_layer`).
 - Agent, provider failures (5.1.4): a local model slow to answer (Ollama without a GPU, while it loads) is no longer cut
   after 60 s with "QGIS stopped waiting for the provider": a request of the chat waits as long as the timer of the plugin
   (180 s of silence). QGIS ignores a timeout set on the request, so the transport raises QGIS's own for that one call

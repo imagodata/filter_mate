@@ -118,10 +118,18 @@ class ElidedButton(QPushButton):
     MINIMUM = 60  # px
 
     def __init__(self, text: str, parent: QWidget) -> None:
-        super().__init__(text, parent)
+        super().__init__(text.replace("&", "&&"), parent)  # an "&" in a name is no mnemonic
         self._full = text
         self.setToolTip(plain_tooltip(text))
         self.setMinimumWidth(self.MINIMUM)  # the layouts take it rather than the width of the whole text
+
+    def set_full_text(self, text: str) -> None:
+        """Another text (the one ``setText`` would set: it would be put back by the next resize)."""
+        if self.toolTip() == plain_tooltip(self._full):
+            self.setToolTip(plain_tooltip(text))
+        self._full = text
+        self.updateGeometry()
+        self._reelide()
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
         """The size of the whole text, whatever is shown: the shown text must not shrink what the button asks."""
@@ -129,11 +137,15 @@ class ElidedButton(QPushButton):
         self.initStyleOption(option)
         option.text = self._full
         metrics = self.fontMetrics()
-        content = QSize(metrics.horizontalAdvance(self._full), metrics.height())
+        icon = self.iconSize().width() + 4 if not self.icon().isNull() else 0  # the icon takes room from the text
+        content = QSize(metrics.horizontalAdvance(self._full) + icon, metrics.height())
         return self.style().sizeFromContents(QStyle.ContentsType.CT_PushButton, option, content, self)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
+        self._reelide()
+
+    def _reelide(self) -> None:
         metrics = self.fontMetrics()
         hint = self.sizeHint().width()
         if self.width() >= hint:  # the whole text (elidedText at its exact width may still cut it, by rounding)
@@ -141,6 +153,7 @@ class ElidedButton(QPushButton):
         else:
             room = self.width() - (hint - metrics.horizontalAdvance(self._full))
             shown = metrics.elidedText(self._full, Qt.TextElideMode.ElideRight, max(room, 10))
+        shown = shown.replace("&", "&&")
         if self.text() != shown:
             self.setText(shown)
 
@@ -155,6 +168,10 @@ class ElidedLabel(QLabel):
         self.setToolTip(plain_tooltip(text))
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.setText(text)
+
+    def full_text(self) -> str:
+        """The text as given, whatever is shown of it."""
+        return self._full
 
     def set_full_text(self, text: str) -> None:
         """Another text, cut to the width the label has now."""
@@ -725,6 +742,7 @@ class ChangeCard(QFrame):
         self._succeeded = succeeded
         self._on_compare = on_compare
         self._title_text, self._strong, self._layers = text, tuple(strong), tuple(layers)
+        self._undone = False  # the turn of the card was undone: the card says so, it does not read as applied
         self.compare_key: Any = None  # the step of the history the card shows (the controller sets it); None: none
         self.compare_available = False
         self._mark = mark = _plain_label("✓" if succeeded else "✗", self, wrap=False)
@@ -774,6 +792,25 @@ class ChangeCard(QFrame):
         row.addWidget(self.undo_button, 0, Qt.AlignmentFlag.AlignTop)
         self.restyle(palette, dark)
 
+    @property
+    def undone(self) -> bool:
+        return self._undone
+
+    def set_undone(self, undone: bool) -> None:
+        """The turn this card belongs to was undone (or applied again): ↶ in place of ✓, the title dimmed, and the words
+        for a screen reader. A card of a step that failed says nothing of it."""
+        undone = bool(undone) and self._succeeded
+        if undone == self._undone:
+            return
+        self._undone = undone
+        self._mark.setText("\u21b6" if undone else "\u2713" if self._succeeded else "\u2717")
+        self._mark.setToolTip(_tr("Undone: this change is no longer on the map") if undone else "")
+        self.setAccessibleName((_tr("Undone: {}") if undone else "{}").format(self._title_text))
+        if undone:  # applied again: the thread shows them anew (``_refresh_undo``, ``refresh_compare``)
+            self.undo_button.setVisible(False)
+            self.compare_button.setVisible(False)
+        self.restyle(self._palette_cache[0], self._palette_cache[1])
+
     def set_compare(self, available: bool, exact: bool = True) -> None:
         """Whether its step can be compared now (applied, the map changed by it); ``exact``: with the map before this
         step, otherwise before its whole request (a step of an earlier request). Shown by the thread
@@ -790,12 +827,15 @@ class ChangeCard(QFrame):
 
     def restyle(self, palette: dict, dark: bool) -> None:
         """The colors of the theme; every text has its own, so none falls back on a palette of the other theme."""
+        self._palette_cache = (palette, dark)
         _sheet(self, f"QFrame#frame_agent_card {{ background: {palette['fm_group']}; border: 1px solid"
                      f" {palette['fm_group_border']}; border-radius: 6px; }} QFrame#frame_agent_card QLabel"
                      " { background: transparent; border: none; padding: 0px; }")
         mark = DONE_COLOR["dark" if dark else "light"] if self._succeeded else palette["fm_danger"]
+        if self._undone:
+            mark = palette["fm_text_muted"]
         _sheet(self._mark, f"color: {mark}; font-weight: 600;")
-        _sheet(self._title, f"font-size: 12px; color: {palette['fm_text'] if self._succeeded else palette['fm_danger']};")
+        _sheet(self._title, f"font-size: 12px; color: {palette['fm_text'] if self._succeeded and not self._undone else palette['fm_danger'] if not self._succeeded else palette['fm_text_muted']};")
         if self._strong:
             self._title.setText(strong_markup(self._title_text, self._strong, self._layers, palette['fm_accent']))
         for label in self._muted:
@@ -1049,17 +1089,20 @@ class AgentThread(QScrollArea):
         self._step_cards = []
         self._refresh_undo()
 
-    def add_card(self, text: str, succeeded: bool, detail: str, count: str, strong: Sequence[str] = ()) -> ChangeCard:
+    def add_card(self, text: str, succeeded: bool, detail: str, count: str, strong: Sequence[str] = (),
+                 undone: bool = False) -> ChangeCard:
         try:
             layers = tuple(self.layer_references())
         except Exception:
             layers = ()
         card = ChangeCard(text, succeeded, detail, count, self._palette_of(), self._is_dark(), self._on_undo,
                           self._content, strong, self._on_compare, layers)
-        if succeeded:
+        undone = bool(undone) and succeeded  # a card restored from a turn undone: nothing of it to undo again
+        if succeeded and not undone:
             self._step_cards.append(card)
-        mark = "✓" if succeeded else "✗"
+        mark = "↶" if undone else "✓" if succeeded else "✗"
         plain = f"{mark} {text}" + (f"  ·  {count}" if count else "") + (f"\n   {detail}" if detail else "")
+        card.set_undone(undone)
         item = _Item(card, plain, "card", card.restyle)
         item.layers, item.names = layers, ()
         card._title.linkActivated.connect(lambda link: self._layer_clicked(link, (), layers))
@@ -1418,7 +1461,7 @@ class AgentThread(QScrollArea):
         """Undo on the cards of the last step; False when no card can offer it."""
         self._undo_possible = possible
         self._refresh_undo()
-        return bool(possible and self._step_cards)
+        return bool(possible and any(not card.undone for card in self._step_cards))
 
     def compare_cards(self) -> List[ChangeCard]:
         """The cards that know their step of the history (``ChangeCard.compare_key``)."""
@@ -1433,7 +1476,7 @@ class AgentThread(QScrollArea):
     def refresh_compare(self) -> None:
         for card in self.compare_cards():
             try:
-                card.compare_button.setVisible(self._compare_possible and card.compare_available)
+                card.compare_button.setVisible(self._compare_possible and card.compare_available and not card.undone)
             except RuntimeError:  # cleared meanwhile
                 pass
 
@@ -1452,7 +1495,7 @@ class AgentThread(QScrollArea):
                 item.widget.undo_button.setVisible(False)
         for card in self._step_cards:
             try:
-                card.undo_button.setVisible(self._undo_possible)
+                card.undo_button.setVisible(self._undo_possible and not card.undone)
             except RuntimeError:  # cleared meanwhile
                 pass
 

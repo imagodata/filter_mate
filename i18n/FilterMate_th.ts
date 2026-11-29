@@ -2467,6 +2467,71 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>คอยรอการขอปัจจุบันจบก่อนเปลี่ยนโฟลเดอร์ส่งออก</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Start with a few sources?</source>
+        <translation>เริ่มด้วยแหล่งข้อมูลสองสามแหล่งไหม</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turning them on sends your searches and the places you look up to those servers (OpenStreetMap, Photon); nothing is turned on without your click. Settings &gt; Sources has the rest of the catalog.</source>
+        <translation>การเปิดใช้จะส่งคำค้นหาและสถานที่ที่คุณค้นหาไปยังเซิร์ฟเวอร์เหล่านี้ (OpenStreetMap, Photon) และจะไม่มีอะไรเปิดถ้าคุณไม่คลิก การตั้งค่า &gt; แหล่งข้อมูล มีส่วนที่เหลือของแค็ตตาล็อก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turn them on</source>
+        <translation>เปิดใช้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Sources turned on.</source>
+        <translation>เปิดแหล่งข้อมูลแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Not now: Settings &gt; Sources when you want.</source>
+        <translation>ไว้ทีหลัง: การตั้งค่า &gt; แหล่งข้อมูล เมื่อคุณต้องการ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>OpenStreetMap: roads, buildings, shops, hospitals, by tags</source>
+        <translation>OpenStreetMap: ถนน อาคาร ร้านค้า โรงพยาบาล ตามแท็ก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>A basemap without a key: the OpenStreetMap tiles</source>
+        <translation>แผนที่พื้นหลังที่ไม่ต้องใช้คีย์: ไทล์ OpenStreetMap</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Place search, worldwide: Photon</source>
+        <translation>ค้นหาสถานที่ทั่วโลก: Photon</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2707"/>
+        <source>A source of a live recipe was saved while FilterMate was busy: run the recipe again from History &gt; Recipes.</source>
+        <translation>แหล่งข้อมูลของสูตรแบบสดถูกบันทึกขณะที่ FilterMate ไม่ว่าง: เรียกใช้สูตรอีกครั้งจากประวัติ &gt; สูตร</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1585"/>
+        <source>Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.</source>
+        <translation>ยกเลิกการส่งออกแล้ว หากต้องการส่งออก ให้เลือกโฟลเดอร์ส่งออกเริ่มต้นในการตั้งค่าเอเจนต์ (แท็บสิทธิ์)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1605"/>
+        <source>No layer of the agent lives in the temporary folder of QGIS.</source>
+        <translation>ไม่มีเลเยอร์ของเอเจนต์อยู่ในโฟลเดอร์ชั่วคราวของ QGIS</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1325"/>
+        <source>Open the settings: {}</source>
+        <translation>เปิดการตั้งค่า: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2766"/>
+        <source>Recipe kept: {} ({} steps). Run it from History &gt; Recipes.</source>
+        <translation>เก็บสูตรไว้แล้ว: {} ({} ขั้นตอน) เรียกใช้จากประวัติ &gt; สูตร</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>แผ่นส่งโดยปรับ: {}</translation>
@@ -3084,6 +3149,234 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>เปิดการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
+
+Use Auto?</source>
+        <translation>Auto ทำทุกอย่างโดยไม่ถาม: อ่านที่อยู่ใดก็ได้ เขียนไฟล์ส่งออก ลบเลเยอร์ และลบฟีเจอร์ แต่ยังคงถามก่อนรันโค้ด เปลี่ยนการตั้งค่าของ FilterMate และใช้ตัวเชื่อมต่อ
+
+ใช้ Auto หรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto mode</source>
+        <translation>โหมด Auto</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
+        <source>Back to the history</source>
+        <translation>กลับไปที่ประวัติ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2061"/>
+        <source>Choose sources…</source>
+        <translation>เลือกแหล่งข้อมูล…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3143"/>
+        <source>Choose…</source>
+        <translation>เลือก…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3142"/>
+        <source>Default export folder</source>
+        <translation>โฟลเดอร์ส่งออกเริ่มต้น</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
+        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
+        <translation>บอกคำขอด้วยเสียงแทนการพิมพ์: บริการที่ถอดเสียงและคีย์ของบริการนั้น</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
+        <source>Exceptions by tool ({})</source>
+        <translation>ข้อยกเว้นตามเครื่องมือ ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3137"/>
+        <source>FOLDER OF THE EXPORTS</source>
+        <translation>โฟลเดอร์ของการส่งออก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3187"/>
+        <source>Filter the tools</source>
+        <translation>กรองเครื่องมือ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
+        <source>Give feedback…</source>
+        <translation>ให้ความคิดเห็น…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="883"/>
+        <source>Help</source>
+        <translation>ความช่วยเหลือ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3059"/>
+        <source>Integrations</source>
+        <translation>การผสานรวม</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1240"/>
+        <source>Keep the changes of this request to run them again without the model. Only the last request that changed something can be kept.</source>
+        <translation>เก็บการเปลี่ยนแปลงของคำขอนี้ไว้เพื่อเรียกใช้ซ้ำโดยไม่ใช้โมเดล เก็บได้เฉพาะคำขอล่าสุดที่เปลี่ยนแปลงบางอย่างเท่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
+        <source>Layers protected from the agent</source>
+        <translation>เลเยอร์ที่ป้องกันจากเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>MCP server</source>
+        <translation>เซิร์ฟเวอร์ MCP</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
+        <source>MICROPHONE</source>
+        <translation>มิโครโฟน</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
+        <source>Memory &amp; history</source>
+        <translation>ความจำและประวัติ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="995"/>
+        <source>New</source>
+        <translation>ใหม่</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1194"/>
+        <source>No recipe in this project yet. Select a request in This project and keep it as a recipe.</source>
+        <translation>ยังไม่มีสูตรในโปรเจกต์นี้ เลือกคำขอในโปรเจกต์นี้ แล้วเก็บเป็นสูตร</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2059"/>
+        <source>No source enabled</source>
+        <translation>ไม่มีแหล่งข้อมูลที่เปิดใช้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3139"/>
+        <source>Not chosen yet: asked at the first export</source>
+        <translation>ยังไม่ได้เลือก: จะถามเมื่อส่งออกครั้งแรก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3055"/>
+        <source>Permissions</source>
+        <translation>สิทธิ์</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1311"/>
+        <source>Read only: this conversation belongs to another project. Nothing in it is replayed or sent.</source>
+        <translation>อ่านอย่างเดียว: บทสนทนานี้เป็นของโปรเจกต์อื่น ไม่มีสิ่งใดในนั้นถูกเล่นซ้ำหรือส่งออก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1239"/>
+        <source>Save as recipe</source>
+        <translation>บันทึกเป็นสูตร</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3623"/>
+        <source>Search the sources</source>
+        <translation>ค้นหาในแหล่งข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
+        <source>Set up the microphone…</source>
+        <translation>ตั้งค่ามิโครโฟน…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="880"/>
+        <source>Settings…</source>
+        <translation>การตั้งค่า…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
+        <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
+        <translation>สไตล์ ป้ายชื่อ ธีมแผนที่ QGIS และเลย์เอาต์การพิมพ์ ที่ออกแบบร่วมกัน เอเจนต์เริ่มใหม่ด้วยเครื่องมืออื่น พิมพ์ /ideas, /styles, /layout หรือ /themes ในบรรทัดแชตเพื่อรับคำขอที่แก้ไขได้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
+
+Turn the MCP server on?</source>
+        <translation>เซิร์ฟเวอร์ MCP ช่วยให้แอปพลิเคชันอื่นบนคอมพิวเตอร์เครื่องนี้ควบคุม QGIS ด้วยเครื่องมือของ FilterMate ภายในขอบเขตของโหมดลงมือ: แหล่งข้อมูล เลเยอร์ที่ป้องกัน และการยืนยันชุดเดียวกัน เฉพาะแอปพลิเคชันที่มีโทเคนการเข้าถึงเท่านั้นที่เชื่อมต่อได้ แอปพลิเคชันนั้นส่งสิ่งที่อ่านไปยังผู้ให้บริการ AI ของตัวเอง
+
+เปิดเซิร์ฟเวอร์ MCP หรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
+        <source>The conversation</source>
+        <translation>บทสนทนา</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1177"/>
+        <source>The conversations kept</source>
+        <translation>บทสนทนาที่เก็บไว้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1180"/>
+        <source>The recipes of this project</source>
+        <translation>สูตรของโปรเจกต์นี้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1175"/>
+        <source>The requests of every project</source>
+        <translation>คำขอของทุกโปรเจกต์</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
+        <source>The requests of every project kept on this computer</source>
+        <translation>คำขอของทุกโปรเจกต์ที่เก็บไว้ในคอมพิวเตอร์เครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1173"/>
+        <source>The requests of this project</source>
+        <translation>คำขอของโปรเจกต์นี้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1157"/>
+        <source>The requests of this project and what they changed</source>
+        <translation>คำขอของโปรเจกต์นี้และสิ่งที่เปลี่ยนแปลง</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1188"/>
+        <source>The steps of the recipe</source>
+        <translation>ขั้นตอนของสูตร</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="787"/>
+        <source>Undone: this change is no longer on the map</source>
+        <translation>เลิกทำแล้ว: การเปลี่ยนแปลงนี้ไม่อยู่บนแผนที่อีกต่อไป</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="788"/>
+        <source>Undone: {}</source>
+        <translation>เลิกทำแล้ว: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
+        <source>live</source>
+        <translation>สด</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
+        <source>{} recipe(s)</source>
+        <translation>{} สูตร</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1613"/>
+        <source>{} steps</source>
+        <translation>{} ขั้นตอน</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity</source>
+        <translation>กิจกรรมของเอเจนต์</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15445,6 +15738,41 @@ Folder: {6}</source>
         <location filename="../adapters/qgis/stream_copy.py" line="279"/>
         <source>This layer is being edited: save or discard the edits, then copy it.</source>
         <translation>กำลังแก้ไขเลเยอร์นี้ โปรดบันทึกหรือทิ้งการแก้ไขก่อน แล้วจึงคัดลอก</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>เลเยอร์ถูกตัดตามขอบเขตของการกรองโดยเลเยอร์อื่น สำเนาเก็บขอบเขตนั้นไว้ และการตัดนี้ไม่ใช่ตัวกรองของเลเยอร์อีกต่อไป</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>ตัวกรองของ {0} ผสมการตัดตามขอบเขตเข้ากับเงื่อนไขอื่นที่สำเนาเก็บไว้ไม่ได้ เลเยอร์จึงยังอยู่กับบริการของมัน โปรดยกเลิกการกรองเลเยอร์ แล้วคัดลอกอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>พื้นที่ไม่ตัดกับขอบเขตที่ใช้ตัดเลเยอร์นี้ (การกรองโดยเลเยอร์อื่น) โปรดคัดลอกพื้นที่อื่น หรือยกเลิกการกรองเลเยอร์</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>ตัวกรองของเลเยอร์นี้ผสมการตัดตามขอบเขตเข้ากับเงื่อนไขอื่นในแบบที่สำเนาเก็บไว้ไม่ได้ โปรดยกเลิกการกรองเลเยอร์ แล้วจึงคัดลอก</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>พื้นที่ไม่มีขอบเขตในพิกัดของเลเยอร์นี้ โปรดระบุพื้นที่ที่ใหญ่กว่านี้</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>ไม่สามารถแสดงพื้นที่ด้วยพิกัดของเลเยอร์นี้ ({0}) ได้ เพราะอยู่นอกช่วงที่ระบบพิกัดนั้นกำหนดไว้</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>พื้นที่ที่จะคัดลอกว่างเปล่าหรือไม่ใช่ขอบเขตที่จำกัด (แผนที่ที่ไม่มีอะไรอยู่ในนั้น หรือเลเยอร์ที่ไม่มีฟีเจอร์) โปรดซูมไปยังตำแหน่งนั้นก่อน หรือระบุพื้นที่</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>

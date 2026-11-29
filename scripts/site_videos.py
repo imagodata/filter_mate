@@ -2203,6 +2203,7 @@ def agent_setup():
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, load_settings
     chat = agent_chat()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
+    QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
     save_settings(AgentSettings(preset='ollama', model=AGENT_MODEL, consent=True,
                                 consent_target='http://localhost:11434', local_filtering_only=True,
                                 tool_families=False))
@@ -2329,6 +2330,7 @@ def urumea_agent_setup():
     if not URUMEA_MODEL or not URUMEA_KEY:
         raise RuntimeError('urumea requires FM_AGENT_MODEL and FM_AGENT_KEY; no model id is guessed')
     agent_chat()
+    QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', agent_chat().plugin_version())
     # Headless take: set the auth database password programmatically (as check_agent_chat.py
     # does), so no wallet prompt can stall the recording. Throwaway password of the container.
@@ -2400,6 +2402,7 @@ def report_setup():
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, load_settings
     chat = agent_chat()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
+    QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
     save_settings(AgentSettings(preset='ollama', model=AGENT_MODEL, consent=True,
                                 consent_target='http://localhost:11434'))
     chat._settings_dialog = lambda: False

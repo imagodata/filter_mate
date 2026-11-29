@@ -347,9 +347,11 @@ Rules worth keeping:
   asks only missing questions that change the choice, preserves prior decisions and refines a concrete proposal.
   Selecting an option does not apply it. An existing explicit implementation request still follows its normal
   permissions without another redundant approval loop. The skill works with only `ask_user` available.
-  The menu **Advanced Designer workspace** remembers an independent preference and shows **Ideas**, **Styles**,
-  **Print layout** and **Map themes** shortcuts. They append an editable request to the current draft, without
-  sending it or changing Respond/Propose/Act. The switch is unavailable while a chat or MCP request is running.
+  The setting **Advanced Designer workspace** (Settings > Provider > Advanced) remembers an independent preference.
+  The commands of the line, `/ideas`, `/styles`, `/layout` and `/themes` (type `/` in the line: they are listed with
+  the skills), write an editable request in place of what was typed, without sending it or changing
+  Answer/Propose/Act; `/brainstorm` loads the skill. The switch is applied when the settings are saved, which is not
+  possible while a request runs.
   Designer guidance is appended only while enabled; no skill body is sent until loaded. The `designer` skill
   coordinates layer styling, labels, map themes and layouts using the existing permissions and native editors.
   `qgis_capabilities.project_assets` provides a bounded, read-only inventory of theme/layout names, with truncation
@@ -411,13 +413,14 @@ handlers accept, and their kind):
 | Mode (level) | Runs alone | Asked | Refused |
 |---|---|---|---|
 | Answer (`respond`, advisor) | read | loading a connector | every change: the model is told to describe the steps |
-| Propose (`propose`, careful) | read | every change, even one allowed in the Tools tab or for the conversation | |
+| Propose (`propose`, careful) | read | every change, even one allowed in the Permissions tab or for the conversation | |
 | **Act** (`act`, standard, default) | up to edit buffer, and (a) | (b), irreversible, (c), (d), the settings of FilterMate | |
 | Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), the settings of FilterMate (a change of how the panel looks aside, as at the autonomous level before) | |
 
 - Protected layers and tools set to *Never* are refused before any mode, Auto included; *Always ask* asks in every
   mode, Auto included.
-- Auto is picked only by the user, in the menu of the mode button: never by default, never by the model, never by a
+- Auto is picked only by the user, in the menu of the mode button, after a question the first time (what it does
+  without asking, what it still asks; refused, the mode does not change; agreed once, it is not asked again): never by default, never by the model, never by a
   migration except from Act at the autonomous level. A request sent again (*Send it again*) or continued
   (*Continue*) keeps the mode it was sent with, except Auto once another mode is picked under the line
   (`AgentChatController._posture_again`); so does a message of the queue, which otherwise keeps the mode it was
@@ -466,19 +469,19 @@ handlers accept, and their kind):
 - The level is read at each call (`ChatEngine(policy=...)`), and the mode sent with each request, after the project
   summary, when it is not Act (the system prompt stays constant for the cache).
 - An invalid call is never asked nor refused: it runs to answer its mistake.
-- The native MCP server follows the *Always ask* and *Never* rules of the Tools tab too (`AgentMcpBridge._policy`);
+- The native MCP server follows the *Always ask* and *Never* rules of the Permissions tab too (`AgentMcpBridge._policy`);
   *Always allow* does not take its confirmations away.
 - **One question for a turn** (`ChatEngine._confirm_together`, `confirm_many` of the listener): when the model calls
   several tools in one turn and two or more of them would be asked, the user gets one question listing them, all or
   none; a recipe does the same for its steps. Code (`run_pyqgis`) keeps its own dialog, one run at a time; a listener
   without `confirm_many` (the bench) is asked call by call. The verdicts are the same as call by call: refused calls
   stay refused, the others run alone.
-- **Exceptions by tool** (Tools tab, `AgentSettings.tool_rules`): *As the mode says* (default), *Always ask* (at
+- **Exceptions by tool** (Permissions tab, `AgentSettings.tool_rules`): *As the mode says* (default), *Always ask* (at
   every call; never allowed for a conversation), *Always allow* (not past Answer, never for code) or
   *Never*: the tool is left out of the tools offered to the model and answered `TURNED_OFF` if it is called anyway,
   in a recipe, or by another application through the native MCP server. The notes and `undo_agent_step` have no
   exception. A protected layer is refused before any exception.
-- **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the Autonomy
+- **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the Permissions
   tab): a call that would change one (`permissions.CHANGED_LAYERS`: its filter, style, labels, features, fields, join,
   name, or the layer itself) gets the verdict `PROTECTED`, refused in every mode, never turned into a question nor
   allowed for a conversation; in a recipe it stops the replay; the native MCP server answers it the same way, and
@@ -532,20 +535,47 @@ handlers accept, and their kind):
   number of ticked values, never the values themselves.
 - The MCP servers do not offer these tools: the widgets live in the panel of the dock.
 
+## The row under the line, the menu ⋯ and the settings (5.1.4)
+
+- **The row under the line**: the mode in words (`Act ▾`; Answer, Propose, Act, Auto), the reasoning effort (only when
+  the model has it), **History**, **New** (a new conversation) and the button **⋯**. In a dock too narrow for the words
+  of History and New, they keep their icon and their accessible name. The network mark above the line only shows what
+  the agent does (it has no menu); **⋯** works during a request.
+- **The menu ⋯** (six entries, two levels): **Sources** ▸ (the sources ticked, to untick; *Choose sources…* opens the
+  Sources tab), **Model** ▸ (the providers set up, *Remove from the list* ▸ for the others, *Reasoning effort* ▸ when
+  the model has it, *Other provider or model…*), **Save project and layers…** (enabled when layers of the agent live
+  in the temporary folder), **Settings…**, **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
+- **Settings, five tabs**: **Provider** (provider, model, key, what leaves the machine; *Advanced*: the tools sent, the
+  Designer workspace, what Enter does while the agent works: guide the running request (Push, the default) or queue
+  it; Ctrl+Shift+Enter does the other), **Sources** (the catalog, with a search), **Permissions** (expert mode,
+  protected layers, the folder of the exports, the exceptions by tool, folded), **Memory & history**, **Integrations**
+  (the MCP server, the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
+  to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and
+  `integrations`).
+- For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
+  `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
+  `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),
+  `recipe_list`, `recipe_run_button`, `recipe_live_button`, `recipe_remove_button`, `save_recipe_button`,
+  `show_conversation_reader(...)`. Removed: `new_action`, `history_action`, `recipes_menu`, `recipes_button`,
+  `recipe_actions`, `recipe_lines`, `recipe_live`, `save_recipe_action`, `export_folder_action`, `designer_action`,
+  `designer_frame`, `designer_buttons`, `brainstorm_action`, `mcp_action`, `microphone_settings_action`,
+  `feedback_menu`, `followup_button`, the signals `export_folder_requested`, `designer_mode_changed`,
+  `microphone_settings_requested` and `mcp_toggled`.
+
 ## Recipes
 
 A recipe keeps the changes of one request of the agent under a name, and runs them again later **without any model**:
 nothing is sent, nothing is paid, and it works with no provider set up. `core/agent/recipes.py` (plain Python),
-`adapters/agent/recipes_store.py`, and the **Recipes** submenu of the **⋯** menu of the panel.
+`adapters/agent/recipes_store.py`, and the tab **Recipes** of the History of the panel.
 
 - What is kept: the calls of the request that changed something and succeeded, in order, each with the arguments the
   model sent and the words of its card. Reads, refused or failed calls, the notes, the widgets, the expert code, the
   agent's own history and the tools of external connectors are never kept. 30 steps, 20 recipes per project at most.
-- How one is kept: **⋯ > Recipes > Save the last request as a recipe…** (the last request that changed something, under
-  a name the user types), or by asking the agent (`save_recipe`, a tool of the chat alone: the changes of the request
+- How one is kept: **History > This project**, select the line of the last request that changed something, **Save as
+  recipe** (under a name the user types), or by asking the agent (`save_recipe`, a tool of the chat alone: the changes of the request
   under way, else of the last one that changed something). The same name replaces a recipe. Kept in the project file
   (`FilterMateAgent/recipes`), so a recipe travels with the project.
-- How one runs: **⋯ > Recipes > *name***: the steps are listed, named from their tool and arguments (never from
+- How one runs: **History > Recipes**, select it: the steps are listed, named from their tool and arguments (never from
   the words the file holds), then **Run without the model**. Each step runs through the same executor as the chat.
   A recipe may come with a project made by someone else, so a run asks at least what Act asks, without the sources of
   the chat: what cannot be undone here (exports, removals, deletions) and what reaches outside are asked even in
@@ -575,7 +605,7 @@ nothing is sent, nothing is paid, and it works with no provider set up. `core/ag
 - The recipes go with each request as data: the name and the tools of each one, never their arguments nor the words
   of the file, so the model can name them or forget one (`remove_recipe`). Keeping or forgetting a recipe through the
   agent is undone with the turn (`("recipes", "", before, after)` in `adapters/agent/turn_effects.py`), unless the
-  recipes were changed from the menu since: those are left as they are. From the menu, removing asks first and is not
+  recipes were changed from the History since: those are left as they are. From the History, removing asks first and is not
   a step of the history.
 - The MCP servers do not offer these tools: recipes live in the panel of the dock. The model cannot run a recipe.
 - A favorite, unlike a recipe, the agent can also keep: `save_favorite` stores the current filter of the project
@@ -587,7 +617,7 @@ nothing is sent, nothing is paid, and it works with no provider set up. `core/ag
 
 A filter of FilterMate is a subset string written from the source as it was: when the source changes, the targets
 keep the old answer. A favorite does not help, it replays the same strings. A recipe does: its cross filter reads the
-source again at each run. So a recipe can be **live** (**⋯ > Recipes > *name* > Run again when its source is saved**):
+source again at each run. So a recipe can be **live** (**History > Recipes > *name* > Run again when its source is saved**):
 each time the edits of one of its source layers are saved in QGIS (`afterCommitChanges`), it runs again by itself.
 
 - What may be live (`live_problem` in `core/agent/recipes.py`): a recipe with at least one `cross_filter` (its
@@ -617,6 +647,16 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
 - Every turn that changed a layer is one `CrossOperation` under the key `filtermate_agent_turn` of the automation
   history, described by the request. The History page lists them (applied or undone), undoes and redoes them in
   order, and sends a request again. A layer that refuses a restore (being edited) keeps the turn undoable.
+- The History is a page of the AGENT section, in place of the thread (the **History** button of the row under the line
+  shows it and closes it; **Back to the conversation** too), never a window. Tabs: **This project** (Undo the last,
+  Redo, Send again, Save as recipe, Compare, Undo back to here), **All projects** (Send again, Empty the list),
+  **Conversations** (Open conversation; a conversation of another project is **read** in the same place, with **Back
+  to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread) and
+  **Recipes**. Each button carries its words, two to a row at 380 px; each line is read by a screen reader as one
+  sentence (time, request, what it changed, applied or undone).
+- The cards of a turn that was undone say so (`↶`, dimmed, no Undo or Compare), and the transcript keeps it
+  (`undone` on its entries), so a thread restored when the project reopens does not show them as applied; Redo shows
+  them applied again while the session lasts.
 - The transcript (requests, actions, answers) is kept per project in the QGIS settings, keyed by the project path, and
   shown again when the project opens. The model does not get it back: a conversation starts afresh.
 - A turn also records what it does beside the filters (`adapters/agent/turn_effects.py`): layers added or removed,
@@ -1048,7 +1088,7 @@ checked on 26 November 2026, without a key, against their official capabilities 
 | [Japan / GSI](https://maps.gsi.go.jp/development/ichiran.html) | Standard, pale, seamless orthophotography | `gsi_map`, `gsi_pale`, `gsi_ortho` |
 | [United States / USGS](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) | The National Map topographic background | `usgs_topo` |
 
-They are separate sources to enable in **Agent settings > Sources > Basemaps**, subject to their producers' terms
+They are separate sources to enable in **Settings > Sources > Basemaps**, subject to their producers' terms
 and attribution. Coverage, detail and imagery dates vary: the connection test does not establish coverage of the
 current map. It tries at most two tiles, the current view when available and a catalogued covered point.
 
@@ -1293,7 +1333,7 @@ Microphone dictation:
   Cancel dictation discards the recording or aborts the pending request. A new conversation and plugin shutdown
   cancel it too. The text is inserted at the caret in the existing draft, with input undo preserved. Enter and
   Send cannot submit while dictation is active; the user reviews the text and sends it afterwards;
-- **More actions → Microphone settings…** chooses the input device, transcription service, address, model and
+- **Settings > Integrations > Set up the microphone…** chooses the input device, transcription service, address, model and
   language (empty: automatic). Local mode requires a running OpenAI-compatible transcription server on localhost
   (default `http://127.0.0.1:8000/v1`, model `whisper-1`). No model or service is installed automatically;
 - in that dialog, **Test microphone** records up to ten seconds and shows the input level without contacting a
@@ -1396,7 +1436,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-314 cases in French and English (54 shared, 166 with the skills, 61 of the modes and permissions, 33 of coverage; 310
+317 cases in French and English (54 shared, 169 with the skills, 61 of the modes and permissions, 33 of coverage; 313
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
@@ -1469,7 +1509,9 @@ The first live run gave 31/39 on a project that kept no state: every failure cam
 
 ## Other applications (MCP server of the plugin)
 
-Agent settings, tab **Other applications**. Off by default. Once on, FilterMate listens on `http://127.0.0.1:17823/mcp`
+Settings, tab **Integrations** (the MCP server; the microphone is there too). Off by default; turning it on asks first
+(other applications of the computer drive QGIS with the tools of FilterMate, within the limits of Act; refused, it
+stays off). Once on, FilterMate listens on `http://127.0.0.1:17823/mcp`
 (port configurable) and needs no Python package, unlike the stdio server of `filtermate_api/mcp`, which stays.
 
 Buttons copy the JSON most clients read, the entry for `claude_desktop_config.json`, or the `claude mcp add` command. All

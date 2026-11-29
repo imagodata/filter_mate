@@ -65,6 +65,18 @@ class CrossFilterTask(QgsTask):
         except (RuntimeError, ValueError):
             return False
 
+    def _empty_source_reason(self) -> str:
+        """Why the source geometry is empty, said as it is: "the selection is empty" accused the user when it was the
+        buffer that erased the features read (2026-11-29, audit P4: a negative buffer, 75 features read)."""
+        read = int(self.source_job.details.get('features') or 0)
+        raw = getattr(self.source_job, 'raw_geometry', None)
+        if raw is not None and not raw.isEmpty() and getattr(self.request, 'buffer_value', 0):
+            return (f"the buffer of {self.request.buffer_value:g} leaves no geometry of the {read or 'selected'} source "
+                    "feature(s): a negative buffer wider than the features erases them; use a smaller one, or none")
+        if read:
+            return f"the {read} source feature(s) read have no geometry: nothing to relate to the target layers"
+        return 'the selection is empty: nothing to relate to the target layers'
+
     def cancel(self) -> None:
         self.feedback.cancel()
         super().cancel()
@@ -86,7 +98,7 @@ class CrossFilterTask(QgsTask):
                 self.error = self.source_job.message
                 return False
             if geometry.isEmpty() and self.target_jobs:
-                self.error = 'the selection is empty: nothing to relate to the target layers'
+                self.error = self._empty_source_reason()
                 return False
             # The selected features of a vector source, apart, for the vector targets only.
             parts = None
