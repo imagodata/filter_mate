@@ -3429,6 +3429,11 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Agent faoliyati</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Agent faoliyati: taklif etilgan amallar</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Boshqa ilovalar</translation>

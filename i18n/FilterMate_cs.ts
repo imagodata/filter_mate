@@ -3429,6 +3429,11 @@ Zapnout server MCP?</translation>
         <translation>Aktivita agenta</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Aktivita agenta: navrhované akce</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Další aplikace</translation>

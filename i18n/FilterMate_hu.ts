@@ -3429,6 +3429,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Az ügynök tevékenysége</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Az ügynök tevékenysége: javasolt műveletek</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Más alkalmazások</translation>

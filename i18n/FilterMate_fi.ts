@@ -3429,6 +3429,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Agentin toiminta</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Agentin toiminta: ehdotetut toiminnot</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Muut sovellukset</translation>

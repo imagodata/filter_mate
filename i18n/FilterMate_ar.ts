@@ -3429,6 +3429,11 @@ Turn the MCP server on?</source>
         <translation>نشاط الوكيل</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>نشاط الوكيل: الإجراءات المقترحة</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>تطبيقات أخرى</translation>

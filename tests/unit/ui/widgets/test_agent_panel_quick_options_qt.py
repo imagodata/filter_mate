@@ -94,9 +94,9 @@ def test_the_menu_has_six_entries_and_two_levels():
     assert not hasattr(panel, "mcp_action") and not hasattr(panel, "designer_action")
 
 
-def test_the_network_mark_has_no_menu():
+def test_the_network_mark_has_a_menu_of_its_own_that_is_not_the_menu_of_the_agent():
     panel = panel_module.AgentPanel()
-    assert panel.activity_icon.menu() is None
+    assert panel.activity_icon.menu() is panel.activity_menu and panel.activity_menu is not panel.more_button.menu()
 
 
 def test_the_menu_lists_the_sources_ticked():

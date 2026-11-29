@@ -3429,6 +3429,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>에이전트 활동</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>에이전트 활동: 제안된 작업</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>다른 애플리케이션</translation>
