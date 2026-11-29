@@ -1463,7 +1463,12 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Живий рецепт: {} запускатиметься сам лише на стандартному або автономному рівні агента.</translation>
+        <translation type="vanished">Живий рецепт: {} запускатиметься сам лише на стандартному або автономному рівні агента.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Живий рецепт: {} запускатиметься сам лише в режимі «Діяти» або «Авто» агента.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3464,22 +3469,22 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Радник</translation>
+        <translation type="vanished">Радник</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Радник: читає й пояснює, нічого не змінює</translation>
+        <translation type="vanished">Радник: читає й пояснює, нічого не змінює</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Автономний</translation>
+        <translation type="vanished">Автономний</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Автономний: питає лише перед діями у зовнішньому світі</translation>
+        <translation type="vanished">Автономний: питає лише перед діями у зовнішньому світі</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3489,52 +3494,52 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Обережний</translation>
+        <translation type="vanished">Обережний</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Обережний: питає перед кожною зміною</translation>
+        <translation type="vanished">Обережний: питає перед кожною зміною</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Експорт у теку експорту, видалення шарів і стирання теж виконуються без запитання, і не все можна скасувати. Мережа, конектори й код, як і раніше, запитуються заздалегідь.</translation>
+        <translation type="vanished">Експорт у теку експорту, видалення шарів і стирання теж виконуються без запитання, і не все можна скасувати. Мережа, конектори й код, як і раніше, запитуються заздалегідь.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Фільтри, стилі, Processing, макети та редагування в буфері редагування виконуються одразу й скасовуються разом із цілим запитом. Експорт, вилучення, стирання, мережа та конектори запитуються заздалегідь.</translation>
+        <translation type="vanished">Фільтри, стилі, Processing, макети та редагування в буфері редагування виконуються одразу й скасовуються разом із цілим запитом. Експорт, вилучення, стирання, мережа та конектори запитуються заздалегідь.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Переміщення карти, показ шарів і вибір об’єктів виконуються самі. Фільтри, стилі, нові шари, редагування та все інше спершу показуються вам.</translation>
+        <translation type="vanished">Переміщення карти, показ шарів і вибір об’єктів виконуються самі. Фільтри, стилі, нові шари, редагування та все інше спершу показуються вам.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Стандартний</translation>
+        <translation type="vanished">Стандартний</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Стандартний: питає перед тим, що не можна скасувати</translation>
+        <translation type="vanished">Стандартний: питає перед тим, що не можна скасувати</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Агент читає ваші шари й відповідає. Для зміни він повідомляє кроки, а не виконує її.</translation>
+        <translation type="vanished">Агент читає ваші шари й відповідає. Для зміни він повідомляє кроки, а не виконує її.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Ця дія виконується без повторного запитання, доки ви не почнете нову розмову, не відкриєте інший проєкт або не зміните рівень автономності.</translation>
+        <translation type="vanished">Ця дія виконується без повторного запитання, доки ви не почнете нову розмову, не відкриєте інший проєкт або не зміните рівень автономності.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Коли агент питає, «Так, для цієї розмови» дозволяє виконати цю дію без повторного запитання — до нової розмови, іншого проєкту чи іншого рівня. Код Python експертного режиму запитується під час кожного запуску. Інші застосунки (MCP) запитуються завжди, як на рівні «Стандартний».</translation>
+        <translation type="vanished">Коли агент питає, «Так, для цієї розмови» дозволяє виконати цю дію без повторного запитання — до нової розмови, іншого проєкту чи іншого рівня. Код Python експертного режиму запитується під час кожного запуску. Інші застосунки (MCP) запитуються завжди, як на рівні «Стандартний».</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3549,7 +3554,7 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Агент читає їх і використовує як джерело, але ніколи не змінює: ні фільтра, ні стилю, ні редагування, ні поля, ні з’єднання, ні нової назви, ні видалення — на будь-якому рівні, у рецепті теж і для інших застосунків. Зберігається в проєкті.</translation>
+        <translation type="vanished">Агент читає їх і використовує як джерело, але ніколи не змінює: ні фільтра, ні стилю, ні редагування, ні поля, ні з’єднання, ні нової назви, ні видалення — на будь-якому рівні, у рецепті теж і для інших застосунків. Зберігається в проєкті.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3564,12 +3569,12 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>За рівнем</translation>
+        <translation type="vanished">За рівнем</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>За замовчуванням кожен інструмент дотримується рівня з вкладки «Автономність». Виняток діє лише для цього інструмента: «Ніколи» додатково приховує його від агента та відхиляє в рецептах і для інших застосунків; «Завжди дозволяти» не виходить за рівень «Радник», а код Python, як і раніше, читається й підтверджується під час кожного запуску.</translation>
+        <translation type="vanished">За замовчуванням кожен інструмент дотримується рівня з вкладки «Автономність». Виняток діє лише для цього інструмента: «Ніколи» додатково приховує його від агента та відхиляє в рецептах і для інших застосунків; «Завжди дозволяти» не виходить за рівень «Радник», а код Python, як і раніше, читається й підтверджується під час кожного запуску.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3818,6 +3823,51 @@ If you choose No, these data stay in memory and will be lost when the project cl
         <translation>Що може робити агент</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>За режимом</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>За замовчуванням кожен інструмент дотримується режиму, вибраного під рядком чату. Виняток діє лише для цього інструмента: «Ніколи» додатково приховує його від агента та відхиляє в рецептах і для інших застосунків; «Завжди дозволяти» не виходить за режим «Відповісти», а код Python, як і раніше, читається й підтверджується під час кожного запуску.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Агент читає їх і використовує як джерело, але ніколи не змінює: ні фільтра, ні стилю, ні редагування, ні поля, ні з’єднання, ні нової назви, ні видалення — у будь-якому режимі, у рецепті теж і для інших застосунків. Зберігається в проєкті.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Режим, вибраний під рядком чату, визначає, що може робити агент: «Відповісти», «Запропонувати», «Діяти» або «Авто». Коли агент питає, «Так, для цієї розмови» дозволяє виконати цю дію без повторного запитання — до нової розмови, іншого проєкту чи іншого режиму. Код Python експертного режиму запитується під час кожного запуску. Рецепти та інші застосунки (MCP) завжди питають, перш ніж звернутися назовні.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Що може робити агент: «Відповісти» читає без змін. «Запропонувати» показує кожну зміну перед застосуванням. «Діяти» змінює проєкт і підтягує дані увімкнених вами джерел; питає перед записом файлів, вилученням шарів, видаленням об’єктів, будь-якою іншою адресою, кодом, налаштуваннями та конекторами. «Авто» питає лише перед кодом, налаштуваннями FilterMate та конекторами.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>робить усе; питає лише перед кодом, налаштуваннями та конекторами</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>робить це, з даними ваших джерел; питає перед файлами, вилученням шарів, видаленням об’єктів та іншими адресами</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Авто</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Ця дія виконується без повторного запитання, доки ви не почнете нову розмову, не відкриєте інший проєкт або не зміните режим.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Що може робити агент: «Відповісти» читає без змін, «Запропонувати» описує кроки й показує кожну зміну перед застосуванням, «Діяти» виконує їх.</translation>
@@ -3825,7 +3875,7 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Що може робити агент: «Відповісти» читає без змін, «Запропонувати» описує кроки й показує кожну зміну перед застосуванням, «Діяти» дотримується збережених дозволів.</translation>
+        <translation type="vanished">Що може робити агент: «Відповісти» читає без змін, «Запропонувати» описує кроки й показує кожну зміну перед застосуванням, «Діяти» дотримується збережених дозволів.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3840,7 +3890,7 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>дотримується дозволів, збережених у налаштуваннях</translation>
+        <translation type="vanished">дотримується дозволів, збережених у налаштуваннях</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

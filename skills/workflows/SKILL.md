@@ -98,7 +98,7 @@ relief, the contours, a look at the result) and the values to choose when the us
 "Add the cycle paths of Toulouse and keep those over 2 km."
 
 1. search_open_data on an enabled platform (add_service_layer for a layer of a WFS, WMS or WMTS platform).
-2. add_layer with a geojson or gpkg resource; the user confirms.
+2. add_layer with a geojson or gpkg resource; the user confirms it unless the chat is in Auto.
 3. describe_layer on the new layer: its fields and values are not those you expect. Then filter it as any layer.
 
 ## What a place holds, when no layer has it

@@ -25,7 +25,7 @@ except ImportError:  # Qt5 keeps actions in QtWidgets
 from qgis.PyQt.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QMenu,
-    QButtonGroup, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton,
+    QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
     QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QStyle,
     QTabBar, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
@@ -39,9 +39,10 @@ from ...core.agent.example_prompts import (
 from ...core.agent.example_places import Place, draw_places
 from ...core.agent.mentions import mention_rows
 from ...core.agent.skill_commands import completion_prefix
-from ...core.agent.modes import ACT, ASK, PLAN
+from ...core.agent.modes import ACT, ASK, PLAN  # noqa: F401 - ASK and PLAN: a legacy mode set_mode takes
 from ...core.agent.postures import ACT as POSTURE_ACT
-from ...core.agent.postures import PROPOSE, RESPOND, posture_from_mode, posture_or_default, posture_to_mode
+from ...core.agent.postures import AUTO, PROPOSE, RESPOND, as_posture, posture_from_mode, posture_or_default, \
+    posture_to_mode
 from ...core.agent.request_log import short as short_request
 from ...core.agent.memory import (
     ADD, EDIT, MAX_NOTES, MAX_SOURCE_NOTES, MAX_USER_NOTES, REMOVE, SCOPE_SOURCE, SCOPE_USER, Memory, Note,
@@ -52,7 +53,6 @@ from ...core.agent.open_data import (
     KIND_CKAN, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_OVERPASS, KIND_WFS, KIND_WMS,
     KIND_WMTS, KIND_XYZ,
 )
-from ...core.agent.permissions import ADVISOR, AUTONOMOUS, CAREFUL, LEVELS, STANDARD, level_or_default
 from ...core.agent.project_notes import MAX_NOTE_CHARS
 from ...core.agent.providers import PRESETS
 from ...core.agent.providers.base import check_base_url, without_credentials, without_key
@@ -632,7 +632,7 @@ def ask_with_conversation(parent, title: str, text: str) -> str:
     box.setText(text)
     always = box.addButton(_tr("Yes for this conversation"), QMessageBox.ButtonRole.AcceptRole)
     always.setToolTip(_tr("This action runs without asking again until you start a new conversation, open another "
-                          "project or change the level of autonomy."))
+                          "project or change the mode."))
     box.addButton(QMessageBox.StandardButton.Yes)
     no = box.addButton(QMessageBox.StandardButton.No)
     box.setDefaultButton(no)
@@ -648,34 +648,6 @@ def ask_with_conversation(parent, title: str, text: str) -> str:
         answer = ANSWER_ONCE
     box.deleteLater()
     return answer
-
-
-def level_label(level: str) -> str:
-    return {
-        ADVISOR: _tr("Advisor: reads and explains, changes nothing"),
-        CAREFUL: _tr("Careful: asks before every change"),
-        STANDARD: _tr("Standard: asks before what cannot be undone"),
-        AUTONOMOUS: _tr("Autonomous: asks only before the outside world"),
-    }[level_or_default(level)]
-
-
-def level_short(level: str) -> str:
-    """For the head of the section, next to the model."""
-    return {ADVISOR: _tr("Advisor"), CAREFUL: _tr("Careful"), STANDARD: _tr("Standard"),
-            AUTONOMOUS: _tr("Autonomous")}[level_or_default(level)]
-
-
-def level_detail(level: str) -> str:
-    return {
-        ADVISOR: _tr("The agent reads your layers and answers. For a change, it tells you the steps instead of making "
-                     "it."),
-        CAREFUL: _tr("Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, "
-                     "edits and everything else are shown to you first."),
-        STANDARD: _tr("Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with "
-                      "the turn. Exports, removals, deletions, the network and connectors are asked first."),
-        AUTONOMOUS: _tr("Exports into the export folder, layer removals and deletions run without a question too, and "
-                        "not all of them can be undone. The network, connectors and code are still asked first."),
-    }[level_or_default(level)]
 
 
 def source_group_titles() -> List[Tuple[str, str]]:
@@ -694,8 +666,8 @@ class AgentPanel(QFrame):
     push_requested = pyqtSignal(str)
     queued_send_requested = pyqtSignal(str, str)
     queued_push_requested = pyqtSignal(str, str)
-    mode_changed = pyqtSignal(str)  # Ask, Plan or Act, picked under the line (core/agent/modes.py)
-    posture_changed = pyqtSignal(str)  # respond, propose or act (core/agent/postures.py)
+    mode_changed = pyqtSignal(str)  # the legacy mode of the one picked: Ask, Plan or Act (core/agent/modes.py)
+    posture_changed = pyqtSignal(str)  # respond, propose, act or auto, picked under the line (core/agent/postures.py)
     effort_changed = pyqtSignal(str)  # empty: provider default, otherwise a supported reasoning level
     stop_requested = pyqtSignal()
     undo_requested = pyqtSignal()
@@ -972,8 +944,9 @@ class AgentPanel(QFrame):
         self.destination.setSizePolicy(destination_policy)
         self.destination.setVisible(False)
 
-        # The mode of the agent (2026-11-22): Ask answers and changes nothing, Plan writes the steps and waits for Go,
-        # Act does it. Under the line, always in view: the user knows what the next request will be allowed to do.
+        # The mode of the agent (2026-11-22, four since 5.1.4): Answer changes nothing, Propose shows each change first,
+        # Act does it, Auto asks only for code, settings and connectors. Under the line, always in view: the user knows
+        # what the next request will be allowed to do. Auto is picked here only, never by default.
         self.mode_button = QToolButton(self)
         self.mode_button.setObjectName("toolButton_agent_mode")
         self.mode_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -987,7 +960,9 @@ class AgentPanel(QFrame):
         for posture, label, words in (
                 (RESPOND, _tr("Answer"), _tr("answers and reads, changes nothing")),
                 (PROPOSE, _tr("Propose"), _tr("shows each change before applying it")),
-                (POSTURE_ACT, _tr("Act"), _tr("follows the permissions saved in the settings"))):
+                (POSTURE_ACT, _tr("Act"), _tr("does it, with the data of your sources; asks before files, removals, "
+                                              "deletions and other addresses")),
+                (AUTO, _tr("Auto"), _tr("does everything; asks only before code, settings and connectors"))):
             action = mode_menu.addAction(f"{label} \u2014 {words}")
             action.setCheckable(True)
             action.triggered.connect(lambda _checked=False, chosen=posture: self._pick_mode(chosen))
@@ -1761,7 +1736,8 @@ class AgentPanel(QFrame):
             for each, key, fallback in (
                     (RESPOND, "agent", QStyle.StandardPixmap.SP_MessageBoxInformation),
                     (PROPOSE, "agent_propose", QStyle.StandardPixmap.SP_FileDialogDetailedView),
-                    (POSTURE_ACT, "play", QStyle.StandardPixmap.SP_MediaPlay)):
+                    (POSTURE_ACT, "play", QStyle.StandardPixmap.SP_MediaPlay),
+                    (AUTO, "agent_auto", QStyle.StandardPixmap.SP_MediaSeekForward)):
                 icon = render_icon(key, dark)
                 self._mode_actions[each][0].setIcon(
                     icon if icon is not None else self.style().standardIcon(fallback))
@@ -2180,16 +2156,10 @@ class AgentPanel(QFrame):
     def set_mode(self, mode: str) -> None:
         """Show ``mode`` as the one picked, without telling anyone (the controller restores the saved one).
 
-        Takes a posture (``respond``/``propose``/``act``) or a legacy mode (``ask``/``plan``/``act``,
-        core/agent/postures.py): the icon shows the posture, ``mode()`` still reads the legacy mode.
+        Takes a posture (``respond``/``propose``/``act``/``auto``) or a legacy mode (``ask``/``plan``/``act``,
+        core/agent/postures.py): the icon shows the posture, ``mode()`` still reads the legacy mode (Act for Auto).
         """
-        text = str(mode or "").strip().lower()
-        if text == ASK:
-            posture = RESPOND
-        elif text == PLAN:
-            posture = PROPOSE
-        else:
-            posture = posture_or_default(text)
+        posture = as_posture(mode)
         self._posture = posture
         self._mode = posture_to_mode(posture)
         for each, (action, _label) in self._mode_actions.items():
@@ -2197,8 +2167,11 @@ class AgentPanel(QFrame):
         label = self._mode_actions[self._posture][1]
         self.mode_button.setText("")
         self.mode_button.setAccessibleName(f"{_tr('What the agent may do')}: {label}")
-        self.mode_button.setToolTip(label + '\n' + _tr("What the agent may do: Answer reads and changes nothing, Propose writes "
-                                                     "the steps and shows each change before applying it, Act follows the saved permissions."))
+        self.mode_button.setToolTip(label + '\n' + _tr(
+            "What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. "
+            "Act changes the project and brings in the data of the sources you enabled; it asks before files written, "
+            "layers removed, features deleted, any other address, code, settings and connectors. Auto asks only "
+            "before code, the settings of FilterMate and connectors."))
         self._refresh_placeholder()
         if hasattr(self, "thread"):
             self._refresh_followup_hint()
@@ -2213,8 +2186,10 @@ class AgentPanel(QFrame):
             return
         # Propose asks as Act does, and says its name: nothing is planned first since the postures
         # (2026-11-29: the line still read "Describe what to plan…").
+        # Auto says its name the same way: the next request asks nearly nothing.
         self.input.setPlaceholderText({RESPOND: _tr("Ask a question about the project…"),
-                                       PROPOSE: "{} · {}".format(_tr("Propose"), _tr("Ask the agent…"))}.get(
+                                       PROPOSE: "{} · {}".format(_tr("Propose"), _tr("Ask the agent…")),
+                                       AUTO: "{} · {}".format(_tr("Auto"), _tr("Ask the agent…"))}.get(
                                            self._posture, _tr("Ask the agent…")))
         if hasattr(self, "send_button"):  # screen readers hear what the line now takes (S5)
             hint = _tr('Type / for skills or @ for project layers. Enter/Tab chooses a skill; Enter sends the edited request.')
@@ -2225,7 +2200,7 @@ class AgentPanel(QFrame):
         return self._mode
 
     def posture(self) -> str:
-        """The posture picked under the line (``respond``/``propose``/``act``, core/agent/postures.py)."""
+        """The posture picked under the line (``respond``/``propose``/``act``/``auto``, core/agent/postures.py)."""
         return self._posture or posture_from_mode(self._mode)
 
     def _pick_mode(self, mode: str) -> None:
@@ -2833,7 +2808,7 @@ class AgentSettingsDialog(QDialog):
                                  "For those who read Python."), self)
         expert_note.setObjectName("label_agent_settings_sub")
         expert_note.setWordWrap(True)
-        self._expert_note = expert_note  # shown in the Autonomy tab, with the levels
+        self._expert_note = expert_note  # shown in the Autonomy tab
         leaving = QLabel(_tr("WHAT LEAVES THIS MACHINE"), self)
         leaving.setObjectName("label_agent_settings_heading")
         notice = QLabel(_tr(
@@ -2969,28 +2944,16 @@ class AgentSettingsDialog(QDialog):
         self.setStyleSheet(sheet)
 
     def _build_autonomy(self, values) -> QWidget:
-        """How far the agent of the chat goes alone (core.agent.permissions)."""
+        """What narrows the agent of the chat besides its mode (core.agent.postures): the expert mode and the layers
+        protected. The levels of autonomy it held up to 5.1.3 are the modes of the chat now."""
         page = QWidget(self)
         layout = QVBoxLayout(page)
         layout.setSpacing(4)
-        self.autonomy = QButtonGroup(page)
-        chosen = level_or_default(getattr(values, "autonomy", STANDARD))
-        for level in LEVELS:
-            button = QRadioButton(level_label(level), page)
-            button.setObjectName(f"radioButton_agent_autonomy_{level}")
-            button.setProperty("level", level)
-            button.setChecked(level == chosen)
-            self.autonomy.addButton(button)
-            detail = QLabel(level_detail(level), page)
-            detail.setObjectName("label_agent_settings_sub")
-            detail.setWordWrap(True)
-            layout.addWidget(button)
-            layout.addWidget(detail)
-            layout.addSpacing(6)
-        note = QLabel(_tr('When the agent asks, "Yes for this conversation" lets that action run without asking '
-                          "again, until a new conversation, another project or another level. Python code of the expert "
-                          "mode is asked at every run. Other applications (MCP) are always asked as at the Standard "
-                          "level."), page)
+        note = QLabel(_tr('The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act '
+                          'or Auto. When the agent asks, "Yes for this conversation" lets that action run without '
+                          "asking again, until a new conversation, another project or another mode. Python code of "
+                          "the expert mode is asked at every run. Recipes and other applications (MCP) always ask "
+                          "before reaching outside."), page)
         note.setObjectName("label_agent_settings_note")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -3010,7 +2973,7 @@ class AgentSettingsDialog(QDialog):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if protected else Qt.CheckState.Unchecked)
         protected_note = QLabel(_tr("The agent reads them and uses them as a source, but never changes them: no "
-                                    "filter, style, edit, field, join, new name or removal, whatever the level, in a "
+                                    "filter, style, edit, field, join, new name or removal, whatever the mode, in a "
                                     "recipe too, and for other applications. Kept in the project."), page)
         protected_note.setObjectName("label_agent_settings_sub")
         protected_note.setWordWrap(True)
@@ -3021,13 +2984,13 @@ class AgentSettingsDialog(QDialog):
         return page
 
     def _build_tools(self, values) -> QWidget:
-        """Exceptions by tool: always ask, always allow or never, instead of what the level says."""
+        """Exceptions by tool: always ask, always allow or never, instead of what the mode says."""
         page = QWidget(self)
         layout = QVBoxLayout(page)
-        hint = QLabel(_tr("By default each tool follows the level of the Autonomy tab. An exception holds for that "
-                          "tool alone: Never also hides it from the agent and refuses it in recipes and to other "
-                          "applications; Always allow does not go past the Advisor level, and Python code is still "
-                          "read and confirmed at every run."), page)
+        hint = QLabel(_tr("By default each tool follows the mode picked under the line of the chat. An exception holds "
+                          "for that tool alone: Never also hides it from the agent and refuses it in recipes and to "
+                          "other applications; Always allow does not go past the Answer mode, and Python code is "
+                          "still read and confirmed at every run."), page)
         hint.setObjectName("label_agent_settings_note")
         hint.setWordWrap(True)
         rules = getattr(values, "rules", {}) or {}
@@ -3041,7 +3004,7 @@ class AgentSettingsDialog(QDialog):
                  5: _tr("outside")}
         # change_settings: asked like an irreversible change, but undone with the turn (words of the undo, translated)
         settings_kind = QCoreApplication.translate("AgentChat", "settings of FilterMate")
-        choices = [("", _tr("As the level says")), ("ask", _tr("Always ask")), ("allow", _tr("Always allow")),
+        choices = [("", _tr("As the mode says")), ("ask", _tr("Always ask")), ("allow", _tr("Always allow")),
                    ("never", _tr("Never"))]
         for name, title, risk in sorted(self._tools, key=lambda row: (row[2], row[1].lower())):
             kind = settings_kind if name in ("change_settings", "apply_settings_profile") else kinds.get(risk, "")
@@ -3061,7 +3024,7 @@ class AgentSettingsDialog(QDialog):
         return page
 
     def chosen_tool_rules(self) -> dict:
-        """The exceptions chosen, without the tools left as the level says."""
+        """The exceptions chosen, without the tools left as the mode says."""
         return {name: box.currentData() for name, box in getattr(self, "_rule_boxes", {}).items() if box.currentData()}
 
     def chosen_protected(self):
@@ -3317,10 +3280,6 @@ class AgentSettingsDialog(QDialog):
     def tab_title(self, key: str) -> str:
         page = self._tab_pages.get(key)
         return self.tabs.tabText(self.tabs.indexOf(page)) if page is not None else ""
-
-    def chosen_autonomy(self) -> str:
-        button = self.autonomy.checkedButton()
-        return level_or_default(button.property("level") if button is not None else STANDARD)
 
     def _build_applications(self, values) -> QWidget:
         """The MCP server of the plugin: off by default, and only ever reachable from this computer."""

@@ -114,7 +114,8 @@ them. Use them only when they are offered in this conversation.
 
 1. Set the map first: filters, style, zoom_to.
 2. create_layout makes a print layout of the map (title, legend, scale bar, north arrow), A4 by default.
-3. export_layout writes it (PDF, PNG, JPG, SVG or TIFF) only when the user asks; they confirm the file.
+3. export_layout writes it (PDF, PNG, JPG, SVG or TIFF) only when the user asks; they confirm the file, except
+   in the Auto mode of the chat.
    map_context lists the layouts. In the chat, an atlas, a chart on the page or an existing layout to read: load
    the skill layouts.
 

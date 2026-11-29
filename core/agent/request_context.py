@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """The context sent with each request of the user: the state of the project, the notes, the memory kept from one
-project to the next, the widgets, the recipes, the layers protected, the settings decided, the level of autonomy.
+project to the next, the widgets, the recipes, the layers protected, the settings decided, the mode of the chat.
 
 Plain Python, out of ui/controllers/agent_chat_controller.py (token diet, lot 3, 2026-11-16) so that the measuring
 scripts compose it as the chat does.
@@ -52,8 +52,8 @@ REMOVED = {"notes": "The notes of this project were all removed.",
            "widgets": "The widgets of the panel were all removed.",
            "recipes": "No recipe is kept in this project any more.",
            "protected": "No layer is protected from the agent any more.",
-           "level": ("Level of autonomy chosen by the user: standard again. The tools that change the project run as "
-                     "usual, so act when asked instead of only describing the steps; the user confirms what needs it.")}
+           "level": ("Mode chosen by the user: Act again. The tools that change the project run as usual, so act "
+                     "when asked instead of only describing the steps; the user confirms what needs it.")}
 # Sent again only when they changed; the state of the project (summary) and the settings decided are the caller's.
 _REPEATED = ("notes", "memory", "widgets", "recipes", "protected", "level")
 

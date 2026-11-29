@@ -1463,7 +1463,12 @@ Egyetért?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Élő recept: {} csak az ügynök normál vagy önálló szintjén fut le magától.</translation>
+        <translation type="vanished">Élő recept: {} csak az ügynök normál vagy önálló szintjén fut le magától.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Élő recept: {} csak az ügynök Cselekvés vagy Auto módjában fut le magától.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3464,22 +3469,22 @@ Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárá
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Tanácsadó</translation>
+        <translation type="vanished">Tanácsadó</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Tanácsadó: olvas és magyaráz, semmit sem módosít</translation>
+        <translation type="vanished">Tanácsadó: olvas és magyaráz, semmit sem módosít</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Önálló</translation>
+        <translation type="vanished">Önálló</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Önálló: csak a külvilágot érintő lépések előtt kérdez</translation>
+        <translation type="vanished">Önálló: csak a külvilágot érintő lépések előtt kérdez</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3489,52 +3494,52 @@ Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárá
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Óvatos</translation>
+        <translation type="vanished">Óvatos</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Óvatos: minden módosítás előtt kérdez</translation>
+        <translation type="vanished">Óvatos: minden módosítás előtt kérdez</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Az exportmappába történő exportálások, a rétegek eltávolítása és a törlések kérdés nélkül futnak le, és nem mindegyik vonható vissza. A hálózat, az összekötők és a kód előtt továbbra is rákérdez.</translation>
+        <translation type="vanished">Az exportmappába történő exportálások, a rétegek eltávolítása és a törlések kérdés nélkül futnak le, és nem mindegyik vonható vissza. A hálózat, az összekötők és a kód előtt továbbra is rákérdez.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>A szűrők, stílusok, a Processing, az elrendezések és a szerkesztési pufferben végzett szerkesztések azonnal lefutnak, és a teljes kéréssel együtt visszavonhatók. Az exportálások, eltávolítások, törlések, a hálózat és az összekötők előtt rákérdez.</translation>
+        <translation type="vanished">A szűrők, stílusok, a Processing, az elrendezések és a szerkesztési pufferben végzett szerkesztések azonnal lefutnak, és a teljes kéréssel együtt visszavonhatók. Az exportálások, eltávolítások, törlések, a hálózat és az összekötők előtt rákérdez.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>A térkép mozgatása, a rétegek megjelenítése és az elemek kijelölése magától lefut. A szűrőket, stílusokat, új rétegeket, szerkesztéseket és minden mást előbb megmutatja Önnek.</translation>
+        <translation type="vanished">A térkép mozgatása, a rétegek megjelenítése és az elemek kijelölése magától lefut. A szűrőket, stílusokat, új rétegeket, szerkesztéseket és minden mást előbb megmutatja Önnek.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Szokásos</translation>
+        <translation type="vanished">Szokásos</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Szokásos: a vissza nem vonható lépések előtt kérdez</translation>
+        <translation type="vanished">Szokásos: a vissza nem vonható lépések előtt kérdez</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Az ügynök elolvassa a rétegeit, és válaszol. Módosítás helyett a lépéseket mondja el Önnek.</translation>
+        <translation type="vanished">Az ügynök elolvassa a rétegeit, és válaszol. Módosítás helyett a lépéseket mondja el Önnek.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Ez a művelet további kérdés nélkül lefut, amíg új beszélgetést nem kezd, másik projektet nem nyit meg, vagy az önállósági szintet nem módosítja.</translation>
+        <translation type="vanished">Ez a művelet további kérdés nélkül lefut, amíg új beszélgetést nem kezd, másik projektet nem nyit meg, vagy az önállósági szintet nem módosítja.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik szintig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A többi alkalmazást (MCP) mindig megkérdezi, ahogy a Szokásos szinten.</translation>
+        <translation type="vanished">Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik szintig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A többi alkalmazást (MCP) mindig megkérdezi, ahogy a Szokásos szinten.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3549,7 +3554,7 @@ Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárá
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely szinten, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
+        <translation type="vanished">Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely szinten, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3564,12 +3569,12 @@ Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárá
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>A szint szerint</translation>
+        <translation type="vanished">A szint szerint</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Alapértelmezés szerint minden eszköz az Autonómia lap szintjét követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Tanácsadó szintet, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
+        <translation type="vanished">Alapértelmezés szerint minden eszköz az Autonómia lap szintjét követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Tanácsadó szintet, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3818,6 +3823,51 @@ Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárá
         <translation>Mit tehet az ügynök</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>A mód szerint</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Alapértelmezés szerint minden eszköz a csevegés sora alatt választott módot követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Válasz módot, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely módban, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>A csevegés sora alatt választott mód mondja meg, mit tehet az ügynök: Válasz, Javaslat, Cselekvés vagy Auto. Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik módig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A receptek és a többi alkalmazás (MCP) mindig kérdez, mielőtt kifelé csatlakozna.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Mit tehet az ügynök: a Válasz olvas és semmit sem módosít. A Javaslat minden módosítást bemutat az alkalmazása előtt. A Cselekvés módosítja a projektet, és behozza az Ön által engedélyezett források adatait; kérdez fájlok írása, rétegek eltávolítása, elemek törlése, bármely más cím, kód, beállítások és összekötők előtt. Az Auto csak kód, a FilterMate beállításai és összekötők előtt kérdez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>mindent elvégez; csak kód, beállítások és összekötők előtt kérdez</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>elvégzi, a forrásai adataival; kérdez fájlok, eltávolítások, törlések és más címek előtt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Ez a művelet további kérdés nélkül lefut, amíg új beszélgetést nem kezd, másik projektet nem nyit meg, vagy a módot nem módosítja.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Mit tehet az ügynök: a Válasz olvas és semmit sem módosít, a Javaslat leírja a lépéseket és minden módosítást bemutat az alkalmazása előtt, a Cselekvés elvégzi őket.</translation>
@@ -3825,7 +3875,7 @@ Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárá
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Mit tehet az ügynök: a Válasz olvas és semmit sem módosít, a Javaslat leírja a lépéseket és minden módosítást bemutat az alkalmazása előtt, a Cselekvés követi a mentett engedélyeket.</translation>
+        <translation type="vanished">Mit tehet az ügynök: a Válasz olvas és semmit sem módosít, a Javaslat leírja a lépéseket és minden módosítást bemutat az alkalmazása előtt, a Cselekvés követi a mentett engedélyeket.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3840,7 +3890,7 @@ Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárá
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>követi a beállításokban mentett engedélyeket</translation>
+        <translation type="vanished">követi a beállításokban mentett engedélyeket</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

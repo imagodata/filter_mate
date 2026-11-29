@@ -1463,7 +1463,12 @@ Onaylıyor musunuz?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Canlı tarif: {} yalnızca ajanın standart veya özerk düzeyinde kendiliğinden çalışır.</translation>
+        <translation type="vanished">Canlı tarif: {} yalnızca ajanın standart veya özerk düzeyinde kendiliğinden çalışır.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Canlı tarif: {} yalnızca aracının Uygula veya Otomatik modunda kendiliğinden çalışır.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3464,22 +3469,22 @@ Hayır seçerseniz veriler bellekte kalır ve proje kapatıldığında kaybolur.
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Danışman</translation>
+        <translation type="vanished">Danışman</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Danışman: okur ve açıklar, hiçbir şeyi değiştirmez</translation>
+        <translation type="vanished">Danışman: okur ve açıklar, hiçbir şeyi değiştirmez</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Özerk</translation>
+        <translation type="vanished">Özerk</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Özerk: yalnızca dış dünyayı ilgilendiren işlemlerden önce sorar</translation>
+        <translation type="vanished">Özerk: yalnızca dış dünyayı ilgilendiren işlemlerden önce sorar</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3489,52 +3494,52 @@ Hayır seçerseniz veriler bellekte kalır ve proje kapatıldığında kaybolur.
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Temkinli</translation>
+        <translation type="vanished">Temkinli</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Temkinli: her değişiklikten önce sorar</translation>
+        <translation type="vanished">Temkinli: her değişiklikten önce sorar</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Dışa aktarma klasörüne dışa aktarmalar, katman kaldırmaları ve silmeler de sormadan çalışır ve hepsi geri alınamaz. Ağ, bağlayıcılar ve kod için yine önceden sorulur.</translation>
+        <translation type="vanished">Dışa aktarma klasörüne dışa aktarmalar, katman kaldırmaları ve silmeler de sormadan çalışır ve hepsi geri alınamaz. Ağ, bağlayıcılar ve kod için yine önceden sorulur.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Filtreler, stiller, Processing, yerleşimler ve düzenleme arabelleğindeki düzenlemeler hemen çalışır ve isteğin tamamıyla birlikte geri alınır. Dışa aktarmalar, kaldırmalar, silmeler, ağ ve bağlayıcılar için önceden sorulur.</translation>
+        <translation type="vanished">Filtreler, stiller, Processing, yerleşimler ve düzenleme arabelleğindeki düzenlemeler hemen çalışır ve isteğin tamamıyla birlikte geri alınır. Dışa aktarmalar, kaldırmalar, silmeler, ağ ve bağlayıcılar için önceden sorulur.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Haritayı kaydırma, katmanları gösterme ve nesneleri seçme kendiliğinden çalışır. Filtreler, stiller, yeni katmanlar, düzenlemeler ve geri kalan her şey önce size gösterilir.</translation>
+        <translation type="vanished">Haritayı kaydırma, katmanları gösterme ve nesneleri seçme kendiliğinden çalışır. Filtreler, stiller, yeni katmanlar, düzenlemeler ve geri kalan her şey önce size gösterilir.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Standart</translation>
+        <translation type="vanished">Standart</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Standart: geri alınamayan işlemlerden önce sorar</translation>
+        <translation type="vanished">Standart: geri alınamayan işlemlerden önce sorar</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Ajan katmanlarınızı okur ve yanıtlar. Bir değişiklik için, onu yapmak yerine adımları size söyler.</translation>
+        <translation type="vanished">Ajan katmanlarınızı okur ve yanıtlar. Bir değişiklik için, onu yapmak yerine adımları size söyler.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Bu eylem, yeni bir konuşma başlatana, başka bir proje açana veya özerklik düzeyini değiştirene kadar yeniden sorulmadan çalışır.</translation>
+        <translation type="vanished">Bu eylem, yeni bir konuşma başlatana, başka bir proje açana veya özerklik düzeyini değiştirene kadar yeniden sorulmadan çalışır.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Ajan sorduğunda “Evet, bu konuşma için” seçeneği, o eylemin yeni bir konuşmaya, başka bir projeye veya başka bir düzeye kadar yeniden sorulmadan çalışmasını sağlar. Uzman modunun Python kodu her çalıştırmada sorulur. Diğer uygulamalar (MCP) her zaman, Standart düzeyinde olduğu gibi sorulur.</translation>
+        <translation type="vanished">Ajan sorduğunda “Evet, bu konuşma için” seçeneği, o eylemin yeni bir konuşmaya, başka bir projeye veya başka bir düzeye kadar yeniden sorulmadan çalışmasını sağlar. Uzman modunun Python kodu her çalıştırmada sorulur. Diğer uygulamalar (MCP) her zaman, Standart düzeyinde olduğu gibi sorulur.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3549,7 +3554,7 @@ Hayır seçerseniz veriler bellekte kalır ve proje kapatıldığında kaybolur.
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Ajan bunları okur ve kaynak olarak kullanır, ancak asla değiştirmez: filtre, stil, düzenleme, alan, birleştirme, yeni ad veya kaldırma yok; her düzeyde, bir tarifte de ve diğer uygulamalar için de. Projede saklanır.</translation>
+        <translation type="vanished">Ajan bunları okur ve kaynak olarak kullanır, ancak asla değiştirmez: filtre, stil, düzenleme, alan, birleştirme, yeni ad veya kaldırma yok; her düzeyde, bir tarifte de ve diğer uygulamalar için de. Projede saklanır.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3564,12 +3569,12 @@ Hayır seçerseniz veriler bellekte kalır ve proje kapatıldığında kaybolur.
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Düzeyin dediği gibi</translation>
+        <translation type="vanished">Düzeyin dediği gibi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Varsayılan olarak her araç, Özerklik sekmesindeki düzeyi izler. İstisna yalnızca o araç için geçerlidir: Asla aracı ajandan da gizler, tariflerde ve diğer uygulamalara karşı reddeder; Her zaman izin ver, Danışman düzeyini aşmaz ve Python kodu her çalıştırmada yine okunur ve onaylanır.</translation>
+        <translation type="vanished">Varsayılan olarak her araç, Özerklik sekmesindeki düzeyi izler. İstisna yalnızca o araç için geçerlidir: Asla aracı ajandan da gizler, tariflerde ve diğer uygulamalara karşı reddeder; Her zaman izin ver, Danışman düzeyini aşmaz ve Python kodu her çalıştırmada yine okunur ve onaylanır.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3818,6 +3823,51 @@ Hayır seçerseniz veriler bellekte kalır ve proje kapatıldığında kaybolur.
         <translation>Aracının yapabilecekleri</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Modun dediği gibi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Varsayılan olarak her araç, sohbet satırının altında seçilen modu izler. İstisna yalnızca o araç için geçerlidir: Asla onu aracıdan da gizler, tariflerde ve diğer uygulamalara karşı reddeder; Her zaman izin ver, Yanıtla modunu aşmaz ve Python kodu her çalıştırmada yine okunur ve onaylanır.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Aracı bunları okur ve kaynak olarak kullanır, ancak asla değiştirmez: filtre, stil, düzenleme, alan, birleştirme, yeni ad veya kaldırma yok; her modda, bir tarifte de ve diğer uygulamalar için de. Projede saklanır.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Sohbet satırının altında seçilen mod, aracının neler yapabileceğini belirler: Yanıtla, Öner, Uygula veya Otomatik. Aracı sorduğunda “Evet, bu konuşma için” seçeneği, o eylemin yeni bir konuşmaya, başka bir projeye veya başka bir moda kadar yeniden sorulmadan çalışmasını sağlar. Uzman modunun Python kodu her çalıştırmada sorulur. Tarifler ve diğer uygulamalar (MCP) dışarıya erişmeden önce her zaman sorar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Aracının yapabilecekleri: Yanıtla okur ve hiçbir şeyi değiştirmez. Öner uygulamadan önce her değişikliği gösterir. Uygula projeyi değiştirir ve etkinleştirdiğiniz kaynakların verilerini getirir; yazılan dosyalar, kaldırılan katmanlar, silinen nesneler, başka herhangi bir adres, kod, ayarlar ve bağlayıcılar öncesinde sorar. Otomatik yalnızca kod, FilterMate ayarları ve bağlayıcılar öncesinde sorar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>her şeyi yapar; yalnızca kod, ayarlar ve bağlayıcılar öncesinde sorar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>kaynaklarınızın verileriyle yapar; dosyalar, kaldırmalar, silmeler ve diğer adresler öncesinde sorar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Otomatik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Bu eylem, yeni bir konuşma başlatana, başka bir proje açana veya modu değiştirene kadar yeniden sorulmadan çalışır.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Aracının yapabilecekleri: Yanıtla okur ve hiçbir şeyi değiştirmez, Öner adımları açıklar ve uygulamadan önce her değişikliği gösterir, Uygula işlemleri gerçekleştirir.</translation>
@@ -3825,7 +3875,7 @@ Hayır seçerseniz veriler bellekte kalır ve proje kapatıldığında kaybolur.
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Aracının yapabilecekleri: Yanıtla okur ve hiçbir şeyi değiştirmez, Öner adımları açıklar ve uygulamadan önce her değişikliği gösterir, Uygula kayıtlı izinlere uyar.</translation>
+        <translation type="vanished">Aracının yapabilecekleri: Yanıtla okur ve hiçbir şeyi değiştirmez, Öner adımları açıklar ve uygulamadan önce her değişikliği gösterir, Uygula kayıtlı izinlere uyar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3840,7 +3890,7 @@ Hayır seçerseniz veriler bellekte kalır ve proje kapatıldığında kaybolur.
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>ayarlarda kayıtlı izinlere uyar</translation>
+        <translation type="vanished">ayarlarda kayıtlı izinlere uyar</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

@@ -154,8 +154,25 @@ def main():
         spin(0.4)
         settings(**changes)
 
-    # 1. The usual level: adding a basemap is asked, so the zoom says what is needed, and the model does it.
+    # 1. Act, a basemap enabled (5.1.4): the data of a source the user ticked comes without a question, so the
+    # zoom adds the basemap itself, then zooms; undoing the turn takes both back.
     empty_project()
+    provider.reset((200, {}, tool_turn("zoom_to", ZOOM, "toolu_z0")), (200, {}, text_turn("Voici Toulouse.")))
+    check("act: the request ends", ask("zoome sur Toulouse"))
+    answer = results(provider).get("toolu_z0", ("", True))
+    check("act: the zoom adds the basemap enabled itself, and says so", not answer[1] and "OpenStreetMap" in answer[0]
+          and "undoing the turn removes it" in answer[0], answer)
+    spin(1.0)
+    check("act: one layer, the basemap, and the map keeps Toulouse a second later",
+          [layer.name() for layer in QgsProject.instance().mapLayers().values()] == ["OpenStreetMap"]
+          and on_toulouse(), view())
+    chat._on_undo()
+    spin(0.5)
+    check("act: undoing the turn takes the basemap and the CRS back",
+          not QgsProject.instance().mapLayers() and QgsProject.instance().crs().authid() == "EPSG:4326", view())
+
+    # 1b. Always ask for add_basemap (Tools tab): the zoom says what is needed, and the model does it once asked.
+    empty_project(tool_rules='{"add_basemap": "ask"}')
     before = iface.mapCanvas().extent().toString(1)
     provider.reset((200, {}, tool_turn("zoom_to", ZOOM, "toolu_z1")),
                    (200, {}, tool_turn("add_basemap", {"platform": "osm_tiles"}, "toolu_b1")),

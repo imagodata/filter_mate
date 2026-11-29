@@ -1463,7 +1463,12 @@ Sunteți de acord?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Rețetă vie: {} va rula singură doar la nivelul standard sau autonom al agentului.</translation>
+        <translation type="vanished">Rețetă vie: {} va rula singură doar la nivelul standard sau autonom al agentului.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Rețetă vie: {} va rula singură doar în modul Acționează sau Auto al agentului.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3464,22 +3469,22 @@ Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectul
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Consilier</translation>
+        <translation type="vanished">Consilier</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Consilier: citește și explică, nu modifică nimic</translation>
+        <translation type="vanished">Consilier: citește și explică, nu modifică nimic</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Autonom</translation>
+        <translation type="vanished">Autonom</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Autonom: întreabă doar înainte de acțiunile spre exterior</translation>
+        <translation type="vanished">Autonom: întreabă doar înainte de acțiunile spre exterior</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3489,52 +3494,52 @@ Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectul
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Prudent</translation>
+        <translation type="vanished">Prudent</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Prudent: întreabă înainte de orice modificare</translation>
+        <translation type="vanished">Prudent: întreabă înainte de orice modificare</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Exporturile în dosarul de export, eliminările de straturi și ștergerile rulează și ele fără întrebare, iar nu toate pot fi anulate. Pentru rețea, conectori și cod se întreabă în continuare mai întâi.</translation>
+        <translation type="vanished">Exporturile în dosarul de export, eliminările de straturi și ștergerile rulează și ele fără întrebare, iar nu toate pot fi anulate. Pentru rețea, conectori și cod se întreabă în continuare mai întâi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Filtrele, stilurile, Processing, aspectele și editările din bufferul de editare rulează imediat și se anulează împreună cu întreaga cerere. Pentru exporturi, eliminări, ștergeri, rețea și conectori se întreabă mai întâi.</translation>
+        <translation type="vanished">Filtrele, stilurile, Processing, aspectele și editările din bufferul de editare rulează imediat și se anulează împreună cu întreaga cerere. Pentru exporturi, eliminări, ștergeri, rețea și conectori se întreabă mai întâi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Mutarea hărții, afișarea straturilor și selectarea entităților rulează de la sine. Filtrele, stilurile, straturile noi, editările și orice altceva vă sunt arătate mai întâi.</translation>
+        <translation type="vanished">Mutarea hărții, afișarea straturilor și selectarea entităților rulează de la sine. Filtrele, stilurile, straturile noi, editările și orice altceva vă sunt arătate mai întâi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Standard</translation>
+        <translation type="vanished">Standard</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Standard: întreabă înainte de ceea ce nu poate fi anulat</translation>
+        <translation type="vanished">Standard: întreabă înainte de ceea ce nu poate fi anulat</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Agentul vă citește straturile și răspunde. Pentru o modificare, vă spune pașii în loc să o facă.</translation>
+        <translation type="vanished">Agentul vă citește straturile și răspunde. Pentru o modificare, vă spune pașii în loc să o facă.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Această acțiune rulează fără să mai întrebe până când începeți o conversație nouă, deschideți alt proiect sau schimbați nivelul de autonomie.</translation>
+        <translation type="vanished">Această acțiune rulează fără să mai întrebe până când începeți o conversație nouă, deschideți alt proiect sau schimbați nivelul de autonomie.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Când agentul întreabă, „Da, pentru această conversație” lasă acțiunea să ruleze fără a mai întreba, până la o conversație nouă, alt proiect sau alt nivel. Pentru codul Python al modului expert se întreabă la fiecare rulare. Pentru celelalte aplicații (MCP) se întreabă întotdeauna, ca la nivelul Standard.</translation>
+        <translation type="vanished">Când agentul întreabă, „Da, pentru această conversație” lasă acțiunea să ruleze fără a mai întreba, până la o conversație nouă, alt proiect sau alt nivel. Pentru codul Python al modului expert se întreabă la fiecare rulare. Pentru celelalte aplicații (MCP) se întreabă întotdeauna, ca la nivelul Standard.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3549,7 +3554,7 @@ Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectul
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agentul le citește și le folosește ca sursă, dar nu le modifică niciodată: niciun filtru, stil, editare, câmp, îmbinare, nume nou sau eliminare, indiferent de nivel, nici într-o rețetă, nici pentru alte aplicații. Salvat în proiect.</translation>
+        <translation type="vanished">Agentul le citește și le folosește ca sursă, dar nu le modifică niciodată: niciun filtru, stil, editare, câmp, îmbinare, nume nou sau eliminare, indiferent de nivel, nici într-o rețetă, nici pentru alte aplicații. Salvat în proiect.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3564,12 +3569,12 @@ Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectul
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Conform nivelului</translation>
+        <translation type="vanished">Conform nivelului</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Implicit, fiecare instrument urmează nivelul din fila Autonomie. O excepție se aplică doar acelui instrument: Niciodată îl ascunde și de agent și îl refuză în rețete și pentru alte aplicații; Permite mereu nu depășește nivelul Consilier, iar codul Python este citit și confirmat în continuare la fiecare rulare.</translation>
+        <translation type="vanished">Implicit, fiecare instrument urmează nivelul din fila Autonomie. O excepție se aplică doar acelui instrument: Niciodată îl ascunde și de agent și îl refuză în rețete și pentru alte aplicații; Permite mereu nu depășește nivelul Consilier, iar codul Python este citit și confirmat în continuare la fiecare rulare.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3818,6 +3823,51 @@ Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectul
         <translation>Ce poate face agentul</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Conform modului</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Implicit, fiecare instrument urmează modul ales sub linia de chat. O excepție se aplică doar acelui instrument: Niciodată îl ascunde și de agent și îl refuză în rețete și pentru alte aplicații; Permite mereu nu depășește modul Răspunde, iar codul Python este citit și confirmat în continuare la fiecare rulare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Agentul le citește și le folosește ca sursă, dar nu le modifică niciodată: niciun filtru, stil, editare, câmp, îmbinare, nume nou sau eliminare, indiferent de mod, nici într-o rețetă, nici pentru alte aplicații. Salvat în proiect.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Modul ales sub linia de chat spune ce poate face agentul: Răspunde, Propune, Acționează sau Auto. Când agentul întreabă, „Da, pentru această conversație” lasă acțiunea să ruleze fără a mai întreba, până la o conversație nouă, alt proiect sau alt mod. Pentru codul Python al modului expert se întreabă la fiecare rulare. Rețetele și celelalte aplicații (MCP) întreabă întotdeauna înainte de a ieși în exterior.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Ce poate face agentul: Răspunde citește fără să schimbe nimic. Propune arată fiecare modificare înainte de aplicare. Acționează modifică proiectul și aduce datele surselor pe care le-ați activat; întreabă înainte de fișiere scrise, straturi eliminate, entități șterse, orice altă adresă, cod, setări și conectori. Auto întreabă doar înainte de cod, setările FilterMate și conectori.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>face totul; întreabă doar înainte de cod, setări și conectori</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>o face, cu datele surselor dvs.; întreabă înainte de fișiere, eliminări, ștergeri și alte adrese</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Această acțiune rulează fără să mai întrebe până când începeți o conversație nouă, deschideți alt proiect sau schimbați modul.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Ce poate face agentul: Răspunde citește fără să schimbe nimic, Propune descrie pașii și arată fiecare modificare înainte de aplicare, Acționează le execută.</translation>
@@ -3825,7 +3875,7 @@ Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectul
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Ce poate face agentul: Răspunde citește fără să schimbe nimic, Propune descrie pașii și arată fiecare modificare înainte de aplicare, Acționează respectă permisiunile salvate.</translation>
+        <translation type="vanished">Ce poate face agentul: Răspunde citește fără să schimbe nimic, Propune descrie pașii și arată fiecare modificare înainte de aplicare, Acționează respectă permisiunile salvate.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3840,7 +3890,7 @@ Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectul
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>respectă permisiunile salvate în setări</translation>
+        <translation type="vanished">respectă permisiunile salvate în setări</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

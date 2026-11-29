@@ -1069,7 +1069,7 @@ processing.run("filtermate:batch_filter", {
     <p>
         When a decision is yours and its choices can be named (which layer, which look), the agent does not guess and does not write a question for you to answer by typing.
         A card shows one to four questions, each with two to four choices, the recommended one first, and always an <em>Other</em> in your own words. <strong>Answer</strong> sends your choices back and the request goes on in the same turn.
-        Closing the card answers nothing: the agent then says what it would have done. An answer decides what to do, it never authorizes it: a change that follows is asked as your level of autonomy says.
+        Closing the card answers nothing: the agent then says what it would have done. An answer decides what to do, it never authorizes it: a change that follows is asked as the mode picked under the line says.
     </p>
 
     <figure class="narrow">
@@ -1113,17 +1113,23 @@ processing.run("filtermate:batch_filter", {
         <figcaption>The <em>History</em> page: the requests of the project, applied or not, and the steps of the last one that changed something.</figcaption>
     </figure>
 
+    <h3>Four modes, one button <small>(5.1.4)</small></h3>
+    <p>The button under the line says what the next request may do. The line itself says <em>Propose</em> or <em>Auto</em> when one of them is picked.</p>
+    <table>
+        <tr><th>Mode</th><th>Runs without a question</th><th>Asks you first</th></tr>
+        <tr><td><strong>Answer</strong></td><td>Reading the project</td><td>Nothing changes: the agent says how it would do it</td></tr>
+        <tr><td><strong>Propose</strong></td><td>Reading the project</td><td>Every change, one by one</td></tr>
+        <tr><td><strong>Act</strong> (default)</td><td>Filters, styles, layers, layouts, edits in the edit buffer, and the data of the sources you ticked (OpenStreetMap, basemaps, relief, population, a service or a database ticked, a file on the very host of a data source ticked)</td><td>Files written, layers removed, features deleted, a local copy of a web layer, any other address, Python code, the settings of FilterMate, connectors</td></tr>
+        <tr><td><strong>Auto</strong></td><td>All of Act, plus any address, exports, removals and deletions</td><td>Python code, the settings of FilterMate, connectors</td></tr>
+    </table>
+    <p>Auto is never picked for you: only from the menu of the button, and a request sent again after you left it runs in the mode picked now. A layer you protected and a tool you turned off stay refused in every mode; a tool set to <em>Always ask</em> in the Tools tab is asked in Auto too. Up to 5.1.3 a level of autonomy in the settings did this: a profile at the autonomous level opens in Auto, careful in Propose, advisor in Answer.</p>
+
     <h3>Confirmations and limits</h3>
     <ul>
-        <li>Exports and added or removed layers ask you first.</li>
         <li>A filter written by the model is one plain <code>WHERE</code> clause, read token by token against a list of what a filter needs: no subquery, no function outside the list. A selection by expression follows the same rule. A filter still reaches the database with your rights.</li>
         <li>A layer is added only from a plain data file, a public https address or a service listed by a source you ticked. The agent cannot give QGIS a provider string of its own, a <code>PG:</code> or a <code>/vsi</code> path.</li>
         <li>A bench of 39 requests in French and English, on a simulated project, scored 39/39 with Claude Haiku 5.5 on 2026-11-10.</li>
     </ul>
-    <figure class="medium">
-        <img src="img/guide/agent-autonomy.png" alt="The Autonomy tab of the AGENT settings: Advisor, Careful, Standard, Autonomous, and the Expert box" loading="lazy" width="712" height="440">
-        <figcaption>The Autonomy tab: how far the agent goes alone. Standard asks before what cannot be undone.</figcaption>
-    </figure>
 
     <h3>Sources, ticked one by one</h3>
     <p>In the <em>Sources</em> tab of the settings, nothing is ticked at first. In the chat, only what is ticked can be used.</p>

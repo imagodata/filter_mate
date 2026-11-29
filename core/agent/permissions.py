@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""How far the agent of the chat goes alone: risk classes of the tools and levels of autonomy the user chooses.
+"""How far the agent of the chat goes alone: risk classes of the tools, and the levels the modes of the chat run at.
 
 Plain Python. Each tool falls in one risk class, from what it can break and how it is undone:
 
@@ -14,13 +14,27 @@ A level says up to which class a tool runs without asking. Above it the user is 
 nothing that changes the project runs at all: the model is told to describe what it would do. The user may also
 allow one tool for the rest of a conversation, from the question itself; code is asked again at every run.
 
-``standard`` is what the chat did before the levels existed: it asks for ``LOCAL`` and ``OUTSIDE`` only.
+Since 5.1.4 the user no longer picks a level: each mode of the chat runs at one (core/agent/postures.py): Respond at
+advisor, Propose at careful, Act at standard, Auto at autonomous. Two calls of the class ``OUTSIDE`` are told apart
+there, for the chat only (``PermissionPolicy.sources``):
+
+- the data of a source the user enabled (``SOURCE_KINDS``: a basemap, OpenStreetMap, the elevation, the population,
+  a service of the Sources tab, a database of QGIS ticked; ``add_layer`` of an https address on the very host of a
+  source ticked, ``PermissionPolicy.hosts``): it runs alone in Act and Auto;
+- any other address (``add_layer`` elsewhere or of a local file, a platform the user did not enable, a local copy, whose
+  size and file only its question shows): asked in Act, alone in Auto.
+
+Code, the external connectors and the settings of FilterMate are asked in every mode. Other applications and the
+recipes are given no sources: what reaches outside is asked there as before.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Protocol, Sequence, Set
 from urllib.parse import urlsplit
 
+from .open_data import (
+    KIND_DATABASE, KIND_ELEVATION, KIND_OVERPASS, KIND_POPULATION, KIND_XYZ, SERVICE_KINDS,
+)
 from .skills import CONNECTOR_PREFIX
 
 CONNECTOR_TOOL_PREFIX = "mcp_"  # the names of the tools of the external connectors (mcp_client.PREFIX)
@@ -106,6 +120,20 @@ ASKED_ALONE = CODE_TOOLS | SETTINGS_TOOLS | frozenset({
     "add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
     "add_database_table", "delete_features", "export_layout", "local_copy", "export_chart", "export_infographic"})
 
+# The tools of the plugin that bring data from the network into the project, each from one place it names. In Auto
+# they run alone, wherever that place is; in Act, only from a source the user enabled (SOURCE_KINDS). Never a connector
+# (mcp_...) nor code: they are of the class outside too, and asked in every mode.
+NETWORK_TOOLS = frozenset({"add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population",
+                           "add_osm_features", "add_database_table", "local_copy"})
+# The tools whose place is a source of the Sources tab, by the argument that names it, and the kinds of source each
+# reads (core/agent/open_data.py): the same names the handlers accept (filtermate_api.agent_tools._allowed_platform,
+# the databases ticked of the chat). add_layer is not here: its address may be anything, a text read on the web too;
+# it is from a source only on the host of one (PermissionPolicy.hosts).
+SOURCE_KINDS = {"add_basemap": ("platform", (KIND_XYZ,)), "add_osm_features": ("platform", (KIND_OVERPASS,)),
+                "add_elevation": ("platform", (KIND_ELEVATION,)), "add_population": ("platform", (KIND_POPULATION,)),
+                "add_service_layer": ("platform", SERVICE_KINDS),
+                "add_database_table": ("connection", (KIND_DATABASE,))}
+
 
 # How many actions one question lists. A yes is for what the question shows: past this number the actions are
 # asked one by one (2026-11-13: the 21st action of a turn or of a recipe was approved behind a "(+1)").
@@ -136,20 +164,13 @@ TURNED_OFF_REFUSAL = ("Not done: the user turned the tool {} off for the agent. 
 CONNECTOR_DECLINED = ("Not loaded: the user declined the connector {}; do not ask again in this conversation. Go on "
                       "without it, and tell the user when the request needs it.")
 
-ADVISOR_REFUSAL = ("Not done: the user set the agent to advise only, so nothing that changes the project runs. "
-                   "Tell them, step by step, what you would do and with which tools, so they can do it themselves or "
-                   "choose another level in the settings of the agent. Do not try another tool to do it.")
-
-_LEVEL_NOTES = {
-    ADVISOR: ("Level of autonomy chosen by the user: advisor. Only the tools that read run; every change is refused, "
-              "except change_settings, which the user reads and confirms, and the tools of an external connector "
-              "(mcp_...), which change nothing in QGIS and are asked at each call. Answer the question, and for a "
-              "change describe the steps and the tools you would use."),
-    CAREFUL: ("Level of autonomy chosen by the user: careful. Every change of the project, filters included, is shown "
-              "to the user before it runs; a declined one is their choice: ask what they want instead."),
-    AUTONOMOUS: ("Level of autonomy chosen by the user: autonomous. Exports, removals and deletions run without a "
-                 "question; the network, connectors and code are still confirmed. Say what you wrote or removed."),
-}
+ADVISOR_REFUSAL = ("Not done: the user chose the Answer mode of the FilterMate chat, so nothing that changes the "
+                   "project runs. Tell them, step by step, what you would do and with which tools, so they can do it "
+                   "themselves or pick Propose, Act or Auto under the line of the chat. Do not try another tool to do "
+                   "it.")
+# Undoing is a change too: the Answer mode refuses it, and the user has a button for it.
+UNDO_REFUSAL = ("Not done: the Answer mode changes nothing, undoing included. Tell the user that Undo under the chat "
+                "takes the last request back, or that Act does it when they ask again.")
 
 
 class Protection(Protocol):
@@ -245,6 +266,24 @@ def grant_key(name: str, arguments: Optional[Dict[str, Any]] = None) -> str:
     return name
 
 
+def https_host(address: Any) -> Optional[tuple]:
+    """``(host, port)`` of an https address, port None for 443; None for anything else (a local file, http, junk)."""
+    if not isinstance(address, str) or not address.strip().lower().startswith("https://"):
+        return None
+    try:
+        parts = urlsplit(address.strip())
+        port = parts.port
+    except ValueError:
+        return None
+    if not parts.hostname:
+        return None
+    return parts.hostname.lower(), None if port in (None, 443) else port
+
+
+def _https_host(arguments: Any) -> Optional[tuple]:
+    return https_host((arguments or {}).get("source")) if isinstance(arguments, dict) else None
+
+
 def level_or_default(value: Optional[str]) -> str:
     return value if value in LEVELS else DEFAULT_LEVEL
 
@@ -282,13 +321,14 @@ def _display_only(arguments: Optional[Dict[str, Any]]) -> bool:
 _NOT_LOOK = frozenset({"APP.DOCKWIDGET.FEEDBACK_LEVEL"})
 
 
-def level_note(level: str) -> str:
-    """What the model is told of the level, with each request; "" at the usual level."""
-    return _LEVEL_NOTES.get(level_or_default(level), "")
-
-
 class PermissionPolicy:
-    """The level of the chat and what the user allowed for the conversation under way."""
+    """The level of the chat and what the user allowed for the conversation under way.
+
+    ``sources``: the sources the user enabled, as the chat offers them to its tools, ``{name in lower case: kind}``
+    (a platform by the name a model gives, a database of QGIS by its id); ``{}`` when the chat has none. None for
+    every other host (a recipe, another application): none of their calls is then the data of an enabled source.
+    ``hosts``: ``(host, port)`` of the sources of data ticked (port None for 443), where add_layer may read alone.
+    """
 
     def __init__(self, level: str = DEFAULT_LEVEL, granted: Iterable[str] = (),
                  protector: Optional[Protection] = None, rules: Optional[Dict[str, str]] = None) -> None:
@@ -298,6 +338,8 @@ class PermissionPolicy:
         self.protector = protector
         self.rules = clean_rules(rules or {})
         self.posture = ""
+        self.sources: Optional[Dict[str, str]] = None
+        self.hosts: frozenset = frozenset()
 
     def set_posture(self, posture: str) -> None:
         from .postures import posture_or_default
@@ -316,7 +358,7 @@ class PermissionPolicy:
             return CONNECTOR_DECLINED.format(repr(name))
         return (self.protection_refusal(name, arguments)
                 or (TURNED_OFF_REFUSAL.format(repr(name)) if self.turned_off(name) else "")
-                or ADVISOR_REFUSAL)
+                or (UNDO_REFUSAL if name == "undo_agent_step" else ADVISOR_REFUSAL))
 
     def protection_refusal(self, name: str, arguments: Dict[str, Any]) -> str:
         """What the model is told when the call would change a protected layer; "" when it would not.
@@ -393,9 +435,38 @@ class PermissionPolicy:
             return RUN
         if self.level == ADVISOR:
             return REFUSE
+        if self._network_alone(spec, risk, arguments):
+            return RUN
         if grant_key(spec.name, arguments) in self._granted and self.grantable(spec):
             return RUN
         return ASK
+
+    def _network_alone(self, spec, risk: int, arguments: Optional[Dict[str, Any]]) -> bool:
+        """A tool of the plugin that brings data in, without a question: anywhere in Auto (the chat only), from a
+        source the user enabled in Act and Auto. Neither code nor a connector is ever one of them."""
+        if risk != OUTSIDE or spec.name not in NETWORK_TOOLS:
+            return False
+        if self.posture == "auto" and self.level == AUTONOMOUS:
+            return True
+        return self.level in (STANDARD, AUTONOMOUS) and self.from_enabled_source(spec, arguments)
+
+    def from_enabled_source(self, spec, arguments: Optional[Dict[str, Any]]) -> bool:
+        """Whether the call reads a source the user enabled, as ``sources`` holds them, of the kind the tool reads; or,
+        for add_layer, an https address on the very host of a source ticked (another host, a redirect asked by the
+        model elsewhere: an unknown address). In doubt (a name not listed, another kind), it does not."""
+        if self.sources is None:  # not the chat: a recipe, another application
+            return False
+        if spec.name == "add_layer":
+            return bool(self.hosts) and _https_host(arguments) in self.hosts
+        argument, kinds = SOURCE_KINDS.get(spec.name, ("", ()))
+        if not argument:
+            return False
+        arguments = arguments if isinstance(arguments, dict) else {}
+        named = arguments.get(argument)
+        if named is None:  # the default of the schema, as the call runs (tool_executor._with_defaults)
+            named = (spec.input_schema.get("properties", {}).get(argument, {}).get("default")
+                     if isinstance(getattr(spec, "input_schema", None), dict) else None)
+        return isinstance(named, str) and self.sources.get(named.lower()) in kinds
 
     def _connector_verdict(self, name: str) -> str:
         """Loading a connector (``connector-<id>``, see tool_executor.connector_gate): data of QGIS may leave with

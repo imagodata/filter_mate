@@ -1824,7 +1824,7 @@
   {
    "name": "delete_features",
    "title": "Delete features",
-   "description": "Delete features of a vector layer, in its edit buffer: they are gone from the data once the user saves. Only when the user asks to delete features; to hide them, filter the layer instead. The chat of FilterMate asks the user first. Returns deleted, editing and unsaved.",
+   "description": "Delete features of a vector layer, in its edit buffer: they are gone from the data once the user saves. Only when the user asks to delete features; to hide them, filter the layer instead. Returns deleted, editing and unsaved.",
    "read_only": false,
    "destructive": true,
    "idempotent": true,
@@ -2003,7 +2003,7 @@
   {
    "name": "export_layout",
    "title": "Export a print layout",
-   "description": "Write a print layout of the project as PDF, PNG, JPG, SVG or TIFF in a sub-folder of the export root. A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one file per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). The chat of FilterMate asks the user first. Returns path (relative to the sub-folder), bytes, and files and pages when several.",
+   "description": "Write a print layout of the project as PDF, PNG, JPG, SVG or TIFF in a sub-folder of the export root. A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one file per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). Returns path (relative to the sub-folder), bytes, and files and pages when several.",
    "read_only": false,
    "destructive": true,
    "idempotent": false,
@@ -3627,7 +3627,7 @@
   {
    "name": "add_layer",
    "title": "Add a layer",
-   "description": "Add a layer to the open project from a local file or a public https URL. Typical use after search_open_data: pick a geojson or gpkg resource url and add it, then filter it like any other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip); any other is held in project memory until the user chooses to save it (512 MB and 3 minutes at most). When it cannot be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary (layer_id, name, layer_kind, provider_type, crs_authid, feature_count). The chat of FilterMate asks the user first.",
+   "description": "Add a layer to the open project from a local file or a public https URL. Typical use after search_open_data: pick a geojson or gpkg resource url and add it, then filter it like any other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip); any other is held in project memory until the user chooses to save it (512 MB and 3 minutes at most). When it cannot be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3666,7 +3666,7 @@
   {
    "name": "add_service_layer",
    "title": "Add a layer of a web service",
-   "description": "Add a layer of a WFS, WMS or WMTS service, read from the service as the map moves. A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, cadastre, land cover): put under the other layers, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary. The chat of FilterMate asks the user first.",
+   "description": "Add a layer of a WFS, WMS or WMTS service, read from the service as the map moves. A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, cadastre, land cover): put under the other layers, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3702,7 +3702,7 @@
   {
    "name": "add_basemap",
    "title": "Add a web basemap",
-   "description": "Add a web basemap (XYZ tiles) to the project, under every other layer. A basemap is an image drawn by its server as the map moves: a background, with no values to filter, read nor export. Only a basemap of the list can be added, and in the chat of FilterMate only one the user ticked; an address is never written here. Returns the layer summary. The chat of FilterMate asks the user first.",
+   "description": "Add a web basemap (XYZ tiles) to the project, under every other layer. A basemap is an image drawn by its server as the map moves: a background, with no values to filter, read nor export. Only a basemap of the list can be added, and in the chat of FilterMate only one the user ticked; an address is never written here. Returns the layer summary.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3731,7 +3731,7 @@
   {
    "name": "add_elevation",
    "title": "Add the elevation of an area",
-   "description": "Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an elevation source the user allowed. Written on a grid in metres, added under the data and above the basemaps. Then set_layer_style (pseudocolor or hillshade) and contour_lines. Returns layer_id, name, crs_authid, resolution, minimum, maximum and mean (the heights, in metres) and note. The chat of FilterMate asks the user first.",
+   "description": "Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an elevation source the user allowed. Written on a grid in metres, added under the data and above the basemaps. Then set_layer_style (pseudocolor or hillshade) and contour_lines. Returns layer_id, name, crs_authid, resolution, minimum, maximum and mean (the heights, in metres) and note.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3790,7 +3790,7 @@
   {
    "name": "add_population",
    "title": "Add the population of an area",
-   "description": "Add the people of an area to the project as a raster of people per pixel, read from a population source the user allowed: how many live there, where they are dense. Pixels are summed, never averaged. Returns layer_id, total (the people of the rectangle around the area), maximum (in one pixel), resolution and note. The chat of FilterMate asks the user first.",
+   "description": "Add the people of an area to the project as a raster of people per pixel, read from a population source the user allowed: how many live there, where they are dense. Pixels are summed, never averaged. Returns layer_id, total (the people of the rectangle around the area), maximum (in one pixel), resolution and note.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -4024,7 +4024,7 @@
   {
    "name": "local_copy",
    "title": "Copy a web service layer locally",
-   "description": "Copy a web service layer over an area to project memory (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, and without the network. A web map is copied as a still image at the finest level the budget affords. Returns reads, file, feature_count or resolution, complete and notes. OpenStreetMap and Google tiles are refused. The chat of FilterMate asks the user first.",
+   "description": "Copy a web service layer over an area to project memory (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, and without the network. A web map is copied as a still image at the finest level the budget affords. Returns reads, file, feature_count or resolution, complete and notes. OpenStreetMap and Google tiles are refused.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -4148,7 +4148,7 @@
   {
    "name": "remove_layers",
    "title": "Remove layers",
-   "description": "Remove layers from the project, only when the user asks to remove them: never to hide or to filter a layer (set_layers_visibility, apply_filter). Their files are not deleted. The chat of FilterMate asks the user first, and undoing the turn there brings the layers back with their styles and filters, except a layer held in memory, whose features are lost. From another client it cannot be undone. Returns done and failed.",
+   "description": "Remove layers from the project, only when the user asks to remove them: never to hide or to filter a layer (set_layers_visibility, apply_filter). Their files are not deleted. In the chat of FilterMate, undoing the turn brings the layers back with their styles and filters, except a layer held in memory, whose features are lost. From another client it cannot be undone. Returns done and failed.",
    "read_only": false,
    "destructive": true,
    "idempotent": true,

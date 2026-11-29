@@ -233,10 +233,31 @@ class TestMcpBridgeFollowsTheToolsTab:
         """Audit of 2026-11-24, decided with the user: the server ran at the standard level whatever the level
         of the chat (Ask and Plan ask here too now)."""
         server, tools, ran = bridge({})
-        server._host._policy = SimpleNamespace(level="advisor")
+        server._host._posture = "respond"
         result = server._run(tools["remove_layers"], {"layers": ["a"]}, "Claude")
-        assert result.is_error and "advise only" in result.content
+        assert result.is_error and "Answer mode" in result.content
         assert server._host.asked == [] and ran == []
+
+    @pytest.mark.parametrize("posture", ["act", "auto"])
+    def test_auto_gives_another_application_no_more_than_act(self, bridge, posture):
+        """5.1.4: the mode picked now, never past standard: a removal or an export of another application is asked
+        in Auto too, and a file of the web whatever its host (no sources, no posture here)."""
+        server, tools, ran = bridge({})
+        server._host._posture = posture
+        server._host._policy = SimpleNamespace(level="autonomous")  # the level of a request in Auto, left since
+        for name, arguments in (("remove_layers", {"layers": ["a"]}), ("export_layers", {"layers": ["a"]}),
+                                ("add_layer", {"source": "https://data.geopf.fr/a.gpkg"})):
+            server._host.asked.clear()
+            result = server._run(tools[name], arguments, "Claude")
+            assert result.is_error and server._host.asked == [name], name
+        assert ran == []
+
+    def test_leaving_auto_takes_effect_for_another_application_at_once(self, bridge):
+        server, tools, ran = bridge({})
+        server._host._policy = SimpleNamespace(level="autonomous")
+        server._host._posture = "respond"  # picked after a request in Auto, nothing sent since
+        result = server._run(tools["remove_layers"], {"layers": ["a"]}, "Claude")
+        assert result.is_error and "Answer mode" in result.content and ran == []
 
     def test_no_question_while_the_chat_works_or_a_dialog_is_open_even_for_a_read(self, bridge, monkeypatch):
         server, tools, ran = bridge({"list_layers": "ask"}, answer=True)
