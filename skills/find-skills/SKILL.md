@@ -1,7 +1,7 @@
 ---
 name: find-skills
 title: Find GIS, dataviz and related skills
-description: find and recommend skills for GIS, dataviz, cartography, spatial analysis, remote sensing and related data tasks; compare available skills or search for external candidates
+description: recommend a skill for a GIS, dataviz or data task, or search for one elsewhere
 metadata:
   version: 1
   plugin_min: 5.1.3

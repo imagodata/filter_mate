@@ -233,6 +233,93 @@ def main():
           and "add_basemap" in answer[0] and not QgsProject.instance().mapLayers(), answer)
     chat._on_posture_changed("act")
 
+    # 7. An extent without its CRS (review of #672): read in the CRS the map had, not in the Web Mercator of the
+    # basemap; the basemap is a step of its own (card, history, recipe), and the recipe replays on an empty project.
+    empty_project(tool_rules='{"add_basemap": "allow"}')
+    provider.reset((200, {}, tool_turn("zoom_to", {"extent_wkt": TOULOUSE}, "toolu_z7")),
+                   (200, {}, tool_turn("save_recipe", {"name": "Toulouse"}, "toolu_r7")),
+                   (200, {}, text_turn("Voici Toulouse.")))
+    check("no crs: the request ends", ask("zoome sur Toulouse et garde-le en recette"))
+    answer = results(provider).get("toolu_z7", ("", True))
+    spin(1.0)
+    check("no crs: the degrees asked are read as degrees, the map shows Toulouse", not answer[1] and on_toulouse(),
+          f"{answer} {view()}")
+    check("no crs: the card of the thread says the basemap was added",
+          "Basemap added: OpenStreetMap" in panel.thread.toPlainText(), panel.thread.toPlainText()[-300:])
+    from filter_mate.adapters.agent.recipes_store import read_recipes
+    from filter_mate.adapters.agent.turn_checkpoint import TurnCheckpoint
+    steps = TurnCheckpoint.turns()[-1]["steps"] if TurnCheckpoint.turns() else []
+    check("no crs: the history of the turn lists the basemap as its own step", "Basemap added: OpenStreetMap" in steps,
+          steps)
+    recipe = next((item for item in read_recipes() if item["name"] == "Toulouse"), None)
+    kept = [(step["tool"], step["arguments"].get("crs")) for step in (recipe or {}).get("steps", [])]
+    check("no crs: the recipe keeps the basemap, then the zoom with the CRS it was asked in",
+          kept == [("add_basemap", None), ("zoom_to", "EPSG:4326")], kept)
+    QgsProject.instance().removeAllMapLayers()
+    QgsProject.instance().setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+    spin(0.5)
+    check("recipe: its run on an empty project ends", recipe is not None and chat.run_recipe(recipe["id"]) is not False)
+    wait(lambda: not chat._replaying, 20)
+    spin(1.0)
+    check("recipe: the basemap comes back and the map shows Toulouse",
+          [layer.name() for layer in QgsProject.instance().mapLayers().values()] == ["OpenStreetMap"]
+          and on_toulouse(), view())
+
+    # 8. A CRS the user set on the empty project: the answer says the basemap changed it, the undo puts it back.
+    iface.newProject(False)
+    spin(0.4)
+    QgsProject.instance().setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
+    spin(0.4)
+    settings(tool_rules='{"add_basemap": "allow"}')
+    provider.reset((200, {}, tool_turn("zoom_to", ZOOM, "toolu_z8")), (200, {}, text_turn("Voici Toulouse.")))
+    check("user crs: the request ends", ask("zoome sur Toulouse"))
+    answer = results(provider).get("toolu_z8", ("", True))
+    spin(1.0)
+    check("user crs: the answer says the project CRS went from EPSG:2154 to EPSG:3857", not answer[1]
+          and "from EPSG:2154 to EPSG:3857" in answer[0] and on_toulouse(), f"{answer} {view()}")
+    chat._on_undo()
+    spin(0.5)
+    check("user crs: undoing the turn puts EPSG:2154 back", not QgsProject.instance().mapLayers()
+          and QgsProject.instance().crs().authid() == "EPSG:2154", view())
+
+    # 9. A project whose layers cannot be drawn: nothing is added, the zoom names them.
+    iface.newProject(False)
+    spin(0.4)
+    table = QgsVectorLayer("None?field=a:integer", "table", "memory")
+    broken = QgsVectorLayer(os.path.join(tempfile.mkdtemp(), "missing.gpkg"), "broken", "ogr")
+    QgsProject.instance().addMapLayers([table, broken])
+    spin(0.4)
+    settings(tool_rules='{"add_basemap": "allow"}')
+    provider.reset((200, {}, tools_turn(("zoom_to", ZOOM), ("zoom_to", {"layer": "nowhere"}))),
+                   (200, {}, text_turn("Rien à montrer.")))
+    check("blank map: the request ends", ask("zoome sur Toulouse"))
+    told = results(provider)
+    area, missing = told.get("toolu_m0", ("", False)), told.get("toolu_m1", ("", False))
+    check("blank map: nothing added, and the zoom names the layers that cannot be drawn", area[1]
+          and "no layer of the project can be drawn" in area[0] and "'table' have no geometry" in area[0]
+          and "the map has no layer" not in area[0]
+          and not any(layer.name() == "OpenStreetMap" for layer in QgsProject.instance().mapLayers().values()),
+          area)
+    check("blank map: a layer not found is said as such", missing[1] and "not found" in missing[0], missing)
+
+    # 10. A bookmark zoom on an empty project: the basemap first, as for zoom_to.
+    iface.newProject(False)
+    spin(0.4)
+    from qgis.core import QgsBookmark, QgsReferencedRectangle, QgsRectangle
+    mark = QgsBookmark()
+    mark.setName("Capitole")
+    mark.setExtent(QgsReferencedRectangle(QgsRectangle(1.40, 43.58, 1.48, 43.62),
+                                          QgsCoordinateReferenceSystem("EPSG:4326")))
+    QgsProject.instance().bookmarkManager().addBookmark(mark)
+    settings(tool_rules='{"add_basemap": "allow"}')
+    provider.reset((200, {}, tool_turn("bookmark", {"action": "zoom", "name": "Capitole"}, "toolu_k10")),
+                   (200, {}, text_turn("Voici le Capitole.")))
+    check("bookmark: the request ends", ask("va au signet Capitole"))
+    answer = results(provider).get("toolu_k10", ("", True))
+    spin(1.0)
+    check("bookmark: the basemap is added first and the map goes to the bookmark", not answer[1]
+          and "OpenStreetMap" in answer[0] and on_toulouse(), f"{answer} {view()}")
+
     # 6. A map with a layer: the zoom is as before, nothing added.
     iface.newProject(False)
     spin(0.4)

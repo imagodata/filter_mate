@@ -1,7 +1,7 @@
 ---
 name: electric-networks
 title: Electricity distribution networks
-description: electricity MV/LV or HTA/BT asset inventories, substation/feeder dependencies, radial or looped supply architectures and topological outage scenarios
+description: electricity MV/LV (HTA/BT): asset inventories, substation and feeder dependencies, outage scenarios
 metadata:
   version: 1
   plugin_min: 5.1.3

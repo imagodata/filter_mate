@@ -2301,6 +2301,7 @@
    "name": {
     "enum": [
      "analysis",
+     "asset-maintenance",
      "basemaps",
      "cartograms",
      "cartography",
@@ -2308,6 +2309,8 @@
      "dashboards",
      "deliver",
      "editing",
+     "electric-networks",
+     "find-skills",
      "forms",
      "layouts",
      "open-data",
@@ -2315,7 +2318,9 @@
      "projections",
      "raster-objects",
      "styles",
+     "telecom-fiber",
      "terrain",
+     "water-networks",
      "workflows"
     ],
     "type": "string"
@@ -3009,6 +3014,26 @@
    },
    "query": {
     "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "query"
+  ],
+  "type": "object"
+ },
+ "search_skills": {
+  "additionalProperties": false,
+  "properties": {
+   "limit": {
+    "default": 5,
+    "maximum": 8,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "query": {
+    "maxLength": 400,
     "minLength": 1,
     "type": "string"
    }

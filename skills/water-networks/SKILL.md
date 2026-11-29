@@ -1,7 +1,7 @@
 ---
 name: water-networks
 title: Drinking water networks
-description: drinking-water pipe and valve inventories, supply-sector connectivity, customer dependencies, isolation scenarios and extension corridors
+description: drinking water: pipes and valves, supply sectors, customer dependencies, isolation scenarios, extensions
 metadata:
   version: 1
   plugin_min: 5.1.3

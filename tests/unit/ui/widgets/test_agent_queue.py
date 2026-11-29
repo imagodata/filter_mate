@@ -57,18 +57,22 @@ class Panel:
         self._speech_state = 'idle'
         self._queue = []
         self._queue_paused = False
+        self._queue_holds = 0  # nothing holds the pile back (a card that waits for an answer does)
         self._posture = "act"
         self.queue_label = SimpleNamespace(full="", set_full_text=lambda text: setattr(self.queue_label, "full", text),
                                            setToolTip=lambda text: None)
         self.queue_row = SimpleNamespace(visible=False, setVisible=lambda visible: setattr(
             self.queue_row, "visible", visible))
         self.queue_cancel = SimpleNamespace(setToolTip=lambda text: None)
+        # The network icon says what the line holds (drafting, queued...): the row of the pile refreshes it.
+        self.activity_icon = SimpleNamespace(interaction="", set_interaction=lambda interaction: setattr(
+            self.activity_icon, "interaction", interaction))
         self.send_requested = SimpleNamespace(emit=self.sent.append)
         self.push_requested = SimpleNamespace(emit=self.pushed.append)
         self.queued_send_requested = SimpleNamespace(emit=lambda text, posture: self.sent.append((text, posture)))
         self.queued_push_requested = SimpleNamespace(emit=lambda text, posture: self.pushed.append((text, posture)))
         for name in ("_on_send", "_on_push", "_send_queued", "_push_queued", "_refresh_queue_row", "pause_queued", "cancel_queued",
-                     "restore_queued"):
+                     "restore_queued", "_refresh_activity_interaction"):
             setattr(self, name, MethodType(_method(name), self))
 
 

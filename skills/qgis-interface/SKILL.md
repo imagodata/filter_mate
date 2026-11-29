@@ -1,7 +1,7 @@
 ---
 name: qgis-interface
 title: Use the QGIS window
-description: open native tables and layer properties, reveal existing QGIS or plugin panels, choose map tools and navigate views
+description: open QGIS tables, layer properties and panels, choose map tools, navigate views
 metadata:
   version: 1
   plugin_min: 5.1.3
