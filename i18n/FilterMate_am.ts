@@ -333,6 +333,21 @@ Do you agree?</source>
         <translation>ጥቆማዎች፦ አንዱን እስክትጫን ድረስ ምንም አይለወጥም።</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>ጥቆማዎች</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>አንዱን እስክትጫን ድረስ ምንም አይለወጥም።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>ጥቆማዎችን ደብቅ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>{}ን ለካርታው ተጠቀም</translation>
