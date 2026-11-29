@@ -100,7 +100,11 @@ def check_map_details(introspection, project, gpkg, shp, plain):
                                                              plain["relations"]) == (True, "", [], []), plain)
     check("describe: extent in the layer CRS", plain["extent"] == [650001.0, 6860000.0, 650060.0, 6860000.0],
           plain["extent"])
-    check("describe: single symbol, no label", plain["style"] == {"renderer": "singleSymbol"}, plain["style"])
+    # ``colors``: what the layer is drawn in (map coherence, 2026-11-29); QGIS picks the colour of a new layer.
+    check("describe: single symbol, its colour, no label",
+          {key: value for key, value in plain["style"].items() if key != "colors"} == {"renderer": "singleSymbol"}
+          and len(plain["style"].get("colors", [])) == 1 and plain["style"]["colors"][0].startswith("#"),
+          plain["style"])
     root = project.layerTreeRoot()
     places = introspection.tree_places()
     check("tree: both layers, ranked", sorted(rank for rank, _, _ in places.values()) == [0, 1] and
@@ -141,9 +145,11 @@ def check_map_details(introspection, project, gpkg, shp, plain):
     details = introspection.describe_layer("communes")
     check("describe: its groups, hidden with them", (details["group"], details["visible"]) == ("Fonds / Admin", False),
           details)
-    check("describe: categorized on a field, labelled, scales", details["style"] == {
-        "renderer": "categorizedSymbol", "field": "nom", "classes": 2, "labels": "nom", "opacity": 0.5,
-        "min_scale": 50000.0, "max_scale": 1000.0}, details["style"])
+    check("describe: categorized on a field, labelled, scales, a colour per class",
+          {key: value for key, value in details["style"].items() if key != "colors"} == {
+              "renderer": "categorizedSymbol", "field": "nom", "classes": 2, "labels": "nom", "opacity": 0.5,
+              "min_scale": 50000.0, "max_scale": 1000.0}
+          and len(details["style"].get("colors", [])) == 2, details["style"])
     check("describe: no attribute value in the style", "Saint-01" not in json.dumps(details["style"]))
     check("describe: the join", details["joins"] == [
         {"layer": "routes", "field": "nom", "target_field": "nom", "prefix": "r_"}], details["joins"])
