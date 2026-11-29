@@ -3749,6 +3749,8 @@ class CoverageModeController(BaseController):
         undo, redo = getattr(dw, 'pushButton_action_undo_filter', None), getattr(dw, 'pushButton_action_redo_filter', None)
         self._call(undo, 'setEnabled', on_filtering and self.can_undo())
         self._call(redo, 'setEnabled', on_filtering and self.can_redo())
+        # Nothing to take here: the last turn of the agent when it is the newest change (as the app does)
+        self._call(dw, 'show_agent_turn_state', undo, redo)
         self._call(dw, 'refresh_undo_tips', undo, redo)  # what they would undo or redo, in their tooltips
 
     # === Height above ground ===

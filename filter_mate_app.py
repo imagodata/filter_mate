@@ -2685,20 +2685,16 @@ class FilterMateApp:
         # On other tabs, these buttons must stay disabled per select_tabTools_index()
         # FILTERING in its own panel keeps its buttons whatever is open in the dock (ui/layout/section_panels.py)
         tab_index = getattr(self.dockwidget, 'tabTools_current_index', 0)
-        if tab_index != 0 and getattr(self.dockwidget, 'filtering_detached', False) is not True:
-            undo_btn.setEnabled(False)
-            redo_btn.setEnabled(False)
-            return
-
         # FilterMate 5: a raster / point cloud source has its own history.
         integration = getattr(self.dockwidget, '_controller_integration', None)
         coverage = getattr(integration, 'coverage_controller', None) if integration is not None else None
-        if coverage is not None and getattr(coverage, 'active_layer', None) is not None:
+        if tab_index != 0 and getattr(self.dockwidget, 'filtering_detached', False) is not True:
+            undo_btn.setEnabled(False)
+            redo_btn.setEnabled(False)
+        elif coverage is not None and getattr(coverage, 'active_layer', None) is not None:
             undo_btn.setEnabled(coverage.can_undo())
             redo_btn.setEnabled(coverage.can_redo())
-            return
-
-        if self._undo_redo_handler:
+        elif self._undo_redo_handler:
             current_layer = self.dockwidget.current_layer
             # Undo / Redo also restore the layers to filter checked on screen, only when their button is on
             # (_handle_undo_redo); the dock asks again when either changes (_connect_undo_redo_state)
@@ -2714,6 +2710,11 @@ class FilterMateApp:
             )
         else:
             undo_btn.setEnabled(False); redo_btn.setEnabled(False)
+        # Out of the focus of the agent, a button whose history has nothing to take takes the last turn of the agent
+        # when it is the newest change: the rule of a click (FilterMateDockWidget.undo_walks_agent).
+        show_turn = getattr(self.dockwidget, 'show_agent_turn_state', None)
+        if callable(show_turn):
+            show_turn(undo_btn, redo_btn)
 
     def _handle_undo_redo(self, is_undo: bool):
         """Handle undo/redo operation (delegates to UndoRedoHandler, with legacy fallback)."""

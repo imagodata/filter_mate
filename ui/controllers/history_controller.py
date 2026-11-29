@@ -3,7 +3,8 @@
 
 Undo walks one of three histories, depending on what is open (``FilterMateApp.update_undo_redo_buttons``): the turns
 of the agent while AGENT is open, the raster / point cloud filters of the current source, the vector filters of the
-dock in the scope of the current layer. Nothing showed which, nor what they held. Here:
+dock in the scope of the current layer; out of the focus of the agent, its last turn when that history has nothing to
+take and the turn is the newest change (``focus``). Nothing showed which, nor what they held. Here:
 
 - a right-click on Undo or Redo (enabled or not), or "History…" in the menu of Compare, opens a panel that lists
   everything the three histories hold, newest first (``core/domain/history_timeline.py``): what Undo and Redo would
@@ -32,8 +33,8 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeader
 from ...core.domain.compare_states import pin_before
 from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, TimelineItem,
                                              effects_before, states_before,
-                                             UndoFocus, agent_item, counts, cross_items, label_of, link, linked_pairs,
-                                             map_before, mark, timeline, vector_items, walkable)
+                                             UndoFocus, agent_item, agent_turns_next, counts, cross_items, label_of,
+                                             link, linked_pairs, map_before, mark, timeline, vector_items, walkable)
 from ..styles.mockup_design import plugin_is_dark, tokens
 from .compare_controller import PIN_COLOUR, pin_label
 from .history_tips import button_tip, history_name
@@ -429,11 +430,30 @@ class HistoryController(QObject):
     def focus(self) -> UndoFocus:
         """What Undo and Redo take now, chosen as ``FilterMateApp.update_undo_redo_buttons`` chooses: the agent while
         AGENT is open, else nothing out of FILTERING, else the current raster / point cloud source, else the vector
-        filters in the scope of the current layer (``_entry_in_scope``)."""
+        filters in the scope of the current layer (``_entry_in_scope``). Out of the focus of the agent, either of them
+        that has nothing to take there takes the last turn of the agent when that is the newest change
+        (``_with_agent_turns``). The rule of the buttons, of a click and of Ctrl+Z / Ctrl+Y
+        (``FilterMateDockWidget.undo_walks_agent``)."""
         dock = self._dock
         agent_focus = getattr(dock, "agent_has_focus", None)
         if callable(agent_focus) and agent_focus():
             return self._agent_focus()
+        own = self._own_focus()
+        may = getattr(dock, "agent_turn_may_follow", None)
+        if callable(may) and may() is True:
+            return self._with_agent_turns(own)
+        return own
+
+    def agent_walk(self) -> tuple:
+        """For Undo and Redo (``focus``): None when it walks another history than the turns of the agent, else whether
+        it has a turn to take now (False while the agent works)."""
+        focus = self.focus()
+        return tuple(bool(focus.undo if undo else focus.redo) if focus.history_of(undo) == KIND_AGENT else None
+                     for undo in (True, False))
+
+    def _own_focus(self) -> UndoFocus:
+        """What Undo and Redo take out of the focus of the agent, from the history of the dock they walk."""
+        dock = self._dock
         if (getattr(dock, "tabTools_current_index", 0) != 0
                 and getattr(dock, "filtering_detached", False) is not True):  # FILTERING in its own panel acts
             return UndoFocus()
@@ -460,6 +480,39 @@ class HistoryController(QObject):
         undo = history.undo_stack(HISTORY_KEY) if state["can_undo"] else ()
         redo = history.redo_stack(HISTORY_KEY) if state["can_redo"] else ()  # nothing while the agent works
         return UndoFocus(KIND_AGENT, undo[-1:], redo[-1:], len(undo), len(redo))
+
+    def _with_agent_turns(self, own: UndoFocus) -> UndoFocus:
+        """``own``, with Undo (Redo) given the last turn of the agent applied (the next one undone) when ``own`` has
+        nothing for it and that turn is the newest change of the project (``agent_turns_next``). 2026-11-29: a
+        filter of the agent, EXPLORING opened to look at it, and Undo was off ("Nothing to undo"), the history of the
+        filters of the dock being empty.
+
+        Which history a button walks does not depend on the agent being at work: while it works, the button walks its
+        turns and has nothing to take (``undo_state``), as with AGENT open, and a click does nothing."""
+        from ...adapters.agent.turn_checkpoint import HISTORY_KEY
+        from ...adapters.public_api.operations import _api_service
+        history = _api_service().history
+        undo_stack, redo_stack = tuple(history.undo_stack(HISTORY_KEY)), tuple(history.redo_stack(HISTORY_KEY))
+        if (own.undo or not undo_stack) and (own.redo or not redo_stack):
+            return own  # nothing to read: the common case, the agent unused or the dock with filters to take
+        undo_left, redo_left = agent_turns_next(self.read(), HISTORY_KEY)
+        take_undo, take_redo = undo_left > 0 and not own.undo, redo_left > 0 and not own.redo
+        if not (take_undo or take_redo):
+            return own
+        chat = self._chat()
+        state = chat.undo_state() if chat is not None else None
+        can_undo = bool(state["can_undo"]) if state is not None else False
+        can_redo = bool(state["can_redo"]) if state is not None else False
+        if take_undo:
+            undo, undo_left = (undo_stack[-1:], undo_left) if can_undo else ((), 0)
+        else:
+            undo, undo_left = own.undo, own.undo_left
+        if take_redo:
+            redo, redo_left = (redo_stack[-1:], redo_left) if can_redo else ((), 0)
+        else:
+            redo, redo_left = own.redo, own.redo_left
+        return UndoFocus(KIND_AGENT if take_undo else own.kind, undo, redo, undo_left, redo_left, own.source,
+                         KIND_AGENT if take_redo else own.history_of(False))
 
     def _vector_focus(self, coverage) -> UndoFocus:
         from ...adapters.undo_redo_handler import _entry_in_scope
@@ -535,7 +588,7 @@ class HistoryController(QObject):
                 continue
             refs = focus.undo if undo else focus.redo
             try:
-                button.setToolTip(button_tip(undo, label_of(refs[0]) if refs else "", focus.kind,
+                button.setToolTip(button_tip(undo, label_of(refs[0]) if refs else "", focus.history_of(undo),
                                              focus.undo_left if undo else focus.redo_left, focus.source,
                                              available=bool(refs)))
             except RuntimeError:  # the dock is being deleted
