@@ -6,8 +6,8 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from ..messages import (
-    ERROR_STREAM, ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_OTHER, STOP_REFUSAL, STOP_TOOL_USE, Message,
-    ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    ERROR_STREAM, REASON_CUT, REASON_EMPTY, REASON_UNREADABLE, ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS,
+    STOP_OTHER, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from ..tool_catalog import ToolSpec
 from ..tool_schema import for_model
@@ -111,7 +111,7 @@ class OpenAIStreamParser:
         if self._finish_reason is not None:  # some servers never send [DONE]
             events.append(self._turn())
         else:
-            events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was cut before its end.")))
+            events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was cut before its end.", reason=REASON_CUT)))
         return events
 
     def _handle(self, raw_events: Sequence[tuple]) -> List[StreamEvent]:
@@ -122,7 +122,7 @@ class OpenAIStreamParser:
             if data.strip() == "[DONE]":
                 self._finished = True
                 if self._finish_reason is None and not self._text and not self._calls:
-                    events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was empty.")))
+                    events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was empty.", reason=REASON_EMPTY)))
                 else:
                     events.append(self._turn())
                 break
@@ -132,7 +132,7 @@ class OpenAIStreamParser:
                 payload = None
             if not isinstance(payload, dict):
                 self._finished = True
-                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read.")))
+                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read.", reason=REASON_UNREADABLE)))
                 break
             events.extend(self._on_chunk(payload))
         return events

@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, provider failures (5.1.4): a local model slow to answer (Ollama without a GPU, while it loads) is no longer cut
+  after 60 s with "QGIS stopped waiting for the provider": a request of the chat waits as long as the timer of the plugin
+  (180 s of silence). QGIS ignores a timeout set on the request, so the transport raises QGIS's own for that one call
+  and puts it back at once (`setTimeout` writes the option too: one that was not in the profile is removed again, so the
+  profile is as it was). Every failure of the provider now says what
+  happened and what to do, translated in the 34 languages, with the right button: *took too long* (minutes waited, a
+  smaller model), a refused connection (*Nothing answers at the address. Is Ollama running?*), an unknown host, a TLS
+  failure, a model missing from Ollama (**Download the model…**, which opens the Provider tab) or unknown to a service
+  (the settings), a 5xx (not the user's, with what Ollama says), an answer cut, empty or unreadable. *Open the settings*
+  is added beside *Send it again* for a local model; *Send it again* is left out where it cannot work. Measured with a
+  provider that answers after 65 s on QGIS 3.22, LTR and stable. Tests: `tests/unit/ui/controllers/test_agent_error_words.py`,
+  `tests/qgis_headless/check_agent_provider_errors.py`.
 - Agent data in the temporary folder of QGIS (5.1.4): the layers the agent makes or brings in (OpenStreetMap,
   elevation and contours, population, Processing outputs, objects, cartograms, copies of web services, downloads of
   `add_layer`) are files of a folder of the project in the temporary folder of QGIS (Processing's, removed by QGIS when

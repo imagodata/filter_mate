@@ -17,12 +17,12 @@ import json
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ..messages import (
-    ERROR_STREAM, ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_OTHER, STOP_TOOL_USE, Message,
-    ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    ERROR_STREAM, REASON_CUT, REASON_EMPTY, REASON_MODEL, REASON_UNREADABLE, ROLE_ASSISTANT, ROLE_USER, STOP_END,
+    STOP_MAX_TOKENS, STOP_OTHER, STOP_TOOL_USE, Message, ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from ..tool_catalog import ToolSpec
 from ..tool_schema import for_model
-from .base import HttpRequest, ProviderConfig, check_base_url, encode_json
+from .base import HttpRequest, ProviderConfig, check_base_url, encode_json, names_missing_model
 
 # Context sizes asked of Ollama, the smallest that holds the request and an answer: 16k for the filtering tools of a
 # local model (core/agent/tool_catalog.FILTERING_TOOLS) and a short conversation, 32k with every tool, then 64k;
@@ -153,7 +153,7 @@ class OllamaStreamParser:
         self._buffer = lines.pop()
         if len(self._buffer) > _MAX_LINE:
             self._finished = True
-            return [StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read."))]
+            return [StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read.", reason=REASON_UNREADABLE))]
         return self._handle(lines)
 
     def close(self) -> List[StreamEvent]:
@@ -162,7 +162,7 @@ class OllamaStreamParser:
         if self._finished:
             return events
         self._finished = True
-        events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was cut before its end.")))
+        events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was cut before its end.", reason=REASON_CUT)))
         return events
 
     def _handle(self, lines: Sequence[bytes]) -> List[StreamEvent]:
@@ -178,7 +178,7 @@ class OllamaStreamParser:
                 payload = None
             if not isinstance(payload, dict):
                 self._finished = True
-                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read.")))
+                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read.", reason=REASON_UNREADABLE)))
                 break
             events.extend(self._on_chunk(payload))
         return events
@@ -186,7 +186,9 @@ class OllamaStreamParser:
     def _on_chunk(self, payload: Dict[str, Any]) -> List[StreamEvent]:
         if payload.get("error"):
             self._finished = True
-            return [StreamFailure(ProviderError(ERROR_STREAM, str(payload["error"])[:500]))]
+            message = str(payload["error"])[:500]
+            return [StreamFailure(ProviderError(ERROR_STREAM, message,
+                                                reason=REASON_MODEL if names_missing_model(message) else ""))]
         events: List[StreamEvent] = []
         message = payload.get("message") or {}
         if isinstance(message, dict):
@@ -203,7 +205,7 @@ class OllamaStreamParser:
             self._done_reason = str(payload.get("done_reason") or "stop")
             self._usage = Usage(int(payload.get("prompt_eval_count") or 0), int(payload.get("eval_count") or 0))
             if not self._text and not self._calls and not self._thought:
-                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was empty.")))
+                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was empty.", reason=REASON_EMPTY)))
             else:
                 events.append(self._turn())
         return events

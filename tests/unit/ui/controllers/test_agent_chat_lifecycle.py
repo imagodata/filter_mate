@@ -233,6 +233,7 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.widgets.agent_widgets_strip", number_text=str)
     bounded_http = _load(monkeypatch, "adapters.agent.bounded_http", "adapters/agent/bounded_http.py")
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
+    _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
     _load(monkeypatch, "ui.controllers.setup_wizard", "ui/controllers/setup_wizard.py")
     _load(monkeypatch, "ui.controllers.welcome_tour", "ui/controllers/welcome_tour.py")
     module = _load(monkeypatch, "ui.controllers.agent_chat_controller", "ui/controllers/agent_chat_controller.py")

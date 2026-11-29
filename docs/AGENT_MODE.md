@@ -118,8 +118,20 @@ Rules worth keeping:
 - **The key** lives in the QGIS authentication database, which asks for the master password, never in a settings file.
   It is only sent to the server it was typed for, and can be removed from the settings. It shows in the network log of
   QGIS if the user turns that log on.
-- **Timeouts.** The network timeout of QGIS applies (60 s by default) and cannot be set per request: a local model slow
-  to start may need more, and the message says so.
+- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 180 s without a
+  byte of the answer), not the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is
+  made and ignores the one of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
+  (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was
+  not in the profile is removed again. A timeout the user set higher (or 0) stays untouched. A slow local model (Ollama without a GPU, loading) is waited for. Measured on
+  QGIS 3.22, LTR and 4.2: a provider that answers after 65 s is read to its end.
+- **A failure says what happened and what to do** (`ui/controllers/agent_error_texts.py`, `ProviderError.reason`), with
+  the button that helps: a silence (*took too long*: how many minutes, a smaller model for Ollama; *Send it again*, and
+  *Open the settings* for a local model), a refused connection (Ollama: *Nothing answers at the address, is it running?*;
+  a service: the settings), an unknown host or a TLS failure (the settings), a model Ollama does not have (*Download the
+  model…*, which opens the Provider tab: the download asks before it starts), a model a service does not know (the
+  settings), a 5xx (*not on your side*, *Send it again*; for Ollama what it says, quoted), an answer cut, empty or
+  unreadable (*Send it again*). The key, the quota and the rate limit keep their words. *Send it again* is offered only
+  where sending again can work; what only the settings fix opens them.
 - **A busy provider is asked again** (`core/agent/chat_engine.py`): after a 429, a 5xx or 529, an `overloaded_error`
   or `rate_limit_error` in the stream, or a connection reset or timed out, the model turn is sent again, twice at most,
   after the `Retry-After` of the server (30 s at most) or 2 s then 6 s. The wait is a `QTimer`, the status line says
