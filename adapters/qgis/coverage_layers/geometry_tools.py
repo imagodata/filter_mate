@@ -10,6 +10,7 @@ Geometry helpers shared by the coverage adapters.
 * :func:`transform_geometry` reprojects a geometry for a target layer.
 """
 import logging
+from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
 from qgis.core import (
@@ -86,14 +87,88 @@ def make_valid(geometry: QgsGeometry) -> QgsGeometry:
         return geometry
 
 
-def union_geometries(geometries: Sequence[QgsGeometry]) -> QgsGeometry:
-    """Union of a list of geometries, empty geometry for an empty list."""
+@dataclass
+class UnionReport:
+    """What a union had to do: the parts it repaired, those it left out (GEOS could not use them), and the message of GEOS
+    when the union failed all the same (``error``)."""
+
+    repaired: int = 0
+    dropped: int = 0
+    error: str = ''
+
+
+def _geos_error(geometry) -> str:
+    try:
+        return str(geometry.lastError() or '')[:300] if geometry is not None else ''
+    except (AttributeError, RuntimeError):
+        return ''
+
+
+def union_report(geometries: Sequence[QgsGeometry]) -> Tuple[QgsGeometry, UnionReport]:
+    """``(union, report)`` of a list of geometries, an empty geometry for an empty list.
+
+    2026-11-29: GEOS refuses the union of a list that holds an invalid polygon (``TopologyException: side location
+    conflict``: 32 of the 3,172 parcels of the RPG, a bow-tie, a ring that crosses itself) and gives an empty geometry,
+    which a cross filter read as "no source". The invalid parts are repaired one by one before the union (the check of
+    validity of 300,000 polygons takes 0.4 s, their union 71 s); if the union fails all the same it is made by groups,
+    so that a polygon GEOS cannot use is left out (counted in ``report.dropped``) and not the others.
+    """
+    report = UnionReport()
     parts = [g for g in geometries if g is not None and not g.isEmpty()]
     if not parts:
-        return QgsGeometry()
+        return QgsGeometry(), report
     if len(parts) == 1:
-        return make_valid(QgsGeometry(parts[0]))
-    return make_valid(QgsGeometry.unaryUnion(parts))
+        return make_valid(QgsGeometry(parts[0])), report
+    repaired = []
+    for part in parts:
+        if part.isGeosValid():
+            repaired.append(part)
+            continue
+        fixed = make_valid(QgsGeometry(part))
+        if fixed.isEmpty():
+            report.dropped += 1
+        else:
+            repaired.append(fixed)
+            report.repaired += 1
+    union = QgsGeometry.unaryUnion(repaired) if repaired else QgsGeometry()
+    if union is None or union.isEmpty():
+        report.error = _geos_error(union)
+        union, left = _chunked_union(repaired)
+        report.dropped += left
+    if union is None or union.isEmpty():
+        return QgsGeometry(), report  # failed all the same: ``error`` says what GEOS answered
+    return make_valid(union), report
+
+
+def union_geometries(geometries: Sequence[QgsGeometry]) -> QgsGeometry:
+    """Union of a list of geometries, empty geometry for an empty list (see :func:`union_report`)."""
+    return union_report(geometries)[0]
+
+
+def _chunked_union(parts: Sequence[QgsGeometry], size: int = 200) -> Tuple[QgsGeometry, int]:
+    """``(union, left out)``: the union of ``parts`` by groups, then of the groups. A group GEOS cannot unite is united
+    one polygon at a time, and a polygon it cannot use is left out."""
+    groups, left = [], 0
+    for start in range(0, len(parts), size):
+        chunk = list(parts[start:start + size])
+        united = QgsGeometry.unaryUnion(chunk)
+        if united is None or united.isEmpty():
+            united = QgsGeometry()
+            for item in chunk:
+                try:
+                    merged = QgsGeometry(item) if united.isEmpty() else united.combine(item)
+                except Exception:  # a polygon GEOS cannot use
+                    merged = None
+                if merged is not None and not merged.isEmpty():
+                    united = merged
+                else:
+                    left += 1
+        if not united.isEmpty():
+            groups.append(united)
+    if not groups:
+        return QgsGeometry(), left
+    final = groups[0] if len(groups) == 1 else QgsGeometry.unaryUnion(groups)
+    return (final if final is not None else QgsGeometry()), left
 
 
 def extent_polygon(extent: QgsRectangle) -> QgsGeometry:

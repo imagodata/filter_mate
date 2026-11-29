@@ -3444,6 +3444,11 @@ Vklopiti strežnik MCP?</translation>
         <translation>Dejavnost agenta</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Dejavnost agenta: predlagana dejanja</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Druge aplikacije</translation>

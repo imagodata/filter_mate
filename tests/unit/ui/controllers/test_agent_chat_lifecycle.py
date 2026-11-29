@@ -240,6 +240,7 @@ def ctrl_module(monkeypatch):
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_card_texts", card_texts, raising=False)
     card_facts = _load(monkeypatch, "adapters.agent.card_facts", "adapters/agent/card_facts.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.agent"], "card_facts", card_facts, raising=False)
+    _load(monkeypatch, "adapters.agent.call_checks", "adapters/agent/call_checks.py")
     _load(monkeypatch, "ui.controllers.setup_wizard", "ui/controllers/setup_wizard.py")
     _load(monkeypatch, "ui.controllers.welcome_tour", "ui/controllers/welcome_tour.py")
     module = _load(monkeypatch, "ui.controllers.agent_chat_controller", "ui/controllers/agent_chat_controller.py")

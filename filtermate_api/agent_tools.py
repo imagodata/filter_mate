@@ -23,7 +23,9 @@ from .accessor import (
     LayerProtected,
     NoActiveFilterError,
 )
-from .export_root import ExportRootError, prepare_export_root, resolve_export_folder, resolve_exported_file
+from .export_root import (
+    ExportRootError, prepare_export_root, resolve_export_folder, resolve_exported_file, valid_subfolder,
+)
 from .filter_combine import combined
 from .layer_listing import select_layers, short_filter
 from .main_thread import QGISBusy
@@ -463,6 +465,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return asdict(accessor.create_layout(args["name"], **options))
 
     def export_layout(args: Dict[str, Any]) -> Dict[str, Any]:
+        if not valid_subfolder(args["subfolder"]):  # before the export folder is asked for or made
+            raise ToolFailure("Invalid subfolder.")
         try:
             folder = resolve_export_folder(prepare_export_root(export_root), args["subfolder"])
         except ExportRootError as exc:
@@ -665,6 +669,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                                           crs=args["crs"]))
 
     def export_layers(args: Dict[str, Any]) -> Dict[str, Any]:
+        if not valid_subfolder(args["subfolder"]):  # before the export folder is asked for or made
+            raise ToolFailure("Invalid subfolder.")
         try:
             folder = resolve_export_folder(prepare_export_root(export_root), args["subfolder"])
         except ExportRootError as exc:

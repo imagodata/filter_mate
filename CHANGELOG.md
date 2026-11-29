@@ -17,6 +17,60 @@ All notable changes to FilterMate will be documented in this file.
   both themes, strip, cards, steps), `tests/qgis_headless/capture_agent_thread.py` (pictures of every line of the
   thread).
 
+- Skills and tools by context, 1 of 2 (5.1.4, audit of 2026-11-29). Asking for its tools cost the model a request in 54 % of
+  the cases of the bench ("Ajoute les bâtiments de Toulouse", "Colore les communes par population" and "Mise en page A3 et
+  export PDF": 4 requests each), and each tool added in the course of a conversation rewrites the cache of the provider. The
+  plugin now reads the words of the request (French and English), the state of the project (kinds of layers, sources ticked)
+  and the mode, and **before the first request** offers the tools those words call for (`set_layer_style` for "colore",
+  `group_layers` for "range dans un groupe"...) and, for a task of several steps, joins its skill as a `load_skill` the
+  model made, with no request to the model more (`core/agent/preoffer.py`, `AgentSession.preload_skills`,
+  `ChatEngine.send(preload=...)`). A skill brings the tools of the words, not every tool it names. Sober: nothing is
+  offered for a request the words say nothing of, none that only asks or advises ("sans rien modifier") joins a skill, the
+  mode that only answers gets no tool that changes the project, nothing the settings left out, at most 7 tools and 8,000
+  characters of tools, a skill only when the 16k step of a local model has room. **One rule for the model** in place of two
+  "first": one more tool, `use_tools`; a task of several steps, `load_skill`, once (the instructions, the index title and the
+  descriptions of both say it; the fixed part of a request stays at 21,297 characters). Bench, 315 cases, scripted model,
+  `--families`: 900 requests to the model before, 734 after (-18 %), 22.26 M characters sent before, 19.82 M after (-11 %);
+  the three `ref_*` cases 4 requests and 147-169 k characters each before, 3 and 91-104 k after; `--no-preoffer` plays the
+  cases as before (without the ceilings). The ceilings of `scripts/agent_eval_budgets.json` are lowered for 166 cases. Read adversarially before merging: the pools of held tools of an earlier conversation are forgotten by the next one (a stale pool could offer a tool the new settings left out), a skill is not joined when load_skill is set to ask (a turn of its own sends with `_on_send(text, preoffer=False)` to skip the words), a request that starts with an interrogative offers only tools that read and joins no skill, "remove the filter from the features" offers nothing that deletes, a capitalized name of layer or field is no place, the id of a joined skill is 9 letters and digits (the form every provider takes). Tests:
+  `tests/unit/agent/test_preoffer.py`, `tests/unit/ui/controllers/test_agent_preoffer.py`.
+- Agent, a permission card is answered from the keyboard and never asked for a call that fails for sure (5.1.4): the
+  card takes the focus on **No**, which Enter says too (Esc as well; the initial of the words Yes and No in the language
+  of QGIS answers: Y or N, O or N in French; none for "Yes for this conversation"), and it does not take the focus from
+  a text field with something in it, in QGIS or in the line of the agent. A layout that is not in the project, a
+  sub-folder no export accepts (`../evil`), a deletion that matches no feature, a file `add_layer` cannot read or an
+  address it refuses, layers to remove that are not there or have unsaved edits: the user was asked, said yes, then read
+  the error. Now the chat answers the reason at once, with no card (`ToolExecutor(checks=…)`, read once per call,
+  `adapters/agent/call_checks.py`; recipes and other applications ask as before). An export checks its sub-folder before
+  the export folder is asked for: a bad sub-folder no longer opens the folder dialog first. Tests:
+  `tests/unit/agent/test_certain_failures.py`, `tests/qgis_headless/check_agent_cards.py`.
+- A cross filter whose source holds invalid polygons no longer finds "no geometry" in it (5.1.4). `local_copy` of the RPG of
+  the Géoplateforme (3,172 parcels over 14 km by 11 km) was reported by the video session as a copy "without geometry":
+  the copy was right (all 3,172 parcels had theirs), but 32 of them are invalid polygons, GEOS refuses the union of a list
+  that holds one (`TopologyException: side location conflict`) and gives an empty geometry, which the cross filter read as
+  "no source feature has a geometry". A defect older than 5.1.4, in every vector source with invalid geometries, the dock's
+  spatial task too. The union (`geometry_tools.union_report`) now repairs the invalid polygons one by one before it
+  (checking 300,000 healthy polygons costs 0.4 s, their union 71 s), then goes by groups if it still fails, so that one
+  polygon GEOS cannot use loses itself and not the others; a refusal that remains says the union failed, with the message
+  of GEOS and how many polygons were repaired and left out ("no geometry" stays for features that have none). A copy whose
+  features have no geometry while the layer has some is refused. Checked on the real service (the 3,172 parcels); the
+  bench `check_stream_chain.py` crosses a source with bow-tie and self-crossing polygons with a target (it fails on main),
+  checks the report of the union, the union of the spatial task, and that every feature copied has a geometry inside the
+  extent asked; `check_geo_combine.py` and `check_combine_literals.py` stay green on 3.22, LTR and stable.
+- Reasoning effort you can see (5.1.4). **The icon of the effort chip shows the level**: a gauge filled up to it, its
+  needle there, for each level the model offers (minimal, low, medium, high, very high, maximum), and a dashed gauge
+  for *Automatic*; the same drawings in the menu of the chip and in *Model > Reasoning effort*, in both themes, drawn by
+  the code (`ui/styles/mockup_design.py`). The tooltip and the accessible name say the level in words (*Reasoning
+  effort: High*). **The network mark turns faster the higher the effort**: 0.6 times today's pace at the lowest level of
+  the model, 1.8 at the highest, evenly (geometric) in between; *Automatic*, and a model without an effort, keep today's
+  pace. Only the durations of the animation change, never the repaint rate. A request keeps the pace it began with (the
+  effort cannot be changed while one runs). **A click on the network mark proposes actions** (it did nothing since the
+  menus were redone): at rest with a provider, three or four requests of the welcome, true of the project now, and
+  at most two improvements of the map (CRS, layer order, labels, colours: `core/agent/map_advice.py`); without a layer,
+  the last entry chooses the sources; without a provider, connect one, set FilterMate up, how it works; during a
+  request, stop it, and what the panel already offers for a message waiting. Nothing runs before one is chosen; the
+  mark is reachable by keyboard and says by its name and tooltip that it proposes actions. The menu of the agent stays
+  on **⋯**.
 - Agent, the cards that ask before an action (5.1.4): each says what is true of this call, not of its tool, in the 34
   languages. A file of the computer added with `add_layer` is no longer "a remote source" with "⚠ Reaches outside QGIS";
   an address on the host of a source you enabled and any other address are told apart, the second with a warning.

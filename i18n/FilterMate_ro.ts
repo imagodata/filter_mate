@@ -3444,6 +3444,11 @@ Activați serverul MCP?</translation>
         <translation>Activitatea agentului</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Activitatea agentului: acțiuni sugerate</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Alte aplicații</translation>

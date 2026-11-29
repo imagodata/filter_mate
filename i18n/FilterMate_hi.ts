@@ -3444,6 +3444,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>एजेंट की गतिविधि</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>एजेंट की गतिविधि: सुझाई गई कार्रवाइयाँ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>अन्य एप्लिकेशन</translation>

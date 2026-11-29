@@ -3444,6 +3444,11 @@ I-on ang MCP server?</translation>
         <translation>Aktibidad ng agent</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Aktibidad ng agent: mga iminumungkahing pagkilos</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Ibang mga application</translation>

@@ -18,6 +18,7 @@ One place for the look of the dock:
 Pure functions except :func:`render_icon`, which needs QtSvg.
 """
 import logging
+import math
 from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
@@ -357,6 +358,48 @@ def plugin_is_dark(widget: Any) -> bool:
     return widget.palette().window().color().lightness() < 128
 
 
+# The reasoning effort (5.1.4): a gauge of three quarters of a circle, filled up to the level chosen, with its needle.
+# ``effort_auto`` (the default of the model) has a dashed arc and a dashed needle at the middle, apart from every level.
+EFFORT_LEVEL_FRACTIONS = {'none': 0.08, 'minimal': 0.08, 'low': 0.25, 'medium': 0.5, 'high': 0.75, 'xhigh': 0.88,
+                          'max': 1.0}
+
+
+def _gauge_point(fraction: float, radius: float) -> tuple:
+    """A point of the gauge: 0 is the bottom left, 1 the bottom right, by the top (a 270 degree sweep)."""
+    angle = math.radians(225 - 270 * fraction)
+    return 12 + radius * math.cos(angle), 13.5 - radius * math.sin(angle)
+
+
+def _effort_body(fraction: Optional[float]) -> str:
+    """The body of an effort icon; ``None``: the default of the model."""
+    radius = 8.5
+    start, end = _gauge_point(0, radius), _gauge_point(1, radius)
+    dash = ' stroke-dasharray="2.4 2.2"' if fraction is None else ''
+    arc_style = dash if dash else ' stroke-opacity=".38"'  # a faint track under the level, a dashed arc without one
+    body = (f'<path d="M{start[0]:.2f} {start[1]:.2f}A{radius} {radius} 0 1 1 {end[0]:.2f} {end[1]:.2f}"'
+            f'{arc_style}/>')
+    shown = 0.5 if fraction is None else fraction
+    if fraction is not None:
+        reach = _gauge_point(fraction, radius)
+        large = 1 if 270 * fraction > 180 else 0
+        body += (f'<path d="M{start[0]:.2f} {start[1]:.2f}A{radius} {radius} 0 {large} 1 {reach[0]:.2f} {reach[1]:.2f}"'
+                 ' stroke-width="3"/>')
+    tip = _gauge_point(shown, 5.6)
+    body += (f'<path d="M12 13.5L{tip[0]:.2f} {tip[1]:.2f}"{dash} stroke-width="1.8"/>'
+             '<circle cx="12" cy="13.5" r="1.7" fill="currentColor" stroke="none"/>')
+    return body
+
+
+for _level, _fraction in EFFORT_LEVEL_FRACTIONS.items():
+    ICON_BODIES['effort_' + _level] = _effort_body(_fraction)
+ICON_BODIES['effort_auto'] = _effort_body(None)
+
+
+def effort_icon_key(level: str) -> str:
+    """The icon of a reasoning effort level; the empty level (the default of the model) has its own."""
+    return 'effort_' + level if level in EFFORT_LEVEL_FRACTIONS else 'effort_auto'
+
+
 def svg_document(key: str, color: str) -> str:
     """Standalone SVG of a mockup icon in ``color``."""
     body = ICON_BODIES[key].replace('currentColor', color)
@@ -414,17 +457,36 @@ _AGENT_PHASE_MARKS = {
 }
 
 
-def agent_activity_svg(color: str, animated: bool = False, phase: str = 'thinking', hovered: bool = False) -> str:
+# The speed of the network mark follows the reasoning effort chosen (5.1.4): the lowest level of the model turns at 0.6
+# of the usual pace, the highest at 1.8, evenly in between (a geometric ladder, so each step looks as big as the one
+# before); the default of the model, and a model without an effort, keep 1.0.
+EFFORT_SPEED_SLOWEST, EFFORT_SPEED_FASTEST = 0.6, 1.8
+
+
+def effort_speed(levels, level: str) -> float:
+    """The speed factor of the activity mark for ``level`` among the ``levels`` of the model (lowest first)."""
+    levels = tuple(levels)
+    if not level or level not in levels or len(levels) < 2:
+        return 1.0
+    fraction = levels.index(level) / (len(levels) - 1)
+    return round(EFFORT_SPEED_SLOWEST * (EFFORT_SPEED_FASTEST / EFFORT_SPEED_SLOWEST) ** fraction, 3)
+
+
+def agent_activity_svg(color: str, animated: bool = False, phase: str = 'thinking', hovered: bool = False,
+                       speed: float = 1.0) -> str:
     """Network mark with Qt 5/6 compatible pulse and orbit animations.
 
     The supplied artwork uses animate/animateMotion, which QtSvg ignores. animateTransform works in both
     supported Qt versions. Keep this renderer out of the QIcon cache: it belongs to one visible activity widget.
-    Hover enlarges the central disk and its phase mark together, around their shared center.
+    Hover enlarges the central disk and its phase mark together, around their shared center. ``speed`` shortens
+    (above 1) or lengthens (below 1) the two durations: the renderer repaints at the same pace, only the step changes.
     """
     phase = phase if phase in AGENT_ACTIVITY_STYLES else 'thinking'
     animated = animated and phase not in STATIC_AGENT_PHASES
     document = svg_document('agent_network', color)
     orbit, duration, count, radius = AGENT_ACTIVITY_STYLES.get(phase, AGENT_ACTIVITY_STYLES['thinking'])
+    speed = speed if speed and speed > 0 else 1.0
+    orbit, duration = round(orbit / speed, 3), round(duration / speed, 3)
     accent, mark = _AGENT_PHASE_MARKS.get(phase, (color, ''))
     if mark:
         document = document.replace(f'cx="12" cy="12" r="3.1" fill="{color}"',

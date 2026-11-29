@@ -23,7 +23,7 @@ from ....core.domain.filter_state import LayerSnapshot
 from ....core.domain.layer_kind import LayerKind
 from ....core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
 from ...public_api.measures import needs_metric_crs
-from .geometry_tools import WHOLE_SOURCE_METHODS, buffer_geometry, make_valid, transform_geometry, union_geometries
+from .geometry_tools import WHOLE_SOURCE_METHODS, buffer_geometry, make_valid, transform_geometry, union_report
 from .snapshots import registry, swap_source, take_snapshot
 from .raster_materialization import _tr as raster_message
 
@@ -125,8 +125,15 @@ class VectorSourceJob(SourceJob):
         parts = (make_valid(self._buffer(g, request, around=self.raw_geometry)) for g in self._geometries)
         return [part for part in parts if not part.isEmpty()]
 
+    def _united(self) -> QgsGeometry:
+        """The union of the features read; what it had to repair or leave out is in ``details`` (said when it fails)."""
+        union, report = union_report(self._geometries)
+        if report.repaired or report.dropped or report.error:
+            self.details.update(union_repaired=report.repaired, union_dropped=report.dropped, union_error=report.error)
+        return union
+
     def _raw_geometry(self, is_canceled) -> QgsGeometry:
-        return union_geometries(self._geometries)
+        return self._united()
 
 
 class RemoteVectorSourceJob(VectorSourceJob):
@@ -197,7 +204,7 @@ class RemoteVectorSourceJob(VectorSourceJob):
         self._geometries = [QgsGeometry(feature.geometry()) for feature in rows
                             if feature.hasGeometry() and not feature.geometry().isEmpty()]
         self.details['features'] = len(self._geometries)
-        return union_geometries(self._geometries)
+        return self._united()
 
     def release(self) -> None:
         self._snapshot = None

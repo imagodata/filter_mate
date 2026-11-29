@@ -3444,6 +3444,11 @@ MCP サーバーをオンにしますか?</translation>
         <translation>エージェントのアクティビティ</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>エージェントのアクティビティ：提案された操作</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>他のアプリケーション</translation>

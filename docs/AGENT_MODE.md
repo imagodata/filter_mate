@@ -450,6 +450,15 @@ handlers accept, and their kind):
   call reaches, not as a whole (`permissions.grant_key`): `add_layer` for the host of its address (local files are
   another yes), `delete_features` for its layer. A text read on the web cannot ride a yes given to another address.
   The question shows the address whole, up to 600 characters after the host, and says how many are not shown.
+- **A call that fails for sure is not asked about** (`adapters/agent/call_checks.py`, the `checks` of `ToolExecutor`, the chat
+  only): a layout absent from the project, a sub-folder `valid_subfolder` refuses (also checked by every export before
+  the export folder is asked for), a deletion matching no feature (or refused: not editable, nothing selected, a bad
+  expression), an `add_layer` that `source_problem` refuses or of a file that does not exist, a removal of layers that
+  are absent or hold unsaved edits, an export of no layer of the project: the verdict is *run* and the answer is the
+  reason, with no card. One reading per call (cached until it ran); a reading that fails, or a FilterMate that is busy,
+  leaves the call to its tool. **Keyboard**: a card takes the focus on No (the default button, Enter says no), Esc says
+  no, the initials of the translated Yes and No answer; none for the third answer; the focus stays with a text field
+  that holds something.
 - **What a card says is true of the call, not of its tool** (`ui/controllers/agent_card_texts.py`, the facts read by
   `adapters/agent/card_facts.py`; the questions say Yes and No everywhere). `add_layer` of a file of the computer is no
   "remote source" and carries no warning (Undo takes it back); of an address on the host of a source ticked it says so
@@ -552,6 +561,15 @@ handlers accept, and their kind):
   (the MCP server, the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and
   `integrations`).
+- **The effort chip and the network mark**: the icon of the chip is a gauge that shows the level
+  (`effort_icon_key` in `ui/styles/mockup_design.py`: `effort_none` / `minimal` / `low` / `medium` / `high` / `xhigh` /
+  `max`, and `effort_auto` for the default of the model), the same in the menu of the chip and in Model > Reasoning
+  effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
+  model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
+  begins (`set_working(True)`). A click on the mark opens `activity_menu`, filled by `activity_entries()` when it
+  opens: a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
+  works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
+  (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
 - For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
   `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
   `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),
@@ -1159,6 +1177,32 @@ anyway), and use_tools may add it again. The option off offers every tool, witho
 tools of a local model stay as they are. The core was chosen on the conversation of
 `scripts/agent_request_weight.py --conversation`: 9 tools only cost more (each added tool rewrites the cache of
 Anthropic), these 14 cost 36 % less than the 25 offered before, with a largest request 39 % smaller.
+
+#### What a request arrives with (5.1.4, 2026-11-29)
+
+Asking for its tools cost the model a request in 54 % of the cases of the bench ("Ajoute les bâtiments de Toulouse",
+"Colore les communes par population" and "Mise en page A3 et export PDF" took 4 requests, 2 or 3 with the tools offered at
+once), and every tool added in the course of a conversation rewrites the cache of the provider from the tools on. So the
+plugin reads the words of the request (French and English), the state of the project and the mode, **before the first
+request to the model**, and puts in it what they call for (`core/agent/preoffer.py`, plain Python, no model, no network):
+
+- the **tools** of the words, taken out of what use_tools holds back: "colore" brings `set_layer_style`, "range ... dans un
+  groupe" `group_layers`, "make a print layout and export it" `create_layout` and `export_layout`;
+- for a **task of several steps** (adding data, a print layout, a style, a chart, a terrain map, a form, an edit...) its
+  **skill**, as a `load_skill` the model made (`AgentSession.preload_skills`: an assistant message and its result, the
+  history, the compaction and "already loaded" know it as such; the panel shows the load as it shows the model's). A skill
+  brings the tools of the words, not every tool it names: `cartography` names 18,000 characters of tools, a color needs one.
+
+Sober on purpose: a request the words say nothing of, or that only asks, compares or advises ("sans rien modifier",
+"propose"), joins no skill; the mode that only answers gets no tool that changes the project and no skill; nothing is offered
+that the settings left out (a source not ticked has no tool, nor a tool the user turned off); never more than 7 tools or 8,000
+characters of tools, a skill only if the 16k step of a local model has room for it (`Facts.room`), and never one already in
+the conversation. What is offered stays offered, so the next request starts like this one. The rule the model reads is the
+same: one more tool, `use_tools`; a task of several steps, `load_skill`, once; and what the request arrives with is used.
+The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phrase of each in both languages, the
+ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
+`scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 315 cases of `--families`
+(scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
 
 The catalog is JSON because that server needs pydantic and the MCP SDK, which QGIS does not have. A test fails when the
 two disagree. The chat leaves out `undo_filter`, `redo_filter` and `filter_status`: the first two only walk the dock's

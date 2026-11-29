@@ -3444,6 +3444,11 @@ Slå på MCP-servern?</translation>
         <translation>Agentaktivitet</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Agentaktivitet: föreslagna åtgärder</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Andra program</translation>

@@ -3444,6 +3444,11 @@ Turn the MCP server on?</source>
         <translation>የወኪሉ እንቅስቃሴ</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>የወኪሉ እንቅስቃሴ: የተጠቆሙ እርምጃዎች</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>ሌሎች መተግበሪያዎች</translation>

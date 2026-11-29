@@ -15,8 +15,9 @@ from typing import Any, Callable, List, Optional, Sequence
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics
 from qgis.PyQt.QtWidgets import (
-    QApplication, QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, QPushButton, QRadioButton,
-    QScrollArea, QSizePolicy, QStyle, QStyleOptionButton, QVBoxLayout, QWidget,
+    QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit,
+    QPlainTextEdit, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStyle, QStyleOptionButton, QTextEdit,
+    QVBoxLayout, QWidget,
 )
 
 from ...core.agent.project_notes import MAX_NOTE_CHARS
@@ -353,10 +354,17 @@ class ConfirmCard(QFrame):
         if self.always_button is not None:
             self.always_button.setObjectName("pushButton_agent_confirm_always")
             self.always_button.setToolTip(plain_tooltip(texts["always_tip"]))  # a layer name may look like a tag
+        # No is the answer of the card, whatever is pressed by accident: it has the focus and Enter on it says no; Esc
+        # says no, Ctrl+Enter says yes, and nothing answers the third (2026-11-29).
+        self._previous_focus = None
+        self.no_button.setDefault(True)
+        self.no_button.setToolTip(texts["no"] + " (Esc)")
+        self.yes_button.setToolTip(texts["yes"] + " (Ctrl+Enter)")
         for button, answer in ((self.no_button, "no"), (self.yes_button, "once"),
                                (self.always_button, "conversation")):
             if button is None:
                 continue
+            button.setAutoDefault(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(lambda _checked=False, chosen=answer: self._choose(chosen))
             buttons.addWidget(button)
@@ -376,6 +384,44 @@ class ConfirmCard(QFrame):
     def done(self) -> bool:
         return self._done
 
+    def take_focus(self) -> None:
+        """The focus goes to No when the card arrives, so that the keyboard answers it. Only from the agent: the empty
+        line of the agent, or the thread itself. Never from a text field with something in it, an editor of QGIS (the
+        Python console, the table of attributes), the map canvas, or when QGIS has no focus: a key typed for them must
+        not answer a question. Where the focus was is given back once the card is answered."""
+        if self._done:
+            return
+        focus = QApplication.focusWidget()
+        if focus is None:
+            return
+        if isinstance(focus, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)):
+            draft = focus.toPlainText() if hasattr(focus, "toPlainText") else (
+                focus.text() if hasattr(focus, "text") and callable(focus.text) else "x")
+            if draft or focus.objectName() != "lineEdit_agent_input":
+                return
+        else:
+            scroll = self.parentWidget()
+            while scroll is not None and not isinstance(scroll, QScrollArea):
+                scroll = scroll.parentWidget()
+            if scroll is None or not (scroll is focus or scroll.isAncestorOf(focus)):
+                return
+        self._previous_focus = focus
+        self.no_button.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt name
+        """Esc says No; Ctrl+Enter says Yes. No letter answers: a key typed for the next request, or in another field,
+        must never allow an action; the third answer has no key."""
+        if not self._done:
+            modifiers = event.modifiers()
+            chord = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
+            if event.key() == Qt.Key.Key_Escape and not chord:
+                self._choose("no")
+                return
+            if chord and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self._choose("once")
+                return
+        super().keyPressEvent(event)
+
     def _choose(self, answer: str) -> None:
         if self._done:
             return
@@ -388,10 +434,18 @@ class ConfirmCard(QFrame):
             return
         self._done = True
         self.answer = answer
+        had_focus = any(button is not None and button.hasFocus() for button in
+                        (self.yes_button, self.always_button, self.no_button))
         for button in (self.yes_button, self.always_button, self.no_button):
             if button is not None:
                 button.setEnabled(False)
                 button.setVisible(False)
+        if had_focus and self._previous_focus is not None:  # the line of the agent, where the user was
+            try:
+                self._previous_focus.setFocus(Qt.FocusReason.OtherFocusReason)
+            except RuntimeError:  # it went away meanwhile
+                pass
+        self._previous_focus = None
         self.scope.setVisible(False)
         self.result.setText(self._texts.get({"once": "allowed", "conversation": "allowed_always"}.get(answer, "refused"),
                                             ""))
@@ -1354,6 +1408,7 @@ class AgentThread(QScrollArea):
         """A question of the permissions in the thread (ConfirmCard); the caller waits for ``answered``, and the
         transcription keeps the question with its answer."""
         card = ConfirmCard(texts, text, with_conversation, self._content)
+        QTimer.singleShot(0, card.take_focus)  # once it is laid out and shown
         # How reversible the call is has a line of its own on the card: the text copied from the thread says it too.
         reversibility = str(texts.get("reversibility") or "")
         plain = f"? {text}" + (f"\n   {reversibility}" if reversibility and reversibility not in text else "")
