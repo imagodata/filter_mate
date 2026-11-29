@@ -1348,6 +1348,176 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>So'rov pastdagi qatorga qaytarildi: tayyor bo'lganingizda uni qayta yuboring.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>So'rov pastdagi qatorga qaytarildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>Modelni yuklab olish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>Ta'minotchiga yetib bo'lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>Ulanishingizni tekshiring, so'ng so'rovni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>Sozlamalarda manzilni, shuningdek bu kompyuterning sana va vaqtini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>Ta'minotchiga xavfsiz ulanishni o'rnatib bo'lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>Sozlamalarda manzilni va ulanishingizni tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>Ta'minotchi manzili noma'lum: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>{} ga ulanish rad etildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>Ollama ishlayaptimi? Uni ishga tushiring, so'ng so'rovni qayta yuboring yoki sozlamalarda manzilni tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>{} manzilida hech kim javob bermayapti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>{} daqiqa davomida hech narsa qaytmadi. Ulanishingizni tekshiring, so'ng so'rovni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>Ta'minotchi javob berishga juda uzoq vaqt oldi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>{} daqiqa davomida hech narsa qaytmadi. Bu kompyuter uchun juda katta model sekin ishlaydi, ayniqsa yuklanayotganda: sozlamalarda kichikrog'ini tanlang yoki so'rovni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>Mahalliy model javob berishga juda uzoq vaqt oldi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>So'rovni qayta yuboring; agar bu takrorlanaversa, sozlamalarda boshqa model yoki ta'minotchini tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>Ta'minotchining javobini o'qib bo'lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>So'rovni qayta yuboring yoki sozlamalarda boshqa model tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>Model bo'sh javob yubordi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>Ulanish javob o'rtasida to'xtadi. So'rovni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>Javob oxiriga yetmay uzilib qoldi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>Sizning tomoningizda hech qanday muammo yo'q. Bir oz kuting, so'ng so'rovni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>Ta'minotchining o'z tomonida muammo bor (xato {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Ollama javob bera olmadi (xato {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>So'rovni qayta yuboring yoki sozlamalarda kichikroq model tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Ollama shunday deydi: &quot;{}&quot;. So'rovni qayta yuboring yoki sozlamalarda kichikroq model tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>Sozlamalarda ta'minotchining yakuniy manzilini kiriting.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>Ta'minotchi qayta yo'naltirish bilan javob berdi, unga ergashilmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>Sozlamalarda ta'minotchi manzilini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>Ta'minotchi bu manzilda &quot;topilmadi&quot; deb javob berdi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>Sozlamalarda boshqa model tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>Ta'minotchi {} modelini tanimaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>Ta'minotchi yorlig'i uni Ollama'ga yuklab oladi yoki sizda allaqachon bor modelni tanlash imkonini beradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>{} modeli Ollama'da o'rnatilmagan.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Boshqa hech narsa qilinmadi. Uni boshqacha so'rang.</translation>

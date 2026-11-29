@@ -1348,6 +1348,176 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>คำขอกลับไปอยู่ในบรรทัดด้านล่างแล้ว: ส่งอีกครั้งเมื่อคุณพร้อม</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>คำขอถูกวางกลับในบรรทัดด้านล่างแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>ดาวน์โหลดโมเดล…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>ไม่สามารถติดต่อผู้ให้บริการได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>ตรวจสอบการเชื่อมต่อของคุณ แล้วส่งคำขออีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>ตรวจสอบที่อยู่ในการตั้งค่า รวมถึงวันที่และเวลาของคอมพิวเตอร์เครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>ไม่สามารถสร้างการเชื่อมต่อที่ปลอดภัยกับผู้ให้บริการได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>ตรวจสอบที่อยู่ในการตั้งค่า และการเชื่อมต่อของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>ไม่รู้จักที่อยู่ของผู้ให้บริการ: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>การเชื่อมต่อไปยัง {} ถูกปฏิเสธ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>Ollama ทำงานอยู่หรือไม่ เริ่มต้นใช้งาน แล้วส่งคำขออีกครั้ง หรือตรวจสอบที่อยู่ในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>ไม่มีการตอบสนองที่ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>ไม่มีอะไรตอบกลับมาใน {} นาที ตรวจสอบการเชื่อมต่อของคุณ แล้วส่งคำขออีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>ผู้ให้บริการใช้เวลาตอบนานเกินไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>ไม่มีอะไรตอบกลับมาใน {} นาที โมเดลที่ใหญ่เกินไปสำหรับคอมพิวเตอร์เครื่องนี้จะทำงานช้า โดยเฉพาะขณะโหลด: เลือกโมเดลที่เล็กกว่าในการตั้งค่า หรือส่งคำขออีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>โมเดลในเครื่องใช้เวลาตอบนานเกินไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>ส่งคำขออีกครั้ง หากยังเกิดขึ้นอีก ให้เลือกโมเดลหรือผู้ให้บริการอื่นในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>ไม่สามารถอ่านคำตอบของผู้ให้บริการได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>ส่งคำขออีกครั้ง หรือเลือกโมเดลอื่นในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>โมเดลส่งคำตอบที่ว่างเปล่ากลับมา</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>การเชื่อมต่อหยุดลงกลางคำตอบ ส่งคำขออีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>คำตอบถูกตัดก่อนจบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>ฝั่งของคุณไม่มีปัญหาใด ๆ รอสักครู่ แล้วส่งคำขออีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>ผู้ให้บริการมีปัญหาที่ฝั่งของตน (ข้อผิดพลาด {})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Ollama ไม่สามารถตอบได้ (ข้อผิดพลาด {})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>ส่งคำขออีกครั้ง หรือเลือกโมเดลที่เล็กกว่าในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Ollama แจ้งว่า: &quot;{}&quot; ส่งคำขออีกครั้ง หรือเลือกโมเดลที่เล็กกว่าในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>ระบุที่อยู่สุดท้ายของผู้ให้บริการในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>ผู้ให้บริการตอบกลับด้วยการเปลี่ยนเส้นทาง ซึ่งไม่ได้ถูกติดตาม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>ตรวจสอบที่อยู่ของผู้ให้บริการในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>ผู้ให้บริการตอบว่า &quot;ไม่พบ&quot; ที่ที่อยู่นี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>เลือกโมเดลอื่นในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>ผู้ให้บริการไม่รู้จักโมเดล {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>แท็บผู้ให้บริการจะดาวน์โหลดโมเดลนี้ลงใน Ollama หรือให้คุณเลือกโมเดลที่มีอยู่แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>ไม่ได้ติดตั้งโมเดล {} ใน Ollama</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>ไม่ได้ทำอะไรเพิ่มอีก ลองถามด้วยวิธีอื่น</translation>

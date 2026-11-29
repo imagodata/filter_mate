@@ -31,8 +31,8 @@ write code (run_pyqgis) to make a window or a panel: widgets are the interface t
    - values on a field with few values (50 at most; unticking filters the layer).
    Start from the question: the key field first; three or four widgets answer most requests.
 3. Titles in the user's words, short.
-4. Then say how to use them: the widgets of one layer narrow it together, after the filter it had when its first
-   widget was made; a chart or a stat filters nothing. For a chart in the thread, a file or a page instead of the
+4. Then say how to use them: the widgets of one layer narrow it together, with the filter the layer has (a widget replaces only
+   its own conditions); a chart or a stat filters nothing. For a chart in the thread, a file or a page instead of the
    panel, load the skill charts: it offers KPI, treemap and area alongside the standard kinds on both
    QGIS 3/Qt5 and QGIS 4/Qt6, plus compositions of up to four chart snapshots, exported as offline HTML, images,
    SVG or vector PDF. These snapshots keep their values when dashboard filters change; charts placed

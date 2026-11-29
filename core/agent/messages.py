@@ -22,6 +22,19 @@ ERROR_SERVER = "server"
 ERROR_NETWORK = "network"
 ERROR_STREAM = "stream"
 
+# Why a failure happened, when ``kind`` is too wide for the panel to word it (ProviderError.reason): what to do is not
+# the same for a server not started, an address that does not exist and a model that is slow.
+REASON_TIMEOUT = "timeout"  # nothing came back in time (``waited`` seconds)
+REASON_REFUSED = "refused"  # nothing listens at the address (a local server not started)
+REASON_HOST = "host"  # the name of the host is not known
+REASON_TLS = "tls"  # the secure connection could not be made
+REASON_MODEL = "model"  # the server does not know the model
+REASON_NOT_FOUND = "not_found"  # 404 from the address, the model not named
+REASON_REDIRECT = "redirect"
+REASON_CUT = "cut"  # the answer stopped before its end
+REASON_EMPTY = "empty"  # the model said nothing
+REASON_UNREADABLE = "unreadable"  # an answer no parser expected
+
 
 @dataclass(frozen=True)
 class TextPart:
@@ -119,6 +132,9 @@ class ProviderError:
     retry_after: Optional[float] = None
     # A failure of the network that may pass by itself (a connection reset, a timeout): the chat tries again.
     transient: bool = False
+    # One of the ``REASON_*`` above, "" when the kind says enough; ``waited``: seconds a request waited in vain.
+    reason: str = ""
+    waited: Optional[float] = None
 
 
 @dataclass(frozen=True)
