@@ -253,6 +253,9 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         counts = [row.get("feature_count") for row in answer["layers"]]
         if len(counts) == 1 and isinstance(counts[0], int):
             answer["feature_count"] = counts[0]  # what the card of the chat shows
+        for key in ("measures", "warnings"):  # said only when the run measured: not in every answer
+            if not answer.get(key):
+                answer.pop(key, None)
         return answer
 
     def preview_filter(args: Dict[str, Any]) -> Dict[str, Any]:

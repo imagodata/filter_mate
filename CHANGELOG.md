@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- `run_algorithm` no longer answers "Unexpected error in QGIS" after it did its work when the run measured
+  (an area, a length, a distance): its answer carries `measures` and `warnings` since the measures in metres, and
+  the type the accessor builds from it (`AlgorithmRun`) did not have them. The chat tool leaves both out when
+  they are empty. Test: `tests/unit/api/test_processing_answer_fields.py` (every key of the answer is a field of
+  the type).
 - Map coherence, 3 of 3 (5.1.4): after a request that changed the map, the agent looks and proposes: up to three
   buttons under its last answer, applied by none, one click sends the matching request in the mode picked: the CRS
   best suited to the view (from `suggest_crs`, when the map is in degrees or Web Mercator or its CRS leaves out part of
