@@ -74,6 +74,16 @@ The tool buttons of the EXPLORING rail, for each kind of layer: the names of the
 | `max_pixels` | 64000000 | 65536–268435456 | Most pixels of the local copy of a web map (WMS, WMTS, XYZ tiles) over the visible map: the finest level of the service this budget affords. 64,000,000 is 8,000 x 8,000 pixels, about 250 MB before compression |
 | `max_features` | 200000 | 1–5000000 | Most features of the local copy of a WFS, OGC API Features or ArcGIS Feature Service layer over the visible map. Beyond, the copy holds the first ones and says it is not complete |
 | `timeout_seconds` | 600 | 10–86400 | Longest a local copy reads its service, in seconds |
+| `auto_features` | 10000 | 1–5000000 | Most features the chat of the agent copies from a web service in one go: it asks the server how many it holds in the area first, and above this number the layer stays on its service, cut to the area (the copy of the dock is not limited by it). Never more than max_features |
+| `chat_timeout_seconds` | 120 | 10–3600 | Longest a local copy asked by the chat of the agent reads its service, in seconds (timeout_seconds is for the copies of the dock). Past it the copy is not kept and the layer reads its service |
+
+## Settings > Performance > Sources of the agent
+
+`APP.OPTIONS.SOURCES`
+
+| Setting | Default | Allowed | Description |
+|---|---|---|---|
+| `preferred_source` | osm | osm, official, ask | Where the agent of the chat goes first for data that OpenStreetMap and the IGN both hold (buildings, roads, water, amenities) when both are ticked in its Sources tab: osm (OpenStreetMap, without asking: it says which source it took), official (the IGN reference layers and the cadastre), ask (it asks which, once per conversation). It goes to the other source, saying why, when the request needs what the first lacks or the user names a source |
 
 ## Settings > Performance > Server filters
 

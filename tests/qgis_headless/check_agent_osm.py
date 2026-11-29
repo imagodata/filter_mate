@@ -161,10 +161,16 @@ def serve_overpass(state):
             if state["delay"]:
                 time.sleep(state["delay"])
             body = state["body"] if state["status"] == 200 else b"<html>busy</html>"
+            counting = "out count" in (form.get("data") or [""])[0]
+            if counting and state["status"] == 200:
+                # What an Overpass server answers to ``out count`` (2026-11-29): the total of what the tags match.
+                body = json.dumps({"elements": [{"type": "count", "id": 0, "tags": {
+                    "nodes": "0", "ways": "0", "relations": "0", "total": str(state.get("count", 4))}}]}).encode()
             self.send_response(state["status"])
             if state["status"] in (301, 302, 307, 308):
                 self.send_header("Location", "/elsewhere")
-            self.send_header("Content-Type", "application/osm3s+xml" if state["status"] == 200 else "text/html")
+            self.send_header("Content-Type", "application/json" if counting and state["status"] == 200 else
+                             "application/osm3s+xml" if state["status"] == 200 else "text/html")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             try:
@@ -224,14 +230,20 @@ def check_features(project, work):
         found = kinds_of(project, made)
         check("features: a layer per kind of geometry, the features that carry one of the tags",
               {kind: count for kind, (count, _shape, _fields) in found.items()} == {"points": 1, "polygons": 3}
-              and made["feature_count"] == 4 and made["tags"] == ["amenity=hospital", "building"], (made, found))
+              and made["feature_count"] is None and made["counts"] == "1 points, 3 polygons"
+              and [row["feature_count"] for row in made["layers"]] == [1, 3]
+              and made["tags"] == ["amenity=hospital", "building"], (made, found))
         check("features: areas are areas, a point is a point", found["polygons"][1] == "MultiPolygon"
               and found["points"][1] == "Point", found)
         check("features: named after what was asked, with their kind when there are several",
               [row["name"] for row in made["layers"]] == ["Ville (points)", "Ville (polygons)"], made["layers"])
         order = [node.layerId() for node in project.layerTreeRoot().findLayers()]
-        check("features: on top of the project, the points over the areas",
-              order == [made["layers"][0]["layer_id"], made["layers"][1]["layer_id"], data.id()], order)
+        # The rule of the map (core/agent/map_coherence.py): each layer goes by its kind, the newest of a kind over the
+        # older ones: the points over the points of the project, the areas under all of them.
+        check("features: points over the points of the project, the areas under both",
+              order == [made["layers"][0]["layer_id"], data.id(), made["layers"][1]["layer_id"]], order)
+        check("features: each layer says where it was put and how it starts",
+              all(row.get("arranged") for row in made["layers"]) and "styled" in made["layers"][0]["arranged"], made["layers"])
         polygons = project.mapLayer(made["layers"][1]["layer_id"])
         rows = {feature["osm_id"]: (feature["osm_type"], feature["name"], feature["building"], feature["amenity"])
                 for feature in polygons.getFeatures()}
@@ -496,6 +508,49 @@ def check_features(project, work):
             shutil.rmtree(os.path.join(root, name), ignore_errors=True)
 
 
+def check_count(project, work):
+    """The server is asked how many features the tags match in the area before the features are (2026-11-29): a
+    metropolis of buildings is never asked whole."""
+    from filter_mate.adapters.public_api import osm_features
+    from filter_mate.core.agent import osm
+    from filter_mate.core.agent.sources import make_source, platform_domains, platform_name
+    state = {"status": 200, "body": osm_document(), "delay": 0.0, "asked": [], "count": 4}
+    server = serve_overpass(state)
+    mine = make_source(f"http://127.0.0.1:{server.server_address[1]}/api/interpreter", "overpass", "Banc")
+    platform, domains = platform_name(mine), platform_domains([mine])
+
+    def ask():
+        return osm_features.add_osm_features(platform, tags=HOSPITALS, extent_wkt=LYON, crs="EPSG:4326",
+                                             extra_domains=domains)
+
+    def brought(answer):  # one count per layer: points, lines and polygons are no longer added into one total
+        return sum(row["feature_count"] for row in answer["layers"])
+
+    made = ask()
+    queries = [entry["query"] for entry in state["asked"]]
+    check("count: the server is asked to count first, then for the features, in that order",
+          len(queries) == 2 and "out count;" in queries[0] and "out body;" in queries[1] and brought(made) > 0,
+          queries)
+    check("count: the query that counts is the one that is sent, in JSON, with a short time limit",
+          queries[0] == osm.overpass_count_query(osm.read_tags(HOSPITALS), [4.78, 45.70, 4.92, 45.80])
+          and "[out:json]" in queries[0] and f"[timeout:{osm.COUNT_TIMEOUT_S}]" in queries[0], queries[0])
+    layers = len(project.mapLayers())
+    del state["asked"][:]
+    state["count"] = 400_000  # a metropolis
+    said = refused(ask)
+    check("count: more features than the agent brings in at once -> nothing is asked of the server but the count",
+          "400,000" in said and "50,000" in said and "smaller area" in said and "Nothing was asked" in said
+          and len(state["asked"]) == 1 and "out count;" in state["asked"][0]["query"]
+          and len(project.mapLayers()) == layers, (said, len(state["asked"])))
+    state["count"] = osm.MAX_FEATURES
+    del state["asked"][:]
+    check("count: exactly the limit is brought in", brought(ask()) > 0 and len(state["asked"]) == 2)
+    # a server that does not say: the features are asked as before, bounded by the size and the time of the request
+    state["count"] = -1
+    check("count: a server that does not say how many: the features are asked as before", brought(ask()) > 0)
+    server.shutdown()
+
+
 def check_tools(project, work):
     """The chat tool, on the real accessor: what a model sends, what it reads back, and what it never reads."""
     from filter_mate.core.agent.messages import ToolCallPart
@@ -554,9 +609,11 @@ def check_tools(project, work):
         error, content = tools([])("add_osm_features", tags=HOSPITALS, extent_wkt=LYON, crs="EPSG:4326", platform=name)
         check("tool add_osm_features: refused when no OpenStreetMap server is ticked", error and "not enabled" in content,
               content)
+        sent_before = len(state["asked"])
         error, content = tool("add_osm_features", tags=[{"key": 'a"];node(1);out;'}], extent_wkt=LYON, crs="EPSG:4326",
                               platform=name)
-        check("tool add_osm_features: a tag that is none is refused", error and len(state["asked"]) == 2, content)
+        check("tool add_osm_features: a tag that is none is refused, nothing sent",
+              error and len(state["asked"]) == sent_before, content)
     finally:
         server.shutdown()
         server.server_close()
@@ -608,6 +665,7 @@ def main():
     work = tempfile.mkdtemp()
     project = QgsProject.instance()
     check_features(project, work)
+    check_count(project, work)
     check_tools(project, work)
     if os.environ.get("FM_NET") == "1":
         check_live(project)

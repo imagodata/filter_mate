@@ -50,6 +50,12 @@ MIN_PIXELS = 65_536  # one tile of 256 pixels
 MAX_PIXELS = 268_435_456  # 16,384 x 16,384, as the capture of the filter
 DEFAULT_MAX_FEATURES = 200_000
 DEFAULT_TIMEOUT_SECONDS = 600.0
+# What the chat of the agent does on its own (2026-11-29): a layer of a service is copied only when the server holds at
+# most this many features in the area (two pages of 5,000 on a Géoplateforme; a commune holds some hundreds to some
+# thousands of buildings or parcels, a metropolis hundreds of thousands), and the copy waits for its service this long.
+# The dock keeps its own, larger, bounds: the user asks for that copy themselves.
+DEFAULT_AUTO_FEATURES = 10_000
+DEFAULT_CHAT_SECONDS = 120.0
 # A WMS draws at any resolution: never finer than twice what the screen shows now.
 SCREEN_DETAIL = 2.0
 TILE_SIZE = 256

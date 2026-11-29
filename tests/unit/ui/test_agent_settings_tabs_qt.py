@@ -162,6 +162,7 @@ def test_turning_the_mcp_server_on_asks_what_it_lets_others_do_and_a_refusal_lea
     for words in ("other applications", "drive QGIS", "Act mode", "access token"):
         assert words in asked[0][1]
     assert not dialog.mcp_enabled.isChecked() and not dialog.mcp_port.isEnabled()
+    assert dialog.chosen_mcp_token() == ""  # the token the click made is not kept, to be saved with the settings
     dialog.deleteLater()
 
 
@@ -170,6 +171,7 @@ def test_an_agreement_turns_it_on_and_turning_it_off_asks_nothing():
     dialog = _dialog(confirm=lambda title, text: asked.append(title) or True)
     dialog.mcp_enabled.click()
     assert dialog.mcp_enabled.isChecked() and dialog.mcp_port.isEnabled() and asked == ["MCP server"]
+    assert dialog.chosen_mcp_token()  # agreed: the server has its token
     dialog.mcp_enabled.click()
     assert not dialog.mcp_enabled.isChecked() and asked == ["MCP server"]
     dialog.deleteLater()

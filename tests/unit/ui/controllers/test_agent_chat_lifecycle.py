@@ -234,6 +234,7 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.widgets.agent_widgets_strip", number_text=str)
     bounded_http = _load(monkeypatch, "adapters.agent.bounded_http", "adapters/agent/bounded_http.py")
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
+    _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
     _load(monkeypatch, "ui.controllers.setup_wizard", "ui/controllers/setup_wizard.py")
     _load(monkeypatch, "ui.controllers.welcome_tour", "ui/controllers/welcome_tour.py")
     module = _load(monkeypatch, "ui.controllers.agent_chat_controller", "ui/controllers/agent_chat_controller.py")
@@ -1916,3 +1917,35 @@ def test_the_cards_of_a_turn_undone_say_so_and_are_saved_so(ctrl_module, control
     state.update(applied=(), undone=frozenset())  # a later turn took its place in the history: what was shown stays
     controller._sync_undone_cards()
     assert mine["undone"] is False and saved == [True, True]
+
+
+def test_undo_back_to_here_marks_the_cards_of_the_steps_it_took_back_and_unmarks_them_with_its_own_undo(
+        ctrl_module, controller, monkeypatch):
+    """The turn stays applied; a new operation took its steps from one on back: their cards say so until that
+    operation is undone."""
+    state = {"applied": (types.SimpleNamespace(op_id=7),), "undone": frozenset()}
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "applied", staticmethod(lambda: state["applied"]), raising=False)
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "undone_ids", staticmethod(lambda: state["undone"]), raising=False)
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "turns", staticmethod(lambda: [
+        {"applied": True, "steps": ["a", "b", "c"]}]), raising=False)
+    monkeypatch.setattr(controller, "_save_transcript", lambda: None)
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    controller._mcp.busy = False
+    controller._checkpoint.busy = lambda: ""
+
+    def back_to(step, description=""):
+        state["applied"] = (types.SimpleNamespace(op_id=7), types.SimpleNamespace(op_id=8))
+        return ["communes"], []
+
+    controller._checkpoint.undo_to_step = back_to
+    entries = [{"kind": "action", "text": text, "ok": True, "turn": 7, "step": rank} for rank, text in enumerate("abc")]
+    cards = [MagicMock() for _entry in entries]
+    controller._transcript = entries
+    controller._action_cards = list(zip(cards, entries))
+    controller._on_undo_to_step(1)
+    assert [entry.get("undone", False) for entry in entries] == [False, True, True]
+    cards[0].set_undone.assert_not_called()
+    cards[1].set_undone.assert_called_with(True) and cards[2].set_undone.assert_called_with(True)
+    state.update(applied=(types.SimpleNamespace(op_id=7),), undone=frozenset({8}))  # its own Undo
+    controller._sync_undone_cards()
+    assert [entry.get("undone", False) for entry in entries] == [False, False, False]

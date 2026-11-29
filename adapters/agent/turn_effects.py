@@ -22,7 +22,9 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
 * ``("bookmarks", "", before, after)``: the spatial bookmarks of the project, as XML;
 * ``("themes", "", before, after)``: the map themes of the project, as XML;
 * ``("current_style", layer_id, before, after)``: the style of its style manager a layer has on (a theme sets it);
-* ``("widgets", "", before, after)``: the widgets of the panel kept in the project (``core/agent/widgets.py``);
+* ``("widgets", "", before, after)``: the widgets of the panel kept in the project (``core/agent/widgets.py``), any turn
+  that changed them (a tool, or a filter that let go of what a widget asked): undone, the conditions of the widgets taken
+  away leave the filters of their layers, and those the widgets brought back come back (``agent_widgets.apply_layer``);
 * ``("recipes", "", before, after)``: the recipes kept in the project (``core/agent/recipes.py``), as JSON;
 * ``("edits", layer_id, before, after, name, opened)``: the index of the undo stack of a layer being edited, before
   and after the commands of the turn (``adapters/public_api/feature_edits.py``); ``opened``: the layer was not being
@@ -75,7 +77,6 @@ Place = Tuple[Tuple[str, ...], int]
 # The tools that change how a layer is drawn: its style is kept before their first call in a turn.
 STYLE_TOOLS = ("set_layer_style", "set_labels", "design_style", "apply_style_preset")
 NOTE_TOOLS = ("add_project_note", "remove_project_note")
-WIDGET_TOOLS = ("create_widget", "remove_widget")
 RECIPE_TOOLS = ("save_recipe", "remove_recipe")
 TREE_TOOLS = ("group_layers", "map_theme")
 EDIT_TOOLS = ("update_features", "delete_features", "add_features", "add_field")
@@ -213,6 +214,18 @@ def _notes_label() -> str:
     return QCoreApplication.translate("AgentChat", "project notes")
 
 
+def _widgets_text(project: QgsProject) -> Optional[str]:
+    """The widgets of the project as text, to compare at the end of the turn; None when they cannot be read (the turn
+    then records nothing of them)."""
+    try:
+        from .agent_widgets import read_widgets
+        from ...core.agent.widgets import dumps
+        return dumps(read_widgets(project))
+    except Exception:  # noqa: BLE001 - what the widgets did is no reason to refuse a call
+        logger.debug("Agent undo: widgets not read", exc_info=True)
+        return None
+
+
 def _listed(value: Any) -> Sequence[Any]:
     """``value`` when it is a list or a tuple, else nothing: the arguments are what the model wrote, and a malformed
     call (``layers`` a number or a string) is refused by the executor before its tool, with nothing to keep."""
@@ -290,9 +303,17 @@ def _bring_back(project: QgsProject, layer_id: str, definition: str, place: Plac
     node = project.layerTreeRoot().findLayer(layer_id)
     group = _group(project, path)
     if node is not None and (group is not node.parent() or index >= 0):
+        # The copy goes in before the node comes out, as layer_tree.move_layer does: a layer with no node at all, for
+        # a moment, is taken out of the project by QGIS. In the same group, a node above the place (the one QGIS put at
+        # the top) shifts the copy one place up when it comes out: the index asked is one more then (2026-11-29: redo
+        # put layers one place too high).
         clone = node.clone()
-        group.insertChildNode(max(0, min(index, len(group.children()))) if index >= 0 else 0, clone)
-        node.parent().removeChildNode(node)
+        wanted = max(0, min(index, len(group.children()))) if index >= 0 else 0
+        parent = node.parent()
+        if parent is group and group.children().index(node) < wanted:
+            wanted += 1
+        group.insertChildNode(wanted, clone)
+        parent.removeChildNode(node)
     return True
 
 
@@ -470,6 +491,8 @@ class EffectsRecorder:
         if not isinstance(arguments, dict):
             arguments = {}
         try:
+            if self._widgets is None:  # any call may move them: a filter that a widget no longer holds lets it go
+                self._widgets = _widgets_text(project)
             if name == "remove_layers":
                 for reference in _listed(arguments.get("layers")):
                     layer = _resolve(project, reference)
@@ -541,11 +564,6 @@ class EffectsRecorder:
                             self._visibility[layer_id] = visible
                         if layer_id not in self._current_styles:
                             self._current_styles[layer_id] = current_style(layer)
-            elif name in WIDGET_TOOLS:
-                if self._widgets is None:
-                    from .agent_widgets import read_widgets
-                    from ...core.agent.widgets import dumps
-                    self._widgets = dumps(read_widgets(project))
             elif name in RECIPE_TOOLS:
                 if self._recipes is None:
                     from .recipes_store import read_recipes
@@ -710,7 +728,9 @@ class EffectsRecorder:
         for layer_id, (definition, place, provider, name) in self._removed.items():
             if layer_id not in now:
                 effects.append(("removed", layer_id, "" if provider == "memory" else definition, place, name))
-        for layer_id in sorted(self._added_ids(now)):
+        # In the order of the tree, top first: applied again, each layer is put at its place with the ones above it
+        # already in (sorted by id, three layers of one tool came back in the order of their names).
+        for layer_id in sorted(self._added_ids(now), key=lambda found: (_place(project, found), found)):
             layer = project.mapLayer(layer_id)
             if layer is not None:
                 # A layer kept in memory: its definition would bring it back empty.
@@ -826,10 +846,8 @@ class EffectsRecorder:
                 if after != before and before is not None and after is not None:
                     effects.append(("current_style", layer_id, before, after))
         if self._widgets is not None:
-            from .agent_widgets import read_widgets
-            from ...core.agent.widgets import dumps
-            after_widgets = dumps(read_widgets(project))
-            if after_widgets != self._widgets:
+            after_widgets = _widgets_text(project)
+            if after_widgets is not None and after_widgets != self._widgets:
                 effects.append(("widgets", "", self._widgets, after_widgets))
         if self._recipes is not None:
             from .recipes_store import read_recipes
@@ -1143,9 +1161,24 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 elif layer is not None:
                     left.append(layer.name())
             elif kind == "widgets":
-                from .agent_widgets import write_widgets
-                from ...core.agent.widgets import parse
-                write_widgets(parse(effect[2] if undo else effect[3]), project)
+                from . import agent_widgets
+                from ...core.agent.widgets import SHOWING, parse, rebased
+                before = agent_widgets.read_widgets(project)
+                protected = {layer_id for layer_id in keep}
+                after = rebased(before, parse(effect[3] if undo else effect[2]), parse(effect[2] if undo else effect[3]),
+                                skip=lambda widget: widget["layer_id"] in protected)
+                if after != before:
+                    agent_widgets.write_widgets(after, project)
+                    # The conditions of the widgets taken away leave the filters of their layers (and only them),
+                    # those of the widgets brought back come back, unless the filter restored holds them already. Only
+                    # the layers of the widgets the turn changed.
+                    changed = [widget for widget in before + after if widget not in before or widget not in after]
+                    for widget_layer_id in sorted({widget["layer_id"] for widget in changed
+                                                   if widget["kind"] not in SHOWING}):
+                        problem = agent_widgets.apply_layer(before, after, widget_layer_id, unique=True)
+                        layer = project.mapLayer(widget_layer_id)
+                        if problem and layer is not None:
+                            left.append(layer.name())
                 done.append(_widgets_label())
             elif kind == "recipes":
                 from .recipes_store import read_recipes, write_recipes
@@ -1211,6 +1244,11 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
         except RuntimeError:
             logger.debug("Agent undo: %s of %s not applied", kind, layer_id, exc_info=True)
             left.append(layer_id or kind)
+        except Exception:  # noqa: BLE001 - one effect that fails must not stop the others
+            if kind != "widgets":
+                raise
+            logger.warning("Agent undo: widgets not put back", exc_info=True)
+            left.append(_widgets_label())
     label = _settings_label()  # one settings effect per step: their label once
     return _once(done, label), _once(left, label)
 

@@ -1348,6 +1348,176 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>İstek aşağıdaki satıra geri kondu: hazır olduğunuzda yeniden gönderin.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>İstek aşağıdaki satıra geri konuldu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>Modeli indir…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>Sağlayıcıya ulaşılamadı.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>Bağlantınızı kontrol edin, ardından isteği yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>Ayarlardan adresi, ayrıca bu bilgisayarın tarih ve saatini kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>Sağlayıcıyla güvenli bağlantı kurulamadı.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>Ayarlardan adresi ve bağlantınızı kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>Sağlayıcının adresi bilinmiyor: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>{} bağlantısı reddedildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>Ollama çalışıyor mu? Başlatın, ardından isteği yeniden gönderin veya ayarlardan adresi kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>{} adresinde hiçbir şey yanıt vermiyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>{} dk boyunca hiçbir şey dönmedi. Bağlantınızı kontrol edin, ardından isteği yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>Sağlayıcı yanıt vermekte çok uzun sürdü.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>{} dk boyunca hiçbir şey dönmedi. Bu bilgisayar için fazla büyük bir model yavaştır, özellikle yüklenirken: ayarlardan daha küçük bir model seçin veya isteği yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>Yerel model yanıt vermekte çok uzun sürdü.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>İsteği yeniden gönderin; sorun sürerse ayarlardan başka bir model veya sağlayıcı seçin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>Sağlayıcının yanıtı okunamadı.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>İsteği yeniden gönderin veya ayarlardan başka bir model seçin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>Model boş bir yanıt gönderdi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>Bağlantı yanıtın ortasında durdu. İsteği yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>Yanıt sona ermeden kesildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>Sizin tarafınızda bir sorun yok. Biraz bekleyin, ardından isteği yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>Sağlayıcının kendi tarafında bir sorun var (hata {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Ollama yanıt veremedi (hata {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>İsteği yeniden gönderin veya ayarlardan daha küçük bir model seçin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Ollama şunu bildiriyor: &quot;{}&quot;. İsteği yeniden gönderin veya ayarlardan daha küçük bir model seçin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>Ayarlarda sağlayıcının nihai adresini girin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>Sağlayıcı bir yönlendirmeyle yanıt verdi; yönlendirme izlenmiyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>Ayarlardan sağlayıcının adresini kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>Sağlayıcı bu adreste &quot;bulunamadı&quot; yanıtı verdi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>Ayarlardan başka bir model seçin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>Sağlayıcı {} modelini tanımıyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>Sağlayıcı sekmesi onu Ollama'ya indirir veya zaten sahip olduğunuz bir modeli seçmenizi sağlar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>{} modeli Ollama'da yüklü değil.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Başka bir şey yapılmadı. Farklı biçimde isteyin.</translation>

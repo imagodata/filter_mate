@@ -230,8 +230,7 @@ CHAT_ONLY = (
     ToolSpec(
         name=UNDO_AGENT_STEP, title="Undo the last change of the agent",
         description=("Undo the last request of the agent as a whole (filters, layers added or removed, selections, "
-                     "visibility), when the user asks, before any other change; never for filters set by hand. "
-                     "Returns undone, restored and left (layers changed since, left as they are)."),
+                     "visibility), when the user asks, before any other change; never for filters set by hand."),
         input_schema={"type": "object", "properties": {}, "additionalProperties": False},
         manages_history=True, chat_only=True),
     ToolSpec(
@@ -579,8 +578,8 @@ CHAT_ONLY = (
         description=("Ask the user questions with choices to click, answered in this turn: for a "
                      "decision that is theirs and changes what you do, never for what a reading tool says nor as a "
                      "confirmation (an answer authorizes nothing). Recommended option first, its label ending "
-                     "\" (Recommended)\"; the panel adds \"Other\". Returns answers, or declined: then say what you "
-                     "would have done and stop, or go on with what needs no answer."),
+                     "\" (Recommended)\"; the panel adds \"Other\". Declined: say what you would have "
+                     "done and stop, or go on with what needs no answer."),
         input_schema={"type": "object", "properties": {
             "questions": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
                 "type": "object", "properties": {
@@ -738,7 +737,7 @@ MAX_USE_TOOLS = 20
 USE_TOOLS_TOOL = ToolSpec(
     USE_TOOLS,
     "Add tools from the index of the instructions to this conversation, from the next turn on. Add in one "
-    "call every tool the request needs. Returns added and already (offered before).",
+    "call every tool the request needs.",
     {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string", "maxLength": 100},
                                                 "minItems": 1, "maxItems": MAX_USE_TOOLS}},
      "required": ["names"], "additionalProperties": False},

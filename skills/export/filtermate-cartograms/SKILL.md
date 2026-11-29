@@ -25,7 +25,7 @@ empty region dominates.
      areas, gaps between places.
    - dorling: one circle per place, its area the quantity, moved apart so that none overlap; demers: squares.
      Points accepted. Best for a quick comparison of many places.
-3. The new layer comes at the top of the tree; then set_layer_style on it, usually graduated on a second field (a
+3. The new layer comes with the polygons, in a color of its own; to show a second variable, set_layer_style on it, usually graduated on a second field (a
    rate, a share, the winner) so that size shows the quantity and colour another variable, and set_labels with the
    names when there are few places.
 4. Say what it shows, and error_after: 1 is exact; a contiguous cartogram above 1.3 is a rough one.

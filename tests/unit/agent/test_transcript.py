@@ -87,9 +87,9 @@ def test_a_card_of_a_turn_undone_stays_undone_when_the_thread_is_restored():
 
 def test_the_turn_of_a_card_is_a_number_of_this_session_and_is_never_stored():
     item = entry("action", "Filtered roads")
-    item["turn"] = 7  # the history of the session numbers its operations again in the next one
-    assert "turn" not in from_json(to_json([item]))[0]
-    assert "turn" not in json.loads(to_json([item]))[0]
+    item["turn"], item["step"], item["back"] = 7, 1, 9  # the history of the session numbers them again in the next one
+    assert not {"turn", "step", "back"} & set(from_json(to_json([item]))[0])
+    assert not {"turn", "step", "back"} & set(json.loads(to_json([item]))[0])
     assert item["turn"] == 7  # the entry in memory keeps it
 
 

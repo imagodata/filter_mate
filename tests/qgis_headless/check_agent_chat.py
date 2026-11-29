@@ -10,6 +10,7 @@ Run inside a qgis/qgis image, on a writable copy of the repository (the plugin w
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
 import json
+import logging
 import os
 import sys
 import tempfile
@@ -1114,6 +1115,11 @@ def check_chat(provider, layer, authcfg, work):
         check_card_in_view(chat, provider, settings, ask, layer)
         host.close()
         return
+    if os.environ.get("FM_ONLY") == "widgets":  # the widgets and what undoes them, to run them alone
+        check_widgets(chat, provider, settings, ask, layer)
+        check_widget_composition(chat, provider, settings, ask, layer)
+        host.close()
+        return
     wait(lambda: False, 0.05)
     check("set up: examples, no set-up button", panel.example_buttons[0].isVisible() and not panel.configure_button.isVisible())
     check("set up: the line takes a request", panel.input.isEnabled() and panel.send_button.isEnabled())
@@ -1907,6 +1913,7 @@ def check_chat(provider, layer, authcfg, work):
     check_permission_cards(chat, provider, settings, ask, layer)
     check_card_in_view(chat, provider, settings, ask, layer)
     check_widgets(chat, provider, settings, ask, layer)
+    check_widget_composition(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
     check_asked_together(chat, provider, settings, ask, layer)
@@ -2505,8 +2512,7 @@ def check_widgets(chat, provider, settings, ask, layer):
                    (200, {}, text_turn("ok")))
     ask("des cases sur les petites")
     values = [w for w in read_widgets() if w["kind"] == "values"]
-    check("widgets: values of the features shown, the filter kept as the base", len(values) == 1 and
-          len(values[0]["values"]) == 30 and values[0]["base"] == '"pop" <= 3000', values)
+    check("widgets: values of the features shown", len(values) == 1 and len(values[0]["values"]) == 30, values)
     card = strip.cards[values[0]["id"]]
     for row in range(card.values.count()):
         if card.values.item(row).data(256) not in (100, 200):
@@ -2515,8 +2521,8 @@ def check_widgets(chat, provider, settings, ask, layer):
     check("widgets: unticking filters, after the filter from before", layer.subsetString() ==
           '("pop" <= 3000) AND ("pop" IN (100, 200))', layer.subsetString())
     strip.remove_requested.emit(values[0]["id"])
-    check("widgets: the cross removes it, the filter stays", values[0]["id"] not in strip.cards and
-          layer.subsetString() == '("pop" <= 3000) AND ("pop" IN (100, 200))', layer.subsetString())
+    check("widgets: the cross removes it and its part of the filter, the rest stays", values[0]["id"] not in strip.cards
+          and layer.subsetString() == '"pop" <= 3000', layer.subsetString())
 
     layer.setSubsetString("")
     provider.reset((200, {}, tool_turn("create_widget", {"kind": "chart", "layer": "communes", "field": "pop"})),
@@ -2538,6 +2544,144 @@ def check_widgets(chat, provider, settings, ask, layer):
     layer.setSubsetString("")
     check("widgets: gone, the strip hides", strip.isHidden())
     panel.clear_thread()
+
+
+def check_widget_composition(chat, provider, settings, ask, layer):
+    """A range widget composes with the filter of its layer instead of writing it whole (5.1.4, audit of 2026-11-29,
+    P5): what the agent filtered stays when a bound moves, the widget follows a filter cleared, taking it away or
+    undoing the turn that made it takes its conditions out of the filter, and only them. The counts are those of the
+    features read apart (``pops``)."""
+    from filter_mate.adapters.agent.agent_widgets import read_widgets, write_widgets
+
+    strip = chat.panel.widgets_strip
+    pops = sorted(feature["pop"] for feature in layer.getFeatures())
+
+    def truth(low=None, high=None):
+        return sum(1 for pop in pops if (low is None or pop >= low) and (high is None or pop <= high))
+
+    def shown():
+        return sum(1 for _ in layer.getFeatures())
+
+    def moved(low):
+        card = strip.cards["w1"]
+        card.low.setValue(low)
+        card.flush()
+
+    def the_range():
+        return next(widget for widget in read_widgets() if widget["kind"] == "range")
+
+    settings()
+    layer.setSubsetString("")
+    write_widgets([])
+    chat._refresh_widgets()
+    provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop"})),
+                   (200, {}, text_turn("ok")))
+    ask("un curseur sur la population")
+    moved(1000)
+    check("compose: the user moves a bound", layer.subsetString() == '"pop" >= 1000' and shown() == truth(1000),
+          (layer.subsetString(), shown()))
+    provider.reset((200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" <= 4000',
+                                                        "operator": "AND"})), (200, {}, text_turn("ok")))
+    ask("garde les moins de 4000")
+    check("compose: the agent filters over the widget", shown() == truth(1000, 4000),
+          (layer.subsetString(), shown(), truth(1000, 4000)))
+    moved(2000)
+    check("compose: moving the bound again keeps the filter of the agent", shown() == truth(2000, 4000)
+          and "4000" in layer.subsetString() and the_range()["low"] == 2000,
+          (layer.subsetString(), shown(), truth(2000, 4000)))
+    provider.reset((200, {}, tool_turn("clear_filters", {"layers": ["communes"]})), (200, {}, text_turn("ok")))
+    ask("enlève les filtres")
+    check("compose: filters cleared, the widget shows the whole range", shown() == 60 and the_range()["low"] == 100
+          and strip.cards["w1"].low.value() == 100, (shown(), the_range()["low"], strip.cards["w1"].low.value()))
+
+    chat._on_undo()
+    check("compose: undoing the clear brings the filter and the bound back", shown() == truth(2000, 4000)
+          and the_range()["low"] == 2000, (layer.subsetString(), shown(), the_range()["low"]))
+    chat._on_undo()  # the filter of the agent: the layer was moved by hand since, it is left as it is
+    chat._on_undo()  # the widget
+    check("compose: undone to the widget, no condition of it stays: only the agent's", read_widgets() == [] and
+          shown() == truth(None, 4000) and ">=" not in layer.subsetString(),
+          (read_widgets(), layer.subsetString(), shown(), truth(None, 4000)))
+    layer.setSubsetString("")
+
+    # A widget made, moved, and taken back by Undo alone: its part of the filter goes with it.
+    write_widgets([])
+    chat._refresh_widgets()
+    provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop"})),
+                   (200, {}, text_turn("ok")))
+    ask("un curseur sur la population")
+    moved(3000)
+    check("compose: a bound moved alone", layer.subsetString() == '"pop" >= 3000' and shown() == truth(3000),
+          layer.subsetString())
+    chat._on_undo()
+    check("compose: undoing the turn that made the widget takes its filter out", read_widgets() == []
+          and layer.subsetString() == "" and shown() == 60, (read_widgets(), layer.subsetString(), shown()))
+    chat._on_redo()
+    check("compose: redoing it brings the widget back, wide open", [w["id"] for w in read_widgets()] == ["w1"]
+          and layer.subsetString() == "", (read_widgets(), layer.subsetString()))
+    moved(3000)
+
+    # The tool and the cross take the widget away with its part of the filter, and nothing else.
+    layer.setSubsetString('"pop" <= 5000')
+    chat._on_widget_changed(dict(the_range(), low=3000.0))
+    check("compose: a filter set by hand before, then the widget", shown() == truth(3000, 5000), layer.subsetString())
+    provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})), (200, {}, text_turn("ok")))
+    ask("retire le curseur")
+    check("compose: remove_widget takes its conditions out of the filter, the rest stays",
+          read_widgets() == [] and layer.subsetString() == '"pop" <= 5000' and shown() == truth(None, 5000),
+          (read_widgets(), layer.subsetString()))
+    chat._on_undo()
+    check("compose: undoing the removal puts the widget and its part back", len(read_widgets()) == 1
+          and shown() == truth(3000, 5000), (read_widgets(), layer.subsetString()))
+    chat._on_undo()
+    write_widgets([])
+    chat._refresh_widgets()
+    layer.setSubsetString("")
+
+    # A condition of the user that the widget says too is the user's: taking the widget away leaves it.
+    provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop"})),
+                   (200, {}, text_turn("ok")))
+    ask("un curseur sur la population")
+    layer.setSubsetString('"pop" >= 3000')
+    chat._on_widget_changed(dict(the_range(), low=3000.0))
+    check("compose: the same condition as the user's", shown() == truth(3000), (layer.subsetString(), shown()))
+    provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})), (200, {}, text_turn("ok")))
+    ask("retire le curseur")
+    check("compose: taking the widget away leaves the filter of the user", layer.subsetString() == '"pop" >= 3000'
+          and shown() == truth(3000), layer.subsetString())
+    chat._on_undo()
+    chat._on_undo()
+    write_widgets([])
+    chat._refresh_widgets()
+    layer.setSubsetString("")
+    # A layer removed while followed: its widgets leave without an error in the log.
+    panel_errors = []
+    logger = logging.getLogger("FilterMate.agent")
+    handler = type("H", (logging.Handler,), {"emit": lambda self, record: panel_errors.append(record)})(logging.ERROR)
+    logger.addHandler(handler)
+    try:
+        from qgis.core import QgsVectorLayer as _Layer
+        other = _Layer(layer.source(), "copie des communes", layer.providerType())
+        QgsProject.instance().addMapLayer(other)
+        provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": other.id(), "field": "pop"})),
+                       (200, {}, text_turn("ok")))
+        ask("curseur sur la copie")
+        QgsProject.instance().removeMapLayer(other.id())
+        write_widgets([])
+        try:
+            chat._refresh_widgets()
+        except RuntimeError as exc:  # the layer was deleted under the connections made to follow it
+            panel_errors.append(logging.makeLogRecord({"msg": f"raised {exc}"}))
+        QTest.qWait(100)
+    finally:
+        logger.removeHandler(handler)
+    check("compose: a followed layer removed leaves no error", not panel_errors,
+          [record.getMessage()[:100] for record in panel_errors])
+    chat._on_undo()
+    layer.setSubsetString("")
+    write_widgets([])
+    chat._refresh_widgets()
+    chat.panel.clear_thread()
 
 
 def check_ollama_models(dialog_class, settings_class, target_of):

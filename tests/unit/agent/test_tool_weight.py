@@ -93,7 +93,8 @@ def test_the_unticked_sources_are_one_paragraph():
 
 def test_a_source_ticked_leaves_the_paragraph():
     text = chat_instructions([], offered=["find_place", "add_basemap"])
-    assert "find_place (" not in text and "add_basemap (" not in text and "add_elevation (" in text
+    paragraph = next(part for part in text.split("\n\n") if "Sources not ticked" in part)
+    assert "find_place" not in paragraph and "add_basemap" not in paragraph and "add_elevation" in paragraph
 
 
 def test_the_fixed_part_is_under_23000(bench):
@@ -121,4 +122,7 @@ def test_the_fixed_part_is_under_23000(bench):
     # six of them, two to three times as long as the others, were cut to their words (-310): 22,973, the bound set
     # just above. What is left is the price of those skills in every request: taking one out of the list is the
     # next saving, not a longer bound.
+    # 2026-11-29 (map coherence, 1 of 3): 22,878 on main. The "Returns ..." sentences of the tools of the core are
+    # cut (-1,037: their answers say what they hold) and a line of the instructions tells the agent that what it adds
+    # arrives placed and styled, and that the layers of the user are not restyled unasked (+255): 22,096.
     assert fixed < 23000, fixed

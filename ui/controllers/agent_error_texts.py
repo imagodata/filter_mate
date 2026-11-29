@@ -1,0 +1,150 @@
+# -*- coding: utf-8 -*-
+"""What the panel tells the user when the provider of the agent fails, and which button it offers (2026-11-29).
+
+Until then a refused connection read as the raw text of Qt, a model missing from Ollama offered to send the request
+again, a timeout said "could not be reached". Each failure now says what happened, what to do, and offers the one
+button that helps: the settings, the download of the model, or sending the request again when that can work.
+
+No QGIS here but the translation function: ``error_words`` takes what it needs to know of the provider.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+from qgis.PyQt.QtCore import QCoreApplication
+
+from ...core.agent.providers.base import without_credentials
+from ...core.agent.messages import (
+    ERROR_AUTH, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, REASON_CUT, REASON_EMPTY,
+    REASON_HOST, REASON_MODEL, REASON_NOT_FOUND, REASON_REDIRECT, REASON_REFUSED, REASON_TIMEOUT, REASON_TLS,
+    REASON_UNREADABLE, ProviderError,
+)
+
+# What the button of the error does.
+RETRY = "retry"  # send the request again
+SETTINGS = "settings"  # open the settings: what is wrong is there, sending again would fail the same way
+DOWNLOAD = "download"  # open the Provider tab, which downloads a model into Ollama
+
+# The wait of the plugin when the transport does not say (core/agent: adapters/agent/qt_transport.IDLE_TIMEOUT_MS).
+DEFAULT_WAIT_SECONDS = 180
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("AgentChat", text)
+
+
+@dataclass(frozen=True)
+class ErrorWords:
+    """``title``: what happened. ``advice``: what to do ("" when the panel's usual sentence for the button says it).
+    ``action``: the button. ``settings_too``: a second button, the settings, beside "Send it again"."""
+
+    title: str
+    advice: str
+    action: str
+    settings_too: bool = False
+
+
+def _host(address: str) -> str:
+    """The host (and port) of an address: what an error names of the provider. Never a ``user:password@`` typed in
+    the address, nor the address whole when it cannot be read."""
+    shown = without_credentials(address or "")
+    try:
+        parts = urlsplit(shown if "://" in shown else f"http://{shown}")
+        host = parts.hostname or ""
+        return f"{host}:{parts.port}" if host and parts.port else host
+    except ValueError:
+        return ""
+
+
+def _minutes(seconds) -> int:
+    try:
+        return max(1, round(float(seconds) / 60))
+    except (TypeError, ValueError):
+        return max(1, round(DEFAULT_WAIT_SECONDS / 60))
+
+
+def error_words(error: ProviderError, ollama: bool = False, model: str = "", address: str = "") -> ErrorWords:
+    """The words and the button for a failure of the provider.
+
+    ``ollama``: the provider is an Ollama (here or on another computer); ``model``: the model chosen; ``address``:
+    where the provider is, as the settings hold it.
+    """
+    kind, reason = error.kind, error.reason
+    model = (model or "").strip()
+    if kind == ERROR_AUTH:
+        return ErrorWords(_tr("The provider refused the API key: check it in the agent settings."), "", SETTINGS)
+    if kind == ERROR_QUOTA:
+        return ErrorWords(_tr("The credit or quota of this account is used up."), "", SETTINGS)
+    if kind == ERROR_RATE_LIMIT:
+        return ErrorWords(_tr("Too many requests for now: try again in a moment."), "", RETRY)
+    if reason == REASON_MODEL:
+        if ollama:
+            return ErrorWords(_tr("The model {} is not installed in Ollama.").format(model or "?"),
+                              _tr("The Provider tab downloads it into Ollama, or lets you pick a model you already "
+                                  "have."), DOWNLOAD)
+        return ErrorWords(_tr("The provider does not know the model {}.").format(model or "?"),
+                          _tr("Choose another model in the settings."), SETTINGS)
+    if reason == REASON_NOT_FOUND:
+        return ErrorWords(_tr("The provider answered \"not found\" at this address."),
+                          _tr("Check the address of the provider in the settings."), SETTINGS)
+    if reason == REASON_REDIRECT:
+        return ErrorWords(_tr("The provider answered with a redirection, which is not followed."),
+                          _tr("Give the final address of the provider in the settings."), SETTINGS)
+    if kind == ERROR_NETWORK:
+        return _network_words(error, ollama, address)
+    if kind == ERROR_SERVER:
+        if ollama:
+            said = " ".join((error.message or "").split())[:300]
+            advice = (_tr("Ollama says: \"{}\". Send the request again, or choose a smaller model in the "
+                          "settings.").format(said) if said
+                      else _tr("Send the request again, or choose a smaller model in the settings."))
+            return ErrorWords(_tr("Ollama could not answer (error {}).").format(error.status or "5xx"), advice, RETRY,
+                              True)
+        return ErrorWords(_tr("The provider has a problem on its side (error {}).").format(error.status or "5xx"),
+                          _tr("Nothing is wrong on your side. Wait a moment, then send the request again."), RETRY)
+    if kind == ERROR_STREAM:
+        if reason == REASON_CUT:
+            return ErrorWords(_tr("The answer was cut before its end."),
+                              _tr("The connection stopped in the middle of the answer. Send the request again."),
+                              RETRY)
+        if reason == REASON_EMPTY:
+            return ErrorWords(_tr("The model sent an empty answer."),
+                              _tr("Send the request again, or choose another model in the settings."), RETRY, True)
+        if reason == REASON_UNREADABLE:
+            return ErrorWords(_tr("The answer of the provider could not be read."),
+                              _tr("Send the request again; if it keeps happening, choose another model or provider "
+                                  "in the settings."), RETRY, True)
+    return ErrorWords(_tr("The provider reported a problem: {}").format(error.message), "", RETRY)
+
+
+def _network_words(error: ProviderError, ollama: bool, address: str) -> ErrorWords:
+    reason = error.reason
+    if reason == REASON_TIMEOUT:
+        minutes = _minutes(error.waited if error.waited is not None else DEFAULT_WAIT_SECONDS)
+        if ollama:
+            return ErrorWords(_tr("The local model took too long to answer."),
+                              _tr("Nothing came back for {} min. A model too large for this computer is slow, most of "
+                                  "all while it loads: choose a smaller one in the settings, or send the request "
+                                  "again.").format(minutes), RETRY, True)
+        return ErrorWords(_tr("The provider took too long to answer."),
+                          _tr("Nothing came back for {} min. Check your connection, then send the request "
+                              "again.").format(minutes), RETRY)
+    if reason == REASON_REFUSED:
+        if ollama:
+            return ErrorWords(_tr("Nothing answers at {}.").format(_host(address) or "?"),
+                              _tr("Is Ollama running? Start it, then send the request again, or check the address "
+                                  "in the settings."), RETRY, True)
+        return ErrorWords(_tr("The connection to {} was refused.").format(_host(address) or "?"),
+                          _tr("Check the address of the provider in the settings."), SETTINGS)
+    if reason == REASON_HOST:
+        return ErrorWords(_tr("The address of the provider is not known: {}.").format(_host(address) or "?"),
+                          _tr("Check the address in the settings, and your connection."), SETTINGS)
+    if reason == REASON_TLS:
+        return ErrorWords(_tr("The secure connection to the provider could not be made."),
+                          _tr("Check the address in the settings, and the date and time of this computer."), SETTINGS)
+    # What Qt says stays, untranslated, for a failure no case above knows: it is what a search finds.
+    advice = _tr("Check your connection, then send the request again.")
+    said = " ".join((error.message or "").split())[:200]
+    return ErrorWords(_tr("The provider could not be reached."), f"{said}\n{advice}" if said else advice, RETRY,
+                      ollama)

@@ -60,8 +60,8 @@ and device behavior as relevant. Discover an installed EPANET-based workflow whe
 algorithm ID or install it, and never turn geometric connectivity into a claim of adequate pressure or supply.
 
 duplicate_layer can hold a working scenario; never change the source valves or pipes to simulate a closure. Name
-new outputs by scenario and let FilterMate manage storage. A file-only provider needs the user's chosen data
-folder first. Use set_layer_style/set_labels for a requested map and export_layers only for a requested export.
+new outputs by scenario and let FilterMate manage storage (QGIS' temporary folder until the user saves the project and its layers).
+Use set_layer_style/set_labels for a requested map and export_layers only for a requested export.
 Report source dates, assumptions, source/valve IDs, affected connection counts and unresolved data separately.
 
 ## Where to look

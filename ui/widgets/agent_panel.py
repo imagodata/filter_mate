@@ -3531,7 +3531,7 @@ class AgentSettingsDialog(QDialog):
 
     def _build_applications(self, values) -> QWidget:
         """The MCP server of the plugin: off by default, and only ever reachable from this computer."""
-        self._mcp_token = values.mcp_token
+        self._mcp_token = self._mcp_token_start = values.mcp_token
         page = QWidget(self)
         hint = QLabel(_tr("Claude Code or another MCP client on this computer can then filter your layers, once FilterMate "
                           "has been opened, under the rules of this panel: the same sources, the same confirmations, and "
@@ -3615,6 +3615,7 @@ class AgentSettingsDialog(QDialog):
                 "application that has the access token can connect. That application sends what it reads to its own "
                 "AI provider.\n\nTurn the MCP server on?")):
             self.mcp_enabled.setChecked(False)
+            self._mcp_token = self._mcp_token_start  # the token the click made is not kept
 
     def _on_mcp_toggled(self, on: bool) -> None:
         if on and not self._mcp_token:

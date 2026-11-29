@@ -31,6 +31,7 @@ from ...core.domain.layer_kind import LayerKind
 from ..agent.bounded_http import STOPPED, TOO_LARGE, TOO_LONG, HttpFailure, fetch
 from ..agent import data_store
 from ..qgis.feature_count import exact_feature_count
+from . import map_coherence
 from .operations import layer_kind, resolve_layer
 
 logger = logging.getLogger('FilterMate.ProjectControl')
@@ -73,6 +74,13 @@ def _summary(layer, count_features: bool = True) -> Dict[str, Any]:
     return {'layer_id': layer.id(), 'name': layer.name(), 'layer_kind': layer_kind(layer).value,
             'provider_type': layer.providerType(), 'crs_authid': crs.authid() if crs is not None else '',
             'feature_count': count if isinstance(count, int) else -1}
+
+
+def _arranged(answer: Dict[str, Any], words: str) -> Dict[str, Any]:
+    """``answer`` with what the common rule did to the layer it tells about (map_coherence.settle), when it did any."""
+    if words:
+        answer['arranged'] = words
+    return answer
 
 
 NO_LAYER = ("the map has no layer, so nothing was zoomed: QGIS draws nothing on it, and the first layer added moves the "
@@ -749,13 +757,14 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
         if remote:
             raise ValueError(f"its server answers, but the file could not be opened as a {kind} layer where it is")
         raise ValueError(f"the source could not be opened as a {kind} layer")
-    QgsProject.instance().addMapLayer(layer)
-    return _summary(layer)
+    answer = _summary(layer)
+    # Placed by its kind and started in a colour of its own; a style the file brought of its own is the user's.
+    return _arranged(answer, map_coherence.settle(layer, user_file=not remote))
 
 
 def _add_point_cloud(source: str, name: str, remote: bool) -> Dict[str, Any]:
     """A local LAS or LAZ file as a point cloud layer, whatever kind was asked: its extension says what it is."""
-    from qgis.core import QgsPointCloudLayer, QgsProject, QgsProviderRegistry
+    from qgis.core import QgsPointCloudLayer, QgsProviderRegistry
     if remote:
         raise ValueError("a point cloud is added from a local file (.las, .laz, .copc.laz), not from an address")
     if not is_point_cloud(source):
@@ -768,8 +777,8 @@ def _add_point_cloud(source: str, name: str, remote: bool) -> Dict[str, Any]:
     layer = QgsPointCloudLayer(source, title, provider)
     if not layer.isValid():
         raise ValueError("the file could not be opened as a point cloud layer")  # nothing more is read from it
-    QgsProject.instance().addMapLayer(layer)
-    return _summary(layer)
+    answer = _summary(layer)
+    return _arranged(answer, map_coherence.settle(layer))
 
 
 def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
@@ -841,26 +850,91 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     from qgis.core import QgsProject
     from . import wfs_catalog
     kind, base = resolve_platform(platform, extra_domains)
+    if kind == KIND_WFS:
+        held = _held_service_layer(base, typename)
+        if held is not None:
+            return _already_there(held)
     if kind in (KIND_WMS, KIND_WMTS):
         from . import image_catalog
         project = QgsProject.instance()
         layer = image_catalog.open_layer(kind, base, typename, name, project.crs().authid())
         if not layer.isValid():
             raise ValueError(f"{typename} could not be opened")
-        project.addMapLayer(layer, False)
-        project.layerTreeRoot().addLayer(layer)  # an image drawn by its server: under the data, as a basemap
-        return _summary(layer, count_features=False)
+        held = _held_image_layer(layer)
+        if held is not None:
+            return _already_there(held)
+        answer = _summary(layer, count_features=False)
+        # an image drawn by its server: under the data
+        return _arranged(answer, map_coherence.settle(layer, 'backdrop'))
     if kind != KIND_WFS:
         raise ValueError(f"{platform} is not a WFS, WMS or WMTS service: use add_layer with one of its resources")
     layer = wfs_catalog.open_layer(base, typename, name)
     if not layer.isValid():
         raise ValueError(f"{typename} could not be opened")  # nothing more is read from an invalid layer
-    QgsProject.instance().addMapLayer(layer)
     answer = _summary(layer, count_features=False)
+    _arranged(answer, map_coherence.settle(layer))
     scale = wfs_catalog.drawn_from(base, typename)
     if scale:
         answer['note'] = (f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "
                           "each move; the user changes it in the layer properties")
+    return answer
+
+
+def _service_parts(source: str, provider: str):
+    """``(url, typename)`` of a WFS source, '' for what it does not say."""
+    from qgis.core import QgsDataSourceUri
+    uri = QgsDataSourceUri(source or '')
+    return uri.param('url') or '', uri.param('typename') or ''
+
+
+def _held_service_layer(base: str, typename: str):
+    """The layer of the project that reads this WFS layer of this service, or its local copy; None when there is none.
+
+    2026-11-29: a model that wanted a layer over several areas added it eight times in one turn (Bât_t2 ... Bât_t9), after
+    a copy of ten minutes: nine layers of the same buildings. A layer of the same service and name is the one answered.
+    """
+    from qgis.core import QgsProject, QgsVectorLayer
+    from ..qgis import stream_copy
+    for layer in QgsProject.instance().mapLayers().values():
+        try:
+            if not isinstance(layer, QgsVectorLayer) or not layer.isValid():  # a broken layer is no answer
+                continue
+            record = stream_copy.record_of(layer)
+            source, provider = ((record.stream_source, record.stream_provider) if record is not None
+                                else (layer.source(), layer.providerType()))
+            if (provider or '').lower() == 'wfs' and _service_parts(source, provider) == (base, typename):
+                return layer
+        except (RuntimeError, AttributeError):
+            continue
+    return None
+
+
+def _held_image_layer(candidate):
+    """The image layer of the project that is the one just opened (same source), or its still image copy."""
+    from qgis.core import QgsProject, QgsRasterLayer
+    from ..qgis import stream_copy
+    wanted = candidate.source()
+    for layer in QgsProject.instance().mapLayers().values():
+        try:
+            if not isinstance(layer, QgsRasterLayer) or not layer.isValid():
+                continue
+            record = stream_copy.record_of(layer)
+            if (record.stream_source if record is not None else layer.source()) == wanted:
+                return layer
+        except (RuntimeError, AttributeError):
+            continue
+    return None
+
+
+def _already_there(layer) -> Dict[str, Any]:
+    """The answer of add_service_layer for a layer the project already holds: that layer, and the way to go on."""
+    answer = _summary(layer, count_features=False)
+    answer['existing'] = True
+    subset = layer.subsetString() if hasattr(layer, 'subsetString') else ''
+    held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
+    answer['note'] = (f"'{layer.name()}' already reads this layer of the service: it was not added again.{held} One layer "
+                      "holds one area: to work on another area of it, local_copy it (action back first when it is a "
+                      "copy, then action copy with the extent_wkt), never add it again.")
     return answer
 
 
@@ -928,7 +1002,7 @@ def add_basemap(platform: str, name: str = '', extra_domains: str = '') -> Dict[
     One tile is asked first, so that a server that is down or an address that serves no image is said here
     instead of showing as an empty map.
     """
-    from qgis.core import QgsProject, QgsRasterLayer
+    from qgis.core import QgsRasterLayer
     template = _basemap_template(platform, extra_domains)
     check_basemap(platform, extra_domains)
     listed = known(template)
@@ -940,10 +1014,9 @@ def add_basemap(platform: str, name: str = '', extra_domains: str = '') -> Dict[
         metadata = layer.metadata()
         metadata.setRights([listed.attribution])
         layer.setMetadata(metadata)
-    project = QgsProject.instance()
-    project.addMapLayer(layer, False)
-    project.layerTreeRoot().addLayer(layer)  # at the bottom of the tree: a background, never over the data
-    return _summary(layer, count_features=False)
+    answer = _summary(layer, count_features=False)
+    # with the images at the bottom: never over the data
+    return _arranged(answer, map_coherence.settle(layer, 'backdrop'))
 
 
 def _has_unsaved_edits(layer) -> bool:

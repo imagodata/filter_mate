@@ -238,3 +238,41 @@ def test_a_key_the_table_decides_by_value_is_not_an_area_for_all_its_values_in_g
     # What the table says of them is decided from the tags of the feature.
     assert closed_way_is_area({"natural": "wood"}) and not closed_way_is_area({"natural": "tree_row"})
     assert closed_way_is_area({"aeroway": "runway"}) and not closed_way_is_area({"aeroway": "taxiway"})
+
+
+class TestCountBeforeAsking:
+    """2026-11-29: a metropolis of buildings was asked of Overpass whole and ended on its time limit. The server is asked
+    to count first (``out count``), and nothing is downloaded above the limit of the agent."""
+
+    BOX = [4.78, 45.70, 4.92, 45.80]
+
+    def test_the_count_query_asks_for_what_the_features_query_asks(self):
+        from core.agent.osm import COUNT_TIMEOUT_S, overpass_count_query, overpass_query, read_tags
+        tags = read_tags([{"key": "amenity", "value": "hospital"}, {"key": "building"}])
+        count, features = overpass_count_query(tags, self.BOX), overpass_query(tags, self.BOX)
+        assert count.startswith(f"[out:json][timeout:{COUNT_TIMEOUT_S}];") and count.endswith("out count;\n")
+        for line in ('nwr["amenity"="hospital"](45.7000000,4.7800000,45.8000000,4.9200000);',
+                     'nwr["building"](45.7000000,4.7800000,45.8000000,4.9200000);'):
+            assert line in count and line in features
+
+    def test_the_total_is_read_from_the_answer(self):
+        from core.agent.osm import parse_count
+        answer = b'{"version":0.6,"elements":[{"type":"count","id":0,"tags":{"nodes":"3","ways":"9","relations":"0","total":"12"}}]}'
+        assert parse_count(answer) == 12
+
+    @pytest.mark.parametrize("answer", [b"", b"<html>busy</html>", b'{"elements":[]}', b'{"remark":"runtime error"}',
+                                        b'{"elements":[{"type":"count","tags":{"total":"-1"}}]}', b"[1,2]"])
+    def test_an_answer_with_no_total_is_none(self, answer):
+        from core.agent.osm import parse_count
+        assert parse_count(answer) is None
+
+    def test_over_the_limit_nothing_is_asked_and_the_way_out_is_said(self):
+        from core.agent.osm import count_problem
+        said = count_problem(400_000, 10_000, 1_800.0)
+        assert "400,000" in said and "10,000" in said and "1,800 km2" in said and "Nothing was asked" in said
+        assert "smaller area" in said and "stays on its service" in said
+
+    def test_up_to_the_limit_or_not_counted_it_goes(self):
+        from core.agent.osm import count_problem
+        assert count_problem(10_000, 10_000, 5.0) == "" and count_problem(0, 10_000, 5.0) == ""
+        assert count_problem(None, 10_000, 5.0) == ""

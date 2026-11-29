@@ -6,6 +6,7 @@ import json
 from typing import Any, Dict, List, Sequence
 
 KINDS = ("user", "action", "text", "note", "output")
+SESSION_KEYS = ("turn", "step", "back")  # what a controller adds to an entry for this session only
 MAX_CHARS = 60_000
 _MAX_FIELD = 4_000
 _MAX_STRONG = 8  # names shown in bold in a card: the layers it is about
@@ -46,9 +47,10 @@ def trim(entries: List[Dict[str, Any]], max_chars: int = MAX_CHARS) -> List[Dict
 
 
 def to_json(entries: List[Dict[str, Any]]) -> str:
-    # ``turn`` is the id of an operation of the history of this session: another session numbers them again.
-    return json.dumps([{key: value for key, value in item.items() if key != "turn"} for item in trim(entries)],
-                      ensure_ascii=False)
+    # ``turn``, ``step`` and ``back`` name operations and steps of the history of this session: another session numbers
+    # them again.
+    return json.dumps([{key: value for key, value in item.items() if key not in SESSION_KEYS}
+                       for item in trim(entries)], ensure_ascii=False)
 
 
 def from_json(text: str) -> List[Dict[str, Any]]:
