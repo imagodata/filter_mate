@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- What the model reads about where the agent's data go is true again (5.1.4): `add_layer`, `local_copy`,
+  `contour_lines`, `run_algorithm` and `describe_algorithm` still said "project memory", "held in memory" and "file-only
+  providers need Save project and layers first", from before the files of the temporary folder of QGIS; they now say
+  files in QGIS' temporary folder (kept by Save project and layers), nothing to choose first. Same for the
+  `storage_note` that `describe_algorithm` returns for a provider that writes files, and for the skills
+  telecom-fiber and water-networks. Each description is as long as before or shorter (`describe_algorithm` -46,
+  `run_algorithm` -3, `local_copy` -2); the fixed part of a request is 22,878 before and after.
 - Red tests outside `tests/unit` made green (5.1.4): the transcription request no longer calls `str.removeprefix`
   (Python 3.9, a `.removeprefix()` at import of `speech_transport.py` broke QGIS 3.22 / 3.28); the QAction of the
   native model designer is imported with the Qt5 fallback (QGIS < 3.34.2); the folder `filter_mate` of the profile that

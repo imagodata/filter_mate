@@ -359,8 +359,8 @@ def describe_algorithm(algorithm_id: str) -> Dict[str, Any]:
         answer['note'] = ('The parameters in left_out (files, folders, connections, types the agent cannot give) '
                           'cannot be given: they stay unset.')
     if answer['requires_disk']:
-        answer['storage_note'] = ('This provider needs files. Use Save project and layers in the agent menu to '
-                                  'choose their folder before running it.')
+        answer['storage_note'] = ("This provider writes files: they go to QGIS' temporary folder, nothing to choose "
+                                  'first. Save project and layers in the agent menu keeps them.')
     return answer
 
 
