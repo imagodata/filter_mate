@@ -524,6 +524,8 @@ class TestBench:
                 for step in alternative:
                     spec = next((t for t in bench.chat_tools() if t.name == step["tool"]), None)
                     assert spec is not None, case["id"]
+                    if str(step["call_args"].get("name", "")).startswith("connector-"):
+                        continue  # a connector ticked in the settings of the case: load_skill lists it then
                     assert validate(step["call_args"], spec.input_schema) == [], case["id"]
 
     def test_wrong_filter_fails(self, bench):

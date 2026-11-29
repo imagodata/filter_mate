@@ -4,6 +4,26 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent evaluation bench that knows the modes and the permissions (5.1.4): `scripts/agent_eval.py` played the agent with
+  every question answered yes, so 213 cases passing said nothing of a mode, a permission, a question or a refusal, and
+  nothing bounded the requests to the model (an audit measured 4 where 2 or 3 would do). A case that names a mode
+  (Answer, Propose, Act, Auto) is now played by the real chat engine and permission policy, with the sources it ticks, the
+  layers it protects and the exceptions of the Tools tab, and the bench notes what ran alone, what the user was asked (and
+  answered: yes, no, yes for the conversation) and what was refused, with its words; a case says which of these it
+  expects. Every case has a ceiling of requests to the model (`scripts/agent_eval_budgets.json`, by configuration: plain,
+  families, filtering) and the bench counts the requests and the characters it sends, which a tool leaving the core of
+  `families.py` or a heavier prompt now shows. 61 new cases (`scripts/agent_eval_modes.json`): Answer refuses a change and
+  says where Undo is; Propose asks every change and offers no "for this conversation"; Act with OpenStreetMap ticked
+  runs alone, and asks for an address off the host of a ticked source (`data.geopf.fr.evil…`, `…@evil`, another port,
+  http, a local file); Auto runs an unknown address and an export alone, and asks for code, the settings and a connector;
+  a protected layer and a tool set to Never are refused in every mode, "Always ask" asked in Auto; the three requests of
+  the audit measured on the default settings of the chat. 33 cases of coverage (`scripts/agent_eval_coverage.json`) for
+  tools no case expected (`list_layers`, `preview_filter`, `field_values`, `sample_features`, `identify_at`,
+  `rename_layer`, `save_recipe`, `remove_recipe`, `flash_features`, `set_active_layer`…): 105 of 107 tools of the chat are
+  expected by a case, against 72; `view_map` and `run_chart_code` are not (`--coverage` lists them). The old cases and the
+  `skills/*/evals.json` load unchanged. The mode of `--live` gets the same harness (`--mode`, `--call-slack`). Also
+  `tests/qgis_headless/check_agent_stored_layers.py`: a layer the agent makes is a file of the project's store in the
+  temporary folder of QGIS, and QGIS and the save of the agent say so. Tests: `tests/unit/agent/test_eval_policy.py`.
 - Agent data in the temporary folder of QGIS (5.1.4): the layers the agent makes or brings in (OpenStreetMap,
   elevation and contours, population, Processing outputs, objects, cartograms, copies of web services, downloads of
   `add_layer`) are files of a folder of the project in the temporary folder of QGIS (Processing's, removed by QGIS when
