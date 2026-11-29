@@ -89,6 +89,10 @@ def main():
 
     cards, seen = [], []
 
+    def thread_cards():
+        """The permission cards really in the thread (answered or not)."""
+        return sum(isinstance(item.widget, ConfirmCard) for item in panel.thread._items)
+
     def when_card(action, tries=400):
         card = next((item.widget for item in reversed(panel.thread._items)
                      if isinstance(item.widget, ConfirmCard) and not item.widget.done and item.widget.isVisible()), None)
@@ -112,7 +116,8 @@ def main():
         when_card.name = name
         provider.reset((200, {}, tool_turn(tool, arguments)), (200, {}, text_turn(then)))
         before = len(cards)
-        when_card(answer)
+        if answer is not None:  # None: no card is expected, nothing waits for one
+            when_card(answer)
         ask(f"demande {name}")
         return cards[-1] if len(cards) > before else None
 
@@ -178,9 +183,13 @@ def main():
           "Not removed, they have unsaved edits: editee" in body and "lost" not in body, body)
     edited_id = edited.id()
     settings()
-    run("remove_edited", "remove_layers", {"layers": ["editee"]}, lambda c: c.yes_button.click())
-    check("remove_layers: a layer with unsaved edits is really not removed, as the card said",
-          project.mapLayer(edited_id) is not None and edited.isModified())
+    before = thread_cards()
+    run("remove_edited", "remove_layers", {"layers": ["editee"]}, None)
+    check("remove_layers: a layer with unsaved edits is not removed, and nothing is asked: the answer says why",
+          project.mapLayer(edited_id) is not None and edited.isModified() and thread_cards() == before
+          and "has unsaved edits" in "".join(block.get("content", "") for message in provider.requests[-1]["body"]["messages"]
+                                              for block in (message.get("content") or ()) if isinstance(block, dict)
+                                              and block.get("type") == "tool_result"))
     edited.rollBack()
     project.removeMapLayer(edited.id())
 
@@ -280,6 +289,120 @@ def main():
     said = detail("point_cloud_filter", {"layers": ["lidar"], "criteria": {"classes": [6], "return_number": 1}})
     check("point_cloud_filter: its criteria in words", "Classes 6 (Building)" in said and "Return number 1" in said
           and "{" not in said, said)
+
+    # --- the keyboard: No by default, Esc, the initials; the focus is not taken from someone who types --------------------
+    from qgis.PyQt.QtCore import Qt
+    from qgis.PyQt.QtTest import QTest
+    from qgis.PyQt.QtWidgets import QApplication, QLineEdit, QPlainTextEdit
+    texts_of_card = {"chip": "Permission", "heading": "H", "layers": [], "reversibility": "", "yes": "Yes", "no": "No",
+                     "always": "Yes for this conversation", "always_tip": "tip", "scope": "scope", "allowed": "A",
+                     "allowed_always": "AA", "refused": "R"}
+
+    def keyboard_card():
+        card = ConfirmCard(texts_of_card, "Question?", True, host)
+        card.show()
+        answers = []
+        card.answered.connect(answers.append)
+        return card, answers
+
+    host.activateWindow()
+    agent_line = QPlainTextEdit(host)
+    agent_line.setObjectName("lineEdit_agent_input")
+    agent_line.show()
+    agent_line.setFocus()
+    wait(lambda: False, 0.1)
+    card, answers = keyboard_card()
+    card.take_focus()
+    check("keyboard: the card takes the focus from the empty line of the agent, on No", card.no_button.hasFocus(),
+          QApplication.focusWidget())
+    check("keyboard: No is the default button, Yes is not", card.no_button.isDefault() and not card.yes_button.isDefault())
+    QTest.keyClick(card.no_button, Qt.Key.Key_Return)
+    check("keyboard: Enter on the card says No", answers == ["no"], answers)
+    check("keyboard: the focus goes back to the line of the agent once answered", agent_line.hasFocus(),
+          QApplication.focusWidget())
+    card.deleteLater()
+    for label, key, modifier, expected in (("Esc", Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier, "no"),
+                                           ("Ctrl+Enter", Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier, "once")):
+        card, answers = keyboard_card()
+        QTest.keyClick(card.yes_button, key, modifier)
+        check(f"keyboard: {label} says {expected}", answers == [expected], answers)
+        QTest.keyClick(card.yes_button, Qt.Key.Key_Escape)
+        check(f"keyboard: a card answered answers no more ({label})", len(answers) == 1, answers)
+        card.deleteLater()
+    card, answers = keyboard_card()
+    for letter in (Qt.Key.Key_Y, Qt.Key.Key_N, Qt.Key.Key_O, Qt.Key.Key_A):
+        QTest.keyClick(card.no_button, letter)
+    QTest.keyClick(card.yes_button, Qt.Key.Key_Y, Qt.KeyboardModifier.ControlModifier)
+    check("keyboard: no letter answers (a key typed for the next request must not allow anything), Ctrl+Y neither",
+          answers == [], answers)
+    card.deleteLater()
+
+    typing = QLineEdit("brouillon", host)
+    typing.show()
+    typing.setFocus()
+    wait(lambda: False, 0.1)
+    card, answers = keyboard_card()
+    card.take_focus()
+    check("focus: not taken from a text field with something in it", not card.no_button.hasFocus() and typing.hasFocus(),
+          QApplication.focusWidget())
+    card.deleteLater()
+    from qgis.PyQt.QtWidgets import QTableWidget
+    table = QTableWidget(2, 2, host)  # the table of attributes, an editor of QGIS: not the agent's
+    table.show()
+    table.setFocus()
+    wait(lambda: False, 0.1)
+    card, answers = keyboard_card()
+    card.take_focus()
+    check("focus: not taken from another widget of QGIS (a table, the canvas, a console)", not card.no_button.hasFocus()
+          and table.hasFocus(), QApplication.focusWidget())
+    card.deleteLater()
+    other_line = QPlainTextEdit(host)  # an empty field that is not the line of the agent
+    other_line.show()
+    other_line.setFocus()
+    wait(lambda: False, 0.1)
+    card, answers = keyboard_card()
+    card.take_focus()
+    check("focus: not taken from an empty field that is not the line of the agent", not card.no_button.hasFocus(),
+          QApplication.focusWidget())
+    card.deleteLater()
+    for widget in (typing, table, other_line, agent_line):
+        widget.deleteLater()
+
+    # --- no card before an error that is certain --------------------------------------------------------------------------
+    from filter_mate.ui.controllers import agent_exports
+    dialogs = []
+    agent_exports.choose_export_folder = lambda *args: dialogs.append(args) or None
+    QgsSettings().remove(EXPORT_FOLDER_KEY)  # no export folder chosen: the first export would open the dialog
+    settings()
+
+    def result_of():
+        """The answer the model got for its last call."""
+        for message in reversed(provider.requests[-1]["body"]["messages"]):
+            for block in message.get("content") or ():
+                if isinstance(block, dict) and block.get("type") == "tool_result":
+                    return block.get("content", "")
+        return ""
+
+    for name, tool, arguments, expected in (
+            ("no_layout", "export_layout", {"name": "Absent"}, "no layout 'Absent'"),
+            ("evil_layout", "export_layout", {"name": "Plan", "subfolder": "../evil"}, "Invalid subfolder."),
+            ("evil_layers", "export_layers", {"layers": ["communes"], "subfolder": "../evil"}, "Invalid subfolder."),
+            ("no_match", "delete_features", {"layer": "communes", "expression": '"pop" > 99999999'}, "matches: nothing to delete"),
+            ("no_file", "add_layer", {"source": "/nowhere/absent.gpkg"}, "this file does not exist"),
+            ("bad_scheme", "add_layer", {"source": "ftp://x.example/a.gpkg"}, "only a local file or an https URL"),
+            ("no_layer", "remove_layers", {"layers": ["no_such_layer"]}, "Nothing is removed: no_such_layer: layer not found")):
+        before = thread_cards()
+        run(name, tool, arguments, None)
+        got = result_of()
+        check(f"no card before a certain error: {name} (answered at once, the reason said)",
+              thread_cards() == before and expected in got, (thread_cards() - before, got))
+    check("no card, no folder dialog: an export with a bad sub-folder opens nothing", dialogs == [], dialogs)
+
+    before = thread_cards()
+    card = run("a_match", "delete_features", {"layer": "communes", "expression": '"pop" < 700'}, lambda c: c.no_button.click())
+    check("a deletion that matches asks, and says how many", thread_cards() == before + 1 and card is not None
+          and "Matching features: 6" in card.body.text().replace("\u200b", ""), card and card.body.text())
+    QgsSettings().setValue(EXPORT_FOLDER_KEY, exports)
 
     # --- the cards of a cross filter on a raster, as the film shows them (Propose asks for every change) -----------------
     from osgeo import gdal

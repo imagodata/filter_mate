@@ -122,8 +122,12 @@ class ChatEngine:
                  policy: Optional[PermissionPolicy] = None,
                  delay: Callable[[float, Callable[[], None]], None] = lambda seconds, step: step(),
                  released: Callable[[Sequence[str]], None] = lambda names: None,
-                 auto_offer: Optional[Callable[[str], bool]] = None) -> None:
+                 auto_offer: Optional[Callable[[str], bool]] = None,
+                 preloader: Optional[Callable[[str], Optional[str]]] = None) -> None:
         self._session = session
+        # The text a skill joined to a request answers with (core/agent/preoffer.py): None, or an error, for one that
+        # cannot be loaded now. Without it ``send`` joins nothing.
+        self._preloader = preloader
         # Offers a tool the model called before it was offered (held for the token diet), True when offered:
         # the call runs in this turn instead of waiting for the model to load its tools first.
         self._auto_offer = auto_offer
@@ -177,8 +181,11 @@ class ChatEngine:
         """Requests of this conversation summed up so far, to keep what is sent short."""
         return self._session.summarized
 
-    def send(self, text: str, context: Union[str, Callable[[bool], str]] = "") -> bool:
-        """Start a request; False when one is running or there is nothing to send. ``context`` goes with it."""
+    def send(self, text: str, context: Union[str, Callable[[bool], str]] = "", preload: Sequence[str] = ()) -> bool:
+        """Start a request; False when one is running or there is nothing to send. ``context`` goes with it.
+
+        ``preload``: skills whose instructions the words of the request call for (core/agent/preoffer.py), joined to it
+        as a load_skill the model made: no turn of the model, no permission (a skill reads)."""
         if self._busy or not text.strip():
             return False
         self._busy, self._cancelled = True, False
@@ -203,8 +210,21 @@ class ChatEngine:
             generation = self._generation
             self._defer(lambda: self._run_tools(generation, (call,), requested=True))
         else:
+            self._join_skills(preload)
             self._request_model(self._generation)
         return True
+
+    def _join_skills(self, names: Sequence[str]) -> None:
+        """The instructions of ``names`` in the history before the first turn of the model; the panel shows each load as
+        the one the model would have made."""
+        if not names or self._preloader is None:
+            return
+        seen = []
+        for call, result in self._session.preload_skills(names, self._preloader):
+            seen.append((call, result))
+        for call, result in seen:  # told after the history holds them: a listener that fails leaves them
+            self._notify(self._listener.on_tool_start, call)
+            self._notify(self._listener.on_tool_end, call, result)
 
     def cancel(self) -> None:
         """Stop the current request. What already changed stays, and can be undone."""

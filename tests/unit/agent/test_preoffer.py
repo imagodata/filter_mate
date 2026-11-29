@@ -1,0 +1,356 @@
+# -*- coding: utf-8 -*-
+"""What a request brings with it: the tools and the skill its words and the project call for (core/agent/preoffer.py)."""
+import json
+
+import pytest
+
+from core.agent import preoffer as po
+from core.agent.chat_engine import ChatEngine
+from core.agent.families import CORE
+from core.agent.messages import ROLE_ASSISTANT, STOP_END, Message, TextPart, TurnComplete
+from core.agent.providers import create_provider
+from core.agent.providers.base import ProviderConfig
+from core.agent.session import AgentSession, tool_weight
+from core.agent.skills import SKILLS
+from core.agent.tool_catalog import DISABLED_TOOLS, chat_tools
+from core.agent.tool_executor import ToolExecutor
+
+pytestmark = pytest.mark.unit
+
+TOOLS = {tool.name: tool for tool in chat_tools()}
+HELD = {name: tool for name, tool in TOOLS.items() if name not in CORE and name not in DISABLED_TOOLS}
+SKILL_SIZES = {name: len(skill.body) for name, skill in SKILLS.items() if skill.trust == "builtin" and "chat" in skill.audience}
+VECTOR = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr", "ign_wfs"}), posture="act")
+
+
+def decide(text, facts=VECTOR, held=HELD, **kwargs):
+    return po.decide(text, facts, held, skills=SKILL_SIZES, weigh=tool_weight, **kwargs)
+
+
+# --- the words of one action offer its tool -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, tool", [
+    ("Colore les communes par population.", "set_layer_style"),
+    ("Make the rivers thicker and dark blue", "set_layer_style"),
+    ("Mets en rouge les communes de plus de 10000 habitants et les autres en gris.", "set_layer_style"),
+    ("Affiche le nom des rues sur la carte", "set_labels"),
+    ("Add labels with the population to the municipalities", "set_labels"),
+    ("Range les routes et les bâtiments dans un groupe Référentiel.", "group_layers"),
+    ("Mets la couche des parcelles sous celle des routes", "group_layers"),
+    ("Rename the layer roads to Main roads", "rename_layer"),
+    ("Mets un signet Centre-ville sur cette vue.", "bookmark"),
+    ("Passe la vue de la carte en Lambert 93.", "set_project_crs"),
+    ("Passe le projet en EPSG:3857", "set_project_crs"),
+    ("Fais un histogramme des surfaces des parcelles", "show_chart"),
+    ("Give me a pie chart of land use by area", "show_chart"),
+    ("Sélectionne Toulouse dans les communes puis garde les bâtiments qui sont dedans.", "select_features"),
+    ("Applique mon favori Communes denses.", "apply_favorite"),
+    ("Garde le filtre des communes en favori sous le nom Communes peuplées.", "save_favorite"),
+    ("Retire la couche cours_eau du projet.", "remove_layers"),
+    ("Fais une copie locale de la couche des communes.", "local_copy"),
+    ("Mon QGIS est très lent quand je filtre", "diagnose_performance"),
+    ("Rends l'interface de FilterMate en anglais", "change_settings"),
+    ("Ouvre la table attributaire des routes", "control_qgis"),
+    ("Ajoute aux bâtiments un champ hauteur_etage, la hauteur divisée par le nombre d'étages.", "add_field"),
+    ("Join the population table to the communes on the INSEE code", "join_layers"),
+    ("Filtre les bâtiments sur l'emprise actuelle de la carte.", "geometry_filter"),
+    ("Zoome sur Albi.", "find_place"),
+    ("Ajoute un fond de carte sombre", "add_basemap"),
+    ("Fais une anamorphose des communes selon leur population.", "make_cartogram"),
+    ("Calcule un buffer de 100 m autour des cours d'eau dans une nouvelle couche", "run_algorithm"),
+])
+def test_the_words_of_one_action_offer_its_tool(text, tool):
+    assert tool in decide(text).tools
+
+
+# --- a task of several steps joins its skill ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, skill, tools", [
+    ("Ajoute les bâtiments de Toulouse.", "open-data", {"find_place", "add_osm_features"}),
+    ("Add the hospitals of Pune from OpenStreetMap.", "open-data", {"add_osm_features"}),
+    ("Colore les communes par population.", "cartography", {"set_layer_style"}),
+    ("Fais une mise en page A3 et exporte le PDF.", "layouts", {"create_layout", "export_layout"}),
+    ("Generate a print layout in A4 landscape with a title and export it as PNG", "layouts", {"create_layout", "export_layout"}),
+    ("Fais un atlas avec une page par commune du département 31.", "layouts", {"create_layout", "set_atlas"}),
+    ("Résume les communes en une infographie à partager.", "charts", {"show_infographic"}),
+    ("Style moderne pour les routes, lisible pour les daltoniens.", "styles", {"design_style"}),
+    ("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ?", "projections", {"suggest_crs"}),
+    ("Corrige la valeur du champ nom pour la commune de Foix", "editing", {"update_features"}),
+    ("Je veux un curseur pour filtrer par année de construction", "dashboards", {"create_widget"}),
+])
+def test_a_task_of_several_steps_joins_its_skill_and_offers_the_tools_of_its_words(text, skill, tools):
+    offer = decide(text)
+    assert offer.skills == (skill,) and tools <= set(offer.tools), offer
+
+
+def test_a_skill_brings_the_tools_of_the_words_not_every_tool_it_mentions():
+    """cartography names 18,000 characters of tools: a color needs one of them."""
+    offer = decide("Colore les communes par population.")
+    assert offer.tools == ("set_layer_style",)
+    assert sum(tool_weight(HELD[name]) for name in offer.tools) < 4000 < sum(
+        tool_weight(TOOLS[name]) for name in SKILLS["cartography"].tools if name in HELD)
+
+
+# --- sober: an ambiguous request offers nothing --------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "Filtre les parcelles de plus de 5000 m².", "Keep only the roads longer than 2 km", "Combien de bâtiments y a-t-il dans la commune de Pau ?",
+    "Zoom on the selected municipality", "Hello, can you help me?", "Merci", "Annule la dernière modification",
+    "Ne garde que les communes de Haute-Garonne (département 31).", "Les routes au-dessus de 1200 m d'altitude.",
+    "Filter buildings on slopes steeper than 30 degrees.", "Quelles natures de route existent dans les données ?",
+    "", "   ", "ok", "/brainstorm compare two options",
+])
+def test_an_ambiguous_or_plain_request_offers_and_joins_nothing(text):
+    assert not decide(text)
+
+
+def test_a_request_that_only_asks_or_advises_joins_no_skill():
+    """"Do not change anything", "propose": what a skill brings is for doing the task."""
+    for text in ("Propose-moi un style pour les communes, sans rien modifier.",
+                 "Je préfère ta deuxième proposition. Affine les couleurs et la légende, mais attends avant de l'appliquer.",
+                 "Suggest colours for the roads and do not change anything yet."):
+        assert not decide(text).skills, text
+    assert decide("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ? Ne modifie rien.").skills == ("projections",)
+
+
+def test_a_ceiling_on_the_tools_and_their_weight():
+    text = ("Colore les communes, étiquette-les, range les couches en groupe, renomme la couche, fais une mise en page, "
+            "un graphique, un signet et un thème de carte, et ajoute un champ.")
+    offer = decide(text)
+    assert len(offer.tools) <= po.MAX_TOOLS
+    assert sum(tool_weight(HELD[name]) for name in offer.tools) <= po.MAX_CHARS
+
+
+def test_only_the_tools_still_held_back_are_offered():
+    held = {name: tool for name, tool in HELD.items() if name != "set_layer_style"}  # already offered
+    offer = decide("Colore les communes par population.", held=held)
+    assert "set_layer_style" not in offer.tools
+    assert offer.skills == ("cartography",)  # its instructions still come, once
+
+
+def test_a_source_not_ticked_has_no_tool_so_none_is_offered():
+    held = {name: tool for name, tool in HELD.items() if name not in ("add_osm_features", "find_place")}
+    no_source = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset(), posture="act")
+    offer = decide("Ajoute les bâtiments de Toulouse.", no_source, held)
+    assert not offer.tools and not offer.skills  # open-data is of no use with no source ticked
+
+
+def test_a_skill_already_in_the_conversation_is_not_joined_again():
+    assert decide("Colore les communes par population.", loaded={"cartography"}).skills == ()
+
+
+def test_the_mode_that_only_answers_gets_no_tool_that_changes_and_no_skill():
+    answers = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture=po.RESPOND)
+    offer = decide("Colore les communes par population et donne-moi les quelques couches qui ont un favori.", answers)
+    assert offer.skills == () and all(HELD[name].read_only for name in offer.tools)
+    assert "set_layer_style" not in offer.tools
+    assert decide("Quelles couches ai-je ?", answers).tools == ("list_layers",)
+
+
+def test_the_room_of_a_small_context_keeps_a_skill_out():
+    small = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset(), posture="act", room=9000)
+    assert decide("Colore les communes par population.", small).skills == ()  # 8.6k of skill and 3.2k of tool
+    assert decide("Colore les communes par population.", small).tools == ("set_layer_style",)  # the tool does not need the room more
+    big = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset(), posture="act", room=30000)
+    assert decide("Colore les communes par population.", big).skills == ("cartography",)
+
+
+def test_the_kind_of_the_layers_decides_what_a_skill_needs():
+    no_layer = po.Facts(posture="act")
+    assert not decide("Colore les communes par population.", no_layer).skills
+    point_cloud = decide("Garde seulement les points LiDAR de la classe bâtiment.")
+    assert "point_cloud_filter" not in point_cloud.tools  # a point cloud filter with no point cloud
+    cloud = po.Facts(kinds=frozenset({"point_cloud"}), layers=1, posture="act")
+    assert "point_cloud_filter" in decide("Garde seulement les points LiDAR de la classe bâtiment.", cloud).tools
+
+
+def test_the_section_of_the_dock_open_gives_weight_to_its_words():
+    plain_words = "Mets le format en zip dans le dossier de sortie"
+    assert "set_export_options" not in decide(plain_words).tools
+    exporting = po.Facts(kinds=frozenset({"vector"}), layers=2, posture="act", section="exporting")
+    assert "set_export_options" in decide(plain_words, exporting).tools
+
+
+def test_a_prefered_official_source_goes_to_the_service_not_to_osm():
+    official = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"ign_wfs", "overpass_fr"}), posture="act", prefers_osm=False)
+    offer = decide("Ajoute les bâtiments de Toulouse.", official)
+    assert "add_service_layer" in offer.tools and "add_osm_features" not in offer.tools
+
+
+def test_a_skill_of_a_connector_request_is_not_joined():
+    assert not decide("Cherche les communes de l'Ariège sur data.gouv avec le connecteur.").skills
+
+
+def test_the_words_of_french_and_english_say_the_same():
+    pairs = [("Colore les communes par population", "Color the municipalities by population"),
+             ("Étiquette les communes avec leur nom", "Label the municipalities with their name"),
+             ("Renomme la couche communes", "Rename the communes layer"),
+             ("Fais une mise en page A3", "Make an A3 print layout")]
+    for fr, en in pairs:
+        assert set(decide(fr).tools) & set(decide(en).tools), (fr, en)
+
+
+# --- the history: a skill joined to a request is a load_skill the model made ------------------------------------------------
+
+def _session():
+    return AgentSession(create_provider(ProviderConfig("anthropic", "m")), [TOOLS["describe_layer"]], "S")
+
+
+def test_a_joined_skill_is_recorded_like_a_load_skill_with_no_turn_of_the_model():
+    session = _session()
+    session.add_user_text("Colore les communes par population.", "state")
+    pairs = session.preload_skills(("cartography",), lambda name: json.dumps({"skill": name, "title": "t", "instructions": "x"}))
+    assert [call.name for call, _result in pairs] == ["load_skill"]
+    roles = [message.role for message in session.messages]
+    assert roles == ["user", ROLE_ASSISTANT, "user"]
+    assert session.messages[1].tool_calls[0].arguments == {"name": "cartography"}
+    assert session._turns == 0
+    request = json.loads(session.next_request().body)
+    assert "cartography" in json.dumps(request)
+
+
+def test_a_skill_that_cannot_be_loaded_is_left_out_and_nothing_is_recorded():
+    session = _session()
+    session.add_user_text("Colore les communes.", "")
+    assert session.preload_skills(("cartography",), lambda name: None) == []
+    assert len(session.messages) == 1
+
+    def broken(name):
+        raise ValueError("changed")
+    assert session.preload_skills(("cartography",), broken) == [] and len(session.messages) == 1
+
+
+def test_loading_the_same_skill_again_is_the_short_answer():
+    session = _session()
+    text = json.dumps({"skill": "cartography", "title": "t", "from": "builtin", "instructions": "long body"})
+    session.add_user_text("one", "")
+    session.preload_skills(("cartography",), lambda name: text)
+    session.accept_turn(TurnComplete(Message(ROLE_ASSISTANT, (TextPart("ok"),)), STOP_END))
+    session.add_user_text("two", "")
+    session.preload_skills(("cartography",), lambda name: text)
+    last = json.loads(session.messages[-1].parts[0].content)
+    assert last["already_loaded"] and "instructions" not in last
+
+
+class _Transport:
+    def __init__(self):
+        self.starts = []
+
+    def start(self, request, parser, on_event):
+        self.starts.append(request)
+
+        class Handle:
+            def abort(self):
+                pass
+        return Handle()
+
+
+class _Listener:
+    def __init__(self):
+        self.log = []
+
+    def on_text(self, text):
+        pass
+
+    def on_tool_start(self, call):
+        self.log.append(("start", call.name, call.arguments.get("name")))
+
+    def on_tool_end(self, call, result):
+        self.log.append(("end", call.name, result.is_error))
+
+    def confirm(self, call):
+        return True
+
+    def on_finished(self, outcome):
+        self.log.append(("finished", outcome.status))
+
+
+class _Checkpoint:
+    begins = 0
+
+    def begin(self, call=None):
+        self.begins += 1
+
+    def commit(self):
+        return ()
+
+
+def _engine(preloader):
+    session = _session()
+    transport, listener, checkpoint = _Transport(), _Listener(), _Checkpoint()
+    engine = ChatEngine(session, ToolExecutor([TOOLS["describe_layer"]], {}), transport, listener, checkpoint, preloader=preloader)
+    return engine, session, transport, listener, checkpoint
+
+
+def test_the_engine_joins_the_skill_before_its_first_request():
+    engine, session, transport, listener, checkpoint = _engine(lambda name: json.dumps({"skill": name, "instructions": "x"}))
+    assert engine.send("Colore les communes par population.", "state", preload=("cartography",))
+    assert len(transport.starts) == 1  # one request to the model, with the skill in it
+    assert "instructions" in transport.starts[0].body.decode("utf-8")
+    assert ("start", "load_skill", "cartography") in listener.log and ("end", "load_skill", False) in listener.log
+    assert checkpoint.begins == 0  # a skill reads: no undo point
+
+
+def test_without_a_loader_or_without_names_nothing_is_joined():
+    engine, session, transport, listener, _checkpoint = _engine(None)
+    engine.send("Colore les communes.", "", preload=("cartography",))
+    assert [m.role for m in session.messages] == ["user"] and len(transport.starts) == 1
+    engine, session, transport, listener, _checkpoint = _engine(lambda name: "{}")
+    engine.send("Colore les communes.", "")
+    assert [m.role for m in session.messages] == ["user"]
+
+
+def test_a_skill_command_still_loads_the_skill_the_user_named_and_joins_nothing_else():
+    engine, session, transport, listener, _checkpoint = _engine(lambda name: json.dumps({"skill": name}))
+    engine._executor.offer([TOOLS["load_skill"]], {"load_skill": lambda args: {"skill": args["name"]}})
+    engine.send("/layouts compare", "", preload=("cartography",))
+    assert session.messages[1].tool_calls[0].arguments == {"name": "layouts"}
+    assert len(session.messages[1].tool_calls) == 1
+
+
+# --- review of 2026-11-29: what the table must not do --------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "Supprime le filtre et affiche les entités", "Remove the filter from the features", "Delete the selection of features",
+    "Efface la sélection des entités", "Remove filters from layers", "Remove the filtered layers from the map",
+])
+def test_taking_a_filter_or_a_selection_away_offers_nothing_that_deletes(text):
+    offer = decide(text)
+    assert "delete_features" not in offer.tools and "remove_layers" not in offer.tools and "editing" not in offer.skills
+
+
+@pytest.mark.parametrize("text", ["Ajoute un champ surface à la couche de Parcelles", "Show me the values of Type",
+                                  "Get the statistics of Population field"])
+def test_a_name_with_a_capital_is_not_a_place_to_bring_data_from(text):
+    offer = decide(text)
+    assert "open-data" not in offer.skills and "add_osm_features" not in offer.tools and "find_place" not in offer.tools
+
+
+@pytest.mark.parametrize("text", ["Quelle couleur ont les routes ?", "Pourquoi les communes sont en rouge ?",
+                                  "Combien de bâtiments sont dans la zone rouge ?", "What colour are the roads?"])
+def test_a_question_offers_only_tools_that_read_and_joins_no_skill(text):
+    offer = decide(text)
+    assert not offer.skills and all(HELD[name].read_only for name in offer.tools)
+
+
+def test_a_question_that_asks_for_data_is_still_a_request():
+    assert "add_population" in decide("Combien d'habitants vivent à Abuja, au Nigeria ?", VECTOR_ALL).tools
+
+
+VECTOR_ALL = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"*"}), posture="act")
+
+
+def test_a_very_long_request_is_read_at_its_start_only():
+    long = "Colore les communes par population. " + "x " * 2_000_000
+    assert decide(long).tools == ("set_layer_style",)
+
+
+def test_the_id_of_a_joined_skill_is_nine_letters_and_digits_and_never_repeats():
+    session = _session()
+    seen = set()
+    for _ in range(50):
+        session.add_user_text("one two three", "")
+        for call, _result in session.preload_skills(("cartography",), lambda name: "{}"):
+            assert len(call.call_id) == 9 and call.call_id.isalnum() and call.call_id not in seen
+            seen.add(call.call_id)
+        session.accept_turn(TurnComplete(Message(ROLE_ASSISTANT, (TextPart("ok"),)), STOP_END))

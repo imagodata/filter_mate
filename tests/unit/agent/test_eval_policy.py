@@ -89,8 +89,11 @@ def test_the_audit_requests_are_played_in_the_default_settings_of_the_chat_and_m
     ids = ("ref_toulouse_buildings", "ref_color_communes_by_population", "ref_layout_a3_and_pdf")
     for case in bench.load_cases(list(ids)):
         result = play(bench, case, families=True)
-        assert result["model_calls"] == 4 and 100_000 < result["request_chars"] < 250_000, (
+        # 2026-11-29 (audit): 4 requests and 146,000 to 165,000 characters when the model asked for its skill and its
+        # tools itself; the words of the request bring them (core/agent/preoffer.py): 3 requests, 90,000 to 108,000.
+        assert result["model_calls"] <= 3 and 60_000 < result["request_chars"] < 125_000, (
             case["id"], result["model_calls"], result["request_chars"])
+        assert result["joined"] and result["offered_beforehand"], case["id"]
 
 
 # --- what the bench notes ---------------------------------------------------------------------------------------------
