@@ -4954,6 +4954,31 @@ Turn the MCP server on?</source>
         <translation>在代理工作期间发送的消息</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Accent color of the conversation</source>
+        <translation>对话的强调色</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>FilterMate color</source>
+        <translation>FilterMate 颜色</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>System accent color</source>
+        <translation>系统强调色</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color of your system: {}</source>
+        <translation>您的系统颜色：{}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of your system is available here: the color of FilterMate is used.</source>
+        <translation>此处无法获取您的系统颜色：将使用 FilterMate 的颜色。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="914"/>
         <location filename="../ui/widgets/agent_panel.py" line="2209"/>
         <source>Push: guide the running request</source>

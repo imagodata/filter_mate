@@ -4954,6 +4954,31 @@ Turn the MCP server on?</source>
         <translation>Τα μηνύματα που στέλνονται ενώ ο πράκτορας εργάζεται</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Accent color of the conversation</source>
+        <translation>Χρώμα έμφασης της συνομιλίας</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>FilterMate color</source>
+        <translation>Χρώμα του FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>System accent color</source>
+        <translation>Χρώμα έμφασης του συστήματος</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color of your system: {}</source>
+        <translation>Το χρώμα του συστήματός σας: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of your system is available here: the color of FilterMate is used.</source>
+        <translation>Δεν είναι διαθέσιμο χρώμα του συστήματός σας εδώ: χρησιμοποιείται το χρώμα του FilterMate.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="914"/>
         <location filename="../ui/widgets/agent_panel.py" line="2209"/>
         <source>Push: guide the running request</source>

@@ -50,6 +50,11 @@ frame to content `INSET` (8), between widgets of a card `GAP` (6), between two l
 
 Only the tokens of the theme (and `thread_style.edge` for a line that must keep 3:1) (`palette[...]`, passed to `restyle(palette, dark)`); derived colors by `thread_style.mix`. No hex in a card. Every item restyles on a theme change (`_Item.look`): a color set once at construction goes stale when the user switches theme. `tests/unit/ui/widgets/test_agent_widgets_qt.py::TestGrammar` checks the contrast (4.5:1 for small text) of every pair, both themes.
 
+The accent may be the system's (setting *Accent color of the conversation*): `AgentPanel._tokens()` gives the thread the
+tokens with `fm_accent`, `fm_accent_text`, `fm_active` and `fm_active_border` derived from any color so that the contrasts
+above hold (`ui/styles/accent_color.py`). So a card never assumes the accent is blue or light/dark: text on an accent
+fill is `fm_accent_text`, never white.
+
 ## 6. Behaviour of the thread
 
 - A card that holds the turn is brought into view (`_append(reveal=True)`) until the user scrolls.

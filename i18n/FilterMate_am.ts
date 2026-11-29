@@ -4954,6 +4954,31 @@ Turn the MCP server on?</source>
         <translation>ወኪሉ በሚሠራበት ጊዜ የተላኩ መልዕክቶች</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Accent color of the conversation</source>
+        <translation>የውይይቱ የአጽንዖት ቀለም</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>FilterMate color</source>
+        <translation>የFilterMate ቀለም</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>System accent color</source>
+        <translation>የሲስተም የአጽንዖት ቀለም</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color of your system: {}</source>
+        <translation>የሲስተምዎ ቀለም፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of your system is available here: the color of FilterMate is used.</source>
+        <translation>የሲስተምዎ ቀለም እዚህ አይገኝም፦ የFilterMate ቀለም ጥቅም ላይ ይውላል።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="914"/>
         <location filename="../ui/widgets/agent_panel.py" line="2209"/>
         <source>Push: guide the running request</source>

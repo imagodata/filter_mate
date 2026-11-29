@@ -68,6 +68,7 @@ from ...core.agent.sources import (
     custom_to_json, guess_source_kind, make_source, source_draft,
 )
 from ..styles.mockup_design import FONT_FAMILY, effort_icon_key, effort_speed, plugin_is_dark, render_icon, tokens
+from ..styles import accent_color
 from ..styles.theme_manager import OWN_STYLE_PROPERTY
 
 PANEL_NAME = "AGENT"
@@ -767,7 +768,7 @@ class AgentPanel(QFrame):
         welcome.setMinimumHeight(THREAD_MIN_HEIGHT)
         welcome.setWidget(self._build_welcome())
         self.stack.addWidget(welcome)
-        self.thread = AgentThread(lambda: tokens(self._dark()), self._dark, self.undo_requested.emit, self,
+        self.thread = AgentThread(lambda: self._tokens(), self._dark, self.undo_requested.emit, self,
                                   self.card_compare_requested.emit)
         self.thread.setMinimumHeight(THREAD_MIN_HEIGHT)
         self.thread.on_layer = self.layer_link_clicked.emit
@@ -1386,7 +1387,7 @@ class AgentPanel(QFrame):
 
     def set_conversations(self, entries, project: str, active: str) -> None:
         self.conversation_list.clear()
-        palette, dark = tokens(self._dark()), self._dark()
+        palette, dark = self._tokens(), self._dark()
         for entry in entries:
             item = QListWidgetItem()
             item.setData(_CONVERSATION_ROLE, entry['id'])
@@ -1412,7 +1413,7 @@ class AgentPanel(QFrame):
         """``entries``: the requests of every project (core/agent/request_log.py), oldest first; those of the open
         project (``project_path``) say so."""
         dark = self._dark()
-        palette = tokens(dark)
+        palette = self._tokens()
         self.global_list.clear()
         words = {"changed": "", "unchanged": _tr("no change"), "stopped": _tr("stopped"), "failed": _tr("failed")}
         for item_data in entries:
@@ -1457,7 +1458,7 @@ class AgentPanel(QFrame):
     def set_history(self, turns, can_undo: bool, can_redo: bool) -> None:
         """``turns``: dicts with time, request, layers, applied; oldest first."""
         dark = self._dark()
-        palette = tokens(dark)
+        palette = self._tokens()
         self.history_list.clear()
         last_applied = max((index for index, turn in enumerate(turns) if turn.get("applied")), default=-1)
         for position, turn in enumerate(turns):
@@ -1634,7 +1635,7 @@ class AgentPanel(QFrame):
         blocked = self.recipe_list.blockSignals(True)
         try:
             self.recipe_list.clear()
-            palette, dark = tokens(self._dark()), self._dark()
+            palette, dark = self._tokens(), self._dark()
             for recipe in recipes:
                 item = QListWidgetItem()
                 item.setData(_RECIPE_ROLE, recipe["id"])
@@ -1799,6 +1800,16 @@ class AgentPanel(QFrame):
 
     # --- look -----------------------------------------------------------------
 
+    def _tokens(self) -> dict:
+        """The colors of the theme, with the accent color of the system when the settings ask for it
+        (``ui/styles/accent_color.py``): the thread and what carries the accent of this section."""
+        return accent_color.agent_tokens(self._dark())
+
+    def refresh_accent(self) -> None:
+        """The option of the accent color changed, or the system's did: read it again and draw the section again."""
+        accent_color.refresh()
+        self._refresh_look()
+
     def _dark(self) -> bool:
         # The theme of the dock (its sheet, then its icon manager) before the palette, which can be the other
         # theme: QGIS may run a dark system palette under the light FilterMate theme, and the reverse.
@@ -1807,7 +1818,7 @@ class AgentPanel(QFrame):
     def _refresh_look(self) -> None:
         """Icons and colors of the current theme, as the mockup draws them."""
         dark = self._dark()
-        palette = tokens(dark)
+        palette = self._tokens()
         if hasattr(self, "widgets_strip"):
             self.widgets_strip.refresh_look()
         muted = palette["fm_text_muted"]
@@ -2019,12 +2030,16 @@ class AgentPanel(QFrame):
 
     def changeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
-        if (event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange) and hasattr(self, "speech_finish")
-                and not getattr(self, "_styling", False)):
+        changes = [getattr(QEvent.Type, name) for name in ("PaletteChange", "StyleChange", "ApplicationPaletteChange",
+                                                            "ThemeChange") if hasattr(QEvent.Type, name)]
+        if event.type() in changes and hasattr(self, "speech_finish") and not getattr(self, "_styling", False):
+            if event.type() != QEvent.Type.StyleChange:  # the system's accent may have changed with its palette
+                accent_color.refresh()
             self._refresh_look()
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().showEvent(event)
+        accent_color.refresh()  # the user may have changed the color of the system while the panel was away
         self._refresh_look()
         self.input.setFocus()
         self.shown.emit()
@@ -2943,7 +2958,8 @@ class AgentSettingsDialog(QDialog):
     def __init__(self, values, target_of, parent=None, tester=None, mcp_error="",
                  project_layers=(), tools=(), provider_tester=None, databases=(), memory=None, memory_error="",
                  memory_sources=(), memory_active="", memory_file="", designer=False, followup="push",
-                 export_folder="", folder_chooser=None, microphone_setup=None, confirm=None) -> None:
+                 export_folder="", folder_chooser=None, microphone_setup=None, confirm=None, accent="plugin",
+                 system_accent=None) -> None:
         super().__init__(parent)
         # What the menu of the agent held before 5.1.4 and the settings hold now: the Designer workspace, what Enter
         # does while the agent works, the folder of the exports (``folder_chooser`` asks for another and returns its
@@ -2951,6 +2967,8 @@ class AgentSettingsDialog(QDialog):
         # answers the question asked before the MCP server is turned on (a check answers it without a window).
         self._designer_before = bool(designer)
         self._followup_before = followup if followup in ("push", "queue") else "push"
+        self._accent_before = accent if accent in (accent_color.PLUGIN, accent_color.SYSTEM) else accent_color.PLUGIN
+        self._system_accent = system_accent  # the color the system gives ("#rrggbb"), None when none can be read
         self._export_folder = str(export_folder or "")
         self._folder_chooser = folder_chooser
         self._microphone_setup = microphone_setup
@@ -3176,6 +3194,7 @@ class AgentSettingsDialog(QDialog):
         followup_row.addWidget(followup_label)
         followup_row.addWidget(self.followup_choice, 1)
         general_layout.addLayout(followup_row)
+        self._build_accent_choice(general_layout)
         general_layout.addWidget(line)
         general_layout.addWidget(leaving)
         general_layout.addWidget(notice)
@@ -3751,6 +3770,37 @@ class AgentSettingsDialog(QDialog):
 
     def chosen_followup(self) -> str:
         return str(self.followup_choice.currentData() or "push")
+
+    def chosen_accent(self) -> str:
+        """``plugin`` or ``system``: the accent color of the conversation."""
+        return str(self.accent_choice.currentData() or accent_color.PLUGIN)
+
+    def _build_accent_choice(self, layout) -> None:
+        """The accent color of the conversation: FilterMate's, or the one of the system; says which color the system gives."""
+        self.accent_choice = QComboBox(self)
+        self.accent_choice.setObjectName("comboBox_agent_accent")
+        self.accent_choice.addItem(_tr("FilterMate color"), accent_color.PLUGIN)
+        self.accent_choice.addItem(_tr("System accent color"), accent_color.SYSTEM)
+        self.accent_choice.setCurrentIndex(max(self.accent_choice.findData(self._accent_before), 0))
+        label_text = _tr("Accent color of the conversation")
+        self.accent_choice.setAccessibleName(label_text)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        label = QLabel(label_text, self)
+        label.setBuddy(self.accent_choice)
+        row.addWidget(label)
+        row.addWidget(self.accent_choice, 1)
+        layout.addLayout(row)
+        shown = accent_color.valid(self._system_accent)
+        self.accent_note = QLabel(self)
+        self.accent_note.setObjectName("label_agent_accent_note")
+        self.accent_note.setWordWrap(True)
+        self.accent_note.setTextFormat(Qt.TextFormat.PlainText)
+        self.accent_note.setText(_tr("The color of your system: {}").format(shown) if shown else
+                                 _tr("No color of your system is available here: the color of FilterMate is used."))
+        self.accent_note.setStyleSheet(f"font-size: 11px; color: {tokens(plugin_is_dark(self))['fm_text_muted']};")
+        layout.addWidget(self.accent_note)
 
     def _build_sources(self, values) -> QWidget:
         """Platforms and connectors, each one the user's choice: nothing is on by default."""

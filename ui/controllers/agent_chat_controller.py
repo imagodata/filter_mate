@@ -1525,6 +1525,7 @@ class AgentChatController(QObject):
         except Exception:  # the tab then offers the notes for every project only
             logger.debug("Agent: sources of the project not read for the memory", exc_info=True)
             memory_sources, memory_active = [], ""
+        from ..styles import accent_color  # here: the tests of the controller load it without the styles
         dialog = AgentSettingsDialog(values, target_of, self._parent_widget, tester=self._test_source,
                                      databases=qgis_databases(),
                                      provider_tester=self._test_provider, mcp_error=self._mcp.error,
@@ -1532,6 +1533,7 @@ class AgentChatController(QObject):
                                      memory=memory, memory_error=memory_error, memory_sources=memory_sources,
                                      memory_active=memory_active, memory_file=str(memory_path() or ""),
                                      designer=self._designer_mode, followup=self.panel.followup_mode,
+                                     accent=accent_color.source(), system_accent=accent_color.system_accent(),
                                      export_folder=str(self._configured_export_folder() or ""),
                                      folder_chooser=self._choose_export_folder,
                                      microphone_setup=lambda: self._speech_controller().settings(),
@@ -1597,6 +1599,8 @@ class AgentChatController(QObject):
             if project_layers:
                 write_protected(dialog.chosen_protected())
             self.panel.set_followup_mode(dialog.chosen_followup(), persist=True)
+            accent_color.set_source(dialog.chosen_accent())
+            self.panel.refresh_accent()  # at once, in the thread that is open
             designer = dialog.chosen_designer()
         finally:
             dialog.key.clear()

@@ -333,6 +333,17 @@ Rules worth keeping:
   detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and a local model
   has none. While a request runs, the line at the foot of the thread says what Enter and Ctrl+Shift+Enter do
   (*Enter: tell the agent now…*); the longer sentence is its tooltip.
+- **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Provider >
+  Advanced): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
+  panel and of the thread (`AgentPanel._tokens`) then take the accent of the system: on Windows the one the user picked in
+  the Windows settings, read in the registry (`DWM\AccentColor`, then `Explorer\Accent\AccentColorMenu`, then
+  `DWM\ColorizationColor`: the palette of Qt 5 only gives the classic selection blue); elsewhere the `Accent` role of the
+  palette (Qt 6.6 and later), else its `Highlight`. Whatever the color (yellow, gray, pink), `derive` keeps its
+  lightness only as far as needed for 4.5:1 against the surfaces of the theme, picks black or white for the text of a
+  primary button, tints the bubble so that the text keeps 7:1; a reader that fails gives the color of FilterMate,
+  silently. It applies at once to the open thread, and again when the panel is shown or Qt reports a palette or theme
+  change. The setting says which color the system gives. Scope: this section (bubbles, cards that hold the turn,
+  primary buttons, links, the send button); the rest of the dock keeps its colors.
 - **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*).
 - **A source that is not ticked**: the notes of the prompt tell the model to say so and to call `show_settings_link`
   with `sources`, a button to the tab, instead of answering that it cannot.
@@ -559,7 +570,7 @@ handlers accept, and their kind):
   in the temporary folder), **Settings…**, **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
 - **Settings, five tabs**: **Provider** (provider, model, key, what leaves the machine; *Advanced*: the tools sent, the
   Designer workspace, what Enter does while the agent works: guide the running request (Push, the default) or queue
-  it; Ctrl+Shift+Enter does the other), **Sources** (the catalog, with a search), **Permissions** (expert mode,
+  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Sources** (the catalog, with a search), **Permissions** (expert mode,
   protected layers, the folder of the exports, the exceptions by tool, folded), **Memory & history**, **Integrations**
   (the MCP server, the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and

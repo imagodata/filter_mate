@@ -182,3 +182,17 @@ def test_a_server_already_on_in_the_settings_is_not_asked_about_when_the_dialog_
     dialog = _dialog(values=settings_module.AgentSettings(mcp_enabled=True), confirm=lambda *a: asked.append(a) or False)
     assert dialog.mcp_enabled.isChecked() and asked == []
     dialog.deleteLater()
+
+
+def test_the_accent_color_of_the_conversation_is_an_option_that_says_which_color_the_system_gives():
+    dialog = _dialog()
+    assert dialog.chosen_accent() == "plugin"  # FilterMate's own, unless asked
+    assert "color of FilterMate is used" in dialog.accent_note.text()  # none can be read here
+    dialog.deleteLater()
+    dialog = _dialog(accent="system", system_accent="#E3008C")
+    assert dialog.chosen_accent() == "system" and "#e3008c" in dialog.accent_note.text()
+    assert dialog.accent_choice.accessibleName() == "Accent color of the conversation"
+    dialog.accent_choice.setCurrentIndex(0)
+    assert dialog.chosen_accent() == "plugin"
+    dialog.deleteLater()
+    assert _dialog(accent="nonsense").chosen_accent() == "plugin"

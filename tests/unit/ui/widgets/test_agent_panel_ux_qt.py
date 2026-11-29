@@ -973,3 +973,24 @@ def test_the_pace_after_a_request_is_the_effort_then_and_a_static_mark_is_not_re
     panel.set_effort_options(LADDER, "high")  # idle: the mark is static, its drawing does not depend on the pace
     assert not loads
     panel.close()
+
+
+def test_the_system_accent_colors_the_thread_at_once_and_the_plugin_color_comes_back(monkeypatch):
+    accent = panel_module.accent_color
+    panel = _ready_panel()
+    panel.add_user("une demande")
+    monkeypatch.setitem(accent._state, "source", accent.PLUGIN)
+    panel.refresh_accent()
+    bubble = panel.thread.findChild(QtWidgets.QLabel, "label_agent_request")
+    plugin_sheet = bubble.styleSheet()
+    monkeypatch.setitem(accent._state, "source", accent.SYSTEM)
+    monkeypatch.setattr(accent, "refresh", lambda: "#e3008c")  # what the system gives now
+    monkeypatch.setattr(accent, "current_system", lambda: "#e3008c")
+    panel.refresh_accent()
+    derived = accent.derive("#e3008c", panel._tokens(), panel._dark())["fm_active"]
+    assert bubble.styleSheet() != plugin_sheet and derived in bubble.styleSheet()
+    assert panel._tokens()["fm_accent"] != panel_module.tokens(panel._dark())["fm_accent"]
+    monkeypatch.setattr(accent, "current_system", lambda: None)  # a color that cannot be read: FilterMate's, no error
+    panel.refresh_accent()
+    assert bubble.styleSheet() == plugin_sheet
+    panel.close()

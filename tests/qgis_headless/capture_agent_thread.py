@@ -43,6 +43,48 @@ HEIGHT = int(os.environ.get("FM_HEIGHT", "900"))
 REQUEST = "Keep the communes of more than 10,000 people, then the buildings inside them"
 
 
+ACCENTS = {"windows-blue": "#0078d4", "pink": "#e3008c", "yellow": "#ffb900", "gray": "#767676", "mac-purple": "#9a57a3"}
+
+
+def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
+    """The thread in several accent colors of the system, both themes, and the option in the settings dialog."""
+    from filter_mate.ui.styles import accent_color as accents
+    from filter_mate.adapters.agent.settings import load_settings, target_of
+    from filter_mate.ui.widgets import agent_panel as module
+    accents.set_source(accents.SYSTEM)
+    wanted = [name for name in ("turn", "confirm", "question", "cards") if name in build_scenes]
+    for label, color in ACCENTS.items():
+        accents.current_system = lambda color=color: color
+        for theme in THEMES:
+            dark["on"] = theme == "dark"
+            host.resize(380, HEIGHT)
+            for name in wanted:
+                reset()
+                host.setStyleSheet(f"QToolBox {{ background: {tokens(dark['on'])['fm_bg']}; }}")
+                panel._refresh_look()
+                build_scenes[name]()
+                panel._refresh_look()
+                wait(lambda: False, 0.5)
+                panel.thread._fit_height()
+                wait(lambda: False, 0.3)
+                path = os.path.join(SHOTS, f"accent_{label}_{name}_380_{theme}{TAG}.png")
+                panel.grab().save(path)
+                print("CAP", path, flush=True)
+    # the option, in the Provider tab of the settings (Advanced)
+    accents.current_system = lambda: "#e3008c"
+    for theme in THEMES:
+        dark["on"] = theme == "dark"
+        values = load_settings()
+        dialog = module.AgentSettingsDialog(values, target_of, None, accent="system", system_accent="#e3008c")
+        dialog.resize(520, 700)
+        dialog.show()
+        wait(lambda: False, 0.5)
+        dialog.select_tab("provider")
+        wait(lambda: False, 0.4)
+        dialog.grab().save(os.path.join(SHOTS, f"accent_option_{theme}{TAG}.png"))
+        dialog.close()
+
+
 def main():
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, target_of
     from filter_mate.core.agent.messages import ERROR_NETWORK, REASON_REFUSED, ProviderError, ToolCallPart
@@ -300,6 +342,10 @@ def main():
     scenes = [("turn", scene_turn), ("working", scene_working), ("confirm", scene_confirm), ("error", scene_error),
               ("question", scene_question), ("cards", scene_cards), ("undone", scene_undone), ("full", scene_full)]
     os.makedirs(SHOTS, exist_ok=True)
+    if os.environ.get("FM_ACCENTS"):
+        shoot_accents(panel, host, dark, tokens, dict(scenes), reset)
+        host.close()
+        return
     for theme in THEMES:
         dark["on"] = theme == "dark"
         for width in WIDTHS:
