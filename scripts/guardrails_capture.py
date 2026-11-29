@@ -269,6 +269,8 @@ def guard_agent_setup():
                                     consent_target='https://api.anthropic.com', key_target='https://api.anthropic.com',
                                     **common))
     else:
+        # A local model reads the tools slowly: QGIS stopped waiting after its 60 s (take local1, qwen3:8b).
+        QgsSettings().setValue('/qgis/networkAndProxy/networkTimeout', 600000)
         save_settings(AgentSettings(preset='ollama', model=GUARD_MODEL or 'qwen3:8b',
                                     consent_target='http://localhost:11434', **common))
     chat._settings_dialog = lambda: False
