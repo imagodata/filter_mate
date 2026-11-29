@@ -12,7 +12,7 @@ import re
 import time
 from typing import Any, Callable, List, Optional, Sequence
 
-from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics
 from qgis.PyQt.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, QPushButton, QRadioButton,
@@ -953,7 +953,18 @@ class AgentThread(QScrollArea):
         self._end_timer = QTimer(self)
         self._end_timer.setSingleShot(True)
         self._end_timer.setInterval(0)
-        self._end_timer.timeout.connect(self._scroll_to_end)
+        self._end_timer.timeout.connect(self._settle_view)
+        # Where the view is, kept apart from where the bar is: the thread grows (a label wraps, a card is fitted)
+        # after the item is added, in steps no one orders, and a bar read at one of them says nothing of where the
+        # user left the view. ``_stick``: the user is at the end, what grows is followed. ``_reveal``: a card that
+        # holds the turn waits for them, it is brought into view whatever ``_stick`` says, until they scroll.
+        self._stick = True
+        self._moving = False  # the bar is moved by this thread, not by the user
+        self._reveal: Optional[QWidget] = None
+        bar = self.verticalScrollBar()
+        bar.valueChanged.connect(self._on_scrolled)
+        bar.rangeChanged.connect(self._on_range)
+        bar.actionTriggered.connect(self._on_user_action)
         clipboard = QApplication.clipboard()
         if clipboard is not None:
             clipboard.dataChanged.connect(self._clean_clipboard)
@@ -995,6 +1006,8 @@ class AgentThread(QScrollArea):
         self._answer = None
         self._answer_raw = ""
         self._step_cards = []
+        self._stick = True
+        self._reveal = None
         self._fit_timer.start()
 
     def end_answer(self) -> None:
@@ -1020,7 +1033,8 @@ class AgentThread(QScrollArea):
         self._fit_bubble(bubble)
         self._step_cards = []  # a new turn: the cards of the previous one are no longer its last step
         self._refresh_undo()
-        self._append(_Item(row, text, "user", look))
+        # The user just acted: they want to see what follows, wherever the view was.
+        self._append(_Item(row, text, "user", look), to_end=True)
         self.end_answer()
 
     def begin_step(self) -> None:
@@ -1133,7 +1147,7 @@ class AgentThread(QScrollArea):
         item = _Item(card, plain, "questions", card.restyle)
         card.answered.connect(lambda _chosen: self._close_question_item(item, card))
         card.declined.connect(lambda: self._close_question_item(item, card))
-        self._append(item)
+        self._append(item, reveal=True)  # the turn waits for the answer
         self.end_answer()
         return card
 
@@ -1146,7 +1160,7 @@ class AgentThread(QScrollArea):
         plain = f"? {text}" + (f"\n   {reversibility}" if reversibility and reversibility not in text else "")
         item = _Item(card, plain, "confirm", card.restyle)
         card.finished.connect(lambda _answer: setattr(item, "plain", f"{item.plain}\n   {card.result.text()}"))
-        self._append(item)
+        self._append(item, reveal=True)  # the turn waits for the answer
         self.end_answer()
         return card
 
@@ -1262,7 +1276,7 @@ class AgentThread(QScrollArea):
         self._answer_timer.stop()
         self._render_answer(self._answer)
         self._fit_timer.start()
-        self._follow_end()
+        self._follow_end()  # only if the view is at the end (_settle_view)
 
     def _render_answer(self, item: _Item) -> None:
         """An answer drawn from its Markdown: bold, lists, code, tables, the names of the layers as links."""
@@ -1435,22 +1449,28 @@ class AgentThread(QScrollArea):
             except RuntimeError:  # cleared meanwhile
                 pass
 
-    def _append(self, item: _Item) -> None:
-        bar = self.verticalScrollBar()
-        at_end = bar.value() >= bar.maximum() - 4
+    def _append(self, item: _Item, reveal: bool = False, to_end: bool = False) -> None:
+        """Add a line at the foot of the thread.
+
+        What arrives follows the view only when the user is at the end (``_stick``): a user who went up to read
+        keeps their place. Two things bring the view to them whatever it was: ``reveal``, a card that holds the turn
+        until they answer, and ``to_end``, the request they have just sent.
+        """
+        if reveal:
+            self._reveal = item.widget
+        elif to_end:
+            self._reveal = None
+            self._stick = True
         self._items.append(item)
         if item.look is not None:
             item.look(self._palette_of(), self._is_dark())
         self._layout.insertWidget(self._layout.count() - 2, item.widget)  # above the stretch and the hint
         item.widget.ensurePolished()
         self._fit_timer.start()
-        if at_end:
-            self._follow_end()
+        self._follow_end()
 
     def _fit_height(self) -> None:
         """Room for every wrapped line at the width the thread has now."""
-        bar = self.verticalScrollBar()
-        at_end = bar.value() >= bar.maximum() - 4
         layout = self._content.layout()
         layout.invalidate()
         width = self.viewport().width()
@@ -1460,15 +1480,83 @@ class AgentThread(QScrollArea):
             if item.kind == 'text' and '|' in item.plain and getattr(item, 'markdown_columns', None) != columns:
                 self._render_answer(item)
         self._content.setMinimumHeight(layout.heightForWidth(width) if layout.hasHeightForWidth() else 0)
-        if at_end:
-            self._follow_end()
+        self._follow_end()
+
+    def _at_end(self) -> bool:
+        bar = self.verticalScrollBar()
+        return bar.value() >= bar.maximum() - 4
+
+    def _on_scrolled(self, _value: int) -> None:
+        """The bar moved: where it stops is where the user is, unless this thread moved it."""
+        if not self._moving:
+            self._stick = self._at_end()
+
+    def _on_user_action(self, _action: int) -> None:
+        """The user scrolls (wheel, keys, bar): the view is theirs, a card that waits no longer pulls it."""
+        self._reveal = None
+
+    def _on_range(self, _minimum: int, _maximum: int) -> None:
+        """The thread got taller or shorter, a moment after the line that did it."""
+        self._follow_end()
 
     def _follow_end(self) -> None:
+        """Ask for the view to be settled once the thread is laid out (``_settle_view``)."""
         self._end_timer.start()
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().showEvent(event)
+        self._fit_timer.start()  # a thread that grew while hidden settles its view when it shows
+
+    def _settle_view(self) -> None:
+        """Bring a card that waits into view, else follow the end when the user is there; else leave the view.
+
+        Folded or hidden (the section closed, the dock hidden): nothing is moved, the next resize or show settles
+        it; the card that waits is still pending then.
+        """
+        if not self.isVisible():
+            return
+        card = self._reveal
+        try:
+            if card is not None and getattr(card, "done", False):
+                # Answered: they acted, they want to see what follows.
+                self._reveal = card = None
+                self._stick = True
+            if self._fit_timer.isActive():  # the height of what was added is fitted before the view is read
+                self._fit_timer.stop()
+                self._fit_height()
+            self._moving = True
+            try:
+                if card is not None:
+                    self._scroll_to_card(card)
+                elif self._stick:
+                    self._scroll_to_end()
+            finally:
+                self._moving = False
+            if card is not None or self._stick:
+                self._stick = self._at_end()
+        except RuntimeError:  # the card or the thread went away meanwhile
+            self._reveal = None
 
     def _scroll_to_end(self) -> None:
         bar = self.verticalScrollBar()
         bar.setValue(bar.maximum())
+
+    def _scroll_to_card(self, card: QWidget) -> None:
+        """The whole card in the area, with the margin of the thread around it; its top when it is taller."""
+        self._content.layout().activate()
+        bar = self.verticalScrollBar()
+        margin = self._layout.contentsMargins().bottom()
+        top = card.mapTo(self._content, QPoint(0, 0)).y()
+        bottom = top + card.height()
+        area = self.viewport().height()
+        value = bar.value()
+        if bottom - top + 2 * margin > area:  # taller than the area: its top, which says what is asked
+            if not value <= top < value + area:
+                bar.setValue(top - margin)
+        elif top - margin < value:
+            bar.setValue(top - margin)
+        elif bottom + margin > value + area:
+            bar.setValue(bottom + margin - area)
 
     def _clean_clipboard(self) -> None:
         """Text copied from the thread without the places to wrap its long words (ZWSP): a path pasted elsewhere
