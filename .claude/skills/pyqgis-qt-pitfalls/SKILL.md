@@ -38,6 +38,16 @@ The plugin runs on QGIS 3.22 (Qt5) to QGIS 4.x (Qt6). Check in 3.22, LTR and lat
   after the dock opened (5.1.3, `ui/cursors.py`, 2026-11-29). Watch the widgets themselves (`ChildPolished` for the
   late ones), as `install_cursor_policy` does.
 
+## The layer tree of QGIS
+
+- `QgsLayerTreeView` keeps its indicators by the address of their node, as raw pointers, and is never told when a
+  node goes; QGIS moves a node (drag and drop, grouping) by inserting a clone and removing, so deleting, the node.
+  Take an indicator off on `willRemoveChildren` of the root (and the `findLayers()` of a group removed), while the
+  node lives, as the indicators of QGIS do; `deleteLater` it only once `removeIndicator` worked (on a deleted node,
+  sip raises and the view still holds it: leave it alive). Deleted while held, the next node made at that address
+  (the very next one) drew it: signal 11 in `QIcon::paint` (5.1.3, the mark of the local copies, 2026-11-29;
+  `tests/qgis_headless/check_stream_copy_marks.py`).
+
 ## The configuration tree
 
 - Edit a value as its editor does: set the display text, then the value dict in `UserRole` (`ChoicesType` /

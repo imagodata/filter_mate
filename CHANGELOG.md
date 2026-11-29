@@ -21,6 +21,15 @@ All notable changes to FilterMate will be documented in this file.
   unasked, and to propose it. Fixed weight of a request: 22,878 to 22,096 characters (the "Returns ..." sentences of
   the tools of the core are cut). Tests: `tests/unit/agent/test_map_coherence.py`,
   `tests/qgis_headless/check_agent_map_coherence.py` (three maps, empty, light and dark, then Undo and Redo).
+- QGIS crash after a layer on its local copy was moved in the Layers panel (5.1.3, QGIS 3.22, LTR and stable): QGIS
+  died on signal 11 while drawing the layer tree (`QIcon::paint`). A drag and drop, a grouping, a layer removed or a
+  project closed deletes the node of the layer; the mark of the copy was taken off only after, when the view could
+  no longer be told which node it was on, and was deleted all the same. The view still held it under the address of
+  the deleted node, and the next node QGIS made there was drawn with it. The mark now leaves a node before the node
+  goes (`willRemoveChildren`, groups included), is deleted only once the view let it go, and is put on the new node
+  as before; QGIS closing first, the plugin unloaded or loaded again leave nothing connected. Tests:
+  `tests/unit/ui/controllers/test_stream_copy_actions.py`, `tests/qgis_headless/check_stream_copy_marks.py` (on main,
+  27 runs out of 27 crashed, within 150 rounds; 200 rounds without a crash now).
 - Agent evaluation bench that knows the modes and the permissions (5.1.4): `scripts/agent_eval.py` played the agent with
   every question answered yes, so 213 cases passing said nothing of a mode, a permission, a question or a refusal, and
   nothing bounded the requests to the model (an audit measured 4 where 2 or 3 would do). A case that names a mode
