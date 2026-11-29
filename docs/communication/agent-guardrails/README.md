@@ -1,7 +1,7 @@
-# Trois garde-fous : la coupe du post LinkedIn (46 s, 4:5)
+# Trois garde-fous : la coupe du post LinkedIn (48 s, 4:5)
 
-Première vidéo de la feuille de route : un agent IA dans QGIS, à une condition, tout vérifier. Six plans, sans
-narrateur, pour le fil LinkedIn. Le scénario plan par plan est dans le doc de l'article, onglet « Vidéos », section
+Première vidéo de la feuille de route : une phrase filtre les couches, un clic annule, un clic rétablit. Six plans,
+sans narrateur, pour le fil LinkedIn. Le scénario plan par plan est dans le doc de l'article, onglet « Vidéos », section
 « Coupe du post, 30 s : trois garde-fous » (le premier montage tenait en 30 s ; il a été allongé le 29/11, voir
 « Le temps de lire » plus bas).
 
@@ -15,15 +15,26 @@ finit par `-repetition`.
 
 | Plan | Durée | À l'image | Légende |
 | --- | --- | --- | --- |
-| Accroche | 0 à 9 s | Projet vide, mode Agir. La phrase se tape, les couches arrivent | Un agent IA dans QGIS ? À une condition : tout vérifier. |
+| Accroche | 0 à 9 s | Projet vide, mode Agir. La phrase se tape, les couches arrivent | Une phrase filtre vos couches. Un clic annule, un clic rétablit. |
 | 1, avant | 9 à 21 s | Menu des modes, « Proposer ». La demande de filtre, la carte « Autorisation », clic sur Oui | 1. Il demande avant d'agir. |
-| 2, pendant | 21 à 27 s | La seconde carte et son Oui, puis les comptes des deux étapes | 2. Chaque étape donne son compte. |
-| 3, après | 27 à 37 s | Comparer : le trait glisse. Annuler, puis Rétablir | 3. Comparez. Annulez d'un clic. |
-| Preuve | 37 à 41,5 s | Le compte final sur le total | 108 sur 2 995. Zonage officiel, crue centennale : une intersection, pas un diagnostic. |
-| Signature | 41,5 à 46 s | Carton de fin | L'agent QGIS qu'on peut vérifier. Gratuit, open source. Quelle ville ensuite ? |
+| 2, pendant | 21 à 27 s | La seconde carte et son Oui, puis les comptes des deux étapes | 2. Des filtres spatiaux enchaînés. Dessous : « Tampon de 500 m, puis intersection. », puis « Chaque étape donne son compte. » |
+| 3, après | 27 à 38,5 s | Comparer : le trait glisse. Annuler, puis Rétablir | 3. Un historique : Annuler, Rétablir. Dessous : « Comparez avant et après. », « Annuler : retour à 2 995 bâtiments. », « Rétablir : de nouveau 108. » |
+| Preuve | 38,5 à 43 s | Le compte final sur le total | 108 sur 2 995. Zonage officiel, crue centennale : une intersection, pas un diagnostic. |
+| Signature | 43 à 47,5 s | Carton de fin | L'agent QGIS qu'on peut vérifier. Gratuit, open source. Quelle ville ensuite ? |
+
+La légende d'un plan a deux lignes : son titre, puis une ligne bleue qui suit le geste à l'image. Les nombres de cette
+ligne viennent de la prise (`proof.json`), et seulement ceux que le montage a vérifiés : Annuler a tout rendu,
+Rétablir a rendu le même compte.
 
 Les deux demandes tapées : « Ajoute les bâtiments, les voies et la rivière Urumea à Saint-Sébastien, avec la zone
 inondable. », puis « Garde les bâtiments à moins de 500 m de la rivière, dans la zone inondable. »
+
+## Ce que les légendes mettent en avant
+
+La première accroche disait « Un agent IA dans QGIS ? À une condition : tout vérifier. » Retour du 29/11 : mettre en
+avant l'historique Annuler / Rétablir et ce que le filtre sait faire. L'accroche nomme donc les deux, le plan 2 dit
+les filtres spatiaux enchaînés (tampon, intersection), le plan 3 dit l'historique et donne les comptes d'Annuler et
+de Rétablir, qui passent moins vite qu'avant (1,6 × au lieu de 2,3 ×).
 
 ## Le temps de lire
 
@@ -99,8 +110,8 @@ mêmes entités que le filtre, ou si Annuler ne rend pas tout.
   (`in_view_by_itself: false` dans `r2-observed.json`). Le script fait défiler pour la prise. À corriger dans le
   plugin avant une prise publiable.
 - **La carte « Conserver ce travail ? » arrive après chaque demande** et pousse les comptes hors du fil. Le montage
-  la coupe après le filtre ; on la voit encore passer dans l'accroche, le temps du clic sur « Continuer en
-  mémoire ».
+  la coupe après le filtre (la loupe saute à la coupe, elle ne glisse pas dessus) ; on la voit encore passer dans
+  l'accroche, le temps du clic sur « Continuer en mémoire ».
 - **Les couches arrivent avec les couleurs aléatoires de QGIS**, visibles deux à trois secondes dans l'accroche.
 - **Le carton de fin est dessiné.** Le plan du gestionnaire d'extensions reste à tourner, sur un profil sans le
   plugin.
