@@ -665,3 +665,139 @@ class TestActionBarSpacing:
         measured = gaps()
         assert len(measured) == 4 and max(measured) - min(measured) <= 1, measured
         bar.deleteLater()
+
+
+_CONFIRM = {"chip": "Permission", "heading": "The agent asks", "yes": "Yes", "no": "No", "always": "Yes for this conversation",
+            "always_tip": "tip", "allowed": "Allowed", "allowed_always": "Allowed for this conversation", "refused": "Refused"}
+
+
+def _fill(thread, paragraphs=80):
+    """A thread of several screens, as after a long first request; the view is at its end."""
+    for number in range(paragraphs):
+        thread.add_text(f"Paragraphe {number} de la réponse, assez longue pour passer à la ligne dans un fil étroit.\n\n")
+        thread.end_answer()
+    _run(100)
+
+
+def _whole(thread, widget):
+    """Top and bottom of ``widget`` inside the visible area of the thread, and the height of that area."""
+    top = widget.mapTo(thread.viewport(), QtCore.QPoint(0, 0)).y()
+    return top, top + widget.height(), thread.viewport().height()
+
+
+def _in_view(thread, widget):
+    top, bottom, height = _whole(thread, widget)
+    return top >= 0 and bottom <= height
+
+
+class TestView:
+    """Where the view of the thread is when something is added (2026-11-29: a card that waits for the user was
+    added below the edge of the view, and the agent read as working while nobody had been asked)."""
+
+    def test_a_permission_card_is_brought_into_view_from_wherever_the_view_is(self, thread):
+        _fill(thread)
+        bar = thread.verticalScrollBar()
+        assert bar.maximum() > 2 * thread.viewport().height()
+        for value in (bar.maximum(), bar.maximum() - 60, bar.maximum() // 2, 0):
+            bar.setValue(value)
+            card = thread.add_confirm_card(_CONFIRM, "Filter communes where the population is over 3000?", True)
+            _run(100)
+            assert _in_view(thread, card), (value, _whole(thread, card))
+            card.finish("no")
+            _run(50)
+
+    def test_an_ask_user_card_is_brought_into_view_too(self, thread):
+        _fill(thread)
+        thread.verticalScrollBar().setValue(0)
+        card = thread.add_question_card(_TEXTS, _questions())
+        _run(100)
+        assert _in_view(thread, card), _whole(thread, card)
+
+    def test_a_card_taller_than_the_area_shows_its_top(self, thread):
+        _fill(thread)
+        thread.resize(400, 90)
+        _run(100)
+        card = thread.add_question_card(_TEXTS, _questions())
+        _run(100)
+        top, _bottom, height = _whole(thread, card)
+        assert card.height() > height and 0 <= top < height
+
+    def test_the_card_is_in_view_once_the_height_of_the_thread_is_fitted(self, thread):
+        # Wrapped text takes its height at the next turn of the loop: a view settled before that misses the card.
+        _fill(thread)
+        thread.verticalScrollBar().setValue(0)
+        card = thread.add_confirm_card(_CONFIRM, "Une longue question " * 40, True)
+        _run(0)
+        _run(100)
+        assert _in_view(thread, card), _whole(thread, card)
+
+    def test_text_a_step_or_a_note_arriving_leave_a_user_who_went_up_where_they_are(self, thread):
+        _fill(thread)
+        bar = thread.verticalScrollBar()
+        bar.setValue(bar.maximum() // 2)
+        kept = bar.value()
+        thread.add_text("Encore du texte qui arrive.\n\n")
+        thread.end_answer()
+        thread.add_step("une étape")
+        thread.add_note("une note")
+        _run(thread_module.ANSWER_DELAY_MS + 150)
+        assert bar.value() == kept
+
+    def test_a_view_at_the_end_follows_what_arrives(self, thread):
+        _fill(thread)
+        bar = thread.verticalScrollBar()
+        assert bar.value() >= bar.maximum() - 4
+        thread.add_text("Encore du texte qui arrive. " * 30)
+        thread.add_step("une étape")
+        _run(thread_module.ANSWER_DELAY_MS + 150)
+        assert bar.value() >= bar.maximum() - 4 and bar.maximum() > 0
+
+    def test_a_request_just_sent_brings_the_thread_to_its_end(self, thread):
+        _fill(thread)
+        bar = thread.verticalScrollBar()
+        bar.setValue(0)
+        thread.add_user("Et maintenant, les routes ?")
+        _run(100)
+        assert bar.value() >= bar.maximum() - 4
+
+    def test_a_user_who_scrolls_keeps_the_view_the_card_no_longer_pulls_it(self, thread):
+        _fill(thread)
+        card = thread.add_confirm_card(_CONFIRM, "Filter?", True)
+        _run(100)
+        assert _in_view(thread, card)
+        bar = thread.verticalScrollBar()
+        point = QtCore.QPointF(50, 50)
+        wheel = QtGui.QWheelEvent(point, point, QtCore.QPoint(0, 0), QtCore.QPoint(0, 120), QtCore.Qt.NoButton,
+                                  QtCore.Qt.NoModifier, QtCore.Qt.NoScrollPhase, False)  # a turn of the wheel, up
+        QtWidgets.QApplication.sendEvent(thread.viewport(), wheel)
+        kept = bar.value()
+        assert kept < bar.maximum() - 4
+        thread.set_hint("Thinking…")
+        thread.add_step("une étape")
+        _run(100)
+        assert bar.value() == kept
+
+    def test_after_the_answer_the_view_follows_again(self, thread):
+        _fill(thread)
+        thread.verticalScrollBar().setValue(0)
+        card = thread.add_confirm_card(_CONFIRM, "Filter?", True)
+        _run(100)
+        card.finish("yes")
+        thread.add_step("une étape")
+        thread.add_text("Fait. " * 200)
+        thread.end_answer()
+        _run(100)
+        bar = thread.verticalScrollBar()
+        assert bar.value() >= bar.maximum() - 4
+
+    def test_a_hidden_thread_is_not_scrolled_the_card_is_brought_when_it_shows(self, thread):
+        _fill(thread)
+        bar = thread.verticalScrollBar()
+        bar.setValue(0)
+        thread.hide()
+        card = thread.add_confirm_card(_CONFIRM, "Filter?", True)
+        _run(100)
+        assert bar.value() == 0
+        thread.show()
+        _run(150)
+        assert _in_view(thread, card), _whole(thread, card)
