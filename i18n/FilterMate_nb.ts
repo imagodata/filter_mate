@@ -328,6 +328,56 @@ Er du enig?</translation>
         <translation>En forespørsel kjører allerede: vent til den er ferdig, eller stopp den.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>Forslag: ingenting endres før du klikker på ett av dem.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>Bruk {} for kartet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>Sett prosjektets CRS til {}, det som passer best for området i visning.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>Sett lagene i rekkefølge</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>Sett lagene i rekkefølge etter type: punkter over linjer, over polygoner, over rastere, bakgrunnskart nederst. Behold gruppene mine.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>Sett etiketter på {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>Sett etiketter på laget {} fra feltet {}, med en halo.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>Skill {} og {} fra hverandre</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>Tegn {} og {} i ulike farger fra samme palett, slik at de er leselige sammen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>Det laget finnes ikke lenger: spør på nytt.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Minnet kunne ikke lagres: {}</translation>
@@ -1364,6 +1414,423 @@ Verktøyene dens ser bare det av prosjektet ditt som agenten sender dem, og det 
         <translation>Forespørselen står igjen i linjen under: send den på nytt når du er klar.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the export of any layer to files, in any sub-folder and format</source>
+        <translation>eksport av alle lag til filer, i alle undermapper og formater</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="291"/>
+        <source>Its atlas pages are written in a new sub-folder of this folder.</source>
+        <translation>Atlassidene skrives i en ny undermappe i denne mappen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Not removed, they have unsaved edits: {}</source>
+        <translation>Ikke fjernet, de har ulagrede redigeringer: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
+        <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Agenten vil legge til dette laget i prosjektet, fra en adresse som ikke hører til noen av kildene du har aktivert:
+{}
+
+QGIS leser det fra den serveren, og innholdet i laget kan sendes til agentens leverandør. Godtar du?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
+        <source>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Agenten vil legge til dette laget i prosjektet, fra serveren til en kilde du har aktivert:
+{}
+
+QGIS leser det fra den serveren, og innholdet i laget kan sendes til agentens leverandør. Godtar du?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <source>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Agenten vil legge til denne filen fra datamaskinen din i prosjektet:
+{}
+
+Agenten kan deretter lese innholdet, og det den leser, kan sendes til agentens leverandør. Godtar du?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
+        <source>every later call of the tool {}</source>
+        <translation>hvert senere kall av verktøyet {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="343"/>
+        <source>the export of any layout to files</source>
+        <translation>eksport av alle utforminger til filer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the removal of any layer from the project</source>
+        <translation>fjerning av alle lag fra prosjektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="337"/>
+        <source>the deletion of features in the layer {}</source>
+        <translation>sletting av objekter i laget {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="335"/>
+        <source>every layer the agent adds from {}</source>
+        <translation>hvert lag agenten legger til fra {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="334"/>
+        <source>every file of this computer that the agent adds to the project</source>
+        <translation>hver fil på denne datamaskinen som agenten legger til i prosjektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
+        <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
+        <translation>«Ja, for denne samtalen» dekker {}, til en ny samtale, et annet prosjekt eller en annen modus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
+        <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
+        <translation>⚠ Handler utenfor QGIS: «Angre denne runden» rekker ikke dit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
+        <source>Matching features: {}</source>
+        <translation>Berørte objekter: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
+        <source>⚠ Writes a file: Undo this turn does not delete it.</source>
+        <translation>⚠ Skriver en fil: «Angre denne runden» sletter den ikke.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
+        <source>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</source>
+        <translation>Agenten vil eksportere utformingen {} som en {}-fil til:
+{}
+
+{}
+Godtar du?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="290"/>
+        <source>A file already there is kept: the new one takes another name (…_2).</source>
+        <translation>En fil som allerede finnes, beholdes: den nye får et annet navn (…_2).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
+        <source>⚠ Writes files: Undo this turn does not delete them.</source>
+        <translation>⚠ Skriver filer: «Angre denne runden» sletter dem ikke.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
+        <source>A file of the same name already in this folder is replaced.</source>
+        <translation>En fil med samme navn som allerede finnes i denne mappen, erstattes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="281"/>
+        <source>No file of this folder is replaced.</source>
+        <translation>Ingen fil i denne mappen erstattes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
+        <source>These files are replaced: {}</source>
+        <translation>Disse filene erstattes: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
+        <source>The zip replaces nothing: a number is added to its name when it exists.</source>
+        <translation>Zip-filen erstatter ingenting: et nummer legges til navnet hvis det finnes fra før.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="269"/>
+        <source>with a {} style file for each layer</source>
+        <translation>med en {}-stilfil for hvert lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="267"/>
+        <source>packed in {}.zip</source>
+        <translation>pakket i {}.zip</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="265"/>
+        <source>all vector layers together in {}.gpkg</source>
+        <translation>alle vektorlag samlet i {}.gpkg</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="263"/>
+        <source>{} for point clouds</source>
+        <translation>{} for punktskyer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="261"/>
+        <source>{} for rasters</source>
+        <translation>{} for rastere</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="259"/>
+        <source>{} for vector layers</source>
+        <translation>{} for vektorlag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="250"/>
+        <source>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</source>
+        <translation>Agenten vil eksportere disse lagene til filer:
+{}
+
+Mappe: {}
+Format: {}
+{}
+
+Godtar du?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="246"/>
+        <source>{}, inside the export folder you choose next</source>
+        <translation>{}, i eksportmappen du velger neste</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
+        <translation>⚠ «Angre denne runden» henter tilbake de andre lagene, men ikke {}: dataene deres finnes bare i minnet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
+        <translation>⚠ «Angre denne runden» kan ikke hente dem tilbake: dataene deres finnes bare i minnet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
+        <translation>↩ Kan angres: «Angre denne runden» henter dem tilbake, med stil og filter. Datafilene deres slettes ikke.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
+        <source>Do you agree?</source>
+        <translation>Godtar du?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Held in memory only, lost for good: {}</source>
+        <translation>Bare i minnet, tapt for godt: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="221"/>
+        <source>The agent wants to remove these layers from the project:
+{}</source>
+        <translation>Agenten vil fjerne disse lagene fra prosjektet:
+{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
+        <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
+        <translation>↩ «Angre denne runden» fjerner laget; forespørselen som er sendt til serveren, kan ikke tas tilbake.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
+        <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
+        <translation>⚠ Ikke en av kildene dine: forespørselen når den serveren, og «Angre denne runden» kan ikke ta den tilbake.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
+        <source>the source is masked outside the selection</source>
+        <translation>kilden er maskert utenfor utvalget</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="179"/>
+        <source>coverage</source>
+        <translation>dekning</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="178"/>
+        <source>at least {} % of the area of the feature</source>
+        <translation>minst {} % av objektets areal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="170"/>
+        <source>Expression: {}</source>
+        <translation>Uttrykk: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="168"/>
+        <source>Return number {}</source>
+        <translation>Returnummer {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Intensity</source>
+        <translation>Intensitet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Elevation (Z)</source>
+        <translation>Høyde (Z)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="156"/>
+        <source>Classes {}</source>
+        <translation>Klasser {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Road surface</source>
+        <translation>Veidekke</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Rail</source>
+        <translation>Jernbane</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>High noise</source>
+        <translation>Høy støy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Bridge deck</source>
+        <translation>Brudekke</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Water</source>
+        <translation>Vann</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Low point (noise)</source>
+        <translation>Lavt punkt (støy)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>High vegetation</source>
+        <translation>Høy vegetasjon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Building</source>
+        <translation>Bygning</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Unclassified</source>
+        <translation>Uklassifisert</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Medium vegetation</source>
+        <translation>Middels vegetasjon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Low vegetation</source>
+        <translation>Lav vegetasjon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Ground</source>
+        <translation>Bakke</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="132"/>
+        <source>band {}</source>
+        <translation>bånd {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="127"/>
+        <source>Selection mode {}</source>
+        <translation>Utvalgsmodus {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="123"/>
+        <source>Raster calculator: {}</source>
+        <translation>Rasterkalkulator: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes {}</source>
+        <translation>Pikselklasser {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes (none given)</source>
+        <translation>Pikselklasser (ingen oppgitt)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="109"/>
+        <source>{} (no bound given)</source>
+        <translation>{} (ingen grense oppgitt)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="103"/>
+        <source>inside {} polygon(s)</source>
+        <translation>innenfor {} polygon(er)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="101"/>
+        <source>the objects drawn in the dock</source>
+        <translation>objektene som er tegnet i panelet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Roughness</source>
+        <translation>Ruhet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Hillshade</source>
+        <translation>Skyggerelieff</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
+        <source>Aspect</source>
+        <translation>Eksposisjon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Values</source>
+        <translation>Verdier</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Slope</source>
+        <translation>Helning</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
+        <source>{} ≤ {}</source>
+        <translation>{} ≤ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="64"/>
+        <source>{} ≥ {}</source>
+        <translation>{} ≥ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="62"/>
+        <source>{} from {} to {}</source>
+        <translation>{} fra {} til {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
         <source>The request is back in the line below.</source>
         <translation>Forespørselen er satt tilbake i linjen nedenfor.</translation>
@@ -2066,6 +2533,71 @@ Godtar du alle? Nei utfører ingen av dem.</translation>
         <translation>Vent til den nåværende forespørselen er ferdig før du endrer eksportmappen.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Start with a few sources?</source>
+        <translation>Starte med noen få kilder?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turning them on sends your searches and the places you look up to those servers (OpenStreetMap, Photon); nothing is turned on without your click. Settings &gt; Sources has the rest of the catalog.</source>
+        <translation>Når du slår dem på, sendes søkene dine og stedene du slår opp til disse serverne (OpenStreetMap, Photon); ingenting slås på uten at du klikker. Innstillinger &gt; Kilder har resten av katalogen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turn them on</source>
+        <translation>Slå dem på</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Sources turned on.</source>
+        <translation>Kilder slått på.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Not now: Settings &gt; Sources when you want.</source>
+        <translation>Ikke nå: Innstillinger &gt; Kilder når du vil.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>OpenStreetMap: roads, buildings, shops, hospitals, by tags</source>
+        <translation>OpenStreetMap: veier, bygninger, butikker, sykehus, etter tagger</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>A basemap without a key: the OpenStreetMap tiles</source>
+        <translation>Et bakgrunnskart uten nøkkel: OpenStreetMap-rutene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Place search, worldwide: Photon</source>
+        <translation>Stedssøk i hele verden: Photon</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2707"/>
+        <source>A source of a live recipe was saved while FilterMate was busy: run the recipe again from History &gt; Recipes.</source>
+        <translation>En kilde til en live-oppskrift ble lagret mens FilterMate var opptatt: kjør oppskriften på nytt fra Historikk &gt; Oppskrifter.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1585"/>
+        <source>Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.</source>
+        <translation>Eksport avbrutt. Velg en standardmappe for eksport i agentinnstillingene (fanen Tillatelser) for å eksportere.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1605"/>
+        <source>No layer of the agent lives in the temporary folder of QGIS.</source>
+        <translation>Ingen lag fra agenten ligger i QGIS' midlertidige mappe.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1325"/>
+        <source>Open the settings: {}</source>
+        <translation>Åpne innstillingene: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2766"/>
+        <source>Recipe kept: {} ({} steps). Run it from History &gt; Recipes.</source>
+        <translation>Oppskrift beholdt: {} ({} trinn). Kjør den fra Historikk &gt; Oppskrifter.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Standard eksportmappe: {}</translation>
@@ -2683,6 +3215,239 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Åpne innstillingene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
+
+Use Auto?</source>
+        <translation>Auto gjør alt uten å spørre: det leser enhver adresse, skriver eksporter, fjerner lag og sletter objekter. Det spør fortsatt før det kjører kode, endrer innstillingene til FilterMate og bruker koblinger.
+
+Bruke Auto?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto mode</source>
+        <translation>Auto-modus</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
+        <source>Back to the history</source>
+        <translation>Tilbake til historikken</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2061"/>
+        <source>Choose sources…</source>
+        <translation>Velg kilder…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3143"/>
+        <source>Choose…</source>
+        <translation>Velg…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3142"/>
+        <source>Default export folder</source>
+        <translation>Standardmappe for eksport</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
+        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
+        <translation>Dikter en forespørsel i stedet for å skrive den: tjenesten som transkriberer den, og nøkkelen dens.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
+        <source>Exceptions by tool ({})</source>
+        <translation>Unntak per verktøy ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3137"/>
+        <source>FOLDER OF THE EXPORTS</source>
+        <translation>MAPPE FOR EKSPORTENE</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3187"/>
+        <source>Filter the tools</source>
+        <translation>Filtrer verktøyene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
+        <source>Give feedback…</source>
+        <translation>Gi tilbakemelding…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="883"/>
+        <source>Help</source>
+        <translation>Hjelp</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3059"/>
+        <source>Integrations</source>
+        <translation>Integrasjoner</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1240"/>
+        <source>Keep the changes of this request to run them again without the model. Only the last request that changed something can be kept.</source>
+        <translation>Behold endringene fra denne forespørselen for å kjøre dem på nytt uten modellen. Bare den siste forespørselen som endret noe, kan beholdes.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
+        <source>Layers protected from the agent</source>
+        <translation>Lag beskyttet mot agenten</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>MCP server</source>
+        <translation>MCP-server</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
+        <source>MICROPHONE</source>
+        <translation>MIKROFON</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
+        <source>Memory &amp; history</source>
+        <translation>Minne og historikk</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="995"/>
+        <source>New</source>
+        <translation>Ny</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1194"/>
+        <source>No recipe in this project yet. Select a request in This project and keep it as a recipe.</source>
+        <translation>Ingen oppskrift i dette prosjektet ennå. Velg en forespørsel i Dette prosjektet og behold den som oppskrift.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2059"/>
+        <source>No source enabled</source>
+        <translation>Ingen kilde aktivert</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3139"/>
+        <source>Not chosen yet: asked at the first export</source>
+        <translation>Ikke valgt ennå: det spørres ved første eksport</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3055"/>
+        <source>Permissions</source>
+        <translation>Tillatelser</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1311"/>
+        <source>Read only: this conversation belongs to another project. Nothing in it is replayed or sent.</source>
+        <translation>Skrivebeskyttet: denne samtalen tilhører et annet prosjekt. Ingenting i den spilles av på nytt eller sendes.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1239"/>
+        <source>Save as recipe</source>
+        <translation>Lagre som oppskrift</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3623"/>
+        <source>Search the sources</source>
+        <translation>Søk i kildene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
+        <source>Set up the microphone…</source>
+        <translation>Sett opp mikrofonen…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="880"/>
+        <source>Settings…</source>
+        <translation>Innstillinger…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
+        <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
+        <translation>Stiler, etiketter, QGIS-korttemaer og utskriftsoppsett, utformet sammen. Agenten starter på nytt med andre verktøy. Skriv /ideas, /styles, /layout eller /themes i chatlinjen for å få en redigerbar forespørsel.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
+
+Turn the MCP server on?</source>
+        <translation>MCP-serveren lar andre programmer på denne datamaskinen styre QGIS med verktøyene til FilterMate, innenfor rammene av modusen Utfør: de samme kildene, beskyttede lagene og bekreftelsene. Bare et program som har tilgangstokenet, kan koble til. Programmet sender det det leser til sin egen AI-leverandør.
+
+Slå på MCP-serveren?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
+        <source>The conversation</source>
+        <translation>Samtalen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1177"/>
+        <source>The conversations kept</source>
+        <translation>De lagrede samtalene</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1180"/>
+        <source>The recipes of this project</source>
+        <translation>Oppskriftene i dette prosjektet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1175"/>
+        <source>The requests of every project</source>
+        <translation>Forespørslene fra alle prosjekter</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
+        <source>The requests of every project kept on this computer</source>
+        <translation>Forespørslene fra alle prosjekter lagret på denne datamaskinen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1173"/>
+        <source>The requests of this project</source>
+        <translation>Forespørslene i dette prosjektet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1157"/>
+        <source>The requests of this project and what they changed</source>
+        <translation>Forespørslene i dette prosjektet og hva de endret</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1188"/>
+        <source>The steps of the recipe</source>
+        <translation>Trinnene i oppskriften</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="787"/>
+        <source>Undone: this change is no longer on the map</source>
+        <translation>Angret: denne endringen er ikke lenger på kartet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="788"/>
+        <source>Undone: {}</source>
+        <translation>Angret: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
+        <source>live</source>
+        <translation>live</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
+        <source>{} recipe(s)</source>
+        <translation>{} oppskrift(er)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1613"/>
+        <source>{} steps</source>
+        <translation>{} trinn</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity</source>
+        <translation>Agentaktivitet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Agentaktivitet: foreslåtte handlinger</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

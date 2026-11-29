@@ -38,8 +38,8 @@ SHOTS = (("agent-settings.png", None, 712), ("agent-settings-fr.png", "fr", 766)
 HEIGHT = 660
 # (name, tab key of AgentSettingsDialog, what to set first, height): each one in English and in French. The height is
 # the one of the page, so that the picture holds no empty half (a tab as tall as the Sources list would).
-TAB_SHOTS = (("agent-sources", "sources", "sources", 660), ("agent-autonomy", "autonomy", None, 440),
-             ("agent-mcp", "other_applications", "mcp", 270))
+TAB_SHOTS = (("agent-sources", "sources", "sources", 660), ("agent-permissions", "permissions", None, 440),
+             ("agent-mcp", "integrations", "mcp", 270))
 SKILL_TEXT = ("The agent wants to follow the skill \"Delivery to the town hall\" (town-hall-delivery). It comes from the "
               "folder of this project, not from FilterMate: read it before. It gives the agent no right: every change "
               "stays asked as your settings say. Let the agent use it? It is not asked again until it changes.")

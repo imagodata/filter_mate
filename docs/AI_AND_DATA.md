@@ -41,7 +41,7 @@ The provider's own terms apply to what it receives: check whether it keeps or tr
 The microphone records only after you click it. Click again to stop and transcribe; Esc or Cancel dictation discards
 the recording or aborts its upload. It never submits an agent request by itself.
 
-**⋯ → Microphone settings…** chooses the device, service, model and language independently of the chat provider:
+**⋯ → Settings… → Integrations → Set up the microphone…** chooses the device, service, model and language independently of the chat provider:
 
 - **Local:** a running OpenAI-compatible transcription service on localhost receives the audio. These requests
   bypass network proxies; no cloud transcription fallback is used.

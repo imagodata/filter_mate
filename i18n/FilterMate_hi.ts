@@ -328,6 +328,56 @@ Do you agree?</source>
         <translation>एक अनुरोध पहले से चल रहा है: इसके समाप्त होने की प्रतीक्षा करें, या इसे रोकें।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>सुझाव: जब तक आप किसी एक पर क्लिक नहीं करते, कुछ नहीं बदलता।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>मानचित्र के लिए {} का उपयोग करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>प्रोजेक्ट का CRS {} पर सेट करो, जो दिखाई दे रहे क्षेत्र के लिए सबसे उपयुक्त है।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>परतों को क्रम में लगाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>परतों को उनके प्रकार के क्रम में लगाओ: बिंदु रेखाओं के ऊपर, रेखाएँ बहुभुजों के ऊपर, बहुभुज रास्टरों के ऊपर, आधार मानचित्र सबसे नीचे। मेरे समूह बनाए रखो।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>{} को लेबल करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>परत {} को उसके फ़ील्ड {} से लेबल करो, हेलो के साथ।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>{} और {} में अंतर करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>{} और {} को एक ही पैलेट के अलग-अलग रंगों में बनाओ, ताकि साथ में पढ़े जा सकें।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>वह परत अब मौजूद नहीं है: फिर से पूछें।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>स्मृति सहेजी नहीं जा सकी: {}</translation>
@@ -1364,6 +1414,423 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>अनुरोध नीचे की पंक्ति में वापस है: जब चाहें उसे दोबारा भेजें।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the export of any layer to files, in any sub-folder and format</source>
+        <translation>किसी भी परत को किसी भी उप-फ़ोल्डर और प्रारूप में फ़ाइलों में निर्यात करना</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="291"/>
+        <source>Its atlas pages are written in a new sub-folder of this folder.</source>
+        <translation>इसके एटलस के पन्ने इस फ़ोल्डर के एक नए उप-फ़ोल्डर में लिखे जाते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Not removed, they have unsaved edits: {}</source>
+        <translation>हटाई नहीं गईं, इनमें असहेजे गए संपादन हैं: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
+        <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>एजेंट यह परत प्रोजेक्ट में जोड़ना चाहता है, ऐसे पते से जो आपके सक्षम किए गए किसी भी स्रोत का नहीं है:
+{}
+
+QGIS इसे उस सर्वर से पढ़ता है, और परत की सामग्री एजेंट के प्रदाता को भेजी जा सकती है। क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
+        <source>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>एजेंट यह परत प्रोजेक्ट में जोड़ना चाहता है, आपके द्वारा सक्षम किए गए एक स्रोत के सर्वर से:
+{}
+
+QGIS इसे उस सर्वर से पढ़ता है, और परत की सामग्री एजेंट के प्रदाता को भेजी जा सकती है। क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <source>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+        <translation>एजेंट आपके कंप्यूटर की यह फ़ाइल प्रोजेक्ट में जोड़ना चाहता है:
+{}
+
+इसके बाद एजेंट पढ़ सकेगा कि इसमें क्या है, और जो वह पढ़ता है वह एजेंट के प्रदाता को भेजा जा सकता है। क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
+        <source>every later call of the tool {}</source>
+        <translation>टूल {} का हर आगामी कॉल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="343"/>
+        <source>the export of any layout to files</source>
+        <translation>किसी भी लेआउट को फ़ाइलों में निर्यात करना</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the removal of any layer from the project</source>
+        <translation>प्रोजेक्ट से किसी भी परत को हटाना</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="337"/>
+        <source>the deletion of features in the layer {}</source>
+        <translation>परत {} में विशेषताओं को हटाना</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="335"/>
+        <source>every layer the agent adds from {}</source>
+        <translation>हर परत जिसे एजेंट {} से जोड़ता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="334"/>
+        <source>every file of this computer that the agent adds to the project</source>
+        <translation>इस कंप्यूटर की हर फ़ाइल जिसे एजेंट प्रोजेक्ट में जोड़ता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
+        <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
+        <translation>«हाँ, इस बातचीत के लिए» {} पर लागू होता है, जब तक आप नई बातचीत शुरू नहीं करते, दूसरा प्रोजेक्ट नहीं खोलते या मोड नहीं बदलते।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
+        <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
+        <translation>⚠ QGIS के बाहर कार्य करता है: «यह टर्न पूर्ववत करें» वहाँ तक नहीं पहुँचता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
+        <source>Matching features: {}</source>
+        <translation>संबंधित विशेषताएँ: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
+        <source>⚠ Writes a file: Undo this turn does not delete it.</source>
+        <translation>⚠ एक फ़ाइल लिखता है: «यह टर्न पूर्ववत करें» उसे नहीं हटाता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
+        <source>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</source>
+        <translation>एजेंट लेआउट {} को {} फ़ाइल के रूप में यहाँ निर्यात करना चाहता है:
+{}
+
+{}
+क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="290"/>
+        <source>A file already there is kept: the new one takes another name (…_2).</source>
+        <translation>पहले से मौजूद फ़ाइल रखी जाती है: नई फ़ाइल को दूसरा नाम मिलता है (…_2)।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
+        <source>⚠ Writes files: Undo this turn does not delete them.</source>
+        <translation>⚠ फ़ाइलें लिखता है: «यह टर्न पूर्ववत करें» उन्हें नहीं हटाता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
+        <source>A file of the same name already in this folder is replaced.</source>
+        <translation>इस फ़ोल्डर में पहले से मौजूद उसी नाम की फ़ाइल बदल दी जाएगी।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="281"/>
+        <source>No file of this folder is replaced.</source>
+        <translation>इस फ़ोल्डर की कोई फ़ाइल नहीं बदली जाएगी।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
+        <source>These files are replaced: {}</source>
+        <translation>ये फ़ाइलें बदल दी जाएँगी: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
+        <source>The zip replaces nothing: a number is added to its name when it exists.</source>
+        <translation>ज़िप कुछ भी नहीं बदलती: नाम पहले से मौजूद हो तो उसमें एक संख्या जोड़ दी जाती है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="269"/>
+        <source>with a {} style file for each layer</source>
+        <translation>हर परत के लिए एक {} शैली फ़ाइल के साथ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="267"/>
+        <source>packed in {}.zip</source>
+        <translation>{}.zip में पैक किया गया</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="265"/>
+        <source>all vector layers together in {}.gpkg</source>
+        <translation>सभी वेक्टर परतें एक साथ {}.gpkg में</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="263"/>
+        <source>{} for point clouds</source>
+        <translation>{} पॉइंट क्लाउड के लिए</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="261"/>
+        <source>{} for rasters</source>
+        <translation>{} रास्टर के लिए</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="259"/>
+        <source>{} for vector layers</source>
+        <translation>{} वेक्टर परतों के लिए</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="250"/>
+        <source>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</source>
+        <translation>एजेंट ये परतें फ़ाइलों में निर्यात करना चाहता है:
+{}
+
+फ़ोल्डर: {}
+प्रारूप: {}
+{}
+
+क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="246"/>
+        <source>{}, inside the export folder you choose next</source>
+        <translation>{}, आगे आपके चुने निर्यात फ़ोल्डर के भीतर</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
+        <translation>⚠ «यह टर्न पूर्ववत करें» अन्य परतें वापस लाता है, {} नहीं: उनका डेटा केवल मेमोरी में है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
+        <translation>⚠ «यह टर्न पूर्ववत करें» उन्हें वापस नहीं ला सकता: उनका डेटा केवल मेमोरी में है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
+        <translation>↩ पूर्ववत किया जा सकता है: «यह टर्न पूर्ववत करें» उन्हें उनकी शैली और फ़िल्टर के साथ वापस ले आता है। उनकी डेटा फ़ाइलें नहीं हटाई जातीं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
+        <source>Do you agree?</source>
+        <translation>क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Held in memory only, lost for good: {}</source>
+        <translation>केवल मेमोरी में, हमेशा के लिए खो जाएँगी: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="221"/>
+        <source>The agent wants to remove these layers from the project:
+{}</source>
+        <translation>एजेंट ये परतें प्रोजेक्ट से हटाना चाहता है:
+{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
+        <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
+        <translation>↩ «यह टर्न पूर्ववत करें» परत हटा देता है; सर्वर को भेजा गया अनुरोध वापस नहीं लिया जा सकता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
+        <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
+        <translation>⚠ यह आपके स्रोतों में से नहीं है: अनुरोध उस सर्वर तक पहुँचता है, और «यह टर्न पूर्ववत करें» उसे वापस नहीं ले सकता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
+        <source>the source is masked outside the selection</source>
+        <translation>चयन के बाहर स्रोत छिपा दिया जाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="179"/>
+        <source>coverage</source>
+        <translation>कवरेज</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="178"/>
+        <source>at least {} % of the area of the feature</source>
+        <translation>विशेषता के क्षेत्रफल का कम से कम {} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="170"/>
+        <source>Expression: {}</source>
+        <translation>व्यंजक: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="168"/>
+        <source>Return number {}</source>
+        <translation>रिटर्न संख्या {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Intensity</source>
+        <translation>तीव्रता</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Elevation (Z)</source>
+        <translation>ऊँचाई (Z)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="156"/>
+        <source>Classes {}</source>
+        <translation>श्रेणियाँ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Road surface</source>
+        <translation>सड़क की सतह</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Rail</source>
+        <translation>रेल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>High noise</source>
+        <translation>उच्च शोर</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Bridge deck</source>
+        <translation>पुल का डेक</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Water</source>
+        <translation>जल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Low point (noise)</source>
+        <translation>निम्न बिंदु (शोर)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>High vegetation</source>
+        <translation>उच्च वनस्पति</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Building</source>
+        <translation>इमारत</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Unclassified</source>
+        <translation>अवर्गीकृत</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Medium vegetation</source>
+        <translation>मध्यम वनस्पति</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Low vegetation</source>
+        <translation>निम्न वनस्पति</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Ground</source>
+        <translation>भूमि</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="132"/>
+        <source>band {}</source>
+        <translation>बैंड {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="127"/>
+        <source>Selection mode {}</source>
+        <translation>चयन मोड {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="123"/>
+        <source>Raster calculator: {}</source>
+        <translation>रास्टर कैलकुलेटर: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes {}</source>
+        <translation>पिक्सेल श्रेणियाँ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes (none given)</source>
+        <translation>पिक्सेल श्रेणियाँ (कोई नहीं दी गई)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="109"/>
+        <source>{} (no bound given)</source>
+        <translation>{} (कोई सीमा नहीं दी गई)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="103"/>
+        <source>inside {} polygon(s)</source>
+        <translation>{} बहुभुज(ों) के भीतर</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="101"/>
+        <source>the objects drawn in the dock</source>
+        <translation>पैनल में बनाई गई वस्तुएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Roughness</source>
+        <translation>खुरदरापन</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Hillshade</source>
+        <translation>हिलशेड</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
+        <source>Aspect</source>
+        <translation>ढलान की दिशा</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Values</source>
+        <translation>मान</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Slope</source>
+        <translation>ढलान</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
+        <source>{} ≤ {}</source>
+        <translation>{} ≤ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="64"/>
+        <source>{} ≥ {}</source>
+        <translation>{} ≥ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="62"/>
+        <source>{} from {} to {}</source>
+        <translation>{} का {} से {} तक</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
         <source>The request is back in the line below.</source>
         <translation>अनुरोध नीचे की कतार में वापस आ गया है।</translation>
@@ -2066,6 +2533,71 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>निर्यात फ़ोल्डर को बदलने से पहले वर्तमान अनुरोध के समाप्त होने की प्रतीक्षा करें।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Start with a few sources?</source>
+        <translation>कुछ स्रोतों के साथ शुरू करें?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turning them on sends your searches and the places you look up to those servers (OpenStreetMap, Photon); nothing is turned on without your click. Settings &gt; Sources has the rest of the catalog.</source>
+        <translation>इन्हें चालू करने पर आपकी खोजें और आप जो जगहें खोजते हैं, वे इन सर्वरों (OpenStreetMap, Photon) को भेजी जाती हैं; आपके क्लिक के बिना कुछ भी चालू नहीं होता। सेटिंग्स &gt; स्रोत में बाकी कैटलॉग है।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turn them on</source>
+        <translation>इन्हें चालू करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Sources turned on.</source>
+        <translation>स्रोत चालू हो गए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Not now: Settings &gt; Sources when you want.</source>
+        <translation>अभी नहीं: जब चाहें, सेटिंग्स &gt; स्रोत।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>OpenStreetMap: roads, buildings, shops, hospitals, by tags</source>
+        <translation>OpenStreetMap: सड़कें, इमारतें, दुकानें, अस्पताल, टैग से</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>A basemap without a key: the OpenStreetMap tiles</source>
+        <translation>बिना कुंजी का बेसमैप: OpenStreetMap की टाइलें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Place search, worldwide: Photon</source>
+        <translation>स्थान खोज, दुनिया भर में: Photon</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2707"/>
+        <source>A source of a live recipe was saved while FilterMate was busy: run the recipe again from History &gt; Recipes.</source>
+        <translation>FilterMate के व्यस्त रहने के दौरान एक लाइव रेसिपी का स्रोत सहेजा गया: रेसिपी को इतिहास &gt; रेसिपी से फिर चलाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1585"/>
+        <source>Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.</source>
+        <translation>निर्यात रद्द किया गया। निर्यात करने के लिए एजेंट सेटिंग्स (अनुमतियाँ टैब) में डिफ़ॉल्ट निर्यात फ़ोल्डर चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1605"/>
+        <source>No layer of the agent lives in the temporary folder of QGIS.</source>
+        <translation>एजेंट की कोई भी परत QGIS के अस्थायी फ़ोल्डर में नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1325"/>
+        <source>Open the settings: {}</source>
+        <translation>सेटिंग्स खोलें: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2766"/>
+        <source>Recipe kept: {} ({} steps). Run it from History &gt; Recipes.</source>
+        <translation>रेसिपी रखी गई: {} ({} चरण)। इसे इतिहास &gt; रेसिपी से चलाएँ।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>डिफ़ॉल्ट निर्यात फ़ोल्डरः {}</translation>
@@ -2683,6 +3215,239 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>सेटिंग्स खोलें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
+
+Use Auto?</source>
+        <translation>Auto बिना पूछे सब कुछ करता है: यह कोई भी पता पढ़ता है, निर्यात लिखता है, परतें हटाता है और फ़ीचर मिटाता है। कोड चलाने, FilterMate की सेटिंग्स बदलने और कनेक्टर इस्तेमाल करने से पहले यह फिर भी पूछता है।
+
+Auto इस्तेमाल करें?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto mode</source>
+        <translation>Auto मोड</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
+        <source>Back to the history</source>
+        <translation>इतिहास पर वापस जाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2061"/>
+        <source>Choose sources…</source>
+        <translation>स्रोत चुनें…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3143"/>
+        <source>Choose…</source>
+        <translation>चुनें…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3142"/>
+        <source>Default export folder</source>
+        <translation>डिफ़ॉल्ट निर्यात फ़ोल्डर</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
+        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
+        <translation>अनुरोध टाइप करने के बजाय बोलकर लिखवाएँ: उसे लिखित रूप देने वाली सेवा और उसकी कुंजी।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
+        <source>Exceptions by tool ({})</source>
+        <translation>टूल के अनुसार अपवाद ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3137"/>
+        <source>FOLDER OF THE EXPORTS</source>
+        <translation>निर्यात का फ़ोल्डर</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3187"/>
+        <source>Filter the tools</source>
+        <translation>टूल फ़िल्टर करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
+        <source>Give feedback…</source>
+        <translation>प्रतिक्रिया दें…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="883"/>
+        <source>Help</source>
+        <translation>सहायता</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3059"/>
+        <source>Integrations</source>
+        <translation>एकीकरण</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1240"/>
+        <source>Keep the changes of this request to run them again without the model. Only the last request that changed something can be kept.</source>
+        <translation>इस अनुरोध के बदलाव रखें, ताकि उन्हें मॉडल के बिना फिर चलाया जा सके। केवल वही आख़िरी अनुरोध रखा जा सकता है जिसने कुछ बदला हो।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
+        <source>Layers protected from the agent</source>
+        <translation>एजेंट से सुरक्षित परतें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>MCP server</source>
+        <translation>MCP सर्वर</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
+        <source>MICROPHONE</source>
+        <translation>माइक्रोफोन</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
+        <source>Memory &amp; history</source>
+        <translation>स्मृति और इतिहास</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="995"/>
+        <source>New</source>
+        <translation>नई</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1194"/>
+        <source>No recipe in this project yet. Select a request in This project and keep it as a recipe.</source>
+        <translation>इस प्रोजेक्ट में अभी कोई रेसिपी नहीं है। यह प्रोजेक्ट में कोई अनुरोध चुनें और उसे रेसिपी के रूप में रखें।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2059"/>
+        <source>No source enabled</source>
+        <translation>कोई स्रोत सक्षम नहीं</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3139"/>
+        <source>Not chosen yet: asked at the first export</source>
+        <translation>अभी चुना नहीं गया: पहले निर्यात पर पूछा जाएगा</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3055"/>
+        <source>Permissions</source>
+        <translation>अनुमतियाँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1311"/>
+        <source>Read only: this conversation belongs to another project. Nothing in it is replayed or sent.</source>
+        <translation>केवल पढ़ने के लिए: यह बातचीत किसी दूसरे प्रोजेक्ट की है। इसमें कुछ भी दोबारा नहीं चलाया या भेजा जाता।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1239"/>
+        <source>Save as recipe</source>
+        <translation>रेसिपी के रूप में सहेजें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3623"/>
+        <source>Search the sources</source>
+        <translation>स्रोतों में खोजें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
+        <source>Set up the microphone…</source>
+        <translation>माइक्रोफोन सेट करें…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="880"/>
+        <source>Settings…</source>
+        <translation>सेटिंग्स…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
+        <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
+        <translation>शैलियाँ, लेबल, QGIS के मानचित्र थीम और प्रिंट लेआउट, एक साथ डिज़ाइन किए गए। एजेंट दूसरे टूल के साथ फिर शुरू करता है। संपादन योग्य अनुरोध के लिए चैट की पंक्ति में /ideas, /styles, /layout या /themes लिखें।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
+
+Turn the MCP server on?</source>
+        <translation>MCP सर्वर इस कंप्यूटर के दूसरे एप्लिकेशन को FilterMate के टूल से QGIS चलाने देता है, करें मोड की सीमा के भीतर: वही स्रोत, वही सुरक्षित परतें और वही पुष्टियाँ। केवल वही एप्लिकेशन जुड़ सकता है जिसके पास एक्सेस टोकन है। वह एप्लिकेशन जो पढ़ता है उसे अपने AI प्रदाता को भेजता है।
+
+MCP सर्वर चालू करें?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
+        <source>The conversation</source>
+        <translation>बातचीत</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1177"/>
+        <source>The conversations kept</source>
+        <translation>रखी गई बातचीत</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1180"/>
+        <source>The recipes of this project</source>
+        <translation>इस प्रोजेक्ट की रेसिपी</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1175"/>
+        <source>The requests of every project</source>
+        <translation>सभी प्रोजेक्ट के अनुरोध</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
+        <source>The requests of every project kept on this computer</source>
+        <translation>इस कंप्यूटर पर रखे गए सभी प्रोजेक्ट के अनुरोध</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1173"/>
+        <source>The requests of this project</source>
+        <translation>इस प्रोजेक्ट के अनुरोध</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1157"/>
+        <source>The requests of this project and what they changed</source>
+        <translation>इस प्रोजेक्ट के अनुरोध और उनसे क्या बदला</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1188"/>
+        <source>The steps of the recipe</source>
+        <translation>रेसिपी के चरण</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="787"/>
+        <source>Undone: this change is no longer on the map</source>
+        <translation>पूर्ववत किया गया: यह बदलाव अब मानचित्र पर नहीं है</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="788"/>
+        <source>Undone: {}</source>
+        <translation>पूर्ववत किया गया: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
+        <source>live</source>
+        <translation>लाइव</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
+        <source>{} recipe(s)</source>
+        <translation>{} रेसिपी</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1613"/>
+        <source>{} steps</source>
+        <translation>{} चरण</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity</source>
+        <translation>एजेंट की गतिविधि</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>एजेंट की गतिविधि: सुझाई गई कार्रवाइयाँ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

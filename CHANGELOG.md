@@ -24,6 +24,128 @@ All notable changes to FilterMate will be documented in this file.
   Géoplateforme answers any paged request by HTTP 400) is opened without paging and draws. Tests:
   `tests/qgis_headless/check_stream_zone.py` (33 checks on LTR and stable, 14 on 3.22), unit tests of the cascade and of the
   permission of the small copy, two offline cases.
+
+- A cross filter whose source holds invalid polygons no longer finds "no geometry" in it (5.1.4). `local_copy` of the RPG of
+  the Géoplateforme (3,172 parcels over 14 km by 11 km) was reported by the video session as a copy "without geometry":
+  the copy was right (all 3,172 parcels had theirs), but 32 of them are invalid polygons, GEOS refuses the union of a list
+  that holds one (`TopologyException: side location conflict`) and gives an empty geometry, which the cross filter read as
+  "no source feature has a geometry". A defect older than 5.1.4, in every vector source with invalid geometries, the dock's
+  spatial task too. The union (`geometry_tools.union_report`) now repairs the invalid polygons one by one before it
+  (checking 300,000 healthy polygons costs 0.4 s, their union 71 s), then goes by groups if it still fails, so that one
+  polygon GEOS cannot use loses itself and not the others; a refusal that remains says the union failed, with the message
+  of GEOS and how many polygons were repaired and left out ("no geometry" stays for features that have none). A copy whose
+  features have no geometry while the layer has some is refused. Checked on the real service (the 3,172 parcels); the
+  bench `check_stream_chain.py` crosses a source with bow-tie and self-crossing polygons with a target (it fails on main),
+  checks the report of the union, the union of the spatial task, and that every feature copied has a geometry inside the
+  extent asked; `check_geo_combine.py` and `check_combine_literals.py` stay green on 3.22, LTR and stable.
+- Reasoning effort you can see (5.1.4). **The icon of the effort chip shows the level**: a gauge filled up to it, its
+  needle there, for each level the model offers (minimal, low, medium, high, very high, maximum), and a dashed gauge
+  for *Automatic*; the same drawings in the menu of the chip and in *Model > Reasoning effort*, in both themes, drawn by
+  the code (`ui/styles/mockup_design.py`). The tooltip and the accessible name say the level in words (*Reasoning
+  effort: High*). **The network mark turns faster the higher the effort**: 0.6 times today's pace at the lowest level of
+  the model, 1.8 at the highest, evenly (geometric) in between; *Automatic*, and a model without an effort, keep today's
+  pace. Only the durations of the animation change, never the repaint rate. A request keeps the pace it began with (the
+  effort cannot be changed while one runs). **A click on the network mark proposes actions** (it did nothing since the
+  menus were redone): at rest with a provider, three or four requests of the welcome, true of the project now, and
+  at most two improvements of the map (CRS, layer order, labels, colours: `core/agent/map_advice.py`); without a layer,
+  the last entry chooses the sources; without a provider, connect one, set FilterMate up, how it works; during a
+  request, stop it, and what the panel already offers for a message waiting. Nothing runs before one is chosen; the
+  mark is reachable by keyboard and says by its name and tooltip that it proposes actions. The menu of the agent stays
+  on **⋯**.
+- Agent, the cards that ask before an action (5.1.4): each says what is true of this call, not of its tool, in the 34
+  languages. A file of the computer added with `add_layer` is no longer "a remote source" with "⚠ Reaches outside QGIS";
+  an address on the host of a source you enabled and any other address are told apart, the second with a warning.
+  `remove_layers` no longer says "their files stay, their styles and filters are lost" and "Final": measured in QGIS,
+  Undo brings the layer back with its style and its filter (the card says so); a layer held in memory only cannot come
+  back (the card says so, by name), and a layer with unsaved edits is not removed at all (the tool refuses it; the card
+  says so). `export_layers` and `export_layout` name their folder and format and whether a file is replaced: an export
+  of layers overwrites a file of the same name (the files are named when they can be told exactly, the rule
+  otherwise: style files, zip, single GeoPackage), a layout export never does (`…_2`; the old card said it did). A
+  layer or a file added says that what it holds can be sent to the provider of the agent. A connector action shows its arguments in
+  words, `delete_features` the number of features that match, and "Yes for this conversation" the scope it covers
+  (this tool, this host, this layer) under the buttons. One vocabulary: Yes and No. The arguments of a `cross_filter`
+  on a raster or a point cloud, and of `point_cloud_filter`, are words, not JSON: `Slope ≤ 10 %`, `Aspect from 135° to
+  225°`, `Pixel classes 1, 3, 5`, `Classes 2 (Ground), 6 (Building)`, `at least 50 % of the area of the feature`, the
+  masked source. Tests: `tests/unit/ui/controllers/test_agent_card_words.py`, `tests/qgis_headless/check_agent_cards.py`.
+- `run_algorithm` no longer answers "Unexpected error in QGIS" after it did its work when the run measured
+  (an area, a length, a distance): its answer carries `measures` and `warnings` since the measures in metres, and
+  the type the accessor builds from it (`AlgorithmRun`) did not have them. The chat tool leaves both out when
+  they are empty. Test: `tests/unit/api/test_processing_answer_fields.py` (every key of the answer is a field of
+  the type).
+- Map coherence, 3 of 3 (5.1.4): after a request that changed the map, the agent looks and proposes: up to three
+  buttons under its last answer, applied by none, one click sends the matching request in the mode picked: the CRS
+  best suited to the view (from `suggest_crs`, when the map is in degrees or Web Mercator or its CRS leaves out part of
+  the data), the layers in the order of their kinds, labels on a layer just added, two layers drawn in one colour.
+  Each is offered once per conversation; the Answer mode offers none. The default rule is announced: the agent
+  touches neither the style nor the order of the user's own layers without proposing it first. One answer, in the
+  skills cartography, styles and workflows, to "color the communes by population": colors when asked (graduated for a
+  rate, a note that circles or a density read better for a count), circles when no mode is named; 8 categories by
+  default, 12 at most. The state of the project says when the user set an order of drawing of their own in QGIS (Layer
+  Order panel) instead of "top of the map first", and `group_layers` says that `position` is not used with `above`.
+  Nine new strings in the 34 catalogues. Tests: `test_map_advice.py`, the suggestions in `test_agent_chat_lifecycle.py`,
+  two cases of the bench (a look once, a CRS proposed and not set).
+- Areas and lengths in metres in what the agent runs (5.1.4). `run_algorithm` with `native:extractbyexpression` and
+  `$area >= 10000` on a layer in EPSG:4326 kept **no feature, without an error**: the context of a Processing run held no
+  variable of the project, so `$area`, `$length` and `$perimeter` measured the coordinates as they were, in square
+  degrees (the settings of the project, ellipsoid or units, changed nothing: the same count on every project; a layer in
+  EPSG:3857 was measured planar, 87 % too large at 43 degrees). The run now has the ellipsoid (the project's, else the
+  CRS of the input's) and metres and square metres, without changing the project. What measures on the coordinates
+  (`area($geometry)`, `length($geometry)`, `perimeter`, `buffer`, `distance`, the distance parameter of an algorithm) is
+  made in metres by reprojecting the input first (a file of the store, the CRS of the project when it is in metres, else
+  the first CRS in metres of `suggest_crs`, else the UTM zone), for a layer in degrees, in Web Mercator or in feet, and
+  the answer says it: `measures` {unit, ellipsoid, reprojected [{layer, from, to, why}]}, `warnings` for a distance given
+  in the units of a CRS parameter. The other tools that evaluated `$area` through the project settings (`select_features`,
+  `sample_features`, `update_features` and `delete_features` by expression, `add_field`) read it in metres too:
+  `delete_features` with `$area < 20000` deleted **every** feature of a layer in degrees on a project with no ellipsoid;
+  `layer_statistics` measured a layer in Web Mercator planar (area 91 % too large). A style rule or a label that uses
+  `$area` is refused when the project would measure it in another unit (no ellipsoid on a layer in degrees, feet,
+  hectares): drawn later, it would not be in metres. The buffer of `cross_filter` and `geometry_filter` is in metres for
+  a source in Web Mercator or in feet too (73 m for 100 at 43 degrees in Web Mercator); the description of
+  `geometry_filter` said "CRS units of the first target". Not changed: `apply_filter` and the dock's own engine follow
+  the measure settings of the project, as QGIS does. Test: `tests/qgis_headless/check_agent_measures.py` (599 checks on
+  3.22, LTR and stable; 409 failed on main).
+
+- Agent menus redone, and the History in the chat (5.1.4). **Under the line**: one row, with the mode written out
+  (`Act ▾`, `Auto`…) instead of an icon read as "play", the reasoning effort when the model has one, **History**,
+  **New** and a real **⋯** button, usable during a request (the network mark above the line is only a mark of what
+  the agent does, with no menu). **The menu ⋯ has six entries**: Sources ▸ (the sources ticked, and *Choose
+  sources…*), Model ▸ (providers, *Reasoning effort*, *Other provider or model…*), Save project and layers…
+  (enabled when layers of the agent live in the temporary folder), Settings…, Help ▸ (How FilterMate works, Set up
+  FilterMate…, Give feedback…). Out of the menu: New conversation and History (buttons), Recipes (a tab of the
+  History), Default export folder, the MCP server, Microphone settings and Advanced Designer workspace (the settings),
+  Brainstorm and the four Designer buttons (commands of the line: `/ideas`, `/styles`, `/layout`, `/themes` write an
+  editable request; `/brainstorm` is the skill), Push / Queue (Enter during a request still guides it, as before;
+  the default is a setting, Ctrl+Shift+Enter does the other). **Settings in five tabs**: Provider (with an Advanced
+  part: Designer workspace, what Enter does, the tools sent), Sources (with a search), Permissions (the former
+  Autonomy and Tools: expert mode, protected layers, the folder of the exports, the exceptions by tool folded and
+  filterable), Memory & history, Integrations (the MCP server and the microphone). The old tab names still open
+  their new tab. **Two questions**: the first time Auto is picked (what it does without asking, what it still asks;
+  refused, the mode does not change; agreed once, not asked again) and when the MCP server is turned on in the
+  settings (other applications of the computer drive QGIS with the tools of FilterMate, within the limits of Act;
+  refused, it stays off). **A card on first use** offers three sources to switch on in one click (OpenStreetMap data, the
+  OpenStreetMap tiles as a basemap without a key, the Photon place search) and says what goes over the network:
+  nothing is ticked without the click, and the offer is made once. **The History is a page of the AGENT section, in place of the thread, never a window**: a
+  conversation of another project is read there too (it opened a window), with a way back; tabs This project, All
+  projects, Conversations and **Recipes** (run, run again when the source is saved, remove; *Save as recipe* on the
+  line of the last request that changed something); buttons with their words (two or three to a row, from 280 to
+  380 px and wider); each line is one sentence for a screen reader; opening a conversation returns to the thread. The
+  cards of a turn that was undone now say so (`↶`, dimmed, no Undo) and still do when the project is saved and
+  opened again; they came back with a check mark, as if applied. The text of an export without a folder, the link
+  *Open the settings* of the agent, `show_settings_link` (targets `permissions` and `integrations`, the old ones
+  still accepted) and the skills for other applications name the new places. Renamed in `agent_panel.py`: see the
+  docs. Tests: `tests/unit/ui/widgets/test_agent_panel_*_qt.py`, `tests/unit/ui/test_agent_settings_tabs_qt.py`,
+  `tests/qgis_headless/check_agent_chat.py` (`check_history_in_the_chat`).
+- What Undo and Redo left of a request (5.1.4, audit of 2026-11-29, P6). A favorite kept by `save_favorite` stays in the
+  list after Undo, naming a layer that Undo renamed back: the request now records it, Undo takes it away (unless the user
+  renamed or rewrote it since) and Redo brings it back with its id, its fields and its dates. A layer the request
+  duplicated with features selected came back from Redo with none selected (a layer definition holds no selection): the
+  selection is recorded and played again. And `undo_agent_step`, called after a Redo, answered `"left": ["communes"]`
+  and kept the graduated style and the labels: QGIS does not write a graduated style back as it read it
+  (`trimtrailingzeroes="1"` becomes `"0"`), so the style put back by the Redo looked changed by the user; the check now
+  compares it with the style the request left read and written again on a copy of the layer (not for WFS and OAPIF
+  layers, which a copy would ask the server for). Not undone, as announced: files already exported, edits already saved.
+  Tests: `tests/qgis_headless/check_agent_chat.py` (`check_undo_leftovers`; two fail on main, none here, on QGIS 3.22,
+  LTR and stable), `run_gui_smoke.py` `FM_ONLY=agent_undo` (the favorite), `tests/unit/core/services/test_favorites_restore.py`.
 - Cross filter between two web layers, and the refusals that blamed the wrong cause (5.1.4). A WFS layer cut by the
   extent of a source (`intersects_bbox`, a filter for the server) that was then copied kept that filter on the
   GeoPackage, where it is "no such function": the layer read **no feature, without an error** (statistics at 0, styles

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""The AGENT panel made easier to read (2026-11-24), on real Qt widgets (PyQt5, offscreen): the steps of a request
-folded rather than taken away, the line to ask that says the mode, a link to a new conversation, the icon menu in three
-groups.
+"""The AGENT panel made easier to read (2026-11-24, the row under the line and the menu again in 5.1.4), on real Qt
+widgets (PyQt5, offscreen): the steps of a request folded rather than taken away, the line to ask that says the mode,
+the row (mode in words, History, New, the button of the menu), the menu in six entries.
 
 Loaded under a private package with ``qgis.PyQt`` pointing at PyQt5 for the import only (the root conftest mocks Qt
 for the other tests), and ``qgis.core`` mocked. Skipped without PyQt5 (run it in a qgis/qgis image).
@@ -64,43 +64,50 @@ def real_qt_icons(monkeypatch):
         monkeypatch.setitem(sys.modules, "qgis.PyQt." + name, module)
 
 
+@pytest.fixture(autouse=True)
+def isolated_settings(monkeypatch):
+    """The settings the panel keeps (Auto agreed, what Enter does) never touch those of the machine."""
+    store = {}
+    monkeypatch.setattr(panel_module, "QSettings", lambda: types.SimpleNamespace(
+        value=lambda key, default="", **_kw: store.get(key, default), setValue=store.__setitem__))
+    return store
+
+
 def _ready_panel():
     panel = panel_module.AgentPanel()
     panel.set_ready(True, "Claude")
+    panel.ask_confirmation = lambda _title, _text: True  # a question of the panel is answered without a window
     return panel
 
 
-@pytest.mark.parametrize('dark', [False, True])
-def test_designer_shortcuts_preserve_draft_and_posture_without_sending(dark):
+def test_designer_commands_write_an_editable_request_without_sending():
+    """The four buttons of the Designer workspace are commands of the line now: /ideas /styles /layout /themes."""
     panel = _ready_panel()
-    panel._dark = lambda: dark
-    panel._refresh_look()
-    panel.resize(280, 560)
-    panel.show()
-    events, sent = [], []
-    panel.designer_mode_changed.connect(events.append)
+    sent = []
     panel.send_requested.connect(sent.append)
-    posture = panel._posture
-    assert not panel.designer_mode and not panel.designer_frame.isVisible()
-    panel.designer_action.trigger()
-    _APP.processEvents()
-    assert events == [True] and panel.designer_frame.isVisible()
-    assert panel.width() == 280
-    for kind, button in panel.designer_buttons.items():
-        panel.input.setText('My existing draft')
-        button.click()
-        text = panel.input.text()
-        assert text.startswith('My existing draft\n\n') and len(text) > len('My existing draft\n\n')
-        button.click()
-        assert panel.input.text() == text and button.accessibleName()
-    assert not sent and panel._posture == posture
-    panel.set_working(True)
-    assert not panel.designer_action.isEnabled()
-    panel.set_working(False)
-    before = panel.input.text()
-    panel.set_designer_mode(False)
-    assert not panel.designer_frame.isVisible() and panel.input.text() == before
-    assert events == [True]  # rendering a persisted preference does not emit another user choice
+    assert not hasattr(panel, "designer_frame") and not hasattr(panel, "designer_buttons")
+    assert [name for name, _detail, _text in panel.input.commands] == ["ideas", "styles", "layout", "themes"]
+    for name, detail, text in panel.input.commands:
+        assert detail.startswith("Insert an editable request") and len(text) > 40
+        panel.input.setText("/" + name[:3])
+        panel.input.moveCursor(QtGui.QTextCursor.MoveOperation.End)
+        panel.input._insert_skill(("command", name))
+        assert panel.input.text() == text
+    assert not sent and not panel.designer_mode
+    panel.set_designer_mode(True)
+    assert panel.designer_mode
+    panel.close()
+
+
+def test_the_commands_are_offered_with_the_skills_in_the_same_list():
+    panel = _ready_panel()
+    panel.input.skill_rows = lambda: [("/brainstorm — Explore", "brainstorm")]
+    rows = panel.input._command_rows()
+    assert [label.split(" \u2014 ")[0] for label, _name in rows] == ["/ideas", "/styles", "/layout", "/themes"]
+    panel.input.setText("/st")
+    panel.input.moveCursor(QtGui.QTextCursor.MoveOperation.End)
+    panel.input._insert_skill("styles")  # the skill of the same name as a command stays a skill
+    assert panel.input.text() == "/styles "
     panel.close()
 
 
@@ -229,7 +236,7 @@ def test_modes_use_neutral_toolbar_colors(dark):
     panel.close()
 
 
-def test_each_mode_has_its_own_icon_apart_from_recipes_and_push():
+def test_each_mode_has_its_own_icon_apart_from_history_and_new():
     """Respond, Propose, Act and Auto show four icons, none of them the one of Recipes, of Push or of Queue
     (2026-11-29: Propose wore the icon of Recipes and Act the one of Push). The button shows the icon of the entry
     ticked in its menu."""
@@ -246,10 +253,7 @@ def test_each_mode_has_its_own_icon_apart_from_recipes_and_push():
         assert any(shown[mode]), mode
         assert shown[mode] == drawn(panel._mode_actions[panel._posture][0].icon())
     assert len(set(shown.values())) == 4
-    others = {drawn(panel.recipes_button.icon())}
-    if hasattr(panel, "followup_button"):
-        others.add(drawn(panel.followup_button.icon()))
-        others.update(drawn(action.icon()) for action in panel._followup_actions.values())
+    others = {drawn(panel.history_button.icon()), drawn(panel.new_button.icon())}
     assert not others & set(shown.values())
     panel.close()
 
@@ -279,6 +283,41 @@ def test_four_modes_in_the_menu_and_auto_only_from_it():
     assert picked == ["auto"]
     panel._mode_actions["act"][0].trigger()
     assert picked == ["auto", "act"] and panel.input.placeholderText() == "Ask the agent…"
+    panel.close()
+
+
+def test_the_first_choice_of_auto_asks_what_it_does_and_a_refusal_changes_nothing(isolated_settings):
+    panel = _ready_panel()
+    asked = []
+    panel.ask_confirmation = lambda title, text: asked.append((title, text)) or False
+    picked = []
+    panel.posture_changed.connect(picked.append)
+    panel._mode_actions["auto"][0].trigger()
+    assert len(asked) == 1 and asked[0][0] == "Auto mode"
+    for words in ("any address", "exports", "removes layers", "deletes features", "code", "settings of FilterMate",
+                  "connectors"):
+        assert words in asked[0][1]
+    assert picked == [] and panel.posture() == "act" and not panel._mode_actions["auto"][0].isChecked()
+    assert panel._mode_actions["act"][0].isChecked()
+    assert not isolated_settings  # a refusal is kept nowhere: it asks again next time
+    panel.close()
+
+
+def test_auto_agreed_once_is_not_asked_again_and_is_never_set_by_the_panel(isolated_settings):
+    panel = _ready_panel()
+    asked = []
+    panel.ask_confirmation = lambda title, text: asked.append(title) or True
+    panel._mode_actions["auto"][0].trigger()
+    assert panel.posture() == "auto" and len(asked) == 1
+    panel._mode_actions["act"][0].trigger()
+    panel._mode_actions["auto"][0].trigger()
+    assert panel.posture() == "auto" and len(asked) == 1  # agreed once: it stays agreed
+    again = panel_module.AgentPanel()
+    again.ask_confirmation = lambda *_a: asked.append("again") or True
+    again.set_mode("auto")  # what the controller restores is only shown: no question, no change
+    assert again.posture() == "auto" and asked == ["Auto mode"]
+    fresh = panel_module.AgentPanel()
+    assert fresh.posture() == "act"  # never by default
     panel.close()
 
 
@@ -316,17 +355,33 @@ def test_new_conversation_stays_in_place_and_follows_the_thread():
     assert panel.new_button.isVisibleTo(panel) and not panel.new_button.isEnabled()
 
 
-def test_navigation_is_icon_only_with_tooltips_and_accessible_names():
+def test_the_row_has_words_tooltips_and_accessible_names():
     panel = _ready_panel()
-    for button, title in ((panel.history_button, "History"), (panel.recipes_button, "Recipes"),
-                          (panel.new_button, "New conversation")):
-        assert button.text() == "" and not button.icon().isNull()
-        assert button.toolTip().splitlines()[0] == title
-        assert button.accessibleName()
-        assert button.size().width() >= 30 and button.size().height() >= 30
-    assert panel.mode_button.text() == "" and not panel.mode_button.icon().isNull()
+    panel.resize(420, 480)
+    panel.show()
+    _APP.processEvents()
+    for button, word in ((panel.history_button, "History"), (panel.new_button, "New")):
+        assert button.text() == word and not button.icon().isNull()
+        assert button.toolTip() and button.accessibleName()
+    assert panel.mode_button.text().startswith("Act") and not panel.mode_button.icon().isNull()
     assert panel.mode_button.toolTip().splitlines()[0] == "Act"
     assert "Act" in panel.mode_button.accessibleName()
+    assert panel.more_button.text() == "⋯" and panel.more_button.accessibleName() == "More actions"
+    panel.close()
+
+
+def test_the_words_of_history_and_new_go_when_the_row_is_too_narrow_but_not_the_mode():
+    panel = _ready_panel()
+    panel.resize(250, 480)
+    panel.show()
+    _APP.processEvents()
+    assert panel.history_button.text() == "" and panel.new_button.text() == ""
+    assert panel.mode_button.text().startswith("Act")
+    assert panel.history_button.accessibleName() and panel.new_button.accessibleName()
+    panel.resize(420, 480)
+    _APP.processEvents()
+    assert panel.history_button.text() == "History"
+    panel.close()
 
 
 def test_history_state_follows_the_page_and_back_button():
@@ -343,25 +398,22 @@ def test_navigation_and_menu_icons_refresh_together_when_the_theme_changes():
     panel._dark = lambda: False
     panel._refresh_look()
     light = panel.history_button.icon().cacheKey()
-    assert light == panel.history_action.icon().cacheKey()
     panel._dark = lambda: True
     panel._refresh_look()
     assert panel.history_button.icon().cacheKey() != light
-    assert panel.history_button.icon().cacheKey() == panel.history_action.icon().cacheKey()
-    assert panel.recipes_button.icon().cacheKey() == panel.recipes_menu.icon().cacheKey()
-    assert panel.new_button.icon().cacheKey() == panel.new_action.icon().cacheKey()
+    assert not panel.settings_action.icon().isNull() and not panel.save_project_action.icon().isNull()
 
 
-def test_recipe_menu_keeps_its_labels_and_actions_with_icons():
+def test_the_recipes_of_the_history_keep_their_words_and_icons():
     panel = _ready_panel()
-    panel.set_recipes([{"id": "r1", "name": "Filter communes", "steps": [{"label": "Filter"}]}], True)
-    run, remove = panel.recipe_actions["r1"]
-    assert not run.icon().isNull() and not remove.icon().isNull()
-    assert run.text() == "Run without the model"
-    assert not panel.save_recipe_action.icon().isNull()
+    panel.set_recipes([{"id": "r1", "name": "Filter communes", "steps": [{"label": "Filter"}]}], True, "")
+    assert panel.recipe_run_button.text() == "Run without the model" and not panel.recipe_run_button.icon().isNull()
+    assert not panel.recipe_remove_button.icon().isNull() and not panel.save_recipe_button.icon().isNull()
+    panel.select_recipe("r1")
+    assert panel.recipe_run_button.isEnabled() and panel.recipe_steps_view.toPlainText() == "1. Filter"
     seen = []
     panel.recipe_run_requested.connect(seen.append)
-    run.trigger()
+    panel.recipe_run_button.click()
     assert seen == ["r1"]
 
 
@@ -372,7 +424,7 @@ def test_toolbar_fits_a_narrow_panel():
     panel.show()
     _APP.processEvents()
     assert panel.width() == 280
-    for button in (panel.history_button, panel.recipes_button, panel.new_button, panel.mode_button):
+    for button in (panel.history_button, panel.new_button, panel.mode_button, panel.more_button):
         assert panel.rect().contains(button.geometry())
     panel.close()
 
@@ -432,7 +484,6 @@ def test_push_mode_sends_to_the_active_request_without_touching_the_queue():
     pushed = []
     panel.push_requested.connect(pushed.append)
     panel.set_working(True)
-    assert panel.followup_button.isEnabled()
     panel.input.setText("waiting")
     panel._on_send()
     panel.set_followup_mode("push")
@@ -441,20 +492,17 @@ def test_push_mode_sends_to_the_active_request_without_touching_the_queue():
     assert pushed == ["correction"] and panel.queued == "waiting"
     assert panel.input.text() == "correction"  # a rejected send must leave the draft intact
     panel.set_working(False)
-    assert panel.followup_button.isEnabled()
 
 
-def test_push_is_the_default_and_the_user_can_keep_queue_as_the_default(monkeypatch):
-    settings = {}
-    monkeypatch.setattr(panel_module, "QSettings", lambda: types.SimpleNamespace(
-        value=lambda key, default="": settings.get(key, default), setValue=settings.__setitem__))
+def test_push_is_the_default_and_the_setting_keeps_queue_as_the_default(isolated_settings):
     panel = _ready_panel()
-    assert panel._followup_mode == "push" and panel._followup_actions["push"].isChecked()
-    panel._followup_actions["queue"].trigger()
-    assert panel._followup_mode == "queue" and panel._followup_actions["queue"].isChecked()
-    assert not panel._followup_actions["push"].isChecked()
+    assert panel.followup_mode == "push" and not hasattr(panel, "followup_button")
+    panel.set_followup_mode("queue", persist=True)  # what the Provider tab of the settings does on Save
+    assert panel.followup_mode == "queue"
     restored = _ready_panel()
-    assert restored._followup_mode == "queue"
+    assert restored.followup_mode == "queue"
+    restored.set_followup_mode("nonsense")
+    assert restored.followup_mode == "push"
 
 
 def test_ctrl_shift_enter_inverts_the_followup_mode():
@@ -554,7 +602,7 @@ def test_push_fits_a_narrow_panel_while_working():
     panel.show()
     _APP.processEvents()
     assert panel.width() == 280
-    for widget in (panel.input, panel.followup_button, panel.send_button, panel.activity_icon):
+    for widget in (panel.input, panel.mode_button, panel.send_button, panel.activity_icon, panel.more_button):
         assert panel.rect().contains(widget.geometry())
     panel.close()
 
@@ -568,14 +616,14 @@ def test_effort_control_keeps_a_narrow_panel_usable():
     assert panel.width() == 280
     assert panel.effort_button.text() == '' and panel.effort_button.accessibleName()
     for button in (panel.mode_button, panel.effort_button, panel.history_button,
-                   panel.recipes_button, panel.new_button):
+                   panel.new_button, panel.more_button):
         assert panel.rect().contains(button.geometry())
     panel.close()
 
 
-def test_the_menu_has_three_groups_new_conversation_first():
+def test_the_menu_has_three_groups_settings_in_the_middle():
     panel = _ready_panel()
-    menu = panel.activity_icon.menu()
+    menu = panel.more_button.menu()
     groups, current = [], []
     for action in menu.actions():
         if action.isSeparator():
@@ -584,31 +632,31 @@ def test_the_menu_has_three_groups_new_conversation_first():
         else:
             current.append(action.text())
     groups.append(current)
-    assert [len(group) > 0 for group in groups] == [True, True, True]
-    assert groups[0][0] == "New conversation"
-    assert "Agent settings" in groups[1] and "Feedback" in groups[2]
+    assert groups == [["Sources", "Model"], ["Save project and layers…", "Settings…"], ["Help"]]
 
 
 @pytest.mark.parametrize('keyboard', [False, True])
-def test_network_icon_opens_the_actions_menu_with_mouse_or_keyboard(keyboard):
+def test_the_menu_button_opens_the_actions_menu_with_mouse_or_keyboard_and_the_mark_has_none(keyboard):
     panel = _ready_panel()
     panel.show()
     _APP.processEvents()
-    icon = panel.activity_icon
-    menu = icon.menu()
+    button = panel.more_button
+    menu = button.menu()
     opened = []
     panel.options_requested.connect(lambda: opened.append(True))
-    assert panel.findChild(QtWidgets.QToolButton, 'toolButton_agent_more') is None
-    assert icon.accessibleName() == 'More actions'
-    icon.setFocus()
+    assert panel.activity_icon.menu() is panel.activity_menu  # the mark proposes actions; the menu of the agent is ⋯
+    assert panel.activity_icon.focusPolicy() == QtCore.Qt.FocusPolicy.TabFocus
+    assert panel.activity_icon.cursor().shape() == QtCore.Qt.CursorShape.PointingHandCursor
+    assert panel.activity_icon.accessibleName() == 'Agent activity: suggested actions'
+    button.setFocus()
     QtCore.QTimer.singleShot(50, menu.close)
     if keyboard:
-        QtTest.QTest.keyClick(icon, QtCore.Qt.Key.Key_Space)
+        QtTest.QTest.keyClick(button, QtCore.Qt.Key.Key_Space)
     else:
-        QtTest.QTest.mouseClick(icon, QtCore.Qt.MouseButton.LeftButton, pos=QtCore.QPoint(16, 16))
+        QtTest.QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton, pos=button.rect().center())
     assert opened == [True]
     panel.set_working(True)
-    assert not icon.isEnabled() and icon._renderer.animated()
+    assert button.isEnabled() and panel.activity_icon._renderer.animated()  # the menu stays usable during a turn
     panel.close()
 
 
@@ -656,3 +704,272 @@ def test_a_local_model_is_said_on_the_welcome():
     assert not panel.welcome_local.isVisibleTo(panel)
     panel.set_ready(False, "", local=True)  # no provider set up: nothing to say yet
     assert not panel.welcome_local.isVisibleTo(panel)
+
+
+def test_undo_moves_to_the_bottom_when_the_cards_of_the_last_turn_are_undone_and_comes_back_on_redo():
+    """The cards of a turn undone keep neither Undo nor Compare; an earlier turn is still undoable, from the bar below,
+    and the cards applied again get their Undo back."""
+    panel = _ready_panel()
+    card = panel.add_action("Filter", True, "x = 1", "3 / 9", ())
+    panel.set_can_undo(True)
+    assert panel.undo_button.isHidden() and not card.undo_button.isHidden()  # on the card
+    card.set_undone(True)
+    assert card.undone and card._mark.text() == "↶"
+    panel.set_can_undo(True)  # an earlier turn waits to be undone
+    assert not panel.undo_button.isHidden() and card.undo_button.isHidden()
+    card.set_undone(False)
+    panel.set_can_undo(True)
+    assert panel.undo_button.isHidden() and not card.undo_button.isHidden() and card._mark.text() == "✓"
+    panel.close()
+
+
+def test_a_card_restored_as_undone_says_so_and_offers_nothing():
+    panel = _ready_panel()
+    card = panel.add_action("Filter", True, "", "", (), True)
+    panel.set_can_undo(True)
+    assert card.undone and card.undo_button.isHidden() and not panel.undo_button.isHidden()
+    assert "Undone" in card.accessibleName()
+    failed = panel.add_action("Filter", False, "", "", (), True)  # a step that failed is no undone change
+    assert not failed.undone and failed._mark.text() == "✗"
+    panel.close()
+
+
+def test_a_name_with_an_ampersand_is_no_mnemonic_in_a_link_or_a_tab():
+    panel = _ready_panel()
+    panel.thread.add_link("Open the settings: Memory & history", lambda: None)
+    button = panel.thread.findChild(QtWidgets.QPushButton, "pushButton_agent_link")
+    assert button.text() == "Open the settings: Memory && history"  # shown as one "&"
+    panel.close()
+
+
+LADDER = ("low", "medium", "high", "xhigh", "max")
+
+
+def _alpha(icon):
+    image = icon.pixmap(24, 24).toImage()
+    return tuple(image.pixelColor(x, y).alpha() for x in range(image.width()) for y in range(image.height()))
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_effort_icon_shows_the_level_chosen_in_both_themes(dark):
+    """The gauge fills up to the level; the default of the model has its own dashed drawing; the menu shows the same."""
+    panel = _ready_panel()
+    panel._dark = lambda: dark
+    panel.set_effort_options(LADDER, "")
+    panel._refresh_look()
+    drawn = {}
+    for level in ("",) + LADDER:
+        panel._effort_actions[level].trigger()
+        drawn[level] = _alpha(panel.effort_button.icon())
+        assert any(drawn[level]), level
+        assert _alpha(panel._effort_actions[level].icon()) == drawn[level]  # the menu of the chip draws the same
+        label = panel._effort_label(level)
+        assert panel.effort_button.accessibleName() == f"Reasoning effort: {label}"
+        assert panel.effort_button.toolTip().startswith(f"Reasoning effort: {label}")
+    assert len(set(drawn.values())) == len(drawn)  # six levels, six drawings, "Automatic" included
+    panel.close()
+
+
+def test_the_menu_reasoning_effort_under_model_has_the_same_icons():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "high")
+    panel.fill_options([], [])
+    effort = next(action.menu() for action in panel.models_menu.actions() if action.text() == "Reasoning effort")
+    for level, action in zip(("",) + LADDER, effort.actions()):
+        assert _alpha(action.icon()) == _alpha(panel._effort_actions[level].icon()), level
+    panel.close()
+
+
+def test_a_theme_change_redraws_the_effort_icon():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "medium")
+    panel._dark = lambda: False
+    panel._refresh_look()
+    light = panel.effort_button.icon().cacheKey()
+    panel._dark = lambda: True
+    panel._refresh_look()
+    assert panel.effort_button.icon().cacheKey() != light
+    panel.close()
+
+
+def test_the_activity_mark_turns_faster_the_higher_the_effort():
+    """0.6 at the lowest level of the model, 1.8 at the highest, the default of the model and a model without an effort
+    as ever."""
+    panel = _ready_panel()
+    assert panel.activity_icon.speed == 1.0  # no effort to choose: as ever
+    panel.set_effort_options(LADDER, "")
+    assert panel.activity_icon.speed == 1.0  # Automatic
+    speeds = []
+    for level in LADDER:
+        panel._effort_actions[level].trigger()
+        speeds.append(panel.activity_icon.speed)
+    assert speeds[0] == 0.6 and speeds[-1] == 1.8 and speeds == sorted(speeds) and len(set(speeds)) == 5
+    assert 0.9 < speeds[2] < 1.15  # the middle of the ladder is about today's pace
+    panel._effort_actions[""].trigger()
+    assert panel.activity_icon.speed == 1.0
+    panel.set_effort_options(("low", "high"), "low")
+    assert panel.activity_icon.speed == 0.6
+    panel.set_effort_options((), "")
+    assert panel.activity_icon.speed == 1.0  # the model has no effort any more
+    panel.close()
+
+
+def test_the_pace_of_a_request_is_the_effort_in_force_as_it_begins():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "max")
+    assert panel.activity_icon.speed == 1.8
+    panel.set_working(True)
+    panel._effort_actions["low"].trigger()  # refused while a request runs (the button is off too)
+    assert panel._effort == "max" and panel.activity_icon.speed == 1.8
+    panel._effort = "low"  # whatever changed it, the request under way keeps its pace
+    panel._refresh_effort_button()
+    assert panel.activity_icon.speed == 1.8
+    panel.set_working(False)
+    panel._refresh_effort_button()
+    assert panel.activity_icon.speed == 0.6
+    panel.close()
+
+
+def _entries(panel):
+    return [text for text, _tip, _run in panel.activity_entries()]
+
+
+def test_the_mark_proposes_the_requests_of_the_welcome_at_rest_and_writes_one_in_the_line():
+    panel = _ready_panel()
+    panel.facts_provider = lambda: panel_module.Facts(known=True, layers=2, vectors=2, active="vector",
+                                                      active_name="communes", vector_names=("communes", "routes"))
+    panel.refresh_examples()
+    entries = panel.activity_entries()
+    assert 3 <= len(entries) <= 4
+    drawn = [button.request() for button in panel.example_buttons if button.property("fm_example_drawn")]
+    assert [text for text, _tip, _run in entries] == drawn[:len(entries)]  # the very requests of the welcome
+    text, _tip, run = entries[0]
+    sent = []
+    panel.send_requested.connect(sent.append)
+    run()
+    assert panel.input.text() == text and not sent  # written in the line, as a click on the welcome does
+    panel.close()
+
+
+def test_the_proposals_of_the_map_come_first_and_are_at_most_two():
+    panel = _ready_panel()
+    done = []
+    panel.activity_proposals = lambda: [("Use RGF93 for the map", lambda: done.append(1)),
+                                        ("Put the layers in order", lambda: done.append(2)),
+                                        ("Label communes", lambda: done.append(3))]
+    entries = panel.activity_entries()
+    assert [text for text, _tip, _run in entries[:2]] == ["Use RGF93 for the map", "Put the layers in order"]
+    assert len(entries) <= 4 and "Label communes" not in [text for text, _tip, _run in entries]
+    entries[0][2]()
+    assert done == [1]
+    panel.activity_proposals = lambda: (_ for _ in ()).throw(RuntimeError("a layer went"))
+    assert panel.activity_entries()  # a failing proposal never empties the menu
+    panel.close()
+
+
+def test_without_a_layer_the_mark_proposes_to_add_a_basemap_and_to_choose_sources():
+    panel = _ready_panel()
+    panel.facts_provider = lambda: panel_module.Facts(known=True)
+    panel.refresh_examples()
+    texts = _entries(panel)
+    assert texts[-1] == "Choose sources…" and 2 <= len(texts) <= 4
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    panel.activity_entries()[-1][2]()
+    assert tabs == ["sources"]
+    drawn = [button.request() for button in panel.example_buttons if button.property("fm_example_drawn")]
+    assert texts[:-1] == drawn[:len(texts) - 1]  # the requests of the welcome of an empty project
+    panel.close()
+
+
+def test_without_a_provider_the_mark_proposes_to_connect_set_up_or_learn():
+    panel = panel_module.AgentPanel()
+    seen = []
+    panel.settings_requested.connect(lambda: seen.append("settings"))
+    panel.setup_requested.connect(lambda: seen.append("setup"))
+    panel.tour_requested.connect(lambda: seen.append("tour"))
+    entries = panel.activity_entries()
+    assert [text for text, _tip, _run in entries] == ["Connect a provider", "Set up FilterMate, no model needed",
+                                                      "How FilterMate works"]
+    for _text, _tip, run in entries:
+        run()
+    assert seen == ["settings", "setup", "tour"]
+    panel.close()
+
+
+def test_during_a_request_the_mark_proposes_to_stop_and_never_a_second_request():
+    panel = _ready_panel()
+    stopped = []
+    panel.stop_requested.connect(lambda: stopped.append(True))
+    panel.set_working(True)
+    assert _entries(panel) == ["Stop the agent"]
+    panel.queue_message("then export them", "act")
+    assert _entries(panel) == ["Stop the agent", "Send now", "Take the waiting requests back to the line"]
+    pushed = []
+    panel.queued_push_requested.connect(lambda text, posture: pushed.append((text, posture)))
+    panel.activity_entries()[1][2]()
+    assert pushed == [("then export them", "act")] and not panel.queued
+    panel.queue_message("another", "act")
+    panel.activity_entries()[2][2]()
+    assert "another" in panel.input.text() and not panel.queued
+    panel.activity_entries()[0][2]()
+    assert stopped == [True]
+    panel.close()
+
+
+def test_the_menu_of_the_mark_is_filled_when_it_opens_and_cuts_a_long_request():
+    panel = _ready_panel()
+    long_request = "Describe the fields of the layer " + "and then some more " * 12
+    panel.activity_proposals = lambda: [(long_request, lambda: None)]
+    panel.activity_menu.aboutToShow.emit()
+    actions = panel.activity_menu.actions()
+    assert actions and actions[0].text().endswith("…") and long_request in actions[0].toolTip()
+    panel.set_working(True)
+    panel.activity_menu.aboutToShow.emit()
+    assert [action.text() for action in panel.activity_menu.actions()] == ["Stop the agent"]  # rebuilt, not piled up
+    panel.close()
+
+
+def test_the_speed_ladder_is_geometric_between_a_slow_and_a_fast_end():
+    speed = panel_module.effort_speed
+    assert speed(LADDER, "low") == 0.6 and speed(LADDER, "max") == 1.8
+    assert speed(("low", "high"), "low") == 0.6 and speed(("low", "high"), "high") == 1.8
+    assert speed(("low", "medium", "high"), "medium") == round((0.6 * 1.8) ** 0.5, 3)
+    assert speed(LADDER, "") == 1.0 and speed((), "") == 1.0 and speed(("low",), "low") == 1.0
+    assert speed(LADDER, "none") == 1.0  # a level the model does not have: as ever
+
+
+def test_a_request_of_the_mark_keeps_the_draft_already_in_the_line():
+    panel = _ready_panel()
+    panel.input.setText("my draft")
+    panel._write_proposal("Describe the fields of the active layer")
+    assert panel.input.text() == "my draft\nDescribe the fields of the active layer"
+    panel.input.clear()
+    panel._write_proposal("Describe the fields of the active layer")
+    assert panel.input.text() == "Describe the fields of the active layer"
+    panel.close()
+
+
+def test_the_menu_of_the_mark_is_never_empty():
+    panel = _ready_panel()
+    for button in panel.example_buttons:
+        button.setProperty("fm_example_drawn", False)
+    panel.activity_proposals = lambda: []
+    assert [text for text, _tip, _run in panel.activity_entries()] == ["How FilterMate works"]
+    panel.close()
+
+
+def test_the_pace_after_a_request_is_the_effort_then_and_a_static_mark_is_not_reloaded_for_it():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "max")
+    panel.set_working(True)
+    panel.set_effort_options(LADDER, "low")  # the settings changed under a request
+    assert panel.activity_icon.speed == 1.8
+    panel.set_working(False)
+    assert panel.activity_icon.speed == 0.6
+    loads = []
+    real = panel.activity_icon._renderer.load
+    panel.activity_icon._renderer.load = lambda data: loads.append(1) or real(data)
+    panel.set_effort_options(LADDER, "high")  # idle: the mark is static, its drawing does not depend on the pace
+    assert not loads
+    panel.close()

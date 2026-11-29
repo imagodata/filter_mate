@@ -1,6 +1,7 @@
 """The activity animation follows the panel's lifetime, on real Qt widgets."""
 import importlib
 import os
+import re
 from pathlib import Path
 import sys
 import types
@@ -134,7 +135,7 @@ def test_user_interactions_are_static_except_live_dictation_and_never_replace_ac
     parent.show()
     widget.set_interaction('queued')
     assert widget.display_phase == 'queued' and not widget._renderer.animated()
-    assert widget.accessibleName() == 'More actions' and 'queued' in widget.accessibleDescription()
+    assert widget.accessibleName() == 'Agent activity: suggested actions' and 'queued' in widget.accessibleDescription()
     assert 'queued' in widget.toolTip()
 
 
@@ -157,3 +158,35 @@ def test_all_phases_render_valid_distinct_static_artwork_and_static_states_never
         widget.set_working(True)
         widget.set_phase(phase)
         assert widget._renderer.animated() == (phase not in module.STATIC_AGENT_PHASES), phase
+
+
+def _durations(document):
+    return [float(value) for value in re.findall(r'dur="([0-9.]+)s"', document)]
+
+
+def test_the_speed_shortens_or_lengthens_the_durations_and_never_the_repaint_rate(activity):
+    app, parent, widget, module = activity
+    base = _durations(module.agent_activity_svg('#2e2e2e', True, 'working'))
+    assert len(base) == 2
+    fast = _durations(module.agent_activity_svg('#2e2e2e', True, 'working', speed=1.8))
+    slow = _durations(module.agent_activity_svg('#2e2e2e', True, 'working', speed=0.6))
+    assert fast == [round(value / 1.8, 3) for value in base] and slow == [round(value / 0.6, 3) for value in base]
+    assert _durations(module.agent_activity_svg('#2e2e2e', True, 'working', speed=0)) == base  # no speed: as ever
+    assert widget._renderer.framesPerSecond() == 20  # the step of the repaint is not touched
+
+
+def test_the_widget_follows_its_speed_without_a_second_reload_for_the_same_one(activity):
+    app, parent, widget, module = activity
+    parent.show()
+    widget.set_working(True)
+    widget.set_phase('working')
+    assert widget.speed == 1.0
+    loads = []
+    real = widget._renderer.load
+    widget._renderer.load = lambda data: loads.append(bytes(data)) or real(data)
+    widget.set_speed(1.8)
+    assert widget.speed == 1.8 and len(loads) == 1 and b'dur="1.167s"' in loads[0]
+    widget.set_speed(1.8)
+    assert len(loads) == 1  # the same pace: nothing to draw again
+    widget.set_speed(None)
+    assert widget.speed == 1.0 and len(loads) == 2

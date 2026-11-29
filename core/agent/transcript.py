@@ -6,6 +6,7 @@ import json
 from typing import Any, Dict, List, Sequence
 
 KINDS = ("user", "action", "text", "note", "output")
+SESSION_KEYS = ("turn", "step", "back")  # what a controller adds to an entry for this session only
 MAX_CHARS = 60_000
 _MAX_FIELD = 4_000
 _MAX_STRONG = 8  # names shown in bold in a card: the layers it is about
@@ -17,10 +18,15 @@ MAX_RECAP_TEXT = 200
 
 
 def entry(kind: str, text: str, ok: bool = True, detail: str = "", count: str = "",
-          strong: Sequence[str] = ()) -> Dict[str, Any]:
+          strong: Sequence[str] = (), undone: bool = False) -> Dict[str, Any]:
+    """One line of the panel. ``undone``: the card of a turn that was undone since (shown as such when the thread is
+    restored, and never as applied). The key ``turn`` a controller may add (the history step of the card, valid for the
+    session only) is never stored: see ``to_json``."""
     if kind not in KINDS:
         raise ValueError(kind)
     item = {"kind": kind, "text": text[:_MAX_FIELD], "ok": bool(ok), "detail": detail[:_MAX_FIELD], "count": count[:64]}
+    if undone:
+        item["undone"] = True
     names = [name[:200] for name in strong if isinstance(name, str) and name][:_MAX_STRONG]
     if names:
         item["strong"] = names
@@ -41,7 +47,10 @@ def trim(entries: List[Dict[str, Any]], max_chars: int = MAX_CHARS) -> List[Dict
 
 
 def to_json(entries: List[Dict[str, Any]]) -> str:
-    return json.dumps(trim(entries), ensure_ascii=False)
+    # ``turn``, ``step`` and ``back`` name operations and steps of the history of this session: another session numbers
+    # them again.
+    return json.dumps([{key: value for key, value in item.items() if key not in SESSION_KEYS}
+                       for item in trim(entries)], ensure_ascii=False)
 
 
 def from_json(text: str) -> List[Dict[str, Any]]:
@@ -57,7 +66,7 @@ def from_json(text: str) -> List[Dict[str, Any]]:
         strong = item.get("strong")
         entries.append(entry(item["kind"], item["text"], bool(item.get("ok", True)),
                              str(item.get("detail") or ""), str(item.get("count") or ""),
-                             strong if isinstance(strong, list) else ()))
+                             strong if isinstance(strong, list) else (), bool(item.get("undone", False))))
     return entries
 
 
@@ -73,8 +82,7 @@ def recap(entries: Sequence[Dict[str, Any]], max_requests: int = MAX_RECAP_REQUE
     Only the requests of the user and the cards of the actions: what the user wrote, and what the panel said was
     done. The answers of the model are left out: they hold values of the data. A card holds names the model chose
     (a layer, a search, a table), which can come from the data too: ``with_actions`` False leaves the cards out,
-    for a user who does not share attribute values. An action undone since still shows as done: the header says the
-    project state sent with the request is what holds.
+    for a user who does not share attribute values. An action undone since says so.
     """
     requests: List[List[str]] = []
     for item in entries:
@@ -84,7 +92,8 @@ def recap(entries: Sequence[Dict[str, Any]], max_requests: int = MAX_RECAP_REQUE
         elif kind == "action" and with_actions and requests and len(requests[-1]) <= MAX_RECAP_ACTIONS:
             card = _one_line(item.get("text", ""), 120)
             if card:
-                requests[-1].append(card if item.get("ok", True) else f"{card} (failed)")
+                requests[-1].append(f"{card} (failed)" if not item.get("ok", True) else
+                                    f"{card} (undone)" if item.get("undone") else card)
     requests = [request for request in requests if request[0]][-max_requests:]
     if not requests:
         return ""

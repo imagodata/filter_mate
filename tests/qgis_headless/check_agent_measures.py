@@ -1,0 +1,381 @@
+"""Do $area, $length and $perimeter measure in square metres and metres on the ellipsoid in what the agent runs?
+
+2026-11-29: ``native:extractbyexpression`` with ``$area >= 10000`` on a layer in EPSG:4326 kept nothing: the measure was
+planar, in square degrees. This bench builds squares and lines of known size in Lambert-93, reprojects them to the CRS of
+the layer, runs the tools of the chat on projects of every CRS, with and without an ellipsoid and in other units than
+metres, and compares the counts to a truth measured on its own (QgsDistanceArea on the ellipsoid EPSG:7030).
+
+    docker run --rm --user 1000:1000 -v "$PWD":/src:ro -e QT_QPA_PLATFORM=offscreen -e HOME=/tmp qgis/qgis:ltr \
+        python3 /src/tests/qgis_headless/check_agent_measures.py
+
+``FM_MEASURES=report`` prints the table and fails nothing (the state of main before a fix).
+"""
+import os
+import sys
+import tempfile
+import traceback
+import types
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+package = types.ModuleType('filter_mate')
+package.__path__ = [os.environ.get('FM_REPO', '/src')]
+sys.modules['filter_mate'] = package
+work = Path(tempfile.mkdtemp(prefix='fm-measures-check-'))
+os.environ['FILTERMATE_LOG_DIR'] = str(work / 'logs')
+
+from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsDistanceArea,
+                       QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsUnitTypes, QgsVectorLayer)
+
+app = QgsApplication([], False)
+app.initQgis()
+sys.path.append('/usr/share/qgis/python/plugins')
+from processing.core.Processing import Processing
+Processing.initialize()
+
+REPORT = os.environ.get('FM_MEASURES') == 'report'
+FAILURES = []
+ROWS = []
+
+
+def check(label, condition):
+    print(('PASS ' if condition else 'FAIL ') + label, flush=True)
+    if not condition:
+        FAILURES.append(label)
+
+
+def _unit(kind, flat, short):
+    """A unit of QgsUnitTypes in every QGIS: scoped (3.30+, 4.x) or flat (3.22)."""
+    holder = getattr(QgsUnitTypes, kind)
+    for name in (short, flat):
+        if hasattr(holder, name):
+            return getattr(holder, name)
+    return getattr(QgsUnitTypes, flat)
+
+
+METRES = _unit('DistanceUnit', 'DistanceMeters', 'Meters')
+SQUARE_METRES = _unit('AreaUnit', 'AreaSquareMeters', 'SquareMeters')
+DEGREES = _unit('DistanceUnit', 'DistanceDegrees', 'Degrees')
+SQUARE_DEGREES = _unit('AreaUnit', 'AreaSquareDegrees', 'SquareDegrees')
+FEET = _unit('DistanceUnit', 'DistanceFeet', 'Feet')
+HECTARES = _unit('AreaUnit', 'AreaHectares', 'Hectares')
+KILOMETRES = _unit('DistanceUnit', 'DistanceKilometers', 'Kilometers')
+SQUARE_KILOMETRES = _unit('AreaUnit', 'AreaSquareKilometers', 'SquareKilometers')
+
+# Squares of 50, 100, 150, 200, 300 m (2 500 to 90 000 m2, perimeters 200 to 1 200 m) and lines of 100 to 5 000 m,
+# drawn in Lambert-93 near Toulouse, then moved to the CRS of the layer.
+CENTER = (574000.0, 6279000.0)
+SIDES = [50, 100, 150, 200, 300]
+LINES = [100, 400, 800, 1200, 5000]
+L93 = QgsCoordinateReferenceSystem('EPSG:2154')
+
+
+def _square(index, side):
+    x0 = CENTER[0] + index * 1000
+    y0 = CENTER[1]
+    return QgsGeometry.fromPolygonXY([[QgsPointXY(x0, y0), QgsPointXY(x0 + side, y0), QgsPointXY(x0 + side, y0 + side),
+                                       QgsPointXY(x0, y0 + side), QgsPointXY(x0, y0)]])
+
+
+def _line(index, length):
+    x0 = CENTER[0] + index * 1000
+    return QgsGeometry.fromPolylineXY([QgsPointXY(x0, CENTER[1]), QgsPointXY(x0 + length, CENTER[1])])
+
+
+def make_layer(kind, authid, project):
+    crs = QgsCoordinateReferenceSystem(authid)
+    transform = QgsCoordinateTransform(L93, crs, project.transformContext())
+    layer = QgsVectorLayer(f"{'Polygon' if kind == 'polygon' else 'LineString'}?crs={authid}&field=name:string",
+                           f'{kind} {authid}', 'memory')
+    features = []
+    for index, size in enumerate(SIDES if kind == 'polygon' else LINES):
+        geometry = _square(index, size) if kind == 'polygon' else _line(index, size)
+        geometry.transform(transform)
+        feature = QgsFeature(layer.fields())
+        feature.setAttributes([f'{kind[0]}{size}'])
+        feature.setGeometry(geometry)
+        features.append(feature)
+    layer.dataProvider().addFeatures(features)
+    project.addMapLayer(layer)
+    return layer
+
+
+def truth(layer, measure):
+    """{name: value} in m or m2, measured on the ellipsoid EPSG:7030 from the geometry in the CRS of the layer."""
+    calc = QgsDistanceArea()
+    calc.setSourceCrs(layer.crs(), QgsProject.instance().transformContext())
+    calc.setEllipsoid('EPSG:7030')
+    out = {}
+    for feature in layer.getFeatures():
+        geometry = feature.geometry()
+        if measure == 'area':
+            out[feature['name']] = calc.measureArea(geometry)
+        elif measure == 'perimeter':
+            out[feature['name']] = calc.measurePerimeter(geometry)
+        else:
+            out[feature['name']] = calc.measureLength(geometry)
+    return out
+
+
+# (label, kind, expression, measure of the truth, threshold)
+CASES = [
+    ('$area >= 20000', 'polygon', '$area >= 20000', 'area', 20000),
+    ('$perimeter >= 700', 'polygon', '$perimeter >= 700', 'perimeter', 700),
+    ('$length >= 1000', 'line', '$length >= 1000', 'length', 1000),
+    ('$area / 10000 >= 2', 'polygon', '$area / 10000 >= 2', 'area', 20000),
+    # Web Mercator inflates the areas near Toulouse by 87 %: the square of 200 m would pass this threshold on its plane
+    ('$area >= 50000', 'polygon', '$area >= 50000', 'area', 50000),
+]
+# What a planar function must give: metres, whatever the CRS of the layer (the input is reprojected to a CRS in metres).
+PLANAR_CASES = [
+    ('area($geometry) >= 20000', 'polygon', 'area($geometry) >= 20000'),
+    ('area(buffer($geometry, 100)) >= 80000', 'polygon', 'area(buffer($geometry, 100)) >= 80000'),
+    ('length($geometry) >= 1000', 'line', 'length($geometry) >= 1000'),
+    ('"name" = \'p100\' OR perimeter($geometry) >= 700', 'polygon', '"name" = \'p100\' OR perimeter($geometry) >= 700'),
+]
+
+
+def l93_truth(layers_l93, name, kind):
+    """The names a planar measure keeps on the geometries as they were drawn, in metres (Lambert-93)."""
+    out = []
+    for feature in layers_l93[kind].getFeatures():
+        geometry = feature.geometry()
+        if name.startswith('area($geometry)'):
+            keep = geometry.area() >= 20000
+        elif name.startswith('area(buffer'):
+            keep = geometry.buffer(100, 8).area() >= 80000
+        elif name.startswith('length'):
+            keep = geometry.length() >= 1000
+        else:
+            keep = feature['name'] == 'p100' or geometry.length() >= 700
+        if keep:
+            out.append(feature['name'])
+    return sorted(out)
+
+
+def run(tools, project, layer, expression):
+    """(sorted names kept or 'refused: ...', the answer of the tool or {})."""
+    try:
+        result = tools.run_algorithm('native:extractbyexpression', {'INPUT': layer.id(), 'EXPRESSION': expression})
+    except ValueError as exc:
+        return f'refused: {str(exc)[:60]}', {}
+    output = project.mapLayer(result['layers'][0]['layer_id'])
+    names = sorted(feature['name'] for feature in output.getFeatures())
+    project.removeMapLayer(output.id())
+    return names, result
+
+
+def set_project(project, crs, ellipsoid, distance_unit, area_unit):
+    project.clear()
+    project.setCrs(QgsCoordinateReferenceSystem(crs))
+    project.setEllipsoid(ellipsoid)
+    project.setDistanceUnits(distance_unit)
+    project.setAreaUnits(area_unit)
+
+
+def others(project):
+    """The other tools of the agent that evaluate $area, $length or a buffer: metres, or a refusal that says why."""
+    from qgis.core import QgsCoordinateReferenceSystem as Crs, QgsField
+    from qgis.PyQt.QtCore import QVariant
+    from filter_mate.adapters.public_api import feature_edits, introspection, layer_style, project_control
+    configs = [('EPSG:4326 NONE', 'EPSG:4326', 'NONE', METRES, SQUARE_METRES, False),
+               ('EPSG:2154 EPSG:7030 feet/hectares', 'EPSG:2154', 'EPSG:7030', FEET, HECTARES, True),
+               ('EPSG:3857 NONE', 'EPSG:3857', 'NONE', METRES, SQUARE_METRES, False),
+               ('EPSG:4326 EPSG:7030 metres', 'EPSG:4326', 'EPSG:7030', METRES, SQUARE_METRES, False)]
+    for label, project_crs, ellipsoid, distance_unit, area_unit, other_units in configs:
+        for layer_crs in ('EPSG:4326', 'EPSG:3857'):
+            set_project(project, project_crs, ellipsoid, distance_unit, area_unit)
+            polygons, lines = make_layer('polygon', layer_crs, project), make_layer('line', layer_crs, project)
+            tag = f'[{label}] layer {layer_crs}'
+            expected = sorted(key for key, value in truth(polygons, 'area').items() if value >= 20000)
+            polygons.dataProvider().addAttributes([QgsField('a', QVariant.Double)])
+            polygons.updateFields()
+            # select_features and sample_features: the expression is read in metres whatever the project says
+            project_control.select_features(polygons.id(), '$area >= 20000')
+            names = sorted(feature['name'] for feature in polygons.selectedFeatures())
+            check(f'{tag}: select_features $area >= 20000 keeps {expected} (got {names})', names == expected)
+            rows = introspection.sample_features(polygons.id(), limit=10, expression='$area >= 20000')
+            got = sorted(row['attributes']['name'] for row in rows['features'])
+            check(f'{tag}: sample_features $area >= 20000 keeps {expected} (got {got})', got == expected)
+            # layer_statistics: the unit it answers and the value agree with the ellipsoid
+            stat = introspection.layer_statistics(polygons.id(), measure='area')
+            total = sum(truth(polygons, 'area').values())
+            check(f'{tag}: layer_statistics area is in m2, on an ellipsoid, within 0.5 % of {total:.0f} (got '
+                  f'{stat["statistics"]["sum"]} {stat["unit"]}, {stat["ellipsoid"]})',
+                  stat['unit'] == 'm2' and stat['ellipsoid'] and abs(stat['statistics']['sum'] - total) < total * 0.005)
+            stat = introspection.layer_statistics(lines.id(), measure='length')
+            total = sum(truth(lines, 'length').values())
+            check(f'{tag}: layer_statistics length is in m within 0.5 % of {total:.0f} (got {stat["statistics"]["sum"]} '
+                  f'{stat["unit"]})', stat['unit'] == 'm' and abs(stat['statistics']['sum'] - total) < total * 0.005)
+            # update_features / add_field: a formula of $area is in m2
+            feature_edits.update_features(polygons.id(), formulas={'a': '$area'}, expression='true')
+            wanted = truth(polygons, 'area')
+            gotten = {feature['name']: feature['a'] for feature in polygons.getFeatures()}
+            check(f'{tag}: update_features $area is in m2 (p300: {gotten["p300"]:.0f} for {wanted["p300"]:.0f})',
+                  all(abs(gotten[key] - value) < value * 0.005 for key, value in wanted.items()))
+            polygons.rollBack()
+            from filter_mate.adapters.public_api import fields_joins
+            fields_joins.add_field(polygons.id(), 'surface', 'decimal', formula='$area / 10000')
+            hectares = {feature['name']: feature['surface'] for feature in polygons.getFeatures()}
+            check(f'{tag}: add_field $area / 10000 is in hectares (p300: {hectares["p300"]:.2f} for '
+                  f'{wanted["p300"] / 10000:.2f})', all(abs(hectares[key] - value / 10000) < value / 10000 * 0.005
+                                                      for key, value in wanted.items()))
+            polygons.rollBack()
+            # delete_features
+            feature_edits.delete_features(polygons.id(), '$area < 20000')
+            left = sorted(feature['name'] for feature in polygons.getFeatures())
+            check(f'{tag}: delete_features $area < 20000 leaves {expected} (got {left})', left == expected)
+            polygons.rollBack()
+            # a style or a label stores the expression: drawn later with the settings of the project; refused when
+            # they would not be in metres (units of the project), else kept
+            refused = None
+            try:
+                layer_style.set_layer_style(polygons.id(), 'rules', rules=[
+                    {'expression': '$area >= 20000', 'color': '#ff0000', 'label': 'large'}, {'color': '#cccccc'}])
+            except ValueError as exc:
+                refused = str(exc)
+            risky = other_units or (ellipsoid == 'NONE')
+            check(f'{tag}: a style rule on $area is {"refused, saying why" if risky else "kept"} (got {refused})',
+                  (refused is not None and 'metres' in refused) if risky else refused is None)
+            try:
+                layer_style.set_labels(polygons.id(), expression="$area", enabled=True)
+                labelled = True
+            except ValueError:
+                labelled = False
+            check(f'{tag}: a label of $area is {"refused" if risky else "kept"}', labelled != risky)
+            check(f'{tag}: the settings of the project are left as they were',
+                  (project.ellipsoid(), project.crs().authid()) == (ellipsoid, project_crs))
+            project.removeMapLayer(polygons.id())
+            project.removeMapLayer(lines.id())
+        # a buffer of the filters: 100 m is 100 m (the area of the disc, in m2, measured on the ellipsoid)
+        from filter_mate.adapters.qgis.coverage_layers.source_jobs import FixedGeometrySourceJob
+        for layer_crs in ('EPSG:4326', 'EPSG:3857', 'EPSG:2154'):
+            set_project(project, project_crs, ellipsoid, distance_unit, area_unit)
+            anchor = make_layer('polygon', layer_crs, project)
+            point = QgsGeometry.fromPointXY(QgsPointXY(*CENTER))
+            point.transform(QgsCoordinateTransform(L93, Crs(layer_crs), project.transformContext()))
+            job = FixedGeometrySourceJob(anchor, point.asWkt())
+            request = types.SimpleNamespace(buffer_value=100.0, buffer_segments=16, buffer_type='Round', methods=())
+            try:
+                disc = job.compute(request, lambda: False)
+            except Exception as exc:  # the type of the buffer in this version
+                print(f'INFO buffer not computed in {layer_crs}: {exc}')
+                project.removeMapLayer(anchor.id())
+                continue
+            calc = QgsDistanceArea()
+            calc.setSourceCrs(Crs(layer_crs), project.transformContext())
+            calc.setEllipsoid('EPSG:7030')
+            area = calc.measureArea(disc)
+            check(f'[{label}] a buffer of 100 on a source in {layer_crs} is a disc of 100 m ({area:.0f} m2 for 31416)',
+                  abs(area - 31416) < 31416 * 0.02)
+            project.removeMapLayer(anchor.id())
+
+
+def distances(project):
+    """The distance of an algorithm is in metres: native:buffer, and a provider that needs files (gdal)."""
+    from filter_mate.adapters.public_api import processing_tools as tools
+    set_project(project, 'EPSG:4326', 'NONE', METRES, SQUARE_METRES)
+    reference = make_layer('polygon', 'EPSG:2154', project)
+    wanted = {feature['name']: feature.geometry().buffer(100, 16).area() for feature in reference.getFeatures()}
+    for algorithm, label in (('native:buffer', 'native'), ('gdal:buffervectors', 'GDAL, a file provider')):
+        for layer_crs in ('EPSG:4326', 'EPSG:3857', 'EPSG:2154'):
+            layer = make_layer('polygon', layer_crs, project)
+            parameters = {'INPUT': layer.id(), 'DISTANCE': 100}
+            if label == 'native':
+                parameters['SEGMENTS'] = 16
+            else:
+                parameters['GEOMETRY'] = 'geom'  # the geometry column of the GeoPackage the layer is copied to
+            try:
+                result = tools.run_algorithm(algorithm, parameters)
+            except ValueError as exc:
+                check(f'{label} buffer of 100 on a layer in {layer_crs} ran ({str(exc)[:100]})', False)
+                project.removeMapLayer(layer.id())
+                continue
+            if not result['layers']:
+                check(f'{label} buffer of 100 on a layer in {layer_crs} made a layer ({result})', False)
+                project.removeMapLayer(layer.id())
+                continue
+            output = project.mapLayer(result['layers'][0]['layer_id'])
+            calc = QgsDistanceArea()
+            calc.setSourceCrs(output.crs(), project.transformContext())
+            calc.setEllipsoid('EPSG:7030')
+            areas = {feature['name']: calc.measureArea(feature.geometry()) for feature in output.getFeatures()}
+            right = bool(areas) and all(abs(areas[key] - wanted[key]) < wanted[key] * 0.02 for key in wanted)
+            told = result.get('measures', {})
+            check(f'{label} buffer of 100 on a layer in {layer_crs}: 100 m around (p200: {areas.get("p200", 0):.0f} m2 '
+                  f'for {wanted["p200"]:.0f}, in {output.crs().authid()})', right)
+            check(f'{label} buffer of 100 on a layer in {layer_crs}: the answer says '
+                  f'{"the CRS gone to" if layer_crs != "EPSG:2154" else "its unit"} ({told})',
+                  bool(told.get('reprojected')) if layer_crs != 'EPSG:2154'
+                  else ('metres' in told.get('unit', '') and not told.get('reprojected')))
+            project.removeMapLayer(output.id())
+            project.removeMapLayer(layer.id())
+    project.removeMapLayer(reference.id())
+
+
+def main():
+    from filter_mate.adapters.public_api import processing_tools as tools
+    project = QgsProject.instance()
+    metres = (METRES, SQUARE_METRES)
+    projects = []
+    for project_crs in ('EPSG:4326', 'EPSG:2154', 'EPSG:3857'):
+        for ellipsoid in ('NONE', 'EPSG:7030'):
+            projects.append((f'{project_crs} {ellipsoid}', project_crs, ellipsoid) + metres)
+    projects.append(('EPSG:4326 EPSG:7030 degrees', 'EPSG:4326', 'EPSG:7030', DEGREES, SQUARE_DEGREES))
+    projects.append(('EPSG:2154 EPSG:7030 feet/hectares', 'EPSG:2154', 'EPSG:7030', FEET, HECTARES))
+    projects.append(('EPSG:2154 NONE km/km2', 'EPSG:2154', 'NONE', KILOMETRES, SQUARE_KILOMETRES))
+    for label, project_crs, ellipsoid, distance_unit, area_unit in projects:
+        project.clear()
+        project.setCrs(QgsCoordinateReferenceSystem(project_crs))
+        project.setEllipsoid(ellipsoid)
+        project.setDistanceUnits(distance_unit)
+        project.setAreaUnits(area_unit)
+        before = (project.ellipsoid(), project.distanceUnits(), project.areaUnits(), project.crs().authid())
+        reference = {'polygon': make_layer('polygon', 'EPSG:2154', project), 'line': make_layer('line', 'EPSG:2154', project)}
+        for layer_crs in ('EPSG:4326', 'EPSG:2154', 'EPSG:3857'):
+            layers = {'polygon': make_layer('polygon', layer_crs, project),
+                      'line': make_layer('line', layer_crs, project)}
+            moved = layer_crs != 'EPSG:2154'  # in degrees or Web Mercator: planar functions reproject first
+            for name, kind, expression, measure, threshold in CASES:
+                layer = layers[kind]
+                expected = sorted(key for key, value in truth(layer, measure).items() if value >= threshold)
+                got, result = run(tools, project, layer, expression)
+                ROWS.append((label, layer_crs, name, len(expected), got if isinstance(got, str) else len(got),
+                             result.get('measures', {}).get('unit', '')))
+                check(f'[{label}] layer {layer_crs}: {name} keeps {expected} (got {got})', got == expected)
+                check(f'[{label}] layer {layer_crs}: {name} says its unit and does not reproject',
+                      'metres' in result.get('measures', {}).get('unit', '')
+                      and 'reprojected' not in result.get('measures', {}))
+            for name, kind, expression in PLANAR_CASES:
+                expected = l93_truth(reference, name, kind)
+                got, result = run(tools, project, layers[kind], expression)
+                said = result.get('measures', {})
+                ROWS.append((label, layer_crs, name, len(expected), got if isinstance(got, str) else len(got),
+                             said.get('reprojected', [{}])[0].get('to', 'as it is') if said else ''))
+                check(f'[{label}] layer {layer_crs}: {name} is in metres: keeps {expected} (got {got})', got == expected)
+                check(f'[{label}] layer {layer_crs}: {name} says {"which CRS it went to" if moved else "its unit"}',
+                      bool(said.get('reprojected')) if moved else ('metres' in said.get('unit', '')
+                                                                  and not said.get('reprojected')))
+            for item in layers.values():
+                project.removeMapLayer(item.id())
+        for item in reference.values():
+            project.removeMapLayer(item.id())
+        after = (project.ellipsoid(), project.distanceUnits(), project.areaUnits(), project.crs().authid())
+        check(f'[{label}] the settings of the project are left as they were', before == after)
+    others(project)
+    distances(project)
+    print('\nTABLE (project | layer CRS | case | expected | got | unit, or CRS gone to)')
+    for row in ROWS:
+        print('ROW ' + ' | '.join(str(item) for item in row))
+    print(f'{len(ROWS)} runs, {len(FAILURES)} failed', flush=True)
+    if FAILURES and not REPORT:
+        raise AssertionError(f'{len(FAILURES)} checks failed')
+    print('All measure checks passed' if not FAILURES else 'Report only', flush=True)
+
+
+try:
+    main()
+except Exception:
+    traceback.print_exc()
+    os._exit(1)
+os._exit(0)

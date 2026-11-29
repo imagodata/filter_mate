@@ -1,0 +1,161 @@
+# -*- coding: utf-8 -*-
+"""The arguments of a filter and the texts of the permission cards in words (ui/controllers/agent_card_texts.py).
+
+Loaded under a synthetic package (as test_agent_error_words does); QGIS stays mocked, the translation is the identity.
+"""
+import importlib
+import json
+import pathlib
+import sys
+import types
+
+import pytest
+
+pytestmark = pytest.mark.unit
+
+_ROOT = pathlib.Path(__file__).resolve().parents[4]
+_PKG = "fm_agent_card_words_test"
+
+
+def _load():
+    for name, path in (("", _ROOT), (".ui", _ROOT / "ui"), (".ui.controllers", _ROOT / "ui" / "controllers")):
+        package = types.ModuleType(_PKG + name)
+        package.__path__ = [str(path)]
+        sys.modules[_PKG + name] = package
+    return importlib.import_module(f"{_PKG}.ui.controllers.agent_card_texts")
+
+
+texts = _load()
+texts.QCoreApplication = types.SimpleNamespace(translate=lambda context, text: text)
+raster = texts.raster_selection_words
+cloud = texts.point_cloud_words
+
+
+@pytest.mark.parametrize("selection, expected", (
+    ({"mode": "range", "derivative": "slope_percent", "maximum": 10}, "Slope ≤ 10 %"),
+    ({"mode": "range", "derivative": "slope_percent", "minimum": 30}, "Slope ≥ 30 %"),
+    ({"mode": "range", "derivative": "slope_percent", "minimum": 5, "maximum": 15}, "Slope from 5 % to 15 %"),
+    ({"mode": "range", "derivative": "slope_degrees", "maximum": 12.5}, "Slope ≤ 12.5°"),
+    ({"mode": "range", "derivative": "aspect", "minimum": 135, "maximum": 225}, "Aspect from 135° to 225°"),
+    ({"mode": "range", "derivative": "hillshade", "minimum": 200}, "Hillshade ≥ 200"),
+    ({"mode": "range", "derivative": "roughness", "maximum": 5.0}, "Roughness ≤ 5"),
+    ({"mode": "range", "minimum": 100.0, "maximum": 250.0}, "Values from 100 to 250"),
+    ({"mode": "range", "minimum": 100, "band": 2}, "Values ≥ 100 · band 2"),
+    ({"mode": "range", "derivative": "slope_percent"}, "Slope (no bound given)"),
+    ({"mode": "classes", "classes": [1, 3, 5]}, "Pixel classes 1, 3, 5"),
+    ({"mode": "classes", "classes": []}, "Pixel classes (none given)"),
+    ({"mode": "expression", "expression": '"mnt@1" > 1200'}, 'Raster calculator: "mnt@1" > 1200'),
+    ({"mode": "range", "dock_objects": True}, "the objects drawn in the dock"),
+    ({"mode": "range", "derivative": "slope_percent", "maximum": 10, "segments": ["POLYGON((0 0,1 0,1 1,0 0))"]},
+     "Slope ≤ 10 % · inside 1 polygon(s)"),
+    ({"mode": "range", "maximum": 0.1 + 0.2}, "Values ≤ 0.3"),
+    ({"mode": "range", "minimum": -5, "maximum": -1.5}, "Values from -5 to -1.5"),
+    # What the tool does not read in this mode is not shown as if it acted (core/domain/api_requests).
+    ({"mode": "range", "maximum": 10, "classes": [1, 2], "expression": "x > 1"}, "Values ≤ 10"),
+    ({"mode": "classes", "classes": [4], "minimum": 1, "expression": "x"}, "Pixel classes 4"),
+    ({"mode": "expression", "expression": "a > 1", "classes": [1]}, "Raster calculator: a > 1"),
+))
+def test_a_raster_selection_in_words(selection, expected):
+    assert raster(selection) == expected
+
+
+def test_what_no_case_knows_is_still_words_never_json():
+    said = raster({"mode": "range", "derivative": "curvature", "maximum": 1, "smoothing": {"radius": 3, "passes": [1, 2]},
+                   "note": True, "empty": None})
+    assert said == "Curvature ≤ 1 · smoothing radius: 3; passes: 1, 2 · note Yes"
+    assert "{" not in said and "[" not in said and '"' not in said
+    assert raster({"mode": "magic", "minimum": 2}) == "Selection mode magic · minimum 2"
+    assert raster("everything") == "everything"
+    assert raster({"mode": "range", "minimum": "ten"}) == "Values ten"
+
+
+def test_a_long_raster_expression_says_it_is_cut():
+    said = raster({"mode": "expression", "expression": "x" * 900})
+    assert said.endswith("…") and len(said) < 430
+
+
+@pytest.mark.parametrize("criteria, expected", (
+    ({"classes": [2, 6]}, "Classes 2 (Ground), 6 (Building)"),
+    ({"classes": [64]}, "Classes 64"),
+    ({"classes": [True]}, "Classes Yes"),  # a boolean is no ASPRS code: True is not class 1
+    ({"z_min": 100, "z_max": 250.5}, "Elevation (Z) from 100 to 250.5"),
+    ({"intensity_max": 80}, "Intensity ≤ 80"),
+    ({"return_number": 1, "expression": "Classification = 6 AND Z > 1000"},
+     "Return number 1 · Expression: Classification = 6 AND Z > 1000"),
+    ({"classes": [2], "z_min": None, "z_max": None, "expression": ""}, "Classes 2 (Ground)"),
+    ({"vendor_flag": ["a", "b"]}, "vendor flag a, b"),
+))
+def test_point_cloud_criteria_in_words(criteria, expected):
+    assert cloud(criteria) == expected
+
+
+def test_the_share_of_a_polygon_inside_the_source():
+    assert texts.coverage_words(50) == "at least 50 % of the area of the feature"
+    assert texts.coverage_words(12.5) == "at least 12.5 % of the area of the feature"
+    assert texts.coverage_words("half") == "coverage half"
+
+
+def test_the_arguments_of_a_connector_action_are_words_cut_with_an_ellipsis():
+    said = texts.connector_arguments({"query": "pipes", "limit": 5, "deep": True, "tags": ["a", "b"], "none": None,
+                                      "nested": {"x": 1}, "trick": "pipes · deep No"})
+    # A value that could pass for two arguments, or a structure, keeps the marks of JSON: it cannot be mistaken.
+    assert said == 'query pipes · limit 5 · deep Yes · tags a, b · nested {"x": 1} · trick "pipes · deep No"'
+    long = texts.connector_arguments({"query": "y" * 900}, limit=100)
+    assert long.endswith("…") and len(long) == 100
+
+
+def test_a_local_file_is_not_a_remote_source_and_says_nothing_of_the_network():
+    body = texts.add_layer_body(texts.LOCAL_FILE, "/data/communes.gpkg")
+    assert "remote" not in body.lower() and "server" not in body and "/data/communes.gpkg" in body
+    assert "can be sent to the provider of the agent" in body  # a layer read is data the provider may get
+    assert texts.add_layer_undo(texts.LOCAL_FILE) == "↩ Undoable: Undo this turn takes it back."
+    assert "⚠" not in texts.add_layer_undo(texts.ENABLED_SOURCE)
+    assert "none of your enabled sources" in texts.add_layer_body(texts.OTHER_ADDRESS, "x.org\nhttps://x.org/a")
+    assert texts.add_layer_undo(texts.OTHER_ADDRESS).startswith("⚠")
+
+
+def test_a_layer_removed_comes_back_unless_it_lives_in_memory():
+    assert texts.remove_layers_undo((), 2).startswith("↩ Undoable")
+    assert "their data files are not deleted" in texts.remove_layers_undo((), 2).lower()
+    assert texts.remove_layers_undo(("scratch",), 2) == (
+        "⚠ Undo brings back the other layers, not scratch: their data lives in memory only.")
+    assert texts.remove_layers_undo(("a", "b"), 2) == "⚠ Undo cannot bring them back: their data lives in memory only."
+    body = texts.remove_layers_body("communes\nscratch", ("scratch",), ("communes",))
+    # The tool does not remove a layer with unsaved edits: the card does not say they are lost.
+    assert "Held in memory only, lost for good: scratch" in body
+    assert "Not removed, they have unsaved edits: communes" in body and "lost" not in body.split("scratch", 2)[-1]
+
+
+def test_an_export_says_where_in_what_and_whether_it_replaces():
+    assert texts.export_folder_text("/home/u/exports/export", "export") == "/home/u/exports/export"
+    assert texts.export_folder_text(None, "export") == "export, inside the export folder you choose next"
+    assert texts.export_format_words("GPKG", "COG", None) == "GPKG for vector layers, COG for rasters"
+    assert texts.export_format_words("GPKG", None, None, package="out", styles="qml") == (
+        "GPKG for vector layers, packed in out.zip, with a qml style file for each layer")
+    assert texts.replaced_words(["a.gpkg"], True, False) == "These files are replaced: a.gpkg"
+    assert texts.replaced_words([], True, False) == "No file of this folder is replaced."
+    assert texts.replaced_words([], False, False).startswith("A file of the same name")
+    # Names that could not be told exactly: the rule, never a list that may be incomplete.
+    assert texts.replaced_words(["a.gpkg"], False, False).startswith("A file of the same name")
+    assert "replaces nothing" in texts.replaced_words([], True, True)
+    assert "replaced" not in texts.export_layout_body("Map", "PDF", "/e/layouts", False)
+    assert "kept" in texts.export_layout_body("Map", "PDF", "/e/layouts", False)
+    assert "new sub-folder" in texts.export_layout_body("Map", "PDF", "/e/layouts", True)
+
+
+@pytest.mark.parametrize("key, name, label, expected", (
+    ("add_layer@local", "add_layer", "", "every file of this computer that the agent adds to the project"),
+    ("add_layer@data.gouv.fr", "add_layer", "", "every layer the agent adds from data.gouv.fr"),
+    ("delete_features@Communes", "delete_features", "", "the deletion of features in the layer Communes"),
+    ("remove_layers", "remove_layers", "", "the removal of any layer from the project"),
+    ("export_layers", "export_layers", "", "the export of any layer to files, in any sub-folder and format"),
+    ("mcp_x_search", "mcp_x_search", "Hub: Search", "every later call of the tool Hub: Search"),
+))
+def test_yes_for_this_conversation_says_what_it_covers(key, name, label, expected):
+    assert texts.scope_of(key, name, label) == expected
+    assert expected in texts.scope_line(expected) and "another mode" in texts.scope_line(expected)
+
+
+def test_the_json_of_the_words_is_never_needed():
+    for selection in ({"mode": "range", "derivative": "aspect", "minimum": 1}, {"mode": "classes", "classes": [1]}):
+        assert json.dumps(selection) not in raster(selection)

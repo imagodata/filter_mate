@@ -155,7 +155,9 @@ ASK_USER = "ask_user"
 LIST_TABLES = "list_database_tables"
 ADD_TABLE = "add_database_table"
 # The tabs of the settings dialog of the agent a link may open (ui/widgets/agent_panel.AgentSettingsDialog).
-SETTINGS_TABS = ("provider", "sources", "autonomy", "tools", "memory", "other_applications")
+SETTINGS_TABS = ("provider", "sources", "permissions", "memory", "integrations")
+# The tabs named as before 5.1.4 (a project or a skill may still say them): where they lead now.
+SETTINGS_TAB_ALIASES = {"autonomy": "permissions", "tools": "permissions", "other_applications": "integrations"}
 # The forms of the feedback page of the site a link may open (infrastructure/feedback_forms.py).
 FEEDBACK_FORMS = ("usage", "feature", "testers", "services")
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
@@ -524,7 +526,7 @@ CHAT_ONLY = (
     ToolSpec(
         name=SAVE_RECIPE, title="Keep what was just done as a recipe",
         description=("Keep the changes of a request as a recipe of this project, under a name: the user runs it again "
-                     "from the panel (More > Recipes), step by step, without you and without sending anything. Only "
+                     "from the panel (History > Recipes), step by step, without you and without sending anything. Only "
                      "when the user asks to keep, save or reuse what was done (a recipe, a routine, a chain to run "
                      "again). It keeps the changes made so far in this request, or, when this request changed nothing "
                      "yet, those of the last request that did; reads, notes, widgets, code and connectors are not "
@@ -547,8 +549,9 @@ CHAT_ONLY = (
         name=SHOW_SETTINGS_LINK, title="Show the user where a setting is",
         description=("Put a button in the thread that takes the user to a setting they change themselves: a tab of "
                      "the settings of the agent (provider: provider, model, key; sources: open data and connectors; "
-                     "autonomy: protected layers, expert mode; tools: always ask, always allow or never by "
-                     "tool; memory: the notes kept from one project to the next; other_applications: the MCP server), or a "
+                     "permissions: protected layers, expert mode, always ask, always allow or never by tool; "
+                     "memory: the notes kept from one project to the next; integrations: the MCP server, the "
+                     "microphone), or a "
                      "setting of FilterMate in the configuration "
                      "tree (target setting, with its path). Use it with your answer when the user should change "
                      "something you may not (the settings of the agent, APP.OPTIONS.AGENT, a name or a path), or "

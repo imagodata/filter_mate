@@ -1042,7 +1042,7 @@ processing.run("filtermate:batch_filter", {
 
     <figure>
         <img src="img/guide/agent-settings-fr.png" alt="Réglages d'AGENT, onglet Fournisseur : le fournisseur, ce qui quitte la machine, la case d'accord" loading="lazy" width="766" height="660">
-        <figcaption>Les réglages d'AGENT : le fournisseur, ce qui lui est envoyé, et l'accord demandé avant que quoi que ce soit ne quitte l'ordinateur. <em>Sources</em>, <em>Autonomie</em> et <em>Autres applications</em> sont les onglets suivants.</figcaption>
+        <figcaption>Les réglages d'AGENT : le fournisseur, ce qui lui est envoyé, et l'accord demandé avant que quoi que ce soit ne quitte l'ordinateur. <em>Sources</em>, <em>Permissions</em>, <em>Mémoire et historique</em> et <em>Intégrations</em> sont les onglets suivants.</figcaption>
     </figure>
 
     <h3>Ce que vous voyez</h3>
@@ -1061,7 +1061,7 @@ processing.run("filtermate:batch_filter", {
     </figure>
     <figure class="narrow">
         <img src="img/guide/agent-menu-fr.png" alt="Le menu du bouton ⋯ d'AGENT, avec ses entrées Feedback ouvertes à côté" loading="lazy" width="710" height="600">
-        <figcaption>Le menu ⋯ : l'historique, les recettes, une nouvelle discussion, les sources et le modèle ; Feedback ouvre les formulaires du site, et l'accueil porte un lien pour devenir testeur des nouveautés.</figcaption>
+        <figcaption>Le menu ⋯, six entrées : les sources cochées, le modèle, Enregistrer le projet et les couches, Réglages et Aide (Comment fonctionne FilterMate, Configurer FilterMate, Donner son avis). L'historique et la nouvelle conversation sont des boutons de la rangée sous la ligne, qui dit aussi le mode en toutes lettres ; les recettes sont un onglet de l'historique.</figcaption>
     </figure>
 
     <h3>Il demande quand le choix vous revient <small>(5.1.1)</small></h3>
@@ -1102,7 +1102,7 @@ processing.run("filtermate:batch_filter", {
     <h3>Les filtres s'appliquent aussitôt, chaque étape s'annule</h3>
     <ul>
         <li>Tant qu'AGENT est ouvert, <strong>Undo</strong> et <strong>Redo</strong> de la barre d'actions (et Ctrl+Z, Ctrl+Y) parcourent les tours de l'agent. Leur info-bulle nomme la demande.</li>
-        <li>La page <em>Historique</em> liste les tours, appliqués ou annulés, et renvoie une demande. Pour la dernière demande, elle liste les étapes : <em>Annuler jusqu'ici</em> remet les couches comme elles étaient avant l'étape choisie, comme une étape à part que Undo reprend.</li>
+        <li>Le bouton <em>Historique</em> de la rangée sous la ligne affiche une page à la place de la conversation (le bouton, ou <em>Retour à la conversation</em>, la ramène) : onglets <em>Ce projet</em> (les tours, appliqués ou annulés, avec <em>Renvoyer</em> et <em>Enregistrer comme recette</em>), <em>Tous les projets</em>, <em>Conversations</em> (une conversation d'un autre projet s'y lit, rien n'en est rejoué) et <em>Recettes</em> (lancer, rejouer quand la source est enregistrée, retirer). Les cartes d'un tour annulé le montrent, et le montrent encore à la réouverture du projet. Pour la dernière demande, elle liste les étapes : <em>Annuler jusqu'ici</em> remet les couches comme elles étaient avant l'étape choisie, comme une étape à part que Undo reprend.</li>
         <li>Undo atteint aussi les couches qu'un tour a ajoutées ou retirées, les sélections et la visibilité. Une couche retirée revient depuis sa définition, avec le même identifiant et à sa place dans son groupe ; une couche gardée en mémoire ne peut pas revenir, et le panneau le dit. Les zooms et les exports ne s'annulent pas.</li>
         <li>Vous pouvez demander à l'agent d'annuler sa dernière demande. Arrêter une demande garde ce qui a été fait, et on peut encore l'annuler.</li>
     </ul>
@@ -1162,7 +1162,7 @@ processing.run("filtermate:batch_filter", {
 
     <h3>Serveur MCP intégré au plugin</h3>
     <p>
-        Désactivé par défaut. Dans les réglages de l'agent, l'onglet <em>Autres applications</em> l'active : FilterMate écoute alors sur <code>http://127.0.0.1:17823/mcp</code> (le port est modifiable) et demande un jeton d'accès.
+        Désactivé par défaut. Dans les réglages de l'agent, l'onglet <em>Intégrations</em> l'active, après une question qui dit ce qu'il laisse faire aux autres applications : FilterMate écoute alors sur <code>http://127.0.0.1:17823/mcp</code> (le port est modifiable) et demande un jeton d'accès.
         Claude Code ou un autre client MCP de cet ordinateur peut piloter FilterMate selon les règles du tchat : mêmes outils, mêmes sources cochées, mêmes confirmations.
         Chaque changement est une étape de l'historique du panneau et apparaît dans la conversation avec le nom de l'application. Un changement est refusé pendant que le tchat travaille ou qu'un dialogue QGIS est ouvert ; les lectures continuent.
     </p>
@@ -1173,8 +1173,8 @@ processing.run("filtermate:batch_filter", {
     </ul>
     <p>Notes pour les développeurs : <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AGENT_MODE.md" target="_blank" rel="noopener">docs/AGENT_MODE.md</a> (en anglais).</p>
     <figure class="medium">
-        <img src="img/guide/agent-mcp-fr.png" alt="L'onglet Other applications : le serveur MCP activé, son port et son adresse, et les boutons qui copient la configuration" loading="lazy" width="766" height="270">
-        <figcaption>L'onglet Other applications : le serveur est éteint tant qu'on ne le coche pas ; les boutons copient la configuration avec le jeton d'accès.</figcaption>
+        <img src="img/guide/agent-mcp-fr.png" alt="L'onglet Intégrations : le serveur MCP activé, son port et son adresse, et les boutons qui copient la configuration" loading="lazy" width="766" height="270">
+        <figcaption>L'onglet Intégrations : le serveur est éteint tant qu'on ne le coche pas ; les boutons copient la configuration avec le jeton d'accès.</figcaption>
     </figure>
 </section>
 

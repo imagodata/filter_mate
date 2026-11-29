@@ -4,7 +4,7 @@ import json
 import pytest
 
 from core.agent.project_summary import (
-    CHANGES_HEADER, HEADER, LAYERS_HEADER, MAX_LAYERS, project_changes, project_state, project_summary)
+    CHANGES_HEADER, CUSTOM_ORDER_HEADER, HEADER, LAYERS_HEADER, MAX_LAYERS, project_changes, project_state, project_summary)
 from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
@@ -308,3 +308,10 @@ def test_a_new_order_or_a_new_style_is_a_change_since_the_last_answer():
                            {"layer_id": "c", "name": "C", "style": "single #333333"}])
     assert project_changes(before, added) == ["- layers added: N"]
     assert project_changes(before, before) == []
+
+
+def test_a_custom_order_of_drawing_is_not_called_the_order_of_the_map():
+    rows = [{"name": "a", "layer_kind": "vector"}, {"name": "b", "layer_kind": "vector"}]
+    custom = project_summary(rows, view={"custom_order": True}).splitlines()
+    assert CUSTOM_ORDER_HEADER in custom and LAYERS_HEADER not in custom
+    assert LAYERS_HEADER in project_summary(rows, view={"custom_order": False}).splitlines()

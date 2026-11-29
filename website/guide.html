@@ -1043,7 +1043,7 @@ processing.run("filtermate:batch_filter", {
 
     <figure>
         <img src="img/guide/agent-settings.png" alt="AGENT settings, Provider tab: the provider, what leaves this machine, the box to agree" loading="lazy" width="712" height="660">
-        <figcaption>The settings of AGENT: the provider, what is sent to it, and the agreement asked before anything leaves the computer. <em>Sources</em>, <em>Autonomy</em> and <em>Other applications</em> are the next tabs.</figcaption>
+        <figcaption>The settings of AGENT: the provider, what is sent to it, and the agreement asked before anything leaves the computer. <em>Sources</em>, <em>Permissions</em>, <em>Memory &amp; history</em> and <em>Integrations</em> are the next tabs.</figcaption>
     </figure>
 
     <h3>What you see</h3>
@@ -1062,7 +1062,7 @@ processing.run("filtermate:batch_filter", {
     </figure>
     <figure class="narrow">
         <img src="img/guide/agent-menu.png" alt="The menu of the ⋯ button of AGENT, with its Feedback entries opened beside it" loading="lazy" width="609" height="600">
-        <figcaption>The ⋯ menu: the history, the recipes, a new conversation, the sources and the model; Feedback opens the forms of the site, and the welcome carries a link to become a tester of the new features.</figcaption>
+        <figcaption>The ⋯ menu, six entries: the sources ticked, the model, Save project and layers, Settings and Help (How FilterMate works, Set up FilterMate, Give feedback). History and New are buttons of the row under the line, which also says the mode in words; the recipes are a tab of the History.</figcaption>
     </figure>
 
     <h3>It asks when the choice is yours <small>(5.1.1)</small></h3>
@@ -1103,7 +1103,7 @@ processing.run("filtermate:batch_filter", {
     <h3>Filters apply at once, and each step can be undone</h3>
     <ul>
         <li>While AGENT is open, <strong>Undo</strong> and <strong>Redo</strong> of the action bar (and Ctrl+Z, Ctrl+Y) walk the turns of the agent. Their tooltip names the request.</li>
-        <li>The <em>History</em> page lists the turns, applied or undone, and sends a request again. For the last request it lists the steps: <em>Undo back to here</em> puts the layers as they were before the chosen step, as a step of its own that Undo takes back.</li>
+        <li>The <em>History</em> button of the row under the line shows a page in place of the conversation (the button, or <em>Back to the conversation</em>, brings it back): tabs <em>This project</em> (the turns, applied or undone, with <em>Send again</em> and <em>Save as recipe</em>), <em>All projects</em>, <em>Conversations</em> (a conversation of another project is read there, nothing in it is replayed) and <em>Recipes</em> (run, run again when the source is saved, remove). The cards of a turn that was undone show it, and still do when the project is opened again. For the last request it lists the steps: <em>Undo back to here</em> puts the layers as they were before the chosen step, as a step of its own that Undo takes back.</li>
         <li>Undo also reaches the layers a turn added or removed, the selections and the visibility. A removed layer comes back from its definition, with the same id and at its place in its group; a layer kept in memory cannot come back, and the panel says so. Zooms and exports are not undone.</li>
         <li>You can ask the agent to undo its last request. Stopping a request keeps what was done, and it can still be undone.</li>
     </ul>
@@ -1163,7 +1163,7 @@ processing.run("filtermate:batch_filter", {
 
     <h3>MCP server built into the plugin</h3>
     <p>
-        Off by default. In the agent settings, the <em>Other applications</em> tab turns it on: FilterMate then listens on <code>http://127.0.0.1:17823/mcp</code> (the port can be changed) and asks for an access token.
+        Off by default. In the agent settings, the <em>Integrations</em> tab turns it on, after a question that says what it lets other applications do: FilterMate then listens on <code>http://127.0.0.1:17823/mcp</code> (the port can be changed) and asks for an access token.
         Claude Code or another MCP client on this computer can drive FilterMate under the rules of the chat: the same tools, the same ticked sources, the same confirmations.
         Each change is a step of the panel's history and appears in the conversation with the name of the application. A change is refused while the chat is working or a QGIS dialog is open; reads go on.
     </p>
@@ -1174,8 +1174,8 @@ processing.run("filtermate:batch_filter", {
     </ul>
     <p>Developer notes: <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AGENT_MODE.md" target="_blank" rel="noopener">docs/AGENT_MODE.md</a>.</p>
     <figure class="medium">
-        <img src="img/guide/agent-mcp.png" alt="The Other applications tab: the MCP server turned on, its port and its address, and the buttons that copy the configuration" loading="lazy" width="712" height="270">
-        <figcaption>The Other applications tab: the server is off until it is ticked; the buttons copy the configuration with the access token.</figcaption>
+        <img src="img/guide/agent-mcp.png" alt="The Integrations tab: the MCP server turned on, its port and its address, and the buttons that copy the configuration" loading="lazy" width="712" height="270">
+        <figcaption>The Integrations tab: the server is off until it is ticked; the buttons copy the configuration with the access token.</figcaption>
     </figure>
 </section>
 

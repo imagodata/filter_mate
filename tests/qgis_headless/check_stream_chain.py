@@ -118,6 +118,10 @@ def check_chain(operations, tool, port, copies):
     check("chain: the copy holds the points of the extent of the source, not the whole service (5000)",
           answer.get("reads") == "local copy" and answer.get("feature_count") == len(truth) and answer.get("complete"),
           answer)
+    shaped = [f for f in target.getFeatures() if f.hasGeometry() and not f.geometry().isEmpty()
+              and 0 <= f.geometry().asPoint().x() <= 990 and 0 <= f.geometry().asPoint().y() <= 10]
+    check("chain: every feature copied has a geometry, inside the extent asked", len(shaped) == target.featureCount() == len(truth),
+          (len(shaped), target.featureCount()))
     check("chain: the cut by extent is no filter of the copy (a GeoPackage cannot read it), the layer reads it",
           target.providerType() == "ogr" and "intersects_bbox" not in target.subsetString() and target.isValid(),
           (target.providerType(), target.subsetString()))
@@ -197,6 +201,76 @@ def check_no_primary_key(tool, port):
     clean(project)
 
 
+def check_no_geometry(tool, port):
+    """A service whose features come without geometry: a copy of them is refused, never handed back as a success (the
+    layer then reads its service, and a cross filter would find "no geometry" in it)."""
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    project = QgsProject.instance()
+    if not supports_reply_validation():
+        return
+    layer = fixture.wfs_layer(port, "nogeom")
+    layer.setName("Sans géométrie")
+    try:
+        answer = tool.local_copy("Sans géométrie", extent_wkt=box(-5, -5, 405, 205), crs="EPSG:3857")
+        said = ""
+    except ValueError as exc:
+        answer, said = {}, str(exc)
+    check("a copy of features with no geometry is refused (none passes the area asked, or none has a geometry), the layer "
+          "stays on its service", "not copied" in said and layer.providerType() == "WFS" and not answer, (said, answer))
+    clean(project)
+
+
+def check_invalid_union(operations):
+    """Invalid polygons in the source of a cross filter (32 of the 3,172 parcels of the RPG): the union is made all the
+    same (GEOS gave an empty geometry, read as "no source")."""
+    project = QgsProject.instance()
+    squares = QgsVectorLayer("Polygon?crs=EPSG:3857&field=id:integer", "Parcelles", "memory")
+    squares.startEditing()
+    for index in range(60):
+        x = (index % 10) * 20.0
+        y = (index // 10) * 20.0
+        if index % 20 == 7:  # a bow-tie
+            wkt = f"POLYGON(({x} {y}, {x + 10} {y + 10}, {x + 10} {y}, {x} {y + 10}, {x} {y}))"
+        elif index % 20 == 13:  # a ring that touches itself by an edge it crosses (an "8")
+            wkt = (f"POLYGON(({x} {y}, {x + 10} {y}, {x + 10} {y + 6}, {x + 4} {y + 6}, {x + 4} {y + 3}, {x + 7} {y + 3}, "
+                   f"{x + 7} {y + 9}, {x} {y + 9}, {x} {y}))")
+        else:
+            wkt = box(x, y, x + 10, y + 10)
+        feature = QgsFeature(squares.fields())
+        feature.setAttributes([index])
+        feature.setGeometry(QgsGeometry.fromWkt(wkt))
+        squares.addFeature(feature)
+    squares.commitChanges()
+    project.addMapLayer(squares)
+    invalid = sum(1 for f in squares.getFeatures() if not f.geometry().isGeosValid())
+    points = QgsVectorLayer("Point?crs=EPSG:3857&field=id:integer", "Points", "memory")
+    points.startEditing()
+    for index, (x, y) in enumerate(((5.0, 5.0), (105.0, 105.0), (500.0, 500.0))):  # two in squares, one far away
+        feature = QgsFeature(points.fields())
+        feature.setAttributes([index])
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
+        points.addFeature(feature)
+    points.commitChanges()
+    project.addMapLayer(points)
+    report = operations.cross_filter(squares, [points.id()], selected_only=False)
+    kept = sorted(f["id"] for f in points.getFeatures())
+    check("polygons some of which are invalid: the union is made, the targets are filtered by it",
+          invalid >= 4 and not report.error and kept == [0, 1], (invalid, report.to_dict()["error"], kept))
+    from filter_mate.adapters.qgis.coverage_layers.geometry_tools import union_report
+    from filter_mate.adapters.qgis.tasks.spatial_task import _union_geometries
+    shapes = [QgsGeometry(f.geometry()) for f in squares.getFeatures()]
+    whole, said = union_report(shapes)
+    check("the union says what it repaired: every invalid polygon, none left out, the area of the valid ones at least",
+          said.repaired == invalid and said.dropped == 0 and not said.error and not whole.isEmpty()
+          and whole.area() >= 10 * 10 * (len(shapes) - invalid), (said, whole.area()))
+    check("a healthy source is united as before, with nothing to report",
+          union_report(shapes[:7])[1] == union_report(shapes[:7])[1].__class__() and not union_report(shapes[:7])[0].isEmpty())
+    united = _union_geometries(shapes)
+    check("the union of the spatial task of the dock repairs them too (it kept the empty one GEOS gives)",
+          united is not None and not united.isEmpty(), united and united.isEmpty())
+    clean(project)
+
+
 def check_all_failed(operations, port):
     """P1: every target refused -> ``error`` says it (it was null, the cause only in ``failed``)."""
     from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
@@ -248,6 +322,8 @@ def main():
     actions.start()
     check_chain(operations, tool, server.server_port, actions)
     check_no_primary_key(tool, server.server_port)
+    check_no_geometry(tool, server.server_port)
+    check_invalid_union(operations)
     check_all_failed(operations, server.server_port)
     check("the server refused no request", not fixture.REFUSED, fixture.REFUSED)
     actions.stop()

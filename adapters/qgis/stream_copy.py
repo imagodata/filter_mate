@@ -493,7 +493,8 @@ class StreamCopyTask(QgsTask):
         return self._record(complete=not unread, resolution=plan.resolution, holes=unread, notes=notes)
 
     def _copy_features(self) -> rules.LocalCopy:
-        from qgis.core import (QgsCoordinateTransformContext, QgsFeatureRequest, QgsFields, QgsVectorFileWriter)
+        from qgis.core import (QgsCoordinateTransformContext, QgsFeatureRequest, QgsFields, QgsVectorFileWriter,
+                               QgsWkbTypes)
         from ...core.domain.materialization import MaterializationLimits
         from .remote_materializer import _bbox_source, bounded_rectangle, read_bounded_features
         plan = self.plan
@@ -523,12 +524,14 @@ class StreamCopyTask(QgsTask):
         # collect_materialization swallows what keep raises: a refused addFeature is flagged here instead, and read
         # once the read ended (audit of 2026-11-24: a full disk accused the service).
         written = [0]
+        shaped = [0]  # of them, those that have a geometry
         unwritten = []
         total = max(1, plan.limits.max_features)
 
         def keep(feature) -> bool:
             if writer.addFeature(feature):
                 written[0] += 1
+                shaped[0] += 1 if feature.hasGeometry() and not feature.geometry().isEmpty() else 0
                 if written[0] % 500 == 0:
                     self.setProgress(min(99.0, 100.0 * written[0] / total))
             else:
@@ -544,6 +547,10 @@ class StreamCopyTask(QgsTask):
             writer = None  # flushed and closed here, in this thread
         if outcome.reason == 'cancelled' or self._canceled():
             raise RuntimeError(_tr("the copy was canceled"))
+        if written[0] and not shaped[0] and QgsWkbTypes.geometryType(plan.wkb_type) != QgsWkbTypes.GeometryType.NullGeometry:
+            # 2026-11-29: a copy of features with no geometry was handed back as a success, and a cross filter then found
+            # "no geometry" in its source. A layer that has geometries and a copy that has none is no copy of it.
+            raise RuntimeError(f"the service gave {written[0]} features without any geometry: nothing was kept")
         if unwritten:
             # The service answered: the disk (full, unwritable) is at fault, not it (audit of 2026-11-24).
             raise RuntimeError(_tr("the local copy could not be written (the disk may be full): nothing was kept"))

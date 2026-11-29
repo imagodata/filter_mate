@@ -574,13 +574,12 @@ def _checked_expression(layer, expression: str) -> str:
 
 def _request(layer, attributes: List[int], geometry: bool, selected_only: bool, expression: str = ''):
     """A request for these attributes only, of the selected features or of those matching ``expression``."""
-    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest
+    from qgis.core import QgsFeatureRequest
+    from .measures import measure_context
     request = QgsFeatureRequest()
-    context = QgsExpressionContext()
-    # The variables of the project and of the layer ($area and $x need none, but what the guard allows tomorrow
-    # might): without them a variable of the project reads empty (audit of 2026-11-24).
-    context.appendScopes(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
-    request.setExpressionContext(context)
+    # The variables of the project and of the layer: without them a variable of the project reads empty (audit of
+    # 2026-11-24); and $area, $length, $perimeter in metres, whatever the settings of the project (2026-11-29).
+    request.setExpressionContext(measure_context(layer))
     request.setSubsetOfAttributes(attributes)
     if not geometry:
         request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
@@ -596,15 +595,15 @@ def _request(layer, attributes: List[int], geometry: bool, selected_only: bool, 
 def distance_area(layer):
     """``(QgsDistanceArea, planar, ellipsoid)`` for the geometries of ``layer``.
 
-    On the ellipsoid of the project, or of the layer CRS when the project has none and the layer is in degrees;
-    without an ellipsoid the measure is planar, in the units of the layer CRS.
+    On the ellipsoid of the project, or of the layer CRS when the project has none (2026-11-29: also for a projection,
+    a measure planar in Web Mercator is 87 % too large at 43 degrees); planar, in the units of the CRS, only for a CRS
+    without an ellipsoid.
     """
     from qgis.core import QgsDistanceArea, QgsProject
+    from .measures import measure_ellipsoid
     project = QgsProject.instance()
     crs = layer.crs()
-    ellipsoid = _safe(project.ellipsoid, '') or ''
-    if ellipsoid.upper() in ('', 'NONE') and _safe(crs.isGeographic, False):
-        ellipsoid = _safe(crs.ellipsoidAcronym, '') or ''
+    ellipsoid = measure_ellipsoid(crs, project)
     calculator = QgsDistanceArea()
     calculator.setSourceCrs(crs, project.transformContext())
     planar = ellipsoid.upper() in ('', 'NONE')
@@ -616,8 +615,7 @@ def distance_area(layer):
 def _measurer(layer, measure: str):
     """``(function of a geometry, unit, ellipsoid)`` measuring lengths in metres or areas in square metres.
 
-    On the ellipsoid of the project, or of the layer CRS when the project has none and the layer is in degrees;
-    without an ellipsoid the measure is planar, in the units of the layer CRS.
+    As :func:`distance_area`: on the ellipsoid of the project, or of the layer CRS when the project has none.
     """
     from qgis.core import QgsUnitTypes, QgsWkbTypes
     calculator, planar, ellipsoid = distance_area(layer)

@@ -253,6 +253,9 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         counts = [row.get("feature_count") for row in answer["layers"]]
         if len(counts) == 1 and isinstance(counts[0], int):
             answer["feature_count"] = counts[0]  # what the card of the chat shows
+        for key in ("measures", "warnings"):  # said only when the run measured: not in every answer
+            if not answer.get(key):
+                answer.pop(key, None)
         return answer
 
     def preview_filter(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -551,8 +554,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                                            fields=args.get("fields"), prefix=args.get("prefix")))
 
     def group_layers(args: Dict[str, Any]) -> Dict[str, Any]:
-        return asdict(accessor.group_layers(args["layers"], group=args["group"], at_top=args["at_top"],
+        done = asdict(accessor.group_layers(args["layers"], group=args["group"], at_top=args["at_top"],
                                             above=args.get("above", ""), position=args.get("position", 0)))
+        if not done.get("note"):
+            done.pop("note", None)  # nothing to say: not a key more in every answer
+        return done
 
     def rename_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         return asdict(accessor.rename_layer(args["layer"], args["name"], group=args.get("group", False)))

@@ -56,12 +56,15 @@ from ...core.agent.sources import (
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
 )
 from ...core.agent.modes import ACT, mode_or_default
+from ...core.agent import map_advice
 from ...core.agent.postures import ACT as POSTURE_ACT
-from ...core.agent.postures import AUTO, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode
+from ...core.agent.postures import (
+    AUTO, RESPOND, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode,
+)
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
     RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
-    asked_alone, https_host, risk_of,
+    asked_alone, grant_key, https_host, risk_of,
 )
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
 from ...core.agent.recipes import (
@@ -115,6 +118,8 @@ from ...filtermate_api.main_thread import QGISBusy
 from ...filtermate_api.qgis_accessor import QGISFilterMateAccessor
 from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
+from . import agent_card_texts as card_texts
+from ...adapters.agent import card_facts
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
@@ -163,6 +168,16 @@ def _style_of(digest, layer) -> str:
     except Exception:  # noqa: BLE001
         logger.debug("Agent: style of a layer not read", exc_info=True)
         return ""
+
+
+# The tools after which the map may deserve a suggestion (``_offer_map_suggestions``): they bring a layer in or change
+# how the layers are drawn or ordered.
+MAP_CHANGING_TOOLS = frozenset({
+    "add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
+    "add_database_table", "contour_lines", "make_cartogram", "run_algorithm", "duplicate_layer", "local_copy",
+    "set_layer_style", "design_style", "apply_style_preset", "group_layers", "set_layers_visibility", "map_theme",
+    "remove_layers"})
+MAX_SUGGESTED_NAME = 60  # characters of a layer name in a button or in the request it sends
 
 
 def destination_text(preset: str, model: str) -> str:
@@ -285,6 +300,8 @@ class AgentChatController(QObject):
         self._checkpoint.on_open = self._read_auto_pin
         self._auto_pin = None  # the map read when the turn under way began to change it, pinned at its end
         self._turn_cards = []  # (card, step of the turn under way): Compare on them once the turn is recorded
+        self._action_cards = []  # (card, its line of the transcript): both say when its turn is undone
+        self._starter_card = None  # the offer of three sources to start with, while it waits for an answer
         self._last_request = ""
         self._tools = {tool.name: tool for tool in chat_tools()}
         self._connector_labels = {}
@@ -293,6 +310,8 @@ class AgentChatController(QObject):
         self._building = False
         self._transcript = []
         self._seen = None  # project_state when the last answer ended
+        self._suggested = set()  # the keys of the map suggestions offered in this conversation (core/agent/map_advice.py)
+        self._layers_before_request = set()
         # Changes of the sources, the MCP server or the provider the agent made during a request: applied when it ends.
         self._pending_options = []
         self._interface_handoffs = []
@@ -313,6 +332,7 @@ class AgentChatController(QObject):
         self.panel.input.skill_rows = self._skill_command_rows
         self.panel.layer_link_clicked.connect(self._on_layer_link)
         self.panel.refresh_examples()  # drawn for an unknown state in the panel: now for the project
+        self.panel.activity_proposals = self._map_proposals  # the improvements of the map, in the menu of the mark
         self.panel.send_requested.connect(self._on_send)
         self.panel.queued_send_requested.connect(self._on_queued_send)
         self.panel.queued_push_requested.connect(self._on_queued_push)
@@ -327,7 +347,6 @@ class AgentChatController(QObject):
         self.panel.set_mode(self._posture)
         self._designer_mode = read_designer_mode() is True
         self.panel.set_designer_mode(self._designer_mode)
-        self.panel.designer_mode_changed.connect(self._on_designer_mode_changed)
         self.panel.mode_changed.connect(self._on_mode_changed)
         self.panel.posture_changed.connect(self._on_posture_changed)
         self.panel.effort_changed.connect(self._on_effort_changed)
@@ -343,12 +362,11 @@ class AgentChatController(QObject):
         self.panel.compare_requested.connect(self._on_compare)
         self.panel.card_compare_requested.connect(self._on_card_compare)
         self.panel.settings_requested.connect(self.open_settings)
-        # Sources, model and MCP server from the menu "⋯" (2026-11-16)
+        # Sources and model from the menu "⋯" (2026-11-16)
         self.panel.options_requested.connect(self._fill_options)
         self.panel.source_toggled.connect(self._on_source_toggled)
         self.panel.provider_chosen.connect(self._on_provider_chosen)
         self.panel.provider_forgotten.connect(self._on_provider_forgotten)
-        self.panel.mcp_toggled.connect(self._on_mcp_toggled)
         self.panel.settings_tab_requested.connect(lambda tab: self.open_settings(tab=tab))
         self.panel.setup_requested.connect(self.start_setup)
         self.panel.tour_requested.connect(self.show_tour)
@@ -358,7 +376,6 @@ class AgentChatController(QObject):
         self._speech = None  # multimedia is optional and loaded only when dictation/settings are opened
         self.panel.microphone_requested.connect(lambda: self._speech_controller().toggle())
         self.panel.microphone_cancel_requested.connect(self._cancel_speech)
-        self.panel.microphone_settings_requested.connect(lambda: self._speech_controller().settings())
         self._stat_layers = {}  # layer id -> layer whose changes refresh the numbers of the widgets
         self._opened = {}  # range widget id -> (what it was read for, its field read wide open): see _range_bars
         self._readings = {}  # (layer id, field, bounds, subset, changes) -> its field read then: see _range_bars
@@ -406,7 +423,6 @@ class AgentChatController(QObject):
         from .agent_data import AgentDataController
         self._data = AgentDataController(self)
         self.panel.save_project_requested.connect(self._data.save)
-        self.panel.export_folder_requested.connect(self._choose_export_folder)
 
     # --- the requests of the welcome follow the project ---------------------------
 
@@ -577,12 +593,13 @@ class AgentChatController(QObject):
         self._refresh_ready()
 
     def _on_designer_mode_changed(self, enabled: bool) -> None:
+        """The Designer workspace of the settings was ticked or unticked: the conversation starts again with its tools."""
+        enabled = bool(enabled)
+        if enabled == self._designer_mode:
+            return  # nothing asked: saving the settings says nothing of the workspace
         if self.chat_busy() or self._mcp.busy:
             self.panel.set_designer_mode(self._designer_mode)
             self._say(_tr('Wait for the current request to finish before changing the Designer workspace.'))
-            return
-        enabled = bool(enabled)
-        if enabled == self._designer_mode:
             return
         self._designer_mode = enabled
         write_designer_mode(enabled)
@@ -666,8 +683,45 @@ class AgentChatController(QObject):
 
     # --- transcript and history -------------------------------------------------
 
-    def _record(self, kind: str, text: str, **fields) -> None:
-        self._transcript.append(transcript_entry(kind, text, **fields))
+    def _record(self, kind: str, text: str, **fields) -> dict:
+        item = transcript_entry(kind, text, **fields)
+        self._transcript.append(item)
+        return item
+
+    def _sync_undone_cards(self) -> None:
+        """The cards of a turn undone say so, and say so again when the thread is restored (a project reopened): the
+        turn each card belongs to is known from the moment it was recorded (``_bind_cards``). A turn that is neither
+        applied nor waiting for Redo (a later turn took its place, the history is full) keeps what was shown."""
+        try:
+            undone, applied = TurnCheckpoint.undone_ids(), {operation.op_id for operation in TurnCheckpoint.applied()}
+        except Exception:  # the history is the dock's: a thread never fails for it
+            logger.debug("Agent: the turns undone could not be read", exc_info=True)
+            return
+        cards = {id(item): card for card, item in getattr(self, "_action_cards", ())}
+        changed = False
+        for item in self._transcript:  # the lines, not only the cards in view: a thread restored has none of the first
+            turn, back = item.get("turn"), item.get("back")
+            # ``back``: the operation "Undo back to here" made, which took this step back while its turn stays applied.
+            if back is not None and back in applied:
+                now = True
+            elif turn is not None and turn in undone:
+                now = True
+            elif (turn is not None and turn in applied) or (back is not None and back in undone):
+                now = False
+            else:
+                continue
+            if bool(item.get("undone")) == now:
+                continue
+            item["undone"] = now
+            changed = True
+            card = cards.get(id(item))
+            if card is not None:
+                try:
+                    card.set_undone(now)
+                except RuntimeError:  # the thread was cleared meanwhile
+                    pass
+        if changed:
+            self._save_transcript()
 
     def _save_transcript(self) -> None:
         if self._transcript_key:
@@ -770,8 +824,9 @@ class AgentChatController(QObject):
         self._drop_engine()
         self.panel.input.forget()
         self.panel.clear_thread()
+        self._action_cards = []  # the cards went with the thread
         self._outputs.clear()
-        self._setup_card = None  # it went with the thread
+        self._setup_card = self._starter_card = None  # they went with the thread
         self._wizard.forget()
         if not self._transcript:
             return
@@ -780,7 +835,8 @@ class AgentChatController(QObject):
             if kind == "user":
                 self.panel.add_user(item["text"])
             elif kind == "action":
-                self.panel.add_action(item["text"], item["ok"], item["detail"], item["count"], item.get("strong", ()))
+                self.panel.add_action(item["text"], item["ok"], item["detail"], item["count"], item.get("strong", ()),
+                                      bool(item.get("undone")))
             elif kind == "text":
                 self.panel.add_text(item["text"])
                 self.panel.end_answer()
@@ -803,6 +859,7 @@ class AgentChatController(QObject):
     def _refresh_history(self) -> None:
         self._charts.watch_layers()  # an undo or a redo may have brought a chart of a layout back
         self._refresh_widgets()  # an undo or a redo may have brought widgets back or taken them away
+        self._sync_undone_cards()  # before the buttons of the cards are decided
         self._refresh_recipes()
         self.panel.set_can_undo(TurnCheckpoint.can_undo())
         self.panel.set_can_redo(TurnCheckpoint.can_redo())
@@ -880,12 +937,17 @@ class AgentChatController(QObject):
         if recorded is None:
             return
         op_id, ranks = recorded
+        entries = {id(card): item for card, item in getattr(self, "_action_cards", ())}
         for card, step in cards:
             if step in ranks:
                 try:
                     card.compare_key = (op_id, ranks[step])
                 except RuntimeError:  # the thread was cleared meanwhile
                     pass
+                if id(card) in entries:  # its line of the transcript knows its turn, to say it when it is undone
+                    entries[id(card)]["turn"] = op_id
+                    if ranks[step] is not None:  # and its step, for "Undo back to here"
+                        entries[id(card)]["step"] = ranks[step]
 
     def _show_card_compare(self) -> None:
         """Compare on each card whose step is still on the map (``card_target``): before that step for the last
@@ -975,7 +1037,15 @@ class AgentChatController(QObject):
         steps = turns[-1].get("steps", []) if turns else []
         if not 0 <= step < len(steps):
             return
+        turn_op = TurnCheckpoint.applied()[-1].op_id
         restored, skipped = self._checkpoint.undo_to_step(step, _tr("Back to before: {}").format(steps[step]))
+        applied = TurnCheckpoint.applied()
+        if restored and applied and applied[-1].op_id != turn_op:
+            # The turn stays applied and a new operation took the steps from this one back: their cards say so (the
+            # refresh below flips them), and say it no more once that operation is undone.
+            for item in self._transcript:
+                if item.get("turn") == turn_op and item.get("step") is not None and item["step"] >= step:
+                    item["back"] = applied[-1].op_id
         message = (_tr("Back to before: {}").format(steps[step]) if restored else _tr("Nothing to restore."))
         if skipped:
             message += " " + _tr("Changed since, left as is: {}.").format(", ".join(skipped))
@@ -1003,20 +1073,10 @@ class AgentChatController(QObject):
             return
         if entry['project'] != self._conversation_project:
             # Other projects are read-only: no project switch, action replay or context injection.
-            from qgis.PyQt.QtWidgets import QDialogButtonBox, QTextBrowser, QVBoxLayout
-            dialog = QDialog(self.panel)
-            dialog.setWindowTitle(_tr('Conversation from another project'))
-            dialog.resize(640, 520)
-            layout = QVBoxLayout(dialog)
-            browser = QTextBrowser(dialog)
-            browser.setPlainText((entry['path'] or _tr('Project path unavailable')) + '\n\n' + '\n\n'.join(
-                f"{item['kind']}: {item['text']}" + (f"\n{item['detail']}" if item.get('detail') else '')
-                for item in entry['transcript']))
-            layout.addWidget(browser)
-            buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, dialog)
-            buttons.rejected.connect(dialog.reject)
-            layout.addWidget(buttons)
-            dialog.exec()
+            # In place of the thread, with its way back to the History: never a window (5.1.4).
+            self.panel.show_conversation_reader(
+                _tr('Conversation from another project'), entry['path'] or _tr('Project path unavailable'),
+                [self._reader_line(item) for item in entry['transcript']])
             return
         if identifier != self._conversation_id:
             self._save_transcript()
@@ -1027,6 +1087,11 @@ class AgentChatController(QObject):
             self._archive_conversation(session=entry['session'])
             self._restore_transcript()
         self.panel.show_thread()
+
+    @staticmethod
+    def _reader_line(item) -> str:
+        """A line of a conversation read from another project: what was said, and the detail of a card, as text."""
+        return f"{item['kind']}: {item['text']}" + (f"\n{item['detail']}" if item.get('detail') else '')
 
     def chat_busy(self) -> bool:
         return self._building or self._replaying or (self._engine is not None and self._engine.busy)
@@ -1227,8 +1292,62 @@ class AgentChatController(QObject):
         the panel is shown behind another tab (as QGIS restores it): nobody saw the offer yet."""
         if self._setup_card is not None and self._agent_shown():
             self._keep_setup_offered()
+        elif self._setup_card is None and not self._setup_offer and self._agent_shown():
+            self.offer_starter_sources_once()  # after the offer of the setup, never beside it
         if self._stats_waiting:  # the widgets were not read while out of view
             self._stat_timer.start()
+
+    STARTER_OFFERED_KEY = "FilterMate/agent/starter_sources_offered"
+    STARTER_SOURCES = ("overpass_fr", "osm_tiles", "photon")  # OpenStreetMap data, a basemap without a key, place search
+
+    def offer_starter_sources_once(self) -> bool:
+        """The first time the AGENT section is in view with a provider set up and no source ticked: a card offers three
+        sources in one click (OpenStreetMap, a basemap without a key, the search of places) and says what goes over the
+        network. Nothing is ticked without the click; the offer is not made again, whatever the answer. True when made."""
+        from qgis.core import QgsSettings
+        values = load_settings()
+        if (not values.ready or values.enabled_sources or self._transcript or self._setup_card is not None
+                or self.chat_busy() or getattr(self, "_starter_card", None) is not None):
+            return False
+        if str(QgsSettings().value(self.STARTER_OFFERED_KEY, "") or "") == "1":
+            return False
+        texts = {"heading": _tr("Start with a few sources?"),
+                 "note": _tr("Turning them on sends your searches and the places you look up to those servers "
+                             "(OpenStreetMap, Photon); nothing is turned on without your click. Settings > Sources "
+                             "has the rest of the catalog."),
+                 "apply": _tr("Turn them on"), "cancel": _tr("Not now"),
+                 "accepted": _tr("Sources turned on."), "declined": _tr("Not now: Settings > Sources when you want.")}
+        lines = [_tr("OpenStreetMap: roads, buildings, shops, hospitals, by tags"),
+                 _tr("A basemap without a key: the OpenStreetMap tiles"),
+                 _tr("Place search, worldwide: Photon")]
+        card = self.panel.add_settings_card(texts, lines, "")
+        QgsSettings().setValue(self.STARTER_OFFERED_KEY, "1")  # once the card is in the thread, not before
+        card.apply_requested.connect(self._accept_starter_sources)
+        card.cancel_requested.connect(lambda: self._close_starter_card(False, _tr("Not now: Settings > Sources when you want.")))
+        self._starter_card = card
+        self._settings_cards.append(card)
+        return True
+
+    def _accept_starter_sources(self) -> None:
+        from ...core.agent.agent_options import Change
+        reason = self.apply_agent_options(Change(sources_on=self.STARTER_SOURCES))
+        if reason:  # nothing was ticked: the card says no, and why
+            self._say(reason, error=True, offer_settings=True)
+            self._close_starter_card(False)
+        else:
+            self._close_starter_card(True, _tr("Sources turned on."))
+
+    def _close_starter_card(self, accepted: bool, said: str = "") -> None:
+        """The card answered: out of the thread (the welcome comes back with its requests, a closed card above the line
+        would say nothing more), and the status line says what happened."""
+        card, self._starter_card = getattr(self, "_starter_card", None), None
+        if card is None or card.done:
+            return
+        card.finish(accepted)
+        if not self._transcript:
+            self.panel.clear_thread()
+        if said:
+            self._say(said)
 
     def _keep_setup_offered(self) -> None:
         """The offer was seen or answered, or the setup started: not offered again for this version."""
@@ -1287,8 +1406,9 @@ class AgentChatController(QObject):
     def _settings_link_tool(self, arguments) -> dict:
         """show_settings_link: a button in the thread, to a tab of the agent settings or to a setting."""
         from ...core.agent.settings_reference import get as get_setting
-        from ...core.agent.tool_catalog import SETTINGS_TABS
+        from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES, SETTINGS_TABS
         target = str(arguments.get("target", ""))
+        target = SETTINGS_TAB_ALIASES.get(target, target)  # a tab named as before 5.1.4
         draft = None
         if arguments.get('source') is not None:
             if target != 'sources' or not isinstance(arguments['source'], dict):
@@ -1316,11 +1436,11 @@ class AgentChatController(QObject):
             label = _tr("Open the feedback page: {}").format(QCoreApplication.translate("FilterMate", words))
             self._links.append(lambda: self._open_feedback(form, "agent-chat"))
         elif target in SETTINGS_TABS:
-            panel_words = {"provider": "Provider", "sources": "Sources", "autonomy": "Autonomy", "tools": "Tools",
-                           "memory": "Memory",
-                           "other_applications": "Other applications"}  # the titles of the tabs, already translated
+            panel_words = {"provider": "Provider", "sources": "Sources", "permissions": "Permissions",
+                           "memory": "Memory & history",
+                           "integrations": "Integrations"}  # the titles of the tabs, already translated
             names = {key: QCoreApplication.translate("AgentPanel", word) for key, word in panel_words.items()}
-            label = _tr("Open Agent settings: {}").format(names[target])
+            label = _tr("Open the settings: {}").format(names[target])
             if draft is not None:
                 label = _tr('Review and add source: {}').format(draft['title'] or urlsplit(draft['address']).hostname)
                 self._links.append(lambda: self.open_settings(tab='sources', source_draft=draft))
@@ -1410,6 +1530,11 @@ class AgentChatController(QObject):
                                      project_layers=project_layers,
                                      memory=memory, memory_error=memory_error, memory_sources=memory_sources,
                                      memory_active=memory_active, memory_file=str(memory_path() or ""),
+                                     designer=self._designer_mode, followup=self.panel.followup_mode,
+                                     export_folder=str(self._configured_export_folder() or ""),
+                                     folder_chooser=self._choose_export_folder,
+                                     microphone_setup=lambda: self._speech_controller().settings(),
+                                     confirm=None if self._ask_user == self._ask_yes_no else self._ask_user,
                                      tools=[(tool.name, tool.title or tool.name, risk_of(tool))
                                             for tool in chat_tools() if tool.name not in AGENT_OWN | DISABLED_TOOLS])
         if tab:
@@ -1470,6 +1595,8 @@ class AgentChatController(QObject):
             self._policy.rules = load_settings().rules
             if project_layers:
                 write_protected(dialog.chosen_protected())
+            self.panel.set_followup_mode(dialog.chosen_followup(), persist=True)
+            designer = dialog.chosen_designer()
         finally:
             dialog.key.clear()
             dialog.deleteLater()
@@ -1477,6 +1604,7 @@ class AgentChatController(QObject):
             self._reset_view()  # another provider cannot continue this conversation
         elif not same_tools:
             self._restart_engine()  # the thread stays: a source ticked on the advice of the agent is asked again
+        self._on_designer_mode_changed(designer)  # restarts the conversation with other tools, once
         self._sync_mcp()
         self._refresh_ready()
         return True
@@ -1543,15 +1671,23 @@ class AgentChatController(QObject):
         return remember(providers, current) if values.model and not any(entry.same(current) for entry in providers) \
             else providers, current
 
-    def _choose_export_folder(self) -> None:
+    def _choose_export_folder(self, parent=None):
+        """The folder of the exports, asked from the settings (the Permissions tab): its path, None when none was
+        chosen. Not while the agent works: an export under way would change folder."""
         if self.chat_busy() or self._mcp.busy:
             self.panel.set_status(_tr('Wait for the current request to finish before changing the export folder.'))
-            return
+            return None
         from .agent_exports import choose_export_folder
         with self.panel.hold_queued():
-            path = choose_export_folder(self.panel)
+            path = choose_export_folder(parent if parent is not None else self.panel)
         if path is not None:
             self.panel.set_status(_tr('Default export folder: {}').format(path))
+        return path
+
+    @staticmethod
+    def _configured_export_folder():
+        from ...filtermate_api.config import configured_export_root
+        return configured_export_root()
 
     def _agent_export_root(self):
         """Choose lazily at the first actual export; constructing handlers must never open a dialog."""
@@ -1564,25 +1700,27 @@ class AgentChatController(QObject):
         with self.panel.hold_queued(), self._activity('waiting'):
             path = choose_export_folder(self.panel)
         if path is None or generation != self._memory_generation or self._abandoned:
-            raise ToolFailure(_tr('Export cancelled. Choose a default export folder from the agent menu to export.'))
+            raise ToolFailure(_tr('Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.'))
         return path
 
     def _fill_options(self) -> None:
-        """The menu "⋯" opens: the sources by group, the providers set up, the MCP server, as the settings hold them."""
-        self.panel.export_folder_action.setEnabled(not self.chat_busy() and not self._mcp.busy)
-        self.panel.designer_action.setEnabled(not self.chat_busy() and not self._mcp.busy)
-        self.panel.export_folder_action.setToolTip(str(_default_export_root()))
-        from ...core.agent.sources import source_group
+        """The menu "⋯" opens: the sources ticked, the providers set up, as the settings hold them; Save project and
+        layers when some layers live in the temporary folder of QGIS."""
         values = load_settings()
-        sources = list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
-        groups = [(title, [(source.id, source.title, source.id in values.enabled_sources)
-                           for source in sources if source_group(source) == key])
-                  for key, title in source_group_titles()]
+        sources = [(source.id, source.title)
+                   for source in list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
+                   if source.id in values.enabled_sources]
         providers, current = self._menu_providers(values)
-        mcp = getattr(self, "_mcp", None)
-        listening = bool(getattr(mcp, "listening", values.mcp_enabled)) if mcp is not None else values.mcp_enabled
-        self.panel.fill_options(groups, [(entry.label, entry.same(current), entry.ident) for entry in providers],
-                                listening)
+        self.panel.fill_options(sources, [(entry.label, entry.same(current), entry.ident) for entry in providers])
+        try:
+            from ...adapters.agent import data_store
+            pending = bool(data_store.pending_layers(QgsProject.instance()))
+        except Exception:  # the entry stays as it was: a menu never fails to open
+            logger.debug("Agent: the layers of the temporary folder could not be counted", exc_info=True)
+            pending = True
+        self.panel.save_project_action.setEnabled(pending)
+        self.panel.save_project_action.setToolTip(
+            "" if pending else _tr("No layer of the agent lives in the temporary folder of QGIS."))
 
     def _click_option(self, change) -> None:
         """A click in the menu: applied at once, or when the request or the recipe under way ends (its tools stay
@@ -1631,11 +1769,6 @@ class AgentChatController(QObject):
             else:  # the id of the configuration is no secret
                 logger.info("Agent: authentication configuration %s %s", authcfg,
                             "deleted with its provider" if gone else "kept (not made by FilterMate, or not deleted)")
-
-    def _on_mcp_toggled(self, on: bool) -> None:
-        from ...core.agent.agent_options import Change
-        self._click_option(Change(mcp_server=bool(on)))
-        self.panel.mcp_action.setChecked(bool(self._mcp.listening))  # stays open even if the server could not start
 
     def _options_sources(self, values: AgentSettings):
         return list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
@@ -2593,7 +2726,7 @@ class AgentChatController(QObject):
         for recipe in shown:  # ticked: live in the project and approved here; else a project only asks for it
             recipe["live_problem"] = live_problem(recipe)
             recipe["live"] = self._armed(recipe) or (bool(recipe.get("live")) and self._approved(recipe))
-        self.panel.set_recipes(shown, bool(self._last_steps))
+        self.panel.set_recipes(shown, bool(self._last_steps), self._last_steps_request)
         self._follow_sources([recipe for recipe in recipes if self._armed(recipe)])
 
     # --- live recipes -------------------------------------------------------------
@@ -2711,7 +2844,7 @@ class AgentChatController(QObject):
                 else:
                     self._live_pending.clear()
                     self.panel.add_note(_tr("A source of a live recipe was saved while FilterMate was busy: run the "
-                                            "recipe again from More > Recipes."))
+                                            "recipe again from History > Recipes."))
                 return
             for reference in followed_sources(recipe):
                 layer = self._source_layer(reference)
@@ -2742,7 +2875,8 @@ class AgentChatController(QObject):
                     recipe["name"], ", ".join(followed_sources(recipe)))
             else:
                 note = _tr("{} no longer runs by itself.").format(recipe["name"])
-            self.panel.show_thread()
+            if not self.panel.history_shown:  # a switch in the History leaves the user where it is
+                self.panel.show_thread()
             self.panel.add_note(note)
             self._record("note", note)
             self._save_transcript()
@@ -2769,7 +2903,7 @@ class AgentChatController(QObject):
             return
         write_recipes(recipes)
         self._refresh_recipes()
-        note = _tr("Recipe kept: {} ({} steps). Run it from More > Recipes.").format(
+        note = _tr("Recipe kept: {} ({} steps). Run it from History > Recipes.").format(
             one_line(name, RECIPE_MAX_NAME), len(self._last_steps))
         self.panel.show_thread()
         self.panel.add_note(note)
@@ -3596,6 +3730,7 @@ class AgentChatController(QObject):
         self._connectors = None
         self._connectors_shown = set()
         self._seen = None  # another conversation has seen nothing yet
+        self._suggested = set()
         self._context_memory.forget()
 
     def _reset_view(self) -> Optional[bool]:
@@ -3622,8 +3757,9 @@ class AgentChatController(QObject):
         # What came before was said to another provider, or under other settings: the next conversation is not told.
         self._recap_from = len(self._transcript)
         self.panel.clear_thread()
+        self._action_cards = []
         self._links, self._settings_cards, self._settings_outcomes = [], [], []
-        self._setup_card = None  # it went with the thread
+        self._setup_card = self._starter_card = None  # they went with the thread
         self._wizard.forget()
 
     def new_conversation(self) -> None:
@@ -3778,6 +3914,7 @@ class AgentChatController(QObject):
         self._offer_local_copy(values)
         self._last_request = text
         self._request_calls = []
+        self._layers_before_request = set(QgsProject.instance().mapLayers())
         self._memory_proposed = 0
         self._memory_request += 1
         self._exploring_offered = False
@@ -3816,6 +3953,10 @@ class AgentChatController(QObject):
             logger.debug("Agent: project summary not read", exc_info=True)
             return None
         view["active_fields"] = self._active_fields(view.get("active_layer_id"))
+        try:  # an order of drawing the user set apart from the tree (Layer Order panel)
+            view["custom_order"] = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+        except Exception:  # noqa: BLE001
+            view["custom_order"] = False
         return layers, view.get("selections") or [], view
 
     @staticmethod
@@ -4496,9 +4637,11 @@ class AgentChatController(QObject):
                 detail = one_line(result.content, MAX_DETAIL_CHARS) or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
-            self._follow_card(self.panel.add_action(label, not result.is_error, detail, count, strong), call)
+            card = self.panel.add_action(label, not result.is_error, detail, count, strong)
+            self._follow_card(card, call)
             if keep:
-                self._record("action", label, ok=not result.is_error, detail=detail, count=count, strong=strong)
+                item = self._record("action", label, ok=not result.is_error, detail=detail, count=count, strong=strong)
+                self._action_cards.append((card, item))
             self._outputs.from_result(call, result, record=keep)
 
     # --- what another application does (AgentMcpBridge) --------------------------
@@ -4542,7 +4685,15 @@ class AgentChatController(QObject):
 
     def _ask_three(self, title: str, text: str, call=None) -> str:
         answer = self._ask_in_thread(title, text, with_conversation=True, call=call)
-        return ask_with_conversation(self._parent_widget, title, text) if answer is None else answer
+        return ask_with_conversation(self._parent_widget, title, text, self._scope_line(call)) \
+            if answer is None else answer
+
+    def _scope_line(self, call) -> str:
+        """What "Yes for this conversation" covers for ``call``, in a sentence; "" without a call."""
+        if call is None:
+            return ""
+        return card_texts.scope_line(card_texts.scope_of(
+            grant_key(call.name, call.arguments), call.name, self._connector_labels.get(call.name, "")))
 
     def _ask_in_thread(self, title: str, text: str, with_conversation: bool, call=None) -> Optional[str]:
         """A question of the permissions as a card of the thread, while the chat runs a request or a recipe: QGIS
@@ -4561,6 +4712,8 @@ class AgentChatController(QObject):
             # The title of the question when it says more than the name of the agent (a recipe, a live recipe).
             heading = title if title and title != _tr("FilterMate agent") else _tr("The agent asks before it acts")
             reversibility = self._reversibility_text(call) if call is not None else ""
+            # What "Yes for this conversation" covers, written under the buttons: this tool, this host, this layer.
+            scope = self._scope_line(call) if with_conversation else ""
             # The card writes how reversible the call is on a line of its own: the question, written for a dialog
             # too, ends with the same words (2026-11-29: the card read them twice).
             shown = text[:-len(reversibility)].rstrip() if reversibility and text.endswith(reversibility) else text
@@ -4569,9 +4722,10 @@ class AgentChatController(QObject):
                      "reversibility": reversibility,
                      "yes": _tr("Yes"), "no": _tr("No"), # The words of the dialog it replaces, already translated in its context.
                      "always": QCoreApplication.translate("AgentPanel", "Yes for this conversation"),
-                     "always_tip": QCoreApplication.translate(
+                     "always_tip": scope or QCoreApplication.translate(
                          "AgentPanel", "This action runs without asking again until you start a new conversation, "
                                        "open another project or change the mode."),
+                     "scope": scope,
                      "allowed": _tr("Allowed"), "allowed_always": _tr("Allowed for this conversation"),
                      "refused": _tr("Refused")}
             card = self.panel.add_confirm_card(texts, shown, with_conversation)
@@ -4673,6 +4827,22 @@ class AgentChatController(QObject):
                 parts.append(_tr("(selected features)").strip("()（）") if arguments.get("selected_only", True)
                              else QCoreApplication.translate("CoverageDockExtras", "whole layer"))
             told.add("selected_only")
+        if call.name in ("cross_filter", "geometry_filter") and arguments.get("coverage_min") not in (None, "") \
+                and "coverage_min" not in told:
+            parts.append(card_texts.coverage_words(arguments["coverage_min"], _tr("Yes"), _tr("No")))
+            told.add("coverage_min")
+        if call.name in ("cross_filter", "point_cloud_filter"):
+            # What a raster or a point cloud keeps, in words as the panel says it (never JSON).
+            for key, words in (("raster_selection", card_texts.raster_selection_words),
+                               ("point_cloud_criteria", card_texts.point_cloud_words),
+                               ("criteria", card_texts.point_cloud_words)):
+                if key in arguments:
+                    if arguments[key] not in (None, "", {}, []):
+                        parts.append(words(arguments[key], _tr("Yes"), _tr("No")))
+                    told.add(key)
+            if arguments.get("filter_source") is True:
+                parts.append(card_texts.masked_source_words())
+                told.add("filter_source")
         if combined:
             parts.append(combined)
         rest = dict(arguments)
@@ -4769,7 +4939,7 @@ class AgentChatController(QObject):
         """
         if self._asking_external or not self.chat_busy() or not self._card_questions:
             return None
-        allow = _tr("Allow")
+        allow = _tr("Yes")  # one vocabulary for the questions of the permissions: Yes and No
         questions = []
         for number, call in enumerate(calls, 1):
             detail = self._call_detail(call)
@@ -4777,7 +4947,7 @@ class AgentChatController(QObject):
             description = " · ".join(part for part in (detail, reversible) if part)
             questions.append(Question(header=f"{number}/{len(calls)}",
                                       question=one_line(self._describe(call), 160),
-                                      options=(Option(allow, description), Option(_tr("Refuse"), ""))))
+                                      options=(Option(allow, description), Option(_tr("No"), ""))))
         texts = {"other": _tr("Other"), "answer": _tr("Answer"), "no_answer": _tr("No answer"),
                  "close": _tr("Close without answering")}
         try:
@@ -4999,11 +5169,49 @@ class AgentChatController(QObject):
         seen = list(dict.fromkeys(names))
         return seen[:5] + ([f"+{len(seen) - 5}"] if len(seen) > 5 else [])
 
+    def _schema_of(self, call: ToolCallPart):
+        """The input schema of the tool of ``call``: its defaults are what the call runs with."""
+        spec = self._tools.get(call.name) if getattr(self, "_tools", None) else None
+        return getattr(spec, "input_schema", None)
+
+    @staticmethod
+    def _export_root_now():
+        """The export folder the user chose, None when none is chosen yet (nothing is asked here)."""
+        from ...filtermate_api.config import configured_export_root
+        return configured_export_root()
+
+    def _add_layer_kind(self, call: ToolCallPart) -> str:
+        """Where an ``add_layer`` leads: a file of this computer, an address on the host of a source ticked, or any
+        other address."""
+        source = str(call.arguments.get("source") or "").strip() if isinstance(call.arguments, dict) else ""
+        if not source.lower().startswith("https://"):
+            return card_texts.LOCAL_FILE
+        spec = self._tools.get("add_layer") if getattr(self, "_tools", None) else None
+        policy = getattr(self, "_policy", None)
+        if spec is not None and policy is not None and policy.from_enabled_source(spec, call.arguments):
+            return card_texts.ENABLED_SOURCE
+        return card_texts.OTHER_ADDRESS
+
     def _reversibility_text(self, call: ToolCallPart) -> str:
         """How reversible a call is, in one line for its card (S3): from its risk class, not its wording."""
         spec = self._tools.get(call.name) if getattr(self, "_tools", None) else None
         if call.name == "delete_features":
             return _tr("↩ Undoable until the layer edits are saved.")  # staged in the edit buffer, as its text says
+        # What is true of this call, not of its class of risk (2026-11-29): a file of this computer is not "outside
+        # QGIS", a layer removed comes back with Undo, a file written does not go away with it.
+        if call.name in self._connector_labels:
+            return card_texts.connector_undo()
+        if call.name == "add_layer":
+            return card_texts.add_layer_undo(self._add_layer_kind(call))
+        if call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL, "add_basemap", "add_service_layer"):
+            return card_texts.network_undo()
+        if call.name == "remove_layers":
+            memory, _unsaved, found = card_facts.removal_facts(call.arguments.get("layers") or [])
+            return card_texts.remove_layers_undo(memory, found)
+        if call.name == "export_layers":
+            return card_texts.export_undo()
+        if call.name == "export_layout":
+            return card_texts.export_layout_undo()
         risk = risk_of(spec) if spec is not None else OUTSIDE
         if risk == PROJECT:
             return _tr("↩ Undoable: Undo this turn takes it back.")
@@ -5016,12 +5224,23 @@ class AgentChatController(QObject):
         return ""
 
     def _confirm_text(self, call: ToolCallPart) -> str:
+        """The question of a call. Never raises: a card that could not be worded would turn into a silent refusal (the
+        engine counts a failed question as No), so it falls back to the generic wording of a tool without text."""
+        try:
+            return self._confirm_text_of(call)
+        except Exception:
+            logger.exception("Agent: the question of %s could not be worded", getattr(call, "name", "?"))
+            text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
+                one_line(self._describe(call), 200), "")
+            return text.replace("\n\n\n", "\n\n")
+
+    def _confirm_text_of(self, call: ToolCallPart) -> str:
         names = [one_line(layer, 100) for layer in (call.arguments.get("layers") or [])]
         layers = "\n".join(names[:MAX_LISTED]) + (f"\n(+{len(names) - MAX_LISTED})" if len(names) > MAX_LISTED else "")
         if call.name in self._connector_labels:
             text = _tr("The agent wants to run this action on an external connector:\n{}\n{}\n\nDo you agree?").format(
                 self._connector_labels[call.name],
-                json.dumps(call.arguments, ensure_ascii=False, default=str)[:500])
+                card_texts.connector_arguments(call.arguments, _tr("Yes"), _tr("No")))
         elif call.name == "local_copy":
             text = self._local_copy_question(call.arguments)
         elif call.name == "add_service_layer":
@@ -5039,26 +5258,32 @@ class AgentChatController(QObject):
             text = _tr("The agent wants to add this web basemap under the layers of the project:\n{}\n\nIts server "
                        "draws the map as you move it: it sees which areas you look at, and nothing of your layers. "
                        "Do you agree?").format(self._basemap_label(str(call.arguments.get("platform", ""))))
-        elif call.name in ("add_layer", ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
+        elif call.name == "add_layer":
+            kind = self._add_layer_kind(call)
+            source = str(call.arguments.get("source", "")).strip()
+            try:
+                shown = card_texts.shorten(source, 600) if kind == card_texts.LOCAL_FILE else display_source(source)
+            except ValueError:  # an address Python cannot read: the tool refuses it, the card shows it as it is
+                shown = card_texts.shorten(source, 600)
+            text = card_texts.add_layer_body(kind, shown)
+        elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
             # The elevation of an area and the features of OpenStreetMap are layers read from a server too: the same
             # words, already in every language.
             if call.name == ELEVATION_TOOL:
                 shown = self._elevation_label(str(call.arguments.get("platform", "")))
             elif call.name == POPULATION_TOOL:
                 shown = self._population_label(str(call.arguments.get("platform", "")))
-            elif call.name == OSM_TOOL:
+            else:
                 shown = "{}\n{}".format(self._osm_tags(call.arguments),
                                         self._osm_label(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))))
-            else:
-                shown = display_source(str(call.arguments.get("source", "")))
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "
                        "server by QGIS, and what the layer holds can be sent to the provider of the agent. "
                        "Do you agree?").format(shown)
         elif call.name == "export_layout":
-            text = _tr("The agent wants to export the layout {} as a {} file into the export folder ({}). A file of "
-                       "the same name there is replaced. Do you agree?").format(
-                one_line(str(call.arguments.get("name", "")), 100), str(call.arguments.get("format", "pdf")).upper(),
-                one_line(str(call.arguments.get("subfolder", "layouts")), 100))
+            facts = card_facts.export_layout_facts(call.arguments, self._schema_of(call), self._export_root_now())
+            text = card_texts.export_layout_body(
+                str(call.arguments.get("name", "")), facts["format"],
+                card_texts.export_folder_text(facts["folder"], facts["subfolder"]), facts["atlas"])
         elif call.name == "delete_features":
             chosen = str(call.arguments.get("expression") or "")
             if call.arguments.get("selected_only"):
@@ -5066,13 +5291,21 @@ class AgentChatController(QObject):
             text = _tr("The agent wants to delete features of this layer:\n{}\n{}\n\nThey stay in the edit buffer "
                        "until you save the layer edits, and undoing the turn brings them back. Do you agree?").format(
                 one_line(str(call.arguments.get("layer", "")), 100), one_line(chosen, 300))
+            matching = card_facts.matching_count(call.arguments)
+            if matching is not None:
+                text = text.replace("\n\n", "\n" + card_texts.matching_features(matching) + "\n\n", 1)
         elif call.name == "remove_layers":
-            text = _tr("The agent wants to remove these layers from the project (their files stay, their styles and "
-                       "filters here are lost):\n{}\n\nDo you agree?").format(layers)
+            memory, unsaved, _found = card_facts.removal_facts(call.arguments.get("layers") or [])
+            text = card_texts.remove_layers_body(layers, memory, unsaved)
         elif call.name in ("change_settings", "apply_settings_profile"):
             text = self._settings_text(call)
         elif call.name == "export_layers":
-            text = _tr("The agent wants to export these layers to files:\n{}\n\nDo you agree?").format(layers)
+            facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+            text = card_texts.export_layers_body(
+                layers, card_texts.export_folder_text(facts["folder"], facts["subfolder"]),
+                card_texts.export_format_words(facts["vector"], facts["raster"], facts["cloud"], facts["package"],
+                                               facts["single"], facts["styles"]),
+                card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"]))
         else:  # a change the level of autonomy shows first, or a tool added since these texts were written
             # The words of the question hold a line for the detail: none is left empty when the title says it all.
             text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
@@ -5214,6 +5447,7 @@ class AgentChatController(QObject):
         steps = recipe_steps(self._request_calls, self._tools)
         if steps:  # what "Save the last request as a recipe" keeps
             self._last_steps, self._last_steps_request = steps, self._last_request
+        changed_map = any(call[0] in MAP_CHANGING_TOOLS and not call[2] for call in self._request_calls)
         self._request_calls = []
         self._bind_cards()  # the engine recorded the turn before telling its end
         self._settle_auto_pin()
@@ -5293,6 +5527,8 @@ class AgentChatController(QObject):
                 return
             self.panel.show_error(*self._stop_words(outcome.reason, kept))
             return
+        if changed_map:
+            self._offer_map_suggestions()
         self._say(self._usage_words())  # the cards of the turn say what changed (mockup)
         self._run_interface_handoffs()
 
@@ -5314,6 +5550,118 @@ class AgentChatController(QObject):
                         callback()
                 except (ToolFailure, ValueError, RuntimeError) as exc:
                     self._say(_tr('The QGIS interface could not be opened: {}').format(exc), error=True)
+
+    def _offer_map_suggestions(self) -> None:
+        """After a request that changed the map, up to three buttons under the answer: a better CRS for the view, the
+        layers in the order of their kinds, labels on a layer just added, two layers in one colour. Nothing is applied:
+        a click sends the matching request, which runs in the mode picked, as any other (core/agent/map_advice.py).
+        Not in the Answer mode, which changes nothing, nor for a request that was stopped."""
+        if self._request_posture == RESPOND or self.chat_busy():
+            return
+        if getattr(self.panel, "history_shown", False) is True:  # the History or a conversation read from it is in view
+            return
+        try:
+            from ...adapters.public_api import map_coherence
+            rows = map_coherence.advice_rows(self._layer_rows())
+            added = set(QgsProject.instance().mapLayers()) - self._layers_before_request
+            try:
+                custom = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+            except (RuntimeError, AttributeError):
+                custom = False
+            # The CRS is judged last (it reads the extent of every layer shown): only when there is a place for it.
+            found = map_advice.suggestions(rows, None, added, self._suggested, custom)
+            if len(found) < map_advice.MAX_SUGGESTIONS:
+                crs = map_coherence.better_crs()
+                if crs and f"crs:{crs['crs']}" not in self._suggested:
+                    found = map_advice.suggestions(rows, crs, added, self._suggested, custom)
+            words = [(item, *self._suggestion_words(item)) for item in found]
+        except Exception:  # a suggestion is never worth a failed answer (nor a translation that cannot be filled)
+            logger.debug("Agent: map suggestions not made", exc_info=True)
+            return
+        if not found:
+            return
+        self.panel.add_note(_tr("Suggestions: nothing changes until you click one."))
+        for suggestion, label, request in words:
+            self._suggested.add(suggestion.key)
+            clicked = []
+
+            def click(_checked=False, text=request, ids=suggestion.ids, done=clicked) -> None:
+                if done:  # once: a second click is the same request twice
+                    return
+                gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+                if gone:  # the layer went (an undo, the user): the request would name another one of that name
+                    self.panel.set_status(_tr("That layer is gone: ask again."))
+                    return
+                if self._send_suggestion(text):
+                    done.append(True)
+            self.panel.add_link(label, click)
+
+    def _map_proposals(self):
+        """What a click on the activity mark may propose for the map now: ``(label, what a click does)``, up to three
+        (core/agent/map_advice.py), none in the Answer mode (which changes nothing) nor while a request runs. Offered as
+        often as asked, none sent: a click sends the request, in the mode picked, as the buttons under an answer do."""
+        if getattr(self, "_posture", "") == RESPOND or self.chat_busy() or getattr(self.panel, "history_shown", False) is True:
+            return []
+        try:
+            from ...adapters.public_api import map_coherence
+            rows = map_coherence.advice_rows(self._layer_rows())
+            try:
+                custom = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+            except (RuntimeError, AttributeError):
+                custom = False
+            found = map_advice.suggestions(rows, None, set(), set(), custom)
+            if len(found) < 2:  # the menu keeps two: the CRS (it reads every extent) only when there is room for it
+                crs = map_coherence.better_crs()
+                if crs:
+                    found = map_advice.suggestions(rows, crs, set(), set(), custom)
+            proposals = []
+            for suggestion in found:
+                label, request = self._suggestion_words(suggestion)
+                ids = suggestion.ids
+
+                def send(text=request, ids=ids) -> None:
+                    gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+                    if gone:  # the layer went since the menu opened: the request would name another of that name
+                        self.panel.set_status(_tr("That layer is gone: ask again."))
+                        return
+                    self._send_suggestion(text)
+                proposals.append((label, send))
+            return proposals
+        except Exception:  # a proposal is never worth a menu that does not open
+            logger.debug("Agent: map proposals not made", exc_info=True)
+            return []
+
+    @staticmethod
+    def _suggestion_words(suggestion):
+        """``(label of the button, request it sends)`` of a map suggestion, in the language of the interface."""
+        # Names come from the data (a service title, a file name): one line, cut, never a sentence of their own.
+        names = [one_line(name, MAX_SUGGESTED_NAME) for name in suggestion.names]
+        first = names[0] if names else ""
+        if suggestion.kind == map_advice.CRS:
+            code = suggestion.value if suggestion.value.upper().startswith(("EPSG:", "ESRI:")) else ""
+            label = _tr("Use {} for the map").format(first)
+            request = _tr("Set the project CRS to {}, the best fit for the area in view.").format(
+                f"{first} ({code})" if code and code != first else first)
+        elif suggestion.kind == map_advice.ORDER:
+            label = _tr("Put the layers in order")
+            request = _tr("Put the layers in the order of their kinds: points over lines, over polygons, over rasters, "
+                          "basemaps at the bottom. Keep my groups.")
+        elif suggestion.kind == map_advice.LABELS:
+            label = _tr("Label {}").format(first)
+            request = _tr("Label the layer {} with its field {}, with a halo.").format(first, suggestion.value)
+        else:
+            second = names[1] if len(names) > 1 else ""
+            label = _tr("Tell {} and {} apart").format(first, second)
+            request = _tr("Draw {} and {} in different colors of the same palette, readable together.").format(
+                first, second)
+        return label, request
+
+    def _send_suggestion(self, request: str) -> None:
+        """A button of a suggestion was clicked: its request is sent as if typed, unless one is running."""
+        if self.chat_busy():
+            self.panel.set_status(_tr("A request is already running: wait for its end, or stop it."))
+            return False
+        return bool(self._on_send(request))
 
     def _offer_to_carry_out(self) -> None:
         """A plan was written (the Plan mode): one click carries it out, in Act, with the plan in the conversation.

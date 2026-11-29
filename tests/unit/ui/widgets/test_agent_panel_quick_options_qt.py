@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Sources, model and the MCP server in the network icon menu of the AGENT panel, on real Qt5/Qt6 widgets (offscreen): one
-submenu per group of sources, a tick per source, the providers set up with the current one checked (2026-11-16).
+"""The menu "⋯" of the AGENT panel (5.1.4), on real Qt5/Qt6 widgets (offscreen): six entries, the sources ticked, the
+providers set up with the current one checked, the reasoning effort under Model, the menu open during a turn.
 
 Loaded under a private package with ``qgis.PyQt`` pointing at the installed binding for the import only (the root
 conftest mocks Qt for the other tests), and ``qgis.core`` mocked. Skipped without Qt (run in a qgis/qgis image).
@@ -66,15 +66,14 @@ def real_qt_icons(monkeypatch):
             widget.hide()
 
 
-GROUPS = [("Open data platforms", [("datagouv", "data.gouv.fr", True), ("ign_wfs", "IGN (WFS)", False)]),
-          ("MCP connectors", [("osm_mcp", "OpenStreetMap (MCP)", False)])]
+SOURCES = [("datagouv", "data.gouv.fr"), ("ign_wfs", "IGN (WFS)")]
 PROVIDERS = [("anthropic · claude-haiku-5-5", True, "anthropic\nclaude-haiku-5-5\n"),
              ("ollama · qwen3:8b", False, "ollama\nqwen3:8b\nhttp://localhost:11434")]
 
 
 def _filled():
     panel = panel_module.AgentPanel()
-    panel.fill_options(GROUPS, PROVIDERS, False)
+    panel.fill_options(SOURCES, PROVIDERS)
     return panel
 
 
@@ -82,22 +81,52 @@ def _texts(menu):
     return [action.text() for action in menu.actions() if not action.isSeparator()]
 
 
-def test_the_menu_lists_groups_and_ticks():
+def test_the_menu_has_six_entries_and_two_levels():
     panel = _filled()
-    groups = [action.menu() for action in panel.sources_menu.actions() if action.menu() is not None]
-    assert [menu.title() for menu in groups] == ["Open data platforms", "MCP connectors"]
-    ticks = {action.text(): action.isChecked() for action in groups[0].actions()}
-    assert ticks == {"data.gouv.fr": True, "IGN (WFS)": False}
-    assert panel.mcp_action.isCheckable() and not panel.mcp_action.isChecked()
+    root = panel.more_button.menu()
+    assert _texts(root) == ["Sources", "Model", "Save project and layers…", "Settings…", "Help"]
+    assert _texts(panel.help_menu) == ["How FilterMate works", "Set up FilterMate…", "Give feedback…"]
+    # what went to the row, the History and the settings is not repeated in the menu
+    everything = _texts(root) + _texts(panel.help_menu) + _texts(panel.sources_menu) + _texts(panel.models_menu)
+    for gone in ("New conversation", "History…", "Recipes", "Default export folder…", "Advanced Designer workspace",
+                 "Brainstorm a solution…", "MCP server of the plugin", "Microphone settings…", "Agent settings"):
+        assert gone not in everything
+    assert not hasattr(panel, "mcp_action") and not hasattr(panel, "designer_action")
 
 
-def test_a_tick_emits_the_source():
+def test_the_network_mark_has_a_menu_of_its_own_that_is_not_the_menu_of_the_agent():
+    panel = panel_module.AgentPanel()
+    assert panel.activity_icon.menu() is panel.activity_menu and panel.activity_menu is not panel.more_button.menu()
+
+
+def test_the_menu_lists_the_sources_ticked():
+    panel = _filled()
+    ticks = {action.text(): action.isChecked() for action in panel.sources_menu.actions() if action.isCheckable()}
+    assert ticks == {"data.gouv.fr": True, "IGN (WFS)": True}
+    assert "Choose sources…" in _texts(panel.sources_menu)
+
+
+def test_without_a_source_the_menu_says_so_and_still_offers_the_choice():
+    panel = panel_module.AgentPanel()
+    panel.fill_options([], PROVIDERS)
+    assert _texts(panel.sources_menu) == ["No source enabled", "Choose sources…"]
+    assert not panel.sources_menu.actions()[0].isEnabled()
+
+
+def test_choose_sources_opens_that_tab_of_the_settings():
+    panel = _filled()
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    next(action for action in panel.sources_menu.actions() if action.text() == "Choose sources…").trigger()
+    assert tabs == ["sources"]
+
+
+def test_a_tick_emits_the_source_and_its_untick():
     panel = _filled()
     seen = []
     panel.source_toggled.connect(lambda source_id, on: seen.append((source_id, on)))
-    group = next(action.menu() for action in panel.sources_menu.actions() if action.menu() is not None)
-    next(action for action in group.actions() if action.text() == "IGN (WFS)").trigger()
-    assert seen == [("ign_wfs", True)]
+    next(action for action in panel.sources_menu.actions() if action.text() == "IGN (WFS)").trigger()
+    assert seen == [("ign_wfs", False)]  # it was ticked: the click unticks it
 
 
 def test_the_current_provider_is_checked_and_another_is_chosen():
@@ -119,31 +148,57 @@ def test_a_provider_is_forgotten_by_what_the_action_carries():
     assert forgotten == [PROVIDERS[1][2]]
 
 
+def test_the_model_menu_offers_the_reasoning_effort_only_when_the_model_has_it():
+    panel = _filled()
+    assert "Reasoning effort" not in _texts(panel.models_menu)
+    panel.set_effort_options(("low", "high"), "high")
+    panel.fill_options(SOURCES, PROVIDERS)
+    effort = next(action.menu() for action in panel.models_menu.actions() if action.text() == "Reasoning effort")
+    assert [(action.text(), action.isChecked()) for action in effort.actions()] == [
+        ("Automatic", False), ("Low", False), ("High", True)]
+    picked = []
+    panel.effort_changed.connect(picked.append)
+    effort.actions()[1].trigger()
+    assert picked == ["low"]
+    assert "Other provider or model…" in _texts(panel.models_menu)
+
+
+def test_other_provider_opens_the_provider_tab():
+    panel = _filled()
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    next(action for action in panel.models_menu.actions() if action.text() == "Other provider or model…").trigger()
+    assert tabs == ["provider"]
+
+
 def test_options_are_asked_when_the_menu_opens():
     panel = panel_module.AgentPanel()
     asked = []
     panel.options_requested.connect(lambda: asked.append(True))
-    panel.activity_icon.menu().aboutToShow.emit()
+    panel.more_button.menu().aboutToShow.emit()
     assert asked == [True]
+
+
+def test_the_menu_button_is_a_real_button_that_stays_usable_during_a_turn():
+    panel = _filled()
+    assert panel.more_button.text() == "⋯" and panel.more_button.accessibleName() == "More actions"
+    panel.set_working(True)
+    assert panel.more_button.isEnabled() and panel.settings_action.isEnabled()
+    panel.set_working(False)
 
 
 def test_the_unstable_processing_model_designer_is_not_offered_in_the_menu():
     panel = _filled()
-    entries = _texts(panel.activity_icon.menu())
-    assert "Processing model designer…" not in entries
-    assert "Save project and layers…" in entries and "Microphone settings…" in entries
+    assert "Processing model designer…" not in _texts(panel.more_button.menu())
 
 
-def _open_group(panel):
-    root = panel.activity_icon.menu()
+def _open_sources(panel):
+    root = panel.more_button.menu()
     root.popup(QtCore.QPoint(20, 20))
     root.setActiveAction(panel.sources_menu.menuAction())
     panel.sources_menu.popup(root.mapToGlobal(root.actionGeometry(panel.sources_menu.menuAction()).topRight()))
-    group = next(action.menu() for action in panel.sources_menu.actions() if action.menu() is not None)
-    panel.sources_menu.setActiveAction(group.menuAction())
-    group.popup(panel.sources_menu.mapToGlobal(panel.sources_menu.actionGeometry(group.menuAction()).topRight()))
     _APP.processEvents()
-    return root, group
+    return root, panel.sources_menu
 
 
 def _click(menu, action):
@@ -151,18 +206,18 @@ def _click(menu, action):
     _APP.processEvents()
 
 
-def test_several_sources_can_be_checked_and_unchecked_without_closing_the_menu_chain():
+def test_several_sources_can_be_unchecked_and_checked_without_closing_the_menu_chain():
     panel = _filled()
     seen = []
     panel.source_toggled.connect(lambda source_id, on: seen.append((source_id, on)))
-    root, group = _open_group(panel)
-    first, second = group.actions()
+    root, group = _open_sources(panel)
+    first, second = [action for action in group.actions() if action.isCheckable()]
     _click(group, second)
     _click(group, first)
     _click(group, second)
-    assert seen == [("ign_wfs", True), ("datagouv", False), ("ign_wfs", False)]
-    assert not first.isChecked() and not second.isChecked()
-    assert all(menu.isVisible() for menu in (root, panel.sources_menu, group))
+    assert seen == [("ign_wfs", False), ("datagouv", False), ("ign_wfs", True)]
+    assert not first.isChecked() and second.isChecked()
+    assert all(menu.isVisible() for menu in (root, group))
 
 
 @pytest.mark.parametrize("key", [QtCore.Qt.Key.Key_Space, QtCore.Qt.Key.Key_Return, QtCore.Qt.Key.Key_Enter])
@@ -170,62 +225,54 @@ def test_source_toggles_stay_open_with_the_keyboard(key):
     panel = _filled()
     seen = []
     panel.source_toggled.connect(lambda source_id, on: seen.append((source_id, on)))
-    root, group = _open_group(panel)
+    root, group = _open_sources(panel)
     group.setActiveAction(group.actions()[1])
     QtTest.QTest.keyClick(group, key)
     group.setActiveAction(group.actions()[0])
     QtTest.QTest.keyClick(group, key)
-    assert seen == [("ign_wfs", True), ("datagouv", False)]
+    assert seen == [("ign_wfs", False), ("datagouv", False)]
     assert root.isVisible() and group.isVisible()
 
 
 def test_escape_closes_the_source_submenu():
     panel = _filled()
-    _root, group = _open_group(panel)
+    _root, group = _open_sources(panel)
     QtTest.QTest.keyClick(group, QtCore.Qt.Key.Key_Escape)
     assert not group.isVisible()
 
 
 def test_clicking_outside_closes_the_menu_chain():
     panel = _filled()
-    root, group = _open_group(panel)
+    root, group = _open_sources(panel)
     outside = group.mapFromGlobal(QtCore.QPoint(-100, -100))
     QtTest.QTest.mouseClick(group, QtCore.Qt.MouseButton.LeftButton, pos=outside)
     assert not group.isVisible() and not root.isVisible()
 
 
-def test_the_mcp_toggle_stays_open_but_opening_settings_closes_the_menu():
+def test_opening_settings_closes_the_menu():
     panel = _filled()
-    toggles, settings = [], []
-    panel.mcp_toggled.connect(toggles.append)
+    settings = []
     panel.settings_requested.connect(lambda: settings.append(True))
-    root = panel.activity_icon.menu()
+    root = panel.more_button.menu()
     root.popup(QtCore.QPoint(20, 20))
-    _click(root, panel.mcp_action)
-    _click(root, panel.mcp_action)
-    assert root.isVisible() and toggles == [True, False]
     _click(root, panel.settings_action)
     assert not root.isVisible() and settings == [True]
 
 
-def test_refreshing_live_recipes_preserves_the_open_menu_and_does_not_emit_another_toggle():
+def test_the_recipes_refresh_keeps_the_selection_and_does_not_emit_another_toggle():
     panel = _filled()
     recipe = {"id": "r1", "name": "Roads & buildings", "steps": [{"label": "Filter"}], "live": False}
-    panel.set_recipes([recipe], True)
+    panel.set_recipes([recipe], True, "")
+    panel.select_recipe("r1")
     seen = []
 
     def refresh(ident, on):
         seen.append((ident, on))
-        panel.set_recipes([dict(recipe, live=on)], True)
+        panel.set_recipes([dict(recipe, live=on)], True, "")
 
     panel.recipe_live_toggled.connect(refresh)
-    entry = panel._recipe_menus[0]
-    action = panel.recipe_live["r1"]
-    entry.popup(QtCore.QPoint(20, 20))
-    _click(entry, action)
-    assert entry.isVisible() and panel._recipe_menus[0] is entry
-    assert panel.recipe_live["r1"] is action and action.isChecked()
-    assert entry.title() == "Roads && buildings (1 steps) · live"
-    _click(entry, action)
-    assert entry.isVisible() and not action.isChecked()
+    panel.recipe_live_button.click()
+    assert panel.selected_recipe_id() == "r1" and panel.recipe_live_button.isChecked()
+    panel.recipe_live_button.click()
+    assert not panel.recipe_live_button.isChecked()
     assert seen == [("r1", True), ("r1", False)]

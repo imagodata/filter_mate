@@ -5,7 +5,7 @@ description: "Chain the steps of a request through the MCP server of the FilterM
 
 <!-- Generated from skills/workflows/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->
 
-Needs the MCP server of FilterMate: in QGIS, Agent settings (menu ⋯ of the AGENT panel), tab Other applications: turn it on and copy the configuration for this application. Its tools carry the names below.
+Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab Integrations: turn it on and copy the configuration for this application. Its tools carry the names below.
 
 # Workflows
 
@@ -74,10 +74,10 @@ layer, no field to add.
 "A map of the communes by population, with their names, to print."
 
 1. The data on the map: filters, then zoom_to the layer.
-2. set_layer_style on the field: categorized for a text or a code with few values; for a number, proportional
-   when it is a count (inhabitants, jobs), graduated when it is a rate or a density (quantile when a few values are
-   far above the others); rules for thresholds the user gives. The cartography skill says more on methods, ramps
-   and colors: load it when the choice is not plain.
+2. set_layer_style on the field, as the cartography skill chooses (load it when the choice is not plain):
+   categorized for a text or a code with few values; for a number, graduated colors for a rate or a density, circles
+   (proportional) for a count (inhabitants, jobs), or colors when the user asks for colors, with one sentence that
+   circles or a density read better; rules for thresholds the user gives.
 3. set_labels when names are asked.
 4. create_layout once the map looks right, with a title that says what the map shows. export_layout only when the
    user asks for a file.

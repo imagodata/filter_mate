@@ -347,6 +347,10 @@ class AlgorithmRun:
     not_made: List[str] = field(default_factory=list)
     values: Dict[str, Any] = field(default_factory=dict)
     messages: List[str] = field(default_factory=list)
+    # How the run measured, when it measured: {"unit", "ellipsoid", "reprojected": [{"layer", "from", "to", "why"}]}.
+    measures: Dict[str, Any] = field(default_factory=dict)
+    # A distance that depends on a CRS parameter that is not in metres, said in words.
+    warnings: List[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -461,6 +465,7 @@ class LayerTreeChange:
     groups_made: List[str] = field(default_factory=list)
     moved: List[str] = field(default_factory=list)
     not_found: List[str] = field(default_factory=list)
+    note: str = ""  # what was left out of the call (``position`` with ``above``)
 
 
 @dataclass(frozen=True)
