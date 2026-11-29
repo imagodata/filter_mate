@@ -8293,6 +8293,203 @@ def s_agent_undo_check():
 
 AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check]
 
+
+# --- a QGIS temporary layer filtered by the dock as the in-memory GeoPackage the agent makes (FM_ONLY=temporary) -----
+# 2026-11-29 (lot 1, the layers of the agent as QGIS temporary layers): the same buildings as a ``memory`` layer and as a
+# GeoPackage on /vsimem opened by OGR, each the target of FILTERING; the counts expected come from GDAL. FM_TEMP_SIZES:
+# the numbers of buildings (default 3000).
+
+TEMP = {'times': []}
+TEMP_X0, TEMP_Y0, TEMP_STEP = 600000.0, 6600000.0, 20.0
+
+
+def _temp_zone(col0, col1, row0, row1):
+    x_min, x_max = TEMP_X0 + TEMP_STEP * col0 - 5, TEMP_X0 + TEMP_STEP * col1 - 5
+    y_min, y_max = TEMP_Y0 + TEMP_STEP * row0 - 5, TEMP_Y0 + TEMP_STEP * row1 - 5
+    return f'POLYGON(({x_min} {y_min}, {x_max} {y_min}, {x_max} {y_max}, {x_min} {y_max}, {x_min} {y_min}))'
+
+
+def _temp_ids(rows, wkt, test):
+    from osgeo import ogr
+    polygon = ogr.CreateGeometryFromWkt(wkt)
+    kept = set()
+    for bid, shape_wkt in rows:
+        shape = ogr.CreateGeometryFromWkt(shape_wkt)
+        if (test == 'buffer' and shape.Distance(polygon) <= 15.0) or (test == 'within' and shape.Within(polygon)) \
+                or (test == 'intersects' and shape.Intersects(polygon)):
+            kept.add(bid)
+    return kept
+
+
+def s_temp_setup():
+    from qgis.core import QgsFeature, QgsGeometry, QgsVectorFileWriter
+    store = importlib.import_module(f'{PACKAGE}.adapters.agent.data_store')
+    names = []
+    for size in [int(value) for value in os.environ.get('FM_TEMP_SIZES', '3000').split(',') if value]:
+        rows_count = max(1, int(round((size * 5 / 6) ** 0.5)))
+        cols = max(1, int(round(size / rows_count)))
+        rows = []
+        for row in range(rows_count):
+            for col in range(cols):
+                x, y = TEMP_X0 + TEMP_STEP * col, TEMP_Y0 + TEMP_STEP * row
+                rows.append((row * cols + col + 1, f'POLYGON(({x} {y}, {x + 10} {y}, {x + 10} {y + 10}, {x} {y + 10}, {x} {y}))'))
+        small = cols > 200
+        fractions = {'A': (0.17, 0.25, 0.20, 0.28), 'B': (0.21, 0.30, 0.24, 0.33), 'BIG': (0.17, 0.50, 0.20, 0.50)} \
+            if small else {'A': (0.17, 0.5, 0.2, 0.6), 'B': (0.33, 0.75, 0.3, 0.8), 'BIG': (0.0, 0.7, 0.0, 1.0)}
+        zones = {name: _temp_zone(int(cols * a), int(cols * b), int(rows_count * c), int(rows_count * d))
+                 for name, (a, b, c, d) in fractions.items()}
+        label = f"{len(rows)}"
+        made = {}
+        folder = tempfile.mkdtemp(prefix='fm_temp_disk_')
+        for kind in ('memory', 'gpkg', 'disk'):  # disk: a GeoPackage file, to tell /vsimem from GeoPackage
+            buildings = QgsVectorLayer('Polygon?crs=EPSG:2154&field=bid:integer', f'tb{label} {kind}', 'memory')
+            features = []
+            for bid, wkt in rows:
+                feature = QgsFeature(buildings.fields())
+                feature.setGeometry(QgsGeometry.fromWkt(wkt))
+                feature.setAttributes([bid])
+                features.append(feature)
+            buildings.dataProvider().addFeatures(features)
+            zone_layer = QgsVectorLayer('Polygon?crs=EPSG:2154&field=zid:string(4)', f'tz{label} {kind}', 'memory')
+            features = []
+            for name, wkt in zones.items():
+                feature = QgsFeature(zone_layer.fields())
+                feature.setGeometry(QgsGeometry.fromWkt(wkt))
+                feature.setAttributes([name])
+                features.append(feature)
+            zone_layer.dataProvider().addFeatures(features)
+            if kind in ('gpkg', 'disk'):
+                opened = []
+                for memory_layer in (buildings, zone_layer):
+                    file_name = memory_layer.name().replace(' ', '_') + '.gpkg'
+                    path = store.new_path(file_name) if kind == 'gpkg' else os.path.join(folder, file_name)
+                    options = QgsVectorFileWriter.SaveVectorOptions()
+                    options.driverName, options.layerName = 'GPKG', 'data'
+                    writer = getattr(QgsVectorFileWriter, 'writeAsVectorFormatV3', None)
+                    (writer or QgsVectorFileWriter.writeAsVectorFormatV2)(memory_layer, path, project.transformContext(),
+                                                                         options)
+                    opened.append(QgsVectorLayer(f'{path}|layername=data', memory_layer.name(), 'ogr'))
+                buildings, zone_layer = opened
+            made[kind] = (buildings, zone_layer)
+            project.addMapLayers([buildings, zone_layer])
+            names += [buildings.name(), zone_layer.name()]
+        TEMP.setdefault('sizes', []).append((label, rows, zones, made))
+    check('temporary: the memory layers are temporary for QGIS, the GeoPackages are not',
+          all(made['memory'][0].isTemporary() and not made['gpkg'][0].isTemporary()
+              for _label, _rows, _zones, made in TEMP['sizes']))
+    return lambda: registered(*names) and tasks_idle()
+
+
+def _temp_operator(operator):
+    d = dock()
+    d.pushButton_checkable_filtering_current_layer_combine_operator.setChecked(operator is not None)
+    if operator is not None:
+        for combo in (d.comboBox_filtering_source_layer_combine_operator, d.comboBox_filtering_other_layers_combine_operator):
+            index = combo.findText(operator)
+            combo.setCurrentIndex(index if index >= 0 else {'AND': 0, 'AND NOT': 1, 'OR': 2}[operator])
+
+
+def _temp_filter_steps(label, source_name, target_name, runs, wanted):
+    """Steps of one case: each run picks the source, sets the zone, the target, the predicates, the buffer and the
+    operator, filters; then the target is counted against ``wanted``."""
+    steps = []
+
+    def pick():
+        layer(target_name).setSubsetString('')
+        TEMP['messages'] = []
+        return pick_vector(source_name)
+    steps.append(pick)
+    for number, (zone_name, predicate, buffer, operator) in enumerate(runs):
+        def select(zone_name=zone_name, predicate=predicate, buffer=buffer, operator=operator):
+            d = dock()
+            layer(source_name).setSubsetString('')
+            d.mGroupBox_exploring_custom_selection.setChecked(True)
+            d.mFieldExpressionWidget_exploring_custom_selection.setExpression(f"\"zid\" = '{zone_name}'")
+            set_targets([target_name])
+            set_predicates([predicate])
+            d.pushButton_checkable_filtering_buffer_value.setChecked(bool(buffer))
+            buffer_box().setValue(buffer)
+            _temp_operator(operator)
+            ready = targets_ready([target_name])
+            return waits(2.0, lambda: ready() and tasks_idle())
+
+        def run():
+            iface.messageBar().clearWidgets()
+            TEMP['started'] = time.perf_counter()
+            run_task('filter')
+            seen = {}
+
+            def done():
+                if not tasks_idle():
+                    return False
+                seen.setdefault('idle', time.perf_counter())
+                return time.perf_counter() - TEMP['started'] > 2.5
+            TEMP['seen'] = seen
+            return done
+
+        def after():
+            elapsed = TEMP['seen'].get('idle', time.perf_counter()) - TEMP['started']
+            TEMP['times'].append((label, elapsed))
+            print(f"TIME dock {label}: filter run {elapsed * 1000:.0f} ms (to within 250 ms)", flush=True)
+            TEMP['messages'] += message_bar_texts()
+            return None
+        steps += [select, run, after]
+
+    def verify():
+        target = layer(target_name)
+        started = time.perf_counter()
+        bids = {feature['bid'] for feature in target.getFeatures()}
+        read = time.perf_counter() - started
+        print(f"TIME dock {label}: read of the target {read * 1000:.0f} ms", flush=True)
+        check(f"temporary dock {label}", bids == wanted,
+              f"expected {len(wanted)}, got {len(bids)} (featureCount() {target.featureCount()}); "
+              f"subset={target.subsetString()[:100]!r} ({len(target.subsetString())} chars); "
+              f"messages={TEMP['messages'][:3]}")
+        _temp_operator(None)
+        dock().pushButton_checkable_filtering_buffer_value.setChecked(False)
+        return None
+    steps.append(verify)
+    return steps
+
+
+def s_temp_cases():
+    """The steps of every case, made once the layers exist (their expected sets need the grid)."""
+    steps = []
+    for label, rows, zones, made in TEMP['sizes']:
+        ids = {name: _temp_ids(rows, wkt, 'intersects') for name, wkt in zones.items()}
+        small = len(rows) <= 10000
+        for kind in ('gpkg', 'disk', 'memory'):
+            target, source = made[kind][0].name(), made[kind][1].name()
+            prefix = f"{label} {kind} target, {kind} source"
+            cases = [('intersects BIG', [('BIG', 'Intersect', 0.0, None)], ids['BIG']),
+                     ('intersects A', [('A', 'Intersect', 0.0, None)], ids['A'])]
+            if small:
+                cases += [
+                    ('are within A', [('A', 'Are within', 0.0, None)], _temp_ids(rows, zones['A'], 'within')),
+                    ('intersects A buffered 15 m', [('A', 'Intersect', 15.0, None)], _temp_ids(rows, zones['A'], 'buffer')),
+                    ('A then B, no operator', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, None)], ids['B']),
+                    ('A then OR B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')], ids['A'] | ids['B']),
+                    ('A then AND B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND')], ids['A'] & ids['B']),
+                    # A GeoPackage subset of a geometric filter is replaced by NOT (new) under AND NOT (the rule of
+                    # 2026-11-12, check_geo_combine.py); a key list (memory) gives (keys) AND NOT (new).
+                    ('A then AND NOT B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND NOT')],
+                     (ids['A'] if kind == 'memory' else {bid for bid, _wkt in rows}) - ids['B']),
+                    ('BIG then OR B', [('BIG', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')],
+                     ids['BIG'] | ids['B'])]
+            for name, runs, wanted in cases:
+                steps += _temp_filter_steps(f"{prefix} {name}", source, target, runs, wanted)
+        if small:  # the mixed pairs, once
+            for target_kind, source_kind in (('memory', 'gpkg'), ('gpkg', 'memory')):
+                target, source = made[target_kind][0].name(), made[source_kind][1].name()
+                steps += _temp_filter_steps(f"{label} {target_kind} target, {source_kind} source intersects A",
+                                            source, target, [('A', 'Intersect', 0.0, None)], ids['A'])
+    index = STEPS.index(s_temp_cases)
+    STEPS[index + 1:index + 1] = steps
+    return None
+
+
+TEMP_STEPS = [s_temp_setup, s_temp_cases]
+
 STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_check, s_rail_width_check, s_rail_width_after, s_rail_short, s_rail_short_check, s_rail_tall_check,
          s_ui_profile_check, s_agent_settings, s_agent_settings_check, s_agent_settings_undo_check,
          s_agent_settings_card_check, s_agent_settings_link_check, s_agent_settings_profile_check,
@@ -8502,6 +8699,8 @@ if os.environ.get('FM_ONLY') == 'drive':  # EXPLORING driven by the agent (set_e
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *DRIVE_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'agent_undo':  # Undo and Redo take the last turn of the agent out of its focus
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *AGENT_UNDO_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'temporary':  # a QGIS temporary layer filtered as the in-memory GeoPackage
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *TEMP_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'options':  # the menu of the options of the agent alone
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *OPTION_STEPS, s_finish]
 
