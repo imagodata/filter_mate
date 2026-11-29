@@ -298,3 +298,110 @@ def test_single_and_multiple_selection_take_a_field(dock, project):
         "multiple_selection_expression": "insee", "custom_selection_expression": '"nom" || \' (\' || "insee" || \')\''}}],
         project=project)
     assert dock.PROJECT_LAYERS[COMMUNES.id()]["exploring"]["multiple_selection_expression"] == "insee"
+
+
+# --- the panel follows a cross filter of the agent (follow_cross_filter) ----------------------------------------------
+
+@pytest.fixture
+def follow(dock, monkeypatch):
+    """The panel as a cross filter finds it: on routes, nothing selected on communes, a field as custom expression; the
+    reads of QGIS and of the dock the call makes are stand-ins, the layer chosen in the selector recorded."""
+    drive = importlib.import_module(f"{_PKG}.adapters.public_api.exploring_drive")
+    journal = []
+    dock.current_layer = ROUTES
+
+    def show_layer(_dock, layer):
+        dock.current_layer = layer
+        return True
+
+    state = SimpleNamespace(selected=0, remote=False, protected=False, listed=True, busy="", shown=show_layer)
+    monkeypatch.setattr(panel_options, "_selected_count", lambda layer: state.selected)
+    monkeypatch.setattr(panel_options, "_is_remote", lambda layer: state.remote)
+    monkeypatch.setattr(panel_options, "_takes_all", lambda expression: "=" not in expression)
+    monkeypatch.setattr(drive, "_protected", lambda layer: state.protected)
+    monkeypatch.setattr(drive, "_listed", lambda _dock, layer: state.listed)
+    monkeypatch.setattr(drive, "_busy", lambda _dock: state.busy)
+    monkeypatch.setattr(drive, "_show_layer", lambda _dock, layer: state.shown(_dock, layer))
+    monkeypatch.setattr(drive, "_note", journal.append)
+    state.journal = journal
+    return state
+
+
+def test_the_source_of_a_cross_filter_holds_it_and_is_shown(dock, project, follow):
+    assert panel_options.follow_cross_filter(dock, "communes", ["routes"], ["Intersect", "Touch"], buffer=500,
+                                             operator="AND", project=project) is True
+    props = dock.PROJECT_LAYERS[COMMUNES.id()]
+    assert props["filtering"] == dict(_props()["filtering"], has_layers_to_filter=True, layers_to_filter=[ROUTES.id()],
+                                      has_geometric_predicates=True, geometric_predicates=["Intersect", "Touch"],
+                                      has_combine_operator=True, other_layers_combine_operator="AND",
+                                      has_buffer_value=True, buffer_value=500.0, has_buffer_type=False,
+                                      buffer_type="Round")
+    # Nothing selected on it: the custom selection, whose field the panel reads as every feature.
+    assert props["exploring"]["current_exploring_groupbox"] == "custom_selection"
+    keys = dock.settingLayerVariable.emit.call_args.args[1]
+    assert dock.settingLayerVariable.emit.call_args.args[0] is COMMUNES
+    assert ("exploring", "current_exploring_groupbox") in keys and ("filtering", "layers_to_filter") in keys
+    assert dock.current_layer is COMMUNES
+    assert follow.journal == [{"kind": "layer", "was": ROUTES.id(), "now": COMMUNES.id()}]  # undone with the turn
+
+
+def test_a_source_already_shown_is_shown_again_from_its_options(dock, project, follow):
+    dock.current_layer = COMMUNES
+    assert panel_options.follow_cross_filter(dock, "communes", ["routes"], ["Intersect"], project=project) is True
+    dock.current_layer_changed.assert_called_once_with(COMMUNES, manual_change=True)
+    assert follow.journal == []
+
+
+def test_a_replace_without_buffer_unticks_them(dock, project, follow):
+    props = dock.PROJECT_LAYERS[COMMUNES.id()]
+    props["filtering"].update(has_combine_operator=True, other_layers_combine_operator="OR", has_buffer_value=True,
+                              buffer_value=40.0)
+    panel_options.follow_cross_filter(dock, "communes", ["routes"], [], project=project)
+    assert props["filtering"]["has_combine_operator"] is False and props["filtering"]["has_buffer_value"] is False
+    assert props["filtering"]["other_layers_combine_operator"] == "OR" and props["filtering"]["buffer_value"] == 40.0
+    assert props["filtering"]["geometric_predicates"] == ["Intersect"]  # what the cross filter takes by default
+
+
+@pytest.mark.parametrize("why", ["selected", "condition"])
+def test_exploring_is_left_when_it_would_not_read_every_feature(dock, project, follow, why):
+    props = dock.PROJECT_LAYERS[COMMUNES.id()]
+    if why == "selected":
+        follow.selected = 3
+    else:
+        props["exploring"]["custom_selection_expression"] = '"pop" = 100'
+    assert panel_options.follow_cross_filter(dock, "communes", ["routes"], ["Intersect"], project=project) is True
+    assert props["exploring"]["current_exploring_groupbox"] == "single_selection"
+    assert props["filtering"]["layers_to_filter"] == [ROUTES.id()]
+
+
+@pytest.mark.parametrize("case", ["no panel", "coverage", "protected", "not listed", "busy", "web service", "raster",
+                                  "raster target", "unknown", "not read", "selection too large"])
+def test_the_panel_is_left_as_it_is(dock, project, follow, case):
+    source, targets, coverage = "communes", ["routes"], 0.0
+    if case == "coverage":
+        coverage = 20.0  # the panel has no option for it
+    elif case == "protected":
+        follow.protected = True
+    elif case == "not listed":
+        follow.listed = False
+    elif case == "busy":
+        follow.busy = "a filter runs"
+    elif case == "web service":
+        follow.remote = True
+    elif case == "raster":
+        source = "mnt"
+    elif case == "raster target":
+        targets = ["routes", "mnt"]
+    elif case == "unknown":
+        source = "nowhere"
+    elif case == "not read":
+        del dock.PROJECT_LAYERS[COMMUNES.id()]
+    elif case == "selection too large":
+        follow.selected = 100_001
+    before = {key: _props() for key in dock.PROJECT_LAYERS}
+    panel = None if case == "no panel" else dock
+    assert panel_options.follow_cross_filter(panel, source, targets, ["Intersect"], coverage_min=coverage,
+                                             project=project) is False
+    assert dock.PROJECT_LAYERS == before
+    dock.settingLayerVariable.emit.assert_not_called()
+    assert dock.current_layer is ROUTES and follow.journal == []
