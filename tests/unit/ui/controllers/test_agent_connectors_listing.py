@@ -205,3 +205,13 @@ def test_connector_tools_stay_out_of_the_index(plugin_tools):
     index = [tool.name for tool in host._index_tools]
     assert index and not [name for name in index if name.startswith("mcp_")]
     assert "load_skill" not in index and "use_tools" not in index
+
+
+def test_only_a_request_of_the_chat_moves_the_panel_after_a_cross_filter(plugin_tools, monkeypatch):
+    """2026-11-29: the panel shows the source of a cross filter of the chat; a recipe (live or not) and another
+    application through the MCP server build their handlers with for_chat False, and leave the panel alone."""
+    seen = []
+    monkeypatch.setattr(chat_controller, "build_handlers", lambda *args, **kwargs: seen.append(kwargs) or {})
+    run(_Host(), values())
+    run(_Host(), values(), for_chat=False)
+    assert [kwargs["follow_panel"] for kwargs in seen] == [True, False]

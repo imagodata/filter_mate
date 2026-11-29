@@ -2433,8 +2433,122 @@ def s_panels_undo_check():
           f"{d.project_props['EXPORTING'].get('DATATYPE_TO_EXPORT')}")
 
 
+def s_panels_follow_begin():
+    iface.setActiveLayer(layer('lieux'))
+    dock().comboBox_filtering_current_layer.setLayer(layer('lieux'))
+    return current_is('lieux')
+
+
+def follow_keys(name):
+    """The options of ``name`` a cross filter of the agent sets in the panel, as the panel keeps them."""
+    props = app().PROJECT_LAYERS[layer(name).id()]
+    filtering = {key: props['filtering'].get(key) for key in (
+        'has_layers_to_filter', 'layers_to_filter', 'has_geometric_predicates', 'geometric_predicates',
+        'has_buffer_value', 'buffer_value', 'has_combine_operator', 'other_layers_combine_operator')}
+    return dict(filtering, groupbox=props['exploring'].get('current_exploring_groupbox'))
+
+
+def s_panels_follow():
+    """2026-11-29: a cross filter of the agent from zones; the panel then holds it on zones and shows zones, and the
+    undo of the turn puts the options and the layer shown back."""
+    turn_effects = importlib.import_module(f'{PACKAGE}.adapters.agent.turn_effects')
+    messages = importlib.import_module(f'{PACKAGE}.core.agent.messages')
+    layer('zones').removeSelection()
+    PANELS['follow_before'] = follow_keys('zones')
+    custom = app().PROJECT_LAYERS[layer('zones').id()]['exploring'].get('custom_selection_expression') or ''
+    PANELS['follow_group'] = ('custom_selection' if panels_module()._takes_all(custom)
+                              else PANELS['follow_before']['groupbox'])  # a condition there is the user's: left
+    recorder = turn_effects.EffectsRecorder()
+    arguments = {'source_layer': 'zones', 'target_layers': ['lieux'], 'predicates': ['Intersect'], 'buffer': 12.0,
+                 'operator': 'AND', 'selected_only': False}
+    recorder.before_call(messages.ToolCallPart('f1', 'cross_filter', arguments))
+    PANELS['followed'] = panels_module().follow_cross_filter(dock(), 'zones', ['lieux'], ['Intersect'], buffer=12.0,
+                                                             operator='AND')
+    recorder.after_call()
+    PANELS['follow_recorder'] = recorder
+    return current_is('zones')
+
+
+def s_panels_follow_check():
+    d = dock()
+    w = d.widgets['FILTERING']
+    check('panels: after a cross filter of the agent the panel shows its source, holding its targets, predicate, '
+          'buffer and operator',
+          PANELS['followed'] is True and d.current_layer.name() == 'zones'
+          and d.comboBox_filtering_current_layer.currentLayer() is layer('zones')
+          and (d.get_layers_to_filter() or []) == [layer('lieux').id()]
+          and w['GEOMETRIC_PREDICATES']['WIDGET'].checkedItems() == ['Intersect']
+          and abs(w['BUFFER_VALUE']['WIDGET'].value() - 12.0) < 1e-6
+          and d.pushButton_checkable_filtering_buffer_value.isChecked()
+          and d.pushButton_checkable_filtering_current_layer_combine_operator.isChecked()
+          and d.comboBox_filtering_other_layers_combine_operator.currentText() == 'AND'
+          and d.current_exploring_groupbox == PANELS['follow_group'],
+          f"{PANELS['followed']} {d.current_layer.name()} {follow_keys('zones')} {d.current_exploring_groupbox}")
+    effects = PANELS['follow_recorder'].finish()
+    PANELS['follow_effects'] = effects
+    check('panels: the turn keeps the options of the source and the layer the panel showed',
+          {'layer_options', 'exploring'} <= {effect[0] for effect in effects}
+          and 'selection' not in {effect[0] for effect in effects}, str([effect[:2] for effect in effects]))
+    turn_effects = importlib.import_module(f'{PACKAGE}.adapters.agent.turn_effects')
+    PANELS['follow_undo'] = turn_effects.apply_effects(effects, undo=True)
+    return current_is('lieux')
+
+
+def s_panels_follow_undo_check():
+    done, left = PANELS['follow_undo']
+    check('panels: undoing the cross filter shows the layer of before and puts the options of its source back',
+          dock().current_layer.name() == 'lieux' and follow_keys('zones') == PANELS['follow_before'] and not left,
+          f"done={done} left={left} now={follow_keys('zones')} before={PANELS['follow_before']}")
+
+
+def s_panels_recipe():
+    """A recipe that cross filters from zones, run by hand then live (it runs by itself): the panel stays on the layer
+    the user shows, its options untouched (only a request of the chat moves it)."""
+    from qgis.core import QgsFeature, QgsGeometry
+    recipes = importlib.import_module(f'{PACKAGE}.adapters.agent.recipes_store')
+    points = QgsVectorLayer('Point?crs=' + layer('zones').crs().authid() + '&field=nom:string', 'recipe_pts', 'memory')
+    feature = QgsFeature(points.fields())
+    feature.setGeometry(QgsGeometry(next(layer('zones').getFeatures()).geometry().pointOnSurface()))
+    points.dataProvider().addFeatures([feature])
+    project.addMapLayer(points, False)  # out of the legend: the active layer of QGIS stays lieux
+    step = {'tool': 'cross_filter', 'label': 'recipe', 'arguments': {
+        'source_layer': 'zones', 'target_layers': ['recipe_pts'], 'predicates': ['Intersect'], 'buffer': 5.0,
+        'coverage_min': 0.0, 'selected_only': False, 'filter_source': False}}
+    PANELS['recipes_saved'] = recipes.read_recipes()
+    recipes.write_recipes([{'id': 'smoke1', 'name': 'smoke follow', 'request': 'x', 'steps': [step], 'live': True}])
+    chat = agent_chat()
+    chat._confirm = lambda *args, **kwargs: True
+    chat.confirm_many = lambda *args, **kwargs: True
+    PANELS['recipe_before'] = (dock().current_layer.name(), follow_keys('zones'))
+    PANELS['recipe_runs'] = []
+    for live in (False, True):
+        armed = chat._armed
+        chat._armed = lambda recipe: True
+        try:
+            ran = chat.run_recipe('smoke1', live=live)
+        finally:
+            chat._armed = armed
+        PANELS['recipe_runs'].append((live, ran, bool(points.subsetString()), dock().current_layer.name(),
+                                      follow_keys('zones')))
+        chat._on_undo()
+    return settled()
+
+
+def s_panels_recipe_check():
+    shown, options = PANELS['recipe_before']
+    runs = PANELS['recipe_runs']
+    check('panels: a recipe that cross filters, by hand or live, never moves the panel nor its options',
+          len(runs) == 2 and all(ran and filtered and now == shown and kept == options
+                                 for _live, ran, filtered, now, kept in runs),
+          f"before={PANELS['recipe_before']} runs={runs}")
+    importlib.import_module(f'{PACKAGE}.adapters.agent.recipes_store').write_recipes(PANELS['recipes_saved'])
+    project.removeMapLayer(layer('recipe_pts').id())
+    return settled()
+
+
 PANEL_STEPS = [s_panels_setup, s_panels_zones, s_panels_set, s_panels_check, s_panels_other_layer_check,
-               s_panels_undo, s_panels_undo_check]
+               s_panels_undo, s_panels_undo_check, s_panels_follow_begin, s_panels_follow, s_panels_follow_check,
+               s_panels_follow_undo_check, s_panels_recipe, s_panels_recipe_check]
 
 
 # --- sources, model and MCP server from the menu "⋯" of the AGENT panel (2026-11-16), on the real panel ----------
@@ -8054,6 +8168,87 @@ def _shots():
 
 SHOT_STEPS = _shots() + WELCOME_STEPS
 
+
+# --- Undo and Redo out of the focus of the agent take its last turn while it is the newest change (FM_ONLY=agent_undo)
+# 2026-11-29: a filter of the agent, EXPLORING opened by hand to look at it; Undo was off, "Nothing to undo.".
+
+AGENT_UNDO = {}
+AGENT_UNDO_LABEL = 'smoke: the agent filters zones'
+
+
+def s_agent_undo_begin():
+    """The dock with nothing of its own to undo for zones, then a turn of the agent that filters zones, AGENT open
+    (recorded as the chat records it, without a model)."""
+    leave_welcome()
+    history = getattr(app(), 'history_manager', None)
+    if history is not None:
+        history.clear()  # the filters of the earlier steps: the dock would keep the hand
+    AGENT_UNDO['before'] = layer('zones').subsetString()
+    return tools_pick('zones', coverage_page=False)
+
+
+def s_agent_undo_turn():
+    d, chat = dock(), agent_chat()
+    d._fm_sections.open_top('agent')
+    pump(200)
+    checkpoint = chat._checkpoint
+    checkpoint.label = AGENT_UNDO_LABEL
+    checkpoint.begin()
+    layer('zones').setSubsetString(EAST)
+    checkpoint.end()
+    checkpoint.commit()
+    chat._refresh_history()
+    AGENT_UNDO['filtered'] = layer('zones').subsetString()
+    d._fm_sections.open_top('exploring')  # by hand, to look at what the agent did: AGENT folds
+    pump(300)
+    return None
+
+
+def s_agent_undo_check():
+    d = dock()
+    undo, redo, zones = d.pushButton_action_undo_filter, d.pushButton_action_redo_filter, layer('zones')
+    compare = getattr(d, 'pushButton_action_compare', None)
+    check('agent undo: EXPLORING open alone, AGENT folded, the dock with nothing to undo',
+          not d.agent_has_focus() and d._fm_sections.in_view('exploring') and d.tabTools_current_index == -1
+          and AGENT_UNDO['filtered'] == EAST, f"focus={d.agent_has_focus()} tab={d.tabTools_current_index}")
+    check('agent undo: Undo takes the turn of the agent, its tooltip names it', undo.isEnabled()
+          and AGENT_UNDO_LABEL in undo.toolTip() and not redo.isEnabled(), undo.toolTip().replace('\n', ' / '))
+    controller = getattr(d._controller_integration, '_compare_controller', None)
+    before = controller.last_operation() if controller is not None else None
+    check('agent undo: Compare shows the map before the turn, as Undo brings it back', compare is None
+          or (compare.isEnabled() and before is not None
+              and zones.id() in [state.layer_id for state in before.states]),
+          str(before.states if before is not None else None))
+    d._on_undo_shortcut()  # Ctrl+Z: the rule of the button
+    pump(300)
+    check('agent undo: Ctrl+Z undoes the turn, Redo offers it again', zones.subsetString() == AGENT_UNDO['before']
+          and redo.isEnabled() and AGENT_UNDO_LABEL in redo.toolTip() and not undo.isEnabled(),
+          f"subset={zones.subsetString()!r} redo={redo.isEnabled()} {redo.toolTip()!r}")
+    d._on_redo_shortcut()
+    pump(300)
+    check('agent undo: Ctrl+Y redoes it', zones.subsetString() == EAST and undo.isEnabled(), zones.subsetString())
+    d.toolBox_tabTools.setCurrentWidget(d.FILTERING)
+    pump(300)
+    on = undo.isEnabled() and AGENT_UNDO_LABEL in undo.toolTip()
+    undo.click()
+    pump(300)
+    undone = zones.subsetString() == AGENT_UNDO['before']
+    redo.click()
+    pump(300)
+    check('agent undo: FILTERING open below, a click on Undo undoes the turn, Redo redoes it',
+          on and undone and zones.subsetString() == EAST, f"on={on} undone={undone} now={zones.subsetString()!r}")
+    d.toolBox_tabTools.setCurrentWidget(d.EXPORTING)
+    pump(300)
+    check('agent undo: EXPORTING open below, Undo and Redo stay off', not undo.isEnabled() and not redo.isEnabled())
+    d.toolBox_tabTools.setCurrentWidget(d.FILTERING)
+    pump(200)
+    agent_chat()._on_undo()  # the dock as the other steps expect it
+    leave_welcome()
+    return settled()
+
+
+AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check]
+
 STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_check, s_rail_width_check, s_rail_width_after, s_rail_short, s_rail_short_check, s_rail_tall_check,
          s_ui_profile_check, s_agent_settings, s_agent_settings_check, s_agent_settings_undo_check,
          s_agent_settings_card_check, s_agent_settings_link_check, s_agent_settings_profile_check,
@@ -8084,7 +8279,7 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          s_custom_matching_nothing, s_custom_matching_nothing_multiple, s_custom_matching_nothing_single,
          s_custom_matching_nothing_check, s_config_search, s_wheel_needs_focus, s_wheel_needs_focus_check, s_agent_panel,
          *PANEL_STEPS, *OPTION_STEPS, *SECTION_STEPS, *WELCOME_STEPS, *AUDIT_STEPS, *HEADER_STEPS, *EXPLO_STEPS,
-         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *SIZING_STEPS, s_finish]
+         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS, s_finish]
 
 # --- the local copy of a web service layer: its button on the rail, one click, the layer on its copy (FM_ONLY=stream_copy)
 
@@ -8261,6 +8456,8 @@ if os.environ.get('FM_ONLY') == 'tools_startup':  # the dock opened with buttons
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_tools_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'drive':  # EXPLORING driven by the agent (set_exploring), undone with the turn
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *DRIVE_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'agent_undo':  # Undo and Redo take the last turn of the agent out of its focus
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *AGENT_UNDO_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'options':  # the menu of the options of the agent alone
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *OPTION_STEPS, s_finish]
 

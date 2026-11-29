@@ -1794,6 +1794,9 @@ class AgentChatController(QObject):
                      or any(kind not in NO_FILE_KINDS for kind in configured_kinds.values()))
         handlers = build_handlers(accessor, self._agent_export_root, share_values=values.send_values,
                                   allow_remote_sources=opens_web,
+                                  # The panel shows a cross filter of a request of the chat only: a recipe (live
+                                  # or not) or another application must not change the layer under the user's hands.
+                                  follow_panel=for_chat,
                                   # By the names a model knows them by, only: the address of a service the user
                                   # added would come back in the words of a refusal ("Enabled: ...").
                                   platforms=[model_name(source) for source in data_sources] + configured_names,

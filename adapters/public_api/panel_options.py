@@ -11,7 +11,7 @@ project of FilterMate), then the widgets when they show it. The chat undoes it w
 from __future__ import annotations
 
 import os
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from ...core.agent.panel_options import (
     BUFFER_TYPES, COMBINE_OPERATORS, EXPLORING_KEYS, EXPORT_KEYS, FILTERING_KEYS, GROUPBOXES, MAX_LAYERS_PER_CALL,
@@ -218,6 +218,86 @@ def set_layer_options(dock, layers: List[Dict[str, Any]], project=None) -> Dict[
             said["filtering"]["layers_to_filter"] = _names(said["filtering"]["layers_to_filter"], project)
         changed.append({"layer_name": target.name, **said})
     return {"changed": changed, "shown_in_panel": shown}
+
+
+# --- The panel follows a cross filter of the agent ------------------------------------------------------------------
+
+def _is_remote(layer) -> bool:
+    """Whether ``layer`` is a web service (WFS, OGC API, ArcGIS): the panel reads its features its own way."""
+    from ..qgis.source_capability_probe import capability_for_layer
+    capability = capability_for_layer(layer)
+    return capability is not None and bool(capability.is_remote_service)
+
+
+def _selected_count(layer) -> int:
+    return int(layer.selectedFeatureCount())
+
+
+def _takes_all(expression: str) -> bool:
+    """Whether the custom selection of EXPLORING reads every feature with ``expression``: a field to show, no condition
+    (TaskParameterBuilder.determine_skip_source_filter: the source is then not filtered, all of it is used)."""
+    from ...core.filter.sql_quotes import has_comparison_operator
+    return not has_comparison_operator(expression or "")
+
+
+def follow_cross_filter(dock, source: str, targets: Sequence[str], predicates: Sequence[str], buffer: float = 0.0,
+                        operator: Optional[str] = None, coverage_min: float = 0.0, project=None) -> bool:
+    """After a cross filter of the agent from a vector layer, the panel says it, as if the user had set it: the
+    FILTERING options of the source hold its targets, predicates, buffer and operator, and the panel shows the source,
+    picked in its selector; True when it does (2026-11-29: the panel showed none of it, and the user redid the filter in
+    eight gestures).
+
+    A source used whole (nothing selected on it) also gets the custom selection of EXPLORING while its expression is a
+    field to show, which the panel reads as every feature: Filter in the panel then makes the same filter again. The
+    panel is left as it is without it, for a source it does not list, has not read, the user protected, a web service,
+    a busy panel, a coverage minimum it has no option for, a target it does not list, or a selection too large for the
+    undo of the turn to keep (adapters/agent/turn_effects.py keeps the options, the layer shown and the selection of the
+    source before the call; undone with the turn).
+    """
+    from .exploring_drive import _busy, _listed, _note, _protected, _show_layer, _shown
+    from ...core.agent.limits import MAX_SELECTION_IDS
+    if dock_problem(dock) or coverage_min:
+        return False
+    project = _project(project)
+    facts = _facts(project)
+    try:
+        target = _found(source, facts)
+    except ValueError:
+        return False
+    layer = project.mapLayer(target.layer_id)
+    props = (getattr(dock, "PROJECT_LAYERS", None) or {}).get(target.layer_id)
+    if layer is None or not target.vector or not isinstance(props, dict):
+        return False
+    selected = _selected_count(layer)
+    if (selected > MAX_SELECTION_IDS or _is_remote(layer) or _protected(layer) or not _listed(dock, layer)
+            or _busy(dock)):
+        return False
+    filtering: Dict[str, Any] = {"has_layers_to_filter": True, "layers_to_filter": list(targets),
+                                 "has_geometric_predicates": True,
+                                 "geometric_predicates": list(predicates) or ["Intersect"],
+                                 "has_combine_operator": operator is not None, "has_buffer_value": bool(buffer)}
+    if operator is not None:
+        filtering["other_layers_combine_operator"] = operator
+    if buffer:  # the buffer of a cross filter is round, five segments: the panel's own when its type is unticked
+        filtering.update(buffer_value=float(buffer), has_buffer_type=False, buffer_type="Round")
+    clean, problems = check_layer_changes({}, filtering, layer=target, layers=facts, predicates=PREDICATES,
+                                          expression_problem=lambda _text: "", fields=())
+    if problems:
+        return False
+    if not selected and _takes_all((props.get("exploring") or {}).get("custom_selection_expression") or ""):
+        clean["exploring"] = {"current_exploring_groupbox": "custom_selection"}
+    keys = []
+    for group, values in clean.items():
+        props.setdefault(group, {}).update(values)
+        keys += [(group, key) for key in values]
+    dock.settingLayerVariable.emit(layer, keys)
+    shown = _shown(dock)
+    if shown is not None and shown.id() == layer.id():
+        _show(dock, layer)  # the widgets of FILTERING and EXPLORING synced from the options
+    elif _show_layer(dock, layer):
+        # Noted as set_exploring notes it: the undo of the turn shows the layer of before again.
+        _note({"kind": "layer", "was": shown.id() if shown is not None else "", "now": layer.id()})
+    return True
 
 
 def _exporting(dock) -> Dict[str, Any]:

@@ -384,3 +384,57 @@ def test_nothing_is_undone_for_an_item_undone():
     undone = operation(300, [], "Undone", effects=[("visibility", "towns", True, False)])
     items = timeline(cross_items("agent", [], [undone], name_of, agent=True))
     assert effects_before(items, items[0]) == ()
+
+
+# --- out of the focus of the agent: its last turn when it is the newest change (2026-11-29) ------------------------
+
+def test_out_of_its_focus_the_last_turn_of_the_agent_is_taken_while_it_is_the_newest_change():
+    """A filter of the agent, then EXPLORING opened to look at it: Undo takes the turn, Redo puts it back. A filter of
+    the dock or a raster operation applied after it (out of the scope of the current layer, or the raster not
+    current) stops both: the turn is no longer the newest change, or would not be once redone."""
+    from core.domain.history_timeline import agent_turns_next
+    first, second = operation(100, [], "First"), operation(200, [], "Second")
+    second.started = 180
+    raster_during = cross_items("dem", [operation(190, [], "Clip by the turn")], [], name_of)
+    # The raster clipped by the second turn while it ran counts for it: it stays applied once that turn is undone,
+    # and does not keep the first turn from being undone next.
+    assert agent_turns_next(timeline(cross_items("agent", [first, second], [], name_of, agent=True),
+                                     raster_during), "agent") == (2, 0)
+    second.started = 0  # a turn that does not say when it began: the clip before its end is newer than the first
+    assert agent_turns_next(timeline(cross_items("agent", [first, second], [], name_of, agent=True),
+                                     raster_during), "agent") == (1, 0)
+    vector_before = vector_items([entry(150, ["roads"], [("roads", "")])], [], name_of)
+    assert agent_turns_next(timeline(cross_items("agent", [first, second], [], name_of, agent=True),
+                                     vector_before), "agent") == (1, 0)  # the first turn only after that filter
+    vector_after = vector_items([entry(300, ["roads"], [("roads", "")])], [], name_of)
+    assert agent_turns_next(timeline(cross_items("agent", [first, second], [], name_of, agent=True),
+                                     vector_after), "agent") == (0, 0)
+    raster_after = cross_items("dem", [operation(250, [], "Clip")], [], name_of)
+    assert agent_turns_next(timeline(cross_items("agent", [first], [second], name_of, agent=True),
+                                     raster_after), "agent") == (0, 0)
+    # Undone, the second turn is redone: nothing applied is newer; then the first, undone too, before it.
+    assert agent_turns_next(cross_items("agent", [], [second, first], name_of, agent=True), "agent") == (0, 2)
+    # The second undone after a filter of the dock it came after: it is redone; the first, older than that filter,
+    # is not undone.
+    assert agent_turns_next(timeline(cross_items("agent", [first], [second], name_of, agent=True),
+                                     vector_before), "agent") == (0, 1)
+
+
+def test_a_filter_undone_or_a_step_does_not_stop_the_turns_of_the_agent():
+    from core.domain.history_timeline import agent_turns_next
+    turn = operation(200, [(snap("roads", "a"), snap("roads", "b"))], "Turn",
+                     steps=[("S1", (snap("roads", "a"),)), ("S2", (snap("towns", ""),))])
+    undone_later = vector_items([], [entry(300, ["roads"], [("roads", "")])], name_of)
+    other_key = cross_items("other", [operation(400, [], "Elsewhere")], [], name_of, agent=True)
+    assert agent_turns_next(timeline(cross_items("agent", [turn], [], name_of, agent=True), undone_later),
+                            "agent") == (1, 0)
+    assert agent_turns_next(timeline(cross_items("agent", [turn], [], name_of, agent=True), other_key),
+                            "agent") == (0, 0)  # another history of the agent kind is another history
+    assert agent_turns_next([], "agent") == (0, 0)
+
+
+def test_undo_and_redo_may_walk_two_histories():
+    focus = UndoFocus(KIND_AGENT, undo=("turn",), redo=("entry",), redo_kind=KIND_VECTOR)
+    assert focus.history_of(True) == KIND_AGENT and focus.history_of(False) == KIND_VECTOR
+    assert UndoFocus(KIND_COVERAGE).history_of(False) == KIND_COVERAGE  # one history for both, as before
+    assert UndoFocus(KIND_AGENT, redo_kind="").history_of(False) == ""  # Redo walks none (no section open below)

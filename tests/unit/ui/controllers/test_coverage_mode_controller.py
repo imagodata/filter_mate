@@ -521,6 +521,18 @@ class TestUndoRedoButtons:
         undo.setEnabled.assert_called_with(True)
         redo.setEnabled.assert_called_with(False)
 
+    def test_nothing_to_take_in_the_raster_history_leaves_undo_to_the_last_turn_of_the_agent(self, ctrl_module, layers):
+        """2026-11-29: out of the focus of the agent, its last turn the newest change (the dock decides,
+        FilterMateDockWidget.show_agent_turn_state), after the raster history set the buttons."""
+        undo, redo = MagicMock(), MagicMock()
+        dock = _dock(pushButton_action_undo_filter=undo, pushButton_action_redo_filter=redo, tabTools_current_index=0)
+        dock.show_agent_turn_state.side_effect = lambda undo_button, redo_button: undo_button.setEnabled(True)
+        controller = ctrl_module.CoverageModeController(dock)
+        controller._active_layer = layers["r1"]
+        controller.update_undo_redo_buttons()
+        assert [call.args for call in undo.setEnabled.call_args_list] == [(False,), (True,)]
+        dock.show_agent_turn_state.assert_called_once_with(undo, redo)
+
     def test_inactive_controller_defers_to_the_app(self, ctrl_module):
         app = MagicMock()
         dock = _dock(filter_mate_app=app)

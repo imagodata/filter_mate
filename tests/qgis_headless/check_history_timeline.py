@@ -306,6 +306,27 @@ def main():
           and marks["East squares"] == "", marks)
     integration.coverage_controller.active_layer = None
     controller.refresh()
+    # Out of the focus of the agent (2026-11-29), no section open below: the history the buttons walk has nothing to
+    # take, the turn of the agent is the newest change applied: Undo takes it and names it, Redo has nothing.
+    dock.agent_turn_may_follow = lambda: True
+    dock.tabTools_current_index = -1
+    controller.refresh()
+    marks = {tree.topLevelItem(i).text(COLUMN_WHAT): tree.topLevelItem(i).text(COLUMN_MARK)
+             for i in range(tree.topLevelItemCount())}
+    check("out of the focus of the agent, nothing else to take: the turn is what Undo takes",
+          marks["Blue squares, east_a alone"] == "Undo" and marks["East squares"] == ""
+          and marks["West square"] == "" and controller.agent_walk() == (True, None), marks)
+    check("its tooltip names it", undo.toolTip().startswith(
+        "Undo: Blue squares, east_a alone\nHistory: turns of the agent") and redo.toolTip().startswith(
+        "Nothing to redo."), (undo.toolTip(), redo.toolTip()))
+    dock.tabTools_current_index = 0  # FILTERING open: East squares, in the scope of zones, keeps the hand
+    controller.refresh()
+    marks = {tree.topLevelItem(i).text(COLUMN_WHAT): tree.topLevelItem(i).text(COLUMN_MARK)
+             for i in range(tree.topLevelItemCount())}
+    check("a filter of the dock to take keeps the hand", marks["East squares"] == "Undo"
+          and marks["Blue squares, east_a alone"] == "" and controller.agent_walk() == (None, None), marks)
+    del dock.agent_turn_may_follow
+    controller.refresh()
 
     def compare_at(label):
         """Select the item ``label``, compare: the map left of the line everywhere, then right of it."""

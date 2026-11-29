@@ -186,3 +186,44 @@ def test_a_change_keeps_only_the_keys_the_turn_changed():
     now = {"filtering": {"buffer_value": 25.0, "has_buffer_type": True, "has_buffer_value": True}}  # the panel's own
     assert state_part(now, made) == made and state_part(now, was) != was
     assert state_change(before, before) == ({"values": {}, "absent": []}, {"values": {}, "absent": []})
+
+
+def _cross_handler(follow_panel=None):
+    """The cross_filter handler on an accessor that records what the panel is asked to show."""
+    from filtermate_api.accessor import InMemoryAccessor, LayerSummary
+    from filtermate_api.agent_tools import build_handlers
+
+    class Recording(InMemoryAccessor):
+        def follow_cross_filter(self, *args, **kwargs):
+            self.followed.append((args, kwargs))
+            return True
+
+    accessor = Recording(layers=[LayerSummary("r1", "Urumea", "ogr"), LayerSummary("b1", "Batiments", "ogr")])
+    accessor.followed = []
+    options = {} if follow_panel is None else {"follow_panel": follow_panel}
+    return build_handlers(accessor, export_root=None, **options)["cross_filter"], accessor
+
+
+CROSS = {"source_layer": "Urumea", "target_layers": ["Batiments"], "predicates": ["Intersect"], "buffer": 500.0,
+         "coverage_min": 0.0, "operator": "AND", "selected_only": False, "filter_source": False}
+
+
+def test_a_cross_filter_of_the_chat_is_shown_in_the_panel():
+    handler, accessor = _cross_handler(follow_panel=True)
+    assert handler(dict(CROSS))["filtered"] == ["Batiments"]
+    assert accessor.followed == [(("Urumea", ["Batiments"], ["Intersect"]),
+                                  {"buffer": 500.0, "operator": "AND", "coverage_min": 0.0})]
+
+
+@pytest.mark.parametrize("follow_panel", [None, False])
+def test_a_recipe_or_another_application_never_moves_the_panel(follow_panel):
+    """2026-11-29: a live recipe runs by itself; its cross filter must not change the layer under the user's hands
+    (recipes and the MCP server of the plugin build their handlers without follow_panel)."""
+    handler, accessor = _cross_handler(follow_panel)
+    assert handler(dict(CROSS))["filtered"] == ["Batiments"] and accessor.followed == []
+
+
+def test_nothing_filtered_shows_nothing():
+    handler, accessor = _cross_handler(follow_panel=True)
+    handler(dict(CROSS, target_layers=["nowhere"]))
+    assert accessor.followed == []

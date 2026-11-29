@@ -40,10 +40,12 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   step" restores the settings changed from it. Not of the project, but undone with the turn that changed them.
 * ``("layer_options", layer_id, before, after, name)``: what a layer shows in EXPLORING and how it filters, in
   FilterMate's panel (``adapters/public_api/panel_options.py``): the options the turn changed only, before and after
-  (``core.agent.panel_options.state_change``), as sorted JSON; the panel sets others itself;
+  (``core.agent.panel_options.state_change``), as sorted JSON; the panel sets others itself; set_layer_options sets
+  them, and so does a cross filter for its source (``follow_cross_filter``), which the panel then shows;
 * ``("export_options", "", before, after)``: the export options of the project in that panel, the same way.
 * ``("exploring", "", changes, "")``: what set_exploring changed in the EXPLORING panel, in order, as JSON (the layer
-  shown, a button of the rail turned on or off: ``adapters/public_api/exploring_drive.py``); each one is taken back
+  shown, a button of the rail turned on or off: ``adapters/public_api/exploring_drive.py``), and the source of a cross
+  filter the panel showed after it; each one is taken back
   only while the panel is still as the call left it.
 
 A layer kept in memory has no definition that holds its features: removing it cannot be undone, and adding it
@@ -85,6 +87,8 @@ SETTINGS_TOOLS = ("change_settings", "apply_settings_profile")
 PANEL_TOOLS = ("set_layer_options",)
 EXPORT_PANEL_TOOLS = ("set_export_options",)
 EXPLORING_TOOLS = ("set_exploring",)
+# The tools whose source the panel then shows with their options (panel_options.follow_cross_filter).
+PANEL_FOLLOW_TOOLS = ("cross_filter",)
 FORM_TOOLS = ("set_form",)
 RELATION_TOOLS = ("relations",)
 
@@ -592,6 +596,20 @@ class EffectsRecorder:
                     self._selection[layer.id()] = selected
                 if selected is not None:
                     self._kept_selection.add(layer.id())
+            elif name in PANEL_FOLLOW_TOOLS:
+                # The panel then says the filter: the options of its source and the layer it shows, as set_layer_options
+                # and set_exploring keep them; showing a layer may select on it (the selection sync of EXPLORING).
+                from ..public_api.exploring_drive import journal_mark
+                from ..public_api.panel_options import layer_state, running_dock
+                layer = _resolve(project, arguments.get("source_layer"))
+                state = layer_state(running_dock(), layer.id()) if layer is not None else None
+                if state is not None:
+                    if layer.id() not in self._panel_layers:
+                        self._panel_layers[layer.id()] = (_panel_json(state), layer.name())
+                    self._exploring_windows.append([journal_mark(), None])
+                    selected = _selection(layer)
+                    if selected is not None and layer.id() not in self._selection:
+                        self._selection[layer.id()] = selected
             elif name == "set_layers_visibility":
                 for reference in _listed(arguments.get("layers")):
                     layer = _resolve(project, reference)

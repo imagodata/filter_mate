@@ -168,13 +168,17 @@ def _one_layer_per_name(accessor: FilterMateAccessor, handler: Handler) -> Handl
 
 def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callable[[], Path]], allow_remote_sources: bool = False,
                    platforms: Sequence[str] = (), extra_domains: str = "", share_values: bool = True,
-                   platform_aliases: Optional[Mapping[str, str]] = None) -> Dict[str, Handler]:
+                   platform_aliases: Optional[Mapping[str, str]] = None,
+                   follow_panel: bool = False) -> Dict[str, Handler]:
     """One handler per tool of the chat (see ``core.agent.tool_catalog.chat_tools``).
 
     ``allow_remote_sources`` False: no layer is read over the network. ``platforms``: the only ones that can be
     searched, each as the user enabled it; ``extra_domains`` says where the user's own portals are.
     ``share_values`` False: what an algorithm answers besides its layers (statistics) is not sent.
     ``export_root`` may choose the folder lazily, only when a tool actually needs to write an export.
+    ``follow_panel``: a cross filter is then shown in FilterMate's panel (its source, its options): for a request the
+    user typed in the chat only, never for what runs by itself under the user's hands (a recipe, live or not, another
+    application through the MCP server).
     """
     enabled_platforms = {name.lower() for name in platforms}
 
@@ -338,7 +342,25 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             selected_only=args["selected_only"], raster_selection=args.get("raster_selection"),
             point_cloud_criteria=_point_cloud_criteria(args.get("point_cloud_criteria")),
             filter_source=args["filter_source"])
-        return _with_nothing_kept(_report("Cross filter", _found(result, "Source layer not found.")))
+        answer = _with_nothing_kept(_report("Cross filter", _found(result, "Source layer not found.")))
+        if follow_panel and answer.get("filtered"):
+            _follow_in_panel(args)
+        return answer
+
+    def _follow_in_panel(args: Dict[str, Any]) -> None:
+        """FilterMate's panel says the cross filter just made, as if the user had set it (the FILTERING options of its
+        source, the source shown); nothing without the panel (REST API, standalone app, headless), never a failure of
+        the filter, which is made."""
+        follow = getattr(accessor, "follow_cross_filter", None)
+        if follow is None:
+            return
+        try:
+            follow(args["source_layer"], list(args["target_layers"]), list(args["predicates"]), buffer=args["buffer"],
+                   operator=args.get("operator"), coverage_min=args["coverage_min"])
+        except (QGISBusy, FilterRejected):
+            pass
+        except Exception:  # noqa: BLE001 - the filter is made: the model must not read it as failed
+            logger.warning("Cross filter: the panel was not updated", exc_info=True)
 
     def geometry_filter(args: Dict[str, Any]) -> Dict[str, Any]:
         return _with_nothing_kept(_report("Geometry filter", accessor.cross_filter_by_geometry(

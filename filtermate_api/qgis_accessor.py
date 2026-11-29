@@ -688,6 +688,17 @@ class QGISFilterMateAccessor:
         return self._control("set_layer_options", self._panel(), layers, module=self._PANELS,
                              changes={"layers": layers})
 
+    def follow_cross_filter(self, source_layer: str, target_layers: List[str], predicates: List[str],
+                            buffer: float = 0.0, operator: Optional[str] = None, coverage_min: float = 0.0) -> bool:
+        """The panel says a cross filter the agent just made (``panel_options.follow_cross_filter``); False without
+        the panel, or when it cannot say it."""
+        dock = self._app_attribute("dockwidget")
+        if dock is None or not getattr(dock, "widgets_initialized", False):
+            return False
+        return bool(self._control("follow_cross_filter", dock, source_layer, list(target_layers), list(predicates),
+                                  buffer=float(buffer), operator=operator, coverage_min=float(coverage_min),
+                                  module=self._PANELS))
+
     def set_exploring(self, layer: str = "", tools: Optional[Dict[str, bool]] = None,
                       press: Optional[List[str]] = None, show: bool = False,
                       raster: Optional[Dict[str, Any]] = None,
