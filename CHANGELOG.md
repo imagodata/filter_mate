@@ -7,9 +7,12 @@ All notable changes to FilterMate will be documented in this file.
 - Agent cross filters: the FILTERING panel now shows the filter the agent made. The source layer becomes the current
   layer of the dock and keeps the targets, predicates, buffer and combine operator; a source used whole selects the
   custom selection of EXPLORING, which the panel reads as every feature. Changing the buffer and clicking Filter
-  therefore repeats the filter. Undo and Redo of the turn restore the options and the displayed layer. Without the
+  therefore repeats the filter. Undo and Redo of the turn restore the options and the displayed layer (and the active
+  layer of QGIS when the legend is linked to the dock). Only a request typed in the chat moves the panel: recipes,
+  manual or live, and applications using the MCP server leave it as it is. Without the
   dock, or for protected, unlisted, raster, point-cloud or web-service sources, the panel stays unchanged. Tests:
-  `tests/unit/adapters/public_api/test_panel_options.py`, GUI smoke `FM_ONLY=panels`.
+  `tests/unit/adapters/public_api/test_panel_options.py`, `tests/unit/agent/test_panel_options.py`, GUI smoke
+  `FM_ONLY=panels`.
 
 ## [5.1.3] - 2026-11-27
 

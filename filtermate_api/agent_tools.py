@@ -168,13 +168,17 @@ def _one_layer_per_name(accessor: FilterMateAccessor, handler: Handler) -> Handl
 
 def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callable[[], Path]], allow_remote_sources: bool = False,
                    platforms: Sequence[str] = (), extra_domains: str = "", share_values: bool = True,
-                   platform_aliases: Optional[Mapping[str, str]] = None) -> Dict[str, Handler]:
+                   platform_aliases: Optional[Mapping[str, str]] = None,
+                   follow_panel: bool = False) -> Dict[str, Handler]:
     """One handler per tool of the chat (see ``core.agent.tool_catalog.chat_tools``).
 
     ``allow_remote_sources`` False: no layer is read over the network. ``platforms``: the only ones that can be
     searched, each as the user enabled it; ``extra_domains`` says where the user's own portals are.
     ``share_values`` False: what an algorithm answers besides its layers (statistics) is not sent.
     ``export_root`` may choose the folder lazily, only when a tool actually needs to write an export.
+    ``follow_panel``: a cross filter is then shown in FilterMate's panel (its source, its options): for a request the
+    user typed in the chat only, never for what runs by itself under the user's hands (a recipe, live or not, another
+    application through the MCP server).
     """
     enabled_platforms = {name.lower() for name in platforms}
 
@@ -339,7 +343,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             point_cloud_criteria=_point_cloud_criteria(args.get("point_cloud_criteria")),
             filter_source=args["filter_source"])
         answer = _with_nothing_kept(_report("Cross filter", _found(result, "Source layer not found.")))
-        if answer.get("filtered"):
+        if follow_panel and answer.get("filtered"):
             _follow_in_panel(args)
         return answer
 

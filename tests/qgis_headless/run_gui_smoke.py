@@ -2501,9 +2501,54 @@ def s_panels_follow_undo_check():
           f"done={done} left={left} now={follow_keys('zones')} before={PANELS['follow_before']}")
 
 
+def s_panels_recipe():
+    """A recipe that cross filters from zones, run by hand then live (it runs by itself): the panel stays on the layer
+    the user shows, its options untouched (only a request of the chat moves it)."""
+    from qgis.core import QgsFeature, QgsGeometry
+    recipes = importlib.import_module(f'{PACKAGE}.adapters.agent.recipes_store')
+    points = QgsVectorLayer('Point?crs=' + layer('zones').crs().authid() + '&field=nom:string', 'recipe_pts', 'memory')
+    feature = QgsFeature(points.fields())
+    feature.setGeometry(QgsGeometry(next(layer('zones').getFeatures()).geometry().pointOnSurface()))
+    points.dataProvider().addFeatures([feature])
+    project.addMapLayer(points, False)  # out of the legend: the active layer of QGIS stays lieux
+    step = {'tool': 'cross_filter', 'label': 'recipe', 'arguments': {
+        'source_layer': 'zones', 'target_layers': ['recipe_pts'], 'predicates': ['Intersect'], 'buffer': 5.0,
+        'coverage_min': 0.0, 'selected_only': False, 'filter_source': False}}
+    PANELS['recipes_saved'] = recipes.read_recipes()
+    recipes.write_recipes([{'id': 'smoke1', 'name': 'smoke follow', 'request': 'x', 'steps': [step], 'live': True}])
+    chat = agent_chat()
+    chat._confirm = lambda *args, **kwargs: True
+    chat.confirm_many = lambda *args, **kwargs: True
+    PANELS['recipe_before'] = (dock().current_layer.name(), follow_keys('zones'))
+    PANELS['recipe_runs'] = []
+    for live in (False, True):
+        armed = chat._armed
+        chat._armed = lambda recipe: True
+        try:
+            ran = chat.run_recipe('smoke1', live=live)
+        finally:
+            chat._armed = armed
+        PANELS['recipe_runs'].append((live, ran, bool(points.subsetString()), dock().current_layer.name(),
+                                      follow_keys('zones')))
+        chat._on_undo()
+    return settled()
+
+
+def s_panels_recipe_check():
+    shown, options = PANELS['recipe_before']
+    runs = PANELS['recipe_runs']
+    check('panels: a recipe that cross filters, by hand or live, never moves the panel nor its options',
+          len(runs) == 2 and all(ran and filtered and now == shown and kept == options
+                                 for _live, ran, filtered, now, kept in runs),
+          f"before={PANELS['recipe_before']} runs={runs}")
+    importlib.import_module(f'{PACKAGE}.adapters.agent.recipes_store').write_recipes(PANELS['recipes_saved'])
+    project.removeMapLayer(layer('recipe_pts').id())
+    return settled()
+
+
 PANEL_STEPS = [s_panels_setup, s_panels_zones, s_panels_set, s_panels_check, s_panels_other_layer_check,
                s_panels_undo, s_panels_undo_check, s_panels_follow_begin, s_panels_follow, s_panels_follow_check,
-               s_panels_follow_undo_check]
+               s_panels_follow_undo_check, s_panels_recipe, s_panels_recipe_check]
 
 
 # --- sources, model and MCP server from the menu "⋯" of the AGENT panel (2026-11-16), on the real panel ----------
