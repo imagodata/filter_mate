@@ -150,7 +150,7 @@ def _layout_names(project: QgsProject) -> Set[str]:
 
 
 def _tree_state(project: QgsProject) -> str:
-    """Where each layer is in the tree, and the groups with whether they are checked, as JSON."""
+    """Where each layer is in the tree, and the groups with whether they are checked and their place, as JSON."""
     import json
     root = project.layerTreeRoot()
     layers = []
@@ -160,27 +160,50 @@ def _tree_state(project: QgsProject) -> str:
     groups = []
 
     def walk(group, path):
-        for child in group.children():
+        for place, child in enumerate(group.children()):
             if QgsLayerTree.isGroup(child):
-                groups.append(["/".join(path + [child.name()]), bool(child.itemVisibilityChecked())])
+                groups.append(["/".join(path + [child.name()]), bool(child.itemVisibilityChecked()), place])
                 walk(child, path + [child.name()])
     walk(root, [])
     return json.dumps({"layers": layers, "groups": groups})
 
 
 def _set_tree_state(project: QgsProject, text: str) -> None:
-    """Put the layers back where ``text`` says, make or check its groups, and remove the empty groups it had not."""
+    """Put the layers and the groups back where ``text`` says, make or check its groups, and remove the empty groups
+    it had not.
+
+    Each group is put in order from its first child: the nodes that have their place are never moved by the next one
+    (a layer put back by its index alone, with a group still out of place, landed one place off). A state kept before
+    the groups had a place (two values) puts the layers only."""
     import json
     from ..public_api.layer_tree import ensure_group, move_layer
     state = json.loads(text)
-    wanted = {path: checked for path, checked in state["groups"]}
-    for path, checked in state["groups"]:
+    root = project.layerTreeRoot()
+    wanted = {row[0]: row[1] for row in state["groups"]}
+    for path, checked in wanted.items():
         group, _made = ensure_group(path.split("/"))
         group.setItemVisibilityChecked(checked)
-    for layer_id, path, index in sorted(state["layers"], key=lambda row: (row[1], row[2])):
-        if project.layerTreeRoot().findLayer(layer_id) is not None and index >= 0:
-            move_layer(layer_id, ensure_group(path)[0] if path else project.layerTreeRoot(), index)
-    stale = [path for path, _checked in json.loads(_tree_state(project))["groups"] if path not in wanted]
+    parents: Dict[Tuple[str, ...], List[Tuple[int, str, str]]] = {}
+    for layer_id, path, index in state["layers"]:
+        if root.findLayer(layer_id) is not None and index >= 0:
+            parents.setdefault(tuple(path), []).append((index, "layer", layer_id))
+    for row in state["groups"]:
+        if len(row) > 2 and row[2] >= 0:
+            parents.setdefault(tuple(row[0].split("/")[:-1]), []).append((row[2], "group", row[0]))
+    for parent_path in sorted(parents, key=len):  # the outer groups first
+        group = ensure_group(list(parent_path))[0] if parent_path else root
+        for position, (_index, kind, key) in enumerate(sorted(parents[parent_path])):
+            if kind == "layer":
+                move_layer(key, group, position)
+                continue
+            node = _group(project, key.split("/"))
+            if node is root or node.parent() is None:
+                continue
+            if not (node.parent() is group and group.children().index(node) == position):
+                parent = node.parent()
+                group.insertChildNode(position, node.clone())
+                parent.removeChildNode(node)
+    stale = [row[0] for row in json.loads(_tree_state(project))["groups"] if row[0] not in wanted]
     for path in sorted(stale, key=lambda item: -item.count("/")):  # the deepest first
         group = _group(project, path.split("/"))
         if group is not project.layerTreeRoot() and not group.children():

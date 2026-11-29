@@ -78,6 +78,14 @@ def plan_for(layer, extent_wkt: str = '', crs: str = ''):
     """
     from ...adapters.qgis import stream_copy
     extent = extent_crs = None
+    if not (extent_wkt or '').strip():
+        # No area asked: the extent a cross filter cut the layer by, when it did (the copy then holds what the filter
+        # shows), else the visible map.
+        from ...core.domain.source_capability import split_extent_subset
+        _rest, clip, clean = split_extent_subset(layer.subsetString() if hasattr(layer, 'subsetString') else '')
+        if clean and clip is not None:
+            from qgis.core import QgsRectangle
+            return stream_copy.plan_copy(layer, QgsRectangle(*clip), layer.crs(), 1000, in_memory=True)
     if (extent_wkt or '').strip():
         from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry
         geometry = QgsGeometry.fromWkt(extent_wkt)

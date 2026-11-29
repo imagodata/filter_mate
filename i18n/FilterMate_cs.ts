@@ -15023,6 +15023,41 @@ Složka: {6}</translation>
         <translation>Tato vrstva se upravuje: uložte nebo zahoďte úpravy a pak ji zkopírujte.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Vrstva byla oříznuta rozsahem filtru jinou vrstvou: kopie obsahuje tento rozsah a ořez už není filtrem vrstvy.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Filtr vrstvy {0} kombinuje ořez podle rozsahu s dalšími podmínkami, které kopie nemůže zachovat: vrstva zůstává na své službě. Odstraňte jí filtr a pak ji zkopírujte znovu.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Oblast se nepřekrývá s rozsahem, kterým je tato vrstva oříznuta (filtr jinou vrstvou): zkopírujte jinou oblast, nebo odstraňte filtr vrstvy.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Filtr této vrstvy kombinuje ořez podle rozsahu s dalšími podmínkami způsobem, který kopie nemůže zachovat: odstraňte filtr vrstvy a pak ji zkopírujte.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Oblast nemá v souřadnicích této vrstvy žádný rozsah: zadejte větší.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Oblast nelze vyjádřit v souřadnicích této vrstvy ({0}): leží mimo území, kde je tento systém definován.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Oblast ke zkopírování je prázdná nebo to není konečný rozsah (mapa bez obsahu, vrstva bez prvku): nejprve přibližte na dané místo, nebo oblast zadejte.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Tato vrstva se upravuje: uložte nebo zahoďte úpravy a pak se vraťte k její službě.</translation>

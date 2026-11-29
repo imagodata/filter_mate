@@ -15030,6 +15030,41 @@ Folder: {6}</translation>
         <translation>Ta warstwa jest edytowana: zapisz lub odrzuć zmiany, a następnie ją skopiuj.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Warstwa została przycięta do zasięgu filtru przez inną warstwę: kopia zawiera ten zasięg, a przycięcie nie jest już filtrem warstwy.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Filtr warstwy {0} łączy przycięcie do zasięgu z innymi warunkami, których kopia nie może zachować: warstwa pozostaje przy swojej usłudze. Usuń jej filtr, a następnie skopiuj ją ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Obszar nie obejmuje zasięgu, do którego przycięto tę warstwę (filtr przez inną warstwę): skopiuj inny obszar albo usuń filtr warstwy.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Filtr tej warstwy łączy przycięcie do zasięgu z innymi warunkami w sposób, którego kopia nie może zachować: usuń filtr warstwy, a następnie ją skopiuj.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Obszar nie ma zasięgu we współrzędnych tej warstwy: podaj większy.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Obszaru nie można wyrazić we współrzędnych tej warstwy ({0}): leży poza miejscem, w którym ten układ jest zdefiniowany.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Obszar do skopiowania jest pusty lub nie jest skończonym zasięgiem (mapa bez żadnej zawartości, warstwa bez obiektu): najpierw przybliż do tego miejsca albo podaj obszar.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Ta warstwa jest edytowana: zapisz lub odrzuć zmiany, a następnie wróć do jej usługi.</translation>

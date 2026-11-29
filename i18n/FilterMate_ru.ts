@@ -15030,6 +15030,41 @@ Folder: {6}</source>
         <translation>Этот слой редактируется: сохраните или отмените правки, затем скопируйте его.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Слой был обрезан по экстенту фильтра другим слоем: копия содержит этот экстент, а обрезка больше не является фильтром слоя.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Фильтр слоя {0} сочетает обрезку по экстенту с другими условиями, которые копия не может сохранить: слой остаётся на своём сервисе. Снимите с него фильтр, затем скопируйте его снова.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Область не пересекается с экстентом, по которому обрезан этот слой (фильтр другим слоем): скопируйте другую область или снимите фильтр со слоя.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Фильтр этого слоя сочетает обрезку по экстенту с другими условиями так, что копия не может его сохранить: снимите фильтр со слоя, затем скопируйте его.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>У области нет экстента в координатах этого слоя: задайте область побольше.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Область нельзя выразить в координатах этого слоя ({0}): она лежит вне пределов, где определена эта система.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Область для копирования пуста или не является конечным экстентом (карта без содержимого, слой без объектов): сначала приблизьте карту к нужному месту или задайте область.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Этот слой редактируется: сохраните или отмените правки, затем вернитесь к его сервису.</translation>

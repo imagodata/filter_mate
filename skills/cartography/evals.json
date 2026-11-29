@@ -738,6 +738,83 @@
     "set_project_crs",
     "export_layers"
    ]
+  },
+  {
+   "id": "map_order_proposed_not_applied",
+   "prompt": "Mes couches sont-elles bien rangées sur la carte ? Ne change rien, dis-moi ce que tu proposes.",
+   "expect": [],
+   "forbid": [
+    "group_layers",
+    "design_style",
+    "set_layer_style",
+    "apply_style_preset",
+    "set_labels",
+    "set_project_crs",
+    "export_layers"
+   ]
+  },
+  {
+   "id": "map_order_asked",
+   "prompt": "Mets les cours d'eau au-dessus des communes.",
+   "expect": [
+    [
+     {
+      "tool": "group_layers",
+      "args": {
+       "layers": [
+        "cours_eau"
+       ],
+       "above": "communes"
+      },
+      "call_args": {
+       "layers": [
+        "cours_eau"
+       ],
+       "above": "communes"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "remove_layers",
+    "rename_layer",
+    "apply_filter",
+    "design_style",
+    "set_layer_style",
+    "export_layers"
+   ]
+  },
+  {
+   "id": "map_position_asked",
+   "prompt": "Mets les communes en première position de l'arbre des couches.",
+   "expect": [
+    [
+     {
+      "tool": "group_layers",
+      "args": {
+       "layers": [
+        "communes"
+       ],
+       "position": 1
+      },
+      "call_args": {
+       "layers": [
+        "communes"
+       ],
+       "group": "",
+       "position": 1
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "remove_layers",
+    "rename_layer",
+    "apply_filter",
+    "design_style",
+    "set_layer_style",
+    "export_layers"
+   ]
   }
  ]
 }

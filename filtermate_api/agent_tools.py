@@ -299,11 +299,27 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         total = details.feature_count if not details.subset and details.feature_count >= 0 else None
         return details.layer_id, details.name, total, applied, replaced
 
+    def _not_applied(reference: str) -> str:
+        """Why ``apply_filter`` did nothing: no such layer, or a layer that is not a vector one (a WMTS image, a raster,
+        a point cloud), which exists and is no layer "not found" (2026-11-29, audit P20)."""
+        try:
+            details = accessor.describe_layer(reference)
+        except Exception:  # a layer held in memory, a web service behind OGR, a busy QGIS: described elsewhere
+            return "Layer not found, or it is a layer this tool cannot describe (held in memory, a web service)."
+        if details is None:
+            return "Layer not found."
+        kind = getattr(details, "layer_kind", "")
+        if kind and kind != "vector":
+            return (f"'{details.name}' is a {kind} layer: apply_filter filters vector layers by an attribute "
+                    "expression. A raster or a point cloud is filtered by cross_filter (a vector source), "
+                    "point_cloud_filter or the pixel tools, not by apply_filter.")
+        return f"'{details.name}' could not be filtered: the provider refused the expression."
+
     def apply_filter(args: Dict[str, Any]) -> Dict[str, Any]:
         expression = _checked_expression(args["expression"])
         target, name, total, applied, replaced = _resolved_layer(args["layer_name"], expression, args.get("operator"))
         if not accessor.apply_filter(target, applied, SOURCE):
-            raise ToolFailure("Layer not found.")
+            raise ToolFailure(_not_applied(target))
         answer = {"success": True, "layer_name": name, "expression": applied, "active_filters": _active_after_change()}
         if replaced and replaced != applied:
             answer["replaced_filter"] = replaced  # the model sees a filter it may have meant to keep
@@ -536,7 +552,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
 
     def group_layers(args: Dict[str, Any]) -> Dict[str, Any]:
         return asdict(accessor.group_layers(args["layers"], group=args["group"], at_top=args["at_top"],
-                                            above=args.get("above", "")))
+                                            above=args.get("above", ""), position=args.get("position", 0)))
 
     def rename_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         return asdict(accessor.rename_layer(args["layer"], args["name"], group=args.get("group", False)))

@@ -15030,6 +15030,41 @@ Folder: {6}</source>
         <translation>이 레이어를 편집 중입니다. 편집 내용을 저장하거나 취소한 다음 복사하세요.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>이 레이어는 다른 레이어에 의한 필터의 범위로 잘려 있었습니다. 복사본은 그 범위를 담고 있으며, 이 자르기는 더 이상 레이어의 필터가 아닙니다.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>{0}의 필터는 범위로 자르기를 복사본이 유지할 수 없는 다른 조건과 섞고 있습니다. 레이어는 서비스에 그대로 남습니다. 필터를 해제한 다음 다시 복사하세요.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>영역이 이 레이어를 자른 범위와 만나지 않습니다(다른 레이어에 의한 필터). 다른 영역을 복사하거나 레이어의 필터를 해제하세요.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>이 레이어의 필터는 범위로 자르기를 다른 조건과 복사본이 유지할 수 없는 방식으로 섞고 있습니다. 레이어의 필터를 해제한 다음 복사하세요.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>이 영역은 이 레이어의 좌표에서 범위가 없습니다. 더 큰 영역을 지정하세요.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>이 영역을 이 레이어의 좌표({0})로 표현할 수 없습니다. 해당 좌표계가 정의된 범위 밖에 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>복사할 영역이 비어 있거나 유한한 범위가 아닙니다(아무것도 없는 지도, 피처가 없는 레이어). 먼저 해당 위치로 확대하거나 영역을 지정하세요.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>이 레이어를 편집 중입니다. 편집 내용을 저장하거나 취소한 다음 서비스로 돌아가세요.</translation>

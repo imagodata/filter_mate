@@ -4,7 +4,7 @@ import json
 import pytest
 
 from core.agent.project_summary import (
-    CHANGES_HEADER, HEADER, MAX_LAYERS, project_changes, project_state, project_summary)
+    CHANGES_HEADER, HEADER, LAYERS_HEADER, MAX_LAYERS, project_changes, project_state, project_summary)
 from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
@@ -17,7 +17,7 @@ def test_layers_counts_filters_and_selection():
                              "active_filter_expression": '"population" > 10000'},
                             {"name": "MNT", "layer_kind": "raster", "feature_count": -1}],
                            [{"name": "routes", "selected_count": 3}])
-    assert text.splitlines() == [HEADER, '- communes (vector, 586 features, filter: "population" > 10000)',
+    assert text.splitlines() == [HEADER, LAYERS_HEADER, '- communes (vector, 586 features, filter: "population" > 10000)',
                                  "- MNT (raster)", "Selected: routes (3)"]
 
 
@@ -60,9 +60,9 @@ def test_the_map_and_the_place_of_each_layer():
     text = project_summary([{"name": "communes", "layer_kind": "vector", "feature_count": 586, "crs_authid": "EPSG:2154"},
                             {"name": "ortho", "layer_kind": "raster", "crs_authid": "EPSG:4326", "group": "Fonds",
                              "visible": False}], view=VIEW)
-    assert text.splitlines()[1:4] == [
+    assert text.splitlines()[1:5] == [
         "Map: CRS EPSG:2154, scale 1:25000, visible extent xmin ymin xmax ymax = 569000 6270000 580000 6280000, "
-        "active layer: communes",
+        "active layer: communes", LAYERS_HEADER,
         "- communes (vector, 586 features)", "- ortho (raster, EPSG:4326, group: Fonds, hidden)"]
 
 
@@ -279,3 +279,32 @@ def test_a_crs_without_identifier_is_said_by_its_description():
                            _state(project_crs=custom, canvas_crs=custom)) == []
     assert f"Map: CRS {custom}" in project_summary(_rows(), [], {**VIEW, "project_crs": custom, "canvas_crs": custom})
     assert len(project_state(_rows(), [], {**VIEW, "project_crs": "x" * 500})["crs"]) <= 81
+
+
+def test_the_order_and_the_style_of_each_layer_are_told():
+    """The layers come top of the map first, each with its style in a few words (the map coherence rule)."""
+    rows = [{"layer_id": "p", "name": "hospitals", "layer_kind": "vector", "style": "single #2a78d6, labels name"},
+            {"layer_id": "z", "name": "communes", "layer_kind": "vector", "style": "graduated by population (5)"},
+            {"layer_id": "b", "name": "Esri Light Gray", "layer_kind": "raster", "style": ""}]
+    lines = project_summary(rows).splitlines()
+    assert lines[1] == LAYERS_HEADER
+    assert lines[2:5] == ["- hospitals (vector, style: single #2a78d6, labels name)",
+                          "- communes (vector, style: graduated by population (5))", "- Esri Light Gray (raster)"]
+    assert "style:" not in project_summary([rows[2]])
+
+
+def test_a_new_order_or_a_new_style_is_a_change_since_the_last_answer():
+    before = project_state([{"layer_id": "a", "name": "A", "style": "single #111111"},
+                            {"layer_id": "b", "name": "B", "style": "single #222222"},
+                            {"layer_id": "c", "name": "C", "style": "single #333333"}])
+    swapped = project_state([{"layer_id": "b", "name": "B", "style": "single #222222"},
+                             {"layer_id": "a", "name": "A", "style": "categorized by kind (4)"},
+                             {"layer_id": "c", "name": "C", "style": "single #333333"}])
+    assert project_changes(before, swapped) == ["- style changed: A", "- layer order changed, top first: B, A, C"]
+    # a layer added in the middle moves nobody: the layers that stayed keep their order
+    added = project_state([{"layer_id": "a", "name": "A", "style": "single #111111"},
+                           {"layer_id": "n", "name": "N", "style": "single #444444"},
+                           {"layer_id": "b", "name": "B", "style": "single #222222"},
+                           {"layer_id": "c", "name": "C", "style": "single #333333"}])
+    assert project_changes(before, added) == ["- layers added: N"]
+    assert project_changes(before, before) == []

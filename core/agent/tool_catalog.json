@@ -3158,7 +3158,7 @@
   {
    "name": "group_layers",
    "title": "Put layers in a group",
-   "description": "Organize the layer tree: put layers in a group, made where it is missing, first or last of it; or just above another layer, to draw them over it. Layers keep their data, style and visibility. Returns group, groups_made, moved and not_found. In the chat of FilterMate, undoing the turn puts each layer back and removes the groups it made.",
+   "description": "Organize the layer tree: put layers in a group, made where it is missing, first, last or at a position of it; or just above another layer, to draw them over it. The layers of a map read from points at the top, over lines, polygons, rasters, and a basemap at the bottom. Layers keep their data, style and visibility. Returns group, groups_made, moved and not_found. In the chat of FilterMate, undoing the turn puts each layer back and removes the groups it made.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -3190,6 +3190,13 @@
       "description": "A layer: put them just above it, in its group, so they are drawn over it; group and at_top are then not used",
       "maxLength": 1000,
       "type": "string"
+     },
+     "position": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "default": 0,
+      "description": "Their place in the group, 1 for the first (drawn over the others of the group), 2 for the second (a sub-group counts as one); 0: not used, at_top says"
      }
     },
     "required": [
