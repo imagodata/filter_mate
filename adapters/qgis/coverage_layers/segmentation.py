@@ -732,17 +732,15 @@ def is_similar(geometry: Any, reference_area: Any, reference_compactness: Any, r
 def area_measure(crs: Any) -> Any:
     """A function giving the area of a geometry in ``crs`` in square metres (None when unknown), set up once.
 
-    On the ellipsoid of the project; with none set and a geographic CRS, on the ellipsoid of the CRS:
-    a planar area in square degrees would be wrong by tens of percent away from the equator.
+    On the ellipsoid of the project; with none set, on the ellipsoid of the CRS: a planar area in square degrees would
+    be wrong by tens of percent away from the equator, and in Web Mercator by 87 % at 43 degrees.
     """
     from qgis.core import Qgis, QgsDistanceArea, QgsProject, QgsUnitTypes
     measure = QgsDistanceArea()
     project = QgsProject.instance()
     measure.setSourceCrs(crs, project.transformContext())
-    ellipsoid = project.ellipsoid() or 'NONE'
-    if ellipsoid == 'NONE' and crs is not None and crs.isGeographic():
-        ellipsoid = crs.ellipsoidAcronym() or 'EPSG:7030'
-    measure.setEllipsoid(ellipsoid)
+    from ...public_api.measures import measure_ellipsoid
+    measure.setEllipsoid(measure_ellipsoid(crs, project) or 'NONE')  # also a projection: Web Mercator is not planar
     area_unit = getattr(Qgis, 'AreaUnit', None)
     square_metres = area_unit.SquareMeters if area_unit is not None else QgsUnitTypes.AreaUnit.AreaSquareMeters
 

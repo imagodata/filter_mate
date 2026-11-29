@@ -344,7 +344,7 @@ class _RelationBody(BaseModel):
         default_factory=lambda: ["Intersect"], max_length=len(_PREDICATES),
         description=f"Any of {', '.join(_PREDICATES)}")
     buffer: float = Field(default=0.0, ge=-_MAX_BUFFER, le=_MAX_BUFFER,
-                          description="Buffer of the source geometry (source CRS units, metres for a geographic CRS)")
+                          description="Buffer of the source geometry, in metres")
     coverage_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Minimum share of a polygon target inside the source (%)")
     operator: Optional[str] = Field(default=None, description="Combine with the targets' previous filter: AND, OR, AND NOT (null = replace)")
 
