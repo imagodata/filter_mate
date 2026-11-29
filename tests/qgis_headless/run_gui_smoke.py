@@ -2433,8 +2433,77 @@ def s_panels_undo_check():
           f"{d.project_props['EXPORTING'].get('DATATYPE_TO_EXPORT')}")
 
 
+def s_panels_follow_begin():
+    iface.setActiveLayer(layer('lieux'))
+    dock().comboBox_filtering_current_layer.setLayer(layer('lieux'))
+    return current_is('lieux')
+
+
+def follow_keys(name):
+    """The options of ``name`` a cross filter of the agent sets in the panel, as the panel keeps them."""
+    props = app().PROJECT_LAYERS[layer(name).id()]
+    filtering = {key: props['filtering'].get(key) for key in (
+        'has_layers_to_filter', 'layers_to_filter', 'has_geometric_predicates', 'geometric_predicates',
+        'has_buffer_value', 'buffer_value', 'has_combine_operator', 'other_layers_combine_operator')}
+    return dict(filtering, groupbox=props['exploring'].get('current_exploring_groupbox'))
+
+
+def s_panels_follow():
+    """2026-11-29: a cross filter of the agent from zones; the panel then holds it on zones and shows zones, and the
+    undo of the turn puts the options and the layer shown back."""
+    turn_effects = importlib.import_module(f'{PACKAGE}.adapters.agent.turn_effects')
+    messages = importlib.import_module(f'{PACKAGE}.core.agent.messages')
+    layer('zones').removeSelection()
+    PANELS['follow_before'] = follow_keys('zones')
+    custom = app().PROJECT_LAYERS[layer('zones').id()]['exploring'].get('custom_selection_expression') or ''
+    PANELS['follow_group'] = ('custom_selection' if panels_module()._takes_all(custom)
+                              else PANELS['follow_before']['groupbox'])  # a condition there is the user's: left
+    recorder = turn_effects.EffectsRecorder()
+    arguments = {'source_layer': 'zones', 'target_layers': ['lieux'], 'predicates': ['Intersect'], 'buffer': 12.0,
+                 'operator': 'AND', 'selected_only': False}
+    recorder.before_call(messages.ToolCallPart('f1', 'cross_filter', arguments))
+    PANELS['followed'] = panels_module().follow_cross_filter(dock(), 'zones', ['lieux'], ['Intersect'], buffer=12.0,
+                                                             operator='AND')
+    recorder.after_call()
+    PANELS['follow_recorder'] = recorder
+    return current_is('zones')
+
+
+def s_panels_follow_check():
+    d = dock()
+    w = d.widgets['FILTERING']
+    check('panels: after a cross filter of the agent the panel shows its source, holding its targets, predicate, '
+          'buffer and operator',
+          PANELS['followed'] is True and d.current_layer.name() == 'zones'
+          and d.comboBox_filtering_current_layer.currentLayer() is layer('zones')
+          and (d.get_layers_to_filter() or []) == [layer('lieux').id()]
+          and w['GEOMETRIC_PREDICATES']['WIDGET'].checkedItems() == ['Intersect']
+          and abs(w['BUFFER_VALUE']['WIDGET'].value() - 12.0) < 1e-6
+          and d.pushButton_checkable_filtering_buffer_value.isChecked()
+          and d.pushButton_checkable_filtering_current_layer_combine_operator.isChecked()
+          and d.comboBox_filtering_other_layers_combine_operator.currentText() == 'AND'
+          and d.current_exploring_groupbox == PANELS['follow_group'],
+          f"{PANELS['followed']} {d.current_layer.name()} {follow_keys('zones')} {d.current_exploring_groupbox}")
+    effects = PANELS['follow_recorder'].finish()
+    PANELS['follow_effects'] = effects
+    check('panels: the turn keeps the options of the source and the layer the panel showed',
+          {'layer_options', 'exploring'} <= {effect[0] for effect in effects}
+          and 'selection' not in {effect[0] for effect in effects}, str([effect[:2] for effect in effects]))
+    turn_effects = importlib.import_module(f'{PACKAGE}.adapters.agent.turn_effects')
+    PANELS['follow_undo'] = turn_effects.apply_effects(effects, undo=True)
+    return current_is('lieux')
+
+
+def s_panels_follow_undo_check():
+    done, left = PANELS['follow_undo']
+    check('panels: undoing the cross filter shows the layer of before and puts the options of its source back',
+          dock().current_layer.name() == 'lieux' and follow_keys('zones') == PANELS['follow_before'] and not left,
+          f"done={done} left={left} now={follow_keys('zones')} before={PANELS['follow_before']}")
+
+
 PANEL_STEPS = [s_panels_setup, s_panels_zones, s_panels_set, s_panels_check, s_panels_other_layer_check,
-               s_panels_undo, s_panels_undo_check]
+               s_panels_undo, s_panels_undo_check, s_panels_follow_begin, s_panels_follow, s_panels_follow_check,
+               s_panels_follow_undo_check]
 
 
 # --- sources, model and MCP server from the menu "⋯" of the AGENT panel (2026-11-16), on the real panel ----------

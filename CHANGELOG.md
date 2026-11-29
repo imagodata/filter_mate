@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent cross filters: the FILTERING panel now shows the filter the agent made. The source layer becomes the current
+  layer of the dock and keeps the targets, predicates, buffer and combine operator; a source used whole selects the
+  custom selection of EXPLORING, which the panel reads as every feature. Changing the buffer and clicking Filter
+  therefore repeats the filter. Undo and Redo of the turn restore the options and the displayed layer. Without the
+  dock, or for protected, unlisted, raster, point-cloud or web-service sources, the panel stays unchanged. Tests:
+  `tests/unit/adapters/public_api/test_panel_options.py`, GUI smoke `FM_ONLY=panels`.
+
 ## [5.1.3] - 2026-11-27
 
 - Agent Markdown: tables retain column alignment, styled headers and alternating rows, with optional outer pipes and literal pipes inside code. Wider tables adapt to the dock as field/value records and return to columns when expanded. Answers also render nested lists, checklists, blockquotes, strikethrough, heading levels and matching code fences, with formatted link labels. Qt 5/Qt 6 checks cover streaming, resizing, themes, link targets and copying long code paths without invisible wrapping characters.
