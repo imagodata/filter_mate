@@ -340,9 +340,13 @@ class SimulatedProject:
                     "id": f"osm_{kind}_1", "kind": "vector", "count": 29, "fields": dict(fields),
                     "geometry": {"points": "Point", "lines": "MultiLineString", "polygons": "MultiPolygon"}[kind]})
                 made.append({"layer_id": f"osm_{kind}_1", "name": name, "geometry": kind, "feature_count": 29,
+                             "arranged": "placed at the top; styled #2a78d6, flat, for a light map",
                              "fields": list(fields)})
+            # As the tool answers (adapters/public_api/osm_features.py): a total only for one layer, each layer
+            # placed by its kind and styled, so a model has nothing left to restyle or reorder.
             return {"platform": args.get("platform", "overpass_fr"), "tags": shown, "layers": made,
-                    "feature_count": 29 * len(made), "crs_authid": "EPSG:4326",
+                    "feature_count": 29 if len(made) == 1 else None,
+                    "counts": ", ".join(f"29 {row['geometry']}" for row in made), "crs_authid": "EPSG:4326",
                     "note": "data of OpenStreetMap as its contributors mapped it"}
 
         def duplicate_layer(args):

@@ -21,7 +21,8 @@ from ...core.agent.population import (
 )
 from ...core.agent.osm import area_km2
 from .operations import running
-from .terrain import STOPPED, _Gdal, _area_in_degrees, _attempt, _ended_error, _in_background, _under_the_data
+from . import map_coherence
+from .terrain import STOPPED, _Gdal, _area_in_degrees, _attempt, _ended_error, _in_background
 
 CRS = 'EPSG:4326'  # the grid of the source: a pixel written is a block of its pixels, never a part of one
 _NOTE = ("total is the people of the rectangle around the area, not of a boundary: for the people inside "
@@ -216,7 +217,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
         ValueError: Not a population source, an area that cannot be read or is too large, nobody there, a server
             that does not answer, stopped; the message says which.
     """
-    from qgis.core import QgsProject, QgsRasterLayer
+    from qgis.core import QgsRasterLayer
     source = _population_source(platform, extra_domains)
     bbox = _area_in_degrees(extent_wkt, crs)
     problem = area_problem(bbox)
@@ -245,7 +246,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
         metadata = layer.metadata()
         metadata.setRights([source.attribution])
         layer.setMetadata(metadata)
-        _under_the_data(QgsProject.instance(), layer)
+        arranged = map_coherence.settle(layer, 'population')  # over the images, under the data, as a ramp
         kept = True
     except OSError:
         raise ValueError("the population could not be written in the temporary folder of QGIS (is the disk full?)") from None
@@ -256,7 +257,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
     return {'layer_id': layer.id(), 'name': layer.name(), 'platform': platform, 'crs_authid': CRS,
             'resolution': shown, 'width': read['width'], 'height': read['height'],
             'total': int(round(read['total'])), 'maximum': round(read['maximum'], 1),
-            'size': megabytes(data_store.size(path)),
+            'size': megabytes(data_store.size(path)), 'arranged': arranged,
             'summed_bounds': [round(value, 6) for value in summed],
             'summed_km2': round(area_km2(summed), 2), 'asked_km2': round(area_km2(bbox), 2),
             'attribution': source.attribution,

@@ -121,4 +121,7 @@ def test_the_fixed_part_is_under_23000(bench):
     # six of them, two to three times as long as the others, were cut to their words (-310): 22,973, the bound set
     # just above. What is left is the price of those skills in every request: taking one out of the list is the
     # next saving, not a longer bound.
+    # 2026-11-29 (map coherence, 1 of 3): 22,878 on main. The "Returns ..." sentences of the tools of the core are
+    # cut (-1,037: their answers say what they hold) and a line of the instructions tells the agent that what it adds
+    # arrives placed and styled, and that the layers of the user are not restyled unasked (+255): 22,096.
     assert fixed < 23000, fixed
