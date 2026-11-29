@@ -71,6 +71,21 @@ All notable changes to FilterMate will be documented in this file.
   `skills/*/evals.json` load unchanged. The mode of `--live` gets the same harness (`--mode`, `--call-slack`). Also
   `tests/qgis_headless/check_agent_stored_layers.py`: a layer the agent makes is a file of the project's store in the
   temporary folder of QGIS, and QGIS and the save of the agent say so. Tests: `tests/unit/agent/test_eval_policy.py`.
+- Sliders and boxes of the agent compose with the filter of their layer (5.1.4, audit of 2026-11-29, P5). Until now a
+  widget wrote the whole filter of its layer from the filter the layer had when its first widget was made: with a filter
+  the agent set afterwards (`"usage" = 'Résidentiel'`), moving a bound of the slider lost it (1,132 buildings instead of
+  278 in the audit). Now a widget only replaces the conditions it wrote before (its bounds, the values ticked) in the
+  current filter of the layer and keeps every other one, whoever set it. When the filter of the layer changes otherwise
+  (Clear filters, a filter replaced, an Undo) and a condition of a widget is no longer in it, the widget lets go: a
+  slider goes back to the end of its field, every value is ticked again, instead of showing a range the layer no longer
+  has. **Changed behaviour:** taking a widget away (its cross, `remove_widget`, or Undo of the request that made it) now
+  takes its conditions out of the filter of its layer, and only them; the cross used to leave the filter it had written
+  on the layer with no widget to move it again. The turns record what the widgets did (a filter cleared that reset a
+  slider), so Undo of that turn brings the slider back as it was. A layer deleted while its widgets were followed no
+  longer logs "wrapped C/C++ object has been deleted". The widgets of a project no longer keep a `base` filter (projects
+  saved before are read as they were). A filter of the user with a top-level `OR` or a SQL comment is one condition, never cut; a condition the user set that a widget says too stays when the widget goes. Tests: `tests/unit/agent/test_widgets.py`,
+  `tests/qgis_headless/check_agent_chat.py` (`check_widget_composition`, `FM_ONLY=widgets` to run it alone: 11 checks
+  fail on main, none on this branch, on QGIS 3.22, LTR and stable).
 - What the model reads about where the agent's data go is true again (5.1.4): `add_layer`, `local_copy`,
   `contour_lines`, `run_algorithm` and `describe_algorithm` still said "project memory", "held in memory" and "file-only
   providers need Save project and layers first", from before the files of the temporary folder of QGIS; they now say
