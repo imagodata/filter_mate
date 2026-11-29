@@ -1348,6 +1348,423 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
         <translation>Požadavek je zpět v řádku níže: odešlete ho znovu, až budete chtít.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the export of any layer to files, in any sub-folder and format</source>
+        <translation>export libovolné vrstvy do souborů, do libovolné podsložky a formátu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="291"/>
+        <source>Its atlas pages are written in a new sub-folder of this folder.</source>
+        <translation>Stránky jeho atlasu se zapíší do nové podsložky této složky.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Not removed, they have unsaved edits: {}</source>
+        <translation>Neodebráno, mají neuložené úpravy: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
+        <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Agent chce do projektu přidat tuto vrstvu z adresy, která nepatří k žádnému z vašich povolených zdrojů:
+{}
+
+QGIS ji čte z tohoto serveru a obsah vrstvy může být odeslán poskytovateli agenta. Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
+        <source>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Agent chce do projektu přidat tuto vrstvu ze serveru zdroje, který jste povolili:
+{}
+
+QGIS ji čte z tohoto serveru a obsah vrstvy může být odeslán poskytovateli agenta. Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <source>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Agent chce do projektu přidat tento soubor z vašeho počítače:
+{}
+
+Agent pak bude moci přečíst jeho obsah a přečtené může být odesláno poskytovateli agenta. Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
+        <source>every later call of the tool {}</source>
+        <translation>každé další volání nástroje {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="343"/>
+        <source>the export of any layout to files</source>
+        <translation>export libovolné tiskové sestavy do souborů</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the removal of any layer from the project</source>
+        <translation>odebrání libovolné vrstvy z projektu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="337"/>
+        <source>the deletion of features in the layer {}</source>
+        <translation>mazání prvků ve vrstvě {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="335"/>
+        <source>every layer the agent adds from {}</source>
+        <translation>každou vrstvu, kterou agent přidá z {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="334"/>
+        <source>every file of this computer that the agent adds to the project</source>
+        <translation>každý soubor z tohoto počítače, který agent přidá do projektu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
+        <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
+        <translation>„Ano, pro tuto konverzaci“ pokrývá {}, dokud nezačnete novou konverzaci, neotevřete jiný projekt nebo nezměníte režim.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
+        <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
+        <translation>⚠ Působí mimo QGIS: „Vrátit toto kolo“ na to nedosáhne.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
+        <source>Matching features: {}</source>
+        <translation>Dotčené prvky: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
+        <source>⚠ Writes a file: Undo this turn does not delete it.</source>
+        <translation>⚠ Zapisuje soubor: „Vrátit toto kolo“ jej nesmaže.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
+        <source>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</source>
+        <translation>Agent chce exportovat tiskovou sestavu {} jako soubor {} do:
+{}
+
+{}
+Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="290"/>
+        <source>A file already there is kept: the new one takes another name (…_2).</source>
+        <translation>Již existující soubor se zachová: nový dostane jiný název (…_2).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
+        <source>⚠ Writes files: Undo this turn does not delete them.</source>
+        <translation>⚠ Zapisuje soubory: „Vrátit toto kolo“ je nesmaže.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
+        <source>A file of the same name already in this folder is replaced.</source>
+        <translation>Soubor se stejným názvem, který již v této složce je, bude nahrazen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="281"/>
+        <source>No file of this folder is replaced.</source>
+        <translation>Žádný soubor v této složce nebude nahrazen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
+        <source>These files are replaced: {}</source>
+        <translation>Tyto soubory budou nahrazeny: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
+        <source>The zip replaces nothing: a number is added to its name when it exists.</source>
+        <translation>Soubor zip nic nenahrazuje: pokud už existuje, přidá se k jeho názvu číslo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="269"/>
+        <source>with a {} style file for each layer</source>
+        <translation>se souborem stylu {} pro každou vrstvu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="267"/>
+        <source>packed in {}.zip</source>
+        <translation>zabaleno do {}.zip</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="265"/>
+        <source>all vector layers together in {}.gpkg</source>
+        <translation>všechny vektorové vrstvy dohromady v {}.gpkg</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="263"/>
+        <source>{} for point clouds</source>
+        <translation>{} pro mračna bodů</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="261"/>
+        <source>{} for rasters</source>
+        <translation>{} pro rastry</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="259"/>
+        <source>{} for vector layers</source>
+        <translation>{} pro vektorové vrstvy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="250"/>
+        <source>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</source>
+        <translation>Agent chce exportovat tyto vrstvy do souborů:
+{}
+
+Složka: {}
+Formát: {}
+{}
+
+Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="246"/>
+        <source>{}, inside the export folder you choose next</source>
+        <translation>{}, ve složce exportu, kterou vyberete následně</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
+        <translation>⚠ „Vrátit toto kolo“ obnoví ostatní vrstvy, ne {}: jejich data existují pouze v paměti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
+        <translation>⚠ „Vrátit toto kolo“ je nemůže obnovit: jejich data existují pouze v paměti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
+        <translation>↩ Lze vrátit zpět: „Vrátit toto kolo“ je obnoví i s jejich stylem a filtrem. Jejich datové soubory se nemažou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
+        <source>Do you agree?</source>
+        <translation>Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Held in memory only, lost for good: {}</source>
+        <translation>Pouze v paměti, nenávratně ztracené: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="221"/>
+        <source>The agent wants to remove these layers from the project:
+{}</source>
+        <translation>Agent chce z projektu odebrat tyto vrstvy:
+{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
+        <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
+        <translation>↩ „Vrátit toto kolo“ vrstvu odebere; požadavek odeslaný na server vzít zpět nelze.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
+        <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
+        <translation>⚠ Není to jeden z vašich zdrojů: požadavek dorazí na tento server a „Vrátit toto kolo“ ho nemůže vzít zpět.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
+        <source>the source is masked outside the selection</source>
+        <translation>zdroj je mimo výběr skrytý</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="179"/>
+        <source>coverage</source>
+        <translation>pokrytí</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="178"/>
+        <source>at least {} % of the area of the feature</source>
+        <translation>alespoň {} % plochy prvku</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="170"/>
+        <source>Expression: {}</source>
+        <translation>Výraz: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="168"/>
+        <source>Return number {}</source>
+        <translation>Číslo návratu {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Intensity</source>
+        <translation>Intenzita</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Elevation (Z)</source>
+        <translation>Nadmořská výška (Z)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="156"/>
+        <source>Classes {}</source>
+        <translation>Třídy {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Road surface</source>
+        <translation>Povrch vozovky</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Rail</source>
+        <translation>Železnice</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>High noise</source>
+        <translation>Vysoký šum</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Bridge deck</source>
+        <translation>Mostovka</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Water</source>
+        <translation>Voda</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Low point (noise)</source>
+        <translation>Nízký bod (šum)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>High vegetation</source>
+        <translation>Vysoká vegetace</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Building</source>
+        <translation>Budova</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Unclassified</source>
+        <translation>Neklasifikováno</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Medium vegetation</source>
+        <translation>Střední vegetace</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Low vegetation</source>
+        <translation>Nízká vegetace</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Ground</source>
+        <translation>Terén</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="132"/>
+        <source>band {}</source>
+        <translation>pásmo {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="127"/>
+        <source>Selection mode {}</source>
+        <translation>Režim výběru {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="123"/>
+        <source>Raster calculator: {}</source>
+        <translation>Rastrová kalkulačka: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes {}</source>
+        <translation>Třídy pixelů {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes (none given)</source>
+        <translation>Třídy pixelů (žádné nezadány)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="109"/>
+        <source>{} (no bound given)</source>
+        <translation>{} (nezadána žádná mez)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="103"/>
+        <source>inside {} polygon(s)</source>
+        <translation>uvnitř {} polygonu/polygonů</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="101"/>
+        <source>the objects drawn in the dock</source>
+        <translation>objekty nakreslené v panelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Roughness</source>
+        <translation>Drsnost</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Hillshade</source>
+        <translation>Stínovaný reliéf</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
+        <source>Aspect</source>
+        <translation>Expozice</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Values</source>
+        <translation>Hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Slope</source>
+        <translation>Sklon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
+        <source>{} ≤ {}</source>
+        <translation>{} ≤ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="64"/>
+        <source>{} ≥ {}</source>
+        <translation>{} ≥ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="62"/>
+        <source>{} from {} to {}</source>
+        <translation>{} od {} do {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
         <source>The request is back in the line below.</source>
         <translation>Požadavek je zpět ve frontě níže.</translation>

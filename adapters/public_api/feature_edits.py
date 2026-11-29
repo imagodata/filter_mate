@@ -255,6 +255,17 @@ def delete_features(layer: str, expression: str = '', selected_only: bool = Fals
     return _answer(found, deleted=len(ids))
 
 
+def count_to_delete(layer: str, expression: str = '', selected_only: bool = False) -> int:
+    """How many features ``delete_features`` would delete now, nothing changed.
+
+    Raises:
+        ValueError: For what ``delete_features`` refuses: a layer that cannot be edited, nothing chosen, a refused
+            expression, nothing selected, too many.
+    """
+    found = _editable_layer(layer, 'DeleteFeatures')
+    return len(_chosen_ids(found, expression, selected_only))
+
+
 def add_features(layer: str, features: List[Dict[str, Any]], crs: str = '') -> Dict[str, Any]:
     """Add features from WKT geometries and attributes, in the edit buffer.
 

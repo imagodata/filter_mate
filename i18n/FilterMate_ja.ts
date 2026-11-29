@@ -1348,6 +1348,423 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>リクエストは下の行に戻されました。準備ができたら、もう一度送信してください。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the export of any layer to files, in any sub-folder and format</source>
+        <translation>任意のレイヤーの、任意のサブフォルダ・形式でのファイルへのエクスポート</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="291"/>
+        <source>Its atlas pages are written in a new sub-folder of this folder.</source>
+        <translation>そのアトラスのページは、このフォルダ内の新しいサブフォルダに書き込まれます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Not removed, they have unsaved edits: {}</source>
+        <translation>削除されませんでした。未保存の編集内容があります：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
+        <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>エージェントが、有効にしたどのソースにも属さないアドレスから次のレイヤーをプロジェクトに追加しようとしています:
+{}
+
+QGIS がそのサーバーから読み込み、レイヤーの内容がエージェントのプロバイダーに送信される場合があります。許可しますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
+        <source>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>エージェントが、有効にしたソースのサーバーから次のレイヤーをプロジェクトに追加しようとしています:
+{}
+
+QGIS がそのサーバーから読み込み、レイヤーの内容がエージェントのプロバイダーに送信される場合があります。許可しますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <source>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+        <translation>エージェントがお使いのコンピューターの次のファイルをプロジェクトに追加しようとしています:
+{}
+
+追加すると、エージェントはその内容を読み取れるようになり、読み取った内容はエージェントのプロバイダーに送信される場合があります。許可しますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
+        <source>every later call of the tool {}</source>
+        <translation>ツール {} の以降のすべての呼び出し</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="343"/>
+        <source>the export of any layout to files</source>
+        <translation>任意のレイアウトのファイルへのエクスポート</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the removal of any layer from the project</source>
+        <translation>プロジェクトからの任意のレイヤーの削除</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="337"/>
+        <source>the deletion of features in the layer {}</source>
+        <translation>レイヤー {} の地物の削除</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="335"/>
+        <source>every layer the agent adds from {}</source>
+        <translation>エージェントが {} から追加するすべてのレイヤー</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="334"/>
+        <source>every file of this computer that the agent adds to the project</source>
+        <translation>エージェントがプロジェクトに追加するこのコンピューターのすべてのファイル</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
+        <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
+        <translation>「はい、この会話では許可」は {} に適用されます。新しい会話を始める、別のプロジェクトを開く、またはモードを変更するまで有効です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
+        <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
+        <translation>⚠ QGIS の外で動作します：「このターンを元に戻す」は及びません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
+        <source>Matching features: {}</source>
+        <translation>対象の地物：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
+        <source>⚠ Writes a file: Undo this turn does not delete it.</source>
+        <translation>⚠ ファイルを書き込みます：「このターンを元に戻す」では削除されません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
+        <source>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</source>
+        <translation>エージェントがレイアウト {} を {} ファイルとして次の場所にエクスポートしようとしています:
+{}
+
+{}
+許可しますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="290"/>
+        <source>A file already there is kept: the new one takes another name (…_2).</source>
+        <translation>既にあるファイルは保持されます：新しいファイルは別の名前（…_2）になります。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
+        <source>⚠ Writes files: Undo this turn does not delete them.</source>
+        <translation>⚠ ファイルを書き込みます：「このターンを元に戻す」では削除されません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
+        <source>A file of the same name already in this folder is replaced.</source>
+        <translation>このフォルダに既にある同名のファイルは置き換えられます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="281"/>
+        <source>No file of this folder is replaced.</source>
+        <translation>このフォルダのファイルは置き換えられません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
+        <source>These files are replaced: {}</source>
+        <translation>次のファイルは置き換えられます：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
+        <source>The zip replaces nothing: a number is added to its name when it exists.</source>
+        <translation>zip は何も置き換えません：同名のものがある場合は名前に番号が追加されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="269"/>
+        <source>with a {} style file for each layer</source>
+        <translation>レイヤーごとに {} スタイルファイルを付ける</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="267"/>
+        <source>packed in {}.zip</source>
+        <translation>{}.zip にまとめる</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="265"/>
+        <source>all vector layers together in {}.gpkg</source>
+        <translation>すべてのベクタレイヤーを {}.gpkg にまとめる</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="263"/>
+        <source>{} for point clouds</source>
+        <translation>ポイントクラウドは {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="261"/>
+        <source>{} for rasters</source>
+        <translation>ラスタは {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="259"/>
+        <source>{} for vector layers</source>
+        <translation>ベクタレイヤーは {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="250"/>
+        <source>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</source>
+        <translation>エージェントが次のレイヤーをファイルにエクスポートしようとしています:
+{}
+
+フォルダ：{}
+形式：{}
+{}
+
+許可しますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="246"/>
+        <source>{}, inside the export folder you choose next</source>
+        <translation>{}、この後で選ぶエクスポートフォルダ内</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
+        <translation>⚠ 「このターンを元に戻す」は {} 以外のレイヤーを復元します：そのデータはメモリ内にしかありません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
+        <translation>⚠ 「このターンを元に戻す」では復元できません：データはメモリ内にしかありません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
+        <translation>↩ 元に戻せます：「このターンを元に戻す」でスタイルとフィルターごと復元されます。データファイルは削除されません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
+        <source>Do you agree?</source>
+        <translation>許可しますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Held in memory only, lost for good: {}</source>
+        <translation>メモリ内のみ、完全に失われます：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="221"/>
+        <source>The agent wants to remove these layers from the project:
+{}</source>
+        <translation>エージェントが次のレイヤーをプロジェクトから削除しようとしています:
+{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
+        <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
+        <translation>↩ 「このターンを元に戻す」でレイヤーは削除されますが、サーバーに送ったリクエストは取り消せません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
+        <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
+        <translation>⚠ 有効なソースではありません：リクエストはそのサーバーに届き、「このターンを元に戻す」では取り消せません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
+        <source>the source is masked outside the selection</source>
+        <translation>ソースは選択範囲外ではマスクされます</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="179"/>
+        <source>coverage</source>
+        <translation>被覆率</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="178"/>
+        <source>at least {} % of the area of the feature</source>
+        <translation>地物の面積の {}% 以上</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="170"/>
+        <source>Expression: {}</source>
+        <translation>式：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="168"/>
+        <source>Return number {}</source>
+        <translation>リターン番号 {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Intensity</source>
+        <translation>強度</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Elevation (Z)</source>
+        <translation>標高（Z）</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="156"/>
+        <source>Classes {}</source>
+        <translation>クラス {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Road surface</source>
+        <translation>路面</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Rail</source>
+        <translation>鉄道</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>High noise</source>
+        <translation>高いノイズ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Bridge deck</source>
+        <translation>橋面</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Water</source>
+        <translation>水域</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Low point (noise)</source>
+        <translation>低い点（ノイズ）</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>High vegetation</source>
+        <translation>高木植生</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Building</source>
+        <translation>建物</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Unclassified</source>
+        <translation>未分類</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Medium vegetation</source>
+        <translation>中木植生</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Low vegetation</source>
+        <translation>低木植生</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Ground</source>
+        <translation>地面</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="132"/>
+        <source>band {}</source>
+        <translation>バンド {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="127"/>
+        <source>Selection mode {}</source>
+        <translation>選択モード {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="123"/>
+        <source>Raster calculator: {}</source>
+        <translation>ラスタ計算機：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes {}</source>
+        <translation>ピクセルクラス {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes (none given)</source>
+        <translation>ピクセルクラス（指定なし）</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="109"/>
+        <source>{} (no bound given)</source>
+        <translation>{}（境界値が指定されていません）</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="103"/>
+        <source>inside {} polygon(s)</source>
+        <translation>{} 個のポリゴンの内側</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="101"/>
+        <source>the objects drawn in the dock</source>
+        <translation>パネルに描かれたオブジェクト</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Roughness</source>
+        <translation>粗度</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Hillshade</source>
+        <translation>陰影起伏</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
+        <source>Aspect</source>
+        <translation>傾斜方位</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Values</source>
+        <translation>値</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Slope</source>
+        <translation>傾斜</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
+        <source>{} ≤ {}</source>
+        <translation>{} ≤ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="64"/>
+        <source>{} ≥ {}</source>
+        <translation>{} ≥ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="62"/>
+        <source>{} from {} to {}</source>
+        <translation>{}（{}～{}）</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
         <source>The request is back in the line below.</source>
         <translation>リクエストは下の待ち行列に戻りました。</translation>

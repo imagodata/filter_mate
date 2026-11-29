@@ -447,6 +447,22 @@ handlers accept, and their kind):
   call reaches, not as a whole (`permissions.grant_key`): `add_layer` for the host of its address (local files are
   another yes), `delete_features` for its layer. A text read on the web cannot ride a yes given to another address.
   The question shows the address whole, up to 600 characters after the host, and says how many are not shown.
+- **What a card says is true of the call, not of its tool** (`ui/controllers/agent_card_texts.py`, the facts read by
+  `adapters/agent/card_facts.py`; the questions say Yes and No everywhere). `add_layer` of a file of the computer is no
+  "remote source" and carries no warning (Undo takes it back); of an address on the host of a source ticked it says so
+  and that the request cannot be taken back; of any other address it says it is none of the sources and warns.
+  `remove_layers` lists what Undo really gives back (measured in QGIS: the layer comes back with its style and filter,
+  its data files are never deleted) and what it does not: a layer held in memory only is lost for good; a layer with
+  unsaved edits is not removed (the tool refuses it). `export_layers` and `export_layout` say the folder they write into (the export folder and the sub-folder), the
+  format of each kind of layer, and whether a file is replaced: an export of layers overwrites a file of the same name
+  (the card names the files it will replace when it can tell them exactly, and says the rule otherwise: style files, a
+  zip, a single GeoPackage), an export of a layout never does (`…_2`), a zip neither. A connector
+  action shows its arguments in words, and `delete_features` the number of features that match. The third button's
+  scope is written under the buttons: every file of the computer, every layer from that host, the features of that
+  layer, any removal, any export, or the tool by name. The arguments of a `cross_filter` or a `point_cloud_filter`
+  are words for every kind of source (`Slope ≤ 10 %`, `Aspect from 135° to 225°`, `Pixel classes 1, 3, 5`,
+  `Classes 2 (Ground), 6 (Building)`, `at least 50 % of the area of the feature`), a value no case knows as `name
+  value`, never JSON.
 - The level is read at each call (`ChatEngine(policy=...)`), and the mode sent with each request, after the project
   summary, when it is not Act (the system prompt stays constant for the cache).
 - An invalid call is never asked nor refused: it runs to answer its mistake.

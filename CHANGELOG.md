@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, the cards that ask before an action (5.1.4): each says what is true of this call, not of its tool, in the 34
+  languages. A file of the computer added with `add_layer` is no longer "a remote source" with "⚠ Reaches outside QGIS";
+  an address on the host of a source you enabled and any other address are told apart, the second with a warning.
+  `remove_layers` no longer says "their files stay, their styles and filters are lost" and "Final": measured in QGIS,
+  Undo brings the layer back with its style and its filter (the card says so); a layer held in memory only cannot come
+  back (the card says so, by name), and a layer with unsaved edits is not removed at all (the tool refuses it; the card
+  says so). `export_layers` and `export_layout` name their folder and format and whether a file is replaced: an export
+  of layers overwrites a file of the same name (the files are named when they can be told exactly, the rule
+  otherwise: style files, zip, single GeoPackage), a layout export never does (`…_2`; the old card said it did). A
+  layer or a file added says that what it holds can be sent to the provider of the agent. A connector action shows its arguments in
+  words, `delete_features` the number of features that match, and "Yes for this conversation" the scope it covers
+  (this tool, this host, this layer) under the buttons. One vocabulary: Yes and No. The arguments of a `cross_filter`
+  on a raster or a point cloud, and of `point_cloud_filter`, are words, not JSON: `Slope ≤ 10 %`, `Aspect from 135° to
+  225°`, `Pixel classes 1, 3, 5`, `Classes 2 (Ground), 6 (Building)`, `at least 50 % of the area of the feature`, the
+  masked source. Tests: `tests/unit/ui/controllers/test_agent_card_words.py`, `tests/qgis_headless/check_agent_cards.py`.
 - Agent, provider failures (5.1.4): a local model slow to answer (Ollama without a GPU, while it loads) is no longer cut
   after 60 s with "QGIS stopped waiting for the provider": a request of the chat waits as long as the timer of the plugin
   (180 s of silence). QGIS ignores a timeout set on the request, so the transport raises QGIS's own for that one call

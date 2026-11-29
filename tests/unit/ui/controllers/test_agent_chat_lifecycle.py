@@ -234,6 +234,11 @@ def ctrl_module(monkeypatch):
     bounded_http = _load(monkeypatch, "adapters.agent.bounded_http", "adapters/agent/bounded_http.py")
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
+    # The words of the cards and the facts they read are the real modules: a stub package would answer a mock.
+    card_texts = _load(monkeypatch, "ui.controllers.agent_card_texts", "ui/controllers/agent_card_texts.py")
+    monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_card_texts", card_texts, raising=False)
+    card_facts = _load(monkeypatch, "adapters.agent.card_facts", "adapters/agent/card_facts.py")
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.agent"], "card_facts", card_facts, raising=False)
     _load(monkeypatch, "ui.controllers.setup_wizard", "ui/controllers/setup_wizard.py")
     _load(monkeypatch, "ui.controllers.welcome_tour", "ui/controllers/welcome_tour.py")
     module = _load(monkeypatch, "ui.controllers.agent_chat_controller", "ui/controllers/agent_chat_controller.py")
@@ -1160,8 +1165,9 @@ def test_a_confirm_card_names_the_layers_and_how_reversible_they_are(ctrl_module
     assert controller._confirm_text(deleted).count("edit buffer") == 1  # own wording, no duplicate line
     removed = call("2", "remove_layers", {"layers": ["A", "B", "A"]})
     assert controller._confirm_layers(removed) == ["A", "B"]
-    assert "Final" in controller._reversibility_text(removed)
-    assert "Final" in controller._confirm_text(removed)
+    # What Undo gives back of a layer removed is told (2026-11-29): the layer, its style and its filter; not "Final".
+    assert "brings them back" in controller._reversibility_text(removed)
+    assert "brings them back" in controller._confirm_text(removed) and "Final" not in controller._confirm_text(removed)
     filtered = call("3", "apply_filter", {"layer_name": "roads", "expression": '"kind" = 1'})
     assert controller._confirm_layers(filtered) == ["roads"]
     assert "Undo" in controller._reversibility_text(filtered)
@@ -1224,9 +1230,11 @@ def test_a_question_leaves_no_argument_out(ctrl_module, controller):  # noqa: F8
                                      "coverage_min": 30, "filter_source": True, "operator": "XOR",
                                      "raster_selection": {"band": 1, "min": 10}, "predicates": "Touch"})
     words = controller._call_words(odd)
-    for part in ("coverage min 30", "filter source Yes", "operator XOR", 'raster selection {"band": 1, "min": 10}',
-                 "predicates Touch"):
+    # In words (2026-11-29), never JSON: the coverage, the mask, what the raster keeps; the rest as name and value.
+    for part in ("at least 30 % of the area of the feature", "the source is masked outside the selection",
+                 "operator XOR", "min 10", "predicates Touch"):
         assert part in words
+    assert "{" not in words and "coverage min" not in words and "raster selection" not in words
     renamed = call("2", "rename_layer", {"layer": "roads", "name": "Routes"})
     assert controller._call_words(renamed) == "layer roads · name Routes"
     cleared = call("3", "clear_filters", {"layers": ["roads"]})
