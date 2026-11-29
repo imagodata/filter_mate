@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, what the model is told: `apply_filter` no longer lists `source` in the chat, a tag of the REST API and of
+  the stdio MCP server that its handler in the plugin never read (92 characters fewer in every request; REST and
+  stdio MCP keep it, and a call that still gives one runs). `apply_filter` and `preview_filter` take `layer` for
+  `layer_name`, as the 31 other tools name it: such a call cost a turn (`$.layer_name: required`); the two names
+  with two values are refused. Wrong words corrected: the cartography and terrain skills named CARTO basemaps, which
+  need a key (`esri_light_gray` now); `point_cloud_filter` named `undo_filter`, absent from the chat;
+  `geometry_filter` said "not in the undo history"; `list_layers` said "Call this first". Tests:
+  `tests/unit/agent/test_argument_aliases.py`.
 - Agent thread: a card that holds the turn (the permission card, the questions of `ask_user`) is brought into view
   when it shows, wherever the view was: after a long first request it waited below the edge while the agent read as
   "Thinking...". A request the user has just sent brings the thread to its end too. What does not hold the turn

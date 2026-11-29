@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """Families of tools: the tools of one kind of task, offered to the chat once the agent loads its skill.
 
-Plain Python. An option of the agent (on by default): fewer tools in each request. The
-tools that filter and read (``FILTERING_TOOLS``) are always offered, and load_skill; the other tools a skill of the
-plugin names come with that skill, when the chat can load it (find_place is always offered too: finding a place
-needs no instructions). A tool no such skill names stays offered, and a skill
-from elsewhere unlocks nothing (its tools are ignored, ``skills.set_extra``). Other applications (MCP) always get
-every tool.
+Plain Python. An option of the agent (on by default): fewer tools in each request. The core of the tools
+(``CORE``, use_tools and load_skill among them) is offered at once; every other tool of the plugin, find_place
+too, is listed in the index of the instructions and comes when use_tools adds it, with a skill of the plugin that
+names it (when the chat can load it), or when the model calls it (offered and run in the same turn,
+``ChatEngine``). A skill from elsewhere unlocks nothing (its tools are ignored, ``skills.set_extra``). Other
+applications (MCP) always get every tool.
 """
 from __future__ import annotations
 
