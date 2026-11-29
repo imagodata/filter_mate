@@ -450,6 +450,15 @@ handlers accept, and their kind):
   call reaches, not as a whole (`permissions.grant_key`): `add_layer` for the host of its address (local files are
   another yes), `delete_features` for its layer. A text read on the web cannot ride a yes given to another address.
   The question shows the address whole, up to 600 characters after the host, and says how many are not shown.
+- **A call that fails for sure is not asked about** (`adapters/agent/call_checks.py`, the `checks` of `ToolExecutor`, the chat
+  only): a layout absent from the project, a sub-folder `valid_subfolder` refuses (also checked by every export before
+  the export folder is asked for), a deletion matching no feature (or refused: not editable, nothing selected, a bad
+  expression), an `add_layer` that `source_problem` refuses or of a file that does not exist, a removal of layers that
+  are absent or hold unsaved edits, an export of no layer of the project: the verdict is *run* and the answer is the
+  reason, with no card. One reading per call (cached until it ran); a reading that fails, or a FilterMate that is busy,
+  leaves the call to its tool. **Keyboard**: a card takes the focus on No (the default button, Enter says no), Esc says
+  no, the initials of the translated Yes and No answer; none for the third answer; the focus stays with a text field
+  that holds something.
 - **What a card says is true of the call, not of its tool** (`ui/controllers/agent_card_texts.py`, the facts read by
   `adapters/agent/card_facts.py`; the questions say Yes and No everywhere). `add_layer` of a file of the computer is no
   "remote source" and carries no warning (Undo takes it back); of an address on the host of a source ticked it says so

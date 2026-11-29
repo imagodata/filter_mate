@@ -120,6 +120,7 @@ from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
 from . import agent_card_texts as card_texts
 from ...adapters.agent import card_facts
+from ...adapters.agent.call_checks import CallChecks
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
@@ -1953,6 +1954,7 @@ class AgentChatController(QObject):
         # ticked does.
         opens_web = (any(source.kind not in NO_FILE_KINDS for source in data_sources)
                      or any(kind not in NO_FILE_KINDS for kind in configured_kinds.values()))
+        self._last_opens_web = opens_web  # the engine copies it when it builds its own handlers
         handlers = build_handlers(accessor, self._agent_export_root, share_values=values.send_values,
                                   allow_remote_sources=opens_web,
                                   # The panel shows a cross filter of a request of the chat only: a recipe (live
@@ -3452,6 +3454,7 @@ class AgentChatController(QObject):
             self._say(str(exc), error=True, offer_settings=True)
             return None
         tools, handlers, active = self.tools_and_handlers(values)
+        self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)
         offered = [tool.name for tool in tools]  # before the families: a tool a skill brings later is offered too
         # Nothing connects here: a connector the user ticked is an entry of load_skill, connected when the model
         # loads it (2026-11-14: each conversation waited for every connector, one that stalled among them).
@@ -3471,7 +3474,9 @@ class AgentChatController(QObject):
         self._resume_session(session, values)
         self._engine_identity = (values.preset, values.model)
         self._engine_context = self._session_context(values)
-        executor = ToolExecutor(tools, self._chat_owned(handlers))
+        # A call certain to fail is not asked about (no card before an error): the chat only, a recipe asks as before.
+        executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
+            lambda: bool(getattr(self, "_opens_web", False)), self._export_root_now))
         executor.hold(held)
 
         def auto_offer_held(name: str) -> bool:
