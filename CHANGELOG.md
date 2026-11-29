@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- What Undo and Redo left of a request (5.1.4, audit of 2026-11-29, P6). A favorite kept by `save_favorite` stays in the
+  list after Undo, naming a layer that Undo renamed back: the request now records it, Undo takes it away (unless the user
+  renamed or rewrote it since) and Redo brings it back with its id, its fields and its dates. A layer the request
+  duplicated with features selected came back from Redo with none selected (a layer definition holds no selection): the
+  selection is recorded and played again. And `undo_agent_step`, called after a Redo, answered `"left": ["communes"]`
+  and kept the graduated style and the labels: QGIS does not write a graduated style back as it read it
+  (`trimtrailingzeroes="1"` becomes `"0"`), so the style put back by the Redo looked changed by the user; the check now
+  compares it with the style the request left read and written again on a copy of the layer (not for WFS and OAPIF
+  layers, which a copy would ask the server for). Not undone, as announced: files already exported, edits already saved.
+  Tests: `tests/qgis_headless/check_agent_chat.py` (`check_undo_leftovers`; two fail on main, none here, on QGIS 3.22,
+  LTR and stable), `run_gui_smoke.py` `FM_ONLY=agent_undo` (the favorite), `tests/unit/core/services/test_favorites_restore.py`.
 - Agent, provider failures (5.1.4): a local model slow to answer (Ollama without a GPU, while it loads) is no longer cut
   after 60 s with "QGIS stopped waiting for the provider": a request of the chat waits as long as the timer of the plugin
   (180 s of silence). QGIS ignores a timeout set on the request, so the transport raises QGIS's own for that one call

@@ -25,6 +25,8 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
 * ``("widgets", "", before, after)``: the widgets of the panel kept in the project (``core/agent/widgets.py``), any turn
   that changed them (a tool, or a filter that let go of what a widget asked): undone, the conditions of the widgets taken
   away leave the filters of their layers, and those the widgets brought back come back (``agent_widgets.apply_layer``);
+* ``("favorite", "", data, "", name)``: a favorite the turn made (save_favorite), as the dict of its fields: undone, it
+  goes (unless changed since); applied again, it comes back with its id;
 * ``("recipes", "", before, after)``: the recipes kept in the project (``core/agent/recipes.py``), as JSON;
 * ``("edits", layer_id, before, after, name, opened)``: the index of the undo stack of a layer being edited, before
   and after the commands of the turn (``adapters/public_api/feature_edits.py``); ``opened``: the layer was not being
@@ -78,6 +80,7 @@ Place = Tuple[Tuple[str, ...], int]
 STYLE_TOOLS = ("set_layer_style", "set_labels", "design_style", "apply_style_preset")
 NOTE_TOOLS = ("add_project_note", "remove_project_note")
 RECIPE_TOOLS = ("save_recipe", "remove_recipe")
+FAVORITE_TOOLS = ("save_favorite",)
 TREE_TOOLS = ("group_layers", "map_theme")
 EDIT_TOOLS = ("update_features", "delete_features", "add_features", "add_field")
 LAYOUT_TOOLS = ("create_layout",)
@@ -212,6 +215,34 @@ def _recipes_label() -> str:
 def _notes_label() -> str:
     from qgis.PyQt.QtCore import QCoreApplication
     return QCoreApplication.translate("AgentChat", "project notes")
+
+
+def _favorites_service() -> Any:
+    from ..public_api.operations import find_favorites_service
+    return find_favorites_service()
+
+
+def _favorites_by_id() -> Optional[Dict[str, Any]]:
+    """The favorites of the project as the plugin holds them now ({id: favorite}); None when they cannot be told: no
+    plugin, favorites not bound to the project (they would all look new once it is), a store that fails."""
+    service = _favorites_service()
+    if service is None or not getattr(service, "is_bound", False):
+        return None
+    try:
+        return {favorite.id: favorite for favorite in service.get_all_favorites() or []}
+    except Exception:  # noqa: BLE001 - a store not ready has nothing to undo
+        logger.debug("Agent undo: favorites not read", exc_info=True)
+        return None
+
+
+# What a favorite says (its use count and dates are no change of the user's).
+_FAVORITE_FIELDS = ("name", "expression", "layer_id", "layer_name", "description", "tags", "spatial_config",
+                    "remote_layers")
+
+
+def _same_favorite(favorite: Any, data: Dict[str, Any]) -> bool:
+    """Whether a favorite is still what the turn made: nothing the user could have changed since."""
+    return all(getattr(favorite, key, None) == data.get(key) for key in _FAVORITE_FIELDS)
 
 
 def _widgets_text(project: QgsProject) -> Optional[str]:
@@ -438,6 +469,9 @@ class EffectsRecorder:
         self._styles: Dict[str, str] = {}
         self._notes: Optional[Tuple[str, ...]] = None
         self._widgets: Optional[str] = None
+        # The ids of the favorites when the save_favorite under way began, and those that came during such calls.
+        self._favorite_call: Optional[Set[str]] = None
+        self._favorites: Optional[Set[str]] = None
         self._recipes: Optional[str] = None
         self._tree: Optional[str] = None
         self._joins: Dict[str, Set[str]] = {}
@@ -564,6 +598,11 @@ class EffectsRecorder:
                             self._visibility[layer_id] = visible
                         if layer_id not in self._current_styles:
                             self._current_styles[layer_id] = current_style(layer)
+            elif name in FAVORITE_TOOLS:
+                known = _favorites_by_id()
+                if known is not None:
+                    self._favorite_call = set(known)
+                    self._favorites = self._favorites or set()
             elif name in RECIPE_TOOLS:
                 if self._recipes is None:
                     from .recipes_store import read_recipes
@@ -675,11 +714,20 @@ class EffectsRecorder:
             if self._crs is None and map_has_layer():  # this call brought the first layer, and with it its CRS
                 self._crs = self._crs_before_first
             self._crs_before_first = None
+        if self._favorite_call is not None:
+            self._favorites = (self._favorites or set()) | self._favorites_since(self._favorite_call)
+            self._favorite_call = None
         if self._call_ids is None:
             return
         came = set(QgsProject.instance().mapLayers()) - self._call_ids
         self._added_in_calls = (self._added_in_calls or set()) | came
         self._call_ids = None
+
+    @staticmethod
+    def _favorites_since(before: Set[str]) -> Set[str]:
+        """The ids of the favorites that came since ``before`` (the favorites at the start of a call)."""
+        now = _favorites_by_id()
+        return set(now) - before if now is not None else set()
 
     def _added_ids(self, now: Set[str]) -> Set[str]:
         """The layers the turn added: those that came during its calls when each was closed (``after_call``), else
@@ -730,7 +778,8 @@ class EffectsRecorder:
                 effects.append(("removed", layer_id, "" if provider == "memory" else definition, place, name))
         # In the order of the tree, top first: applied again, each layer is put at its place with the ones above it
         # already in (sorted by id, three layers of one tool came back in the order of their names).
-        for layer_id in sorted(self._added_ids(now), key=lambda found: (_place(project, found), found)):
+        added = sorted(self._added_ids(now), key=lambda found: (_place(project, found), found))
+        for layer_id in added:
             layer = project.mapLayer(layer_id)
             if layer is not None:
                 # A layer kept in memory: its definition would bring it back empty.
@@ -752,6 +801,13 @@ class EffectsRecorder:
             after = _selection(layer) if layer is not None else None
             if after is not None and (after != before or (layer_id in self._kept_selection and layer_id in synced)):
                 effects.append(("selection", layer_id, before, after))
+        for layer_id in added:  # a layer the turn made with a selection (duplicate_layer): its definition holds none
+            try:
+                after = _selection(project.mapLayer(layer_id))
+            except (RuntimeError, TypeError):  # a layer gone or odd: nothing to keep of its selection
+                after = None
+            if after and not any(effect[0] == "selection" and effect[1] == layer_id for effect in effects):
+                effects.append(("selection", layer_id, (), after))
         for layer_id, before in self._visibility.items():
             after = _visible(project, layer_id)
             if after is not None and after != before:
@@ -855,6 +911,14 @@ class EffectsRecorder:
             after_recipes = recipes_dumps(read_recipes(project))
             if after_recipes != self._recipes:
                 effects.append(("recipes", "", self._recipes, after_recipes))
+        if self._favorites is not None or self._favorite_call is not None:
+            # The favorites the calls of the turn made; a call not closed is read to the end of the turn.
+            made = (self._favorites or set()) | (
+                self._favorites_since(self._favorite_call) if self._favorite_call is not None else set())
+            known = _favorites_by_id() or {}
+            for favorite_id in sorted(made, key=lambda found: (known[found].name, found) if found in known else ("", found)):
+                if favorite_id in known:
+                    effects.append(("favorite", "", known[favorite_id].to_dict(), "", known[favorite_id].name))
         if self._notes is not None:
             from .project_notes_store import read_notes
             after_notes = tuple(read_notes(project))
@@ -947,6 +1011,34 @@ def _as_left(project: QgsProject, effect: Tuple[Any, ...]) -> str:
     return layer.name() if layer is not None else effect[1]
 
 
+# Layers a copy of which opens nothing slow: memory and local files. A copy of any other (a database, a service, a
+# file read from an address) would open its provider again.
+_CHEAP_PROVIDERS = frozenset({"memory", "ogr"})
+
+
+def _style_as_left(project: QgsProject, layer_id: str, left_as: str, now: str) -> bool:
+    """Whether the style ``now`` is the one the turn left, written again: QGIS does not write back what it read
+    exactly (a graduated renderer reads trimtrailingzeroes="1" and writes "0"), so a style put back by an undo or a
+    redo reads differently from the text kept. Compared on a copy of the layer: ``left_as`` read into it, written
+    again, is ``now``. False when it cannot be told."""
+    layer = project.mapLayer(layer_id)
+    if not isinstance(layer, QgsVectorLayer) or layer.providerType() not in _CHEAP_PROVIDERS:
+        return False
+    if layer.providerType() == "ogr" and any(mark in layer.source().lower() for mark in ("http", "/vsi", "wfs:")):
+        return False
+    try:
+        copy = layer.clone()
+        if copy is None:
+            return False
+        try:
+            return _set_style(copy, left_as) and _style(copy) == now
+        finally:
+            copy.deleteLater()
+    except Exception:  # noqa: BLE001 - the check that fails leaves the style as "changed", as before
+        logger.debug("Agent undo: style not compared again", exc_info=True)
+        return False
+
+
 def _where(project: QgsProject, effect: Tuple[Any, ...], undo: bool) -> str:
     """"there" when the thing of a ``_CHECKED`` effect is already as wanted, "changed" when the user changed it
     since the turn (or since it was undone), "" when it is as the turn left it, its layer is gone (the kind says what
@@ -961,7 +1053,10 @@ def _where(project: QgsProject, effect: Tuple[Any, ...], undo: bool) -> str:
         return ""
     if _same(now, wanted):
         return "there"
-    return "" if _same(now, left_as) else "changed"
+    if _same(now, left_as) or (effect[0] == "style" and isinstance(now, str)
+                               and _style_as_left(project, effect[1], left_as, now)):
+        return ""
+    return "changed"
 
 
 # What changes a layer itself (protected layers are left as they are); a selection or visibility only shows it.
@@ -1180,6 +1275,20 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                         if problem and layer is not None:
                             left.append(layer.name())
                 done.append(_widgets_label())
+            elif kind == "favorite":
+                service = _favorites_service()
+                data = effect[2]
+                found = (service.get_favorite(data["id"]) if service is not None else None)
+                if service is None or (found is not None) != undo:  # no plugin, or already as wanted
+                    pass
+                elif undo and not _same_favorite(found, data):  # renamed or re-written since: the user's
+                    left.append(effect[4])
+                elif undo:
+                    (done if service.remove_favorite(data["id"]) else left).append(effect[4])
+                elif service.get_favorite_by_name(data["name"]) is not None:  # another one took its name meanwhile
+                    left.append(effect[4])
+                else:
+                    (done if service.restore_favorite(data) else left).append(effect[4])
             elif kind == "recipes":
                 from .recipes_store import read_recipes, write_recipes
                 from ...core.agent.recipes import dumps as recipes_dumps, parse as recipes_parse
@@ -1245,10 +1354,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             logger.debug("Agent undo: %s of %s not applied", kind, layer_id, exc_info=True)
             left.append(layer_id or kind)
         except Exception:  # noqa: BLE001 - one effect that fails must not stop the others
-            if kind != "widgets":
+            if kind not in ("widgets", "favorite"):
                 raise
-            logger.warning("Agent undo: widgets not put back", exc_info=True)
-            left.append(_widgets_label())
+            logger.warning("Agent undo: %s not put back", kind, exc_info=True)
+            left.append(_widgets_label() if kind == "widgets" else effect[4])
     label = _settings_label()  # one settings effect per step: their label once
     return _once(done, label), _once(left, label)
 

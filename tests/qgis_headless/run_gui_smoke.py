@@ -8292,7 +8292,42 @@ def s_agent_undo_check():
     return settled()
 
 
-AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check]
+def s_agent_undo_favorite():
+    """A favorite the agent kept (save_favorite) goes with Undo and comes back with Redo, same id: it was left, naming a
+    layer that Undo had renamed back (audit of 2026-11-29, P6). Recorded as the chat records a turn."""
+    from types import SimpleNamespace
+    chat, service = agent_chat(), getattr(app(), 'favorites_manager', None)
+    zones = layer('zones')
+    check('agent undo: the favorites of the plugin are there', service is not None)
+    if service is None:
+        return None
+    named = 'smoke: kept by the agent'
+    checkpoint = chat._checkpoint
+    checkpoint.label = 'smoke: the agent keeps a favorite'
+    call = SimpleNamespace(id='toolu_fav', name='save_favorite', arguments={'name': named})
+    checkpoint.begin(call)
+    favorite_id = service.add_favorite(named, EAST, layer_name=zones.name(), layer_id=zones.id())
+    checkpoint.end()
+    checkpoint.commit()
+    chat._refresh_history()
+    check('agent undo: the favorite is made', favorite_id and service.get_favorite(favorite_id) is not None, favorite_id)
+    chat._on_undo()
+    pump(300)
+    check('agent undo: Undo takes the favorite away', service.get_favorite(favorite_id) is None
+          and service.get_favorite_by_name(named) is None)
+    chat._on_redo()
+    pump(300)
+    back = service.get_favorite(favorite_id)
+    check('agent undo: Redo brings it back, same id, same filter', back is not None and back.name == named
+          and back.expression == EAST and back.layer_name == zones.name(),
+          back and (back.name, back.expression))
+    chat._on_undo()
+    pump(300)
+    check('agent undo: and Undo takes it away again', service.get_favorite(favorite_id) is None)
+    return settled()
+
+
+AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check, s_agent_undo_favorite]
 
 
 # --- a QGIS temporary layer filtered by the dock as the in-memory GeoPackage the agent makes (FM_ONLY=temporary) -----
