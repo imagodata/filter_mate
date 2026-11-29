@@ -782,6 +782,7 @@ def s_new_agent():
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings
     chat = agent_panel_controller()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
+    QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
     save_settings(AgentSettings(preset='ollama', model='qwen3.5:4b', consent=True, consent_target='http://localhost:11434',
                                 local_filtering_only=True, tool_families=False))
     chat._settings_dialog = lambda: False
@@ -799,16 +800,16 @@ def s_grab_new_agent_welcome():
 
 
 def s_new_agent_menu():
-    """The network icon menu, popped up over the thread, with the Feedback entries beside it."""
+    """The menu of the button ⋯ (5.1.4), popped up over the thread, with the Help entries beside it."""
     panel = agent_panel()
-    button = panel.activity_icon
+    button = panel.more_button
     menu = button.menu()
     menu.popup(QPoint(0, 0))
     QApplication.processEvents()
     bottom_right = button.mapToGlobal(QPoint(button.width(), button.height()))
     menu.move(bottom_right - QPoint(menu.width(), menu.height()))
     QApplication.processEvents()
-    sub = panel.feedback_menu
+    sub = panel.help_menu
     sub.popup(QPoint(0, 0))
     QApplication.processEvents()
     entry = menu.actionGeometry(sub.menuAction())

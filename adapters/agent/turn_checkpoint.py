@@ -305,6 +305,11 @@ class TurnCheckpoint:
         return _api_service().history.undo_stack(HISTORY_KEY)
 
     @staticmethod
+    def undone_ids() -> FrozenSet[int]:
+        """The ``op_id`` of the turns undone and waiting to be done again (Redo): a card of the thread belongs to one."""
+        return frozenset(operation.op_id for operation in _api_service().history.redo_stack(HISTORY_KEY))
+
+    @staticmethod
     def can_undo() -> bool:
         return _api_service().can_undo(HISTORY_KEY)
 
