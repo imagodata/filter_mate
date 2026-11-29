@@ -587,6 +587,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 सेवा को पृष्ठभूमि में पढ़ा जाता है: प्रतिलिपि बनाना रद्द किया जा सकता है। क्या आप सहमत हैं?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>क्षेत्र: {}।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>तालिका जोड़ी गई: {}</translation>
@@ -1159,6 +1164,17 @@ Do you agree?</source>
 {} · {}
 
 क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>एजेंट इस वेब सेवा की परत को प्रोजेक्ट में जोड़ना चाहता है:
+{} · {}
+
+कार्य क्षेत्र पर: जब सर्वर पर वहाँ कम फ़ीचर हों, तो परत की प्रतिलिपि अस्थायी फ़ाइलों में बनाई जाती है; अन्यथा वह सेवा पर ही रहती है, क्षेत्र तक सीमित करके। क्या आप सहमत हैं?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

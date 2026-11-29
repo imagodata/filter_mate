@@ -219,42 +219,25 @@ def _named_crs(text: str):
     return crs
 
 
-def _area_in_degrees(extent_wkt: str, crs: str) -> List[float]:
-    """``[west, south, east, north]`` of the area asked: a WKT in ``crs`` (the CRS of the map by default), or the
-    visible map.
+def _area_in_degrees(extent_wkt: str, crs: str, area: Any = None) -> List[float]:
+    """``[west, south, east, north]`` of the area asked: the work area of the agent (``work_area.resolve``): a WKT in
+    ``crs`` (the CRS of the map by default), a layer or a box named by ``area``, else the extent of the data of the
+    project, else the visible map.
 
     Raises:
-        ValueError: A WKT or a CRS that cannot be read, no map here, an area that is a point or off the globe.
+        ValueError: A WKT or a CRS that cannot be read, no area to take, an area that is a point or off the globe.
     """
-    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsGeometry, QgsProject
-    from .project_control import _canvas
-    if (extent_wkt or '').strip():
-        geometry = QgsGeometry.fromWkt(extent_wkt)
-        if geometry.isNull() or geometry.isEmpty():
-            raise ValueError("the WKT of the area could not be read")
-        rect = geometry.boundingBox()
-        source = _named_crs(crs) if (crs or '').strip() else _canvas_crs()
-        if not source.isValid():
-            raise ValueError("give the crs of extent_wkt: the map has none")
-    else:
-        try:
-            canvas = _canvas()
-        except ValueError:
-            raise ValueError("give the area as extent_wkt with its crs: QGIS has no map here") from None
-        rect, source = canvas.extent(), canvas.mapSettings().destinationCrs()
-    if not all(math.isfinite(value) for value in (rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())):
-        raise ValueError("the area cannot be read")
-    try:
-        rect = QgsCoordinateTransform(source, QgsCoordinateReferenceSystem('EPSG:4326'), QgsProject.instance()) \
-            .transformBoundingBox(rect)
-    except QgsCsException:
-        raise ValueError("this area cannot be expressed in longitude and latitude") from None
-    bbox = [max(rect.xMinimum(), -180.0), max(rect.yMinimum(), -90.0), min(rect.xMaximum(), 180.0),
-            min(rect.yMaximum(), 90.0)]
-    if not (bbox[0] < bbox[2] and bbox[1] < bbox[3]):
-        raise ValueError("the area is a point or a line: give an extent, such as the extent_wkt of find_place or of "
-                         "map_context")
-    return bbox
+    from .work_area import resolve
+    found = resolve(area=area, extent_wkt=extent_wkt, crs=crs)
+    box = _Box(found.degrees())
+    box.words = found.words  # which area was taken, for the answer of the tool
+    return box
+
+
+class _Box(list):
+    """``[west, south, east, north]`` with the words that say where it comes from (the work area)."""
+
+    words = ''
 
 
 def _projection_method(crs) -> str:
@@ -503,7 +486,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
     finally:
         if path and not kept:
             data_store.discard(path)
-    notes = [coarser]
+    notes = [f"area: {bbox.words}" if getattr(bbox, 'words', '') else '', coarser]
     notes += [empty_note(read['empty'], read['width'] * read['height'], _NO_TILE), _DSM_NOTE]
     return {'layer_id': layer.id(), 'name': layer.name(), 'platform': platform, 'crs_authid': grid_crs.authid(),
             'resolution': size, 'width': read['width'], 'height': read['height'],

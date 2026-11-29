@@ -1,0 +1,349 @@
+# -*- coding: utf-8 -*-
+"""The work area of the agent, the copy or the stream by size, and the tools on a layer left on its service, in a real
+(headless) QGIS, with no network.
+
+    docker run --rm --network none -v "$PWD:/src:ro" qgis/qgis:ltr \\
+        python3 /src/tests/qgis_headless/check_stream_zone.py
+
+2026-11-29. The servers are those of check_stream_extent_clip.py (a WFS 2.0 of 5000 points, a row of 100 by 50, 10 m apart,
+that counts what it is asked); every count of a check is compared to a truth computed from the position of the points,
+apart from QGIS.
+
+* the cascade of the work area: a layer named, then the data of the project, then the map (said, never guessed);
+* add_service_layer over an area: the server is asked how many features it holds there (resultType=hits): few -> a copy in
+  the temporary files, many -> the layer on its service cut to the area, never read whole;
+* field_values, preview_filter, layer_statistics, sample_features on a layer left on its service: they answer in the area,
+  bounded, or refuse with what to do;
+* a table with no primary key, added with paging, still draws.
+
+Prints one PASS / FAIL line per check; exits with 1 when one failed.
+"""
+import os
+import sys
+import tempfile
+import threading
+import time
+from http.server import ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import check_stream_extent_clip as fixture  # noqa: E402  (the servers and the plugin link)
+from qgis.core import (  # noqa: E402
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorLayer,
+)
+
+RESULTS = fixture.RESULTS
+check = fixture.check
+
+
+def wait_for(condition, seconds=60.0):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        QgsApplication.processEvents()
+        if condition():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def box(x1, y1, x2, y2):
+    return f"POLYGON(({x1} {y1}, {x2} {y1}, {x2} {y2}, {x1} {y2}, {x1} {y1}))"
+
+
+def local_points(project, name="Données locales", points=((0.0, 0.0), (400.0, 200.0))):
+    """A layer of points here, in the CRS of the service (EPSG:3857): the data of the project."""
+    layer = QgsVectorLayer("Point?crs=EPSG:3857&field=id:integer", name, "memory")
+    layer.startEditing()
+    for index, (x, y) in enumerate(points):
+        feature = QgsFeature(layer.fields())
+        feature.setAttributes([index])
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
+        layer.addFeature(feature)
+    layer.commitChanges()
+    project.addMapLayer(layer)  # no updateExtents(): the layer is read as a layer made a moment ago is
+    return layer
+
+
+def setup_catalog(port):
+    """add_service_layer on the local server: its platform, and the catalog it would read from the capabilities."""
+    from filter_mate.adapters.public_api import project_control, wfs_catalog
+    from filter_mate.core.agent.open_data import KIND_WFS
+    base = f"http://127.0.0.1:{port}/wfs"
+    project_control.resolve_platform = lambda platform, extra='': (KIND_WFS, base)
+    wfs_catalog.catalog = lambda url: [
+        {"name": f"fm:{name}", "title": name, "abstract": "", "crs": "EPSG:3857"} for name in ("keyed", "keyless")]
+    wfs_catalog.drawn_from = lambda url, typename: None
+    return project_control
+
+
+def clean(project, *keep):
+    for layer_id in list(project.mapLayers()):
+        if layer_id not in keep:
+            project.removeMapLayer(layer_id)
+    fixture.REMOVED.clear()
+
+
+def check_no_primary_key_added(control, port):
+    """add_service_layer of a table whose server refuses any paged request: the layer still draws (paging off)."""
+    project = QgsProject.instance()
+    if Qgis.QGIS_VERSION_INT < 32600:
+        return  # QGIS 3.22 tells nothing of what the server refused: the layer is opened as it always was
+    from filter_mate.adapters.public_api import wfs_catalog
+    wfs_catalog.catalog = lambda url: [
+        {"name": f"fm:{name}", "title": name, "abstract": "", "crs": "EPSG:3857"} for name in ("keyed", "keyless", "nopk")]
+    answer = control.add_service_layer("ign_wfs", "fm:nopk", name="Sans clé")
+    layer = project.mapLayer(answer["layer_id"])
+    shown = len(fixture.shown(layer)) if layer is not None else -1
+    check("a table with no primary key: added with paging off, it draws its features (the server cuts a request at 1000)",
+          shown > 0 and "pagingEnabled='disabled'" in layer.source() and "pagingEnabled='true'" not in layer.source(), (shown, len(fixture.NOPK), layer.source()[:200] if layer else answer))
+    clean(project)
+
+
+# --- add_service_layer over an area ------------------------------------------------------------------------------------
+
+def check_add_service(control, port):
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    from filter_mate.config.config import ENV_VARS
+    project = QgsProject.instance()
+    options = ENV_VARS["CONFIG_DATA"]["APP"]["OPTIONS"]
+    options["STREAM_COPY"]["auto_features"] = {"value": 1000}
+    small = box(-5, -5, 405, 205)  # 41 x 21 = 861 points
+    large = box(-5, -5, 1000, 500)  # 5000 points
+    few, many = fixture.inside(-5, -5, 405, 205), fixture.inside(-5, -5, 1000, 500)
+    if not supports_reply_validation():
+        answer = control.add_service_layer("ign_wfs", "fm:keyed", area=f"SRID=3857;{small}")
+        layer = project.mapLayer(answer["layer_id"])
+        check("a QGIS that cannot count a service: the layer is added, on its service, and says it was not counted",
+              answer.get("mode") == "unknown" and layer.providerType() == "WFS" and "not counted" in answer.get("note", ""),
+              answer)
+        clean(project)
+        return
+    del fixture.ASKED[:]
+    answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Parcelles", area=f"SRID=3857;{small}")
+    layer = project.mapLayer(answer["layer_id"])
+    counted = [entry for entry in fixture.ASKED if entry["hits"]]
+    check("a commune: the server counts the features of the area (resultType=hits, in a BBOX filter)",
+          counted and all("<fes:BBOX>" in entry["filter"] for entry in counted)
+          and counted[0]["matched"] == len(few) == 861, (counted[:2], len(few)))
+    check("a commune: under the threshold the layer is a copy, every feature of the area, said so",
+          answer["mode"] == "copy" and answer["feature_count"] == len(few) and layer.providerType() == "ogr"
+          and sorted(f["num"] for f in layer.getFeatures()) == few and "temporary files" in answer["note"]
+          and "area" in answer and "area given" in answer["area"], answer)
+    check("a commune: no filter of the server is left on the copy", layer.subsetString() == "", layer.subsetString())
+    from filter_mate.adapters.public_api import stream_copy as copy_tool
+    back = copy_tool.local_copy(layer.id(), action="back")
+    check("a commune: back to the service, the layer is cut to its area again (never the whole service)",
+          back["reads"] == "service" and layer.providerType() == "WFS" and layer.subsetString().startswith("intersects_bbox(")
+          and fixture.shown(layer) == few, (back, layer.subsetString()[:60]))
+    clean(project)
+    del fixture.ASKED[:]
+    answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Régions", area=f"SRID=3857;{large}")
+    layer = project.mapLayer(answer["layer_id"])
+    sent = sum(entry["sent"] for entry in fixture.ASKED)
+    check("a region: over the threshold the layer stays on its service, cut to the area, with the count",
+          answer["mode"] == "stream" and answer["feature_count"] == len(many) == 5000 and layer.providerType() == "WFS"
+          and layer.subsetString().startswith("intersects_bbox("), (answer, layer.subsetString()[:60]))
+    check("a region: it was counted, never read (a few features at most reached the client)", sent < 100, sent)
+    check("a region: the note says why and what to do", "stays on its service" in answer["note"]
+          and "5 000" in answer["note"], answer["note"])
+    check("a region: the layer gives the features of the area when read there", fixture.shown(layer) == many)
+    clean(project)
+    # The area bounds the request: a smaller one over the same layer counts less.
+    answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Quartier", area=f"SRID=3857;{box(95, 95, 135, 125)}")
+    check("the count follows the area (4 x 3 points)", answer["feature_count"] == len(fixture.inside(95, 95, 135, 125)) == 12
+          and answer["mode"] == "copy", answer)
+    clean(project)
+    try:
+        control.add_service_layer("ign_wfs", "fm:keyed", area="Pas une couche")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("an area that names no layer: refused with the way to give a place", "find_place" in refused and "no layer" in refused,
+          refused)
+    clean(project)
+
+
+def check_empty_area(control, introspection, port):
+    """An area with no feature is 0, not an error about a service that cannot be checked."""
+    project = QgsProject.instance()
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    if not supports_reply_validation():
+        return
+    answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Vide", area=f"SRID=3857;{box(5000, 5000, 6000, 6000)}")
+    layer = project.mapLayer(answer["layer_id"])
+    check("an area where the server holds nothing: counted 0, the layer stays on its service cut to it",
+          answer.get("feature_count") in (0, -1) and layer is not None, answer)
+    values = introspection.field_values(layer.name(), "num")
+    check("field_values of an area with no feature: no value, no error", values["values"] == [] and values.get("complete") is not False,
+          values)
+    stats = introspection.layer_statistics(layer.name())
+    check("layer_statistics of an area with no feature: 0", stats["feature_count"] == 0, stats)
+    clean(project)
+
+
+def check_cascade(control, port):
+    """The order: a layer named, then the data of the project, then the map (no map here: said, not guessed)."""
+    from filter_mate.adapters.public_api import work_area
+    from filter_mate.core.agent import work_area as rules
+    project = QgsProject.instance()
+    try:
+        work_area.resolve()
+        empty = ""
+    except ValueError as exc:
+        empty = str(exc)
+    check("no data, no map: nothing to take, said (the cascade ends at the map)", "map" in empty, empty)
+    wfs = fixture.wfs_layer(port, "keyed")  # the world a service covers is not the work area
+    check("a web service layer is not the data of the project", work_area.project_extent() is None, wfs.name())
+    local_points(project, "Données", [(0.0, 0.0), (400.0, 200.0)])
+    found = work_area.resolve()
+    check("the data of the project, when no area is named", found.kind == rules.PROJECT
+          and abs(found.rect.xMaximum() - 400.0) < 1e-6 and "1 layer" in found.words, (found.kind, found.words))
+    local_points(project, "Autre", [(5000.0, 5000.0), (6000.0, 6000.0)])
+    named = work_area.resolve(area="Autre")
+    check("a layer named wins over the data of the project", named.kind == rules.GIVEN
+          and abs(named.rect.xMinimum() - 5000.0) < 1e-6 and "'Autre'" in named.words, (named.kind, named.words))
+    given = work_area.resolve(area=[1.0, 43.0, 2.0, 44.0])
+    check("a box in degrees wins too, and is read in degrees", given.kind == rules.GIVEN
+          and given.crs.authid() == "EPSG:4326", (given.kind, given.crs.authid()))
+    wkt = work_area.resolve(extent_wkt=box(0, 0, 10, 10), crs="EPSG:3857")
+    check("the older extent_wkt + crs is accepted", wkt.kind == rules.GIVEN and wkt.crs.authid() == "EPSG:3857")
+    ewkt = work_area.resolve(area=f"SRID=3857;{box(0, 0, 10, 10)}")
+    check("a WKT with its SRID needs no crs", ewkt.crs.authid() == "EPSG:3857")
+    degrees = work_area.resolve(area=[1.0, 43.0, 2.0, 44.0]).degrees()
+    check("the same area in degrees for the tools of the globe", degrees == [1.0, 43.0, 2.0, 44.0], degrees)
+    both = work_area.resolve(area="project")
+    check("the word project forces the data of the project", both.kind == rules.PROJECT and both.rect.xMaximum() >= 6000.0,
+          both.words)
+    try:
+        work_area.resolve(area="view")
+        forced = ""
+    except ValueError as exc:
+        forced = str(exc)
+    check("the word view forces the map: here there is none", "map" in forced, forced)
+    # A layer cut to an area counts as data of the project: it is the area the user works in.
+    clean(project)
+    stream = fixture.wfs_layer(port, "keyed")
+    stream.setSubsetString(f"intersects_bbox($geometry, geom_from_wkt('{box(100, 100, 300, 200)}'))")
+    found = work_area.project_extent()
+    check("a service layer cut to an area is that area for the project", found is not None
+          and abs(found[0].xMinimum() - 100.0) < 1e-6 and abs(found[0].yMaximum() - 200.0) < 1e-6, found)
+    clean(project)
+
+
+# --- the tools on a layer left on its service -------------------------------------------------------------------------
+
+def check_tools_on_stream(introspection, port):
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    from filter_mate.config.config import ENV_VARS
+    project = QgsProject.instance()
+    if not supports_reply_validation():
+        layer = fixture.wfs_layer(port, "keyed")
+        try:
+            introspection.field_values("keyed", "nom")
+            refused = ""
+        except ValueError as exc:
+            refused = str(exc)
+        check("a QGIS that cannot read a service: the refusal says what to do", "local_copy" in refused, refused)
+        clean(project)
+        return
+    options = ENV_VARS["CONFIG_DATA"]["APP"]["OPTIONS"]
+    layer = fixture.wfs_layer(port, "keyed")
+    layer.setName("Parcelles")
+    zone = (95, 95, 235, 215)  # 15 x 13 = 195 points: under the 200 values a tool lists
+    layer.setSubsetString(f"intersects_bbox($geometry, geom_from_wkt('{box(*zone)}'))")
+    truth = fixture.inside(*zone)
+    del fixture.ASKED[:]
+    stats = introspection.layer_statistics("Parcelles")
+    check("layer_statistics on a layer left on its service: the features of its area, counted",
+          stats["feature_count"] == len(truth) and "area this layer is cut to" in stats["area"], stats)
+    group = introspection.layer_statistics("Parcelles", field_name="num")
+    check("layer_statistics of a field: the sum and the extremes of the area",
+          group["statistics"]["minimum"] == min(truth) and group["statistics"]["maximum"] == max(truth)
+          and group["statistics"]["sum"] == sum(truth), group)
+    values = introspection.field_values("Parcelles", "num", limit=200)
+    check("field_values on a layer left on its service: the values of its area, no more", values["values"] == sorted(truth)
+          and values["area"] and not values.get("complete") is False, {k: v for k, v in values.items() if k != "values"})
+    found = introspection.field_values("Parcelles", "nom", search="p10")
+    check("field_values with a search", all("p10" in v for v in found["values"]) and found["values"]
+          and set(found["values"]) == {f"p{n}" for n in truth if "p10" in f"p{n}"}, found)
+    preview = introspection.preview_filter("Parcelles", '"num" > 1000')
+    check("preview_filter on a layer left on its service: what it keeps in its area",
+          preview["valid"] and preview["feature_count"] == len([n for n in truth if n > 1000]) and "complete" not in preview,
+          preview)
+    bad = introspection.preview_filter("Parcelles", '"nope" > 1')
+    check("preview_filter names an unknown field", bad["valid"] is False and "nope" in bad["error"], bad)
+    sample = introspection.sample_features("Parcelles", limit=3, expression='"num" > 1000', fields=["num"])
+    check("sample_features with an expression on a layer left on its service", len(sample["features"]) == 3
+          and all(row["attributes"]["num"] > 1000 for row in sample["features"]) and sample["truncated"], sample)
+    # The cap: an area that holds more than a tool reads is refused for statistics, partial for the values.
+    options.setdefault("REMOTE_MATERIALIZATION", {})["max_features"] = {"value": 100}
+    layer.setSubsetString(f"intersects_bbox($geometry, geom_from_wkt('{box(-5, -5, 1000, 500)}'))")
+    try:
+        introspection.layer_statistics("Parcelles")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("statistics of an area that holds more than the tool reads: refused, with the way out (area, filter, local_copy)",
+          "more than 100" in refused and "local_copy" in refused and "apply_filter" in refused, refused)
+    partial = introspection.field_values("Parcelles", "num", limit=10)
+    check("field_values of such an area: the first features only, and it says the area holds more",
+          partial.get("complete") is False and "other values may exist" in partial.get("note", ""), partial)
+    count = introspection.preview_filter("Parcelles", '"num" >= 0')
+    check("preview_filter of such an area: at least, said", count.get("complete") is False and count["feature_count"] <= 100
+          and "at least" in count.get("note", ""), count)
+    options["REMOTE_MATERIALIZATION"]["max_features"] = {"value": 20000}
+    # Still refused: what is not a vector service (a style needs the copy), with the way to make it.
+    from filter_mate.adapters.public_api.introspection import _refuse_web_service
+    try:
+        _refuse_web_service(layer)
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("what still needs a copy says exactly what to do", "local_copy" in refused and "area" in refused, refused)
+    clean(project)
+
+
+def main():
+    print(f"QGIS {Qgis.QGIS_VERSION}", flush=True)
+    from filter_mate.adapters.public_api import introspection
+    from filter_mate.config.config import ENV_VARS
+    from filter_mate.ui.controllers.stream_copy_actions import StreamCopyActions
+    from filter_mate.adapters.qgis.coverage_layers import cache
+    options = ENV_VARS.setdefault("CONFIG_DATA", {}).setdefault("APP", {}).setdefault("OPTIONS", {})
+    options["STREAM_COPY"] = {"max_pixels": {"value": 1000000}, "max_features": {"value": 200000},
+                              "timeout_seconds": {"value": 60}, "auto_features": {"value": 1000},
+                              "chat_timeout_seconds": {"value": 120}}
+    cache.set_cache_root(tempfile.mkdtemp())
+    server = ThreadingHTTPServer(("127.0.0.1", 0), fixture.WfsHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    QgsProject.instance().setFileName(os.path.join(tempfile.mkdtemp(), "etude.qgz"))
+    actions = StreamCopyActions(None)
+    actions.start()
+    control = setup_catalog(server.server_port)
+    check_add_service(control, server.server_port)
+    check_cascade(control, server.server_port)
+    check_empty_area(control, introspection, server.server_port)
+    check_tools_on_stream(introspection, server.server_port)
+    check_no_primary_key_added(control, server.server_port)
+    check("the server refused no request", not fixture.REFUSED, fixture.REFUSED)
+    actions.stop()
+
+
+if __name__ == "__main__":
+    import logging
+    logging.raiseExceptions = False
+    app = QgsApplication([], True)
+    app.initQgis()
+    package_root = tempfile.mkdtemp()
+    fixture._link(os.environ.get("FM_REPO", "/src"), os.path.join(package_root, "filter_mate"))
+    sys.path.insert(0, package_root)
+    sys.dont_write_bytecode = True
+    try:
+        main()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        RESULTS.append(False)
+    failed = RESULTS.count(False)
+    print(f"{len(RESULTS) - failed}/{len(RESULTS)} passed", flush=True)
+    os._exit(1 if failed else 0)

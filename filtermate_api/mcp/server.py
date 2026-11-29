@@ -297,9 +297,9 @@ def build_server(client: FilterMateClient) -> Any:
         limit: Annotated[int, Field(ge=1, le=200)] = 20,
     ) -> Dict[str, Any]:
         """Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling.
-        Refused on web services."""
+        A web service: its area."""
         return await call("GET", "/layers/field-values?" + urlencode(
-            {"layer": layer, "field": field, "search": search, "limit": limit}))
+            {"layer": layer, "field": field, "search": search, "limit": limit}), timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Statistics of a layer", readOnlyHint=True, openWorldHint=False))
     async def layer_statistics(
@@ -315,10 +315,11 @@ def build_server(client: FilterMateClient) -> Any:
         """Count, sum, mean, minimum, maximum of a field or of the geometries of a layer, in all or by group,
         on what it shows or its selection: "how many", "what total", what a filter kept.
 
-        Refused on web services and above 500000 features: filter or select first.
+        A web service: its area. Refused above 500000 features: filter or select first.
         """
         return await call("POST", "/layers/statistics", _body(
-            layer=layer, field=field, group_by=group_by, measure=measure, selected_only=selected_only, limit=limit))
+            layer=layer, field=field, group_by=group_by, measure=measure, selected_only=selected_only, limit=limit),
+            timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Sample of features", readOnlyHint=True, openWorldHint=False))
     async def sample_features(
@@ -336,12 +337,11 @@ def build_server(client: FilterMateClient) -> Any:
 
         Among the features the layer shows now (its filter applies). Returns crs_authid, features [{fid, attributes
         {field: value}, geometry {type, centroid, bbox}}], truncated (more features match), fields_truncated and
-        scope. Long text is cut at 200 characters. A web service (WFS) is read only where the map shows it, without
-        expression nor selection (scope: the features the map shows): zoom to the area first.
+        scope. Long text is cut at 200 characters. A web service is read in its area (scope), with an expression, no selection.
         """
         return await call("POST", "/layers/sample", _body(
             layer=layer, limit=limit, fields=fields, expression=expression, selected_only=selected_only,
-            geometry=geometry))
+            geometry=geometry), timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Identify at a point", readOnlyHint=True, openWorldHint=False))
     async def identify_at(
@@ -426,9 +426,10 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Try an expression alone on a private copy of the layer, never combined with its filter: nothing changes.
 
-        Refused on web services and memory layers.
+        Refused on memory layers; a web service: counted in its area.
         """
-        return await call("POST", "/filters/preview", _body(layer_name=layer_name, expression=expression))
+        return await call("POST", "/filters/preview", _body(layer_name=layer_name, expression=expression),
+                          timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Map context", readOnlyHint=True, openWorldHint=False))
     async def map_context() -> Dict[str, Any]:
@@ -1243,14 +1244,22 @@ def build_server(client: FilterMateClient) -> Any:
         typename: Annotated[str, Field(min_length=1, max_length=300, description=(
             "Layer id given by search_open_data on that platform, e.g. ADMINEXPRESS-COG-CARTO.LATEST:commune"))],
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: its title)")] = "",
+        area: Annotated[Optional[str], Field(max_length=100_000, description=(
+            "WFS: bounds the request to the server: a layer of the project (its name), a box "
+            "[west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map"))] = None,
     ) -> Dict[str, Any]:
-        """Add a layer of a WFS, WMS or WMTS service, read from the service as the map moves.
+        """Add a layer of a WFS, WMS or WMTS service.
 
-        A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps,
-        orthophotos of a year, cadastre, land cover): put with the basemaps at the bottom, it has no values to filter, read
-        nor export. Only a layer the service lists can be added. Returns the layer summary.
+        A WFS layer is data, over the work area: the server says how many features it holds there, and up to the
+        limit (10,000 by default) the layer is copied into the temporary files of the project (mode copy: fast to filter and
+        measure), above it stays on the service cut to the area (mode stream; filter or narrow it, then local_copy).
+        A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, the cadastre as a
+        picture, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a
+        layer the service lists can be added. Returns the layer summary, with mode, area (which area was taken),
+        feature_count and note.
         """
-        return await call("POST", "/layers/add-service", _body(platform=platform, typename=typename, name=name))
+        return await call("POST", "/layers/add-service", _body(platform=platform, typename=typename, name=name,
+                                                               area=area), timeout=LOCAL_COPY_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add a web basemap", readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=False, openWorldHint=True))
@@ -1276,7 +1285,7 @@ def build_server(client: FilterMateClient) -> Any:
                                           destructiveHint=False, idempotentHint=False, openWorldHint=True))
     async def add_elevation(
         extent_wkt: Annotated[str, Field(max_length=100_000, description=(
-            "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the visible map"))] = "",
+            "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the data of the project, else the visible map"))] = "",
         crs: Annotated[str, Field(max_length=64, description=(
             "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty"))] = "",
         platform: Annotated[str, Field(min_length=1, max_length=200, description=(
@@ -1303,7 +1312,7 @@ def build_server(client: FilterMateClient) -> Any:
                                           destructiveHint=False, idempotentHint=False, openWorldHint=True))
     async def add_population(
         extent_wkt: Annotated[str, Field(max_length=100_000, description=(
-            "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the visible map"))] = "",
+            "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the data of the project, else the visible map"))] = "",
         crs: Annotated[str, Field(max_length=64, description=(
             "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty"))] = "",
         platform: Annotated[str, Field(min_length=1, max_length=200, description=(
@@ -1390,9 +1399,12 @@ def build_server(client: FilterMateClient) -> Any:
             "copy: read the service over the area into a file the layer then reads; back: the layer reads its "
             "service again (the file stays); again: copy the area of its copy anew, the old file replaced"))] = "copy",
         extent_wkt: Annotated[str, Field(max_length=100_000, description=(
-            "The area as WKT (the extent_wkt of find_place or map_context). Empty: the visible map"))] = "",
+            "The area as WKT (extent_wkt of find_place or map_context)"))] = "",
         crs: Annotated[str, Field(max_length=64, description=(
-            "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty"))] = "",
+            "CRS of extent_wkt: EPSG:4326 for find_place; the map's when empty"))] = "",
+        area: Annotated[Optional[str], Field(max_length=100_000, description=(
+            "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. "
+            "Empty: the extent the layer is cut to, else the data of the project, else the visible map"))] = None,
     ) -> Dict[str, Any]:
         """Copy a web service layer over an area to a temporary file (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, without the network.
 
@@ -1400,7 +1412,7 @@ def build_server(client: FilterMateClient) -> Any:
         or resolution, complete and notes. OpenStreetMap and Google tiles are refused.
         """
         return await call("POST", "/layers/local-copy", _body(layer=layer, action=action, extent_wkt=extent_wkt,
-                                                               crs=crs), timeout=LOCAL_COPY_TIMEOUT)
+                                                               crs=crs, area=area), timeout=LOCAL_COPY_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Search satellite imagery", readOnlyHint=True, openWorldHint=True))
     async def search_imagery(

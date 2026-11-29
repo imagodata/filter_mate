@@ -587,6 +587,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 サービスはバックグラウンドで読み取られ、コピーはキャンセルできます。よろしいですか？</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>ゾーン: {}。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>テーブルを追加しました: {}</translation>
@@ -1159,6 +1164,17 @@ Do you agree?</source>
 {} · {}
 
 許可しますか？</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>エージェントがウェブサービスの次のレイヤーをプロジェクトに追加しようとしています:
+{} · {}
+
+作業ゾーン上では、サーバーにある地物が少ない場合、レイヤーは一時ファイルにコピーされ、そうでない場合はゾーンに切り取られた状態でサービス上に残ります。許可しますか？</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

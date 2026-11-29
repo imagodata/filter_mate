@@ -587,6 +587,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 Serviciul este citit în fundal: copia poate fi anulată. Ești de acord?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zonă: {}.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>Tabel adăugat: {}</translation>
@@ -1159,6 +1164,17 @@ Do you agree?</source>
 {} · {}
 
 Sunteți de acord?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Agentul dorește să adauge la proiect acest strat al unui serviciu web:
+{} · {}
+
+Pe zona de lucru: stratul este copiat în fișierele temporare când serverul conține puține entități acolo, altfel rămâne pe serviciu, decupat la zonă. Sunteți de acord?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

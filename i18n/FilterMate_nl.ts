@@ -587,6 +587,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 De dienst wordt op de achtergrond gelezen: de kopie kan worden geannuleerd. Gaat u akkoord?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zone: {}.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>Tabel toegevoegd: {}</translation>
@@ -1159,6 +1164,17 @@ Do you agree?</source>
 {} · {}
 
 Gaat u akkoord?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>De agent wil deze laag van een webdienst aan het project toevoegen:
+{} · {}
+
+Over de werkzone: de laag wordt naar de tijdelijke bestanden gekopieerd wanneer de server er weinig objecten heeft, anders blijft hij op de dienst, bijgesneden tot de zone. Gaat u akkoord?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

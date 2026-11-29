@@ -226,6 +226,7 @@ class CopyPlan:
     resolution: float = 0.0
     estimate: Optional[rules.ImageEstimate] = None
     tiled: bool = False
+    area_words: str = ''  # which area the cascade of the work area took, for the answer of the chat
     clipped: bool = False  # the filter of the layer held a cut by extent: the area was reduced to it
     wkb_type: Any = None
     fields: Any = None

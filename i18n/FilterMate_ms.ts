@@ -587,6 +587,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 Perkhidmatan dibaca di latar belakang: penyalinan boleh dibatalkan. Adakah anda bersetuju?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zon: {}.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>Jadual ditambah: {}</translation>
@@ -1159,6 +1164,17 @@ Do you agree?</source>
 {} · {}
 
 Adakah anda bersetuju?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Ejen mahu menambah lapisan perkhidmatan web ini ke dalam projek:
+{} · {}
+
+Pada zon kerja: lapisan disalin ke fail sementara apabila pelayan mempunyai sedikit fitur di situ, jika tidak ia kekal pada perkhidmatan, dipotong mengikut zon. Adakah anda bersetuju?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

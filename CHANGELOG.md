@@ -4,6 +4,27 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Work area, copy or stream by size, and tools that answer on a web layer (5.1.4). **One cascade for every tool that takes
+  an area**: what the request names (a layer of the project, a box `[west, south, east, north]` in degrees, a WKT, a
+  place looked up with `find_place` first), else the extent of the data of the project (what its layers hold, never the
+  world a web service covers, nor a basemap), else what the map shows; the tool says which it took (`area`). It is the
+  new `area` argument of `add_service_layer` and `local_copy`; `extent_wkt` + `crs` stay accepted, and the elevation, the
+  population and OpenStreetMap read their default area from the same cascade. **`add_service_layer` of a WFS layer** asks
+  the server how many features it holds in that area (`resultType=hits`): up to `APP.OPTIONS.STREAM_COPY.auto_features`
+  (10,000) the layer is copied into the temporary files of the project (mode `copy`), above it stays on its service cut
+  to the area by a filter the server applies (mode `stream`: it is never read whole), and the answer says the count and
+  why. In Act and Auto this small copy is part of adding a layer from a source ticked, which runs without a question;
+  an explicit `local_copy` is still asked, and so is a platform not ticked (its question now says the layer may be
+  copied). An `apply_filter` on a layer cut to an area keeps the cut. **`field_values`, `preview_filter`,
+  `layer_statistics` and `sample_features` no longer refuse a layer left on its service**: they read the features of its
+  area, bounded (`APP.OPTIONS.REMOTE_MATERIALIZATION`: 20,000 features, 90 s), in a worker that Stop ends, and say the
+  area; an area that holds more than they read gives the first features with `complete: false` (values, samples, counts
+  "at least") and is refused for statistics, with what to do. The refusals that remain (styles, charts, widgets) name
+  `local_copy` with its area. A WFS **table with no primary key** added by `add_service_layer` (a layer of the
+  Géoplateforme answers any paged request by HTTP 400) is opened without paging and draws. Tests:
+  `tests/qgis_headless/check_stream_zone.py` (33 checks on LTR and stable, 14 on 3.22), unit tests of the cascade and of the
+  permission of the small copy, two offline cases.
+
 - Agent, the thread of the conversation has one grammar (5.1.4, first slice: the suggestions, the change cards, the
   step and error lines; `docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`). The three suggestions after a
   request are one strip, not a sentence and three outlined buttons that looked like the ones of the settings: a dashed

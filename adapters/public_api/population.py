@@ -261,7 +261,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
             'summed_bounds': [round(value, 6) for value in summed],
             'summed_km2': round(area_km2(summed), 2), 'asked_km2': round(area_km2(bbox), 2),
             'attribution': source.attribution,
-            'note': '; '.join(note for note in (coarser, extent_note(source, bbox, bounds, factor, counted if read['exact'] else None),
+            'note': '; '.join(note for note in (f"area: {bbox.words}" if getattr(bbox, 'words', '') else '', coarser, extent_note(source, bbox, bounds, factor, counted if read['exact'] else None),
                                                 _outside(read), _NOTE) if note)}
 
 

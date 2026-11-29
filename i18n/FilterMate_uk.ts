@@ -587,6 +587,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 Сервіс читається у фоновому режимі: копіювання можна скасувати. Ви погоджуєтеся?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Зона: {}.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>Таблицю додано: {}</translation>
@@ -1159,6 +1164,17 @@ Do you agree?</source>
 {} · {}
 
 Ви погоджуєтеся?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Агент хоче додати до проєкту цей шар вебсервісу:
+{} · {}
+
+У робочій зоні: шар копіюється у тимчасові файли, якщо на сервері там мало об'єктів, інакше він залишається на сервісі, обрізаний за зоною. Ви погоджуєтеся?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

@@ -587,6 +587,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 A szolgáltatás olvasása a háttérben történik: a másolás megszakítható. Elfogadja?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Terület: {}.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>Tábla hozzáadva: {}</translation>
@@ -1159,6 +1164,17 @@ Do you agree?</source>
 {} · {}
 
 Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Az ügynök hozzá szeretné adni a projekthez egy webszolgáltatás ezen rétegét:
+{} · {}
+
+A munkaterületen: a réteg az ideiglenes fájlokba másolódik, ha a szerver kevés elemet tart ott; különben a szolgáltatáson marad, a területre vágva. Elfogadja?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
