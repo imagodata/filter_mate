@@ -9,8 +9,8 @@ from typing import Any, Dict, List, Mapping, Optional, Protocol, Sequence
 from urllib.parse import urlsplit
 
 from ..messages import (
-    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, Message, ProviderError,
-    StreamEvent,
+    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, REASON_MODEL,
+    REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
 )
 from ..tool_catalog import ToolSpec
 
@@ -162,6 +162,22 @@ def _error_text(body: bytes) -> str:
     return text[:_MAX_ERROR_CHARS]
 
 
+# What a server says of a model that is not there, and nothing else: Ollama ``model "x" not found, try pulling it
+# first``, OpenAI ``The model `x` does not exist``, a gateway ``models/x is not found``. Not an error met while loading
+# a model that is there (``unknown model architecture``, ``model: unexpected EOF``, ``invalid API key for this model``).
+_MISSING_MODEL = re.compile(r"\bmodels?\b[^.\n]{0,80}?\b(not found|does not exist|is not installed|not available)\b"
+                            r"|\bno such model\b|\bunknown model\b(?!\s+(architecture|type|format))|try pulling it",
+                            re.IGNORECASE)
+_MODEL_FIELD = re.compile(r"^\s*model\s*:\s*\S", re.IGNORECASE)
+
+
+def names_missing_model(message: str, answered_404: bool = False) -> bool:
+    """Whether a message of a server says that the model asked for is not there. ``answered_404``: the server
+    answered "not found", where Anthropic names the model alone (``model: claude-x``)."""
+    message = message or ""
+    return bool(_MISSING_MODEL.search(message) or (answered_404 and _MODEL_FIELD.match(message)))
+
+
 def error_from_response(status: int, body: bytes = b"", headers: Optional[Mapping[str, str]] = None) -> ProviderError:
     """Classify an HTTP failure, so the panel can offer the right way out (own key, wait, settings)."""
     message = _error_text(body) or f"HTTP {status}"
@@ -185,4 +201,7 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
         kind = ERROR_BAD_REQUEST
     else:
         kind = ERROR_NETWORK
-    return ProviderError(kind, message, status=status, retry_after=retry_after)
+    reason = ""
+    if status == 404:
+        reason = REASON_MODEL if names_missing_model(message, answered_404=True) else REASON_NOT_FOUND
+    return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason)

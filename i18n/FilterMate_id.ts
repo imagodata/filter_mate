@@ -1348,6 +1348,176 @@ Alat-alatnya hanya akan melihat dari proyek Anda apa yang dikirim agen kepadanya
         <translation>Permintaan dikembalikan ke baris di bawah: kirim lagi kapan pun Anda siap.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>Permintaan kembali ke antrean di bawah.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>Unduh model…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>Penyedia tidak dapat dijangkau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>Periksa koneksi Anda, lalu kirim ulang permintaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>Periksa alamat di pengaturan, serta tanggal dan waktu komputer ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>Koneksi aman ke penyedia tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>Periksa alamat di pengaturan, dan koneksi Anda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>Alamat penyedia tidak dikenal: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>Koneksi ke {} ditolak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>Apakah Ollama sedang berjalan? Jalankan, lalu kirim ulang permintaan, atau periksa alamat di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>Tidak ada yang menjawab di {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>Tidak ada balasan selama {} menit. Periksa koneksi Anda, lalu kirim ulang permintaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>Penyedia terlalu lama menjawab.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>Tidak ada balasan selama {} menit. Model yang terlalu besar untuk komputer ini lambat, terutama saat dimuat: pilih yang lebih kecil di pengaturan, atau kirim ulang permintaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>Model lokal terlalu lama menjawab.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>Kirim ulang permintaan; jika terus terjadi, pilih model atau penyedia lain di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>Jawaban penyedia tidak dapat dibaca.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>Kirim ulang permintaan, atau pilih model lain di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>Model mengirim jawaban kosong.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>Koneksi terhenti di tengah jawaban. Kirim ulang permintaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>Jawaban terputus sebelum selesai.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>Tidak ada masalah di sisi Anda. Tunggu sebentar, lalu kirim ulang permintaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>Penyedia mengalami masalah di sisinya (kesalahan {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Ollama tidak dapat menjawab (kesalahan {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Kirim ulang permintaan, atau pilih model yang lebih kecil di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Ollama menyatakan: &quot;{}&quot;. Kirim ulang permintaan, atau pilih model yang lebih kecil di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>Masukkan alamat akhir penyedia di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>Penyedia menjawab dengan pengalihan, yang tidak diikuti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>Periksa alamat penyedia di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>Penyedia menjawab &quot;tidak ditemukan&quot; di alamat ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>Pilih model lain di pengaturan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>Penyedia tidak mengenal model {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>Tab Penyedia mengunduhnya ke Ollama, atau membiarkan Anda memilih model yang sudah ada.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>Model {} belum terpasang di Ollama.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Tidak ada lagi yang dilakukan. Ajukan dengan cara lain.</translation>

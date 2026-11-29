@@ -10,8 +10,8 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from ..messages import (
-    ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ROLE_ASSISTANT, STOP_END, STOP_MAX_TOKENS, STOP_OTHER, STOP_REFUSAL,
-    STOP_TOOL_USE, Message, OpaquePart, ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart,
+    ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, REASON_CUT, REASON_UNREADABLE, ROLE_ASSISTANT, STOP_END,
+    STOP_MAX_TOKENS, STOP_OTHER, STOP_REFUSAL, STOP_TOOL_USE, Message, OpaquePart, ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart,
     ToolResultPart, TurnComplete, Usage,
 )
 from ..tool_catalog import ToolSpec
@@ -28,6 +28,8 @@ _FALLBACK_MODELS = frozenset({"claude-fable-5-2", "claude-fable-5-1", "claude-op
 _STOP_REASONS = {"end_turn": STOP_END, "stop_sequence": STOP_END, "tool_use": STOP_TOOL_USE,
                  "max_tokens": STOP_MAX_TOKENS, "refusal": STOP_REFUSAL}
 _STREAM_ERRORS = {"rate_limit_error": ERROR_RATE_LIMIT, "overloaded_error": ERROR_SERVER, "api_error": ERROR_SERVER}
+# The HTTP status these errors have when the API answers with them before the stream (the panel shows it).
+_STREAM_STATUS = {"rate_limit_error": 429, "overloaded_error": 529, "api_error": 500}
 
 
 def _content(message: Message) -> List[Dict[str, Any]]:
@@ -126,7 +128,7 @@ class AnthropicStreamParser:
         events = self._handle(self._sse.flush())
         if not self._finished:
             self._finished = True
-            events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was cut before its end.")))
+            events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was cut before its end.", reason=REASON_CUT)))
         return events
 
     def _handle(self, raw_events: Sequence[tuple]) -> List[StreamEvent]:
@@ -140,7 +142,7 @@ class AnthropicStreamParser:
                 payload = None
             if not isinstance(payload, dict):
                 self._finished = True
-                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read.")))
+                events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response could not be read.", reason=REASON_UNREADABLE)))
                 break
             events.extend(self._on_event(payload))
         return events
@@ -163,7 +165,8 @@ class AnthropicStreamParser:
             self._finished = True
             error = payload.get("error") or {}
             return [StreamFailure(ProviderError(_STREAM_ERRORS.get(error.get("type"), ERROR_STREAM),
-                                                str(error.get("message") or "The provider reported an error.")))]
+                                                str(error.get("message") or "The provider reported an error."),
+                                                status=_STREAM_STATUS.get(error.get("type"))))]
         return []
 
     def _read_usage(self, usage: Dict[str, Any]) -> None:

@@ -1348,6 +1348,176 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Yêu cầu đã được đặt lại vào dòng bên dưới: gửi lại khi bạn sẵn sàng.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>Yêu cầu đã được đưa trở lại dòng bên dưới.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>Tải mô hình xuống…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>Không thể liên hệ với nhà cung cấp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>Hãy kiểm tra kết nối của quý vị rồi gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>Hãy kiểm tra địa chỉ trong cài đặt, cùng ngày giờ của máy tính này.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>Không thể thiết lập kết nối bảo mật tới nhà cung cấp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>Hãy kiểm tra địa chỉ trong cài đặt và kết nối của quý vị.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>Không nhận ra địa chỉ của nhà cung cấp: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>Kết nối tới {} đã bị từ chối.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>Ollama có đang chạy không? Hãy khởi động nó rồi gửi lại yêu cầu, hoặc kiểm tra địa chỉ trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>Không có gì phản hồi tại {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>Không có phản hồi nào trong {} phút. Hãy kiểm tra kết nối của quý vị rồi gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>Nhà cung cấp mất quá nhiều thời gian để trả lời.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>Không có phản hồi nào trong {} phút. Mô hình quá lớn so với máy tính này sẽ chạy chậm, nhất là khi đang tải: hãy chọn mô hình nhỏ hơn trong cài đặt, hoặc gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>Mô hình cục bộ mất quá nhiều thời gian để trả lời.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>Hãy gửi lại yêu cầu; nếu vẫn tiếp diễn, hãy chọn mô hình hoặc nhà cung cấp khác trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>Không đọc được câu trả lời của nhà cung cấp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>Hãy gửi lại yêu cầu, hoặc chọn mô hình khác trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>Mô hình đã gửi một câu trả lời trống.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>Kết nối đã dừng giữa chừng khi đang trả lời. Hãy gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>Câu trả lời bị cắt trước khi kết thúc.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>Phía quý vị không có vấn đề gì. Hãy đợi một lát rồi gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>Nhà cung cấp gặp sự cố ở phía họ (lỗi {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Ollama không thể trả lời (lỗi {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Hãy gửi lại yêu cầu, hoặc chọn mô hình nhỏ hơn trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Ollama cho biết: &quot;{}&quot;. Hãy gửi lại yêu cầu, hoặc chọn mô hình nhỏ hơn trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>Hãy nhập địa chỉ cuối cùng của nhà cung cấp trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>Nhà cung cấp đã trả lời bằng một chuyển hướng, và chuyển hướng này không được theo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>Hãy kiểm tra địa chỉ của nhà cung cấp trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>Nhà cung cấp đã trả lời &quot;không tìm thấy&quot; tại địa chỉ này.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>Hãy chọn mô hình khác trong cài đặt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>Nhà cung cấp không biết mô hình {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>Thẻ Nhà cung cấp sẽ tải nó vào Ollama, hoặc cho phép quý vị chọn một mô hình đã có.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>Mô hình {} chưa được cài đặt trong Ollama.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Không làm thêm gì nữa. Hãy hỏi theo cách khác.</translation>

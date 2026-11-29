@@ -466,7 +466,7 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
             if isinstance(event, TurnComplete):
                 turn = event
         if turn is None:
-            result.error = ProviderError("stream", "The response ended without a complete turn.")
+            result.error = ProviderError("stream", "The response ended without a complete turn.", reason="cut")
             session.interrupt_request(CAUSE_FAILED)
             return result
         decision = session.accept_turn(turn)

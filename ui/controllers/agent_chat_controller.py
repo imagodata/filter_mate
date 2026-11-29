@@ -115,6 +115,7 @@ from ...filtermate_api.main_thread import QGISBusy
 from ...filtermate_api.qgis_accessor import QGISFilterMateAccessor
 from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
+from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
@@ -5217,8 +5218,9 @@ class AgentChatController(QObject):
         kept = outcome.kept_steps
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             self._leave_memory_cards(self._memory_request)
-            message = self._error_message(outcome.error)
-            fix = outcome.error.kind in FIXED_IN_SETTINGS
+            words = self._error_words(outcome.error)
+            message = words.title
+            fix = words.action in (SETTINGS, DOWNLOAD) or outcome.error.kind in FIXED_IN_SETTINGS
             self._say("")
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
@@ -5232,6 +5234,9 @@ class AgentChatController(QObject):
                     else _tr("The request is back in the line below: send it again when you are ready.")
                 if not returned:
                     detail = _tr("Your draft stays in the line below. The failed request stays in the conversation.")
+                if words.advice:  # what to do for this failure first, then where the request is
+                    detail = words.advice + " " + (
+                        _tr("The request is back in the line below.") if returned else detail)
                 if kept:
                     detail = _tr("The {} steps before stay, and can be undone.").format(kept) + " " + detail
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
@@ -5239,8 +5244,16 @@ class AgentChatController(QObject):
             can_retry = not fix and (not kept or known)
             action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
-            self.panel.show_error(message, detail, fix, action,
-                                  (lambda: self._retry_failed(retry, posture, request, generation)) if can_retry else None)
+            if words.action == DOWNLOAD:  # the Provider tab downloads the model into Ollama
+                self.panel.show_error(message, detail, False, _tr("Download the model…"),
+                                      lambda: self.open_settings(tab="provider"))
+            else:
+                self.panel.show_error(message, detail, fix, action,
+                                      (lambda: self._retry_failed(retry, posture, request, generation))
+                                      if can_retry else None)
+                if words.settings_too and can_retry:  # sending again may work, and where to act is a click away
+                    self.panel.add_link(QCoreApplication.translate("AgentPanel", "Open the settings"),
+                                        self.open_settings)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
             # 2026-11-24: after a provider error the queued request overwrote the returned one and went at
             # once): it waits for the user, as after Stop (the draft is kept behind it by the panel).
@@ -5380,6 +5393,18 @@ class AgentChatController(QObject):
             self.panel.input.setText(self._last_request)
             return True
         return self.panel.input.text().strip() == self._last_request.strip()
+
+    def _error_words(self, error: ProviderError):
+        """What the panel says of a failure of the provider, with the provider the settings hold now."""
+        try:
+            values = load_settings()
+            from ...core.agent.providers import PRESETS
+            preset = getattr(values, "preset", "")
+            address = getattr(values, "base_url", "") or PRESETS.get(preset, ("", ""))[1]
+            return error_words(error, ollama=preset == "ollama", model=getattr(values, "model", ""), address=address)
+        except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
+            logger.exception("Agent: settings not read for the words of a failure")
+            return error_words(error)
 
     @staticmethod
     def _error_message(error) -> str:
