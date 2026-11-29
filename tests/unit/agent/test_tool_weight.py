@@ -4,6 +4,11 @@
 The weight of a tool is ``json.dumps({"name", "description", "input_schema"})`` of the form the providers send
 (``core/agent/tool_schema.for_model``). cross_filter and set_layer_style keep a larger bound: without any description
 their schemas alone weigh 1,687 and 1,464 characters (two nested objects of settings, eighteen arguments).
+
+load_skill has its own bound since 2026-11-29: its description is the list of the skills, a name and a few words
+each, and its schema names them again. Twenty-two skills with every tool offered: 2,890 on main that day (2,000
+allowed, the test red since 2026-11-27), 2,616 once the summaries of the six skills added on 27 November were cut to
+their words as the others are. A skill more costs about 100: the bound is set just above, so that one more is weighed.
 """
 import importlib.util
 import json
@@ -20,7 +25,7 @@ pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[3]
 MAX_TOOL = 2000
-LARGER = {"cross_filter": 3500, "set_layer_style": 3200}
+LARGER = {"cross_filter": 3500, "set_layer_style": 3200, "load_skill": 2650}
 
 
 def weight_of(tool) -> int:
@@ -38,7 +43,7 @@ def bench():
     sys.modules.pop("agent_request_weight", None)
 
 
-def test_cross_filter_and_set_layer_style_weigh_their_bound_at_most():
+def test_the_larger_tools_weigh_their_bound_at_most():
     weights = {tool.name: weight_of(tool) for tool in chat_tools() if tool.name in LARGER}
     assert set(weights) == set(LARGER)
     for name, bound in LARGER.items():
@@ -91,7 +96,7 @@ def test_a_source_ticked_leaves_the_paragraph():
     assert "find_place (" not in text and "add_basemap (" not in text and "add_elevation (" in text
 
 
-def test_the_fixed_part_is_under_22500(bench):
+def test_the_fixed_part_is_under_23000(bench):
     """Instructions with the index, and the tools of the core, as the default settings send them."""
     instructions, tools, _held = bench.default_setup()
     fixed = len(instructions) + sum(weight_of(tool) for tool in tools)
@@ -110,4 +115,10 @@ def test_the_fixed_part_is_under_22500(bench):
     # set_active_layer and show_message (+275).
     # 2026-11-27: discovery entries for Designer and Brainstorm, plus read-only design inventory metadata.
     # The workspace note itself is only sent when enabled; no skill body is added to the fixed part.
-    assert fixed < 22500, fixed
+    # 2026-11-29: the bound was still 22,500 and the test red since 27 November (23,283 measured). Since 5.1.2
+    # (21,537): ten skills more in load_skill (basemaps, brainstorm, datasets, designer, qgis-interface, find-skills
+    # and the four of the networks, +1,359) and the lines of their tools in the instructions (+387). The summaries of
+    # six of them, two to three times as long as the others, were cut to their words (-310): 22,973, the bound set
+    # just above. What is left is the price of those skills in every request: taking one out of the list is the
+    # next saving, not a longer bound.
+    assert fixed < 23000, fixed

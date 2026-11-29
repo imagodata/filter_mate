@@ -27,6 +27,9 @@ def _method(path, name, submit=None):
         'source_capability_probe': SimpleNamespace(counts_cheaply=lambda layer: False),
         'async_query': SimpleNamespace(submit_query=submit, collect_extent=MagicMock(), read_now=MagicMock(),
                                        read_refusal=lambda layer, request: None, refusal_message=str),
+        # ui/cursors.py (2026-11-27): the busy cursor of a widget is set and taken away there. Without this module
+        # the import failed in silence (the cursor is cosmetic) and no widget was ever touched.
+        'cursors': SimpleNamespace(set_widget_busy=lambda widget, busy: widget.setCursor('busy' if busy else 'idle')),
     }
 
     def import_fake(module, globals=None, locals=None, fromlist=(), level=0):

@@ -1,7 +1,7 @@
 ---
 name: asset-maintenance
 title: Infrastructure assets and maintenance
-description: infrastructure asset data quality, inspection and renewal priorities, work-area grouping and maintenance access for telecom, electricity, water and other networks
+description: network assets: data quality, inspection and renewal priorities, work areas, maintenance access
 metadata:
   version: 1
   plugin_min: 5.1.3

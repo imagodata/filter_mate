@@ -27,6 +27,9 @@ ALLOWLIST = {
 # QSS templates use their own ``{token}`` substitution tables.
 # Tile templates keep their ``{z}``, ``{x}``, ``{y}``: QGIS replaces them, for each tile it asks.
 SKIP_PREFIXES = ("ui/styles/", "ui/layout/", "core/agent/basemaps.py")
+# The tokens of a tile address alone, wherever they are written (2026-11-27: core/agent/sources.py tells an XYZ
+# source by them): nothing formats them, and no SQL template holds only these.
+TILE_TOKENS = frozenset({"{z}", "{x}", "{y}"})
 
 
 def _python_files() -> Iterator[str]:
@@ -57,6 +60,8 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
         if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
             continue
         if not PLACEHOLDER.search(node.value):
+            continue
+        if all(match.group(0) in TILE_TOKENS for match in PLACEHOLDER.finditer(node.value)):
             continue
         parent = getattr(node, "_parent", None)
         # docstrings, f-string parts, dict keys/values (lookup tables)
