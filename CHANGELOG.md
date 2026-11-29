@@ -21,6 +21,16 @@ All notable changes to FilterMate will be documented in this file.
   the three `ref_*` cases 4 requests and 147-169 k characters each before, 3 and 91-104 k after; `--no-preoffer` plays the
   cases as before (without the ceilings). The ceilings of `scripts/agent_eval_budgets.json` are lowered for 166 cases. Read adversarially before merging: the pools of held tools of an earlier conversation are forgotten by the next one (a stale pool could offer a tool the new settings left out), a skill is not joined when load_skill is set to ask (a turn of its own sends with `_on_send(text, preoffer=False)` to skip the words), a request that starts with an interrogative offers only tools that read and joins no skill, "remove the filter from the features" offers nothing that deletes, a capitalized name of layer or field is no place, the id of a joined skill is 9 letters and digits (the form every provider takes). Tests:
   `tests/unit/agent/test_preoffer.py`, `tests/unit/ui/controllers/test_agent_preoffer.py`.
+- Agent, a permission card is answered from the keyboard and never asked for a call that fails for sure (5.1.4): the
+  card takes the focus on **No**, which Enter says too (Esc as well; the initial of the words Yes and No in the language
+  of QGIS answers: Y or N, O or N in French; none for "Yes for this conversation"), and it does not take the focus from
+  a text field with something in it, in QGIS or in the line of the agent. A layout that is not in the project, a
+  sub-folder no export accepts (`../evil`), a deletion that matches no feature, a file `add_layer` cannot read or an
+  address it refuses, layers to remove that are not there or have unsaved edits: the user was asked, said yes, then read
+  the error. Now the chat answers the reason at once, with no card (`ToolExecutor(checks=…)`, read once per call,
+  `adapters/agent/call_checks.py`; recipes and other applications ask as before). An export checks its sub-folder before
+  the export folder is asked for: a bad sub-folder no longer opens the folder dialog first. Tests:
+  `tests/unit/agent/test_certain_failures.py`, `tests/qgis_headless/check_agent_cards.py`.
 - A cross filter whose source holds invalid polygons no longer finds "no geometry" in it (5.1.4). `local_copy` of the RPG of
   the Géoplateforme (3,172 parcels over 14 km by 11 km) was reported by the video session as a copy "without geometry":
   the copy was right (all 3,172 parcels had theirs), but 32 of them are invalid polygons, GEOS refuses the union of a list

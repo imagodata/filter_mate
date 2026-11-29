@@ -2147,17 +2147,21 @@ def check_autonomy(chat, provider, settings, ask, answers, layer):
     settings(posture="act", enabled_sources=("datagouv",))
     choices = []
     chat._ask_choice = lambda title, text: choices.append(text) or ANSWER_CONVERSATION
-    removal = {"layers": ["absente"]}  # nothing to remove: the call is asked, then answers its mistake
-    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    # Layers of their own to remove (a removal of layers that are not there is no longer asked: it fails for sure).
+    for name in ("rm_a", "rm_b", "rm_c"):
+        QgsProject.instance().addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154&field=a:integer", name, "memory"))
+    provider.reset((200, {}, tool_turn("remove_layers", {"layers": ["rm_a"]})), (200, {}, text_turn("ok")))
     ask("retire")
-    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    provider.reset((200, {}, tool_turn("remove_layers", {"layers": ["rm_b"]})), (200, {}, text_turn("ok")))
     ask("encore")
     check("act: yes for this conversation, not asked again", len(choices) == 1, choices)
     chat.new_conversation()
     chat._ask_choice = lambda title, text: choices.append(text) or ANSWER_NO
-    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    provider.reset((200, {}, tool_turn("remove_layers", {"layers": ["rm_c"]})), (200, {}, text_turn("ok")))
     ask("retire")
     check("act: asked again in a new conversation", len(choices) == 2, choices)
+    for leftover in QgsProject.instance().mapLayersByName("rm_c"):
+        QgsProject.instance().removeMapLayer(leftover.id())
     chat._ask_choice = lambda title, text: "once" if chat._ask_user(title, text) else "no"
     check("act: nothing shown next to the model", "Auto" not in shown() and "test-model" in shown(), shown())
 
