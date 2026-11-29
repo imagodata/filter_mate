@@ -4,6 +4,27 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Web layers of the agent: count before copying, one layer per service, OpenStreetMap by default (5.1.4). A user asked
+  for the buildings of a metropolis: the agent added the WFS layer, `local_copy` read the service for 605 s (the bound
+  of 600 s, "not complete"), then the model added the same layer eight times ("Bât_t2" to "Bât_t9") to copy it by
+  tiles: nine layers of buildings in the project, ten minutes of waiting. Now (a) `local_copy` of a WFS, OGC API
+  Features or ArcGIS layer first asks the server how many features it holds in the area (`resultType=hits`, one small
+  request: nothing is downloaded to decide); above `APP.OPTIONS.STREAM_COPY.auto_features` (10,000 by default, never
+  more than `max_features`) nothing is copied, the layer stays on its service, and the refusal gives the count and says
+  what to do (a smaller `extent_wkt`, filter the layer, cross-filter it; the dock copies more); (b) a copy asked by the
+  chat waits for its service `chat_timeout_seconds` (120 s) at most and Stop gives the hand back within seconds; a copy
+  that did not finish is no longer kept as a layer that looks complete: the layer reads its service again and the answer
+  says what to do (a web map copy with holes is kept and gives `advice`); (c) `add_service_layer` of a service and a
+  name the project already holds (a layer that reads its copy included) answers that layer (`existing: true`) instead
+  of adding a second one; (d) "a refusal of `extent_wkt` with `action again`" says to call `back` then `copy`, never to
+  add the layer again. **OpenStreetMap is now the default source** when it is ticked beside the IGN for what it maps
+  (buildings, roads, water, amenities, land use): the agent takes it without asking, says which source it took and
+  that the IGN holds the official data, and goes to `ign_wfs` when the request needs what OSM lacks (dwellings,
+  parcel numbers, a named official dataset) or names it; the choice is the setting `APP.OPTIONS.SOURCES.preferred_source`
+  (`osm`, `official`, `ask`). `add_osm_features` also counts first (`out count`, 40 s) and asks nothing above 50,000 features
+  (the answer would not fit in 64 MB nor in 60 s). The fixed part of a request is 774 characters lighter (the note on the sources not ticked is a list of tools,
+  the four network skills share one line of `load_skill`). Tests: `tests/qgis_headless/check_stream_count.py` (3.22,
+  LTR, stable), `check_agent_osm.py`, unit tests, two offline cases of `skills/open-data/evals.json`.
 - Map coherence, 1 of 3 (5.1.4): the layers the agent adds arrive placed and styled, by one rule shared by every tool
   that brings a layer in (a file, a service, OpenStreetMap, a basemap, the relief, the population, contours,
   cartograms, Processing outputs, a PostgreSQL table). Placed by kind in the layer tree: points over lines over

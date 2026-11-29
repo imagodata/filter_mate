@@ -99,8 +99,12 @@ class LayerSummary:
 @dataclass(frozen=True)
 class AddedServiceLayer(LayerSummary):
     """A layer of a web service just added, with what the caller should know of it (a BD TOPO layer of the
-    Géoplateforme drawn only closer than a scale); a field of its own, not of every summary the lists give."""
+    Géoplateforme drawn only closer than a scale); a field of its own, not of every summary the lists give.
+
+    ``existing`` True: the project already held a layer of that service and name; it is the one answered, nothing was
+    added (a model that asks again for the same layer must not pile up copies of it)."""
     note: str = ""
+    existing: bool = False
 
 
 @dataclass(frozen=True)

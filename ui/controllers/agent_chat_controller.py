@@ -172,6 +172,19 @@ def agent_enabled(config_data) -> bool:
         return False
 
 
+def preferred_source() -> str:
+    """``APP.OPTIONS.SOURCES.preferred_source``: where the agent goes first for data OpenStreetMap and the IGN both hold
+    (``osm`` by default, ``official``, ``ask``)."""
+    try:
+        from ...config.config import ENV_VARS
+        from ...core.agent.system_prompt import source_preference
+        return source_preference(ENV_VARS.get("CONFIG_DATA", {}).get("APP", {}).get("OPTIONS", {})
+                                 .get("SOURCES", {}).get("preferred_source"))
+    except Exception:
+        logger.debug("SOURCES option unreadable", exc_info=True)
+        return "osm"
+
+
 def qgis_databases():
     """The PostgreSQL connections of QGIS, as sources the user can tick; none when they cannot be read."""
     try:
@@ -3355,7 +3368,8 @@ class AgentChatController(QObject):
         prompt = chat_instructions(active, send_values=values.send_values,
                                    filtering=AgentChatController.local_filtering(values),
                                    configured_basemaps=configured_basemaps, offered=offered, available=available,
-                                   settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER)
+                                   settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER,
+                                   preferred_source=preferred_source())
         if designer:
             from ...core.agent.design_workspace import DESIGNER_NOTE
             prompt += DESIGNER_NOTE

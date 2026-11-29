@@ -584,7 +584,23 @@ def skill_list(offered: Optional[set] = None, approved: Optional[Approved] = Non
     ``approved`` tells whether the user allowed a skill from elsewhere: without it, or before they did, the list
     names the skill and where it comes from, and holds none of its words. ``declined`` tells whether they said no to
     it: the list then says so, not that loading it asks them."""
-    return "; ".join(_line(skill, approved, declined) for skill in for_audience(audience, offered))
+    chosen = for_audience(audience, offered)
+    grouped = [skill for skill in chosen if skill.name in NETWORK_SKILLS and skill.trust == "builtin"]
+    lines, said = [], False
+    for skill in chosen:
+        if len(grouped) > 1 and skill in grouped:
+            if not said:  # the four of the networks in one line: their names, then what they have in common
+                lines.append(", ".join(item.name for item in grouped) + ": " + NETWORK_WORDS)
+                said = True
+            continue
+        lines.append(_line(skill, approved, declined))
+    return "; ".join(lines)
+
+
+# 2026-11-29 (token diet): the four skills of the infrastructure networks share one line of load_skill (-463 characters
+# in every request); each is still loaded by its own name.
+NETWORK_SKILLS = ("asset-maintenance", "electric-networks", "telecom-fiber", "water-networks")
+NETWORK_WORDS = "networks (MV/LV electricity, FTTH fibre, drinking water, assets): dependencies, outages, maintenance"
 
 
 def load(name: str, offered: Optional[set] = None, audience: str = "chat") -> Dict[str, str]:

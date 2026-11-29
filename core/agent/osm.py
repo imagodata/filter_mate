@@ -17,6 +17,10 @@ MAX_TAGS = 10
 MAX_AREA_KM2 = 10_000.0  # 100 km by 100 km: the hospitals of a region; the size of the answer bounds the rest
 MAX_BYTES = 64 * 1024 * 1024
 SERVER_TIMEOUT_S = 60  # what the server may spend on the query
+COUNT_TIMEOUT_S = 40  # what it may spend on counting: past it the area is too large to be asked
+# Most features one request brings in: an answer weighs the nodes of every way too, and MAX_BYTES stops it near here for
+# buildings (the buildings of a commune of 100,000 are asked in parts: a district at a time).
+MAX_FEATURES = 50_000
 ATTRIBUTION = "© OpenStreetMap contributors (ODbL)"
 GEOMETRIES = ("as_mapped", "points", "lines", "polygons")
 # The layers of the OSM driver of GDAL, and the kind of layer each one fills here.
@@ -208,6 +212,44 @@ def overpass_query(tags: Sequence[Tag], bbox: Sequence[float], timeout: int = SE
     lines = [f'  nwr["{tag.key}"="{tag.value}"]{box};' if tag.value else f'  nwr["{tag.key}"]{box};' for tag in tags]
     return (f"[out:xml][timeout:{int(timeout)}][maxsize:{int(max_bytes)}];\n(\n" + "\n".join(lines)
             + "\n);\n(._;>;);\nout body;\n")
+
+
+def overpass_count_query(tags: Sequence[Tag], bbox: Sequence[float], timeout: int = COUNT_TIMEOUT_S) -> str:
+    """The query that counts what ``overpass_query`` would answer (``out count``: no feature comes back).
+
+    2026-11-29: a metropolis of buildings was asked of Overpass whole and ended on its time limit; the count is one small
+    answer, and the same reasoning as for a web service decides before any download: few features come, many do not.
+    """
+    west, south, east, north = (float(value) for value in bbox)
+    box = f"({south:.7f},{west:.7f},{north:.7f},{east:.7f})"
+    lines = [f'  nwr["{tag.key}"="{tag.value}"]{box};' if tag.value else f'  nwr["{tag.key}"]{box};' for tag in tags]
+    return f"[out:json][timeout:{int(timeout)}];\n(\n" + "\n".join(lines) + "\n);\nout count;\n"
+
+
+def parse_count(content: bytes) -> Optional[int]:
+    """The total an ``out count`` answer holds (nodes, ways and relations that carry the tags); None when it holds none
+    (an error page, a remark of the server, something else)."""
+    import json
+    try:
+        elements = json.loads(content.decode("utf-8", "replace")).get("elements") or []
+        for element in elements:
+            if isinstance(element, dict) and element.get("type") == "count":
+                tags = element.get("tags") or {}
+                total = int(tags.get("total", -1))
+                return total if total >= 0 else None
+    except (ValueError, AttributeError, TypeError):
+        return None
+    return None
+
+
+def count_problem(count: Optional[int], limit: int, surface: float) -> str:
+    """Why a count past ``limit`` stops the request before it is sent; "" when it can go. ``surface`` in km2."""
+    if count is None or count <= limit:
+        return ""
+    return (f"OpenStreetMap holds {count:,} features with these tags in this area ({surface:,.0f} km2): the agent brings "
+            f"in {limit:,} at most in one go, and a server answering more does not finish in time. Nothing was asked of "
+            "it. Ask a smaller area (a district), or fewer tags; for a whole city or region the layer of a WFS service "
+            "stays on its service, cut to the area, and is filtered there.")
 
 
 def gdal_config(tags: Sequence[Tag]) -> str:

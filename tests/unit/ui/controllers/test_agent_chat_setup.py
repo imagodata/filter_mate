@@ -44,11 +44,13 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # starts from the state of the project sent, not from list_layers and map_context (review of lot 1); lot 2: the
     # sources not ticked in one paragraph, a shorter way of working. 2026-11-26: Esri and regional basemap IDs, then explicit layer/output hyperlink syntax; condensed for the model designer entry.
     # 2026-11-29 (5.1.4, four modes): "Follow the mode", the word the user reads, in place of "the posture" (-3).
+    # 2026-11-29 (5.1.4, web layers): the note on the sources not ticked names the tools only (-465); with
+    # OpenStreetMap and the IGN ticked, the platforms note names the default source (+381 for every source).
     # 2026-11-29 (map coherence): the line about the layers the agent adds, placed and styled (+255).
-    "default": (4241, "7bebf3b4f7d205fee2eba4a862ed6186397fc899ae65623a48f4d66a4b3d2eda"),
-    "no_values_local": (4725, "e7ab9dd6a4ae6b7a1a7e9d349f89570805c1ace8951c6b1ddd2410648ef6ec11"),
+    "default": (3776, "f229d8eb5a29434b78aa9b3a795da6e677da28ea6a28413bb12b64b54a468c9e"),
+    "no_values_local": (4260, "5d8fa503eaebb85b74135db202ec584d236210a5e6dd277e1d647fcf6b4c384b"),
     # 2026-11-27: the optional web-search source adds its explicit scope; default sources remain unchanged.
-    "every_source": (6275, "e4a8898627ff07b201108f6228e1611a8d41f47cffdcfde02308d208d72d8028"),
+    "every_source": (6656, "787113d31b398f07a5208bb7b55ae971542eb3c9221eedc0c7fb14ff2a89e29a"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {

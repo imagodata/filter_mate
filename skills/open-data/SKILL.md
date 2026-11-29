@@ -3,7 +3,7 @@ name: open-data
 title: Bring data in, take layers out
 description: add or remove data: portals, files, OSM, WFS/WMTS, imagery, elevation, population
 metadata:
-  version: 6
+  version: 7
   plugin_min: 5.1.1
   audience: chat, mcp
   tools: search_open_data, add_layer, add_service_layer, search_imagery, add_basemap, add_elevation, add_population, add_osm_features, find_place, remove_layers, list_layers, local_copy
@@ -31,19 +31,29 @@ named mcp_..., from the next turn on.
 2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
    from the host of a source they ticked, or in the Auto mode of the chat.
    A local las, laz or copc.laz file is added as a point cloud.
-3. A layer of a WFS platform goes through add_service_layer: it is read from the service as the map moves.
+3. A layer of a WFS platform goes through add_service_layer: it is read from the service as the map moves. A layer
+   of a service and a name the project already holds is not added again: the answer gives the existing layer
+   (existing true). One layer holds one area: never add the same layer once per tile or per district.
    So does a layer of a WMS or WMTS platform (ign_wmts, ign_wms: old maps, the orthophotos of a year, the cadastre,
    land cover), found with search_open_data on that platform: an image put under the layers, not data.
 4. A platform that does not answer, or finds nothing after two searches: search another one the user allowed
-   instead of asking it again in other words. For the French reference layers (communes, departments, cadastre,
-   roads, buildings), ign_wfs first when it is allowed. For French natural risks (flood areas, risk plans,
+   instead of asking it again in other words. Buildings, roads, water, amenities, land use: the instructions of the
+   conversation say which source comes first, from the setting APP.OPTIONS.SOURCES.preferred_source (osm by default,
+   official, ask). With osm, take OpenStreetMap (add_osm_features) directly (no question), saying which source you took
+   and that the IGN (ign_wfs: the BD TOPO, the cadastre as vectors) holds the official data; go to ign_wfs instead,
+   saying why, when the request needs what OpenStreetMap lacks (number of dwellings, parcel numbers, an official
+   dataset named) or the user names a source. With official or ask, follow the instructions of the conversation. For French natural risks (flood areas, risk plans,
    groundwater, clay), georisques_wms draws them and georisques_wfs has their perimeters as data.
 
 ## OpenStreetMap
 
 add_osm_features brings in what OpenStreetMap maps in an area, by tags, from a server the user enabled: anywhere
-in the world, when the project holds no such layer. For the reference layers of France (cadastre, communes), a
-layer of ign_wfs is the official source.
+in the world, when the project holds no such layer; it is the default source for what it maps. For the official
+layers of France (cadastre, communes, dwellings of a building), a layer of ign_wfs is the source.
+
+add_osm_features first asks the server how many features the tags match in the area (out count), and nothing is
+downloaded above 50,000: ask a smaller area (a district), fewer tags, or for a whole city or region the layer of
+ign_wfs, which stays on its service.
 
 - **Tags** are written as OpenStreetMap writes them, and a feature is kept when it carries one of them. Buildings:
   building. Roads: highway (the main ones: highway=motorway, trunk, primary, secondary). Hospitals:
@@ -104,7 +114,10 @@ Satellite imagery.
 ## Local copy of a web service layer
 
 local_copy copies a WFS, WMS, WMTS or XYZ layer over the visible map (or the extent_wkt of find_place) to a file next
-to the project; the layer then reads it, with its style and filter: faster, and without the network. A web map
+to the project; for a WFS layer the server is asked how many features it holds in the area first, and above the limit
+of a copy by the agent (the refusal says it) nothing is copied: the layer stays on its service (give a smaller
+extent_wkt, or keep filtering the service, which applies the filter); the copy waits for its service a limited time,
+and one that does not finish is not kept; the layer then reads it, with its style and filter: faster, and without the network. A web map
 becomes a still image (zooming in shows no more detail). Use it when the user asks to work offline, to keep the data
 of a day, or when a service is slow; action back makes the layer read its service again (its file stays), action
 again copies the same area anew and replaces the previous file. OpenStreetMap and Google

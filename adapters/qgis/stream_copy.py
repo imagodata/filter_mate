@@ -46,6 +46,11 @@ class CopyLimits:
     max_pixels: int = rules.DEFAULT_MAX_PIXELS
     max_features: int = rules.DEFAULT_MAX_FEATURES
     timeout_seconds: float = rules.DEFAULT_TIMEOUT_SECONDS
+    # 2026-11-29 (a metropolis of buildings copied for 605 s, "not complete"): what the chat does on its own. It copies
+    # when the server holds at most ``auto_features`` of them in the area (never more than ``max_features``), and waits
+    # for its service ``chat_seconds`` at most, where the dock keeps ``timeout_seconds``.
+    auto_features: int = rules.DEFAULT_AUTO_FEATURES
+    chat_seconds: float = rules.DEFAULT_CHAT_SECONDS
 
 
 def copy_limits() -> CopyLimits:
@@ -62,10 +67,13 @@ def copy_limits() -> CopyLimits:
         except Exception:
             return None
 
+    max_features = int(rules.bounded_number(value('max_features'), rules.DEFAULT_MAX_FEATURES, 1, 5_000_000))
     return CopyLimits(
         int(rules.bounded_number(value('max_pixels'), rules.DEFAULT_MAX_PIXELS, rules.MIN_PIXELS, rules.MAX_PIXELS)),
-        int(rules.bounded_number(value('max_features'), rules.DEFAULT_MAX_FEATURES, 1, 5_000_000)),
-        rules.bounded_number(value('timeout_seconds'), rules.DEFAULT_TIMEOUT_SECONDS, 10, 86400))
+        max_features,
+        rules.bounded_number(value('timeout_seconds'), rules.DEFAULT_TIMEOUT_SECONDS, 10, 86400),
+        min(max_features, int(rules.bounded_number(value('auto_features'), rules.DEFAULT_AUTO_FEATURES, 1, 5_000_000))),
+        rules.bounded_number(value('chat_timeout_seconds'), rules.DEFAULT_CHAT_SECONDS, 10, 3600))
 
 
 # --- where ------------------------------------------------------------------------------------------------------
