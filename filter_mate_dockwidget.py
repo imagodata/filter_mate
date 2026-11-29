@@ -7444,6 +7444,42 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         beside = _apart(sections, 'exploring') and getattr(sections, 'bottom_key', lambda: None)() == 'filtering'
         return not beside
 
+    def agent_turn_may_follow(self) -> bool:
+        """Out of the focus of the agent, Undo or Redo may take a turn of the agent when the history it walks has
+        nothing to take (HistoryController.focus): AGENT and FILTERING in the dock, FILTERING or no section open below.
+        Not while AGENT or FILTERING is in its own panel: the steps of the agent are undone from its own panel then.
+        Nor with EXPORTING or CONFIGURATION open below: Undo and Redo are off there (FilterMateApp)."""
+        sections = getattr(self, '_fm_sections', None)
+        return (getattr(self, '_agent_chat', None) is not None and sections is not None
+                and not _apart(sections, 'agent', 'filtering')
+                and getattr(self, 'tabTools_current_index', 0) in (0, -1))
+
+    def undo_walks_agent(self, redo: bool = False) -> bool:
+        """Undo (``redo``: Redo) of the action bar, and Ctrl+Z (Ctrl+Y), take a step of the agent: AGENT has the focus
+        (agent_has_focus), or, out of it, the history they walk has nothing to take and the last turn of the agent is
+        the newest change (HistoryController.focus). One rule for what the buttons show and what a click does."""
+        return self.agent_has_focus() or self._agent_turn_walk()[1 if redo else 0] is not None
+
+    def _agent_turn_walk(self) -> tuple:
+        """Out of the focus of the agent, for Undo and Redo: None when it walks the history of the dock, else whether
+        it has a turn of the agent to take now (HistoryController.agent_walk); (None, None) without the history."""
+        history = self._history_controller()
+        walk = getattr(history, 'agent_walk', None) if history is not None else None
+        try:
+            return tuple(walk()) if callable(walk) else (None, None)
+        except Exception:  # whatever a history raises: the buttons and a click keep to the history of the dock
+            logger.debug("Undo: the histories were not read", exc_info=True)
+            return (None, None)
+
+    def show_agent_turn_state(self, undo_button, redo_button) -> None:
+        """Out of the focus of the agent, a button that takes a turn of the agent (undo_walks_agent) is on while it
+        has one to take, its tooltip naming it (HistoryController); the other keeps the state its history gave it."""
+        if self.agent_has_focus():
+            return
+        for button, takes in zip((undo_button, redo_button), self._agent_turn_walk()):
+            if takes is not None:
+                button.setEnabled(takes)
+
     def _history_controller(self):
         integration = getattr(self, '_controller_integration', None)
         return getattr(integration, 'history_controller', None) if integration is not None else None
@@ -7502,8 +7538,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         chat = getattr(self, '_agent_chat', None)
         # The same rule as the buttons, which show the history they walk (2026-11-17, review: with EXPLORING in its
         # own panel they showed the filters, and a click undid a step of the agent).
-        if task_name in ('undo', 'redo') and chat is not None and self.agent_has_focus():
-            # AGENT open: a step of the agent, not a dock or coverage filter (the buttons show its history).
+        walks = getattr(self, 'undo_walks_agent', None)
+        if task_name in ('undo', 'redo') and chat is not None and (
+                walks(task_name == 'redo') if callable(walks) else self.agent_has_focus()):
+            # AGENT open, or its last turn the newest change: a step of the agent, not a dock or coverage filter
+            # (the buttons show its history).
             (chat._on_undo if task_name == 'undo' else chat._on_redo)()
             return
         if self._controller_integration and self._controller_integration.delegate_point_cloud_task(task_name):

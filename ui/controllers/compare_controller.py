@@ -275,7 +275,9 @@ class CompareController(QObject):
     def last_operation(self) -> BeforeMap:
         """The map Undo would bring back now, from the history it reads, for the layers it restores."""
         dock = self._dock
-        agent_focus = getattr(dock, "agent_has_focus", None)
+        # The history Undo walks (FilterMateDockWidget.undo_walks_agent): AGENT open, or its last turn the newest
+        # change.
+        agent_focus = getattr(dock, "undo_walks_agent", None) or getattr(dock, "agent_has_focus", None)
         if callable(agent_focus) and agent_focus():
             from ...adapters.agent.turn_checkpoint import HISTORY_KEY
             from ...adapters.public_api.operations import _api_service

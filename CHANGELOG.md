@@ -4,6 +4,7 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Undo / Redo: a filter of the agent can be undone from the action bar once AGENT is folded. With EXPLORING opened to look at the result, or FILTERING open below, Undo was off ("Nothing to undo.") because the dock's own history was empty; only reopening AGENT gave the turn back. Now, when the history the buttons walk has nothing to undo (redo) and the last turn of the agent is the newest change applied, Undo (Redo) takes that turn and names it in its tooltip; Ctrl+Z / Ctrl+Y and Compare follow the same rule. The dock's history keeps priority while it has something in scope; with EXPORTING or CONFIGURATION open below, or AGENT or FILTERING in its own panel, nothing changes. Tests: `tests/unit/ui/test_agent_turn_out_of_focus.py`, `agent_turns_next` in `test_history_timeline.py`; bench: `run_gui_smoke.py` `FM_ONLY=agent_undo` and `check_history_timeline.py`.
 - Agent cross filters: the FILTERING panel now shows the filter the agent made. The source layer becomes the current
   layer of the dock and keeps the targets, predicates, buffer and combine operator; a source used whole selects the
   custom selection of EXPLORING, which the panel reads as every feature. Changing the buffer and clicking Filter

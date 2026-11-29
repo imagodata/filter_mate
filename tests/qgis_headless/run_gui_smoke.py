@@ -8168,6 +8168,87 @@ def _shots():
 
 SHOT_STEPS = _shots() + WELCOME_STEPS
 
+
+# --- Undo and Redo out of the focus of the agent take its last turn while it is the newest change (FM_ONLY=agent_undo)
+# 2026-11-29: a filter of the agent, EXPLORING opened by hand to look at it; Undo was off, "Nothing to undo.".
+
+AGENT_UNDO = {}
+AGENT_UNDO_LABEL = 'smoke: the agent filters zones'
+
+
+def s_agent_undo_begin():
+    """The dock with nothing of its own to undo for zones, then a turn of the agent that filters zones, AGENT open
+    (recorded as the chat records it, without a model)."""
+    leave_welcome()
+    history = getattr(app(), 'history_manager', None)
+    if history is not None:
+        history.clear()  # the filters of the earlier steps: the dock would keep the hand
+    AGENT_UNDO['before'] = layer('zones').subsetString()
+    return tools_pick('zones', coverage_page=False)
+
+
+def s_agent_undo_turn():
+    d, chat = dock(), agent_chat()
+    d._fm_sections.open_top('agent')
+    pump(200)
+    checkpoint = chat._checkpoint
+    checkpoint.label = AGENT_UNDO_LABEL
+    checkpoint.begin()
+    layer('zones').setSubsetString(EAST)
+    checkpoint.end()
+    checkpoint.commit()
+    chat._refresh_history()
+    AGENT_UNDO['filtered'] = layer('zones').subsetString()
+    d._fm_sections.open_top('exploring')  # by hand, to look at what the agent did: AGENT folds
+    pump(300)
+    return None
+
+
+def s_agent_undo_check():
+    d = dock()
+    undo, redo, zones = d.pushButton_action_undo_filter, d.pushButton_action_redo_filter, layer('zones')
+    compare = getattr(d, 'pushButton_action_compare', None)
+    check('agent undo: EXPLORING open alone, AGENT folded, the dock with nothing to undo',
+          not d.agent_has_focus() and d._fm_sections.in_view('exploring') and d.tabTools_current_index == -1
+          and AGENT_UNDO['filtered'] == EAST, f"focus={d.agent_has_focus()} tab={d.tabTools_current_index}")
+    check('agent undo: Undo takes the turn of the agent, its tooltip names it', undo.isEnabled()
+          and AGENT_UNDO_LABEL in undo.toolTip() and not redo.isEnabled(), undo.toolTip().replace('\n', ' / '))
+    controller = getattr(d._controller_integration, '_compare_controller', None)
+    before = controller.last_operation() if controller is not None else None
+    check('agent undo: Compare shows the map before the turn, as Undo brings it back', compare is None
+          or (compare.isEnabled() and before is not None
+              and zones.id() in [state.layer_id for state in before.states]),
+          str(before.states if before is not None else None))
+    d._on_undo_shortcut()  # Ctrl+Z: the rule of the button
+    pump(300)
+    check('agent undo: Ctrl+Z undoes the turn, Redo offers it again', zones.subsetString() == AGENT_UNDO['before']
+          and redo.isEnabled() and AGENT_UNDO_LABEL in redo.toolTip() and not undo.isEnabled(),
+          f"subset={zones.subsetString()!r} redo={redo.isEnabled()} {redo.toolTip()!r}")
+    d._on_redo_shortcut()
+    pump(300)
+    check('agent undo: Ctrl+Y redoes it', zones.subsetString() == EAST and undo.isEnabled(), zones.subsetString())
+    d.toolBox_tabTools.setCurrentWidget(d.FILTERING)
+    pump(300)
+    on = undo.isEnabled() and AGENT_UNDO_LABEL in undo.toolTip()
+    undo.click()
+    pump(300)
+    undone = zones.subsetString() == AGENT_UNDO['before']
+    redo.click()
+    pump(300)
+    check('agent undo: FILTERING open below, a click on Undo undoes the turn, Redo redoes it',
+          on and undone and zones.subsetString() == EAST, f"on={on} undone={undone} now={zones.subsetString()!r}")
+    d.toolBox_tabTools.setCurrentWidget(d.EXPORTING)
+    pump(300)
+    check('agent undo: EXPORTING open below, Undo and Redo stay off', not undo.isEnabled() and not redo.isEnabled())
+    d.toolBox_tabTools.setCurrentWidget(d.FILTERING)
+    pump(200)
+    agent_chat()._on_undo()  # the dock as the other steps expect it
+    leave_welcome()
+    return settled()
+
+
+AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check]
+
 STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_check, s_rail_width_check, s_rail_width_after, s_rail_short, s_rail_short_check, s_rail_tall_check,
          s_ui_profile_check, s_agent_settings, s_agent_settings_check, s_agent_settings_undo_check,
          s_agent_settings_card_check, s_agent_settings_link_check, s_agent_settings_profile_check,
@@ -8198,7 +8279,7 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          s_custom_matching_nothing, s_custom_matching_nothing_multiple, s_custom_matching_nothing_single,
          s_custom_matching_nothing_check, s_config_search, s_wheel_needs_focus, s_wheel_needs_focus_check, s_agent_panel,
          *PANEL_STEPS, *OPTION_STEPS, *SECTION_STEPS, *WELCOME_STEPS, *AUDIT_STEPS, *HEADER_STEPS, *EXPLO_STEPS,
-         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *SIZING_STEPS, s_finish]
+         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS, s_finish]
 
 # --- the local copy of a web service layer: its button on the rail, one click, the layer on its copy (FM_ONLY=stream_copy)
 
@@ -8375,6 +8456,8 @@ if os.environ.get('FM_ONLY') == 'tools_startup':  # the dock opened with buttons
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_tools_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'drive':  # EXPLORING driven by the agent (set_exploring), undone with the turn
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *DRIVE_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'agent_undo':  # Undo and Redo take the last turn of the agent out of its focus
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *AGENT_UNDO_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'options':  # the menu of the options of the agent alone
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *OPTION_STEPS, s_finish]
 
