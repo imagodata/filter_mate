@@ -14860,6 +14860,41 @@ Thư mục: {6}</translation>
         <translation>Lớp đang được chỉnh sửa: hãy lưu hoặc hủy các chỉnh sửa, rồi sao chép.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Lớp đã được cắt theo phạm vi của bộ lọc bởi một lớp khác: bản sao giữ phạm vi đó, và việc cắt không còn là bộ lọc của lớp.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Bộ lọc của {0} trộn việc cắt theo phạm vi với các điều kiện khác mà bản sao không thể giữ lại: lớp vẫn ở trên dịch vụ của nó. Hãy bỏ lọc, rồi sao chép lại.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Vùng không giao với phạm vi mà lớp này được cắt theo (lọc bởi một lớp khác): hãy sao chép vùng khác, hoặc bỏ lọc lớp.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Bộ lọc của lớp này trộn việc cắt theo phạm vi với các điều kiện khác theo cách mà bản sao không thể giữ lại: hãy bỏ lọc lớp, rồi sao chép.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Vùng không có phạm vi trong tọa độ của lớp này: hãy chỉ định vùng lớn hơn.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Không thể biểu diễn vùng trong tọa độ của lớp này ({0}): vùng nằm ngoài nơi hệ tọa độ đó được xác định.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Vùng cần sao chép trống hoặc không phải là một phạm vi hữu hạn (bản đồ không có gì, lớp không có đối tượng): hãy phóng to đến nơi đó trước, hoặc chỉ định vùng.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Lớp đang được chỉnh sửa: hãy lưu hoặc hủy các chỉnh sửa, rồi quay lại dịch vụ của lớp.</translation>

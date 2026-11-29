@@ -14860,6 +14860,41 @@ Folder: {6}</translation>
         <translation>Ine-edit ang layer na ito: i-save o itapon ang mga edit, pagkatapos ay kopyahin ito.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Pinutol ang layer ayon sa extent ng filter mula sa ibang layer: hawak ng kopya ang extent na iyon, at hindi na filter ng layer ang pagputol.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Pinaghahalo ng filter ng {0} ang pagputol ayon sa extent at ang iba pang kondisyon na hindi maiingatan ng kopya: nananatili ang layer sa serbisyo nito. Alisin ang filter nito, pagkatapos ay kopyahin itong muli.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Hindi tumatama ang area sa extent kung saan pinutol ang layer na ito (filter mula sa ibang layer): kopyahin ang ibang area, o alisin ang filter ng layer.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Pinaghahalo ng filter ng layer na ito ang pagputol ayon sa extent at ang iba pang kondisyon sa paraang hindi maiingatan ng kopya: alisin ang filter ng layer, pagkatapos ay kopyahin ito.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Walang extent ang area sa mga coordinate ng layer na ito: magbigay ng mas malaki.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Hindi maipahayag ang area sa mga coordinate ng layer na ito ({0}): nasa labas ito ng sakop kung saan nakadefine ang sistemang iyon.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Walang laman ang area na kokopyahin o hindi ito may hangganang extent (mapang walang laman, layer na walang feature): mag-zoom muna sa lugar, o ibigay ang area.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Ine-edit ang layer na ito: i-save o itapon ang mga edit, pagkatapos ay bumalik sa serbisyo nito.</translation>

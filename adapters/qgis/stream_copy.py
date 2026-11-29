@@ -25,6 +25,7 @@ from typing import Any, Callable, List, Optional, Tuple
 from qgis.core import QgsTask
 
 from ...core.domain import stream_copy as rules
+from ...core.domain.source_capability import extent_subset_in, split_extent_subset
 from ..agent import data_store
 
 logger = logging.getLogger(__name__)
@@ -225,6 +226,7 @@ class CopyPlan:
     resolution: float = 0.0
     estimate: Optional[rules.ImageEstimate] = None
     tiled: bool = False
+    clipped: bool = False  # the filter of the layer held a cut by extent: the area was reduced to it
     wkb_type: Any = None
     fields: Any = None
     folder: str = ''
@@ -266,14 +268,26 @@ def _is_tiled(source: str) -> bool:
 
 
 def _area_in_layer_crs(layer, extent, extent_crs):
+    """``(area, '')`` the area asked in the CRS of ``layer``, or ``(None, why not)``.
+
+    2026-11-29 (audit P8): an area that is empty or not finite (a map with nothing in it, the extent of a layer
+    without a feature) was refused as one that "cannot be expressed in the coordinates of this layer", which sent
+    the user to the CRS; each cause now says its own.
+    """
     from qgis.core import QgsCoordinateTransform, QgsCsException, QgsProject, QgsRectangle
     area = QgsRectangle(extent)
+    if not area.isFinite() or area.isNull() or area.isEmpty():
+        return None, _tr("The area to copy is empty or not a finite extent (a map with nothing in it, a layer without "
+                         "a feature): zoom to the place first, or give the area.")
     if extent_crs is not None and extent_crs.isValid() and layer.crs().isValid() and extent_crs != layer.crs():
         try:
             area = QgsCoordinateTransform(extent_crs, layer.crs(), QgsProject.instance()).transformBoundingBox(area)
         except QgsCsException:
-            return None
-    return area if area.isFinite() and not area.isEmpty() else None
+            return None, _tr("The area cannot be expressed in the coordinates of this layer ({0}): it lies outside "
+                             "where that system is defined.").format(layer.crs().authid() or layer.crs().description())
+    if not area.isFinite() or area.isEmpty():
+        return None, _tr("The area has no extent in the coordinates of this layer: give a larger one.")
+    return area, ''
 
 
 def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, project=None,
@@ -318,9 +332,9 @@ def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, projec
         except Exception:
             plan.refusal = _tr("The visible map could not be read.")
             return plan
-    area = _area_in_layer_crs(layer, extent, extent_crs)
+    area, problem = _area_in_layer_crs(layer, extent, extent_crs)
     if area is None:
-        plan.refusal = _tr("The visible map cannot be expressed in the coordinates of this layer.")
+        plan.refusal = problem
         return plan
     plan.requested = area
     plan.limits = copy_limits()
@@ -351,8 +365,24 @@ def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, projec
             plan.refusal = _tr("This version of QGIS cannot check what a service answers while it is read: update "
                                "QGIS to 3.26 or later to copy it.")
             return plan
-        plan.area = area
         plan.subset = layer.subsetString()
+        # A cross filter may have cut the service by an extent (intersects_bbox: a filter for the server, no SQL).
+        # The copy holds what that extent holds, and takes the filter off: a GeoPackage reads it as no feature.
+        _rest, clip, clean = split_extent_subset(plan.subset)
+        if not clean:
+            plan.refusal = _tr("The filter of this layer mixes a cut by extent with other conditions in a way a "
+                               "copy cannot keep: unfilter the layer, then copy it.")
+            return plan
+        if clip is not None:
+            from qgis.core import QgsRectangle as _Rect
+            area = area.intersect(_Rect(*clip))
+            if area.isNull() or area.isEmpty():
+                plan.refusal = _tr("The area does not meet the extent this layer is cut by (a cross filter): copy "
+                                   "another area, or unfilter the layer.")
+                return plan
+            plan.clipped = True
+            plan.requested = area
+        plan.area = area
         plan.wkb_type, plan.fields = layer.wkbType(), layer.fields()
     if not with_folder:
         return plan
@@ -537,6 +567,9 @@ class StreamCopyTask(QgsTask):
             complete = False
             notes.append(_tr("The service announced {0} features but only {1} were read: the copy is not "
                              "complete.").format(told, written[0]))
+        if plan.clipped:
+            notes.append(_tr("The layer was cut by the extent of a cross filter: the copy holds that extent, and "
+                             "the cut is no longer a filter of the layer."))
         return self._record(complete=complete, features=written[0], notes=tuple(notes))
 
     def finished(self, result: bool) -> None:  # main thread
@@ -621,6 +654,16 @@ def switch_to_copy(layer, record: rules.LocalCopy, subset: Optional[str] = None,
                                "it again.").format(layer.name()))
     if subset is None:
         subset = layer.subsetString() if hasattr(layer, 'subsetString') else ''
+    if record.kind == rules.KIND_FEATURES and subset:
+        # 2026-11-29 (audit P1): the cut by extent of a cross filter is for the server. On a GeoPackage
+        # ``intersects_bbox`` is "no such function": the layer read no feature and said nothing.
+        rest, clip, clean = split_extent_subset(subset)
+        if not clean:
+            raise RuntimeError(_tr("The filter of {0} mixes a cut by extent with other conditions a copy cannot "
+                                   "keep: it stays on its service. Unfilter it, then copy it again.").format(
+                                       layer.name()))
+        if clip is not None:
+            subset = rest
     # A web map opened offline is invalid: its renderer, if any, is a default one, not the user's.
     opacity = _opacity(layer) if layer.isValid() and not look_of_record else -1.0
     source, provider = _copy_source(record)
@@ -806,6 +849,11 @@ def switch_to_stream(layer, keep_record: bool = False) -> List[str]:
         dropped = True
     else:
         dropped = False
+    cut = extent_subset_in(record.subset)
+    if cut and not extent_subset_in(subset) and record.kind == rules.KIND_FEATURES and subset is not None:
+        # The cut by extent a cross filter made, taken off the copy (it is no SQL), is the layer's again on its service:
+        # it was cut to that extent before the copy, and a service read whole is what the cut was there to avoid.
+        subset = f"({subset}) AND {cut}" if subset else cut
     if not swap_source(layer, stream_base(record.stream_source, record.stream_provider), record.stream_provider):
         raise RuntimeError(_tr("The service could not be opened: the layer still reads its copy."))
     notes = []

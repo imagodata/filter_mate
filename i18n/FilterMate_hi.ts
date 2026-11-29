@@ -14860,6 +14860,41 @@ Folder: {6}</source>
         <translation>यह परत संपादित हो रही है: संपादन सहेजें या छोड़ दें, फिर इसकी प्रतिलिपि बनाएँ।</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>परत को किसी दूसरी परत के फ़िल्टर के विस्तार से काटा गया था: प्रतिलिपि में वही विस्तार है, और यह कटाई अब परत का फ़िल्टर नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>{0} का फ़िल्टर विस्तार से कटाई को ऐसी अन्य शर्तों के साथ मिलाता है जिन्हें प्रतिलिपि सुरक्षित नहीं रख सकती: परत अपनी सेवा पर ही रहती है। इसका फ़िल्टर हटाएँ, फिर दोबारा प्रतिलिपि बनाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>यह क्षेत्र उस विस्तार से नहीं मिलता जिससे यह परत काटी गई है (किसी दूसरी परत से फ़िल्टर): किसी दूसरे क्षेत्र की प्रतिलिपि बनाएँ, या परत का फ़िल्टर हटाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>इस परत का फ़िल्टर विस्तार से कटाई को अन्य शर्तों के साथ ऐसे ढंग से मिलाता है जिसे प्रतिलिपि सुरक्षित नहीं रख सकती: परत का फ़िल्टर हटाएँ, फिर उसकी प्रतिलिपि बनाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>इस परत के निर्देशांकों में इस क्षेत्र का कोई विस्तार नहीं है: बड़ा क्षेत्र दें।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>इस क्षेत्र को इस परत के निर्देशांकों ({0}) में व्यक्त नहीं किया जा सकता: यह उस दायरे से बाहर है जहाँ वह प्रणाली परिभाषित है।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>जिस क्षेत्र की प्रतिलिपि बनानी है वह खाली है या सीमित विस्तार नहीं है (ऐसा मानचित्र जिसमें कुछ नहीं है, बिना फ़ीचर वाली परत): पहले उस स्थान पर ज़ूम करें, या क्षेत्र दें।</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>यह परत संपादित हो रही है: संपादन सहेजें या छोड़ दें, फिर इसकी सेवा पर वापस जाएँ।</translation>

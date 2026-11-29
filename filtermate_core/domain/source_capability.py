@@ -273,6 +273,102 @@ def extent_subset_in(subset: Optional[str]) -> str:
     return match.group(0) if match else ''
 
 
+def split_extent_subset(subset: Optional[str]) -> tuple:
+    """``(rest, bounds, clean)``: ``subset`` without the filters by extent a cross filter put on a web service layer.
+
+    That filter only exists for the server (``intersects_bbox`` is no SQL: a GeoPackage fails to read it, silently
+    giving no feature). ``bounds`` is the ``(x_min, y_min, x_max, y_max)`` they keep together (their intersection), in the
+    CRS of the layer, None when the subset holds none; ``clean`` is True when every one could be taken out by itself:
+    each is a term of the filter joined to the others by AND (parentheses and nested ANDs as ``combine_subset`` writes
+    them), never under an OR or a NOT, and written as ``extent_expression`` writes it. Otherwise ``rest`` is the subset
+    untouched and ``clean`` False (a subset without any extent is clean, with ``bounds`` None).
+    """
+    text = (subset or '').strip()
+    if not extent_subset_in(text):
+        return text, None, True
+    terms = _and_terms(text)
+    kept, boxes = [], []
+    for term in terms:
+        bare = _unwrap(term)
+        found = _EXTENT_IN_SUBSET.fullmatch(bare)
+        if found:
+            literal = re.search(r"geom_from_wkt\('([^']*)'\)", bare)
+            bounds = extent_of_wkt(literal.group(1)) if literal else None
+            if bounds is None:
+                return text, None, False
+            boxes.append(bounds)
+        else:
+            kept.append(term)
+    rest = " AND ".join(kept)
+    depths = [depth for _index, _char, depth in _scan(rest)]
+    if not boxes or extent_subset_in(rest) or (depths and (min(depths) < 0 or depths[-1] != 0)):
+        return text, None, False
+    left, bottom = max(box[0] for box in boxes), max(box[1] for box in boxes)
+    right, top = min(box[2] for box in boxes), min(box[3] for box in boxes)
+    if left > right or bottom > top:
+        right, top = left, bottom  # the extents do not meet: a rectangle with no area, which nothing meets
+    return rest, (left, bottom, right, top), True
+
+
+def _scan(text: str):
+    """``(index, char, depth)`` of every character of ``text`` outside quotes: ``depth`` the parentheses open."""
+    depth, quote = 0, ''
+    for index, char in enumerate(text):
+        if quote:
+            if char == quote:
+                quote = ''
+            continue
+        if char in '\'"':
+            quote = char
+            continue
+        if char == '(':
+            depth += 1
+        elif char == ')':
+            depth -= 1
+        yield index, char, depth
+
+
+def _wrapped(text: str) -> bool:
+    """Whether one pair of parentheses holds the whole of ``text``."""
+    if not (text.startswith('(') and text.endswith(')')):
+        return False
+    return all(depth > 0 for index, _char, depth in _scan(text[:-1]))
+
+
+def _unwrap(text: str) -> str:
+    text = text.strip()
+    while _wrapped(text):
+        text = text[1:-1].strip()
+    return text
+
+
+def _and_terms(text: str) -> list:
+    """The terms of ``text`` joined by AND at its top level, parentheses opened where they hold an AND."""
+    text = _unwrap(text)
+    cuts, previous = [], 0
+    top_or = False
+    for index, char, depth in _scan(text):
+        if depth == 0 and char in 'aAoO' and (index == 0 or text[index - 1].isspace() or text[index - 1] == ')'):
+            word = re.match(r"(AND|OR)(?=[\s(])", text[index:], re.IGNORECASE)
+            if word and word.group(1).upper() == 'OR':
+                top_or = True
+            elif word:
+                cuts.append((index, index + 3))
+    if top_or:
+        return [f"({text})"]  # an OR at the top level: A OR B AND C is not a list of terms, and its parentheses stay
+    if not cuts:
+        return [text]
+    parts, start = [], 0
+    for begin, end in cuts:
+        parts.append(text[start:begin].strip())
+        start = end
+    parts.append(text[start:].strip())
+    terms = []
+    for part in parts:
+        terms.extend(_and_terms(part) if part else [])
+    return terms
+
+
 _EXTENT_WKT = re.compile(r"\s*POLYGON\s*\(\(([^()]*)\)\)\s*\Z", re.IGNORECASE)
 _PLAIN_NUMBER = re.compile(r"-?\d+(?:\.\d+)?\Z")
 

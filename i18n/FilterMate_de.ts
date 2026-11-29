@@ -14860,6 +14860,41 @@ Ordner: {6}</translation>
         <translation>Dieser Layer wird bearbeitet: Speichern oder verwerfen Sie die Änderungen und kopieren Sie ihn dann.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Der Layer wurde auf die Ausdehnung eines Filters durch einen anderen Layer zugeschnitten: Die Kopie enthält diese Ausdehnung, und der Zuschnitt ist kein Filter des Layers mehr.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Der Filter von {0} vermischt einen Zuschnitt nach Ausdehnung mit anderen Bedingungen, die eine Kopie nicht beibehalten kann: Der Layer bleibt auf seinem Dienst. Entfernen Sie den Filter und kopieren Sie den Layer dann erneut.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Der Bereich trifft nicht die Ausdehnung, auf die dieser Layer zugeschnitten ist (ein Filter durch einen anderen Layer): Kopieren Sie einen anderen Bereich oder entfernen Sie den Filter des Layers.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Der Filter dieses Layers vermischt einen Zuschnitt nach Ausdehnung mit anderen Bedingungen auf eine Weise, die eine Kopie nicht beibehalten kann: Entfernen Sie den Filter des Layers und kopieren Sie ihn dann.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Der Bereich hat in den Koordinaten dieses Layers keine Ausdehnung: Geben Sie einen größeren an.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Der Bereich lässt sich nicht in den Koordinaten dieses Layers ({0}) ausdrücken: Er liegt außerhalb des Gebiets, in dem dieses System definiert ist.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Der zu kopierende Bereich ist leer oder keine endliche Ausdehnung (eine Karte ohne Inhalt, ein Layer ohne Objekt): Zoomen Sie zuerst an die Stelle oder geben Sie den Bereich an.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Dieser Layer wird bearbeitet: Speichern oder verwerfen Sie die Änderungen und gehen Sie dann zu seinem Dienst zurück.</translation>

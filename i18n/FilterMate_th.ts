@@ -14860,6 +14860,41 @@ Folder: {6}</source>
         <translation>กำลังแก้ไขเลเยอร์นี้ โปรดบันทึกหรือทิ้งการแก้ไขก่อน แล้วจึงคัดลอก</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>เลเยอร์ถูกตัดตามขอบเขตของการกรองโดยเลเยอร์อื่น สำเนาเก็บขอบเขตนั้นไว้ และการตัดนี้ไม่ใช่ตัวกรองของเลเยอร์อีกต่อไป</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>ตัวกรองของ {0} ผสมการตัดตามขอบเขตเข้ากับเงื่อนไขอื่นที่สำเนาเก็บไว้ไม่ได้ เลเยอร์จึงยังอยู่กับบริการของมัน โปรดยกเลิกการกรองเลเยอร์ แล้วคัดลอกอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>พื้นที่ไม่ตัดกับขอบเขตที่ใช้ตัดเลเยอร์นี้ (การกรองโดยเลเยอร์อื่น) โปรดคัดลอกพื้นที่อื่น หรือยกเลิกการกรองเลเยอร์</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>ตัวกรองของเลเยอร์นี้ผสมการตัดตามขอบเขตเข้ากับเงื่อนไขอื่นในแบบที่สำเนาเก็บไว้ไม่ได้ โปรดยกเลิกการกรองเลเยอร์ แล้วจึงคัดลอก</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>พื้นที่ไม่มีขอบเขตในพิกัดของเลเยอร์นี้ โปรดระบุพื้นที่ที่ใหญ่กว่านี้</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>ไม่สามารถแสดงพื้นที่ด้วยพิกัดของเลเยอร์นี้ ({0}) ได้ เพราะอยู่นอกช่วงที่ระบบพิกัดนั้นกำหนดไว้</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>พื้นที่ที่จะคัดลอกว่างเปล่าหรือไม่ใช่ขอบเขตที่จำกัด (แผนที่ที่ไม่มีอะไรอยู่ในนั้น หรือเลเยอร์ที่ไม่มีฟีเจอร์) โปรดซูมไปยังตำแหน่งนั้นก่อน หรือระบุพื้นที่</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>กำลังแก้ไขเลเยอร์นี้ โปรดบันทึกหรือทิ้งการแก้ไขก่อน แล้วจึงกลับไปที่บริการ</translation>

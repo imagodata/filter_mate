@@ -503,6 +503,23 @@ def _collect(task, project, report: OperationReport) -> OperationReport:
 
 # --- cross filter --------------------------------------------------------------
 
+def _say_failures(report: OperationReport) -> OperationReport:
+    """No target filtered and every one failed: ``error`` says it, with the reason of each.
+
+    2026-11-29 (audit P1): ``error: null`` with the cause only in ``failed`` read as a success to a caller that looks
+    at ``error`` (the agent filtered nothing and went on). A report where some layers were filtered keeps its
+    ``error`` empty: ``failed`` names the others.
+    """
+    if report.failed and not report.done and not report.error:
+        hidden = set(report.details.get('internal_failures') or ())  # what an exception said stays in the log
+        reasons = "; ".join(f"{name}: {'an internal error (details in the FilterMate log)' if name in hidden else why}"
+                            for name, why in list(report.failed.items())[:3])
+        more = len(report.failed) - 3
+        report.error = (f"nothing was filtered, {len(report.failed)} target layer(s) failed: {reasons}"
+                        + (f" (and {more} more)" if more > 0 else ""))
+    return report
+
+
 @_exclusive()
 def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Intersect",), buffer: float = 0.0,
                  coverage_min: float = 0.0, operator: Optional[str] = None, selected_only: bool = True,
@@ -591,7 +608,9 @@ def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Inters
         report.error = "canceled"
     if report.error and kind is LayerKind.POINT_CLOUD and not report.details.get('source_conflict'):
         _restore_point_cloud_source(layer, source_job.before)
-    return report
+    # After the restore above: the criteria of a point cloud source stay (and its history entry holds) when only the
+    # targets failed; ``error`` then says the targets did not take it.
+    return _say_failures(report)
 
 
 def _restore_point_cloud_source(layer, before) -> None:
@@ -774,6 +793,7 @@ def cross_filter_by_geometry(geometry, crs, targets: Sequence, predicates: Seque
         report.error = _unexpected(report, exc)
         return report
     _collect(task, project, report)
+    _say_failures(report)
     if _canceled(feedback) and not report.error and not report.done:  # applied targets stay reported
         report.error = "canceled"
     return report

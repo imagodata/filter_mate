@@ -1357,6 +1357,13 @@ def main(introspection):
           content)
     error, content = tool("describe_layer", layer="nope")
     check("tool: layer not found", error and content == "Layer not found.", content)
+    # Audit P20 (2026-11-29): a layer that exists and is no vector one was "Layer not found.".
+    for name in ("tuiles", "bandes"):
+        if QgsProject.instance().mapLayersByName(name):
+            error, content = tool("apply_filter", layer_name=name, expression='"a" = 1')
+            check(f"tool: apply_filter on a raster layer ({name}) says it is no vector layer, not 'not found'",
+                  error and "raster layer" in content and "not found" not in content, content)
+            break
     error, content = tool("map_context")
     check("tool map_context", not error and json.loads(content)["available"] is False, content)
     error, content = tool("list_layers")
