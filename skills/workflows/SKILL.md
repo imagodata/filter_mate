@@ -1,7 +1,7 @@
 ---
 name: workflows
 title: Chain the steps of a request
-description: requests of several steps (distances, places, counts, population, criteria) in the fewest calls
+description: requests of several steps in the fewest calls
 metadata:
   version: 8
   plugin_min: 5.1.1
@@ -78,7 +78,7 @@ layer, no field to add.
 "A map of the communes by population, with their names, to print."
 
 1. The data on the map: filters, then zoom_to the layer.
-2. set_layer_style on the field, as the cartography skill chooses (load it when the choice is not plain):
+2. set_layer_style on the field:
    categorized for a text or a code with few values; for a number, graduated colors for a rate or a density, circles
    (proportional) for a count (inhabitants, jobs), or colors when the user asks for colors, with one sentence that
    circles or a density read better; rules for thresholds the user gives.

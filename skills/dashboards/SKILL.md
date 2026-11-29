@@ -1,7 +1,7 @@
 ---
 name: dashboards
 title: Build a dashboard of widgets
-description: a dashboard in the AGENT panel to explore a layer (sliders, values, numbers, charts)
+description: AGENT panel dashboard: sliders, numbers, charts
 metadata:
   version: 4
   plugin_min: 5.1.0
@@ -33,9 +33,8 @@ write code (run_pyqgis) to make a window or a panel: widgets are the interface t
 3. Titles in the user's words, short.
 4. Then say how to use them: the widgets of one layer narrow it together, with the filter the layer has (a widget replaces only
    its own conditions); a chart or a stat filters nothing. For a chart in the thread, a file or a page instead of the
-   panel, load the skill charts: it offers KPI, treemap and area alongside the standard kinds on both
-   QGIS 3/Qt5 and QGIS 4/Qt6, plus compositions of up to four chart snapshots, exported as offline HTML, images,
-   SVG or vector PDF. These snapshots keep their values when dashboard filters change; charts placed
+   panel, use the chart tools (KPI, treemap and area besides the standard kinds, on QGIS 3 and 4) and the infographics
+   of up to four chart snapshots, exported as offline HTML, images, SVG or vector PDF. These snapshots keep their values when dashboard filters change; charts placed
    in print layouts can follow their source layer's filter.
 
 ## Limits

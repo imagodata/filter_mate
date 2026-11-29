@@ -1058,11 +1058,17 @@ def fits(case: Dict[str, Any], names) -> bool:
 
 
 def skill_loader(load: Callable[[Dict[str, Any]], Any], hidden: Dict[str, Any],
-                 offer: Callable[[List[Any]], Any]) -> Callable[[Dict[str, Any]], Any]:
+                 offer: Callable[[List[Any]], Any], loaded: Sequence[str] = ()) -> Callable[[Dict[str, Any]], Any]:
     """load_skill as the chat wraps it with the families on: the tools the skill brings leave ``hidden`` and are
-    ``offer``-ed, and the answer names them (core/agent/families.py)."""
+    ``offer``-ed, and the answer names them (core/agent/families.py). A skill ``loaded`` already (joined to the request by
+    its words, or loaded before) brings no family again."""
+    seen = set(loaded)
+
     def load_and_offer(arguments):
         answer = load(arguments)
+        if arguments.get("name", "") in seen:
+            return answer
+        seen.add(arguments.get("name", ""))
         skill = SKILLS.get(arguments.get("name", ""))
         names = sorted(unlocked(skill, set(hidden))) if skill is not None else []
         if names:
@@ -1294,7 +1300,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         return text
     if hidden:
         handlers_of_case["load_skill"] = skill_loader(
-            handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)))
+            handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)), joined)
         handlers_of_case[USE_TOOLS] = use_tools_handler(
             hidden, lambda now: (session.offer(now), executor.offer(now)), known=offered | {USE_TOOLS}, skills=held)
     executor = ToolExecutor(tools, handlers_of_case)

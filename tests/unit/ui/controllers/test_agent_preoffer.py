@@ -103,3 +103,39 @@ def test_a_turn_of_its_own_can_send_without_the_words_bringing_anything(chat):
     assert parameter.default is True and parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
     source = inspect.getsource(type(chat.controller)._on_send)
     assert "if preoffer else ()" in source
+
+
+def test_a_skill_in_the_conversation_loaded_again_brings_no_family(chat):
+    """Tranche 2: a skill joined to the request by its words, loaded again by the model, answers short and offers not one
+    of the tools it names (cartography names 18,000 characters of them)."""
+    from importlib import import_module
+    skills = import_module(f"{_PKG}.core.agent.skills")
+    tool_catalog = import_module(f"{_PKG}.core.agent.tool_catalog")
+    messages = import_module(f"{_PKG}.core.agent.messages")
+    ctrl = chat.controller
+    tools = [tool for tool in ctrl._by_name.values() if tool.name != "use_tools"]
+    tools = tool_catalog.with_skill_tool(tools, {tool.name for tool in tools})
+    raw = lambda arguments: skills.load(arguments["name"], {tool.name for tool in tools})  # noqa: E731
+    values = types.SimpleNamespace(tool_families=True, rules={}, preset="anthropic", local_filtering_only=False)
+    tools_now, handlers, _held = ctrl._families(values, tools, {tool_catalog.LOAD_SKILL: raw}, ())
+    load = handlers[tool_catalog.LOAD_SKILL]
+    offered = chat.state.offered
+    ctrl._engine = types.SimpleNamespace(offer_tools=lambda found: offered.extend(tool.name for tool in found),
+                                         session=types.SimpleNamespace(messages=()))
+    load({"name": "cartography"})
+    assert "set_layer_style" in offered  # the first load brings its family, as it always did
+    offered.clear()
+    body = skills.load("cartography", set())
+    call = messages.ToolCallPart("c", "load_skill", {"name": "cartography"})
+    import json
+    history = (messages.Message("user", (messages.TextPart("go"),)), messages.Message(messages.ROLE_ASSISTANT, (call,)),
+               messages.Message("user", (messages.ToolResultPart("c", json.dumps(body)),)))
+    ctrl._engine = types.SimpleNamespace(offer_tools=lambda found: offered.extend(tool.name for tool in found),
+                                         session=types.SimpleNamespace(messages=history))
+    ctrl._later = {tool.name: tool for tool in ctrl._by_name.values() if tool.name not in ("use_tools",)}
+    ctrl._families(values, tools, {tool_catalog.LOAD_SKILL: raw}, ())
+    again = ctrl._families(values, tools, {tool_catalog.LOAD_SKILL: raw}, ())[1][tool_catalog.LOAD_SKILL]
+    ctrl._engine = types.SimpleNamespace(offer_tools=lambda found: offered.extend(tool.name for tool in found),
+                                         session=types.SimpleNamespace(messages=history))
+    answer = again({"name": "cartography"})
+    assert offered == [] and "tools_now_offered" not in answer

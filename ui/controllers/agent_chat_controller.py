@@ -3409,6 +3409,12 @@ class AgentChatController(QObject):
             if load is None:
                 raise ToolFailure(f"No skill {name!r}.")
             answer = load(arguments)
+            engine = self._engine
+            if engine is not None and name in skill_registry.loaded_skills(engine.session.messages):
+                # Already in the conversation, joined to the request by its words or loaded before: the model gets the
+                # short answer ("already loaded"), and not the whole family of the skill again (cartography names 18,000
+                # characters of tools, which the words of the request left out on purpose)
+                return answer
             names = offer_family(name)
             return dict(answer, tools_now_offered=names) if names else answer
         kept = start if hidden else tools

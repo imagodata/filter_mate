@@ -1,7 +1,7 @@
 ---
 name: telecom-fiber
 title: Telecom and fibre networks
-description: FTTH/FTTx fibre: feeder to drop hierarchy, buildings served, cable dependencies, capacity, route variants
+description: FTTH fibre network studies
 metadata:
   version: 1
   plugin_min: 5.1.3

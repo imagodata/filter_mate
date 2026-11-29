@@ -1,7 +1,7 @@
 ---
 name: pyqgis
 title: Write PyQGIS for the expert mode
-description: write the Python code of run_pyqgis (expert mode) for what no tool does, in a way that works from QGIS 3.22 to 4.x and keeps QGIS responsive
+description: Python for run_pyqgis (expert mode)
 metadata:
   version: 1
   plugin_min: 5.1.0

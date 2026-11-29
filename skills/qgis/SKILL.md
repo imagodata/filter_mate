@@ -1,7 +1,7 @@
 ---
 name: qgis
 title: Drive QGIS through FilterMate
-description: work in the QGIS of the user through the MCP server of FilterMate - read the project, filter layers of any kind, look at the map, export - and what the user is asked or sees
+description: FilterMate through its MCP server: project, filters, export
 metadata:
   version: 2
   plugin_min: 5.1.0

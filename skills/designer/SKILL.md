@@ -1,7 +1,7 @@
 ---
 name: designer
 title: Coordinate styles, themes and print layouts
-description: design styles, QGIS map themes and print layouts together
+description: styles, themes and layouts designed together
 metadata:
   version: 1
   plugin_min: 5.1.3
@@ -23,16 +23,15 @@ apply. Use only the tools offered. Never enable an expert mode or run arbitrary 
 Use supplied context first. When inventory is missing, qgis_capabilities.project_assets lists bounded map theme
 and print layout names without changing the project. If available is false or truncation is reported, state the
 limit; do not claim the inventory is complete or use truncated names as identifiers. Describe only relevant layers
-and existing layouts. Load brainstorm
-when offered for an open design question: compare two or three directions and refine with the user. A request for
+and existing layouts. For an open design
+question, compare two or three directions and refine with the user. A request for
 proposals does not authorize applying a style, saving a theme, creating a layout or exporting a file.
 
 ## Styles and labels
 
 Check geometry and available fields with describe_layer before proposing a renderer or labels. Use list_palettes
 and existing presets when appropriate; distinguish a tested preset from a suggested design. Define hierarchy,
-meaningful colors, symbol size, contrast, scale ranges and readable labels. Load styles or cartography when offered
-for the detailed tools. design_style changes the project; it is not a read-only preview of a proposal. Use view_map
+meaningful colors, symbol size, contrast, scale ranges and readable labels. design_style changes the project; it is not a read-only preview of a proposal. Use view_map
 after an authorized change when offered, and report what was actually observed, not an imagined visual result.
 
 For a setting not exposed by these tools, offer native layer styling: control_qgis with action properties, layer
@@ -58,7 +57,7 @@ Agree on audience, page format/orientation, extent, map scale, legend, typograph
 Use create_layout for a requested new layout. For an existing layout, call describe_layout first and use returned
 item IDs with edit_layout; do not invent them or recreate the entire layout to change a title. Binding a layout
 map to a named theme is currently a manual operation in the native composer, not an edit_layout option.
-Load layouts for atlas and detailed item controls when offered. Use open_layout to hand off to the native QGIS
+set_atlas and edit_layout give the atlas and the item controls. Use open_layout to hand off to the native QGIS
 composer and preview_atlas for a requested atlas preview. Neither means that a PDF has been exported.
 
 Export only on request through export_layout and the user-selected export folder. Do not write into QGIS profiles
