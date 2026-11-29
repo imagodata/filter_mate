@@ -745,7 +745,7 @@ class QGISFilterMateAccessor:
                           area: Optional[str] = None) -> AddedServiceLayer:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return AddedServiceLayer(**self._control("add_service_layer", platform, typename, name=name,
-                                                 extra_domains=extra, area=area or ""))
+                                                 extra_domains=extra, **({"area": area} if area else {})))
 
     def add_basemap(self, platform: str, name: str = "", extra_domains: Optional[str] = None) -> LayerSummary:
         extra = self.configured_domains() if extra_domains is None else extra_domains
@@ -799,8 +799,8 @@ class QGISFilterMateAccessor:
     def local_copy(self, layer: str, action: str = "copy", extent_wkt: str = "", crs: str = "",
                    area: Optional[str] = None) -> LocalCopyResult:
         return LocalCopyResult(**self._control("local_copy", layer, action=action, extent_wkt=extent_wkt, crs=crs,
-                                               area=area or "", module="adapters.public_api.stream_copy",
-                                               changes={"layer": layer}))
+                                               **({"area": area} if area else {}),
+                                               module="adapters.public_api.stream_copy", changes={"layer": layer}))
 
     def find_place(self, query: str, platform: str = "ign_geocoder", limit: int = 5,
                    extra_domains: Optional[str] = None) -> PlacesResult:

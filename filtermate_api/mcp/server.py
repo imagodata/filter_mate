@@ -297,7 +297,7 @@ def build_server(client: FilterMateClient) -> Any:
         limit: Annotated[int, Field(ge=1, le=200)] = 20,
     ) -> Dict[str, Any]:
         """Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling.
-        On a web service: the features of its area (the extent it is cut to, else the work area), read within bounds."""
+        A web service: its area."""
         return await call("GET", "/layers/field-values?" + urlencode(
             {"layer": layer, "field": field, "search": search, "limit": limit}), timeout=ADD_LAYER_TIMEOUT)
 
@@ -315,7 +315,7 @@ def build_server(client: FilterMateClient) -> Any:
         """Count, sum, mean, minimum, maximum of a field or of the geometries of a layer, in all or by group,
         on what it shows or its selection: "how many", "what total", what a filter kept.
 
-        Refused on web services and above 500000 features: filter or select first.
+        A web service: its area. Refused above 500000 features: filter or select first.
         """
         return await call("POST", "/layers/statistics", _body(
             layer=layer, field=field, group_by=group_by, measure=measure, selected_only=selected_only, limit=limit),
@@ -337,8 +337,7 @@ def build_server(client: FilterMateClient) -> Any:
 
         Among the features the layer shows now (its filter applies). Returns crs_authid, features [{fid, attributes
         {field: value}, geometry {type, centroid, bbox}}], truncated (more features match), fields_truncated and
-        scope. Long text is cut at 200 characters. A web service (WFS) is read only where the map shows it, without
-        expression nor selection (scope: the features the map shows): zoom to the area first.
+        scope. Long text is cut at 200 characters. A web service is read in its area (scope), with an expression, no selection.
         """
         return await call("POST", "/layers/sample", _body(
             layer=layer, limit=limit, fields=fields, expression=expression, selected_only=selected_only,
@@ -427,7 +426,7 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Try an expression alone on a private copy of the layer, never combined with its filter: nothing changes.
 
-        Refused on web services and memory layers.
+        Refused on memory layers; a web service: counted in its area.
         """
         return await call("POST", "/filters/preview", _body(layer_name=layer_name, expression=expression),
                           timeout=ADD_LAYER_TIMEOUT)
@@ -1246,7 +1245,7 @@ def build_server(client: FilterMateClient) -> Any:
             "Layer id given by search_open_data on that platform, e.g. ADMINEXPRESS-COG-CARTO.LATEST:commune"))],
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: its title)")] = "",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
-            "WFS: what bounds the request to the server: a layer of the project (its name), a box "
+            "WFS: bounds the request to the server: a layer of the project (its name), a box "
             "[west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map"))] = None,
     ) -> Dict[str, Any]:
         """Add a layer of a WFS, WMS or WMTS service.
@@ -1400,11 +1399,11 @@ def build_server(client: FilterMateClient) -> Any:
             "copy: read the service over the area into a file the layer then reads; back: the layer reads its "
             "service again (the file stays); again: copy the area of its copy anew, the old file replaced"))] = "copy",
         extent_wkt: Annotated[str, Field(max_length=100_000, description=(
-            "The area as WKT (the extent_wkt of find_place or map_context). Empty: the work area (the extent the layer is cut to, the data of the project, the visible map)"))] = "",
+            "The area as WKT (extent_wkt of find_place or map_context)"))] = "",
         crs: Annotated[str, Field(max_length=64, description=(
-            "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty"))] = "",
+            "CRS of extent_wkt: EPSG:4326 for find_place; the map's when empty"))] = "",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
-            "The area as a layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. "
+            "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. "
             "Empty: the extent the layer is cut to, else the data of the project, else the visible map"))] = None,
     ) -> Dict[str, Any]:
         """Copy a web service layer over an area to a temporary file (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, without the network.

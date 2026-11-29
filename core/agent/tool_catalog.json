@@ -3192,11 +3192,11 @@
       "type": "string"
      },
      "position": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 1000,
       "default": 0,
-      "description": "Their place in the group, 1 for the first (drawn over the others of the group), 2 for the second (a sub-group counts as one); 0: not used, at_top says"
+      "description": "Their place in the group, 1 for the first (drawn over the others of the group), 2 for the second (a sub-group counts as one); 0: not used, at_top says",
+      "maximum": 1000,
+      "minimum": 0,
+      "type": "integer"
      }
     },
     "required": [
@@ -3673,7 +3673,7 @@
   {
    "name": "add_service_layer",
    "title": "Add a layer of a web service",
-   "description": "Add a layer of a WFS, WMS or WMTS service. A WFS layer is data, over the work area: the server says how many features it holds there; up to the limit (10,000 by default) the layer is copied into the temporary files of the project (mode copy: fast to filter and measure), above it stays on the service cut to the area (mode stream: filter or narrow it, then local_copy). A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, the cadastre as a picture, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary, with mode, area (which area was taken), feature_count and note.",
+   "description": "Add a layer of a WFS, WMS or WMTS service. A WFS layer is data, over the work area: the server says how many features it holds there, and up to the limit (10,000 by default) the layer is copied into the temporary files of the project (mode copy: fast to filter and measure), above it stays on the service cut to the area (mode stream; filter or narrow it, then local_copy). A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, the cadastre as a picture, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary, with mode, area (which area was taken), feature_count and note.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3699,9 +3699,17 @@
       "type": "string"
      },
      "area": {
-      "description": "WFS: bounds the request to the server: a layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map",
-      "maxLength": 100000,
-      "type": "string"
+      "anyOf": [
+       {
+        "maxLength": 100000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "WFS: bounds the request to the server: a layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map"
      }
     },
     "required": [
@@ -4072,9 +4080,17 @@
       "type": "string"
      },
      "area": {
-      "description": "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the extent the layer is cut to, else the data of the project, else the visible map",
-      "maxLength": 100000,
-      "type": "string"
+      "anyOf": [
+       {
+        "maxLength": 100000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the extent the layer is cut to, else the data of the project, else the visible map"
      }
     },
     "required": [

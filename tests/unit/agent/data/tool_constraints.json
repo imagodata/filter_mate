@@ -363,8 +363,16 @@
  "add_service_layer": {
   "properties": {
    "area": {
-    "maxLength": 100000,
-    "type": "string"
+    "anyOf": [
+     {
+      "maxLength": 100000,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    },
    "name": {
     "default": "",
@@ -2348,8 +2356,16 @@
     "type": "string"
    },
    "area": {
-    "maxLength": 100000,
-    "type": "string"
+    "anyOf": [
+     {
+      "maxLength": 100000,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    },
    "crs": {
     "default": "",
