@@ -413,7 +413,8 @@ def build_server(client: FilterMateClient) -> Any:
         folder until the user saves the project and layers. Undoing the turn removes output layers. Returns layers
         [{output, layer_id, name, layer_kind, feature_count}], values (what the algorithm answers besides layers:
         statistics...), not_made and messages (its warnings). Inputs are layers of the project only, never a path or a
-        URL; expressions take the functions of select_features and math, text and geometry ones.
+        URL; expressions take the functions of select_features and math, text and geometry ones. Areas and distances
+        ($area, area(), a buffer) are in metres: an input in degrees is reprojected first, measures says to what.
         """
         return await call("POST", "/processing/run", _body(algorithm_id=algorithm_id, parameters=parameters or {},
                                                            names=names))
@@ -491,7 +492,7 @@ def build_server(client: FilterMateClient) -> Any:
         target_layers: Annotated[LayerList, Field(description="Layers of any kind, not the source")],
         predicates: Annotated[List[Predicate], Field(max_length=8, description=_PREDICATES_DOC)] = ["Intersect"],  # noqa: B006
         buffer: Annotated[float, Field(ge=-1e7, le=1e7, description=(
-            "Around the source, in metres (CRS units if projected); negative shrinks"))] = 0.0,
+            "Around the source, in metres; negative shrinks"))] = 0.0,
         coverage_min: Annotated[float, Field(ge=0, le=100, description=(
             "Polygon targets: minimum % of the target inside the source"))] = 0.0,
         operator: Annotated[Optional[Operator], Field(description=_OPERATOR_DOC)] = None,
@@ -520,7 +521,7 @@ def build_server(client: FilterMateClient) -> Any:
         crs: Annotated[str, Field(min_length=1, max_length=64, description="EPSG:2154; x/longitude first")],
         target_layers: Annotated[LayerList, Field(description="Layers of any kind")],
         predicates: Annotated[List[Predicate], Field(max_length=8, description=_PREDICATES_DOC)] = ["Intersect"],  # noqa: B006
-        buffer: Annotated[float, Field(ge=-1e7, le=1e7, description="In the CRS units of the first target")] = 0.0,
+        buffer: Annotated[float, Field(ge=-1e7, le=1e7, description="In metres")] = 0.0,
         coverage_min: Annotated[float, Field(ge=0, le=100, description=(
             "Polygon targets: minimum % inside"))] = 0.0,
         operator: Annotated[Optional[Operator], Field(description=_OPERATOR_DOC)] = None,

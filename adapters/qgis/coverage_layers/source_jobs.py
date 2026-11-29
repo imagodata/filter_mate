@@ -16,11 +16,13 @@ import logging
 import time
 from typing import Iterable, List, Optional
 
-from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransformContext, QgsGeometry, QgsRectangle
+from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCoordinateTransformContext, QgsGeometry,
+                       QgsRectangle)
 
 from ....core.domain.filter_state import LayerSnapshot
 from ....core.domain.layer_kind import LayerKind
 from ....core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
+from ...public_api.measures import needs_metric_crs
 from .geometry_tools import WHOLE_SOURCE_METHODS, buffer_geometry, make_valid, transform_geometry, union_geometries
 from .snapshots import registry, swap_source, take_snapshot
 from .raster_materialization import _tr as raster_message
@@ -56,13 +58,19 @@ class SourceJob:
         return self.geometry
 
     def _buffer(self, raw: QgsGeometry, request, around: Optional[QgsGeometry] = None) -> QgsGeometry:
-        """Buffer in metres like the vector engine, even for a geographic source CRS.
+        """Buffer in metres like the vector engine, even for a source CRS that is not in metres.
+
+        Degrees, Web Mercator (which stretches the metre by 1 / cos(latitude): 73 m for 100 at 43 degrees) and the
+        projections in feet are buffered in the UTM zone of the geometry; a CRS in metres, in its own plane.
 
         ``around``: geometry whose centroid picks the UTM zone (default ``raw``).
         """
-        if not request.buffer_value or raw.isEmpty() or not self.crs.isGeographic():
+        if not request.buffer_value or raw.isEmpty() or not needs_metric_crs(self.crs):
             return buffer_geometry(raw, request.buffer_value, request.buffer_segments, request.buffer_type)
         center = (around if around is not None and not around.isEmpty() else raw).centroid().asPoint()
+        if not self.crs.isGeographic():  # the centre is in the units of the CRS: take it in degrees for the zone
+            center = QgsCoordinateTransform(self.crs, QgsCoordinateReferenceSystem('EPSG:4326'),
+                                            QgsCoordinateTransformContext()).transform(center)
         zone = min(60, max(1, int((center.x() + 180.0) / 6.0) + 1))
         metric = QgsCoordinateReferenceSystem(f"EPSG:{(32600 if center.y() >= 0 else 32700) + zone}")
         context = QgsCoordinateTransformContext()

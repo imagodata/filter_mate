@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 
 from ...core.agent.sql_guard import expression_problem, processing_expression_problem
 from ...core.domain.layer_kind import LayerKind
+from . import measures
 from .operations import layer_kind, resolve_layer
 
 logger = logging.getLogger('FilterMate.LayerStyle')
@@ -454,6 +455,9 @@ def _expression(layer, text: str, problem) -> str:
                      if name != QgsFeatureRequest.ALL_ATTRIBUTES and layer.fields().lookupField(name) < 0)
     if unknown:
         raise ValueError(f"unknown field(s): {', '.join(unknown)[:200]}")
+    unit_problem = measures.project_measure_problem(layer, text)  # drawn later, with the settings of the project
+    if unit_problem:
+        raise ValueError(unit_problem)
     return text
 
 

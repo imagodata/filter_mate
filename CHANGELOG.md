@@ -4,6 +4,27 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Areas and lengths in metres in what the agent runs (5.1.4). `run_algorithm` with `native:extractbyexpression` and
+  `$area >= 10000` on a layer in EPSG:4326 kept **no feature, without an error**: the context of a Processing run held no
+  variable of the project, so `$area`, `$length` and `$perimeter` measured the coordinates as they were, in square
+  degrees (the settings of the project, ellipsoid or units, changed nothing: the same count on every project; a layer in
+  EPSG:3857 was measured planar, 87 % too large at 43 degrees). The run now has the ellipsoid (the project's, else the
+  CRS of the input's) and metres and square metres, without changing the project. What measures on the coordinates
+  (`area($geometry)`, `length($geometry)`, `perimeter`, `buffer`, `distance`, the distance parameter of an algorithm) is
+  made in metres by reprojecting the input first (a file of the store, the CRS of the project when it is in metres, else
+  the first CRS in metres of `suggest_crs`, else the UTM zone), for a layer in degrees, in Web Mercator or in feet, and
+  the answer says it: `measures` {unit, ellipsoid, reprojected [{layer, from, to, why}]}, `warnings` for a distance given
+  in the units of a CRS parameter. The other tools that evaluated `$area` through the project settings (`select_features`,
+  `sample_features`, `update_features` and `delete_features` by expression, `add_field`) read it in metres too:
+  `delete_features` with `$area < 20000` deleted **every** feature of a layer in degrees on a project with no ellipsoid;
+  `layer_statistics` measured a layer in Web Mercator planar (area 91 % too large). A style rule or a label that uses
+  `$area` is refused when the project would measure it in another unit (no ellipsoid on a layer in degrees, feet,
+  hectares): drawn later, it would not be in metres. The buffer of `cross_filter` and `geometry_filter` is in metres for
+  a source in Web Mercator or in feet too (73 m for 100 at 43 degrees in Web Mercator); the description of
+  `geometry_filter` said "CRS units of the first target". Not changed: `apply_filter` and the dock's own engine follow
+  the measure settings of the project, as QGIS does. Test: `tests/qgis_headless/check_agent_measures.py` (599 checks on
+  3.22, LTR and stable; 409 failed on main).
+
 - Agent menus redone, and the History in the chat (5.1.4). **Under the line**: one row, with the mode written out
   (`Act ▾`, `Auto`…) instead of an icon read as "play", the reasoning effort when the model has one, **History**,
   **New** and a real **⋯** button, usable during a request (the network mark above the line is only a mark of what

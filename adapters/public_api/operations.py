@@ -533,7 +533,7 @@ def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Inters
             project (a model output) is accepted: it is read, never filtered.
         targets: Layers to filter; layers outside the project are skipped.
         predicates: FILTERING predicate labels (see :data:`api_requests.PREDICATES`).
-        buffer: Buffer of the source geometry (source CRS units, metres for a geographic CRS).
+        buffer: Buffer of the source geometry, in metres (a source in degrees, Web Mercator or feet is buffered in its UTM zone).
         coverage_min: Minimum share (%) of a polygon target inside the source geometry.
         operator: Combination with each target's previous filter, None to replace it.
         selected_only: Vector source: use the selected features (all when none is selected).
