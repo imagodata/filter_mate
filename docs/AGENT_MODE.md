@@ -1172,6 +1172,32 @@ tools of a local model stay as they are. The core was chosen on the conversation
 `scripts/agent_request_weight.py --conversation`: 9 tools only cost more (each added tool rewrites the cache of
 Anthropic), these 14 cost 36 % less than the 25 offered before, with a largest request 39 % smaller.
 
+#### What a request arrives with (5.1.4, 2026-11-29)
+
+Asking for its tools cost the model a request in 54 % of the cases of the bench ("Ajoute les bâtiments de Toulouse",
+"Colore les communes par population" and "Mise en page A3 et export PDF" took 4 requests, 2 or 3 with the tools offered at
+once), and every tool added in the course of a conversation rewrites the cache of the provider from the tools on. So the
+plugin reads the words of the request (French and English), the state of the project and the mode, **before the first
+request to the model**, and puts in it what they call for (`core/agent/preoffer.py`, plain Python, no model, no network):
+
+- the **tools** of the words, taken out of what use_tools holds back: "colore" brings `set_layer_style`, "range ... dans un
+  groupe" `group_layers`, "make a print layout and export it" `create_layout` and `export_layout`;
+- for a **task of several steps** (adding data, a print layout, a style, a chart, a terrain map, a form, an edit...) its
+  **skill**, as a `load_skill` the model made (`AgentSession.preload_skills`: an assistant message and its result, the
+  history, the compaction and "already loaded" know it as such; the panel shows the load as it shows the model's). A skill
+  brings the tools of the words, not every tool it names: `cartography` names 18,000 characters of tools, a color needs one.
+
+Sober on purpose: a request the words say nothing of, or that only asks, compares or advises ("sans rien modifier",
+"propose"), joins no skill; the mode that only answers gets no tool that changes the project and no skill; nothing is offered
+that the settings left out (a source not ticked has no tool, nor a tool the user turned off); never more than 7 tools or 8,000
+characters of tools, a skill only if the 16k step of a local model has room for it (`Facts.room`), and never one already in
+the conversation. What is offered stays offered, so the next request starts like this one. The rule the model reads is the
+same: one more tool, `use_tools`; a task of several steps, `load_skill`, once; and what the request arrives with is used.
+The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phrase of each in both languages, the
+ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
+`scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 315 cases of `--families`
+(scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
+
 The catalog is JSON because that server needs pydantic and the MCP SDK, which QGIS does not have. A test fails when the
 two disagree. The chat leaves out `undo_filter`, `redo_filter` and `filter_status`: the first two only walk the dock's
 history, which is not what the agent did.

@@ -108,7 +108,7 @@ from ...core.agent.widgets import (
 )
 from ...core.domain.layer_kind import LayerKind
 from ...adapters.agent import agent_widgets
-from ...core.agent.tool_executor import ToolExecutor, ToolFailure, connector_gate
+from ...core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json, connector_gate
 from ...core.agent.transcript import entry as transcript_entry, recap as transcript_recap
 from ...core.agent.session_io import dump as session_dump, parse as session_parse, resumable as session_resumable
 from ...filtermate_api.agent_tools import build_handlers
@@ -3348,6 +3348,7 @@ class AgentChatController(QObject):
         self._connectors = None
         self._index_tools = []
         self._known_tools = None
+        self._later, self._by_name = {}, {}  # of an earlier conversation, they would offer what these settings left out
         if LOAD_SKILL not in {tool.name for tool in tools}:
             return tools, handlers, set()
         entries = connector_entries(active)
@@ -3458,6 +3459,7 @@ class AgentChatController(QObject):
         offered = [tool.name for tool in tools]  # before the families: a tool a skill brings later is offered too
         # Nothing connects here: a connector the user ticked is an entry of load_skill, connected when the model
         # loads it (2026-11-14: each conversation waited for every connector, one that stalled among them).
+        plain_handlers = handlers  # load_skill as it answers, before the families wrap it to offer the tools of a skill
         tools, handlers, held = self._families(values, tools, handlers, active)
         configured = parse_extra_domains(self._accessor().configured_domains())
         index = getattr(self, "_index_tools", [])
@@ -3494,7 +3496,91 @@ class AgentChatController(QObject):
         return ChatEngine(session, executor, QtTransport(self), self,
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
                           delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), self._again(step)),
-                          released=self._release_tools, auto_offer=auto_offer_held)
+                          released=self._release_tools, auto_offer=auto_offer_held,
+                          preloader=self._skill_text(plain_handlers))
+
+    @staticmethod
+    def _skill_text(handlers):
+        """What load_skill answers for a skill joined to a request by its words (``core/agent/preoffer.py``): the
+        handler of the skills alone, which brings none of the tools the skill names (the tools of the words were
+        offered). None when it cannot be loaded now."""
+        load = handlers.get(LOAD_SKILL)
+
+        def text(name: str):
+            if load is None:
+                return None
+            try:
+                return bounded_json(load({"name": name}), MAX_SKILL_RESULT_CHARS)
+            except ToolFailure:
+                return None
+        return text
+
+    def _preoffer(self, text: str, posture: str) -> Tuple[str, ...]:
+        """The tools and the skill the words of ``text`` and the project call for, offered before the first request of
+        the model (``core/agent/preoffer.py``): the tools now, the skill returned to be joined by the engine. ()
+        when the families are off, a local model has the filtering tools only, or the words say nothing."""
+        later = getattr(self, "_later", None)
+        engine = self._engine
+        if not later or engine is None or self._policy.turned_off(USE_TOOLS):
+            return ()
+        try:
+            from ...core.agent import preoffer
+            from ...core.agent import skills as skill_registry
+            from ...core.agent.session import tool_weight
+            values = load_settings()
+            facts = self._preoffer_facts(values, posture)
+            joinable = {name: len(skill.body) for name, skill in skill_registry.all_skills().items()
+                        if skill.trust == "builtin" and "chat" in skill.audience
+                        and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else {}
+            loaded = set(skill_registry.loaded_skills(engine.session.messages))
+            held = {name: spec for name, spec in later.items() if not self._policy.turned_off(name)}
+            offer = preoffer.decide(text, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight)
+            if not offer:
+                return ()
+            now = [later.pop(name) for name in offer.tools if name in later]
+            if now:
+                engine.offer_tools(now)
+            logger.info("Agent: offered beforehand %s, joined %s (%s)", [tool.name for tool in now], list(offer.skills),
+                        ", ".join(offer.why))
+            return offer.skills
+        except Exception:  # the request goes as it did: the model asks for what it needs
+            logger.debug("Agent: nothing offered beforehand", exc_info=True)
+            return ()
+
+    def _skill_needs_a_question(self) -> bool:
+        """load_skill is turned off or set to ask the user: a skill is never joined to a request then (the model asks)."""
+        rule = getattr(self._policy, "rules", {}).get(LOAD_SKILL)
+        return self._policy.turned_off(LOAD_SKILL) or rule == "ask"
+
+    def _preoffer_facts(self, values: AgentSettings, posture: str):
+        """What the project and the dock say besides the words (``preoffer.Facts``)."""
+        from ...core.agent import preoffer
+        kinds, layers = set(), 0
+        for layer in QgsProject.instance().mapLayers().values():
+            layers += 1
+            try:
+                from ...adapters.public_api.operations import layer_kind
+                kinds.add(layer_kind(layer).value)
+            except Exception:
+                logger.debug("Agent: kind of a layer not read", exc_info=True)
+        section = ""
+        try:
+            host = self.parent()
+            for key in ("filtering", "exporting"):
+                if host is not None and host.section_active(key) and key not in host.detached_sections():
+                    section = key
+        except Exception:
+            section = ""
+        room = None
+        if PRESETS[values.preset][0] == "ollama":
+            # The 16k step of the context, which loading a skill must not leave (core/agent/providers/ollama_chat.py):
+            # what the request weighs now, history included, and what is left of the step.
+            from ...core.agent.providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS
+            engine = self._engine
+            used = engine.session.weight() + 6000 if engine is not None else 0  # the state of the project comes after
+            room = max(0, int((CONTEXT_STEPS[0] - ANSWER_ROOM) * CHARS_PER_TOKEN) - used)
+        return preoffer.Facts(kinds=frozenset(kinds), layers=layers, sources=frozenset(values.enabled_sources),
+                              posture=posture, section=section, prefers_osm=preferred_source() == "osm", room=room)
 
     def _release_tools(self, names) -> None:
         """Tools a compaction took out of the request: use_tools may add them again (token diet, lot 1)."""
@@ -3876,9 +3962,12 @@ class AgentChatController(QObject):
         self.panel.set_status(_tr("Message sent to the running agent; applied at its next step."))
         return True
 
-    def _on_send(self, text: str, mode: str = "", queued: bool = False) -> bool:
+    def _on_send(self, text: str, mode: str = "", queued: bool = False, preoffer: bool = True) -> bool:
         """Send ``text`` in the mode picked under the line, or in ``mode``: a posture (that of a message queued, of a
-        request sent again) or a legacy mode (the Go of a plan runs in Act)."""
+        request sent again) or a legacy mode (the Go of a plan runs in Act).
+
+        ``preoffer=False`` sends the request without the tools and the skill its words call for (``_preoffer``): for a turn
+        of its own, which brings its own tools."""
         if self.chat_busy():
             return False
         if self._mcp.busy:
@@ -3941,7 +4030,11 @@ class AgentChatController(QObject):
         recap, self._recap = getattr(self, "_recap", ""), ""
         self._recap_sent = recap
         self._outcomes_sent = []
-        self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part))
+        # ``preoffer=False``: a turn of its own (a read-only look at the map) brings its own tools and skills, and the words of
+        # its request must not add to them (core/agent/preoffer.py).
+        joined = self._preoffer(text, self._request_posture) if preoffer else ()
+        self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
+                          preload=joined)
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
         if self._engine.summarized > summarized:
             note = _tr("The oldest requests of this conversation are now summed up in a few lines, to keep it short.")

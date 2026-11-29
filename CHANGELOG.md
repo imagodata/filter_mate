@@ -4,6 +4,23 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Skills and tools by context, 1 of 2 (5.1.4, audit of 2026-11-29). Asking for its tools cost the model a request in 54 % of
+  the cases of the bench ("Ajoute les bâtiments de Toulouse", "Colore les communes par population" and "Mise en page A3 et
+  export PDF": 4 requests each), and each tool added in the course of a conversation rewrites the cache of the provider. The
+  plugin now reads the words of the request (French and English), the state of the project (kinds of layers, sources ticked)
+  and the mode, and **before the first request** offers the tools those words call for (`set_layer_style` for "colore",
+  `group_layers` for "range dans un groupe"...) and, for a task of several steps, joins its skill as a `load_skill` the
+  model made, with no request to the model more (`core/agent/preoffer.py`, `AgentSession.preload_skills`,
+  `ChatEngine.send(preload=...)`). A skill brings the tools of the words, not every tool it names. Sober: nothing is
+  offered for a request the words say nothing of, none that only asks or advises ("sans rien modifier") joins a skill, the
+  mode that only answers gets no tool that changes the project, nothing the settings left out, at most 7 tools and 8,000
+  characters of tools, a skill only when the 16k step of a local model has room. **One rule for the model** in place of two
+  "first": one more tool, `use_tools`; a task of several steps, `load_skill`, once (the instructions, the index title and the
+  descriptions of both say it; the fixed part of a request stays at 21,297 characters). Bench, 315 cases, scripted model,
+  `--families`: 900 requests to the model before, 734 after (-18 %), 22.26 M characters sent before, 19.82 M after (-11 %);
+  the three `ref_*` cases 4 requests and 147-169 k characters each before, 3 and 91-104 k after; `--no-preoffer` plays the
+  cases as before (without the ceilings). The ceilings of `scripts/agent_eval_budgets.json` are lowered for 166 cases. Read adversarially before merging: the pools of held tools of an earlier conversation are forgotten by the next one (a stale pool could offer a tool the new settings left out), a skill is not joined when load_skill is set to ask (a turn of its own sends with `_on_send(text, preoffer=False)` to skip the words), a request that starts with an interrogative offers only tools that read and joins no skill, "remove the filter from the features" offers nothing that deletes, a capitalized name of layer or field is no place, the id of a joined skill is 9 letters and digits (the form every provider takes). Tests:
+  `tests/unit/agent/test_preoffer.py`, `tests/unit/ui/controllers/test_agent_preoffer.py`.
 - Agent, a permission card is answered from the keyboard and never asked for a call that fails for sure (5.1.4): the
   card takes the focus on **No**, which Enter says too (Esc as well; the initial of the words Yes and No in the language
   of QGIS answers: Y or N, O or N in French; none for "Yes for this conversation"), and it does not take the focus from

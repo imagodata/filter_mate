@@ -102,7 +102,7 @@ def test_the_bench_starts_as_the_chat_does(plugin_tools, weight):
     assert "use_tools" in [tool.name for tool in kept] and "list_layers" not in [tool.name for tool in kept]
     assert bench_held == held  # every tool of the index, each with the skills that bring it
     assert prompt == Controller._prompt(values, active, [], offered, host._index_tools)
-    assert "Tools you can add with use_tools" in prompt and "\n- list_layers: " in prompt
+    assert "One tool more: use_tools" in prompt and "\n- list_layers: " in prompt
 
 
 def test_families_off_offers_every_tool_without_index(plugin_tools):
