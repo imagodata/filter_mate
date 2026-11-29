@@ -841,12 +841,19 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     from qgis.core import QgsProject
     from . import wfs_catalog
     kind, base = resolve_platform(platform, extra_domains)
+    if kind == KIND_WFS:
+        held = _held_service_layer(base, typename)
+        if held is not None:
+            return _already_there(held)
     if kind in (KIND_WMS, KIND_WMTS):
         from . import image_catalog
         project = QgsProject.instance()
         layer = image_catalog.open_layer(kind, base, typename, name, project.crs().authid())
         if not layer.isValid():
             raise ValueError(f"{typename} could not be opened")
+        held = _held_image_layer(layer)
+        if held is not None:
+            return _already_there(held)
         project.addMapLayer(layer, False)
         project.layerTreeRoot().addLayer(layer)  # an image drawn by its server: under the data, as a basemap
         return _summary(layer, count_features=False)
@@ -861,6 +868,64 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     if scale:
         answer['note'] = (f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "
                           "each move; the user changes it in the layer properties")
+    return answer
+
+
+def _service_parts(source: str, provider: str):
+    """``(url, typename)`` of a WFS source, '' for what it does not say."""
+    from qgis.core import QgsDataSourceUri
+    uri = QgsDataSourceUri(source or '')
+    return uri.param('url') or '', uri.param('typename') or ''
+
+
+def _held_service_layer(base: str, typename: str):
+    """The layer of the project that reads this WFS layer of this service, or its local copy; None when there is none.
+
+    2026-11-29: a model that wanted a layer over several areas added it eight times in one turn (Bât_t2 ... Bât_t9), after
+    a copy of ten minutes: nine layers of the same buildings. A layer of the same service and name is the one answered.
+    """
+    from qgis.core import QgsProject, QgsVectorLayer
+    from ..qgis import stream_copy
+    for layer in QgsProject.instance().mapLayers().values():
+        try:
+            if not isinstance(layer, QgsVectorLayer) or not layer.isValid():  # a broken layer is no answer
+                continue
+            record = stream_copy.record_of(layer)
+            source, provider = ((record.stream_source, record.stream_provider) if record is not None
+                                else (layer.source(), layer.providerType()))
+            if (provider or '').lower() == 'wfs' and _service_parts(source, provider) == (base, typename):
+                return layer
+        except (RuntimeError, AttributeError):
+            continue
+    return None
+
+
+def _held_image_layer(candidate):
+    """The image layer of the project that is the one just opened (same source), or its still image copy."""
+    from qgis.core import QgsProject, QgsRasterLayer
+    from ..qgis import stream_copy
+    wanted = candidate.source()
+    for layer in QgsProject.instance().mapLayers().values():
+        try:
+            if not isinstance(layer, QgsRasterLayer) or not layer.isValid():
+                continue
+            record = stream_copy.record_of(layer)
+            if (record.stream_source if record is not None else layer.source()) == wanted:
+                return layer
+        except (RuntimeError, AttributeError):
+            continue
+    return None
+
+
+def _already_there(layer) -> Dict[str, Any]:
+    """The answer of add_service_layer for a layer the project already holds: that layer, and the way to go on."""
+    answer = _summary(layer, count_features=False)
+    answer['existing'] = True
+    subset = layer.subsetString() if hasattr(layer, 'subsetString') else ''
+    held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
+    answer['note'] = (f"'{layer.name()}' already reads this layer of the service: it was not added again.{held} One layer "
+                      "holds one area: to work on another area of it, local_copy it (action back first when it is a "
+                      "copy, then action copy with the extent_wkt), never add it again.")
     return answer
 
 

@@ -24,9 +24,10 @@ ELEVATION_TOOL = "add_elevation"
 OSM_TOOL = "add_osm_features"
 POPULATION_TOOL = "add_population"
 PLACE_TOOL = "find_place"
-# The sources not ticked, in one paragraph (token diet, lot 2, 2026-11-16: six notes of 2,000 characters before):
-# each its tool, what it is for, and where in the Sources tab of the settings of the agent it is ticked. Their tools
-# are then not offered at all.
+# The sources not ticked, in one paragraph (token diet, lot 2, 2026-11-16: six notes of 2,000 characters before),
+# then the tools by name only since 2026-11-29 (-543 characters): what each is for is in its own description when it is
+# offered. The text here says what each is for and where in the Sources tab it is ticked: the documentation of the
+# list, not sent. Their tools are not offered at all.
 MISSING_SOURCES = {
     OPEN_DATA_TOOL: "data from the web; add_layer then takes local files only. Under Open data platforms",
     PLACE_TOOL: "a place no layer holds, whereas select_features and zoom_to find one a layer holds. Under Place "
@@ -59,7 +60,7 @@ def missing_sources_note(missing: Sequence[str], link: str = LINK_DIRECT) -> str
         rule = rule.replace(_LINK_CALL, "")
     elif link == LINK_INDEX:
         rule = rule.replace(_LINK_CALL, " and call show_settings_link (added by use_tools) with target sources")
-    return MISSING_TITLE + "; ".join(f"{name} ({MISSING_SOURCES[name]})" for name in names) + rule
+    return MISSING_TITLE + ", ".join(names) + rule
 
 
 NO_VALUES_NOTE = ("\n\nThe user chose not to share attribute values: field_values, layer_statistics, sample_features "
@@ -92,7 +93,7 @@ def stable_order(tools: Sequence) -> list:
 
 def chat_instructions(active: Sequence[Source], *, send_values: bool = True, filtering: bool = False,
                       configured_basemaps: Sequence[str] = (), offered: Optional[Sequence[str]] = None,
-                      available: Sequence = (), settings_link: bool = True) -> str:
+                      available: Sequence = (), settings_link: bool = True, preferred_source: str = "osm") -> str:
     """The instructions of a conversation: ``active`` the sources ticked, ``send_values`` the attribute values
     shared, ``filtering`` the filtering tools of a local model only, ``available`` the tools of the index of use_tools
     (core/agent/tool_index.py).
@@ -103,6 +104,9 @@ def chat_instructions(active: Sequence[Source], *, send_values: bool = True, fil
 
     ``settings_link``: False when the user turned show_settings_link off in the Tools tab: the note about the sources
     not ticked then does not send the model to it.
+
+    ``preferred_source``: where to go first when OpenStreetMap and the IGN both hold what is asked (``osm``, ``official``,
+    ``ask``; APP.OPTIONS.SOURCES.preferred_source).
 
     ``offered``: the tools of the conversation, those a skill brings later among them; None when not known.
     A note that says a tool is missing must be true: a geocoder of the configuration file offers find_place with
@@ -121,7 +125,8 @@ def chat_instructions(active: Sequence[Source], *, send_values: bool = True, fil
         missing.append(OPEN_DATA_TOOL)
     if names["platforms"]:
         notes.append("\n\nPlatforms the user enabled (the platform argument): " + ", ".join(names["platforms"]) + ".")
-        notes.append(platforms_note(names["platforms"]))
+        notes.append(platforms_note(names["platforms"], bool(names["osm"]) and (offered is None or OSM_TOOL in offered),
+                                    preferred_source))
     if names["databases"] and (offered is None or LIST_TABLES in offered):
         notes.append("\n\nDatabases the user enabled (the connection argument of list_database_tables and "
                      "add_database_table, by its id): " + ", ".join(names["databases"]) + ". Their table names "

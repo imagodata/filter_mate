@@ -93,7 +93,8 @@ def test_the_unticked_sources_are_one_paragraph():
 
 def test_a_source_ticked_leaves_the_paragraph():
     text = chat_instructions([], offered=["find_place", "add_basemap"])
-    assert "find_place (" not in text and "add_basemap (" not in text and "add_elevation (" in text
+    paragraph = next(part for part in text.split("\n\n") if "Sources not ticked" in part)
+    assert "find_place" not in paragraph and "add_basemap" not in paragraph and "add_elevation" in paragraph
 
 
 def test_the_fixed_part_is_under_23000(bench):

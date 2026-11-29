@@ -696,6 +696,16 @@ provider, file-only ones included, can write them.
   system, as it leaves its own temporary outputs.
 - Copies requested directly from the dock keep their existing destination policy; agent `local_copy` requests
   use the store.
+- Count before copying (2026-11-29): `local_copy` of a layer of features asks the server how many it holds in the area
+  (`adapters/qgis/service_area.count`: the layer is cloned in a worker with `restrictToRequestBBOX` and the area as a
+  filter, QGIS sends `resultType=hits`; nothing is read). Over `APP.OPTIONS.STREAM_COPY.auto_features` (10,000, at most
+  `max_features`) the chat copies nothing and says the count and what to do; a server that does not count (QGIS before
+  3.26, a provider with no count) is not blocked, the copy is bounded in time. The chat waits
+  `chat_timeout_seconds` (120 s) at most, the dock `timeout_seconds` (600 s); Stop and that bound give the hand back
+  within seconds (`_GRACE_SECONDS`) while the task winds down. A copy that stops at a bound is not kept: the layer
+  reads its service again, the answer says to give a smaller area and never to add the layer again.
+- One layer per service: `add_service_layer` of a layer of a service the project already holds answers that layer
+  (`existing`), also when it reads its local copy.
 
 ### Terrain (2026-11-15)
 
@@ -740,6 +750,11 @@ Eight calls and about 6 s of tools on Lyon (373 x 380 pixels, 0.4 MB read).
   `FM_NET=1` the real ones.
 
 ### OpenStreetMap (2026-11-15)
+
+Since 2026-11-29 it is the default source when it is ticked beside `ign_wfs` for what it maps; the setting
+`APP.OPTIONS.SOURCES.preferred_source` (`osm`, `official`, `ask`) decides (`core/agent/system_prompt.platforms_note`).
+The server is asked `out count` first (`overpass_count_query`, 40 s): above `osm.MAX_FEATURES` (50,000) features
+nothing is downloaded; a server that does not answer the count is asked the features all the same.
 
 "The hospitals of Pune", "the buildings along the river", "a heatmap of the restaurants": what a place holds,
 when no layer of the project has it. `add_osm_features` (`adapters/public_api/osm_features.py`) brings in the

@@ -590,8 +590,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             extra_domains=extra_domains)))
 
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
-        return _asked(args, lambda platform: asdict(accessor.add_service_layer(
+        answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(
             platform, args["typename"], name=args["name"], extra_domains=extra_domains)))
+        if not answer.get("existing"):
+            answer.pop("existing", None)  # said only when the layer was already there
+        return answer
 
     def find_place(args: Dict[str, Any]) -> Dict[str, Any]:
         return _asked(args, lambda platform: asdict(accessor.find_place(

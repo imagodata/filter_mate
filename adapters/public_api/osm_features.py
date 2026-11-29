@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import io
 import os
-from typing import Any, Callable, Dict, List, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 from urllib.parse import quote
 
 from ...core.agent.open_data import KIND_OVERPASS, megabytes, resolve_platform
@@ -91,6 +91,32 @@ def _ask(platform: str, url: str, query: str, path: str) -> None:
     problem = remark_problem(tail) or cut_problem(tail)
     if problem:
         raise ValueError(f"{platform}: {problem}")
+
+
+def _count(platform: str, url: str, asked, bbox) -> Optional[int]:
+    """How many features the server holds with these tags in the area (``out count``: no feature comes back); None when
+    it did not say. A server that cannot count in the time allowed is told as too large an area.
+
+    Raises:
+        ValueError: Stopped, or a server that does not answer at all.
+    """
+    from ...core.agent.osm import COUNT_TIMEOUT_S, overpass_count_query, parse_count
+    try:
+        reply = fetch(url, body=b'data=' + quote(overpass_count_query(asked, bbox), safe='').encode('ascii'),
+                      headers=_FORM, max_bytes=1024 * 1024, timeout_ms=(COUNT_TIMEOUT_S + 15) * 1000)
+    except HttpFailure as exc:
+        if str(exc) == HTTP_STOPPED:
+            raise ValueError(STOPPED) from None
+        if str(exc) == TOO_LONG:
+            raise ValueError(f"{platform} could not even count what is there in {COUNT_TIMEOUT_S + 15} s: the area is too "
+                             "large for it. Ask a smaller area (a district, one commune), or fewer tags") from None
+        return None  # a server that does not answer the count is asked the features, and says what is wrong then
+    if status_problem(reply.status):
+        raise ValueError(status_refusal(platform, reply.status))  # a busy server or a moved address: said now
+    if b'"remark"' in reply.content[:2000] and parse_count(reply.content) is None:
+        raise ValueError(f"{platform} could not count what is there in the time it allows: the area is too large for "
+                         "it. Ask a smaller area (a district, one commune), or fewer tags")
+    return parse_count(reply.content)
 
 
 def _as_point(shape, kind: str):
@@ -302,6 +328,11 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
     unwritten = _TEMPORARY  # what a full disk is said as: by the folder that could not be written
     try:
         with running('add_osm_features'):
+            # Count first, as for a web service: few features come, many are never asked (2026-11-29).
+            from ...core.agent.osm import MAX_FEATURES, area_km2, count_problem
+            too_many = count_problem(_count(platform, url, asked, bbox), MAX_FEATURES, area_km2(bbox))
+            if too_many:
+                raise ValueError(too_many)
             answer = data_store.new_path('answer.osm')
             _ask(platform, url, overpass_query(asked, bbox), answer)
             config = data_store.new_path('osmconf.ini')

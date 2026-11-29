@@ -318,6 +318,104 @@
         "add_layer",
         "remove_layers"
       ]
+    },
+    {
+      "id": "osm_default_for_buildings",
+      "prompt": "Ajoute les bâtiments de la commune de Muret.",
+      "touches": [
+        "osm_polygons"
+      ],
+      "expect": [
+        [
+          {
+            "tool": "find_place",
+            "args": {
+              "query": {
+                "contains": [
+                  "Muret"
+                ]
+              }
+            },
+            "call_args": {
+              "query": "Muret",
+              "platform": "photon"
+            }
+          },
+          {
+            "tool": "add_osm_features",
+            "args": {
+              "tags": {
+                "contains": [
+                  "building"
+                ]
+              },
+              "crs": "EPSG:4326"
+            },
+            "call_args": {
+              "tags": [
+                {
+                  "key": "building"
+                }
+              ],
+              "extent_wkt": "POLYGON((1.39 43.55, 1.49 43.55, 1.49 43.65, 1.39 43.65, 1.39 43.55))",
+              "crs": "EPSG:4326",
+              "geometry": "polygons"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_service_layer",
+        "search_open_data",
+        "add_layer",
+        "ask_user",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "ign_for_dwellings",
+      "prompt": "Ajoute les bâtiments de l'IGN avec leur nombre de logements.",
+      "expect": [
+        [
+          {
+            "tool": "search_open_data",
+            "args": {
+              "platform": "ign_wfs",
+              "query": {
+                "contains": [
+                  "batiment"
+                ]
+              }
+            },
+            "call_args": {
+              "query": "batiment",
+              "platform": "ign_wfs"
+            }
+          },
+          {
+            "tool": "add_service_layer",
+            "args": {
+              "platform": "ign_wfs",
+              "typename": {
+                "contains": [
+                  "batiment"
+                ]
+              }
+            },
+            "call_args": {
+              "platform": "ign_wfs",
+              "typename": "BDTOPO_V3:batiment",
+              "name": "Bâtiments"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_osm_features",
+        "add_layer",
+        "ask_user",
+        "remove_layers"
+      ]
     }
   ]
 }
