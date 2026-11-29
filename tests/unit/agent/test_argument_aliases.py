@@ -1,0 +1,244 @@
+# -*- coding: utf-8 -*-
+"""One argument under two names, and the arguments the chat does not list (2026-11-29).
+
+apply_filter and preview_filter name their layer ``layer_name`` where the other tools say ``layer``: a call that
+says ``layer`` cost a turn ("$.layer_name: required"). It runs now, handed under the documented name to everything
+that reads it. ``source`` of apply_filter is the tag of a REST or stdio MCP caller: the handlers of the plugin never
+read it, so the chat no longer lists it, and still takes a call that gives one.
+"""
+import json
+
+import pytest
+
+from core.agent.chat_engine import ChatEngine
+from core.agent.json_schema import validate
+from core.agent.messages import ROLE_ASSISTANT, STOP_END, STOP_TOOL_USE, Message, TextPart, ToolCallPart, TurnComplete
+from core.agent.permissions import AUTONOMOUS, PROTECTED, RUN, PermissionPolicy
+from core.agent.providers import create_provider
+from core.agent.providers.base import ProviderConfig
+from core.agent.session import AgentSession, run_exchange
+from core.agent.tool_catalog import (
+    ARGUMENT_ALIASES, NOT_IN_CHAT_ARGUMENTS, alias_conflicts, chat_tools, documented_arguments, load_catalog,
+)
+from core.agent.tool_executor import ToolExecutor
+from core.agent.tool_schema import for_model
+
+from .test_chat_engine import Checkpoint, Listener, Transport
+from .test_permissions import Protector
+
+pytestmark = pytest.mark.unit
+
+FILTERS = ("apply_filter", "preview_filter")
+EXPRESSION = '"pop" > 3'
+
+
+def chat_tool(name):
+    return next(tool for tool in chat_tools() if tool.name == name)
+
+
+def filter_tools():
+    return [chat_tool(name) for name in FILTERS]
+
+
+def turn(stop, *parts):
+    return TurnComplete(Message(ROLE_ASSISTANT, parts), stop)
+
+
+def executor(seen):
+    return ToolExecutor(filter_tools(), {name: (lambda tool: lambda arguments: seen.append((tool, arguments)) or {
+        "success": True})(name) for name in FILTERS})
+
+
+def session():
+    return AgentSession(create_provider(ProviderConfig("anthropic", "m")), filter_tools(), "S")
+
+
+class FakeTransport:
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.bodies = []
+
+    def send(self, request, _session):
+        self.bodies.append(json.loads(request.body))
+        return self.responses.pop(0)
+
+
+class TestSourceOfApplyFilter:
+    def test_the_chat_does_not_list_it_and_the_catalog_of_the_stdio_server_keeps_it(self):
+        stored = next(tool for tool in load_catalog() if tool.name == "apply_filter")
+        assert stored.input_schema["properties"]["source"]["default"] == "mcp"  # REST and stdio MCP: a real tag
+        offered = chat_tool("apply_filter")
+        assert list(offered.input_schema["properties"]) == ["layer_name", "expression", "operator"]
+        assert offered.input_schema["required"] == stored.input_schema["required"] == ["layer_name", "expression"]
+        assert offered.description == stored.description
+        assert "source" in stored.input_schema["properties"]  # the catalog read again is whole: nothing was changed in place
+
+    def test_no_argument_left_out_is_required_and_each_one_exists(self):
+        stored = {tool.name: tool for tool in load_catalog()}
+        for name, left_out in NOT_IN_CHAT_ARGUMENTS.items():
+            schema = stored[name].input_schema
+            assert set(left_out) <= set(schema["properties"]), name
+            assert not set(left_out) & set(schema.get("required", ())), name
+
+    def test_the_other_tools_are_the_catalog_as_it_is(self):
+        offered = {tool.name: tool for tool in chat_tools()}
+        for tool in load_catalog():
+            if tool.name in offered and tool.name not in NOT_IN_CHAT_ARGUMENTS:
+                assert offered[tool.name].input_schema == tool.input_schema, tool.name
+
+    def test_a_call_that_still_gives_one_runs_and_none_is_made_up(self):
+        seen = []
+        given = {"layer_name": "communes", "expression": EXPRESSION, "source": "mcp"}
+        assert not executor(seen).execute(ToolCallPart("c1", "apply_filter", given)).is_error
+        assert not executor(seen).execute(ToolCallPart("c2", "apply_filter", {
+            "layer_name": "communes", "expression": EXPRESSION})).is_error
+        assert seen[0][1]["source"] == "mcp"  # passed on as given; the handler of the plugin does not read it
+        assert seen[1][1] == {"layer_name": "communes", "expression": EXPRESSION, "operator": None}
+        # Nothing checks a tag nobody reads any more: a null a model writes for it no longer costs a turn.
+        assert validate(dict(given, source=None), chat_tool("apply_filter").input_schema) == []
+        stored = next(tool for tool in load_catalog() if tool.name == "apply_filter")
+        assert validate(dict(given, source=None), stored.input_schema) == ["$.source: expected string"]
+
+    def test_it_weighs_less_for_the_model(self):
+        stored = next(tool for tool in load_catalog() if tool.name == "apply_filter")
+        saved = len(json.dumps(for_model(stored.input_schema))) - len(json.dumps(for_model(
+            chat_tool("apply_filter").input_schema)))
+        assert saved > 80, saved
+
+
+class TestLayerIsLayerName:
+    def test_only_the_two_tools_that_say_layer_name(self):
+        assert ARGUMENT_ALIASES == {name: {"layer": "layer_name"} for name in FILTERS}
+        for name in FILTERS:  # the documented name is the only one a schema says: nothing more is sent
+            properties = for_model(chat_tool(name).input_schema)["properties"]
+            assert "layer_name" in properties and "layer" not in properties
+            assert "layer_name" in chat_tool(name).input_schema["required"]
+
+    @pytest.mark.parametrize("name", FILTERS)
+    def test_layer_alone_is_read_as_layer_name(self, name):
+        given = {"layer": "communes", "expression": EXPRESSION}
+        assert validate(given, chat_tool(name).input_schema) == ["$.layer_name: required"]  # what cost a turn
+        renamed = documented_arguments(name, given)
+        assert renamed == {"layer_name": "communes", "expression": EXPRESSION}
+        assert given == {"layer": "communes", "expression": EXPRESSION}  # the call of the model is not changed in place
+        assert validate(renamed, chat_tool(name).input_schema) == []
+
+    @pytest.mark.parametrize("name", FILTERS)
+    def test_the_same_value_twice_is_one_argument(self, name):
+        given = {"layer": "communes", "layer_name": "communes", "expression": EXPRESSION}
+        assert alias_conflicts(name, given) == []
+        assert documented_arguments(name, given) == {"layer_name": "communes", "expression": EXPRESSION}
+
+    @pytest.mark.parametrize("name", FILTERS)
+    @pytest.mark.parametrize("empty", [None, ""])
+    def test_a_null_or_an_empty_text_is_a_name_not_given(self, name, empty):
+        wanted = {"layer_name": "communes", "expression": EXPRESSION}
+        for given in ({"layer": "communes", "layer_name": empty, "expression": EXPRESSION},
+                      {"layer_name": empty, "layer": "communes", "expression": EXPRESSION},
+                      {"layer": empty, "layer_name": "communes", "expression": EXPRESSION}):  # ran before, runs still
+            assert alias_conflicts(name, given) == []
+            assert documented_arguments(name, given) == wanted
+        assert documented_arguments(name, {"layer": empty, "expression": EXPRESSION}) == {"expression": EXPRESSION}
+
+    def test_the_arguments_keep_their_order(self):
+        """What is written from them (a recipe, the words of a card) reads as the model wrote it."""
+        assert list(documented_arguments("apply_filter", {"layer": "c", "expression": EXPRESSION, "operator": "AND"})) == [
+            "layer_name", "expression", "operator"]
+        assert list(documented_arguments("apply_filter", {"expression": EXPRESSION, "layer": "c"})) == [
+            "expression", "layer_name"]
+
+    @pytest.mark.parametrize("name", FILTERS)
+    def test_a_value_of_another_type_is_still_refused_under_the_documented_name(self, name):
+        renamed = documented_arguments(name, {"layer": ["communes"], "expression": EXPRESSION})
+        assert validate(renamed, chat_tool(name).input_schema) == ["$.layer_name: expected string"]
+
+    def test_the_other_tools_and_the_calls_without_an_alias_are_untouched(self):
+        for name, given in (("describe_layer", {"layer": "communes"}), ("zoom_to", {"layer": "communes"}),
+                            ("apply_filter", {"layer_name": "communes", "expression": EXPRESSION}),
+                            ("apply_filter", "not an object"), ("apply_filter", None)):
+            assert documented_arguments(name, given) is given
+            assert alias_conflicts(name, given) == []
+
+    @pytest.mark.parametrize("name", FILTERS)
+    def test_two_names_that_disagree_are_answered_and_nothing_runs(self, name):
+        seen = []
+        given = {"layer": "routes", "layer_name": "communes", "expression": EXPRESSION}
+        assert documented_arguments(name, given) is given  # never run on one of the two layers
+        call = ToolCallPart("c1", name, given)
+        result = executor(seen).execute(call)
+        assert result.is_error and seen == []
+        assert result.content == ("Invalid arguments: $.layer: the same argument as layer_name, with another value: "
+                                  "give layer_name only")
+        # Like any invalid call: it only answers its mistake, so nobody is asked about it nor told it is refused.
+        assert executor(seen).verdict(call, PermissionPolicy()) == RUN
+        assert executor(seen).verdict(call, PermissionPolicy(protector=Protector("communes", "routes"))) == RUN
+
+    def test_the_executor_alone_still_asks_for_the_documented_name(self):
+        """Renamed where the calls of a model turn are handed (the session), not in the executor: another way in (a
+        recipe, another application) that validates a call before its guards must not see it turn valid after them."""
+        seen = []
+        result = executor(seen).execute(ToolCallPart("c1", "apply_filter", {"layer": "communes", "expression": EXPRESSION}))
+        assert result.is_error and "$.layer_name: required" in result.content and seen == []
+
+
+class TestTheSessionHandsTheDocumentedName:
+    def test_the_calls_handed_say_layer_name_and_the_history_keeps_what_the_model_wrote(self):
+        chat = session()
+        chat.add_user_text("go")
+        written = ToolCallPart("c1", "apply_filter", {"layer": "communes", "expression": EXPRESSION})
+        other = ToolCallPart("c2", "preview_filter", {"layer_name": "routes", "expression": EXPRESSION})
+        decision = chat.accept_turn(turn(STOP_TOOL_USE, written, other))
+        assert [call.call_id for call in decision.calls] == ["c1", "c2"]
+        assert decision.calls[0].arguments == {"layer_name": "communes", "expression": EXPRESSION}
+        assert decision.calls[1] is other  # nothing to rename: the same call
+        assert chat.messages[-1].tool_calls == (written, other)  # the same bytes go back to the provider
+        assert written.arguments == {"layer": "communes", "expression": EXPRESSION}
+
+    def test_a_whole_exchange_filters_in_one_turn(self):
+        seen = []
+        chat = session()
+        transport = FakeTransport(
+            [turn(STOP_TOOL_USE,
+                  ToolCallPart("c1", "preview_filter", {"layer": "communes", "expression": EXPRESSION}),
+                  ToolCallPart("c2", "apply_filter", {"layer": "communes", "expression": EXPRESSION}))],
+            [turn(STOP_END, TextPart("done"))])
+        result = run_exchange(chat, "go", transport, executor(seen))
+        assert [(tool, arguments["layer_name"]) for tool, arguments in seen] == [
+            ("preview_filter", "communes"), ("apply_filter", "communes")]
+        assert all("layer" not in arguments for _tool, arguments in seen)
+        assert not any(part.is_error for part in chat.messages[2].parts)
+        assert [call.arguments["layer_name"] for call in result.calls] == ["communes", "communes"]
+        sent_back = transport.bodies[1]["messages"][1]["content"]  # the turn of the model, as it wrote it
+        assert [block["input"] for block in sent_back if block["type"] == "tool_use"] == [
+            {"layer": "communes", "expression": EXPRESSION}] * 2
+
+    def test_a_protected_layer_is_protected_under_either_name(self):
+        """permissions.CHANGED_LAYERS reads layer_name: the call reaches the policy under that name."""
+        seen = []
+        chat = session()
+        transport, listener = Transport(), Listener(True)
+        policy = PermissionPolicy(AUTONOMOUS, protector=Protector("cadastre"))
+        engine = ChatEngine(chat, executor(seen), transport, listener, Checkpoint(), policy=policy)
+        engine.send("go")
+        transport.emit(turn(STOP_TOOL_USE,
+                            ToolCallPart("c1", "apply_filter", {"layer": "cadastre", "expression": EXPRESSION}),
+                            ToolCallPart("c2", "apply_filter", {"layer": "communes", "expression": EXPRESSION})))
+        answers = chat.messages[-1].parts
+        assert answers[0].is_error and "'cadastre'" in answers[0].content
+        assert not answers[1].is_error
+        assert seen == [("apply_filter", {"layer_name": "communes", "expression": EXPRESSION, "operator": None})]
+        handed = ToolCallPart("c1", "apply_filter", {"layer_name": "cadastre", "expression": EXPRESSION})
+        assert executor(seen).verdict(handed, policy) == PROTECTED
+
+    def test_two_names_that_disagree_run_on_neither_layer_and_ask_nobody(self):
+        seen = []
+        chat = session()
+        transport, listener = Transport(), Listener(True)
+        engine = ChatEngine(chat, executor(seen), transport, listener, Checkpoint(),
+                            policy=PermissionPolicy(protector=Protector("cadastre")))
+        engine.send("go")
+        transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c1", "apply_filter", {
+            "layer": "cadastre", "layer_name": "communes", "expression": EXPRESSION})))
+        answer = chat.messages[-1].parts[0]
+        assert answer.is_error and "give layer_name only" in answer.content
+        assert seen == [] and not [entry for entry in listener.log if entry[0] == "confirm"]

@@ -18,7 +18,7 @@ from .messages import (
 )
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
-from .tool_catalog import ToolSpec
+from .tool_catalog import ToolSpec, documented_arguments
 from .tool_executor import ToolExecutor
 from .tool_schema import for_model
 
@@ -96,6 +96,12 @@ class TurnDecision:
     reason: str = ""
     # A refused request: the steps it had done that stay in the conversation (``AgentSession.interrupt_request``).
     kept: int = 0
+
+
+def _documented(call: ToolCallPart) -> ToolCallPart:
+    """``call`` with each argument under its documented name; ``call`` itself when it already is."""
+    arguments = documented_arguments(call.name, call.arguments)
+    return call if arguments is call.arguments else replace(call, arguments=arguments)
 
 
 INTERRUPTED_NOTE = ("This request broke off here: {}. The tool calls above ran, and what they changed is in place in "
@@ -378,6 +384,9 @@ class AgentSession:
             if self._turns >= self._limits.max_model_turns:
                 return TurnDecision(STATUS_STOPPED, text=turn.message.text, reason=REASON_TURN_LIMIT)
             self._messages.append(turn.message)
+            # The history keeps the calls as the model wrote them (the same bytes go back to its provider); what runs
+            # and what reads them gets each argument under its documented name (tool_catalog.ARGUMENT_ALIASES).
+            calls = tuple(_documented(call) for call in calls)
             return TurnDecision(STATUS_RUN_TOOLS, text=turn.message.text, calls=calls)
         if turn.message.parts:
             self._messages.append(turn.message)

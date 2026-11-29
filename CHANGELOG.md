@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, what the model is told: `apply_filter` no longer lists `source` in the chat, a tag of the REST API and of
+  the stdio MCP server that its handler in the plugin never read (92 characters fewer in every request; REST and
+  stdio MCP keep it, and a call that still gives one runs). `apply_filter` and `preview_filter` take `layer` for
+  `layer_name`, as the 31 other tools name it: such a call cost a turn (`$.layer_name: required`); the two names
+  with two values are refused. Wrong words corrected: the cartography and terrain skills named CARTO basemaps, which
+  need a key (`esri_light_gray` now); `point_cloud_filter` named `undo_filter`, absent from the chat;
+  `geometry_filter` said "not in the undo history"; `list_layers` said "Call this first". Tests:
+  `tests/unit/agent/test_argument_aliases.py`.
 - QGIS crash a few seconds after the dock opens (5.1.3, QGIS 3.22 and 3.28 and any QGIS built with QtWebKit):
   QGIS died on signal 11. The cursor policy of 5.1.3 watched every event of the application from Python, so sip
   converted the receiver of each one, and the timers of QtWebKit (`WebCore::SharedTimerQt`, built without RTTI) made
