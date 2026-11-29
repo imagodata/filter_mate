@@ -145,6 +145,27 @@ def test_plugin_dialogs_outside_the_dock_receive_the_policy(controls):
     dialog.deleteLater()
 
 
+def test_the_policy_watches_its_widgets_not_the_application(controls, monkeypatch):
+    """A filter of the application has sip convert the receiver of every event: the timers of QtWebKit (a QObject
+    without RTTI) made that conversion crash QGIS 3.22 and 3.28 on signal 11 once the dock was open (2026-11-29)."""
+    root, policy, button, *_ = controls
+    seen = []
+    original = type(policy).eventFilter
+
+    def spy(self, watched, event):
+        seen.append(watched)
+        return original(self, watched, event)
+    monkeypatch.setattr(type(policy), 'eventFilter', spy)
+    foreign = QtCore.QObject()
+    foreign.startTimer(0)
+    button.setEnabled(False)
+    button.setEnabled(True)
+    for _ in range(5):
+        _APP.processEvents()
+    assert any(watched is button for watched in seen)  # the spy sees what the policy is given
+    assert not any(watched is foreign for watched in seen)
+
+
 def test_unload_restores_owned_cursors_and_completion_after_widget_deletion_is_safe(controls):
     root, policy, button, *_ = controls
     lease = cursors.CursorLease([button])

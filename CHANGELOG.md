@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- QGIS crash a few seconds after the dock opens (5.1.3, QGIS 3.22 and 3.28 and any QGIS built with QtWebKit):
+  QGIS died on signal 11. The cursor policy of 5.1.3 watched every event of the application from Python, so sip
+  converted the receiver of each one, and the timers of QtWebKit (`WebCore::SharedTimerQt`, built without RTTI) made
+  that conversion read a null type in `dynamic_cast`. The policy now watches only its own widgets: those of the dock,
+  the ones added later, the sections in their own panel and the plugin's windows. The cursors stay as 5.1.3 set them
+  (hand, text, arrow when disabled, local wait cursors, map tools untouched). GUI smoke on QGIS 3.22, 3.28, LTR and
+  stable goes to the end again. Tests: `tests/unit/ui/test_cursors_qt.py` (Qt 5 and Qt 6),
+  `tests/qgis_headless/check_cursor_policy.py`.
+- Tests and request weight: the 19 unit tests red since 27 November pass again. Most had not followed that day's
+  changes (the waiting requests, the busy cursors, the tokens of a tile address, the constraints of `load_skill` and
+  `search_skills`). Two measured a real growth: every request of the agent carried 1,746 characters more than in
+  5.1.2, 1,359 of them in the list of the skills. The summaries of the six skills added that day, two to three times
+  as long as the others, are cut to their words (310 fewer per request), and the two bounds are set just above what
+  is left (`load_skill` 2,650, fixed part 23,000). `config/config.default.json` no longer holds the icon of the About
+  button removed on 27 November: resetting the configuration brought it back.
 - Agent modes: Respond, Propose and Act each have their own icon in the toolbar and in the menu of the mode
   button (a speech bubble, a checklist, a play arrow). Propose wore the icon of Recipes and Act the one of Push,
   two buttons that sit on the same toolbar. The button shows the icon of the mode that is ticked. Tests:
