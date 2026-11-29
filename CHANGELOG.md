@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A cross filter whose source holds invalid polygons no longer finds "no geometry" in it (5.1.4). `local_copy` of the RPG of
+  the Géoplateforme (3,172 parcels over 14 km by 11 km) was reported by the video session as a copy "without geometry":
+  the copy was right (all 3,172 parcels had theirs), but 32 of them are invalid polygons, GEOS refuses the union of a list
+  that holds one (`TopologyException: side location conflict`) and gives an empty geometry, which the cross filter read as
+  "no source feature has a geometry". A defect older than 5.1.4, in every vector source with invalid geometries, the dock's
+  spatial task too. The union (`geometry_tools.union_report`) now repairs the invalid polygons one by one before it
+  (checking 300,000 healthy polygons costs 0.4 s, their union 71 s), then goes by groups if it still fails, so that one
+  polygon GEOS cannot use loses itself and not the others; a refusal that remains says the union failed, with the message
+  of GEOS and how many polygons were repaired and left out ("no geometry" stays for features that have none). A copy whose
+  features have no geometry while the layer has some is refused. Checked on the real service (the 3,172 parcels); the
+  bench `check_stream_chain.py` crosses a source with bow-tie and self-crossing polygons with a target (it fails on main),
+  checks the report of the union, the union of the spatial task, and that every feature copied has a geometry inside the
+  extent asked; `check_geo_combine.py` and `check_combine_literals.py` stay green on 3.22, LTR and stable.
 - Reasoning effort you can see (5.1.4). **The icon of the effort chip shows the level**: a gauge filled up to it, its
   needle there, for each level the model offers (minimal, low, medium, high, very high, maximum), and a dashed gauge
   for *Automatic*; the same drawings in the menu of the chip and in *Model > Reasoning effort*, in both themes, drawn by

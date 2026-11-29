@@ -182,7 +182,7 @@ class WfsHandler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if request == "getcapabilities":
-            body = capabilities(base, ("keyed", "keyless", "strict", "capped", "cached", "nopk"))
+            body = capabilities(base, ("keyed", "keyless", "strict", "capped", "cached", "nopk", "nogeom"))
         elif request == "describefeaturetype":
             body = schema(name, keyed)
         elif request == "getfeature":
@@ -199,6 +199,10 @@ class WfsHandler(BaseHTTPRequestHandler):
             for number in sent:
                 x, y = position(number)
                 key = f"<fm:id>{number}</fm:id>" if keyed else ""
+                if name == "nogeom":  # a service whose features come with no geometry (2026-11-29)
+                    members.append(f'<wfs:member><fm:{name} gml:id="{name}.{number}"><fm:num>{number}</fm:num>'
+                                   f'<fm:nom>p{number}</fm:nom></fm:{name}></wfs:member>')
+                    continue
                 members.append(
                     f'<wfs:member><fm:{name} gml:id="{name}.{number}">{key}<fm:num>{number}</fm:num><fm:nom>p{number}</fm:nom>'
                     f'<fm:geom><gml:Point gml:id="g.{number}" srsName="urn:ogc:def:crs:EPSG::3857"><gml:pos>{x} {y}</gml:pos>'

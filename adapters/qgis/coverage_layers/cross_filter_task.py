@@ -67,14 +67,23 @@ class CrossFilterTask(QgsTask):
 
     def _empty_source_reason(self) -> str:
         """Why the source geometry is empty, said as it is: "the selection is empty" accused the user when it was the
-        buffer that erased the features read (2026-11-29, audit P4: a negative buffer, 75 features read)."""
+        buffer that erased the features read (2026-11-29, audit P4: a negative buffer, 75 features read).
+
+        ``details['features']`` counts the source features that have a geometry: when some were read and the raw union is
+        empty, the union failed (invalid polygons GEOS could not unite), they do have one.
+        """
         read = int(self.source_job.details.get('features') or 0)
         raw = getattr(self.source_job, 'raw_geometry', None)
         if raw is not None and not raw.isEmpty() and getattr(self.request, 'buffer_value', 0):
             return (f"the buffer of {self.request.buffer_value:g} leaves no geometry of the {read or 'selected'} source "
                     "feature(s): a negative buffer wider than the features erases them; use a smaller one, or none")
         if read:
-            return f"the {read} source feature(s) read have no geometry: nothing to relate to the target layers"
+            details = self.source_job.details
+            engine = f" (the geometry engine says: {details['union_error']})" if details.get('union_error') else ""
+            return (f"the geometries of the {read} source feature(s) could not be united{engine}: "
+                    f"{details.get('union_repaired', 0)} invalid polygon(s) were repaired and "
+                    f"{details.get('union_dropped', 0)} left out, and the rest still fails. Select fewer features, or make "
+                    "the layer valid first (Processing: fix geometries)")
         return 'the selection is empty: nothing to relate to the target layers'
 
     def cancel(self) -> None:

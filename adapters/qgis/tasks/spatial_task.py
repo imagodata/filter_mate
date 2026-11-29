@@ -36,9 +36,10 @@ def _union_geometries(geometries):
     if len(geometries) == 1:
         return geometries[0]
     try:
-        from qgis.core import QgsGeometry
-        result = QgsGeometry.unaryUnion(geometries)
-        if result is not None and not result.isNull():
+        # An invalid polygon makes GEOS give an EMPTY union (not a null one): the union that repairs them first.
+        from ..coverage_layers.geometry_tools import union_geometries
+        result = union_geometries(geometries)
+        if result is not None and not result.isNull() and not result.isEmpty():
             return result
     except Exception:  # nosec B110 - fall back to the slow path below
         pass
