@@ -535,6 +535,29 @@ def _protected(layer) -> bool:
         return True
 
 
+def _active_id() -> str:
+    from qgis.utils import iface
+    layer = iface.activeLayer() if iface is not None else None
+    return layer.id() if layer is not None else ""
+
+
+def _set_active(layer) -> None:
+    from qgis.utils import iface
+    iface.setActiveLayer(layer)
+
+
+def _put_active_back(entry: Dict[str, Any], undo: bool, project) -> None:
+    """The active layer of QGIS a change of layer moved (a legend linked to the panel follows it), as before the
+    change (``undo``) or after it, while it is where the change left it: also when the panel shows another layer since
+    (the change of layer itself is then left). One the user chose since is theirs."""
+    if "active_was" not in entry:
+        return
+    wanted, as_left = (entry["active_was"], entry["active_now"]) if undo else (entry["active_now"], entry["active_was"])
+    layer = project.mapLayer(wanted) if wanted else None
+    if wanted != as_left and layer is not None and _active_id() == as_left:
+        _set_active(layer)
+
+
 def replay(dock, entries: Sequence[Dict[str, Any]], undo: bool, project=None) -> str:
     """Take back (``undo``) or make again what set_exploring noted: ``"done"`` when something was put back,
     ``"left"`` when the user changed it since (theirs: left as it is), "" when all is already as wanted."""
@@ -548,13 +571,14 @@ def replay(dock, entries: Sequence[Dict[str, Any]], undo: bool, project=None) ->
         shown = _shown(dock)
         shown_id = shown.id() if shown is not None else ""
         if entry.get("kind") == "layer":
-            if shown_id == wanted or not wanted:  # the panel showed no layer before: nothing to show back
-                continue
-            layer = project.mapLayer(wanted) if wanted else None
-            if shown_id == as_left and layer is not None and _show_layer(dock, layer):
-                done = True
-            else:
-                left = True
+            # wanted empty: the panel showed no layer before, nothing to show back
+            if shown_id != wanted and wanted:
+                layer = project.mapLayer(wanted)
+                if shown_id == as_left and layer is not None and _show_layer(dock, layer):
+                    done = True
+                else:
+                    left = True
+            _put_active_back(entry, undo, project)
         elif entry.get("kind") == "tool":
             key = str(entry.get("key", ""))
             states = _states(dock, kind_of(shown)) if shown_id == entry.get("layer") else None

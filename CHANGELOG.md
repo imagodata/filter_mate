@@ -15,12 +15,15 @@ All notable changes to FilterMate will be documented in this file.
 - Agent zoom on a map without any layer: QGIS draws nothing there, and a moment after the first layer arrives it gives the map that layer's CRS and full extent (QGIS 3.22, 3.44 and 4.2). The agent reported a zoom that never showed, and a zoom right after a first basemap was undone or failed with an unexpected error. The chat now adds the default enabled worldwide basemap first (OpenStreetMap, then Esri; never CARTO, regional or custom sources) when adding it needs no confirmation; otherwise it zooms nothing and names the basemap to add or the Sources settings. Undoing the turn removes the basemap and restores the project CRS QGIS changed with it. REST, MCP and recipes get an explicit error instead of a false success; an interrupted zoom no longer fails through the API; closing a project after a redo no longer raises a GDAL error. Covered by unit tests and `tests/qgis_headless/check_agent_zoom_empty_map.py` (23/23 on QGIS 3.22, LTR and stable).
 - Undo / Redo: a filter of the agent can be undone from the action bar once AGENT is folded. With EXPLORING opened to look at the result, or FILTERING open below, Undo was off ("Nothing to undo.") because the dock's own history was empty; only reopening AGENT gave the turn back. Now, when the history the buttons walk has nothing to undo (redo) and the last turn of the agent is the newest change applied, Undo (Redo) takes that turn and names it in its tooltip; Ctrl+Z / Ctrl+Y and Compare follow the same rule. The dock's history keeps priority while it has something in scope; with EXPORTING or CONFIGURATION open below, or AGENT or FILTERING in its own panel, nothing changes. Tests: `tests/unit/ui/test_agent_turn_out_of_focus.py`, `agent_turns_next` in `test_history_timeline.py`; bench: `run_gui_smoke.py` `FM_ONLY=agent_undo` and `check_history_timeline.py`.
 - Agent cross filters: the FILTERING panel now shows the filter the agent made. The source layer becomes the current
-  layer of the dock and keeps the targets, predicates, buffer and combine operator; a source used whole selects the
-  custom selection of EXPLORING, which the panel reads as every feature. Changing the buffer and clicking Filter
-  therefore repeats the filter. Undo and Redo of the turn restore the options and the displayed layer (and the active
-  layer of QGIS when the legend is linked to the dock). Only a request typed in the chat moves the panel: recipes,
-  manual or live, and applications using the MCP server leave it as it is. Without the
-  dock, or for protected, unlisted, raster, point-cloud or web-service sources, the panel stays unchanged. Tests:
+  layer of the dock and keeps the targets actually filtered, the predicates, the buffer and the combine operator; the
+  tool answer says so (`shown_in_panel`). EXPLORING, its mode and expressions, and the QGIS selection of the source are
+  never changed: to repeat the filter by hand, pick the source features in EXPLORING, then change the buffer and click
+  Filter. A source whose EXPLORING selection sync is on is not displayed, because displaying it would reselect on the
+  map; only its options are written. Undo and Redo of the turn restore the options, the displayed layer and the QGIS
+  active layer. The panel follows only a chat request whose undo state was captured: recipes, manual or live, and
+  applications using the MCP server leave it unchanged. It also stays unchanged without the dock; for protected,
+  unlisted, raster, point-cloud or web-service sources; and for a buffer expression, centroids or simplification the
+  panel would apply differently. Tests: `tests/unit/adapters/test_panel_follow_undo.py`,
   `tests/unit/adapters/public_api/test_panel_options.py`, `tests/unit/agent/test_panel_options.py`, GUI smoke
   `FM_ONLY=panels`.
 
