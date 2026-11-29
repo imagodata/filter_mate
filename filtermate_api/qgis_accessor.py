@@ -641,9 +641,9 @@ class QGISFilterMateAccessor:
         return run_on_main_thread(call)
 
     def group_layers(self, layers: List[str], group: str = "", at_top: bool = True,
-                     above: str = "") -> LayerTreeChange:
+                     above: str = "", position: int = 0) -> LayerTreeChange:
         return LayerTreeChange(**self._control("group_layers", layers, group=group, at_top=at_top, above=above,
-                                               module="adapters.public_api.layer_tree"))
+                                               position=position, module="adapters.public_api.layer_tree"))
 
     def rename_layer(self, layer: str, name: str, group: bool = False) -> LayerRename:
         return LayerRename(**self._control("rename_layer", layer, name, group=group,

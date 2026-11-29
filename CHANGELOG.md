@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Map coherence, 2 of 3 (5.1.4): the model knows what is on the map. The state of the project sent with a request lists
+  the layers top of the map first (a line says so) and gives each one's style in a few words (`single #2a78d6`,
+  `categorized by nature (6)`, labels, opacity); what changed since the last answer now includes a new order of the
+  layers and a new style (`layer order changed, top first: …`, `style changed: …`). `group_layers` takes a `position`
+  (1 is the first of the group, drawn over the others): a layer moved down in its own group ends where asked. Undone
+  with the turn like the rest of the tree, which now puts back a layer that sat under a group (the groups have their
+  place in what is kept). Fixed from 1 of 3: `describe_layer` of a categorized or graduated layer read the symbols of
+  copies already freed and could crash QGIS (3.22 to 4.2). The skill cartography says the user's layers are theirs and how to move one.
+  Tests: `test_project_summary.py`, three cases of the bench (`skills/cartography/evals.json`: order asked, position asked,
+  order proposed and not applied), `check_agent_map_coherence.py` (summary, position, Undo, colours of `describe_layer`).
 - Web layers of the agent: count before copying, one layer per service, OpenStreetMap by default (5.1.4). A user asked
   for the buildings of a metropolis: the agent added the WFS layer, `local_copy` read the service for 605 s (the bound
   of 600 s, "not complete"), then the model added the same layer eight times ("Bât_t2" to "Bât_t9") to copy it by

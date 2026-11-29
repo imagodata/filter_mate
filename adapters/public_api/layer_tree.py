@@ -81,13 +81,40 @@ def move_layer(layer_id: str, group, index: int = 0) -> bool:
     return True
 
 
-def group_layers(layers: List[str], group: str = "", at_top: bool = True, above: str = "") -> Dict[str, Any]:
-    """Put ``layers`` in ``group`` (made where missing; "" is the top of the tree), first or last of it; or, with
-    ``above``, just above that layer, in its group (drawn over it on the map).
+def place_at(layers, group, position: int) -> List[str]:
+    """Put ``layers`` (project layers, in the order given) together in ``group``, the first at ``position`` (1 is
+    the first place) counted among the nodes of the group once they are out of it; their names.
+
+    The copies of the nodes go in before the nodes come out (a layer with no node at all is taken out of the project by
+    QGIS), all at once, so that no layer moves another one's place."""
+    nodes = [_root().findLayer(layer.id()) for layer in layers]
+    nodes = [node for node in nodes if node is not None]
+    remaining = [child for child in group.children() if not any(child is node for node in nodes)]
+    start = min(max(position - 1, 0), len(remaining))
+    insert_at = group.children().index(remaining[start]) if start < len(remaining) else len(group.children())
+    moved = [node.layer().name() for node in nodes if node.layer() is not None]
+    for offset, node in enumerate(nodes):
+        group.insertChildNode(insert_at + offset, node.clone())
+    for node in nodes:
+        node.parent().removeChildNode(node)
+    return moved
+
+
+def group_layers(layers: List[str], group: str = "", at_top: bool = True, above: str = "",
+                 position: int = 0) -> Dict[str, Any]:
+    """Put ``layers`` in ``group`` (made where missing; "" is the top of the tree), first or last of it, or at
+    ``position`` (1 is the first of the group, the layer drawn over all the others of it); or, with ``above``, just
+    above that layer, in its group (drawn over it on the map).
+
+    ``position`` counts the nodes of the group, a sub-group as one; several layers go together from it, in the order
+    given; ``above`` is used before it.
 
     Raises:
-        ValueError: No layer, a layer that is not in the tree, a group too deep, ``above`` not in the tree.
+        ValueError: No layer, a layer that is not in the tree, a group too deep, ``above`` not in the tree, a
+            position below 1.
     """
+    if position and int(position) < 1:
+        raise ValueError("position counts from 1, the first place of the group")
     anchor = None
     if above:
         reference = resolve_layer(str(above))
@@ -100,12 +127,15 @@ def group_layers(layers: List[str], group: str = "", at_top: bool = True, above:
         layer = resolve_layer(str(reference))
         if layer is None or _root().findLayer(layer.id()) is None:
             missing.append(str(reference))
-        else:
+        elif all(layer.id() != other.id() for other in found):  # a layer given twice is moved once
             found.append(layer)
     if not found:
         raise ValueError("no layer of the project among " + ", ".join(repr(item) for item in missing[:10]))
     target, made = ensure_group(path)
     moved = []
+    if position and anchor is None:
+        return {'group': "/".join(path), 'groups_made': made, 'moved': place_at(found, target, int(position)),
+                'not_found': missing}
     for offset, layer in enumerate(found):
         if anchor is not None:
             if layer.id() == anchor.layerId():
@@ -118,7 +148,8 @@ def group_layers(layers: List[str], group: str = "", at_top: bool = True, above:
                 moved.append(layer.name())
             continue
         # First of the group in the order given, or each one appended after the last.
-        if move_layer(layer.id(), target, offset if at_top else len(target.children())):
+        index = offset if at_top else len(target.children())
+        if move_layer(layer.id(), target, index):
             moved.append(layer.name())
     return {'group': "/".join(path), 'groups_made': made, 'moved': moved, 'not_found': missing}
 

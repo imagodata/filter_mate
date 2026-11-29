@@ -919,6 +919,7 @@ def test_the_summary_does_not_count_a_web_service(ctrl_module, controller, monke
     _module(monkeypatch, ".adapters.public_api.introspection",
             tree_places=lambda: {"local": (0, "", True), "wfs": (1, "Base", False)})
     _module(monkeypatch, ".adapters.public_api.operations", layer_kind=lambda layer: kinds.VECTOR)
+    _module(monkeypatch, ".adapters.public_api.map_coherence", style_digest=lambda layer: "single #2a78d6")
     _module(monkeypatch, ".adapters.qgis.coverage_layers.snapshots", registry=lambda: {})
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
     _module(monkeypatch, ".adapters.qgis.feature_count", COUNT_BUDGET=1.0,
@@ -929,6 +930,7 @@ def test_the_summary_does_not_count_a_web_service(ctrl_module, controller, monke
     assert local.counted == 0
     assert [(row["name"], row["feature_count"], row["active_filter_expression"], row["group"], row["visible"])
             for row in rows] == [("LOCAL", 7, "a > 1", "", True), ("WFS", -1, "", "Base", False)]
+    assert {row["style"] for row in rows} == {"single #2a78d6"}  # how each layer is drawn, in a few words
 
 
 def test_the_memory_goes_with_the_context_of_a_request(ctrl_module, controller, monkeypatch):
