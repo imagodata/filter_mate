@@ -1,7 +1,7 @@
 ---
 name: raster-objects
 title: Objects on a raster and SAM
-description: objects drawn on a raster, SAM
+description: objects drawn on a raster: SAM, objects like an example
 metadata:
   version: 1
   plugin_min: 5.1.0

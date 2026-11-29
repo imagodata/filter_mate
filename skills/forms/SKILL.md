@@ -1,7 +1,7 @@
 ---
 name: forms
 title: Forms and relations for data entry
-description: attribute forms and relations
+description: data entry: attribute forms, constraints, relations
 metadata:
   version: 1
   plugin_min: 5.1.2

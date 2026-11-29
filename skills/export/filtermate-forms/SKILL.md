@@ -1,6 +1,6 @@
 ---
 name: filtermate-forms
-description: "Forms and relations for data entry through the MCP server of the FilterMate QGIS plugin: attribute forms and relations. Use when the user asks for it in QGIS with FilterMate."
+description: "Forms and relations for data entry through the MCP server of the FilterMate QGIS plugin: data entry: attribute forms, constraints, relations. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/forms/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

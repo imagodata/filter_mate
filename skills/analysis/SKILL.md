@@ -1,7 +1,7 @@
 ---
 name: analysis
 title: Analyse with Processing, fields and joins
-description: Processing layers, computed fields, joined tables
+description: Processing (buffer, clip, join), computed fields, joined tables
 metadata:
   version: 3
   plugin_min: 5.1.0

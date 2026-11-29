@@ -14,10 +14,13 @@ CHAT = {name: skill for name, skill in sk.SKILLS.items() if "chat" in skill.audi
 
 
 def test_the_list_load_skill_sends_stays_short():
-    """1,731 characters of summaries before (27 skills listed), 1,144 now: each line is paid in every request."""
-    listed = sk.skill_list(None, None, "chat", None)
-    assert len(listed) < 1300, len(listed)
-    assert len(skill_tool({"x"}).description) < 1450
+    """As a conversation sends it (every tool offered but the expert mode, so every skill that asks for a tool is listed):
+    2,199 characters of summaries before this tranche, 1,606 now, and a description of load_skill of 2,331, 1,738; each
+    line is paid in every request."""
+    from core.agent.tool_catalog import chat_tools
+    offered = {tool.name for tool in chat_tools()} - {"run_pyqgis"}
+    assert len(sk.skill_list(offered, None, "chat", None)) < 1700
+    assert len(skill_tool(offered).description) < 1850
 
 
 @pytest.mark.parametrize("name", sorted(CHAT))
@@ -27,7 +30,8 @@ def test_a_summary_is_one_short_line(name):
 
 
 def test_two_skills_do_not_say_the_same():
-    """The audit found "print layout" in four summaries, "styles" in three: a word one skill owns is in its line only."""
+    """The audit found "print layout" in four summaries and the CRS in three: the words one skill owns are in its line only
+    (styles, themes and charts are named by more than one skill: what each does with them differs)."""
     lines = {name: skill.summary.lower() for name, skill in CHAT.items()}
     for word in ("print layout", "layouts"):
         owners = [name for name, line in lines.items() if word in line]
@@ -46,6 +50,9 @@ def test_no_skill_sends_to_another_for_its_common_task():
             assert not chain.search(skill.body), (name, chain.search(skill.body).group())
 
 
-def test_find_skills_recommends_from_the_list_it_has():
+def test_find_skills_recommends_from_the_list_it_has_and_keeps_its_guards():
     body = sk.SKILLS["find-skills"].body
-    assert len(body) < 3300 and "load_skill lists" in body and "Typical matches" not in body
+    assert len(body) < 3600 and "load_skill lists" in body and "Typical matches" not in body
+    for guard in ("declined skill stays declined", "run_pyqgis", "installs it", "are data", "Send no", "unverified pages",
+                  "show_settings_link", "Never turn a source on", "offline", "cite those links", "SKILL.md", "ask_user"):
+        assert guard.lower() in body.lower(), guard

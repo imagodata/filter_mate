@@ -4,13 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
-- Skills and tools by context, 2 of 2 (5.1.4). **A skill loaded again brings no family**: a skill joined to the request by
-  its words, or loaded before, loaded again by the model answers short ("already loaded") and offers none of the tools it
-  names (the 18,000 characters of `cartography`). **The list sent with load_skill is shorter**: one line of at most 66
-  characters for each skill, none of them naming what another owns ("print layout" was in four, the CRS in three): 1,731
-  characters before, 1,144 now, and the description of load_skill 1,863 to 1,276; the fixed part of a request falls from
-  21,297 to 20,584 characters. **`find-skills`** recommends from the list the model already has (4,623 to 2,800
-  characters; the table of "typical matches" is gone) and keeps its rules on external candidates. **No chain of "load the
+- Skills and tools by context, 2 of 2 (5.1.4). **A skill joined by its words and loaded again brings no family**: the
+  model that loads `cartography` after the request joined it gets the short answer ("already loaded") and the names of
+  the tools still to add with use_tools, not the 18,000 characters of tools the words left out on purpose (a skill the
+  model loaded itself, or in a conversation taken up again, brings its family as it always did). **The list sent with
+  load_skill is shorter**: one line of at most 66 characters for each skill (`open-data`, written by another change,
+  keeps 81), and the words one skill owns ("print layout" was in four summaries, the CRS in three, relief) in its line
+  only: 2,199 characters before, 1,606 now, the description of load_skill 2,331 to 1,738 (as a conversation sends it, the
+  expert mode off); the fixed part of a request falls from 21,297 to 20,750 characters. **`find-skills`** recommends from
+  the list the model already has (4,623 to 3,400 characters; the table of "typical matches" is gone) and keeps its rules
+  on external candidates. **No chain of "load the
   skill X" for the common case**: layouts, charts, dashboards, designer, cartography and workflows no longer send the model
   to another skill for what they do themselves (the connectors, a relief map, a domain trace and the model of a chain,
   which are rare cases, still do). `cartography` loses its section on the background (the description of `add_basemap` and

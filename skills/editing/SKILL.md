@@ -1,7 +1,7 @@
 ---
 name: editing
 title: Edit the data of a layer
-description: change, delete or add features
+description: change, delete or add features in the data itself
 metadata:
   version: 2
   plugin_min: 5.1.0

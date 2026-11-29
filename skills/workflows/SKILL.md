@@ -3,7 +3,7 @@ name: workflows
 title: Chain the steps of a request
 description: requests of several steps in the fewest calls
 metadata:
-  version: 8
+  version: 9
   plugin_min: 5.1.1
   audience: chat, mcp
   tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm

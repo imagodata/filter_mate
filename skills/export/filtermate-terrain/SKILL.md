@@ -1,6 +1,6 @@
 ---
 name: filtermate-terrain
-description: "Draw the relief through the MCP server of the FilterMate QGIS plugin: relief maps: elevation, hillshade, contours. Use when the user asks for it in QGIS with FilterMate."
+description: "Draw the relief through the MCP server of the FilterMate QGIS plugin: relief maps: elevation, colors, hillshade, contours, slopes. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/terrain/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

@@ -3,7 +3,7 @@ name: layouts
 title: Print layouts and atlases
 description: print layouts, atlases and their export
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.2
   audience: chat
   tools: create_layout, describe_layout, edit_layout, set_atlas, export_layout, open_layout, preview_atlas, add_chart_to_layout, show_chart, map_context, zoom_to, apply_filter, preview_filter, describe_layer, field_values, set_layer_style, set_labels

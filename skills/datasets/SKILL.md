@@ -1,7 +1,7 @@
 ---
 name: datasets
 title: Find datasets and suitable sources
-description: find datasets, suggest sources
+description: find datasets, suggest sources, even disabled ones
 metadata:
   version: 2
   plugin_min: 5.1.3

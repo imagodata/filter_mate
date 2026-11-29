@@ -126,5 +126,5 @@ def test_the_fixed_part_is_under_23000(bench):
     # cut (-1,037: their answers say what they hold) and a line of the instructions tells the agent that what it adds
     # arrives placed and styled, and that the layers of the user are not restyled unasked (+255): 22,096.
     # 2026-11-29 (skills and context, 2 of 2): the list of load_skill, one line of at most 66 characters for each skill:
-    # 21,297 before, 20,584 (-713).
+    # 21,297 before, 20,750 (-547).
     assert fixed < 23000, fixed
