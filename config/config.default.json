@@ -405,6 +405,26 @@
           "min": 10,
           "max": 86400,
           "description": "Longest a local copy reads its service, in seconds"
+        },
+        "auto_features": {
+          "value": 10000,
+          "min": 1,
+          "max": 5000000,
+          "description": "Most features the chat of the agent copies from a web service in one go: it asks the server how many it holds in the area first, and above this number the layer stays on its service, cut to the area (the copy of the dock is not limited by it). Never more than max_features"
+        },
+        "chat_timeout_seconds": {
+          "value": 120,
+          "min": 10,
+          "max": 3600,
+          "description": "Longest a local copy asked by the chat of the agent reads its service, in seconds (timeout_seconds is for the copies of the dock). Past it the copy is not kept and the layer reads its service"
+        }
+      },
+      "SOURCES": {
+        "_display_name": "Sources of the agent",
+        "preferred_source": {
+          "value": "osm",
+          "choices": ["osm", "official", "ask"],
+          "description": "Where the agent of the chat goes first for data that OpenStreetMap and the IGN both hold (buildings, roads, water, amenities) when both are ticked in its Sources tab: osm (OpenStreetMap, without asking: it says which source it took), official (the IGN reference layers and the cadastre), ask (it asks which, once per conversation). It goes to the other source, saying why, when the request needs what the first lacks or the user names a source"
         }
       },
       "SERVER_FILTER": {

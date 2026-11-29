@@ -94,7 +94,7 @@
   {
    "name": "describe_layer",
    "title": "Describe a layer",
-   "description": "What a layer is and what a filter can test on it: its fields, bands or point attributes. Returns its kind, provider, CRS, geometry, feature_count, subset (current filter), place in the tree, extent (own CRS), style; for a vector, sql_dialect (the language of its filter), fields [{name, type, alias?, filterable?}] (filterable false: virtual or joined, a filter cannot test it), joins and relations; for a raster, bands [{band, name, classes}] and pixel_size; for a point cloud, attributes.",
+   "description": "What a layer is and what a filter can test on it: its fields (filterable false: virtual or joined, a filter cannot test it), bands or point attributes, and its style with its colors.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -117,7 +117,7 @@
   {
    "name": "field_values",
    "title": "Values of a field",
-   "description": "Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling. Returns values, truncated, and minimum and maximum of a number or date; no NULL. Refused on web services.",
+   "description": "Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling. Refused on web services.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -158,7 +158,7 @@
   {
    "name": "layer_statistics",
    "title": "Statistics of a layer",
-   "description": "Count, sum, mean, minimum, maximum of a field or of the geometries of a layer, in all or by group, on what it shows or its selection: \"how many\", \"what total\", what a filter kept. Returns feature_count, statistics, unit, groups, groups_total, truncated, ranked_by. Refused on web services and above 500000 features: filter or select first.",
+   "description": "Count, sum, mean, minimum, maximum of a field or of the geometries of a layer, in all or by group, on what it shows or its selection: \"how many\", \"what total\", what a filter kept. Refused on web services and above 500000 features: filter or select first.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -383,7 +383,7 @@
   {
    "name": "describe_algorithm",
    "title": "Describe a Processing algorithm",
-   "description": "What a Processing algorithm does, and how to give each of its parameters to run_algorithm. Returns help, parameters [{name, type, description, optional, default, options (an enum: give the index or the text), parent (the layer a field or a distance belongs to), minimum, maximum, value (how to give it), destination (storage chosen by FilterMate)}], outputs, provider, is_model, steps and requires_disk. File-only providers need Save project and layers first, in the folder chosen by the user. left_out names parameters that cannot be given (files, folders, connections, extra command-line options).",
+   "description": "What a Processing algorithm does, and how to give each of its parameters to run_algorithm. Returns help, parameters [{name, type, description, optional, default, options (an enum: give the index or the text), parent (the layer a field or a distance belongs to), minimum, maximum, value (how to give it), destination (storage chosen by FilterMate)}], outputs, provider, is_model, steps and requires_disk. Nothing to choose first when requires_disk. left_out names parameters that cannot be given (files, folders, connections, extra command-line options).",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -406,7 +406,7 @@
   {
    "name": "run_algorithm",
    "title": "Run a Processing algorithm",
-   "description": "Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project. Runs models and installed providers too. Outputs stay in memory where supported; file-only providers need Save project and layers first and use that chosen folder. Undoing the turn removes output layers. Returns layers [{output, layer_id, name, layer_kind, feature_count}], values (what the algorithm answers besides layers: statistics...), not_made and messages (its warnings). Inputs are layers of the project only, never a path or a URL; expressions take the functions of select_features and math, text and geometry ones.",
+   "description": "Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project. Runs models and installed providers too. Outputs, file-only providers included, are files in QGIS' temporary folder until the user saves the project and layers. Undoing the turn removes output layers. Returns layers [{output, layer_id, name, layer_kind, feature_count}], values (what the algorithm answers besides layers: statistics...), not_made and messages (its warnings). Inputs are layers of the project only, never a path or a URL; expressions take the functions of select_features and math, text and geometry ones.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -459,7 +459,7 @@
   {
    "name": "preview_filter",
    "title": "Try a filter",
-   "description": "Try an expression alone on a private copy of the layer, never combined with its filter: nothing changes. Returns valid, feature_count (-1: unknown) and error. Refused on web services and memory layers.",
+   "description": "Try an expression alone on a private copy of the layer, never combined with its filter: nothing changes. Refused on web services and memory layers.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -502,7 +502,7 @@
   {
    "name": "apply_filter",
    "title": "Apply a filter expression",
-   "description": "Set the filter (subset string) of one vector layer by its attributes; revert with clear_filters. Returns success, expression, replaced_filter (the filter it lost) and active_filters. GeoPackage and Shapefile may take an invalid expression silently and show nothing: a count of -1 or 0 says so, clear_filters recovers.",
+   "description": "Set the filter (subset string) of one vector layer by its attributes; revert with clear_filters. GeoPackage and Shapefile may take an invalid expression silently and show nothing: a count of -1 or 0 says so, clear_filters recovers.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -581,7 +581,7 @@
   {
    "name": "cross_filter",
    "title": "Cross filter",
-   "description": "Filter layers of any kind (features, pixels, LiDAR points) by where they lie against the area of a source layer: a vector's selection, a raster's pixels, a point cloud's points. clear_filters reverts it. Returns filtered, failed, skipped and warnings ({layer: reason}; a warning: filtered, not exactly).",
+   "description": "Filter layers of any kind (features, pixels, LiDAR points) by where they lie against the area of a source layer: a vector's selection, a raster's pixels, a point cloud's points. clear_filters reverts it.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -1066,7 +1066,7 @@
   {
    "name": "clear_filters",
    "title": "Clear filters",
-   "description": "Put layers back on their source with no filter (the dock's Unfilter): reverts cross_filter, geometry_filter, point_cloud_filter and apply_favorite. Returns done, failed and skipped.",
+   "description": "Put layers back on their source with no filter (the dock's Unfilter): reverts cross_filter, geometry_filter, point_cloud_filter and apply_favorite.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -1144,7 +1144,7 @@
   {
    "name": "zoom_to",
    "title": "Zoom the map",
-   "description": "Zoom the map to a layer, its selection, a WKT extent, or everything (no argument); only the view changes. Returns extent_wkt and scale. Fails without a map window.",
+   "description": "Zoom the map to a layer, its selection, a WKT extent, or everything (no argument); only the view changes. Fails without a map window.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -3314,7 +3314,7 @@
   {
    "name": "set_layers_visibility",
    "title": "Show or hide layers",
-   "description": "Check or uncheck layers in the layer tree (shown or hidden on the map). Returns done and failed.",
+   "description": "Check or uncheck layers in the layer tree (shown or hidden on the map).",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -3627,7 +3627,7 @@
   {
    "name": "add_layer",
    "title": "Add a layer",
-   "description": "Add a layer to the open project from a local file or a public https URL. Typical use after search_open_data: pick a geojson or gpkg resource url and add it, then filter it like any other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip); any other is held in project memory until the user chooses to save it (512 MB and 3 minutes at most). When it cannot be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).",
+   "description": "Add a layer to the open project from a local file or a public https URL. Typical use after search_open_data: pick a geojson or gpkg resource url and add it, then filter it like any other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip); any other is copied to QGIS' temporary folder until the user saves it (512 MB and 3 minutes at most). When it cannot be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3666,7 +3666,7 @@
   {
    "name": "add_service_layer",
    "title": "Add a layer of a web service",
-   "description": "Add a layer of a WFS, WMS or WMTS service, read from the service as the map moves. A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, cadastre, land cover): put under the other layers, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary.",
+   "description": "Add a layer of a WFS, WMS or WMTS service, read from the service as the map moves. A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, cadastre, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3702,7 +3702,7 @@
   {
    "name": "add_basemap",
    "title": "Add a web basemap",
-   "description": "Add a web basemap (XYZ tiles) to the project, under every other layer. A basemap is an image drawn by its server as the map moves: a background, with no values to filter, read nor export. Only a basemap of the list can be added, and in the chat of FilterMate only one the user ticked; an address is never written here. Returns the layer summary.",
+   "description": "Add a web basemap (XYZ tiles) to the project, at the bottom, over any basemap already there. A basemap is an image drawn by its server as the map moves: a background, with no values to filter, read nor export. Only a basemap of the list can be added, and in the chat of FilterMate only one the user ticked; an address is never written here. Returns the layer summary.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3731,7 +3731,7 @@
   {
    "name": "add_elevation",
    "title": "Add the elevation of an area",
-   "description": "Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an elevation source the user allowed. Written on a grid in metres, added under the data and above the basemaps. Then set_layer_style (pseudocolor or hillshade) and contour_lines. Returns layer_id, name, crs_authid, resolution, minimum, maximum and mean (the heights, in metres) and note.",
+   "description": "Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an elevation source the user allowed. Written on a grid in metres, added under the data and above the basemaps. Already in the Terrain colors (arranged says it); then, when asked, a hillshade (duplicate_layer, set_layer_style) and contour_lines. Returns layer_id, name, crs_authid, resolution, minimum, maximum and mean (the heights, in metres) and note.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3843,7 +3843,7 @@
   {
    "name": "add_osm_features",
    "title": "Add OpenStreetMap features",
-   "description": "Add the OpenStreetMap features that carry given tags in an area (buildings, roads, hospitals, shops, parks...), anywhere, in EPSG:4326 with osm_id, name and a column per key (addr:street: addr_street). A town or a district, not a region. Returns layers [{layer_id, name, geometry, feature_count, fields}] and feature_count.",
+   "description": "Add the OpenStreetMap features that carry given tags in an area (buildings, roads, hospitals, shops, parks...), anywhere, in EPSG:4326 with osm_id, name and a column per key (addr:street: addr_street). A town or a district, not a region. Returns layers [{layer_id, name, geometry, feature_count, arranged, fields}], one per kind of geometry, and counts (never one total of points, lines and polygons: they are not of one nature).",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3924,7 +3924,7 @@
   {
    "name": "contour_lines",
    "title": "Draw contour lines",
-   "description": "Draw the contour lines of an elevation raster of the project as a new line layer, added on top. Each line has elevation (its height) and is_index (1 for an index contour); the layer comes in thin lines with the index contours thicker. Held in memory: Save project and layers in the agent menu or export_layers keeps it. Returns layer_id, name, feature_count, index_count, left_out, minimum and maximum (the levels drawn).",
+   "description": "Draw the contour lines of an elevation raster of the project as a new line layer, added with the lines (over polygons and rasters, under points). Each line has elevation (its height) and is_index (1 for an index contour); the layer comes in thin lines with the index contours thicker. Temporary file: Save project and layers in the agent menu or export_layers keeps it. Returns layer_id, name, feature_count, index_count, left_out, minimum and maximum (the levels drawn).",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -4024,7 +4024,7 @@
   {
    "name": "local_copy",
    "title": "Copy a web service layer locally",
-   "description": "Copy a web service layer over an area to project memory (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, and without the network. A web map is copied as a still image at the finest level the budget affords. Returns reads, file, feature_count or resolution, complete and notes. OpenStreetMap and Google tiles are refused.",
+   "description": "Copy a web service layer over an area to a temporary file (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, without the network. A web map is copied as a still image at the finest level the budget affords. Returns reads, file, feature_count or resolution, complete and notes. OpenStreetMap and Google tiles are refused.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -4246,7 +4246,7 @@
   {
    "name": "export_layers",
    "title": "Export filtered layers",
-   "description": "Write layers, as filtered now, to files on the QGIS machine below its export root; a file of the same name is overwritten, a zip never. Returns done, outputs ({layer name: file}), package, tables, styles, failed and skipped.",
+   "description": "Write layers, as filtered now, to files on the QGIS machine below its export root; a file of the same name is overwritten, a zip never.",
    "read_only": false,
    "destructive": true,
    "idempotent": true,

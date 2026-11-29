@@ -183,7 +183,8 @@ def _layer_extent(layer) -> List[float]:
 
 
 def _style(layer, kind: LayerKind) -> Dict[str, Any]:
-    """How the layer is drawn, without any attribute value: renderer, its field, how many classes, labels, scales."""
+    """How the layer is drawn, without any attribute value: renderer, its field, how many classes, its colors, labels,
+    scales."""
     style: Dict[str, Any] = {}
     renderer = _safe(layer.renderer)
     renderer_type = _safe(renderer.type) if renderer is not None else None
@@ -201,6 +202,10 @@ def _style(layer, kind: LayerKind) -> Dict[str, Any]:
             settings = _safe(labeling.settings) if labeling is not None and _safe(labeling.type) == 'simple' else None
             style['labels'] = (str(_safe(lambda: settings.fieldName, '') or '')[:MAX_VALUE_CHARS]
                                if settings is not None else 'rules')
+    from .map_coherence import layer_colors
+    colors = layer_colors(layer)  # #rrggbb: the symbols of a vector layer, the ramp of a raster in pseudocolor
+    if colors:
+        style['colors'] = colors
     opacity = _safe(layer.opacity)
     if isinstance(opacity, (int, float)) and opacity < 1:
         style['opacity'] = round(float(opacity), 2)

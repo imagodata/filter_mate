@@ -24,6 +24,7 @@ from ...core.agent.open_data import KIND_ELEVATION, megabytes, resolve_platform
 from ..agent import data_store
 from ...core.domain.layer_kind import LayerKind
 from ..agent.bounded_http import STOPPED as HTTP_STOPPED, HttpFailure, fetch_together, on_abort
+from . import map_coherence
 from .operations import layer_kind, resolve_layer, running
 
 logger = logging.getLogger('FilterMate.Terrain')
@@ -433,30 +434,6 @@ def _empty_pixels(dataset) -> int:
         return 0
 
 
-def _only_web_images(node) -> bool:
-    """Whether a node of the layer tree holds web images alone: a basemap, or a group of basemaps."""
-    from .layer_style import _drawn_by_its_service
-    if hasattr(node, 'layer'):
-        layer = node.layer()
-        return layer is not None and _drawn_by_its_service(layer)
-    members = [member.layer() for member in node.findLayers()] if hasattr(node, 'findLayers') else []
-    return bool(members) and all(layer is not None and _drawn_by_its_service(layer) for layer in members)
-
-
-def _under_the_data(project, layer) -> None:
-    """Put ``layer`` in the tree above the web images at the bottom (a basemap, a group of basemaps), under
-    everything else: elevation is a background for the data, and must not sit under an opaque basemap."""
-    root = project.layerTreeRoot()
-    children = root.children()
-    index = len(children)
-    for child in reversed(children):
-        if not _only_web_images(child):
-            break
-        index -= 1
-    project.addMapLayer(layer, False)
-    root.insertLayer(index, layer)
-
-
 def _rounded(value: float, digits: int = 1) -> Optional[float]:
     return round(float(value), digits) if isinstance(value, (int, float)) and math.isfinite(value) else None
 
@@ -487,7 +464,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
         ValueError: Not an elevation source, an area that cannot be read or is too large, no elevation there, a
             server that does not answer, stopped; the message says which.
     """
-    from qgis.core import QgsProject, QgsRasterLayer
+    from qgis.core import QgsRasterLayer
     source = _elevation_source(platform, extra_domains)
     bbox = _area_in_degrees(extent_wkt, crs)
     tiles_for(bbox)  # refuses an area of too many squares before anything is asked
@@ -519,7 +496,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
         metadata = layer.metadata()
         metadata.setRights([source.attribution])
         layer.setMetadata(metadata)
-        _under_the_data(QgsProject.instance(), layer)
+        arranged = map_coherence.settle(layer, 'elevation')  # over the images, under the data, in colours by height
         kept = True
     except OSError:
         raise ValueError("the elevation could not be written in the temporary folder of QGIS (is the disk full?)") from None
@@ -531,7 +508,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
     return {'layer_id': layer.id(), 'name': layer.name(), 'platform': platform, 'crs_authid': grid_crs.authid(),
             'resolution': size, 'width': read['width'], 'height': read['height'],
             'minimum': _rounded(read['minimum']), 'maximum': _rounded(read['maximum']), 'mean': _rounded(read['mean']),
-            'size': megabytes(data_store.size(path)),
+            'size': megabytes(data_store.size(path)), 'arranged': arranged,
             'attribution': source.attribution, 'note': '; '.join(note for note in notes if note)}
 
 
@@ -692,7 +669,7 @@ def contour_lines(layer: str, interval: float, index_interval: Optional[float] =
         ValueError: Not a raster with values, a band it does not have, a raster too large, intervals that make no
             sense or too many levels, no contour between its heights, stopped.
     """
-    from qgis.core import QgsProject, QgsVectorLayer
+    from qgis.core import QgsVectorLayer
     from .layer_style import _drawn_by_its_service
     found = resolve_layer(layer)
     if found is None:
@@ -742,9 +719,7 @@ def contour_lines(layer: str, interval: float, index_interval: Optional[float] =
         if not contours.crs().isValid() and source_crs.isValid():
             contours.setCrs(source_crs)
         _contour_style(contours, index_interval is not None)
-        project = QgsProject.instance()
-        project.addMapLayer(contours, False)
-        project.layerTreeRoot().insertLayer(0, contours)  # on top, wherever the layer tree would put a new layer
+        arranged = map_coherence.settle(contours, 'placed')  # its own style (brown, the index ones thicker): placed only
         kept = True
     finally:
         if not kept:
@@ -753,5 +728,5 @@ def contour_lines(layer: str, interval: float, index_interval: Optional[float] =
     return {'layer_id': contours.id(), 'name': contours.name(), 'source_layer': source_name,
             'crs_authid': contours.crs().authid(), 'feature_count': made['count'], 'interval': interval,
             'index_interval': index_interval, 'index_count': made['index_count'], 'left_out': made['left_out'],
-            'minimum': made['minimum'] if share_values else None,
+            'minimum': made['minimum'] if share_values else None, 'arranged': arranged,
             'maximum': made['maximum'] if share_values else None, 'fields': [ELEVATION_FIELD, INDEX_FIELD]}

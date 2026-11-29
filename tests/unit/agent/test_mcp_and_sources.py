@@ -448,7 +448,31 @@ class TestPlatformsNote:
     def test_the_reference_layers_are_only_named_when_enabled(self):
         from core.agent.system_prompt import platforms_note
         assert "ign_wfs" not in platforms_note(["datagouv", "opendatasoft"])
-        assert "administrative boundaries" in platforms_note(["ign_wfs"])
+        assert "French reference layers" in platforms_note(["ign_wfs"])
+
+    def test_openstreetmap_is_the_default_when_it_is_ticked_beside_the_ign(self):
+        """2026-11-29 (the user: "prefer osm par defaut"): OpenStreetMap without a question, the source said, the IGN named
+        for what OSM lacks; the opposite of "ign_wfs first" of 5.1.3."""
+        from core.agent.system_prompt import platforms_note
+        note = platforms_note(["ign_wfs"], osm=True)
+        assert "Default source: OpenStreetMap (add_osm_features)" in note and "without asking" in note
+        assert "say which source you took" in note and "dwellings, parcel numbers" in note and "names it" in note
+        assert "ask_user" not in note and "Search it first" not in note
+
+    def test_without_openstreetmap_the_ign_is_searched_first_as_before(self):
+        from core.agent.system_prompt import platforms_note
+        assert "Search it first" in platforms_note(["ign_wfs"], osm=False)
+        assert "Default source" not in platforms_note(["ign_wfs"], osm=False, preferred="osm")
+        assert "Default source" not in platforms_note(["datagouv"], osm=True)
+
+    def test_the_preference_is_a_setting(self):
+        from core.agent.system_prompt import platforms_note, source_preference
+        assert source_preference(None) == "osm" and source_preference({"value": "official"}) == "official"
+        assert source_preference({"value": "elsewhere"}) == "osm" and source_preference("ask") == "ask"
+        official = platforms_note(["ign_wfs"], osm=True, preferred="official")
+        assert "Default source: OpenStreetMap" not in official and "Search it first" in official
+        ask = platforms_note(["ign_wfs"], osm=True, preferred="ask")
+        assert "ask which with ask_user" in ask and "Default source" not in ask
 
     def test_the_layers_of_georisques_are_named_when_it_is_enabled(self):
         """Its titles say "Surface inondable": a search in the words of a user ("zone inondable") found nothing."""

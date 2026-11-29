@@ -3,7 +3,7 @@ name: cartography
 title: Make the map look right
 description: styles, labels, a simple print layout, the map CRS, the layer tree, map themes, bookmarks
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: set_layer_style, set_labels, list_style_presets, apply_style_preset, describe_layer, field_values, layer_statistics, create_layout, export_layout, set_project_crs, group_layers, rename_layer, map_theme, bookmark, zoom_to, map_context, view_map, flash_features, set_active_layer, show_message, ask_user, add_basemap, duplicate_layer
@@ -21,20 +21,19 @@ below only change what the window shows and are not undone.
 - set_layer_style draws a layer anew; every mode replaces its style. To change the opacity or the blending alone,
   use the mode keep: the categories of a layer and the colors of an orthophoto stay. It is the only mode of a WMS,
   WMTS or basemap image. blend multiply darkens (colors over a photograph), normal covers.
-- width is in millimetres: a line, an outline, the size of a point; each rule takes its own (the main roads
-  thicker). For the modes below it is the radius of a heatmap, the distance under which points gather, the largest
-  proportional symbol, the size of a dot.
+- width is in millimetres: a line, an outline, a point; each rule takes its own. For other modes it is the radius of
+  a heatmap, the distance under which points gather, the largest proportional symbol, the size of a dot.
 - A raster with values takes pseudocolor (cut 2 leaves the extreme values out; discrete for flat steps), gray, or
   hillshade. A relief map with contours is the terrain skill: load it.
-- One layer is drawn one way. duplicate_layer adds a second layer on the same data, just above, for what needs two:
-  a road with a wider line under it, an elevation as colors and as a relief.
+- One layer is drawn one way. duplicate_layer adds a second layer on the same data, just above, for what needs
+  two: a road with a wider line under it, an elevation as colors and as a relief.
 - After a style the user will judge by eye, look with view_map when it is offered.
 
 ## Official styles
 
 - A layer of the BD TOPO of IGN (batiment, troncon_de_route, commune...) or of OpenStreetMap (a column highway,
-  building, landuse...) can be drawn as its producer draws it. When the user asks for that, or for a map that looks official: call
-  list_style_presets with the layer first; it lists the presets whose table fits it (by its name or its fields).
+  building, landuse...) can be drawn as its producer draws it. When the user asks for that, or for an official look:
+  list_style_presets with the layer first; it lists the presets whose table fits it.
 - apply_style_preset with one of them: rules, symbols, labels and scale ranges of the producer. It is refused when
   the layer lacks a field the style reads: say which, never imitate it with set_layer_style.
 - variant gris for a discreet background under other data, sombre over a dark basemap.
@@ -58,9 +57,8 @@ text, layer_statistics for a number), and say in one sentence what you chose and
 - A count over polygons, to show where it is spread: dot_density (one dot for per_dot units of the field; by default
   a round share that puts about 100 dots in the largest).
 - Many points (thousands of accidents, trees, shops): heatmap, weighed by a field when each point counts for more
-  than one (field). Points close together that hide each other: point_cluster (one disc with their number) or
-  point_displacement (spread around their place, for a few at the same address). Both keep the categories the
-  layer had for the points left apart: style categorized first, then cluster.
+  than one. Points that hide each other: point_cluster (one disc with their number) or point_displacement (spread
+  around their place, a few at one address). Both keep the categories the layer had: style categorized first.
 - Polygons with a height (buildings): 2.5d with the height field, z_factor to stretch it on a small scale map.
 - Lines with an amount (traffic, flows): proportional widths.
 - No field at all: single, with the color asked.
@@ -77,28 +75,26 @@ text, layer_statistics for a number), and say in one sentence what you chose and
      side darken as they go away; equal_interval, pretty or stddev put a limit exactly at center.
 2. The ramp says what the values mean:
    - more of something, light to dark: Blues, Greens, Reds, YlOrRd, Viridis (read by color-blind people and in grey).
-   - two directions around a middle: RdBu, RdYlGn, BrBG, PiYG, always with center. RdYlGn puts red on the low
+   - two directions around a middle: RdBu, RdYlGn, BrBG, PiYG, always with center; RdYlGn puts red on the low
      values: pass invert when high is bad.
    - categories: Spectral by default; give the colors yourself with rules when they have a meaning.
-   - a heatmap: YlOrRd by default, Magma or Inferno on a dark basemap; its lowest values are left transparent.
+   - a heatmap: YlOrRd, Magma or Inferno on a dark basemap; its lowest values are left transparent.
    - an elevation raster: pseudocolor with Terrain, Spectral inverted or Viridis.
 3. Colors people expect: water blue, vegetation green, built-up grey or red, a risk in red, what is allowed in green.
    A color is a name (red, steelblue) or #rrggbb.
-4. A neutral basemap without labels under a colored layer; an opacity of 0.6 to 0.8 on filled polygons that hide
-   the background.
+4. A neutral basemap under a colored layer; an opacity of 0.6 to 0.8 on filled polygons that hide it.
 
 ## Labels that stay readable
 
 - set_labels writes a field, or an expression that joins values ("nom" || ' (' || "population" || ')'), and turns
   the labels off. Labels on a few hundred features at most, or from a scale on a larger layer: visible_from_scale
   50000 shows them from 1:50 000 and closer; visible_to_scale hides them closer than a scale.
-- The halo (buffer, on by default) reads on any background. On a photograph or a busy map, a background box
-  (white, background_opacity 0.8) with buffer false reads better.
+- The halo (buffer, on by default) reads on any background. On a photograph, a background box (white,
+  background_opacity 0.8) with buffer false reads better.
 - placement: lines curved (rivers, contours) or parallel; polygons centroid, horizontal, free (anywhere inside),
   around or perimeter; points around. callouts draws a line to a label moved away from its feature.
-- Long names: wrap at 12 to 20 characters per line. priority 8 to 10 for the labels that must show (towns), lower
-  for the others; obstacle false on a layer that other labels may cover (a background of polygons).
-- font names an installed family; bold for the main names, italic for water by custom.
+- Long names: wrap at 12 to 20 characters. priority 8 to 10 for towns, lower for the rest; obstacle false on a
+  background layer other labels may cover. font names an installed family.
 
 ## A background under the map
 
@@ -106,27 +102,27 @@ add_basemap puts a web basemap the user enabled under every layer: esri_light_gr
 background, osm_tiles for a street map, google_satellite for photographs anywhere, ign_plan or ign_ortho in
 France. When none is enabled, say that one can be ticked in the settings of the agent, Sources tab.
 
-## Showing the user
+## The map you add to and look at
 
-While the user watches, point at what you mean instead of only telling it. In the chat, flash_features flashes the
-features an expression keeps (selecting nothing), set_active_layer makes a layer active and shows it unfolded in the
-tree, and show_message tells something in the bar of QGIS (never a question: ask_user asks it instead).
-These three tools require a QGIS window and belong to the built-in chat only; external MCP clients do not expose
-them. Use them only when they are offered in this conversation.
+- A layer you add (a file, a service, OpenStreetMap, elevation, population, contours, a cartogram, an output of
+  Processing) arrives placed by kind, points over lines over polygons over rasters, a basemap last, and a vector
+  layer in a color no other layer uses (its dark variant over a dark basemap). The answer says it (arranged): do not
+  restyle or reorder it in the same request unless asked.
+- describe_layer gives the colors of a layer. The layers and the styles of the user are theirs: propose a change
+  in a sentence, apply it when they agree (group_layers with above; set_layer_style, set_labels).
+- In the chat, to point at something: flash_features, set_active_layer, show_message when offered (no question).
 
 ## Layouts
 
 1. Set the map first: filters, style, zoom_to.
 2. create_layout makes a print layout of the map (title, legend, scale bar, north arrow), A4 by default.
-3. export_layout writes it (PDF, PNG, JPG, SVG or TIFF) only when the user asks; they confirm the file, except
-   in the Auto mode of the chat.
-   map_context lists the layouts. In the chat, an atlas, a chart on the page or an existing layout to read: load
-   the skill layouts.
+3. export_layout writes it (PDF, PNG, JPG, SVG or TIFF) only when the user asks. map_context lists the layouts.
+   An atlas, a chart on the page or an existing layout to read: load the skill layouts.
 
 ## The CRS of the map
 
-set_project_crs sets the CRS of the project, which the map shows: what a user calls the CRS of the view or of the
-map. EPSG:2154 is Lambert-93 for France. It changes no data: never reproject layers into new files for that.
+set_project_crs sets the CRS the map shows (what a user calls the CRS of the view). EPSG:2154 is Lambert-93 for
+France. It changes no data: never reproject layers into new files for that.
 
 ## The layer tree, themes and bookmarks
 
@@ -135,5 +131,4 @@ map. EPSG:2154 is Lambert-93 for France. It changes no data: never reproject lay
 - map_theme lists, saves (the layers shown now and their styles), applies or removes a map theme: a saved view of
   layers and styles.
 - bookmark lists, adds (the visible map), zooms to or removes a spatial bookmark: a named place.
-- "Keep this view as X": a theme keeps layers and styles, a bookmark keeps a place; when the words leave it open,
-  say which you made.
+- "Keep this view as X": a theme keeps layers and styles, a bookmark a place; say which you made.

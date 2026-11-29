@@ -27,15 +27,15 @@ contour lines. Each has its tool. Do the whole chain in one turn, in this order,
 3. **The elevation.** add_elevation with the same extent_wkt and crs. It answers the layer and its minimum, maximum
    and mean heights, in metres: keep them, they decide the contour interval and they are what the user is told. Leave
    resolution and target_crs out unless asked: 30 m, on a grid in metres.
-4. **Colors by height.** set_layer_style on the elevation layer: mode pseudocolor, ramp Terrain, cut 2. The cut
-   stretches the colors between the 2nd and the 98th percentile, so that a few extreme pixels do not flatten the
-   others. Flat color bands instead of a continuous ramp: discrete true, with classes (8 reads well).
+4. **Colors by height.** The elevation arrives in them already (the answer says arranged): the Terrain ramp, cut 2,
+   so that a few extreme pixels do not flatten the others. Change it only when asked: set_layer_style, mode
+   pseudocolor, another ramp, or flat color bands with discrete true and classes (8 reads well).
 5. **The shaded relief.** duplicate_layer on the elevation layer (name it after what it is, such as Hillshade),
    then set_layer_style on the copy: mode hillshade, multidirectional true, blend multiply. One layer is drawn one
    way: the copy is what lets the same elevation show as colors and as a relief.
 6. **The contours.** contour_lines on the elevation layer with interval, and index_interval for the index
    contours. Closed contours of a few pixels (the bumps of buildings, in a surface model) are left out, and
-   counted in left_out. The layer comes on top, in thin brown lines with the index contours thicker: restyle it only when asked
+   counted in left_out. The layer comes with the lines (over the polygons, under the points), in thin brown with the index contours thicker: restyle it only when asked
    (set_layer_style, mode rules, a rule on "is_index" = 1 with its width, a rule with an empty expression for the
    others).
 7. **Look.** With view_map when it is offered, once the stack is complete: does the basemap show through, does

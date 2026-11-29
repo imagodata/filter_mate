@@ -9,10 +9,14 @@ Plain Python. A widget is a dict, kept as JSON in the project, drawn by FilterMa
 - ``chart``: bars of the layer as filtered now: the features of each value of a field (the most frequent ones), or
   a histogram of a numeric field.
 
-A widget filters only its own layer. The conditions of the widgets of a layer are joined with AND, after the filter
-the layer had when its first widget was made (``base``), so two widgets of one layer narrow it together and the filter
-of the user is kept. What a widget writes is built here from the field and values it holds, quoted by the caller's
-functions (QGIS's), never from text a model wrote: a model only chooses the kind, the layer, the field and the title.
+A widget filters only its own layer, and composes with the filter the layer has: what a widget asks of a layer is a
+few conditions (``condition``), joined with AND to the others the filter holds, which are not the widget's (a filter of
+the user, of the agent, of another widget). Moving a bound or ticking a value replaces the conditions that widget wrote
+before by the ones it writes now (``recomposed``) and touches nothing else; taking the widget away takes its conditions
+away (and only them). When the filter of the layer changes otherwise and a condition of a widget is no longer in it,
+the widget lets go of it (``reflected``): a range goes back to the end of its field, every value is ticked again. What
+a widget writes is built here from the field and values it holds, quoted by the caller's functions (QGIS's), never
+from text a model wrote: a model only chooses the kind, the layer, the field and the title.
 """
 from __future__ import annotations
 
@@ -75,7 +79,7 @@ def _clean(widget: Any) -> Optional[Dict[str, Any]]:
     out = {
         "id": widget["id"], "kind": kind, "layer_id": widget["layer_id"],
         "layer_name": str(widget.get("layer_name") or ""), "title": str(widget.get("title") or "")[:MAX_TITLE],
-        "field": str(widget.get("field") or ""), "base": str(widget.get("base") or ""),
+        "field": str(widget.get("field") or ""),
     }
     if kind == RANGE:
         low, high = _number(widget.get("minimum")), _number(widget.get("maximum"))
@@ -139,7 +143,7 @@ def new_id(widgets: Sequence[Dict[str, Any]]) -> str:
     return f"w{number}"
 
 
-def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name: str, base: str, title: str = "",
+def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name: str, title: str = "",
          field: str = "", aggregate: str = "", minimum: Any = None, maximum: Any = None, integer: bool = False,
          values: Optional[Iterable[Any]] = None, numeric: bool = False) -> Dict[str, Any]:
     """A new widget, checked; the caller read ``minimum``/``maximum`` or ``values`` from the layer.
@@ -152,12 +156,10 @@ def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name
     if kind not in KINDS:
         raise WidgetError(f"kind must be one of {', '.join(KINDS)}.")
     same_layer = [widget for widget in widgets if widget["layer_id"] == layer_id and widget["kind"] not in SHOWING]
-    if kind not in SHOWING and same_layer:
-        base = same_layer[0]["base"]  # the filter the layer had before its first widget
     if kind not in SHOWING and any(widget["field"] == field for widget in same_layer):
         raise WidgetError(f"A widget already filters {field!r} of this layer.")
     entry = {"id": new_id(widgets), "kind": kind, "layer_id": layer_id, "layer_name": layer_name,
-             "title": (title or "").strip()[:MAX_TITLE], "field": field, "base": base}
+             "title": (title or "").strip()[:MAX_TITLE], "field": field}
     if kind == RANGE:
         low, high = _number(minimum), _number(maximum)
         if low is None or high is None:
@@ -211,16 +213,20 @@ def _format_number(value: float, integer: bool) -> str:
     return str(int(round(value))) if integer else repr(float(value))
 
 
+def _range_bounds(widget: Dict[str, Any], quote_field: Quote) -> Tuple[str, str]:
+    """What a range widget writes for each of its bounds ("" at an end of its field: it asks nothing there)."""
+    field = quote_field(widget["field"]) if widget.get("field") else ""
+    integer = widget.get("integer", False)
+    low = f"{field} >= {_format_number(widget['low'], integer)}" if widget["low"] > widget["minimum"] else ""
+    high = f"{field} <= {_format_number(widget['high'], integer)}" if widget["high"] < widget["maximum"] else ""
+    return low, high
+
+
 def condition(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
     """What this widget asks of its layer now; "" when it lets everything through."""
     field = quote_field(widget["field"]) if widget.get("field") else ""
     if widget["kind"] == RANGE:
-        parts = []
-        if widget["low"] > widget["minimum"]:
-            parts.append(f"{field} >= {_format_number(widget['low'], widget.get('integer', False))}")
-        if widget["high"] < widget["maximum"]:
-            parts.append(f"{field} <= {_format_number(widget['high'], widget.get('integer', False))}")
-        return " AND ".join(parts)
+        return " AND ".join(part for part in _range_bounds(widget, quote_field) if part)
     if widget["kind"] == VALUES:
         chosen, values = widget["chosen"], widget["values"]
         if len(chosen) == len(values):
@@ -235,16 +241,210 @@ def condition(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) ->
     return ""
 
 
-def layer_filter(widgets: Sequence[Dict[str, Any]], layer_id: str, quote_field: Quote, quote_value: Quote) -> str:
-    """The filter of a layer from its widgets: its filter from before, AND each condition."""
-    mine = [widget for widget in widgets if widget["layer_id"] == layer_id and widget["kind"] not in SHOWING]
-    if not mine:
-        return ""
-    parts = [mine[0]["base"]] if mine[0]["base"] else []
-    parts += [part for part in (condition(widget, quote_field, quote_value) for widget in mine) if part]
-    if len(parts) <= 1:
-        return parts[0] if parts else ""
-    return " AND ".join(f"({part})" for part in parts)
+# --- the filter of a layer: the conditions of its widgets among the others ----------------------------------------------
+# A filter is read as the conditions joined by AND at its top ("conjuncts"), each without the parentheses that wrap it
+# whole. The text of a condition is compared as written: the widgets write theirs, and FilterMate keeps what it is given.
+
+def _skip_quoted(text: str, start: int) -> int:
+    """Where a quoted string or identifier opening at ``start`` ends (past its closing quote), -1 when it never does."""
+    quote, index, size = text[start], start + 1, len(text)
+    while index < size:
+        if text[index] == quote:
+            if index + 1 < size and text[index + 1] == quote:  # '' or "" inside
+                index += 2
+                continue
+            return index + 1
+        index += 1
+    return -1
+
+
+def _split_top(text: str, joiner: str) -> Optional[List[str]]:
+    """``text`` cut at each ``joiner`` (AND, OR) at its top: outside quotes, brackets and a CASE, and an AND of a
+    BETWEEN is not one. None when it is not well formed (an open quote or bracket)."""
+    parts: List[str] = []
+    depth = case = between = 0
+    start = index = 0
+    size = len(text)
+    while index < size:
+        char = text[index]
+        if char in "'\"`":
+            index = _skip_quoted(text, index)
+            if index < 0:
+                return None
+            continue
+        if text.startswith(("--", "/*"), index):  # a comment: where it ends is the backend's to say
+            return None
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+        elif depth == 0 and (char.isalpha() or char == "_") and (
+                index == 0 or not (text[index - 1].isalnum() or text[index - 1] == "_")):
+            end = index
+            while end < size and (text[end].isalnum() or text[end] == "_"):
+                end += 1
+            word = text[index:end].upper()
+            if word == "CASE":
+                case += 1
+            elif word == "END" and case:
+                case -= 1
+            elif not case and word == "BETWEEN":
+                between += 1
+            elif not case and word == joiner:
+                if joiner == "AND" and between:
+                    between -= 1
+                else:
+                    parts.append(text[start:index].strip())
+                    start = end
+            index = end
+            continue
+        index += 1
+    if depth or case:
+        return None
+    parts.append(text[start:].strip())
+    return parts
+
+
+def _enclosed(text: str) -> bool:
+    """Whether one pair of brackets wraps the whole of ``text``: ``(a) OR (b)`` is not wrapped."""
+    if not (text.startswith("(") and text.endswith(")")):
+        return False
+    depth, index, size = 0, 0, len(text)
+    while index < size:
+        char = text[index]
+        if char in "'\"`":
+            index = _skip_quoted(text, index)
+            if index < 0:
+                return False
+            continue
+        depth += (char == "(") - (char == ")")
+        if depth == 0 and index < size - 1:
+            return False
+        index += 1
+    return depth == 0
+
+
+def conjuncts(expression: str) -> List[str]:
+    """The conditions joined by AND at the top of ``expression``, as far down as brackets wrap them: ``(a) AND ((b)
+    AND (c OR d))`` holds a, b and ``c OR d``. A text that cannot be cut (an open quote) is one condition."""
+    text = (expression or "").strip()
+    if not text:
+        return []
+    parts = _split_top(text, "AND")
+    if parts is None or not all(parts):
+        return [text]
+    either = _split_top(text, "OR")  # OR binds less than AND: a AND b OR c is one condition, not two
+    if either is None or len(either) > 1:
+        return [text]
+    found: List[str] = []
+    for part in parts:
+        inner = part[1:-1].strip() if _enclosed(part) else ""
+        found += conjuncts(inner) if inner else [part]
+    return found
+
+
+def joined(conditions: Sequence[str]) -> str:
+    """The filter that holds ``conditions``: the one, or each in brackets joined by AND."""
+    if len(conditions) <= 1:
+        return conditions[0] if conditions else ""
+    return " AND ".join(f"({item}\n)" if "--" in item else f"({item})" for item in conditions)
+
+
+def widget_conditions(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> List[str]:
+    """The conditions a widget writes into the filter of its layer (none for a number or a chart, nor for a widget
+    that lets everything through)."""
+    return conjuncts(condition(widget, quote_field, quote_value)) if widget["kind"] not in SHOWING else []
+
+
+def layer_conditions(widgets: Sequence[Dict[str, Any]], layer_id: str, quote_field: Quote, quote_value: Quote
+                     ) -> List[str]:
+    """The conditions the widgets of a layer write into its filter, widget by widget."""
+    found: List[str] = []
+    for widget in widgets:
+        if widget["layer_id"] == layer_id:
+            found += widget_conditions(widget, quote_field, quote_value)
+    return found
+
+
+def recomposed(current: str, before: Sequence[str], after: Sequence[str], unique: bool = False) -> str:
+    """The filter ``current`` of a layer once the conditions the widgets wrote into it (``before``) are the ones they
+    write now (``after``): the others are kept as they are, and ``after`` takes the place of the first of ``before``
+    (the end when none is there). ``current`` itself when nothing is to change.
+
+    A condition of ``after`` the filter holds already is written again (so that taking the widget away leaves the one
+    that was there: a filter of the user that a widget happens to say too), unless ``unique``: for a filter restored
+    from a record that held them."""
+    held = conjuncts(current)
+    if sorted(before) == sorted(after) and all(held.count(item) >= after.count(item) for item in after):
+        return current
+    leaving, kept, place = list(before), [], None
+    for item in held:
+        if item in leaving:
+            leaving.remove(item)
+            place = len(kept) if place is None else place
+        else:
+            kept.append(item)
+    place = len(kept) if place is None else place
+    kept[place:place] = [item for item in after if not (unique and item in kept)]
+    return current if kept == held else joined(kept)
+
+
+def rest_of_filter(subset: str, own: Sequence[str]) -> Tuple[str, ...]:
+    """The conditions of the filter ``subset`` that are not ``own`` (those a widget wrote), in a fixed order: what else
+    filters the layer."""
+    leaving, rest = list(own), []
+    for item in conjuncts(subset):
+        if item in leaving:
+            leaving.remove(item)
+        else:
+            rest.append(item)
+    return tuple(sorted(rest))
+
+
+def reflected(widgets: Sequence[Dict[str, Any]], layer_id: str, subset: str, quote_field: Quote, quote_value: Quote
+              ) -> List[Dict[str, Any]]:
+    """The widgets of a layer as its filter ``subset`` leaves them: a bound or a choice whose condition is no longer in
+    the filter (cleared, replaced by another one) is let go: the bound goes back to the end of its field, every value
+    is ticked again. The widgets of other layers, and those the filter still holds, are returned as they are."""
+    held = set(conjuncts(subset))
+    found = []
+    for widget in widgets:
+        if widget["layer_id"] == layer_id and widget["kind"] == RANGE:
+            low, high = _range_bounds(widget, quote_field)
+            widget = dict(widget, low=widget["minimum"] if low and low not in held else widget["low"],
+                          high=widget["maximum"] if high and high not in held else widget["high"])
+        elif widget["layer_id"] == layer_id and widget["kind"] == VALUES:
+            if any(item not in held for item in widget_conditions(widget, quote_field, quote_value)):
+                widget = dict(widget, chosen=list(widget["values"]))
+        found.append(widget)
+    return found
+
+
+def rebased(current: Sequence[Dict[str, Any]], leaving: Sequence[Dict[str, Any]], wanted: Sequence[Dict[str, Any]],
+            skip: Callable[[Dict[str, Any]], bool] = lambda widget: False) -> List[Dict[str, Any]]:
+    """The widgets ``current`` with the changes of a turn taken back (or applied again): each widget that differs
+    between ``leaving`` (the state the turn left, or began with) and ``wanted`` is put in its ``wanted`` state, or
+    removed (a widget the turn made goes whatever the user did with it), unless it is not as ``leaving`` has it (the user
+    moved it since), or ``skip`` says its layer is to be left as it is. What the turn did not touch, and the user's moves of other widgets, stay."""
+    here = {widget["id"]: widget for widget in current}
+    left = {widget["id"]: widget for widget in leaving}
+    goal = {widget["id"]: widget for widget in wanted}
+    result = list(current)
+    for widget_id in [*left, *(key for key in goal if key not in left)]:
+        old, new, now = left.get(widget_id), goal.get(widget_id), here.get(widget_id)
+        if old == new or skip(new or old or now):
+            continue
+        if new is None:  # a widget the turn made: it goes, moved since or not
+            result = [widget for widget in result if widget["id"] != widget_id]
+        elif now != old:  # moved since, or put back by the user: theirs
+            continue
+        elif now is None:
+            result.append(new)
+        else:
+            result = [new if widget["id"] == widget_id else widget for widget in result]
+    return result
 
 
 def summary(widgets: Sequence[Dict[str, Any]], share_values: bool = True) -> List[Dict[str, Any]]:

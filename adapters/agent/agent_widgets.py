@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsExpression, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.widgets import (
-    CATEGORIES, CHART, MAX_VALUES, RANGE, SHOWING, STAT, VALUES, WidgetError, category_bars, dumps, histogram_bars,
-    RangeReading, layer_filter, make, parse, read_range, replaced, wide_open,
+    CATEGORIES, CHART, MAX_VALUES, RANGE, STAT, VALUES, WidgetError, category_bars, dumps, histogram_bars,
+    RangeReading, layer_conditions, make, parse, read_range, recomposed, reflected, rest_of_filter, widget_conditions,
 )
 
 logger = logging.getLogger("FilterMate.agent")
@@ -107,21 +107,40 @@ def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: s
         options = dict(values=[_plain(value) for value in target.uniqueValues(index, MAX_VALUES + 1)])
     elif kind == CHART:
         options = dict(numeric=definition is not None and definition.isNumeric())
-    widget = make(widgets, kind, target.id(), target.name(), target.subsetString() or "", title=title,
+    widget = make(widgets, kind, target.id(), target.name(), title=title,
                   field=definition.name() if definition is not None else "", aggregate=aggregate, **options)
     write_widgets(widgets + [widget])
     return widget
 
 
-def apply_layer(widgets: Sequence[Dict[str, Any]], layer_id: str, public_api=None) -> str:
-    """Filter a layer as its widgets say; "" when done, else why not (for the user)."""
+# The last filter a widget wrote on a layer: {layer id: (what it asked, what the layer then held)}. A backend may hand
+# back the text of a filter written another way (server dialect: brackets, numbers, N'..'): as long as the layer holds
+# what it held then, the filter is read as it was asked, so that the conditions of the widgets are found in it.
+_WRITTEN: Dict[str, Tuple[str, str]] = {}
+
+
+def filter_of(layer) -> str:
+    """The filter of a layer in the words the widgets wrote it with."""
+    held = layer.subsetString() or ""
+    asked, answered = _WRITTEN.get(layer.id(), ("", None))
+    return asked if held == answered and asked else held
+
+
+def apply_layer(before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]], layer_id: str,
+                public_api=None, unique: bool = False) -> str:
+    """Filter a layer as its widgets say now, once they were ``before``: "" when done, else why not (for the user).
+
+    The conditions the widgets of the layer wrote into its filter before are replaced by the ones they write now, and
+    every other condition of that filter (the user's, the agent's) stays as it is (core.agent.widgets.recomposed).
+    ``unique``: a condition the filter holds already is not written again (a filter restored with the widgets).
+    """
     layer = QgsProject.instance().mapLayer(layer_id)
     if not isinstance(layer, QgsVectorLayer):
         return _tr("The layer of this widget is no longer in the project.")
-    expression = layer_filter(widgets, layer_id, quote_field, quote_value)
-    if not any(widget["layer_id"] == layer_id and widget["kind"] not in SHOWING for widget in widgets):
-        return ""
-    if expression == (layer.subsetString() or ""):
+    current = filter_of(layer)
+    expression = recomposed(current, layer_conditions(before, layer_id, quote_field, quote_value),
+                            layer_conditions(after, layer_id, quote_field, quote_value), unique)
+    if expression == current:
         return ""
     if layer.isEditable():
         return _tr("The layer is being edited: save or discard its edits to filter it.")
@@ -134,7 +153,24 @@ def apply_layer(widgets: Sequence[Dict[str, Any]], layer_id: str, public_api=Non
     except Exception:  # the widget says it failed; the details go to the log
         logger.exception("Widget filter failed on %s", layer.name())
         done = False
-    return "" if done else _tr("The filter of this widget was refused by the layer.")
+    if done:
+        _WRITTEN[layer_id] = (expression, layer.subsetString() or "")
+        return ""
+    return _tr("The filter of this widget was refused by the layer.")
+
+
+def release_layer(layer_id: str, project=None) -> bool:
+    """The widgets of a layer let go of what its filter no longer holds (a filter cleared or replaced since): written to
+    the project; True when one changed."""
+    layer = QgsProject.instance().mapLayer(layer_id)
+    if not isinstance(layer, QgsVectorLayer):
+        return False
+    widgets = read_widgets(project)
+    now = reflected(widgets, layer_id, filter_of(layer), quote_field, quote_value)
+    if now == widgets:
+        return False
+    write_widgets(now, project)
+    return True
 
 
 def stat_value(widget: Dict[str, Any]) -> Optional[float]:
@@ -205,6 +241,9 @@ def range_reading(widget: Dict[str, Any]) -> Optional[RangeReading]:
     return None if values is None else read_range(values, widget["minimum"], widget["maximum"])
 
 
-def opened_filter(widgets: Sequence[Dict[str, Any]], widget: Dict[str, Any]) -> str:
-    """The filter of the layer of a range widget with that widget wide open: its base and the other widgets."""
-    return layer_filter(replaced(widgets, wide_open(widget)), widget["layer_id"], quote_field, quote_value)
+def other_filters(widget: Dict[str, Any]) -> Tuple[str, ...]:
+    """What else filters the layer of a range widget than the widget: the conditions of its filter that are not the
+    widget's own, in a fixed order (its other widgets, the user, the agent)."""
+    layer = widget_layer(widget)
+    subset = filter_of(layer) if layer is not None else ""
+    return rest_of_filter(subset, widget_conditions(widget, quote_field, quote_value))

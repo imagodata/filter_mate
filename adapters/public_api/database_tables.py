@@ -10,7 +10,9 @@ from __future__ import annotations
 import hashlib
 import logging
 import unicodedata
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
+from . import map_coherence
 
 logger = logging.getLogger('FilterMate.DatabaseTables')
 
@@ -149,17 +151,21 @@ def list_tables(name: str, search: str = '', limit: int = MAX_TABLES, schema: st
     return {'tables': found[:limit], 'count': len(found), 'truncated': len(found) > limit}
 
 
-def add_table(name: str, schema: str, table: str, title: str = '', geometry_column: str = '') -> Any:
+def add_table(name: str, schema: str, table: str, title: str = '', geometry_column: str = '',
+              arranged: Optional[List[str]] = None) -> Any:
     """A table or a view of a connection as a layer of the project; the source is built by QGIS for one it lists.
 
     A table with several geometry columns is drawn by the one named, else by its first. A column that holds several
     kinds of geometries is opened with the first kind QGIS found in it. A view has no key of its own: the first of
     the columns QGIS proposes that is not its geometry is taken.
 
+    The layer is placed where its kind goes in the tree and starts in a colour of its own, unless the database holds a
+    style for it (``map_coherence.settle``); ``arranged`` (a list), when given, receives what was done, in words.
+
     Raises:
         ValueError: No such connection or table, a database that does not answer, a table that does not open.
     """
-    from qgis.core import QgsDataSourceUri, QgsProject, QgsVectorLayer
+    from qgis.core import QgsDataSourceUri, QgsVectorLayer
     connection = _connection(name)
     candidates = [item for item in _tables(connection, schema) if item.schema() == schema and item.tableName() == table]
     if not candidates:
@@ -182,5 +188,7 @@ def add_table(name: str, schema: str, table: str, title: str = '', geometry_colu
     layer = QgsVectorLayer(uri.uri(False), (title or '').strip()[:80] or table, PROVIDER)
     if not layer.isValid():
         raise ValueError(f"{schema}.{table} could not be opened as a layer")  # nothing more is read from an invalid layer
-    QgsProject.instance().addMapLayer(layer)
+    words = map_coherence.settle(layer, user_file=True)
+    if arranged is not None:
+        arranged.append(words)
     return layer

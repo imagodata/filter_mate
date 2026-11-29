@@ -7,9 +7,9 @@ import pytest
 
 from core.agent.widgets import (
     CATEGORIES, CHART, HISTOGRAM, MAX_BARS, MAX_VALUES, MAX_WIDGETS, NOTHING, RANGE, RANGE_BINS, STAT, VALUES,
-    WidgetError, category_bars, condition, decimals, dumps, histogram_bars, kept_span, layer_filter, make, parse,
-    range_counts, range_edges, range_histogram, range_reading_holds, read_range, replaced, summary, unknown_bins,
-    wide_open, without,
+    WidgetError, category_bars, condition, conjuncts, decimals, dumps, histogram_bars, joined, kept_span,
+    layer_conditions, make, parse, range_counts, range_edges, range_histogram, range_reading_holds, read_range,
+    rebased, recomposed, reflected, replaced, rest_of_filter, summary, unknown_bins, wide_open, widget_conditions, without,
 )
 
 pytestmark = pytest.mark.unit
@@ -28,13 +28,13 @@ def qv(value):
 
 
 def a_range(widgets=(), **changes):
-    values = dict(kind=RANGE, layer_id="L1", layer_name="communes", base="", field="pop", minimum=0, maximum=1000)
+    values = dict(kind=RANGE, layer_id="L1", layer_name="communes", field="pop", minimum=0, maximum=1000)
     values.update(changes)
     return make(list(widgets), **values)
 
 
 def some_values(widgets=(), **changes):
-    values = dict(kind=VALUES, layer_id="L1", layer_name="communes", base="", field="dep", values=["31", "09", "11"])
+    values = dict(kind=VALUES, layer_id="L1", layer_name="communes", field="dep", values=["31", "09", "11"])
     values.update(changes)
     return make(list(widgets), **values)
 
@@ -54,8 +54,8 @@ class TestMake:
         assert widget["values"] == [1, 3, None]
 
     def test_stat(self):
-        assert make([], STAT, "L1", "communes", "")["aggregate"] == "count"
-        assert make([], STAT, "L1", "communes", "", field="pop", aggregate="sum")["aggregate"] == "sum"
+        assert make([], STAT, "L1", "communes")["aggregate"] == "count"
+        assert make([], STAT, "L1", "communes", field="pop", aggregate="sum")["aggregate"] == "sum"
 
     @pytest.mark.parametrize("changes, words", [
         (dict(kind="pie"), "kind"),
@@ -113,26 +113,21 @@ class TestMake:
         with pytest.raises(WidgetError, match="numeric field"):
             make([], STAT, "L1", "communes", "", aggregate="mean")
         with pytest.raises(WidgetError, match="aggregate"):
-            make([], STAT, "L1", "communes", "", field="pop", aggregate="median")
+            make([], STAT, "L1", "communes", field="pop", aggregate="median")
 
     def test_at_most_so_many(self):
         widgets = []
         for number in range(MAX_WIDGETS):
-            widgets.append(make(widgets, STAT, "L1", "communes", ""))
+            widgets.append(make(widgets, STAT, "L1", "communes"))
         with pytest.raises(WidgetError, match="remove one"):
-            make(widgets, STAT, "L1", "communes", "")
+            make(widgets, STAT, "L1", "communes")
 
     def test_one_filtering_widget_per_field_of_a_layer(self):
         first = a_range()
         with pytest.raises(WidgetError, match="already"):
             some_values([first], field="pop")
         assert some_values([first])["id"] == "w2"
-        assert make([first], STAT, "L1", "communes", "", field="pop", aggregate="sum")  # a number filters nothing
-
-    def test_the_second_widget_of_a_layer_keeps_the_filter_from_before_the_first(self):
-        first = a_range(base='"dep" = \'31\'')
-        second = some_values([first], field="type", base='"pop" >= 100 AND "dep" = \'31\'')
-        assert second["base"] == first["base"]
+        assert make([first], STAT, "L1", "communes", field="pop", aggregate="sum")  # a number filters nothing
 
 
 class TestCondition:
@@ -161,22 +156,177 @@ class TestCondition:
         assert condition(dict(widget, chosen=["a", None]), qf, qv) == '("dep" IN (\'a\') OR "dep" IS NULL)'
 
 
-class TestLayerFilter:
-    def test_widgets_of_a_layer_narrow_it_together_after_its_filter(self):
-        first = dict(a_range(base='"dep" = \'31\''), low=100.0)
+class TestLayerConditions:
+    def test_what_the_widgets_of_a_layer_write_widget_by_widget(self):
+        first = dict(a_range(), low=100.0)
         second = some_values([first], field="type", values=["a", "b"])
         second = dict(second, chosen=["a"])
-        other = make([first, second], RANGE, "L2", "routes", "", field="len", minimum=0, maximum=9)
+        other = make([first, second], RANGE, "L2", "routes", field="len", minimum=0, maximum=9)
         widgets = [first, second, other]
-        assert layer_filter(widgets, "L1", qf, qv) == '("dep" = \'31\') AND ("pop" >= 100.0) AND ("type" IN (\'a\'))'
-        assert layer_filter(widgets, "L2", qf, qv) == ""
-        assert layer_filter(widgets, "L9", qf, qv) == ""
+        assert layer_conditions(widgets, "L1", qf, qv) == ['"pop" >= 100.0', '"type" IN (\'a\')']
+        assert layer_conditions(widgets, "L2", qf, qv) == []
+        assert layer_conditions(widgets, "L9", qf, qv) == []
 
-    def test_back_to_the_filter_from_before(self):
-        assert layer_filter([a_range(base='"x" = 1')], "L1", qf, qv) == '"x" = 1'
+    def test_a_range_writes_a_condition_for_each_bound(self):
+        widget = dict(a_range(), low=100.0, high=500.0)
+        assert widget_conditions(widget, qf, qv) == ['"pop" >= 100.0', '"pop" <= 500.0']
 
     def test_stat_widgets_never_filter(self):
-        assert layer_filter([make([], STAT, "L1", "communes", '"x" = 1')], "L1", qf, qv) == ""
+        assert layer_conditions([make([], STAT, "L1", "communes")], "L1", qf, qv) == []
+
+
+class TestConjuncts:
+    @pytest.mark.parametrize("expression, expected", [
+        ("", []),
+        ('"a" = 1', ['"a" = 1']),
+        ('("a" >= 1) AND ("b" = \'x AND y\')', ['"a" >= 1', '"b" = \'x AND y\'']),
+        ("((a) AND (b OR c)) AND d", ["a", "b OR c", "d"]),
+        ("(a) OR (b)", ["(a) OR (b)"]),
+        ("((a))", ["a"]),
+        ("x BETWEEN 1 AND 5 AND y", ["x BETWEEN 1 AND 5", "y"]),
+        ("CASE WHEN a AND b THEN 1 END = 1 AND z", ["CASE WHEN a AND b THEN 1 END = 1", "z"]),
+        ("'it''s' = n and k", ["'it''s' = n", "k"]),
+        ('"x AND y" = 1', ['"x AND y" = 1']),
+        ("is_android = 1 AND b", ["is_android = 1", "b"]),
+        ('"t" = 1 AND "c" = 1 OR "x" = 2', ['"t" = 1 AND "c" = 1 OR "x" = 2']),  # OR binds less than AND
+        ('("a" = 1 AND "b" = 2 OR "c" = 3)', ['"a" = 1 AND "b" = 2 OR "c" = 3']),
+        ("(a OR b) AND c", ["a OR b", "c"]),
+        ('"t" = 1 -- towns', ['"t" = 1 -- towns']),  # a comment: one condition, never cut
+        ('"a" = 1 /* x AND y */ AND "c" = 2', ['"a" = 1 /* x AND y */ AND "c" = 2']),
+        ("`a and b` = 1 AND c", ["`a and b` = 1", "c"]),
+        ("a AND (b", ["a AND (b"]),  # not well formed: one condition
+        ("a AND", ["a AND"]),
+    ])
+    def test_the_conditions_joined_by_and_at_the_top(self, expression, expected):
+        assert conjuncts(expression) == expected
+
+    def test_joined(self):
+        assert joined([]) == "" and joined(["a OR b"]) == "a OR b"
+        assert joined(["a", "b OR c"]) == "(a) AND (b OR c)"
+        assert conjuncts(joined(["a", "b OR c", "d BETWEEN 1 AND 2"])) == ["a", "b OR c", "d BETWEEN 1 AND 2"]
+
+
+class TestRecomposed:
+    LOW = '"h" >= 16.5'
+
+    def test_a_bound_moved_keeps_the_filter_of_the_agent(self):
+        current = '("h" >= 16.5) AND ("usage" = \'R\')'
+        assert recomposed(current, [self.LOW], ['"h" >= 19.5']) == '("h" >= 19.5) AND ("usage" = \'R\')'
+
+    def test_a_widget_alone_in_the_filter(self):
+        assert recomposed(self.LOW, [self.LOW], ['"h" >= 19.5']) == '"h" >= 19.5'
+
+    def test_widening_a_bound_takes_its_condition_out_and_nothing_else(self):
+        current = '("usage" = \'R\') AND ("h" >= 16.5)'
+        assert recomposed(current, [self.LOW], []) == '"usage" = \'R\''
+        assert recomposed(self.LOW, [self.LOW], []) == ""
+
+    def test_a_first_condition_joins_what_is_there(self):
+        assert recomposed("", [], [self.LOW]) == self.LOW
+        assert recomposed('"u" = 1', [], [self.LOW]) == '("u" = 1) AND ("h" >= 16.5)'
+
+    def test_nothing_to_change_is_the_filter_itself(self):
+        current = '"u" = 1 AND "h" >= 16.5'
+        assert recomposed(current, [self.LOW], [self.LOW]) is current
+        assert recomposed(current, [], []) is current
+        assert recomposed('(("u" = 1)) AND ("h" >= 16.5)', [], ['"h" >= 16.5'], unique=True) \
+            == '(("u" = 1)) AND ("h" >= 16.5)'
+
+    def test_a_condition_the_filter_lost_is_not_looked_for(self):
+        assert recomposed('"u" = 1', [self.LOW], ['"h" >= 19.5']) == '("u" = 1) AND ("h" >= 19.5)'
+
+    def test_the_new_conditions_take_the_place_of_the_first_old_one(self):
+        current = '("a" = 1) AND ("h" >= 16.5) AND ("h" <= 20) AND ("z" = 2)'
+        assert recomposed(current, [self.LOW, '"h" <= 20'], ['"h" >= 18']) == '("a" = 1) AND ("h" >= 18) AND ("z" = 2)'
+
+    def test_a_condition_already_there_is_written_again_so_that_taking_the_widget_away_leaves_it(self):
+        user = '"dep" IN (\'31\')'
+        ticked = recomposed(user, [], [user])
+        assert ticked == f"({user}) AND ({user})"
+        assert recomposed(ticked, [user], []) == user
+
+    def test_unique_for_a_filter_restored_with_the_widgets(self):
+        assert recomposed('"h" >= 19.5', [], ['"h" >= 19.5'], unique=True) == '"h" >= 19.5'
+
+
+    def test_a_condition_with_a_line_comment_keeps_its_bracket_after_the_comment(self):
+        assert recomposed('"t" = 1 -- towns', [], ['"pop" >= 100.0']) == '("t" = 1 -- towns\n) AND ("pop" >= 100.0)'
+
+    def test_a_filter_of_the_user_with_an_or_keeps_its_meaning(self):
+        user = '"t" = 1 AND "c" = 1 OR "x" = 2'
+        assert recomposed(user, [], ['"pop" >= 100.0']) == f'({user}) AND ("pop" >= 100.0)'
+        assert recomposed(f'({user}) AND ("pop" >= 100.0)', ['"pop" >= 100.0'], []) == user
+
+
+class TestRebased:
+    def _two(self):
+        first = a_range()
+        return [first, some_values([first], field="type", values=["a", "b"])]
+
+    def test_what_the_turn_made_goes_whatever_the_user_did_with_it(self):
+        made = self._two()
+        moved = [dict(made[0], low=300.0), made[1]]
+        assert rebased(moved, made, []) == []
+        assert rebased(moved, made, [made[1]]) == [made[1]]
+
+    def test_a_widget_moved_since_the_turn_is_the_users(self):
+        before, after = self._two(), [dict(self._two()[0], low=100.0), self._two()[1]]
+        mine = [dict(after[0], low=300.0), after[1]]
+        assert rebased(mine, after, before) == mine  # the turn moved w1, the user moved it again: theirs
+        assert rebased(after, after, before) == before
+
+    def test_the_other_widgets_stay_as_they_are(self):
+        made = self._two()
+        other = dict(a_range(field="len", layer_id="L2"), id="w9", low=5.0)
+        assert rebased([*made, other], made, []) == [other]
+
+    def test_a_widget_the_turn_removed_comes_back_and_goes_again(self):
+        before = self._two()
+        assert rebased([before[1]], [before[1]], before) == [before[1], before[0]]
+        assert rebased(before, before, [before[1]]) == [before[1]]
+
+    def test_a_layer_to_leave_alone_is_left_alone(self):
+        made = self._two()
+        assert rebased(made, made, [], skip=lambda widget: widget["layer_id"] == "L1") == made
+
+
+class TestRestOfFilter:
+    def test_what_else_filters_the_layer_in_a_fixed_order(self):
+        assert rest_of_filter('("z" = 2) AND ("h" >= 16.5) AND ("a" = 1)', ['"h" >= 16.5']) == ('"a" = 1', '"z" = 2')
+        assert rest_of_filter("", []) == ()
+        assert rest_of_filter('"h" >= 16.5', ['"h" >= 16.5']) == ()
+
+
+class TestReflected:
+    def _widgets(self):
+        low = dict(a_range(), low=100.0, high=500.0)
+        values = dict(some_values([low], field="type", values=["a", "b"]), chosen=["a"])
+        return [low, values, a_range(field="len", layer_id="L2")]
+
+    def test_what_the_filter_holds_stays(self):
+        widgets = self._widgets()
+        held = '("dep" = 1) AND ("pop" >= 100.0) AND ("pop" <= 500.0) AND ("type" IN (\'a\'))'
+        assert reflected(widgets, "L1", held, qf, qv) == widgets
+
+    def test_a_filter_cleared_lets_every_widget_of_the_layer_go(self):
+        widgets = self._widgets()
+        now = reflected(widgets, "L1", "", qf, qv)
+        assert (now[0]["low"], now[0]["high"]) == (0, 1000) and now[1]["chosen"] == ["a", "b"]
+        assert now[2] == widgets[2]  # another layer
+
+    def test_a_bound_alone_goes_when_its_condition_is_the_one_gone(self):
+        widgets = self._widgets()
+        now = reflected(widgets, "L1", '("pop" >= 100.0) AND ("type" IN (\'a\'))', qf, qv)
+        assert (now[0]["low"], now[0]["high"]) == (100.0, 1000) and now[1]["chosen"] == ["a"]
+
+    def test_a_filter_of_the_agent_alone_lets_the_widgets_go(self):
+        now = reflected(self._widgets(), "L1", '"dep" = \'31\'', qf, qv)
+        assert (now[0]["low"], now[0]["high"]) == (0, 1000) and now[1]["chosen"] == ["a", "b"]
+
+    def test_no_one_tickable_all_unticked_is_held_as_1_equals_0(self):
+        values = dict(some_values(), chosen=[])
+        assert reflected([values], "L1", NOTHING, qf, qv) == [values]
+        assert reflected([values], "L1", "", qf, qv)[0]["chosen"] == ["09", "11", "31"]
 
 
 class TestStore:
@@ -229,22 +379,22 @@ class TestStore:
 
 class TestChart:
     def test_a_numeric_field_makes_a_histogram_a_text_field_categories(self):
-        assert make([], CHART, "L1", "communes", "", field="pop", numeric=True)["mode"] == HISTOGRAM
-        assert make([], CHART, "L1", "communes", "", field="dep")["mode"] == CATEGORIES
+        assert make([], CHART, "L1", "communes", field="pop", numeric=True)["mode"] == HISTOGRAM
+        assert make([], CHART, "L1", "communes", field="dep")["mode"] == CATEGORIES
 
     def test_a_chart_needs_a_field(self):
         with pytest.raises(WidgetError, match="needs a field"):
-            make([], CHART, "L1", "communes", "")
+            make([], CHART, "L1", "communes")
 
     def test_a_chart_filters_nothing_and_takes_no_field_from_a_filtering_widget(self):
         first = a_range()
-        chart = make([first], CHART, "L1", "communes", "", field="pop", numeric=True)
-        assert layer_filter([first, chart], "L1", qf, qv) == ""
+        chart = make([first], CHART, "L1", "communes", field="pop", numeric=True)
+        assert layer_conditions([first, chart], "L1", qf, qv) == []
         assert condition(chart, qf, qv) == ""
         assert some_values([chart], field="pop", values=[1, 2])["kind"] == VALUES  # a chart is no filter on pop
 
     def test_round_trip_and_summary(self):
-        chart = make([], CHART, "L1", "communes", "", field="dep", title="Par département")
+        chart = make([], CHART, "L1", "communes", field="dep", title="Par département")
         assert parse(dumps([chart])) == [chart]
         assert summary([chart])[0]["mode"] == CATEGORIES
         assert parse(dumps([dict(chart, mode="pie")])) == []

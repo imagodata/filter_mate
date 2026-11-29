@@ -32,7 +32,9 @@ def _accessor(request: Request) -> FilterMateAccessor:
     return accessor
 
 
-@router.get("", response_model=List[LayerSummary])
+# ``arranged`` (what the agent did to a layer it added) is no news in a list: the rows do not carry it, as the
+# list of the chat leaves it out.
+@router.get("", response_model=List[LayerSummary], response_model_exclude={"__all__": {"arranged"}})
 def list_layers(request: Request) -> List[LayerSummary]:
     """Return every layer the FilterMate session knows about."""
     return _accessor(request).list_layers()

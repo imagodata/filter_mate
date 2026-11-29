@@ -62,8 +62,8 @@ the returned ID, parameter types, direction/cost semantics, outputs and requires
 guess a provider prefix or install a missing provider. If none fits, report the missing operation and deliver the
 supported inventory or a proposed method; never use run_pyqgis to get around an unavailable or refused tool.
 
-Let FilterMate manage output storage. A file-only provider needs the user's chosen project/layer storage folder
-first. duplicate_layer can hold a working scenario; never overwrite the source. Name outputs by scenario and
+Let FilterMate manage output storage (QGIS' temporary folder until the user saves the project and its layers).
+duplicate_layer can hold a working scenario; never overwrite the source. Name outputs by scenario and
 preserve IDs for audit. Use set_layer_style and set_labels when a map is requested; export_layers only for a
 requested export. Report roots, connectivity rules, costs, lengths, demand served, unresolved connections and the
 source date. A proposed architecture remains a design scenario.
