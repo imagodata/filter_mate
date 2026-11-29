@@ -454,6 +454,7 @@ class LayerTreeChange:
     groups_made: List[str] = field(default_factory=list)
     moved: List[str] = field(default_factory=list)
     not_found: List[str] = field(default_factory=list)
+    note: str = ""  # what was left out of the call (``position`` with ``above``)
 
 
 @dataclass(frozen=True)

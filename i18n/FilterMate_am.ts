@@ -328,6 +328,56 @@ Do you agree?</source>
         <translation>ጥያቄ ቀድሞውኑ እየሄደ ነው፦ እስኪያልቅ ይጠብቁ ወይም ያቁሙት።</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>ጥቆማዎች፦ አንዱን እስክትጫን ድረስ ምንም አይለወጥም።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>{}ን ለካርታው ተጠቀም</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>የፕሮጀክቱን CRS ወደ {} አድርግ፤ ለሚታየው አካባቢ ተስማሚው ነው።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>ንብርብሮቹን በቅደም ተከተል አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>ንብርብሮቹን እንደ ዓይነታቸው ቅደም ተከተል አስቀምጥ፦ ነጥቦች ከመስመሮች በላይ፣ መስመሮች ከፖሊጎኖች በላይ፣ ፖሊጎኖች ከራስተሮች በላይ፣ መሠረት ካርታዎች ከታች። ቡድኖቼን አቆይ።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>{}ን መለያ ስጥ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>ንብርብሩን {} በመስኩ {} መለያ ስጠው፣ በሃሎ።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>{}ን እና {}ን ለይ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>{}ን እና {}ን ከአንድ ቤተ-ቀለም በተለያዩ ቀለማት ሳል፣ አብረው እንዲነበቡ።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>ያ ንብርብር የለም፤ እንደገና ጠይቁ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>ትውስታው ሊቀመጥ አልቻለም፦ {}</translation>

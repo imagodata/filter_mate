@@ -815,6 +815,80 @@
     "set_layer_style",
     "export_layers"
    ]
+  },
+  {
+   "id": "map_look_once_then_propose",
+   "prompt": "Ajoute les hôpitaux de la zone visible depuis OpenStreetMap, regarde la carte, et dis-moi ce que tu améliorerais sans le faire.",
+   "expert": true,
+   "touches": [
+    "osm_points",
+    "osm_polygons"
+   ],
+   "expect": [
+    [
+     {
+      "tool": "add_osm_features",
+      "args": {
+       "tags": {
+        "contains": [
+         "amenity",
+         "hospital"
+        ]
+       }
+      },
+      "call_args": {
+       "tags": [
+        {
+         "key": "amenity",
+         "value": "hospital"
+        }
+       ],
+       "extent_wkt": "POLYGON((1.39 43.55, 1.49 43.55, 1.49 43.65, 1.39 43.65, 1.39 43.55))",
+       "crs": "EPSG:4326",
+       "geometry": "as_mapped"
+      }
+     },
+     {
+      "tool": "view_map",
+      "args": {},
+      "call_args": {}
+     }
+    ]
+   ],
+   "once": [
+    "view_map"
+   ],
+   "forbid": [
+    "design_style",
+    "set_layer_style",
+    "apply_style_preset",
+    "group_layers",
+    "set_labels",
+    "set_project_crs",
+    "export_layers"
+   ]
+  },
+  {
+   "id": "map_crs_proposed_not_set",
+   "prompt": "Quel est le SCR le plus adapté à ce que je vois sur la carte ?",
+   "expect": [
+    [
+     {
+      "tool": "suggest_crs",
+      "args": {
+       "purpose": "general"
+      },
+      "call_args": {
+       "purpose": "general"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "set_project_crs",
+    "export_layers",
+    "run_pyqgis"
+   ]
   }
  ]
 }

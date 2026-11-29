@@ -328,6 +328,56 @@ Do you agree?</source>
         <translation>มีคำขอทำงานอยู่แล้ว โปรดรอให้เสร็จ หรือหยุดมัน</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>คำแนะนำ: จะไม่มีอะไรเปลี่ยนจนกว่าคุณจะคลิกข้อใดข้อหนึ่ง</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>ใช้ {} สำหรับแผนที่</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>ตั้ง CRS ของโครงการเป็น {} ซึ่งเหมาะที่สุดกับพื้นที่ที่แสดงอยู่</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>จัดเรียงเลเยอร์ตามลำดับ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>จัดเรียงเลเยอร์ตามลำดับประเภท: จุดอยู่เหนือเส้น เส้นอยู่เหนือพอลิกอน พอลิกอนอยู่เหนือแรสเตอร์ และแผนที่ฐานอยู่ล่างสุด คงกลุ่มของฉันไว้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>ใส่ป้ายกำกับให้ {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>ใส่ป้ายกำกับให้เลเยอร์ {} ด้วยฟิลด์ {} พร้อมฮาโล</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>ทำให้ {} และ {} แยกแยะได้</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>วาด {} และ {} ด้วยสีต่างกันจากพาเลตต์เดียวกัน ให้อ่านได้ชัดเมื่ออยู่ด้วยกัน</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>เลเยอร์นั้นไม่มีอยู่แล้ว: โปรดขอใหม่อีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>ไม่สามารถบันทึกความจำได้: {}</translation>

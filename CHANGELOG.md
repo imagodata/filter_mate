@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Map coherence, 3 of 3 (5.1.4): after a request that changed the map, the agent looks and proposes: up to three
+  buttons under its last answer, applied by none, one click sends the matching request in the mode picked: the CRS
+  best suited to the view (from `suggest_crs`, when the map is in degrees or Web Mercator or its CRS leaves out part of
+  the data), the layers in the order of their kinds, labels on a layer just added, two layers drawn in one colour.
+  Each is offered once per conversation; the Answer mode offers none. The default rule is announced: the agent
+  touches neither the style nor the order of the user's own layers without proposing it first. One answer, in the
+  skills cartography, styles and workflows, to "color the communes by population": colors when asked (graduated for a
+  rate, a note that circles or a density read better for a count), circles when no mode is named; 8 categories by
+  default, 12 at most. The state of the project says when the user set an order of drawing of their own in QGIS (Layer
+  Order panel) instead of "top of the map first", and `group_layers` says that `position` is not used with `above`.
+  Nine new strings in the 34 catalogues. Tests: `test_map_advice.py`, the suggestions in `test_agent_chat_lifecycle.py`,
+  two cases of the bench (a look once, a CRS proposed and not set).
 - Areas and lengths in metres in what the agent runs (5.1.4). `run_algorithm` with `native:extractbyexpression` and
   `$area >= 10000` on a layer in EPSG:4326 kept **no feature, without an error**: the context of a Processing run held no
   variable of the project, so `$area`, `$length` and `$perimeter` measured the coordinates as they were, in square

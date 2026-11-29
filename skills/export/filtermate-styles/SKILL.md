@@ -12,15 +12,18 @@ Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT pan
 design_style composes a finished style: the colours of a palette chosen by the job they do and checked for the
 readers who see colours differently, one symbol or categories or classes, a look made for the geometry, SVG icons in
 the colour of their category, and a variant for the map the layer goes on. Prefer it to set_layer_style when the user
-wants a map that looks right; set_layer_style stays for what design_style does not draw (heatmaps, proportional
-symbols, rules, rasters).
+wants a map that looks right (a palette, icons, a variant, readable by all); set_layer_style stays for what
+design_style does not draw (heatmaps, proportional symbols, rules, rasters) and for a plain "color X by Y", as the
+cartography skill chooses the mode: for a count over polygons of unequal areas it says circles, or colors when the
+user asks for colors, with one sentence that circles or a density read better.
 
 ## Method
 
 1. describe_layer: the geometry and the fields; field_values for a field of categories (how many values).
 2. The job of the colour decides the mode and the palette:
    - identity (a type, a nature, an owner): mode categorized, a categorical palette (filtermate by default,
-     okabe_ito for the best separation for every reader); limit 8 categories at most, the rest in one grey;
+     okabe_ito for the best separation for every reader); limit 8 categories by default (12 at most), the
+     rest in one grey;
    - magnitude (a count per area, a rate, a height): mode graduated, a sequential palette (blues by default,
      viridis or cividis, ylorrd for heat), 5 classes (3 to 7), method quantile, or jenks for clustered values;
    - a gap from a centre (a change, an anomaly, above or below a mean): mode graduated with a diverging palette
@@ -44,6 +47,8 @@ symbols, rules, rasters).
 
 ## What never to do
 
-- Never colour counts with a sequential palette on polygons of unequal areas without saying a rate would be truer.
+- Never colour counts with a sequential palette on polygons of unequal areas without saying circles or a density read better
+  (the one sentence of the cartography skill).
+- A layer the agent added is already styled and placed: restyle it only when asked, with the variant of its map.
 - Never use a categorical palette for classes, nor a rainbow, nor red and green alone to tell two things apart.
 - Never stack more than one style tool for one request: design_style replaces the style.
