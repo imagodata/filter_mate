@@ -1141,7 +1141,10 @@ class AgentThread(QScrollArea):
         """A question of the permissions in the thread (ConfirmCard); the caller waits for ``answered``, and the
         transcription keeps the question with its answer."""
         card = ConfirmCard(texts, text, with_conversation, self._content)
-        item = _Item(card, f"? {text}", "confirm", card.restyle)
+        # How reversible the call is has a line of its own on the card: the text copied from the thread says it too.
+        reversibility = str(texts.get("reversibility") or "")
+        plain = f"? {text}" + (f"\n   {reversibility}" if reversibility and reversibility not in text else "")
+        item = _Item(card, plain, "confirm", card.restyle)
         card.finished.connect(lambda _answer: setattr(item, "plain", f"{item.plain}\n   {card.result.text()}"))
         self._append(item)
         self.end_answer()

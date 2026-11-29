@@ -2000,11 +2000,17 @@ def check_permission_cards(chat, provider, settings, ask, layer):
         chat.new_conversation()
         layer.setSubsetString("")
         provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("ok")))
-        seen = []
-        when_card(lambda card: (seen.append(card.always_button is not None), card.yes_button.click()))
+        seen, words = [], []
+        when_card(lambda card: (seen.append(card.always_button is not None),
+                                words.append((card.body.text(), card.reversibility.text())), card.yes_button.click()))
         ask("filtre")
         check("permission card: asked in the thread, Yes applies", seen == [True] and not dialogs
               and layer.subsetString() == '"pop" > 3000', (seen, dialogs, layer.subsetString()))
+        # 2026-11-29: the card read the JSON of the call, and twice how reversible it is (in its words and on
+        # the line the card has for it; this bench asks without the call, so the words alone say it here).
+        check("permission card: the call in words, how reversible it is said once",
+              len(words) == 1 and '"pop" > 3000' in words[0][0] and "{" not in words[0][0]
+              and "\n".join(words[0]).count("Undo this turn") == 1, words)
         check("permission card: the answer stays written", "Allowed" in panel.thread.toPlainText(),
               panel.thread.toPlainText()[-200:])
         provider.reset((200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" > 4000'})),

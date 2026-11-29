@@ -2204,8 +2204,10 @@ class AgentPanel(QFrame):
         if not self._ready:
             self.input.setPlaceholderText(_tr("Connect a provider to start"))
             return
+        # Propose asks as Act does, and says its name: nothing is planned first since the postures
+        # (2026-11-29: the line still read "Describe what to plan…").
         self.input.setPlaceholderText({RESPOND: _tr("Ask a question about the project…"),
-                                       PROPOSE: _tr("Describe what to plan…")}.get(
+                                       PROPOSE: "{} · {}".format(_tr("Propose"), _tr("Ask the agent…"))}.get(
                                            self._posture, _tr("Ask the agent…")))
         if hasattr(self, "send_button"):  # screen readers hear what the line now takes (S5)
             hint = _tr('Type / for skills or @ for project layers. Enter/Tab chooses a skill; Enter sends the edited request.')
