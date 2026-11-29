@@ -328,6 +328,56 @@ Hi esteu d'acord?</translation>
         <translation>Ja hi ha una sol·licitud en curs: espereu que acabi, o atureu-la.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>Suggeriments: res no canvia fins que no en cliques un.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>Fes servir {} per al mapa</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>Defineix el SRC del projecte com a {}, el més adequat per a la zona visible.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>Ordena les capes</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>Ordena les capes segons el seu tipus: punts sobre línies, sobre polígons, sobre rasters, mapes base al fons. Conserva els meus grups.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>Etiqueta {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>Etiqueta la capa {} amb el seu camp {}, amb un halo.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>Distingeix {} i {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>Dibuixa {} i {} amb colors diferents d'una mateixa paleta, llegibles junts.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>Aquesta capa ja no existeix: torneu-ho a demanar.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>No s'ha pogut desar la memòria: {}</translation>

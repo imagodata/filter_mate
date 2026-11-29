@@ -328,6 +328,56 @@ Do you agree?</source>
         <translation>एक अनुरोध पहले से चल रहा है: इसके समाप्त होने की प्रतीक्षा करें, या इसे रोकें।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>सुझाव: जब तक आप किसी एक पर क्लिक नहीं करते, कुछ नहीं बदलता।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>मानचित्र के लिए {} का उपयोग करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>प्रोजेक्ट का CRS {} पर सेट करो, जो दिखाई दे रहे क्षेत्र के लिए सबसे उपयुक्त है।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>परतों को क्रम में लगाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>परतों को उनके प्रकार के क्रम में लगाओ: बिंदु रेखाओं के ऊपर, रेखाएँ बहुभुजों के ऊपर, बहुभुज रास्टरों के ऊपर, आधार मानचित्र सबसे नीचे। मेरे समूह बनाए रखो।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>{} को लेबल करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>परत {} को उसके फ़ील्ड {} से लेबल करो, हेलो के साथ।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>{} और {} में अंतर करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>{} और {} को एक ही पैलेट के अलग-अलग रंगों में बनाओ, ताकि साथ में पढ़े जा सकें।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>वह परत अब मौजूद नहीं है: फिर से पूछें।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>स्मृति सहेजी नहीं जा सकी: {}</translation>

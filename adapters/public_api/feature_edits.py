@@ -111,14 +111,13 @@ def _chosen_ids(layer, expression: str, selected_only: bool) -> List[int]:
         ValueError: Neither given (an edit of every feature is asked for explicitly with expression "true"), nothing
             selected, or more than ``MAX_CHANGED``.
     """
-    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest
+    from qgis.core import QgsFeatureRequest
+    from .measures import measure_context
     if not expression and not selected_only:
         raise ValueError('say which features: an expression, or selected_only (use the expression true for all)')
     request = QgsFeatureRequest().setNoAttributes()
-    context = QgsExpressionContext()
-    # The variables of the project and of the layer, as in introspection (audit of 2026-11-24).
-    context.appendScopes(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
-    request.setExpressionContext(context)
+    # The variables of the project and of the layer, as in introspection (audit of 2026-11-24); $area in metres.
+    request.setExpressionContext(measure_context(layer))
     request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
     if selected_only:
         if not layer.selectedFeatureCount():
@@ -184,7 +183,7 @@ def update_features(layer: str, values: Optional[Dict[str, Any]] = None, formula
     Raises:
         ValueError: A layer or field that cannot be edited, a value of the wrong type, a refused expression.
     """
-    from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest
+    from qgis.core import QgsExpression, QgsFeatureRequest
     values, formulas = dict(values or {}), dict(formulas or {})
     if not values and not formulas:
         raise ValueError('give values or formulas: the fields to set')
@@ -200,7 +199,8 @@ def update_features(layer: str, values: Optional[Dict[str, Any]] = None, formula
     ids = _chosen_ids(found, expression, selected_only)
     if not ids:
         return _answer(found, changed=0)
-    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(found))
+    from .measures import measure_context
+    context = measure_context(found)
     if computed:
         from qgis.core import QgsUnitTypes
         from .introspection import distance_area

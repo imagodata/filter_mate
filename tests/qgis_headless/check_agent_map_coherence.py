@@ -466,6 +466,42 @@ def check_position_and_summary(work):
     apply_effects(effects, undo=False)
     check("group_layers: Redo puts it back first", names() == after, (names(), after))
     json.dumps(base)
+    done = layer_tree.group_layers(["a.geojson"], above="c.geojson", position=2)
+    check("group_layers: position with above is said to be unused", "not used" in done.get("note", ""), done)
+    check_suggestions(work)
+
+
+def check_suggestions(work):
+    """What the agent offers after a request (core/agent/map_advice.py) read from a real map."""
+    from filter_mate.adapters.public_api import map_coherence as adapter, project_control
+    from filter_mate.core.agent import map_advice
+    project = QgsProject.instance()
+    project.removeAllMapLayers()
+    project.layerTreeRoot().clear()
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
+    for name in ("zones.geojson", "points.geojson"):  # polygons over points: not in the order of their kinds
+        project_control.add_layer(os.path.join(work, name))
+    from filter_mate.adapters.public_api import layer_tree
+    layer_tree.group_layers(["zones.geojson"], position=1)  # the polygons over the points
+    layer_tree_root = project.layerTreeRoot()
+    rows = [{"layer_id": node.layerId(), "name": node.layer().name(), "layer_kind": "vector", "visible": True,
+             "group": "", "feature_count": 6} for node in layer_tree_root.findLayers()]
+    rows = adapter.advice_rows(rows)
+    check("suggestions: each layer is read for its geometry, its colour, its labels and its field of names",
+          all(row["geometry"] in ("point", "polygon") and row["color"].startswith("#") and row["labels"] is False
+              and row["name_field"] == "name" for row in rows), rows)
+    crs = adapter.better_crs()
+    check("suggestions: a map in Web Mercator over Lyon is offered Lambert-93 or a local system",
+          crs is not None and crs["crs"] != "EPSG:3857" and crs["current"] == "EPSG:3857", crs)
+    found = map_advice.suggestions(rows, crs, {rows[0]["layer_id"]}, set())
+    kinds = [item.kind for item in found]
+    check("suggestions: the CRS first, then the order when polygons are over points, then labels",
+          kinds[0] == map_advice.CRS and map_advice.ORDER in kinds and map_advice.LABELS in kinds, kinds)
+    project.setCrs(QgsCoordinateReferenceSystem(crs["crs"]))
+    check("suggestions: a map already in the recommended CRS is offered no other", adapter.better_crs() is None,
+          adapter.better_crs())
+    project.removeAllMapLayers()
+    check("suggestions: an empty map has no CRS to advise", adapter.better_crs() is None)
 
 
 if __name__ == "__main__":

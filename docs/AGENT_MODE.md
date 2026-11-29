@@ -885,6 +885,18 @@ addition: no question of its own, in any mode that lets the tool run (the Answer
   YlOrRd (Magma on a dark map) with the pixels under half a person transparent. A file or a table that holds a style of
   its own (a `.qml`, a style saved in the GeoPackage or the database; `loadDefaultStyle()` says so the same way in
   QGIS 3.22, 3.44 and 4.2) keeps it. Contours keep their own (brown, index lines thicker).
+- **What the model is told.** The state of the project sent with a request lists the layers top first with their
+  style in a few words (a line says when the user set an order of drawing of their own in QGIS, Layer Order panel: the
+  tree then does not say what covers what), and a new order or style is told as a change since the last answer.
+  `group_layers` takes `position` (1 is the first of the group; several layers go together; ignored when `above` is
+  given, and the answer says so).
+- **Suggestions.** After a request that changed the map (`MAP_CHANGING_TOOLS` of the controller), up to three buttons
+  under the last answer, none applied: a better CRS for the view (`suggest_crs`, when the map's is degrees or Web
+  Mercator or leaves out part of the data), the layers in the order of their kinds, labels on a layer just added
+  (a field of names, 300 features at most), two layers in one colour (`core/agent/map_advice.py`). A click sends the
+  matching request, which runs in the mode picked, as any typed one; each suggestion is offered once per
+  conversation; the Answer mode, which changes nothing, offers none. The model proposes in a sentence what it
+  would restyle or reorder of the user's layers, and looks once with `view_map` (when offered), never after each step.
 - **Answer.** Each answer carries `arranged` ("placed between 'A' and 'B'; styled #2a78d6, outlined, for a light
   map"); `add_osm_features` gives each layer its own, its count, and `counts` instead of one total of points, lines and
   polygons. `describe_layer` gives the colours of a layer (`style.colors`).
@@ -1436,7 +1448,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-317 cases in French and English (54 shared, 169 with the skills, 61 of the modes and permissions, 33 of coverage; 313
+319 cases in French and English (54 shared, 171 with the skills, 61 of the modes and permissions, 33 of coverage; 315
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

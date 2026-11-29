@@ -151,7 +151,10 @@ def group_layers(layers: List[str], group: str = "", at_top: bool = True, above:
         index = offset if at_top else len(target.children())
         if move_layer(layer.id(), target, index):
             moved.append(layer.name())
-    return {'group': "/".join(path), 'groups_made': made, 'moved': moved, 'not_found': missing}
+    answer = {'group': "/".join(path), 'groups_made': made, 'moved': moved, 'not_found': missing}
+    if position and anchor is not None:
+        answer['note'] = "with above, the layers go just above that layer: position, group and at_top were not used"
+    return answer
 
 
 def rename_layer(layer: str, name: str, group: bool = False) -> Dict[str, Any]:

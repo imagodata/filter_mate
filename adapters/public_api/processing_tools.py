@@ -23,7 +23,7 @@ from ...core.agent.processing_policy import (
 )
 from ...core.agent.sql_guard import processing_expression_problem
 from ...core.domain.layer_kind import LayerKind
-from . import map_coherence
+from . import map_coherence, measures
 from .operations import _RUNNING, busy_reason, layer_kind, resolve_layer
 
 logger = logging.getLogger('FilterMate.Processing')
@@ -582,7 +582,7 @@ def _prepare_model_outputs(model, disk):
     return paths
 
 
-def _disk_inputs(algorithm, values, context):
+def _disk_inputs(algorithm, values, context, reprojected=()):
     """External programs cannot read memory layers, nor the filter or the selection of a layer: export snapshots.
 
     The snapshots are files of the project's store, in the temporary folder of QGIS. The project layers, their filters and their selections keep their state. Copies belong to the context, not
@@ -597,6 +597,8 @@ def _disk_inputs(algorithm, values, context):
         selected = isinstance(reference, QgsProcessingFeatureSourceDefinition) and reference.selectedFeaturesOnly
         original = reference.source.staticValue() if isinstance(reference, QgsProcessingFeatureSourceDefinition) else reference
         layer = context.getMapLayer(original)
+        if layer is None and isinstance(original, str) and original in reprojected:
+            return original  # a file of the store made for this run (_measure_in_metres): readable as it is
         if layer is None:
             raise ValueError(f"Processing input {original!r} is no longer available")
         key = layer.id(), selected
@@ -761,6 +763,147 @@ def _values(algorithm, results: Dict[str, Any], made_names) -> Dict[str, Any]:
     return answer
 
 
+# --- measures: metres, on the ellipsoid ------------------------------------------------------------------------
+
+# Functions that measure on the coordinates as they are: in degrees on a layer in degrees. ``length`` also counts
+# characters: it is planar only when it reads a geometry. ``transform`` in an expression is a reprojection already asked.
+_PLANAR_FUNCTIONS = frozenset({'area', 'perimeter', 'buffer', 'bounds_width', 'bounds_height', 'distance'})
+_ELLIPSOIDAL = re.compile(r'\$(?:area|length|perimeter)\b')
+_GEOMETRY_READ = re.compile(r'\$geometry|\bgeometry\s*\(', re.IGNORECASE)
+
+
+def _expressions(algorithm, values: Dict[str, Any]) -> List[str]:
+    """The QGIS expressions given to the parameters of ``algorithm``."""
+    return [values[item.name()] for item in algorithm.parameterDefinitions()
+            if item.type() == 'expression' and isinstance(values.get(item.name()), str)]
+
+
+def _planar_functions(text: str) -> set:
+    """The functions of the expression that measure a geometry on its coordinates: area, buffer, length($geometry)..."""
+    from qgis.core import QgsExpression
+    expression = QgsExpression(text)
+    if expression.hasParserError():
+        return set()
+    functions = {str(name).lower() for name in expression.referencedFunctions()}
+    if 'transform' in functions:
+        return set()
+    found = functions & _PLANAR_FUNCTIONS
+    if 'length' in functions and _GEOMETRY_READ.search(text):
+        found.add('length')
+    return found
+
+
+def _vector_layer(value, context):
+    """The vector layer a source parameter was given (an id, or a source definition: selected features)."""
+    from qgis.core import QgsProcessingFeatureSourceDefinition, QgsVectorLayer
+    reference = value.source.staticValue() if isinstance(value, QgsProcessingFeatureSourceDefinition) else value
+    layer = context.getMapLayer(reference) if isinstance(reference, str) else None
+    return layer if isinstance(layer, QgsVectorLayer) else None
+
+
+def _vector_inputs(algorithm, values, context) -> Dict[str, Any]:
+    """``{parameter: layer}`` of the single vector layers the run reads."""
+    found = {}
+    for definition in algorithm.parameterDefinitions():
+        name = definition.name()
+        if definition.type() in LAYER_INPUTS and values.get(name) is not None:
+            layer = _vector_layer(values[name], context)
+            if layer is not None:
+                found[name] = layer
+    return found
+
+
+def _reprojected(value, layer, crs, context, feedback) -> str:
+    """A copy of ``value`` (the layer, or its selected features) in ``crs``: a file of the store, its path.
+
+    A file, not a memory layer: the run goes on in a task, which cannot read the temporary layers of the context.
+    """
+    from ..agent.data_store import store_for
+    algorithm = _registry().createAlgorithmById('native:reprojectlayer')
+    path = store_for().new_path('metres.gpkg')
+    results, ok = algorithm.run({'INPUT': value, 'TARGET_CRS': crs, 'OUTPUT': path}, context, feedback)
+    produced = results.get('OUTPUT') if ok else None
+    if not isinstance(produced, str) or not os.path.isfile(produced.split('|', 1)[0]):
+        raise ValueError(f"'{layer.name()}' could not be reprojected to {measures.crs_label(crs)} to measure it in metres")
+    return produced
+
+
+def _measure_in_metres(algorithm, values, context, feedback) -> Tuple[Optional[Dict[str, Any]], set]:
+    """Make every measure of the run square metres and metres.
+
+    Returns:
+        What to tell the model (None when nothing is measured), and the files of the store made by a reprojection.
+
+    Before 2026-11-29 the context of a run had no variables of the project: ``$area`` measured in the units of the CRS of
+    the layer (``$area >= 10000`` kept nothing on a layer in degrees). The ellipsoid and the units are now those of the
+    agent (measures.measure_scope), without changing the project. What measures on the coordinates (area($geometry),
+    buffer, the distance of an algorithm) cannot be made right that way: an input in degrees, in feet or in Web Mercator
+    is reprojected first to a CRS in metres, and the answer says so.
+
+    Raises:
+        ValueError: An input that has to be measured in metres has no CRS in metres to go to.
+    """
+    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils, QgsProject
+    texts = _expressions(algorithm, values)
+    planar_functions = set().union(*(_planar_functions(text) for text in texts)) if texts else set()
+    planar = bool(planar_functions)
+    ellipsoidal = any(_ELLIPSOIDAL.search(text) for text in texts)
+    distances = [item for item in algorithm.parameterDefinitions()
+                 if item.type() == 'distance' and values.get(item.name()) is not None]
+    inputs = _vector_inputs(algorithm, values, context)
+    answer: Dict[str, Any] = {}
+    changed: List[Dict[str, str]] = []
+    files: set = set()
+    wanted = set(inputs) if planar else set()
+    for definition in distances:
+        parent = getattr(definition, 'parentParameterName', lambda: '')()
+        if parent in inputs:
+            wanted.add(parent)
+        elif parent:
+            crs = values.get(parent)
+            if isinstance(crs, str) and crs not in ('ProjectCrs', ''):
+                from qgis.core import QgsCoordinateReferenceSystem
+                given = QgsCoordinateReferenceSystem(crs)
+                if measures.needs_metric_crs(given):
+                    answer.setdefault('warnings', []).append(
+                        f"{definition.name()} is in the units of {measures.crs_label(given)}, not metres: give a CRS in metres")
+    target = None
+    for name in sorted(wanted):
+        layer = inputs[name]
+        if not measures.needs_metric_crs(layer.crs()):
+            continue
+        if target is None:
+            target = measures.metric_crs_for(layer, 'areas' if planar_functions == {'area'} and not distances else 'distances')
+        if target is None:
+            raise ValueError(f"'{layer.name()}' is in {measures.crs_label(layer.crs())}, not in metres, and no CRS in metres "
+                             f"could be chosen for it: reproject it first (set_project_crs, or suggest_crs for a CRS)")
+        before = layer.crs()
+        values[name] = _reprojected(values[name], layer, target, context, feedback)
+        files.add(values[name])
+        changed.append({'layer': layer.name(), 'from': measures.crs_label(before), 'to': measures.crs_label(target),
+                        'why': 'Web Mercator inflates lengths and areas away from the equator' if measures.is_web_mercator(before)
+                               else 'its units are not metres'})
+    # The ellipsoid of the CRS the run measures in (an input reprojected is a file now: no longer a layer of the context).
+    crs = target if changed else next((layer.crs() for layer in inputs.values()), None)
+    project = context.project() or QgsProject.instance()
+    ellipsoid = measures.measure_ellipsoid(crs, project)
+    context.setEllipsoid(ellipsoid)
+    for setter, unit in (('setDistanceUnit', measures.metres()), ('setAreaUnit', measures.square_metres())):
+        if callable(getattr(context, setter, None)):  # QGIS 3.32 and later
+            getattr(context, setter)(unit)
+    expression = QgsExpressionContext()
+    expression.appendScope(QgsExpressionContextUtils.globalScope())
+    expression.appendScope(QgsExpressionContextUtils.projectScope(project))
+    expression.appendScope(measures.measure_scope(crs, project))
+    context.setExpressionContext(expression)
+    if not (planar or ellipsoidal or distances or changed):
+        return answer or None, files
+    answer['unit'] = 'metres and square metres' + (f', on the ellipsoid {ellipsoid}' if ellipsoid else '')
+    if changed:
+        answer['reprojected'] = changed
+    return answer, files
+
+
 def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None,
                   names: Optional[Dict[str, str]] = None, share_values: bool = True) -> Dict[str, Any]:
     """Run an algorithm on the layers of the project; the layers it makes are added to the project.
@@ -793,9 +936,10 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
     output_paths = [path for _definition, path in made]
     if _is_model(algorithm):
         output_paths.extend(_prepare_model_outputs(algorithm, disk))
-    if disk:
-        _disk_inputs(algorithm, values, context)
     feedback = _feedback_class()()
+    measured, reprojected = _measure_in_metres(algorithm, values, context, feedback)
+    if disk:
+        _disk_inputs(algorithm, values, context, reprojected)
     from ..agent.data_store import store_for
     with store_for().native_outputs(output_paths, feedback):
         ok, message = algorithm.checkParameterValues(values, context)
@@ -831,6 +975,12 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
         found = _values(algorithm, results, {definition.name() for definition, _ in made})
         if found:
             answer['values'] = found
+    if measured:
+        warnings = measured.pop('warnings', None)
+        if measured:
+            answer['measures'] = measured
+        if warnings:
+            answer['warnings'] = warnings
     if feedback.messages:
         answer['messages'] = [_plain(item, 300) for item in feedback.messages[-MAX_MESSAGES:]]
     return answer

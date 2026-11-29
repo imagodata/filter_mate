@@ -328,6 +328,56 @@ Do you agree?</source>
         <translation>Ένα αίτημα εκτελείται ήδη: περιμένετε να τελειώσει ή σταματήστε το.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>Προτάσεις: τίποτα δεν αλλάζει μέχρι να κάνεις κλικ σε μία.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>Χρήση του {} για τον χάρτη</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>Όρισε το ΣΣΑ του έργου σε {}, το καταλληλότερο για την περιοχή που εμφανίζεται.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>Τακτοποίησε τα επίπεδα</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>Τακτοποίησε τα επίπεδα με βάση τον τύπο τους: σημεία πάνω από γραμμές, πάνω από πολύγωνα, πάνω από ράστερ, χάρτες υποβάθρου στο κάτω μέρος. Κράτησε τις ομάδες μου.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>Ετικέτες για {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>Βάλε στο επίπεδο {} ετικέτες από το πεδίο {}, με φωτοστέφανο.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>Ξεχώρισε το {} από το {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>Σχεδίασε το {} και το {} με διαφορετικά χρώματα της ίδιας παλέτας, ευανάγνωστα μαζί.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>Αυτό το επίπεδο δεν υπάρχει πια: ζητήστε το ξανά.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Δεν ήταν δυνατή η αποθήκευση της μνήμης: {}</translation>
