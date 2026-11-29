@@ -396,11 +396,11 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """What a Processing algorithm does, and how to give each of its parameters to run_algorithm.
 
-        Returns help, parameters [{name, type, description, optional, default, options (an enum: give the index or
-        the text), parent (the layer a field or a distance belongs to), minimum, maximum, value (how to give it),
-        destination (storage chosen by FilterMate)}], outputs, provider, is_model, steps and requires_disk.
-        File-only providers need Save project and layers first, in the folder chosen by the user. left_out names
-        parameters that cannot be given (files, folders, connections, extra command-line options).
+        Returns help, parameters [{name, type, description, optional, default, options (an enum: give the index or the
+        text), parent (the layer a field or a distance belongs to), minimum, maximum, value (how to give it),
+        destination (storage chosen by FilterMate)}], outputs, provider, is_model, steps and requires_disk. Nothing to
+        choose first when requires_disk. left_out names parameters that cannot be given (files, folders, connections,
+        extra command-line options).
         """
         return await call("GET", "/processing/algorithm?" + urlencode({"id": algorithm_id}))
 
@@ -417,8 +417,8 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project.
 
-        Runs models and installed providers too. Outputs stay in memory where supported; file-only providers need Save
-        project and layers first and use that chosen folder. Undoing the turn removes output layers. Returns layers
+        Runs models and installed providers too. Outputs, file-only providers included, are files in QGIS' temporary
+        folder until the user saves the project and layers. Undoing the turn removes output layers. Returns layers
         [{output, layer_id, name, layer_kind, feature_count}], values (what the algorithm answers besides layers:
         statistics...), not_made and messages (its warnings). Inputs are layers of the project only, never a path or a
         URL; expressions take the functions of select_features and math, text and geometry ones.
@@ -1238,7 +1238,7 @@ def build_server(client: FilterMateClient) -> Any:
 
         Typical use after search_open_data: pick a geojson or gpkg resource url and add it, then filter it like any
         other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip); any
-        other is held in project memory until the user chooses to save it (512 MB and 3 minutes at most). When it cannot
+        other is copied to QGIS' temporary folder until the user saves it (512 MB and 3 minutes at most). When it cannot
         be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary
         (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).
         """
@@ -1371,7 +1371,7 @@ def build_server(client: FilterMateClient) -> Any:
         """Draw the contour lines of an elevation raster of the project as a new line layer, added on top.
 
         Each line has elevation (its height) and is_index (1 for an index contour); the layer comes in thin lines with
-        the index contours thicker. Held in memory: Save project and layers in the agent menu or export_layers keeps it.
+        the index contours thicker. Temporary file: Save project and layers in the agent menu or export_layers keeps it.
         Returns layer_id, name, feature_count, index_count, left_out, minimum and maximum (the levels drawn).
         """
         return await call("POST", "/layers/contours", _body(
@@ -1402,7 +1402,7 @@ def build_server(client: FilterMateClient) -> Any:
         crs: Annotated[str, Field(max_length=64, description=(
             "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty"))] = "",
     ) -> Dict[str, Any]:
-        """Copy a web service layer over an area to project memory (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, and without the network.
+        """Copy a web service layer over an area to a temporary file (GeoPackage for features, GeoTIFF for a web map), and the layer reads it with its style and filter: faster, without the network.
 
         A web map is copied as a still image at the finest level the budget affords. Returns reads, file, feature_count
         or resolution, complete and notes. OpenStreetMap and Google tiles are refused.
