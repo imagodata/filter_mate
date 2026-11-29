@@ -2529,10 +2529,11 @@ class AgentPanel(QFrame):
         self.redo_button.setVisible(bool(possible))
         self._redo_possible = bool(possible)
 
-    def set_status(self, text: str, error: bool = False, offer_settings: bool = False) -> None:
+    def set_status(self, text: str, error: bool = False, offer_settings: bool = False, tooltip: str = "") -> None:
         danger = tokens(self._dark())["fm_danger"]
         self.status.setStyleSheet(f"color: {danger};" if error else "")
         self.status.setText(text)
+        self.status.setToolTip(plain_tooltip(tooltip))
         self.status.setVisible(bool(text))
         self.fix_button.setVisible(offer_settings)
 
@@ -2556,10 +2557,13 @@ class AgentPanel(QFrame):
             chosen = self._mode_actions[self._posture][1]
             self.thread.set_hint(_tr("Current request: {}. Next message: {}. It will wait for the current request.").format(current, chosen))
             return
-        text = (_tr("Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.")
-                if self._followup_mode == "push" else
+        push = self._followup_mode == "push"
+        # What the keys do, in the words of the user; the longer sentence (as it was) in the tooltip.
+        text = (_tr("Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.") if push else
+                _tr("Enter: send when the agent is done. Ctrl+Shift+Enter: tell it now."))
+        more = (_tr("Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.") if push else
                 _tr("Enter queues a follow-up. Ctrl+Shift+Enter guides the running request."))
-        self.thread.set_hint(text if self._working else "")
+        self.thread.set_hint(text if self._working else "", more)
 
     def _refresh_send_action(self) -> None:
         self._refresh_activity_interaction()
@@ -2863,10 +2867,10 @@ class AgentPanel(QFrame):
     def begin_step(self) -> None:
         self.thread.begin_step()
 
-    def add_settings_card(self, texts: dict, lines, reason: str):
+    def add_settings_card(self, texts: dict, lines, reason: str, offer: bool = False):
         """A change of the settings of FilterMate asked in the thread, with Apply and Cancel (agent_thread)."""
         self._show_conversation()
-        card = self.thread.add_settings_card(texts, lines, reason)
+        card = self.thread.add_settings_card(texts, lines, reason, offer)
         self._in_answer = False
         return card
 

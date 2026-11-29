@@ -539,6 +539,31 @@ Pourquoi : {}
         <translation>Masquer les suggestions</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Took {}</source>
+        <translation>Durée : {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} s</source>
+        <translation>{} s</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} min {} s</source>
+        <translation>{} min {} s</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} tokens</source>
+        <translation>{} jetons</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Skill: {}</source>
+        <translation>Skill : {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Utiliser {} pour la carte</translation>
@@ -3620,6 +3645,21 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2046"/>
         <source>Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.</source>
         <translation>Entrée oriente la demande en cours. Ctrl+Maj+Entrée met la demande en attente.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.</source>
+        <translation>Entrée : dire à l'agent maintenant. Ctrl+Maj+Entrée : envoyer quand il a fini.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: send when the agent is done. Ctrl+Shift+Enter: tell it now.</source>
+        <translation>Entrée : envoyer quand l'agent a fini. Ctrl+Maj+Entrée : lui dire maintenant.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Save as</source>
+        <translation>Enregistrer en</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2048"/>

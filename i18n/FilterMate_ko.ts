@@ -348,6 +348,31 @@ Do you agree?</source>
         <translation>제안 숨기기</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Took {}</source>
+        <translation>소요 시간: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} s</source>
+        <translation>{}초</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} min {} s</source>
+        <translation>{}분 {}초</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} tokens</source>
+        <translation>{} 토큰</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Skill: {}</source>
+        <translation>스킬: {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>지도에 {} 사용</translation>
@@ -4954,6 +4979,21 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2222"/>
         <source>Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.</source>
         <translation>입력하는 것은 실행 요청을 안내합니다. Ctrl+Shift+Enter 라인은 후속입니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.</source>
+        <translation>Enter: 에이전트에게 지금 전달. Ctrl+Shift+Enter: 끝나면 전송.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: send when the agent is done. Ctrl+Shift+Enter: tell it now.</source>
+        <translation>Enter: 에이전트가 끝나면 전송. Ctrl+Shift+Enter: 지금 전달.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Save as</source>
+        <translation>저장 형식</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2224"/>

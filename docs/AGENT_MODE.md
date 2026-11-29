@@ -328,9 +328,12 @@ Rules worth keeping:
   - on demand, `describe_layer`: place in the tree, extent, style (renderer, its field, how many classes, labels,
     opacity, scale range), joins and relations. No attribute value is in the style: class values and labels stay out,
     as `field_values` does when values are not shared. The extent of a web service is not read.
-- **What a request weighed** shows under the thread when it ends: the tokens read (the cache among them) and
-  written, as the provider counted them (`messages.request_usage`); nothing when it counted none. No price: prices
-  change, and a local model has none.
+- **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
+  as the provider counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
+  detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and a local model
+  has none. While a request runs, the line at the foot of the thread says what Enter and Ctrl+Shift+Enter do
+  (*Enter: tell the agent now…*); the longer sentence is its tooltip.
+- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*).
 - **A source that is not ticked**: the notes of the prompt tell the model to say so and to call `show_settings_link`
   with `sources`, a button to the tab, instead of answering that it cannot.
   The `datasets` skill stays available with all external sources off, when source inspection and settings links

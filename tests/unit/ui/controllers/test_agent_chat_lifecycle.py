@@ -1311,7 +1311,7 @@ def offer(ctrl_module, controller, dock, monkeypatch):
     FakeSettings.values = {}
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsSettings", FakeSettings, raising=False)
     state = types.SimpleNamespace(cards=[], opened=[], sent=[], agent_open=False, key=controller.SETUP_OFFERED_KEY)
-    controller.panel.add_settings_card = lambda texts, lines, reason: state.cards.append(FakeCard()) or state.cards[-1]
+    controller.panel.add_settings_card = lambda texts, lines, reason, offer=False: state.cards.append(FakeCard()) or state.cards[-1]
     dock._fm_sections = types.SimpleNamespace(is_open=lambda key: state.agent_open,
                                               open_top=lambda key: state.opened.append(key))
     controller._on_send = state.sent.append

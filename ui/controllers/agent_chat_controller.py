@@ -1321,7 +1321,7 @@ class AgentChatController(QObject):
         lines = [_tr("OpenStreetMap: roads, buildings, shops, hospitals, by tags"),
                  _tr("A basemap without a key: the OpenStreetMap tiles"),
                  _tr("Place search, worldwide: Photon")]
-        card = self.panel.add_settings_card(texts, lines, "")
+        card = self.panel.add_settings_card(texts, lines, "", offer=True)
         QgsSettings().setValue(self.STARTER_OFFERED_KEY, "1")  # once the card is in the thread, not before
         card.apply_requested.connect(self._accept_starter_sources)
         card.cancel_requested.connect(lambda: self._close_starter_card(False, _tr("Not now: Settings > Sources when you want.")))
@@ -4025,6 +4025,7 @@ class AgentChatController(QObject):
         self.panel.set_can_redo(False)
         summarized = self._engine.summarized
         self._usage_before = self._engine.usage
+        self._request_started = time.monotonic()
         # With the first request of the conversation only; a request that goes nowhere takes it out of the
         # conversation with itself, so it is kept for the next one (_recap_sent).
         recap, self._recap = getattr(self, "_recap", ""), ""
@@ -4354,6 +4355,7 @@ class AgentChatController(QObject):
             "describe_algorithm": lambda: _tr("Reading the algorithm {}").format(args.get("algorithm_id", "")),
             "run_algorithm": lambda: _tr("Processing: {}").format(args.get("algorithm_id", "")),
             "open_model": lambda: _tr("Opening the Processing model designer"),
+            LOAD_SKILL: lambda: _tr("Skill: {}").format(one_line(str(args.get("name", "")), 60)),
             "set_layer_style": lambda: _tr("Style of {}").format(layer),
             "set_labels": lambda: _tr("Labels of {}").format(layer),
             "list_style_presets": lambda: _tr("Looking for an official style"),
@@ -5623,7 +5625,8 @@ class AgentChatController(QObject):
             return
         if changed_map:
             self._offer_map_suggestions()
-        self._say(self._usage_words())  # the cards of the turn say what changed (mockup)
+        # The cards of the turn say what changed (mockup); under them how long it took, what it weighed in the tooltip.
+        self.panel.set_status(self._usage_words(), tooltip=self._usage_details())
         self._run_interface_handoffs()
 
     def _schedule_interface_handoff(self, callback) -> None:
@@ -5801,10 +5804,27 @@ class AgentChatController(QObject):
         self._recap = getattr(self, "_recap_sent", "") or getattr(self, "_recap", "")
 
     def _usage_words(self) -> str:
-        """What the request weighed, for the line under the thread: the user pays for it, or waits for it."""
+        """The line under the thread when a request ends: how long it took and, when the provider counted, how many tokens
+        it weighed (what the user pays for with a service). The detail is the tooltip (``_usage_details``)."""
+        started = getattr(self, "_request_started", None)
+        parts = []
+        if started is not None:
+            seconds = max(1, round(time.monotonic() - started))
+            parts.append(_tr("Took {}").format(_tr("{} s").format(seconds) if seconds < 60
+                                               else _tr("{} min {} s").format(seconds // 60, seconds % 60)))
+        spent = self._usage_spent()
+        if spent is not None:
+            parts.append(_tr("{} tokens").format(f"{spent[0] + spent[2]:,}".replace(",", "\u202f")))
+        return " \u00b7 ".join(parts)
+
+    def _usage_spent(self):
         if self._engine is None:
-            return ""
-        spent = request_usage(getattr(self, "_usage_before", None), self._engine.usage)
+            return None
+        return request_usage(getattr(self, "_usage_before", None), self._engine.usage)
+
+    def _usage_details(self) -> str:
+        """What the request weighed, for the tooltip of the line under the thread: read (the cache among it) and written."""
+        spent = self._usage_spent()
         if spent is None:
             return ""
         return _tr("This request: {} tokens read ({} from the cache), {} written").format(

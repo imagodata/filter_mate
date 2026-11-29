@@ -25,6 +25,8 @@ Top to bottom, each part optional except the title:
 
 A user must tell the level at a glance without reading: accent solid = answer me; grey solid = it happened; dashed = if you want. Do not give an offer the accent border.
 
+Which level a card takes is the card's *role*, not its class: `SettingsCard` is `HOLD` when the agent asks for a change of the settings (the turn waits) and `OFFER` when the panel offers sources to start with (`offer=True`); `MemoryCard` is an offer; `QuestionCard` holds; `ChartCard` is `DONE`.
+
 ## 3. Roles of a button
 
 | Role | Looks | Use |
@@ -36,6 +38,8 @@ A user must tell the level at a glance without reading: accent solid = answer me
 
 A role keeps its look in every card. Never put white on `fm_accent`: it is light blue in the dark theme (use `fm_accent_text`).
 Keep objectNames (`pushButton_agent_…`) and accessible names: a button that says only "Undo" says which card (`Undo: <title>`).
+
+The text of the conversation itself (the bubble of the user, the answer) is 13 px (`FONT_CONVERSATION`); everything a card or a line says is 12 px (title, body, button) or 11 px (kind, consequence, hint, foot line). The line at the foot of the thread says only what serves (how long the request took, what Enter does), the detail goes in its tooltip.
 
 ## 4. Spacing
 

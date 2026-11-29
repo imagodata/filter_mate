@@ -170,7 +170,9 @@ def main():
     def scene_turn():
         """A request that changed the map: folded steps, two cards (Undo, Compare), the answer, the suggestions."""
         panel.add_user(REQUEST)
-        steps(["Read the layers of the project", "Filter on communes", "Filter on batiments by communes"], fold=True)
+        skill = chat._describe(ToolCallPart("c0", "load_skill", {"name": "filtering"}))  # a skill joined at once (5.1.4)
+        steps([skill, "Read the layers of the project", "Filter on communes", "Filter on batiments by communes"],
+              fold=True)
         change("Filter on communes: population > 10000", "\"population\" > 10000", "9 / 12", ("communes",))
         change("Filter on batiments by communes", "intersects", "40 / 60", ("batiments",))
         answer(ANSWER)
@@ -180,7 +182,13 @@ def main():
         chat._layers_before_request = set()
         chat._suggested = set()
         chat._offer_map_suggestions()
-        chat._say(chat._usage_words() or "This request: 12,430 tokens read (9,800 from the cache), 310 written")
+        if hasattr(chat, "_usage_details"):  # the line says how long, the tooltip what it weighed (5.1.4)
+            import time
+            chat._request_started = time.monotonic() - 14
+            chat._usage_spent = lambda: (12430, 9800, 310)
+            panel.set_status(chat._usage_words(), tooltip=chat._usage_details())
+        else:
+            chat._say("This request: 12,430 tokens read (9,800 from the cache), 310 written")
 
     def scene_working():
         """Mid-request: the steps open, the one running, the help line under the thread."""

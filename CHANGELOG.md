@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, the thread of the conversation has one grammar (5.1.4, second slice: the questions, the cards of the settings,
+  of the memory, of the starter sources and of the charts, the bubbles, the lines under the thread). The primary button
+  of every card of the thread reads in the dark theme (white text on the light blue accent was 1.9:1; the text of the
+  accent token is used, here and on the *Yes* of the permission card). A question holds the turn (accent frame) with
+  its choices close to their descriptions and *Close without answering* in words, a refusal, instead of a lone ✕; the
+  settings the agent asks for hold the turn, the sources offered at the start and a note to keep are offers (dashed),
+  their *No* muted; a chart says *Save as* PNG JPG SVG PDF on the left and *Add to a layout* on the right. The line
+  under the thread when a request ends says *Took 14 s · 12 740 tokens* instead of *This request: 12,430 tokens read
+  (9,800 from the cache), 310 written* (kept as its tooltip); the help line while a request runs says what the keys do
+  (*Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.*), the former sentence in its tooltip. A skill
+  joined at once to the request shows as *Skill: filtering*, not *load skill*. 8 strings in the 34 languages.
+
 - Agent, the thread of the conversation has one grammar (5.1.4, first slice: the suggestions, the change cards, the
   step and error lines; `docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`). The three suggestions after a
   request are one strip, not a sentence and three outlined buttons that looked like the ones of the settings: a dashed

@@ -220,20 +220,26 @@ class SettingsCard(QFrame):
     apply_requested = pyqtSignal()
     cancel_requested = pyqtSignal()
 
-    def __init__(self, texts: dict, lines: Sequence[str], reason: str, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, texts: dict, lines: Sequence[str], reason: str, parent: Optional[QWidget] = None,
+                 offer: bool = False) -> None:
         super().__init__(parent)
         self.setObjectName("frame_agent_settings")
         self._texts = texts
         self._done = False
+        self._level = look_of.OFFER if offer else look_of.HOLD  # an offer of the panel, or a question of the agent
         column = QVBoxLayout(self)
-        column.setContentsMargins(10, 10, 10, 10)
-        column.setSpacing(6)
+        column.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
+        column.setSpacing(look_of.GAP)
         self.heading = _plain_label(texts["heading"], self)
         column.addWidget(self.heading)
         self.rows = [_plain_label(line, self) for line in lines]
+        rows = QVBoxLayout()
+        rows.setContentsMargins(0, 0, 0, 0)
+        rows.setSpacing(look_of.GAP - 2)  # the lines of one list sit close
         for row in self.rows:
             row.setObjectName("label_agent_settings_row")
-            column.addWidget(row)
+            rows.addWidget(row)
+        column.addLayout(rows)
         self.reason = _plain_label(reason, self) if reason else None
         if self.reason is not None:
             column.addWidget(self.reason)
@@ -271,21 +277,16 @@ class SettingsCard(QFrame):
         self.result.setText(self._texts["accepted" if accepted else "declined"])
         self.result.setVisible(True)
 
-    def restyle(self, palette: dict, _dark: bool) -> None:
-        _sheet(self, f"QFrame#frame_agent_settings {{ background: {palette['fm_list']}; border: 1px solid"
-                     f" {palette['fm_accent']}; border-radius: 6px; }} QFrame#frame_agent_settings QLabel {{"
-                     " background: transparent; border: none; padding: 0px; }")
-        _sheet(self.heading, f"font-weight: 600; color: {palette['fm_text']};")
+    def restyle(self, palette: dict, dark: bool) -> None:
+        _sheet(self, look_of.frame(self._level, "frame_agent_settings", palette, dark))
+        _sheet(self.heading, look_of.text("title", palette, dark))
         for row in self.rows:
-            _sheet(row, f"font-size: 12px; color: {palette['fm_text']};")
+            _sheet(row, look_of.text("body", palette, dark))
         for label in (self.reason, self.note, self.result):
             if label is not None:
-                _sheet(label, f"font-size: 11px; color: {palette['fm_text_muted']};")
-        _sheet(self.apply_button, f"QPushButton {{ font-size: 12px; font-weight: 600; padding: 4px 14px; border: none;"
-                                  f" border-radius: 6px; background: {palette['fm_accent']}; color: white; }}")
-        _sheet(self.cancel_button, f"QPushButton {{ font-size: 12px; padding: 4px 12px; border: 1px solid"
-                                   f" {palette['fm_group_border']}; border-radius: 6px; background: {palette['fm_list']};"
-                                   f" color: {palette['fm_text']}; }}")
+                _sheet(label, look_of.text("consequence", palette, dark))
+        _sheet(self.apply_button, look_of.button(look_of.PRIMARY, palette, dark))
+        _sheet(self.cancel_button, look_of.button(look_of.REFUSE, palette, dark))
 
 
 class ConfirmCard(QFrame):
@@ -468,7 +469,8 @@ class ConfirmCard(QFrame):
         _sheet(self.scope, f"font-size: 11px; color: {palette['fm_text_muted']};")
         _sheet(self.result, f"font-size: 11px; color: {palette['fm_text_muted']};")
         _sheet(self.yes_button, f"QPushButton {{ font-size: 12px; font-weight: 600; padding: 4px 14px; border: none;"
-                                f" border-radius: 6px; background: {palette['fm_accent']}; color: white; }}")
+                                f" border-radius: 6px; background: {palette['fm_accent']};"
+                                f" color: {palette['fm_accent_text']}; }}")
         secondary = (f"QPushButton {{ font-size: 12px; padding: 4px 12px; border: 1px solid"
                      f" {palette['fm_group_border']}; border-radius: 6px; background: {palette['fm_list']};"
                      f" color: {palette['fm_text']}; }}")
@@ -494,8 +496,8 @@ class MemoryCard(QFrame):
         self._texts = texts
         self._done = False
         column = QVBoxLayout(self)
-        column.setContentsMargins(10, 10, 10, 10)
-        column.setSpacing(6)
+        column.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
+        column.setSpacing(look_of.GAP)
         self.heading = _plain_label(texts["heading"], self)
         column.addWidget(self.heading)
         self.text = QLineEdit(text, self)
@@ -515,7 +517,7 @@ class MemoryCard(QFrame):
                     row.addStretch(1)
                 row = QHBoxLayout()
                 row.setContentsMargins(0, 0, 0, 0)
-                row.setSpacing(6)
+                row.setSpacing(look_of.GAP)
                 column.addLayout(row)
             button = QPushButton(label, self)
             button.setObjectName("pushButton_agent_memory_" + key)
@@ -549,6 +551,7 @@ class MemoryCard(QFrame):
 
     # Their text is the one proposed, whatever the line says: they need none.
     TEXTLESS = ("decline", "forget", "keep")
+    REFUSALS = ("decline", "keep")  # the buttons that say no (not to keep it; not to forget it): muted, not neutral
 
     def _choose(self, key: str) -> None:
         if not self._done and (self.current_text() or key in self.TEXTLESS):
@@ -564,26 +567,17 @@ class MemoryCard(QFrame):
         self.result.setVisible(True)
         self.undo_button.setVisible(can_undo)
 
-    def restyle(self, palette: dict, _dark: bool) -> None:
-        _sheet(self, f"QFrame#frame_agent_memory {{ background: {palette['fm_list']}; border: 1px solid"
-                     f" {palette['fm_accent']}; border-radius: 6px; }} QFrame#frame_agent_memory QLabel {{"
-                     " background: transparent; border: none; padding: 0px; }")
-        _sheet(self.heading, f"font-weight: 600; color: {palette['fm_text']};")
-        _sheet(self.text, f"QLineEdit {{ font-size: 12px; padding: 3px 6px; border: 1px solid"
-                          f" {palette['fm_group_border']}; border-radius: 4px; background: {palette['fm_list']};"
-                          f" color: {palette['fm_text']}; }}")
+    def restyle(self, palette: dict, dark: bool) -> None:
+        """An offer (level OFFER): its first button is the one proposed, a "no" is a refusal, the rest are neutral."""
+        _sheet(self, look_of.frame(look_of.OFFER, "frame_agent_memory", palette, dark))
+        _sheet(self.heading, look_of.text("title", palette, dark))
+        _sheet(self.text, look_of.field(palette))
         for label in self.notes + [self.result]:
-            _sheet(label, f"font-size: 11px; color: {palette['fm_text_muted']};")
-        for rank, button in enumerate(list(self.buttons.values()) + [self.undo_button]):
-            strong = rank == 0 and button is not self.undo_button
-            _sheet(button, "QPushButton { font-size: 12px; padding: 4px 10px; border-radius: 6px;"
-                           + (f" font-weight: 600; border: none; background: {palette['fm_accent']}; color: white; }}"
-                              if strong else
-                              f" border: 1px solid {palette['fm_group_border']}; background: {palette['fm_list']};"
-                              f" color: {palette['fm_text']}; }}")
-                           + f" QPushButton:disabled {{ color: {palette['fm_text_muted']}; }}")
-
-
+            _sheet(label, look_of.text("consequence", palette, dark))
+        for rank, (key, button) in enumerate(self.buttons.items()):
+            role = (look_of.PRIMARY if rank == 0 else look_of.REFUSE if key in self.REFUSALS else look_of.NEUTRAL)
+            _sheet(button, look_of.button(role, palette, dark))
+        _sheet(self.undo_button, look_of.button(look_of.LINK, palette, dark))
 class QuestionCard(QFrame):
     """The questions of ``ask_user`` in the thread: choices to click (one, or several when the question says so),
     a free "Other" the panel always adds, and Answer once each question has one. The controller waits for
@@ -609,13 +603,17 @@ class QuestionCard(QFrame):
         self._muted: List[QLabel] = []
         self._choices = []  # every radio / check box, for the theme
         self._fields: List[QLineEdit] = []
-        column = QVBoxLayout(self)
-        column.setContentsMargins(10, 10, 10, 10)
-        column.setSpacing(8)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
+        outer.setSpacing(look_of.BLOCK)  # between two questions
         for question in self._questions:
+            column = QVBoxLayout()  # one question: its heading, its choices, close together
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(look_of.GAP - 2)
+            outer.addLayout(column)
             heading = QHBoxLayout()
             heading.setContentsMargins(0, 0, 0, 0)
-            heading.setSpacing(6)
+            heading.setSpacing(look_of.GAP)
             chip = _plain_label(question.header, self, wrap=False)
             chip.setObjectName("label_agent_question_chip")
             self._chips.append(chip)
@@ -638,7 +636,7 @@ class QuestionCard(QFrame):
                 column.addWidget(button)
                 if option.description:
                     note = _plain_label(option.description, self)
-                    note.setContentsMargins(18, 0, 0, 0)
+                    note.setContentsMargins(22, 0, 0, 0)  # under the text of its choice, not under its radio
                     self._muted.append(note)
                     column.addWidget(note)
             if not free_other:
@@ -648,7 +646,7 @@ class QuestionCard(QFrame):
                 continue
             other_row = QHBoxLayout()
             other_row.setContentsMargins(0, 0, 0, 0)
-            other_row.setSpacing(6)
+            other_row.setSpacing(look_of.GAP)
             other = QCheckBox(texts["other"], self) if question.multi_select else QRadioButton(texts["other"], self)
             other.setObjectName("checkBox_agent_question_other" if question.multi_select
                                 else "radioButton_agent_question_other")
@@ -671,24 +669,24 @@ class QuestionCard(QFrame):
             self._groups.append((buttons, other, field))
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(look_of.GAP)
         self.answer_button = QPushButton(texts["answer"], self)
         self.answer_button.setObjectName("pushButton_agent_questions_answer")
         self.answer_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.answer_button.setEnabled(self._complete())
         self.answer_button.clicked.connect(self._submit)
         row.addWidget(self.answer_button)
-        self.close_button = QPushButton("✕", self)
+        # In words, as a refusal: a lone ✕ beside Answer read as a mark of the card, not as "no answer".
+        self.close_button = ElidedButton(texts["close"], self)
         self.close_button.setObjectName("pushButton_agent_questions_close")
-        self.close_button.setFlat(True)
         self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.close_button.setToolTip(plain_tooltip(texts["close"]))
         self.close_button.clicked.connect(self._close)
         row.addWidget(self.close_button)
         row.addStretch(1)
-        column.addLayout(row)
+        outer.addLayout(row)
         self.result = _plain_label("", self)
         self.result.setVisible(False)
-        column.addWidget(self.result)
+        outer.addWidget(self.result)
         self._summary: List[str] = []
 
     @property
@@ -726,30 +724,21 @@ class QuestionCard(QFrame):
             button.setVisible(False)
         self.result.setVisible(True)
 
-    def restyle(self, palette: dict, _dark: bool) -> None:
-        _sheet(self, f"QFrame#frame_agent_questions {{ background: {palette['fm_list']}; border: 1px solid"
-                     f" {palette['fm_accent']}; border-radius: 6px; }} QFrame#frame_agent_questions QLabel {{"
-                     " background: transparent; border: none; padding: 0px; }")
+    def restyle(self, palette: dict, dark: bool) -> None:
+        _sheet(self, look_of.frame(look_of.HOLD, "frame_agent_questions", palette, dark))
         for chip in self._chips:
-            _sheet(chip, f"background: {palette['fm_active']}; color: {palette['fm_text']}; border-radius: 4px;"
-                         " padding: 1px 6px; font-size: 11px; font-weight: 600;")
+            _sheet(chip, look_of.chip(palette))
         for heading in self._headings:
-            _sheet(heading, f"font-size: 12px; font-weight: 600; color: {palette['fm_text']};")
+            _sheet(heading, look_of.text("title", palette, dark))
         for label in self._muted:
-            _sheet(label, f"font-size: 11px; color: {palette['fm_text_muted']};")
-        _sheet(self.result, f"font-size: 11px; color: {palette['fm_text_muted']};")
+            _sheet(label, look_of.text("consequence", palette, dark))
+        _sheet(self.result, look_of.text("consequence", palette, dark))
         for choice in self._choices:
-            _sheet(choice, f"font-size: 12px; color: {palette['fm_text']}; spacing: 6px;")
+            _sheet(choice, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text']}; spacing: {look_of.GAP}px;")
         for field in self._fields:
-            _sheet(field, f"QLineEdit {{ font-size: 12px; color: {palette['fm_text']};"
-                          f" background: {palette['fm_field']}; border: 1px solid {palette['fm_field_border']};"
-                          " border-radius: 4px; padding: 2px 6px; }")
-        _sheet(self.answer_button, f"QPushButton {{ font-size: 12px; font-weight: 600; padding: 4px 14px;"
-                                   f" border: none; border-radius: 6px; background: {palette['fm_accent']};"
-                                   " color: white; } QPushButton:disabled { background: "
-                                   f"{palette['fm_group_border']}; }}")
-        _sheet(self.close_button, f"QPushButton {{ color: {palette['fm_text_muted']}; background: none;"
-                                  " border: none; padding: 0 4px; font-size: 12px; min-height: 0; }")
+            _sheet(field, look_of.field(palette))
+        _sheet(self.answer_button, look_of.button(look_of.PRIMARY, palette, dark))
+        _sheet(self.close_button, look_of.button(look_of.REFUSE, palette, dark))
 
     def _other_toggled(self, field: QLineEdit, checked: bool) -> None:
         field.setEnabled(checked and not self._done)
@@ -1052,8 +1041,9 @@ class ChartView(QWidget):
 
 
 class ChartCard(QFrame):
-    """A chart the agent drew: its title, the chart, where its data comes from, and buttons to save it as PNG, JPG or
-    SVG or to put it in a print layout (the user's own actions)."""
+    """A chart the agent drew (level DONE): its title, the chart, where its data comes from, and under it the user's own
+    actions: *Save as* PNG, JPG, SVG or PDF on the left, *Add to a layout* on the right (links, so they do not read as
+    the next step of the request)."""
 
     def __init__(self, title: str, svg: str, caption: str, palette: dict, dark: bool, parent: QWidget,
                  on_save: Optional[Callable[[str], None]] = None,
@@ -1061,26 +1051,32 @@ class ChartCard(QFrame):
         super().__init__(parent)
         self.setObjectName("frame_agent_chart")
         column = QVBoxLayout(self)
-        column.setContentsMargins(8, 6, 8, 6)
-        column.setSpacing(4)
+        column.setContentsMargins(look_of.INSET, look_of.GAP, look_of.INSET, look_of.GAP)
+        column.setSpacing(look_of.GAP)
         self._view = ChartView(svg, self)
         column.addWidget(self._view)
         self._caption = _plain_label(caption, self)
         column.addWidget(self._caption)
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(10)
+        row.setSpacing(look_of.INSET + look_of.GAP)
         self._buttons: List[QPushButton] = []
+        self._save_label = None
+        if on_save is not None:
+            self._save_label = _plain_label(_tr("Save as"), self, wrap=False)
+            row.addWidget(self._save_label)
         for label, file_format in (("PNG", "png"), ("JPG", "jpg"), ("SVG", "svg"), ("PDF", "pdf")):
             button = QPushButton(label, self)
             button.setObjectName("pushButton_agent_chart_" + file_format)
             button.setToolTip(plain_tooltip(_tr("Save the chart as {}").format(label)))
+            button.setAccessibleName(_tr("Save the chart as {}").format(label))
             if on_save is not None:
                 button.clicked.connect(lambda _checked=False, file_format=file_format: on_save(file_format))
             else:
                 button.setVisible(False)
             self._buttons.append(button)
             row.addWidget(button)
+        row.addStretch(1)
         layout_button = QPushButton(_tr("Add to a layout"), self)
         layout_button.setObjectName("pushButton_agent_chart_layout")
         layout_button.setToolTip(plain_tooltip(_tr("Put the chart in a print layout of the project; it is drawn again "
@@ -1091,21 +1087,18 @@ class ChartCard(QFrame):
             layout_button.setVisible(False)
         self._buttons.append(layout_button)
         row.addWidget(layout_button)
-        row.addStretch(1)
         column.addLayout(row)
         self.restyle(palette, dark)
 
     def restyle(self, palette: dict, dark: bool) -> None:
-        _sheet(self, f"QFrame#frame_agent_chart {{ background: {palette['fm_group']}; border: 1px solid"
-                     f" {palette['fm_group_border']}; border-radius: 6px; }} QFrame#frame_agent_chart QLabel"
-                     " { background: transparent; border: none; padding: 0px; }")
-        _sheet(self._caption, f"font-size: 11px; color: {palette['fm_text_muted']};")
+        _sheet(self, look_of.frame(look_of.DONE, "frame_agent_chart", palette, dark))
+        _sheet(self._caption, look_of.text("consequence", palette, dark))
+        if self._save_label is not None:
+            _sheet(self._save_label, look_of.text("consequence", palette, dark))
         for button in self._buttons:
             button.setFlat(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            _sheet(button, f"QPushButton {{ color: {palette['fm_accent']}; background: none; border: none;"
-                           " padding: 0; font-size: 11px; min-height: 0; } QPushButton:hover"
-                           " { text-decoration: underline; }")
+            _sheet(button, look_of.button(look_of.LINK, palette, dark))
 
 
 class AgentThread(QScrollArea):
@@ -1204,7 +1197,7 @@ class AgentThread(QScrollArea):
                     item.look(palette, dark)
                 except RuntimeError:  # dropped meanwhile
                     pass
-        _sheet(self._hint, f"font-size: 11px; color: {palette['fm_text_muted']};")
+        _sheet(self._hint, look_of.text("consequence", palette))
 
     def is_empty(self) -> bool:
         return not self._items
@@ -1240,9 +1233,7 @@ class AgentThread(QScrollArea):
         bubble.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
         def look(palette: dict, _dark: bool) -> None:
-            _sheet(bubble, f"QLabel#label_agent_request {{ background: {palette['fm_active']}; color: {palette['fm_text']};"
-                           " border-top-left-radius: 10px; border-top-right-radius: 10px; border-bottom-left-radius:"
-                           " 10px; border-bottom-right-radius: 2px; padding: 6px 10px; }")
+            _sheet(bubble, look_of.bubble(palette))
         layout.addWidget(bubble)
         self._fit_bubble(bubble)
         self._step_cards = []  # a new turn: the cards of the previous one are no longer its last step
@@ -1377,9 +1368,10 @@ class AgentThread(QScrollArea):
             self._drop(item.widget)
             self._fit_timer.start()
 
-    def add_settings_card(self, texts: dict, lines: Sequence[str], reason: str) -> "SettingsCard":
-        """A change of the settings asked in the thread (SettingsCard); the caller waits for ``answered``."""
-        card = SettingsCard(texts, lines, reason, self._content)
+    def add_settings_card(self, texts: dict, lines: Sequence[str], reason: str, offer: bool = False) -> "SettingsCard":
+        """A change of the settings asked in the thread (SettingsCard); the caller waits for ``answered``. ``offer``: an
+        offer of the panel (the sources to start with), not a question of the agent that holds its turn."""
+        card = SettingsCard(texts, lines, reason, self._content, offer)
         plain = "\n".join([texts["heading"], *(f"   {line}" for line in lines)] + ([f"   {reason}"] if reason else []))
         self._append(_Item(card, plain, "settings", card.restyle))
         self.end_answer()
@@ -1441,10 +1433,12 @@ class AgentThread(QScrollArea):
         self._append(_Item(row, f"→ {label}", "link", look))
         self.end_answer()
 
-    def set_hint(self, text: str) -> None:
-        """A muted line at the foot of the thread (while the agent works: the next request can be typed)."""
+    def set_hint(self, text: str, tooltip: str = "") -> None:
+        """A muted line at the foot of the thread (while the agent works: the next request can be typed); ``tooltip``:
+        the whole of it for who wants more than the line says."""
         self._hint.setText(text)
-        _sheet(self._hint, f"font-size: 11px; color: {self._palette_of()['fm_text_muted']};")
+        self._hint.setToolTip(plain_tooltip(tooltip))
+        _sheet(self._hint, look_of.text("consequence", self._palette_of()))
         self._hint.setVisible(bool(text))
         self._fit_timer.start()
 
@@ -1475,7 +1469,7 @@ class AgentThread(QScrollArea):
                 button.setFlat(True)
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
                 _sheet(button, f"QPushButton {{ color: {palette['fm_accent']}; background: transparent;"
-                               " border: none; padding: 3px 0; text-align: left; }"
+                               f" border: none; padding: 3px 0; text-align: left; font-size: {look_of.FONT_BODY}px; }}"
                                " QPushButton:hover { text-decoration: underline; }")
         self._append(_Item(row, name, 'output', look))
         self.end_answer()
@@ -1515,7 +1509,7 @@ class AgentThread(QScrollArea):
             label.linkHovered.connect(lambda link, shown=item: self._link_hovered(link, shown))
 
             def look(palette: dict, _dark: bool, shown=item) -> None:
-                _sheet(shown.widget, f"font-size: 13px; color: {palette['fm_text']};")
+                _sheet(shown.widget, f"font-size: {look_of.FONT_CONVERSATION}px; color: {palette['fm_text']};")
                 if shown.plain:  # its links and its code take the colors of the theme
                     self._render_answer(shown)
 

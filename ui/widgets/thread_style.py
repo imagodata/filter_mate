@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Dict
 
-from ..styles.mockup_design import SPACING
+from ..styles.mockup_design import SPACING, TOKENS
 
 HOLD, DONE, OFFER, ERROR = "hold", "done", "offer", "error"
 PRIMARY, NEUTRAL, REFUSE, LINK = "primary", "neutral", "refuse", "link"
@@ -31,7 +31,13 @@ INSET = SPACING["fm_inset"]  # the frame of a card -> its widgets
 BLOCK = SPACING["fm_block"]  # between two lines of the thread
 RADIUS = 6  # px, every frame and every button
 
-FONT_TITLE, FONT_BODY, FONT_SMALL = 12, 12, 11  # px
+FONT_TITLE, FONT_BODY, FONT_SMALL = 12, 12, 11  # px, the cards
+FONT_CONVERSATION = 13  # px, what is said in the conversation: the bubble of the user and the answer
+
+
+def _whole(palette: Dict[str, str]) -> Dict[str, str]:
+    """``palette`` with the tokens it lacks (a partial palette: a test, a caller with a few colors) from the light theme."""
+    return palette if all(key in palette for key in TOKENS["light"]) else {**TOKENS["light"], **palette}
 
 
 def _channels(color: str):
@@ -61,17 +67,20 @@ def contrast(first: str, second: str) -> float:
 
 def done_color(palette: Dict[str, str]) -> str:
     """The green of a step or a change that went well (the point cloud text of the theme: dark on light, light on dark)."""
+    palette = _whole(palette)
     return palette["fm_strip_point_cloud_text"]
 
 
 def edge(palette: Dict[str, str]) -> str:
     """The line of a dashed frame and of a neutral button: most of the way between the border of a group and the muted text, so it
     keeps 3:1 against the surface (the borders of the groups, made to be quiet, do not)."""
+    palette = _whole(palette)
     return mix(palette["fm_group_border_on"], palette["fm_text_muted"], 0.6)
 
 
 def error_colors(palette: Dict[str, str], dark: bool):
     """``(background, border, text)`` of an error line: the danger color of the theme blended into the list color."""
+    palette = _whole(palette)
     background = mix(palette["fm_list"], palette["fm_danger"], 0.20 if dark else 0.07)
     border = mix(palette["fm_group_border"], palette["fm_danger"], 0.55)
     text = mix(palette["fm_text"], palette["fm_danger"], 0.18 if dark else 0.35)
@@ -80,6 +89,7 @@ def error_colors(palette: Dict[str, str], dark: bool):
 
 def frame(level: str, name: str, palette: Dict[str, str], dark: bool) -> str:
     """The stylesheet of the frame ``name`` of a line of this level (its labels get no frame of their own)."""
+    palette = _whole(palette)
     if level == HOLD:
         look = f"background: {palette['fm_list']}; border: 1px solid {palette['fm_accent']};"
     elif level == OFFER:
@@ -96,6 +106,7 @@ def frame(level: str, name: str, palette: Dict[str, str], dark: bool) -> str:
 def text(kind: str, palette: Dict[str, str], dark: bool = False, level: str = DONE) -> str:
     """The stylesheet of a text of a card: ``kind`` (the nature of the card, small and bold), ``title``, ``body``,
     ``consequence`` (what happens next, muted) or ``muted``."""
+    palette = _whole(palette)
     if kind == "kind":
         color = palette["fm_accent"] if level == HOLD else palette["fm_text_muted"]
         return f"font-size: {FONT_SMALL}px; font-weight: 600; color: {color};"
@@ -107,8 +118,31 @@ def text(kind: str, palette: Dict[str, str], dark: bool = False, level: str = DO
     return f"font-size: {FONT_SMALL}px; color: {palette['fm_text_muted']};"
 
 
+def chip(palette: Dict[str, str]) -> str:
+    """A small label on a card that names what the next line is (a question's header, the kind of a permission)."""
+    palette = _whole(palette)
+    return (f"background: {palette['fm_active']}; color: {palette['fm_text']}; border-radius: 4px; padding: 1px 6px;"
+            f" font-size: {FONT_SMALL}px; font-weight: 600;")
+
+
+def bubble(palette: Dict[str, str]) -> str:
+    """The bubble of a request of the user."""
+    palette = _whole(palette)
+    return (f"QLabel#label_agent_request {{ background: {palette['fm_active']}; color: {palette['fm_text']};"
+            f" font-size: {FONT_CONVERSATION}px; border-top-left-radius: 10px; border-top-right-radius: 10px;"
+            f" border-bottom-left-radius: 10px; border-bottom-right-radius: 2px; padding: {GAP}px {INSET + 2}px; }}")
+
+
+def field(palette: Dict[str, str]) -> str:
+    """A line edit on a card."""
+    palette = _whole(palette)
+    return (f"QLineEdit {{ font-size: {FONT_BODY}px; color: {palette['fm_text']}; background: {palette['fm_field']};"
+            f" border: 1px solid {palette['fm_field_border']}; border-radius: 4px; padding: 2px {GAP}px; }}")
+
+
 def button(role: str, palette: Dict[str, str], dark: bool = False, danger: bool = False) -> str:
     """The stylesheet of a button of this role. ``danger``: a neutral button of an error card takes its colors."""
+    palette = _whole(palette)
     disabled = (f" QPushButton:disabled {{ color: {palette['fm_text_disabled']}; border-color:"
                 f" {palette['fm_group_border']}; }}")
     if role == PRIMARY:

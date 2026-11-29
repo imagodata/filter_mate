@@ -1254,8 +1254,11 @@ def check_chat(provider, layer, authcfg, work):
     check("the change is reported in its card, not twice", "Filter on communes" in panel.thread.toPlainText()
           and panel.thread.toPlainText().count("Filter on communes") == 1
           and "Filter" not in panel.status.text(), (panel.status.text(), panel.thread.toPlainText()[-200:]))
-    check("the line under the thread says what the request weighed",
-          panel.status.text() == "This request: 15 tokens read (0 from the cache), 9 written", panel.status.text())
+    import re as _re
+    check("the line under the thread says how long the request took and how many tokens it weighed",
+          _re.fullmatch(r"Took \d+ s \u00b7 24 tokens", panel.status.text()) is not None, panel.status.text())
+    check("the detail is in its tooltip, as it was said", "This request: 15 tokens read (0 from the cache), 9 written"
+          in panel.status.toolTip(), panel.status.toolTip())
     check("the input was emptied", panel.input.text() == "")
     check("undo is offered", panel.undo_offered())
     from qgis.PyQt.QtWidgets import QPushButton as _Button
