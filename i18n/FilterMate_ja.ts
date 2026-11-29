@@ -333,6 +333,21 @@ Do you agree?</source>
         <translation>候補：どれかをクリックするまで何も変わりません。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>候補</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>どれかをクリックするまで何も変わりません。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>候補を非表示にする</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>{} を地図に使う</translation>

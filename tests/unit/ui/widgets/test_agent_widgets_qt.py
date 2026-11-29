@@ -801,3 +801,193 @@ class TestView:
         thread.show()
         _run(150)
         assert _in_view(thread, card), _whole(thread, card)
+
+
+# --- the grammar of the thread (docs/AGENT_THREAD_GRAMMAR.md, ui/widgets/thread_style.py) ---------------------------
+
+_PROPOSALS = {"heading": "Suggestions", "note": "Nothing changes until you click one.", "dismiss": "Hide the suggestions"}
+
+
+class TestGrammar:
+    @pytest.mark.parametrize("dark", [False, True])
+    def test_every_text_and_button_of_the_grammar_is_readable_in_both_themes(self, dark):
+        from_tokens = importlib.import_module(f"{_PKG}.ui.styles.mockup_design").tokens
+        palette, style = from_tokens(dark), thread_module.look_of
+        background = {style.HOLD: palette["fm_list"], style.DONE: palette["fm_group"], style.OFFER: palette["fm_list"],
+                      style.ERROR: style.error_colors(palette, dark)[0]}
+        for level, ground in background.items():
+            assert style.contrast(palette["fm_text"], ground) >= 7
+            assert style.contrast(palette["fm_text_muted"], ground) >= 4.5, level
+            assert style.contrast(palette["fm_accent"], ground) >= 4.5, level
+        for ground in (palette["fm_list"], palette["fm_bg"]):  # the line of a dashed frame, of a neutral button
+            assert style.contrast(style.edge(palette), ground) >= 3
+        assert style.contrast(palette["fm_accent_text"], palette["fm_accent"]) >= 4.5  # the text of a primary button
+        assert style.contrast(style.error_colors(palette, dark)[2], style.error_colors(palette, dark)[0]) >= 7
+        assert style.contrast(style.done_color(palette), palette["fm_group"]) >= 4.5
+
+    def test_no_color_is_written_in_a_sheet_that_the_theme_did_not_give(self):
+        import re
+        from_tokens = importlib.import_module(f"{_PKG}.ui.styles.mockup_design").tokens
+        style = thread_module.look_of
+        for dark in (False, True):
+            palette = from_tokens(dark)
+            allowed = {value.lower() for value in palette.values() if value.startswith("#")}
+            sheets = [style.frame(level, "x", palette, dark) for level in (style.HOLD, style.DONE, style.OFFER)]
+            sheets += [style.text(kind, palette, dark) for kind in ("kind", "title", "body", "consequence")]
+            sheets += [style.button(role, palette, dark) for role in (style.PRIMARY, style.LINK, style.REFUSE)]
+            for sheet in sheets:  # only the colors of the palette, and the white of nothing
+                for color in re.findall(r"#[0-9a-fA-F]{6}\b", sheet):
+                    derived = {style.mix(palette["fm_accent"], palette["fm_text"], 0.12), style.edge(palette)}
+                    assert color.lower() in allowed or color.lower() in derived, color
+
+    def test_the_mix_of_two_colors(self):
+        style = thread_module.look_of
+        assert style.mix("#000000", "#ffffff", 0.5) == "#808080" and style.mix("#102030", "#102030", 0.7) == "#102030"
+
+    def test_the_spacing_is_the_one_of_the_dock(self):
+        mockup = importlib.import_module(f"{_PKG}.ui.styles.mockup_design")
+        style = thread_module.look_of
+        assert (style.GAP, style.INSET, style.BLOCK) == (mockup.SPACING["fm_gap"], mockup.SPACING["fm_inset"],
+                                                         mockup.SPACING["fm_block"])
+
+
+class TestProposals:
+    def _items(self, clicked):
+        return [("Put the layers in order", lambda: clicked.append("order")),
+                ("Label communes", lambda: clicked.append("labels"))]
+
+    def test_one_strip_with_a_button_each_that_applies_nothing_by_itself(self, thread):
+        clicked = []
+        strip = thread.add_proposals(_PROPOSALS, self._items(clicked))
+        _run()
+        assert [button.text() for button in strip.buttons] == ["Put the layers in order", "Label communes"]
+        assert clicked == [] and strip.note.text() == _PROPOSALS["note"] and not strip.folded
+        strip.buttons[1].click()
+        assert clicked == ["labels"]
+        assert thread._items[-1].kind == "proposals" and "Put the layers in order" in thread.toPlainText()
+
+    def test_it_can_be_folded_with_its_count_and_hidden_with_a_gesture(self, thread):
+        strip = thread.add_proposals(_PROPOSALS, self._items([]))
+        _run()
+        open_height = strip.height()
+        strip.toggle.click()
+        _run()
+        assert strip.folded and strip.height() < open_height and "· 2" in strip.toggle.text()
+        assert not strip.body.isVisibleTo(strip)
+        strip.toggle.click()
+        assert not strip.folded
+        assert strip.dismiss.accessibleName() == "Hide the suggestions" and strip.toggle.accessibleName() == "Suggestions"
+        strip.dismiss.click()
+        _run()
+        assert not any(item.kind == "proposals" for item in thread._items) and "Suggestions" not in thread.toPlainText()
+
+    def test_the_next_request_folds_them(self, thread):
+        strip = thread.add_proposals(_PROPOSALS, self._items([]))
+        thread.add_user("Et maintenant les routes")
+        assert strip.folded
+
+    def test_a_view_at_the_end_follows_the_strip_and_the_end_of_the_answer_stays_in_view(self, thread):
+        thread.add_user("Une question")
+        thread.add_text("Un long paragraphe de réponse qui passe à la ligne. " * 120)
+        thread.end_answer()
+        _run(thread_module.ANSWER_DELAY_MS + 200)
+        strip = thread.add_proposals(_PROPOSALS, self._items([]))
+        _run(200)
+        bar = thread.verticalScrollBar()
+        assert not strip.folded and bar.value() >= bar.maximum() - 4
+        answer = next(item.widget for item in thread._items if item.kind == "text")
+        bottom = answer.mapTo(thread.widget(), QtCore.QPoint(0, answer.height())).y()
+        assert bar.value() < bottom <= bar.value() + thread.viewport().height()
+
+    def test_in_a_thread_too_short_for_it_the_strip_arrives_folded(self, thread):
+        thread.resize(400, 200)
+        _run()
+        assert thread.add_proposals(_PROPOSALS, self._items([])).folded
+
+    def test_folding_it_gives_its_room_back(self, thread):
+        _fill(thread)
+        strip = thread.add_proposals(_PROPOSALS, self._items([]))
+        _run(150)
+        open_height = thread.widget().minimumHeight()
+        strip.toggle.click()
+        _run(150)
+        assert thread.widget().minimumHeight() < open_height
+        assert strip.toggle.accessibleName() == "Suggestions \u00b7 2"
+
+    def test_a_reader_who_went_up_keeps_the_view(self, thread):
+        _fill(thread)
+        bar = thread.verticalScrollBar()
+        bar.setValue(bar.maximum() // 2)
+        kept = bar.value()
+        thread.add_proposals(_PROPOSALS, self._items([]))
+        _run(150)
+        assert bar.value() == kept
+
+
+class TestChangeCardAndSteps:
+    def test_undo_sits_on_the_last_card_of_the_step_and_compare_on_each(self, thread):
+        thread.add_user("deux filtres")
+        first = thread.add_card("Filter on communes: population > 10", True, "population > 10", "9 / 12")
+        second = thread.add_card("Filter on batiments", True, "intersects", "40 / 60")
+        for card in (first, second):
+            card.compare_key = ("step", card._title_text)
+            card.set_compare(True)
+        thread.set_compare_possible(True)
+        thread.set_undo_possible(True)
+        _run()
+        assert first.undo_button.isHidden() and not second.undo_button.isHidden()
+        assert not first.compare_button.isHidden() and not second.compare_button.isHidden()
+        assert second.undo_button.accessibleDescription() == "Filter on batiments"
+
+    def test_an_expression_the_title_already_says_is_not_said_twice(self, thread):
+        said = thread.add_card("Filter on communes: population > 10000", True, '"population" > 10000', "9 / 12")
+        other = thread.add_card("Filter on batiments by communes", True, "intersects", "40 / 60")
+        failed = thread.add_card("Filter on roads: nature = 'x'", False, "nature = 'x'", "")
+        assert said._detail is None and other._detail is not None and failed._detail is not None
+        assert "population" in thread.toPlainText()  # the text of the thread keeps it
+
+    def test_the_title_has_the_width_of_the_card_the_actions_sit_under_it(self, thread):
+        card = thread.add_card("Filter on communes: population > 10000", True, "", "9 / 12")
+        card.compare_key = "k"
+        card.set_compare(True)
+        thread.set_compare_possible(True)
+        thread.set_undo_possible(True)
+        _run()
+        assert card.compare_button.geometry().top() > card._title.geometry().bottom() - 2 or \
+            card.compare_button.mapTo(card, QtCore.QPoint(0, 0)).y() > card._title.mapTo(card, QtCore.QPoint(0, 0)).y()
+
+    def test_a_long_step_wraps_under_its_words_not_under_its_mark(self, thread):
+        thread.add_step("Download the layer of the buildings of the whole department, in all its parts " * 2)
+        _run()
+        item = thread._items[-1]
+        assert item.label.x() > item.mark.x() and item.label.height() > item.mark.height()
+
+    def test_an_error_holds_its_two_ways_out_in_the_card(self, thread):
+        calls = []
+        thread.add_error("Nothing answers at localhost.", "Is Ollama running?", "Send it again",
+                         lambda: calls.append("again"), "Open the settings", lambda: calls.append("settings"))
+        card = thread.findChild(QtWidgets.QFrame, "frame_agent_error")
+        again = card.findChild(QtWidgets.QPushButton, "pushButton_agent_error_action")
+        second = card.findChild(QtWidgets.QPushButton, "pushButton_agent_error_second")
+        again.click()
+        second.click()
+        assert calls == ["again", "settings"] and second.isFlat()
+        assert thread.findChild(QtWidgets.QPushButton, "pushButton_agent_link") is None
+
+
+class TestUndoCard:
+    def test_when_the_last_card_is_undone_the_one_before_carries_the_undo(self, thread):
+        thread.add_user("deux filtres")
+        first = thread.add_card("Filter on communes", True, "", "")
+        second = thread.add_card("Filter on batiments", True, "", "")
+        second.set_undone(True)  # the history undid the later card only
+        assert thread.set_undo_possible(True) is True
+        assert not first.undo_button.isHidden() and second.undo_button.isHidden()
+        first.set_undone(True)
+        assert thread.set_undo_possible(True) is False
+
+    def test_an_expression_is_said_again_when_the_title_goes_on_with_another_value(self):
+        same = thread_module._same_words
+        assert same("Filter on communes: population > 10000", '"population" > 10000')
+        assert not same("Filter on roads: id = 12", '"id" = 1')
+        assert not same("Filter on roads: nom = 'Paris'", "\"nom\" = 'paris'")

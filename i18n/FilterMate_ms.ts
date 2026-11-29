@@ -333,6 +333,21 @@ Adakah anda bersetuju?</translation>
         <translation>Cadangan: tiada apa yang berubah sehingga anda mengklik salah satu.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Cadangan</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Tiada apa yang berubah sehingga anda mengklik salah satu.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Sembunyikan cadangan</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Gunakan {} untuk peta</translation>

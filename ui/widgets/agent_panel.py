@@ -2751,16 +2751,17 @@ class AgentPanel(QFrame):
         self._in_answer = False
 
     def show_error(self, title: str, detail: str = "", offer_settings: bool = False, action: str = "",
-                   on_action=None) -> None:
+                   on_action=None, second: str = "", on_second=None) -> None:
         """A request that failed, as a card in the thread (mockup: Error board).
 
         Every error carries its recourse (S5): opening the settings, or ``action`` running ``on_action``
-        (sending the returned request again), never bare text.
+        (sending the returned request again), never bare text. ``second``: a link in the card beside the button (the
+        settings, when sending again may work too).
         """
         self._show_conversation()
         label = _tr("Open the settings") if offer_settings else action
         callback = self.settings_requested.emit if offer_settings else on_action
-        self.thread.add_error(title, detail, label, callback)
+        self.thread.add_error(title, detail, label, callback, second, on_second)
         self._in_answer = False
 
     def begin_step(self) -> None:
@@ -2803,6 +2804,13 @@ class AgentPanel(QFrame):
         """A button the agent puts in the thread: the user goes to a setting when they want."""
         self._show_conversation()
         self.thread.add_link(label, on_click)
+        self._in_answer = False
+
+    def add_proposals(self, texts: dict, items) -> None:
+        """What the agent offers after a request: one strip under the answer, ``items`` as ``(label, on_click)``
+        (agent_thread.ProposalStrip). Nothing is applied by showing it."""
+        self._show_conversation()
+        self.thread.add_proposals(texts, items)
         self._in_answer = False
 
     def add_note(self, text: str) -> None:

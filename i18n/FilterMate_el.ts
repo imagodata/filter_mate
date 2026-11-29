@@ -333,6 +333,21 @@ Do you agree?</source>
         <translation>Προτάσεις: τίποτα δεν αλλάζει μέχρι να κάνεις κλικ σε μία.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Προτάσεις</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Τίποτα δεν αλλάζει μέχρι να κάνεις κλικ σε μία.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Απόκρυψη των προτάσεων</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Χρήση του {} για τον χάρτη</translation>

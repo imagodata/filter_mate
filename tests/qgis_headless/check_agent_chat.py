@@ -3921,8 +3921,10 @@ def check_thread_theme():
     check("theme: every text has a light color, none of the dark theme", light["fm_text"] in sheets and not any(
         night[key] in sheets for key in ("fm_text", "fm_group", "fm_active", "fm_list") if night[key] != light[key]))
     step = [label for label in thread.widget().findChildren(QLabel) if "Reading the layers" in label.text()]
-    check("theme: a done step keeps its text and takes the light green", step and "#146a55" in step[0].text(),
-          [label.text() for label in step])
+    marks = [label for label in thread.widget().findChildren(QLabel) if label.text() == "\u2713"
+             and light["fm_strip_point_cloud_text"] in label.styleSheet()]
+    check("theme: a done step keeps its text and its mark takes the light green", step and marks
+          and night["fm_strip_point_cloud_text"] not in marks[0].styleSheet(), [label.text() for label in step])
 
 
 def check_dialect(layer):

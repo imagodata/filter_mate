@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, the thread of the conversation has one grammar (5.1.4, first slice: the suggestions, the change cards, the
+  step and error lines; `docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`). The three suggestions after a
+  request are one strip, not a sentence and three outlined buttons that looked like the ones of the settings: a dashed
+  frame (an offer, not part of the conversation), *Suggestions* and *Nothing changes until you click one.*, neutral
+  buttons, a ✕ to hide the strip, folded to its heading when the next request starts, and at once when the thread is too short to hold it. A change card gives its title the full width (Compare and Undo move under the text), shows Undo on
+  one card of a step only (the last that is not undone), and does not repeat an expression the title already says. An error card holds *Send it
+  again* and *Open the settings* together (the link used to float under the card). A long step wraps under its words.
+  The colors all come from the theme: the dark error card and the green of a step done are computed from the tokens,
+  not written in the code. Three strings (*Suggestions*, *Nothing changes until you click one.*, *Hide the
+  suggestions*) in the 34 languages. Tests: `tests/unit/ui/widgets/test_agent_widgets_qt.py` (contrast of every pair in
+  both themes, strip, cards, steps), `tests/qgis_headless/capture_agent_thread.py` (pictures of every line of the
+  thread).
+
 - Agent, the cards that ask before an action (5.1.4): each says what is true of this call, not of its tool, in the 34
   languages. A file of the computer added with `add_layer` is no longer "a remote source" with "⚠ Reaches outside QGIS";
   an address on the host of a source you enabled and any other address are told apart, the second with a warning.
