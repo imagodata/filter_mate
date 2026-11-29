@@ -11,8 +11,8 @@ def test_the_instructions_send_to_the_index_before_refusing():
     """With the index only: the option off offers every tool, and no index nor use_tools."""
     from core.agent.tool_index import INDEX_TITLE
     assert "Before saying a thing cannot be done, look here" in INDEX_TITLE
-    assert "add in one call every tool the request needs" in INDEX_TITLE
-    assert "use_tools" not in SYSTEM_PROMPT and "load its instructions first" in SYSTEM_PROMPT
+    assert INDEX_TITLE.endswith("use_tools. Before saying a thing cannot be done, look here:")
+    assert "use_tools" not in SYSTEM_PROMPT and "load_skill, once, first" in SYSTEM_PROMPT
     assert "Do not call a read tool when the state of the project sent with the request already answers" in SYSTEM_PROMPT
 
 
@@ -48,3 +48,14 @@ def test_remove_layers_says_never_to_hide():
     from core.agent.tool_catalog import chat_tools
     remove = next(tool for tool in chat_tools() if tool.name == "remove_layers")
     assert "never to hide or to filter" in remove.description
+
+
+def test_one_rule_chooses_between_one_tool_and_a_task():
+    """2026-11-29 (audit): both mechanisms were presented as "first". One tool: use_tools; a task of several steps:
+    load_skill, which brings its tools; and what a request arrives with is used, not asked again."""
+    from core.agent.tool_catalog import USE_TOOLS_TOOL, skill_tool
+    from core.agent.tool_index import INDEX_TITLE
+    assert "load its instructions first" not in SYSTEM_PROMPT and "add with use_tools" not in INDEX_TITLE
+    assert "its tools and skill loaded: use them" in SYSTEM_PROMPT
+    assert "A task of several steps: load_skill" in USE_TOOLS_TOOL.description
+    assert "its tools come with it" in skill_tool().description

@@ -142,7 +142,7 @@ class LookTurn:
         host._set_activity("reading")
         # What the click costs: a short exchange with the model, the state of the project with it, an image when the
         # tool is there.
-        return bool(engine.send(look_turn.LOOK_MESSAGE, summary))
+        return bool(engine.send(look_turn.LOOK_MESSAGE, summary, preload=()))  # no skill is pre-offered to this turn
 
     def cancel(self) -> None:
         """Stop the turn (the Stop button, a project closing): nothing is shown of it."""

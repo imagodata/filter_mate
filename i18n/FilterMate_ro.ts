@@ -338,6 +338,21 @@ Sunteți de acord?</translation>
         <translation>Nicio sugestie deocamdată.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Sugestii</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Nimic nu se schimbă până nu faci clic pe una.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Ascunde sugestiile</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Folosește {} pentru hartă</translation>
@@ -575,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Serviciul este citit în fundal: copia poate fi anulată. Ești de acord?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zonă: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1149,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Sunteți de acord?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Agentul dorește să adauge la proiect acest strat al unui serviciu web:
+{} · {}
+
+Pe zona de lucru: stratul este copiat în fișierele temporare când serverul conține puține entități acolo, altfel rămâne pe serviciu, decupat la zonă. Sunteți de acord?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

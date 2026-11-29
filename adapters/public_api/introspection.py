@@ -80,10 +80,73 @@ def _refuse_web_service(layer) -> None:
         # 2026-11-24: the way out said with the refusal; without it a model tried four tools, exported the layer
         # and could not open its own file again (a session of QGIS 4 on 'Pays du monde'). Only for a layer of a
         # vector service local_copy copies (a WMS copy is a rendered image, a WCS or a tile service is not copied).
-        from ..qgis.stream_copy import can_copy
-        way_out = ". local_copy makes a local copy of it that this tool reads" \
+        from ..qgis.stream_copy import can_copy, copy_limits
+        way_out = (". local_copy makes a local copy of it over its area (area: a layer, a box or a WKT; up to "
+                   f"{copy_limits().auto_features:,} features) that this tool reads")\
             if can_copy(layer) and layer_kind(layer) is LayerKind.VECTOR else ""
         raise ValueError(f"'{layer.name()}' is a web service: it is not read to answer this{way_out}")
+
+
+def _copyable_service(layer) -> bool:
+    """A vector layer of a web service that can be read in an area: WFS, OGC API Features, ArcGIS Feature Service."""
+    if layer_kind(layer) is not LayerKind.VECTOR or not _is_web_service(layer):
+        return False
+    from ..qgis import service_area
+    from ..qgis.stream_copy import can_copy
+    return can_copy(layer) and service_area.supported(layer)  # QGIS before 3.26 cannot read a service within bounds
+
+
+def _service_zone(layer):
+    """``(rect, words)``: where a tool answers for a web service layer: the area it is cut to, else the work area
+    (``work_area.resolve``); the rectangle is in the CRS of the layer.
+
+    Raises:
+        ValueError: No area to take, or one the layer cannot be asked in.
+    """
+    from qgis.core import QgsRectangle
+    from ...core.domain.source_capability import split_extent_subset
+    from .work_area import resolve
+    _rest, clip, _clean = split_extent_subset(layer.subsetString())
+    if clip is not None:
+        return QgsRectangle(*clip), "the area this layer is cut to"
+    found = resolve()
+    return found.rect_in(layer.crs()), found.words
+
+
+def _too_many(layer, words: str, cap: int) -> str:
+    from ..qgis.stream_copy import copy_limits
+    return (f"'{layer.name()}' holds more than {cap:,} features in {words}: a tool reads at most that many from a "
+            f"service. Narrow it: local_copy with a smaller area (area), or filter the layer first (apply_filter, "
+            f"its server applies it), then ask again; local_copy of the agent copies up to {copy_limits().auto_features:,}.")
+
+
+def _service_read(layer, expression: str = '', cap: Optional[int] = None, seconds: Optional[float] = None,
+                  own_filter: bool = True):
+    """``(AreaRead, words, cap)``: the features of a web service layer in its area, at most ``cap``.
+
+    2026-11-29 (audit P2): ``field_values``, ``preview_filter``, ``layer_statistics`` and ``sample_features`` refused a
+    layer of a service ("local_copy makes a copy"): impossible to check a value or count before copying. They answer
+    in the area, read bounded in a worker (``service_area.read``), and say when the area holds more than they read.
+
+    Raises:
+        ValueError: A service this QGIS cannot read within bounds, one that did not answer, no area to take.
+    """
+    from ..qgis import service_area
+    from ..qgis.remote_materializer import materialization_limits
+    from ...config.config import ENV_VARS
+    limits = materialization_limits({'CONFIG_DATA': ENV_VARS.get('CONFIG_DATA', {})})  # APP.OPTIONS.REMOTE_MATERIALIZATION
+    cap = int(cap or limits.max_features)
+    rect, words = _service_zone(layer)
+    found = service_area.read(layer, rect, cap, float(seconds or limits.timeout_seconds), expression=expression,
+                              own_filter=own_filter)
+    if found.reason == 'unverified_filter':
+        # Nothing came, and a read cannot tell no feature from an answer it could not check: the server counts.
+        counted = service_area.count(layer, rect, filtered=own_filter)
+        if counted.count != 0:
+            raise ValueError(f"the service gave no feature in {words}, and could not confirm that it holds none: ask a "
+                             "smaller area, or check the layer on the map")
+        found = service_area.AreaRead([], True, '', 0)
+    return found, words, cap
 
 
 def _resolve(reference: str):
@@ -318,12 +381,32 @@ def field_values(reference: str, field_name: str, search: str = '', limit: int =
     index = layer.fields().lookupField(field_name)
     if index < 0:
         return None
-    _refuse_web_service(layer)
     limit = max(1, min(int(limit), MAX_VALUES))
     field = layer.fields().at(index)
-    # One more than asked tells whether there are others, and one more for the NULL left out below.
-    found = (layer.uniqueStringsMatching(index, search, limit + 2) if search
-             else layer.uniqueValues(index, limit + 2))
+    zone: Dict[str, Any] = {}
+    if _copyable_service(layer):
+        read, words, cap = _service_read(layer)
+        distinct, seen = [], set()
+        wanted = (search or '').lower()
+        for feature in read.features:
+            value = feature.attribute(index)
+            shown = _json_value(value)  # what the answer holds: a date as its ISO text, not as a QDate
+            key = (type(shown).__name__, str(shown))
+            if key in seen or (wanted and wanted not in str(shown).lower()):
+                continue
+            seen.add(key)
+            distinct.append(value)
+        found = distinct
+        zone = {'area': words, 'features_read': len(read.features)}
+        if not read.complete:
+            zone['complete'] = False
+            zone['note'] = (f"read from the first {cap:,} features of {words}, the area holds more: other values may "
+                            "exist; narrow the area, or filter the layer, to be sure")
+    else:
+        _refuse_web_service(layer)
+        # One more than asked tells whether there are others, and one more for the NULL left out below.
+        found = (layer.uniqueStringsMatching(index, search, limit + 2) if search
+                 else layer.uniqueValues(index, limit + 2))
     converted = [_json_value(item) for item in found]
     # A value cut to fit would give a filter that matches nothing.
     values = [value for value in converted
@@ -331,9 +414,13 @@ def field_values(reference: str, field_name: str, search: str = '', limit: int =
     values.sort(key=lambda item: (isinstance(item, str), item))
     result: Dict[str, Any] = {'layer_name': layer.name(), 'field': field.name(),
                               'values': values[:limit], 'truncated': len(values) > limit}
+    result.update(zone)
     if not search and (field.isNumeric() or field.isDateOrTime()):
-        result['minimum'] = _json_value(_safe(lambda: layer.minimumValue(index)))
-        result['maximum'] = _json_value(_safe(lambda: layer.maximumValue(index)))
+        if zone:
+            result['minimum'], result['maximum'] = (values[0], values[-1]) if values else (None, None)
+        else:
+            result['minimum'] = _json_value(_safe(lambda: layer.minimumValue(index)))
+            result['maximum'] = _json_value(_safe(lambda: layer.maximumValue(index)))
     return result
 
 
@@ -355,8 +442,10 @@ def preview_filter(reference: str, expression: str) -> Optional[Dict[str, Any]]:
         return None
     if layer.providerType() in _NOT_REOPENABLE:
         raise ValueError(f"'{layer.name()}' is held in memory and cannot be tried on a copy: apply the filter directly")
-    _refuse_web_service(layer)
     answer: Dict[str, Any] = {'layer_name': layer.name(), 'expression': expression}
+    if _copyable_service(layer):
+        return _preview_in_area(layer, expression, answer)
+    _refuse_web_service(layer)
     unknown = _unknown_names(layer, expression)
     if unknown:
         return {**answer, 'valid': False, 'error': (
@@ -382,6 +471,28 @@ def preview_filter(reference: str, expression: str) -> Optional[Dict[str, Any]]:
     if exact is not None:
         note_trial(trial, exact)  # the filter applied next is not counted again (feature_count.adopt_trial)
     return {**answer, 'valid': True, 'feature_count': -1 if exact is None else exact}
+
+
+def _preview_in_area(layer, expression: str, answer: Dict[str, Any]) -> Dict[str, Any]:
+    """What ``expression`` keeps of the features of a web service layer in its area: read there, bounded, and tested
+    here (a QGIS expression on each feature); ``complete`` False when the area holds more than was read."""
+    from qgis.core import QgsExpression
+    parsed = QgsExpression(expression)
+    if parsed.hasParserError():
+        return {**answer, 'valid': False, 'error': parsed.parserErrorString()[:MAX_VALUE_CHARS]}
+    known = {name.lower() for name in layer.fields().names()} | _IMPLICIT_COLUMNS
+    unknown = sorted({name for name in quoted_identifiers(expression) if name.lower() not in known})
+    if unknown:
+        return {**answer, 'valid': False, 'error': (
+            f"unknown field(s): {', '.join(unknown)}. Field names take double quotes, text values single quotes.")}
+    read, words, cap = _service_read(layer, expression=expression, own_filter=False)  # a trial replaces the filter
+    answer.update({'valid': True, 'feature_count': len(read.features), 'area': words})
+    if not read.complete:
+        answer['complete'] = False
+        answer['note'] = (f"at least {len(read.features):,} of the first {cap:,} features of {words} are kept: the "
+                          "area holds more. Narrow it (local_copy with a smaller area) or add a condition, to count "
+                          "them all")
+    return answer
 
 
 def _unknown_names(layer, expression: str) -> List[str]:
@@ -606,19 +717,33 @@ def layer_statistics(reference: str, field_name: str = '', group_by: str = '', m
         raise ValueError("measure is 'length', 'area' or nothing")
     if field_name and measure:
         raise ValueError('give a field or a measure, not both')
-    _refuse_web_service(layer)
-    known = layer.selectedFeatureCount() if selected_only else (_safe(lambda: features_to_read(layer), -1) or 0)
+    in_area = ''
+    if _copyable_service(layer):
+        # A web service: its features of the area, read bounded in a worker; statistics of a part would mislead, so an
+        # area that holds more than the bound is refused, with what to do (2026-11-29, audit P2).
+        if selected_only and layer.selectedFeatureCount():
+            raise ValueError(f"'{layer.name()}' is a web service: its selection is not read; give selected_only false")
+        found, in_area, cap = _service_read(layer)
+        if not found.complete:
+            raise ValueError(_too_many(layer, in_area, cap))
+        known, rows = len(found.features), iter(found.features)
+    else:
+        _refuse_web_service(layer)
+        known = layer.selectedFeatureCount() if selected_only else (_safe(lambda: features_to_read(layer), -1) or 0)
+        rows = None
     too_many = (f"'{layer.name()}' has more than {MAX_STAT_FEATURES} features to read: filter it or select "
                 "features first")
     if known > MAX_STAT_FEATURES:
         raise ValueError(too_many)
     run, unit, ellipsoid = _measurer(layer, measure) if measure else (None, '', '')
     numeric = bool(measure) or (index >= 0 and fields.at(index).isNumeric())
-    request = _request(layer, [item for item in (index, group_index) if item >= 0], bool(measure), selected_only)
+    if rows is None:
+        request = _request(layer, [item for item in (index, group_index) if item >= 0], bool(measure), selected_only)
+        rows = layer.getFeatures(request)
     overall = _Series(numeric)
     groups: Dict[Any, _Series] = {}
     read = 0
-    for feature in layer.getFeatures(request):
+    for feature in rows:
         read += 1
         if read > MAX_STAT_FEATURES:
             raise ValueError(too_many)
@@ -641,6 +766,8 @@ def layer_statistics(reference: str, field_name: str = '', group_by: str = '', m
     answer: Dict[str, Any] = {'layer_name': layer.name(), 'field': fields.at(index).name() if index >= 0 else '',
                               'measure': measure, 'unit': unit, 'ellipsoid': ellipsoid, 'selected_only': selected_only,
                               'feature_count': read}
+    if in_area:
+        answer['area'] = in_area
     counting = index < 0 and not measure
     if not counting:
         answer['statistics'] = overall.summary()
@@ -737,6 +864,29 @@ def sample_features(reference: str, limit: int = 5, fields: Optional[List[str]] 
     limit = max(1, min(int(limit), MAX_SAMPLE))
     indexes = _field_indexes(layer, fields)
     shown_only = _is_web_service(layer)
+    if _copyable_service(layer):
+        # In the area of the layer, a few features of it (with a condition too): read bounded, in a worker.
+        if selected_only:
+            raise ValueError(f"'{layer.name()}' is a web service: nothing is selected in it to sample; give an "
+                             "expression instead")
+        if expression:
+            problem = expression_problem(expression)
+            if problem:
+                raise ValueError(f"This expression cannot be used: {problem}")
+        # With a condition, the features of the area are read up to the cap of the tools and the first ones that meet it
+        # are kept; without, a few are enough.
+        found, words, _cap = _service_read(layer, expression=expression, cap=None if expression else limit + 1,
+                                           seconds=60.0 if expression else 30.0)
+        rows = []
+        for feature in found.features[:limit]:
+            row = {'attributes': _attributes(feature, indexes, layer.fields())}  # no fid: the clone numbers its own
+            if geometry:
+                row['geometry'] = _shape(feature.geometry())
+            rows.append(row)
+        crs = _safe(layer.crs)
+        return {'layer_name': layer.name(), 'crs_authid': (_safe(crs.authid, '') if crs is not None else '') or '',
+                'features': rows, 'truncated': len(found.features) > limit or not found.complete,
+                'fields_truncated': not fields and layer.fields().count() > MAX_SAMPLE_FIELDS, 'scope': words}
     if shown_only:
         if expression or selected_only:
             raise ValueError(f"'{layer.name()}' is a web service: only a few of the features the map shows are read, "

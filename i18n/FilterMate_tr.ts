@@ -338,6 +338,21 @@ Onaylıyor musunuz?</translation>
         <translation>Şimdilik öneri yok.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Öneriler</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Birine tıklayana kadar hiçbir şey değişmez.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Önerileri gizle</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Harita için {} kullan</translation>
@@ -575,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Hizmet arka planda okunur: kopyalama iptal edilebilir. Onaylıyor musunuz?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Bölge: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1149,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Onaylıyor musunuz?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Aracı, bir web hizmetinin şu katmanını projeye eklemek istiyor:
+{} · {}
+
+Çalışma bölgesinde: sunucuda orada az özellik varsa katman geçici dosyalara kopyalanır, yoksa hizmette kalır ve bölgeye göre kırpılır. Onaylıyor musunuz?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

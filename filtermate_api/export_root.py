@@ -65,10 +65,16 @@ def prepare_export_root(root: Path) -> Path:
     return root
 
 
+def valid_subfolder(subfolder: str) -> bool:
+    """Whether ``subfolder`` is one a client may name (a or a/b, letters, digits, ``_ . -``, no ``..``): read before
+    anything is asked or opened, as no root changes the answer."""
+    # fullmatch: ``$`` alone would let a trailing newline through ("a\n").
+    return bool(_SUBFOLDER.fullmatch(subfolder or "")) and ".." not in (subfolder or "").split("/")
+
+
 def resolve_export_folder(root: Path, subfolder: str) -> Path:
     """Folder below ``root`` for ``subfolder``; ValueError when it would escape it."""
-    # fullmatch: ``$`` alone would let a trailing newline through ("a\n").
-    if not _SUBFOLDER.fullmatch(subfolder or "") or ".." in subfolder.split("/"):
+    if not valid_subfolder(subfolder):
         raise ValueError("invalid subfolder")
     root = Path(root).resolve()
     folder = (root / subfolder).resolve()

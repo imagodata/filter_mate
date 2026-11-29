@@ -338,6 +338,21 @@ Do you agree?</source>
         <translation>ตอนนี้ยังไม่มีคำแนะนำ</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>คำแนะนำ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>จะไม่มีอะไรเปลี่ยนจนกว่าคุณจะคลิกข้อใดข้อหนึ่ง</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>ซ่อนคำแนะนำ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>ใช้ {} สำหรับแผนที่</translation>
@@ -575,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 ระบบอ่านบริการในเบื้องหลัง และสามารถยกเลิกการคัดลอกได้ คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>โซน: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1149,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>เอเจนต์ต้องการเพิ่มเลเยอร์นี้ของเว็บเซอร์วิสลงในโปรเจกต์:
+{} · {}
+
+บนโซนทำงาน: เลเยอร์จะถูกคัดลอกไปยังไฟล์ชั่วคราวเมื่อเซิร์ฟเวอร์มีฟีเจอร์ในโซนนั้นไม่มาก มิฉะนั้นจะอยู่บนบริการต่อไป โดยถูกตัดให้เหลือเฉพาะโซน คุณยินยอมหรือไม่?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

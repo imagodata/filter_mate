@@ -338,6 +338,21 @@ Hi esteu d'acord?</translation>
         <translation>Cap suggeriment per ara.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Suggeriments</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Res no canvia fins que no en cliques un.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Amaga els suggeriments</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Fes servir {} per al mapa</translation>
@@ -575,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 El servei es llegeix en segon pla: la còpia es pot cancel·lar. Hi estàs d'acord?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zona: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1149,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Hi esteu d'acord?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>L'agent vol afegir al projecte aquesta capa d'un servei web:
+{} · {}
+
+Sobre la zona de treball: la capa es copia als fitxers temporals quan el servidor hi té poques entitats; si no, es queda al servei, retallada a la zona. Hi esteu d'acord?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

@@ -338,6 +338,21 @@ Egyetért?</translation>
         <translation>Egyelőre nincs javaslat.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Javaslatok</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Semmi sem változik, amíg rá nem kattintasz valamelyikre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Javaslatok elrejtése</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>{} használata a térképhez</translation>
@@ -575,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 A szolgáltatás olvasása a háttérben történik: a másolás megszakítható. Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Terület: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1149,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Az ügynök hozzá szeretné adni a projekthez egy webszolgáltatás ezen rétegét:
+{} · {}
+
+A munkaterületen: a réteg az ideiglenes fájlokba másolódik, ha a szerver kevés elemet tart ott; különben a szolgáltatáson marad, a területre vágva. Elfogadja?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

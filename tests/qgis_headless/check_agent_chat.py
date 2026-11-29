@@ -625,7 +625,7 @@ def check_families(chat, provider, settings, ask):
 
     settings(tool_families=True)
     provider.reset((200, {}, tool_turn("load_skill", {"name": "cartography"})), (200, {}, text_turn("ok")))
-    check("families: a request that loads a skill ends", ask("how do I style a layer?"))
+    check("families: a request that loads a skill ends", ask("what can you do with maps?"))
 
     def names(index):
         return [tool["name"] for tool in provider.requests[index]["body"]["tools"]]
@@ -641,7 +641,7 @@ def check_families(chat, provider, settings, ask):
     # Token diet, lot 1: the core, the index of the others in the instructions, and use_tools adds what is named.
     settings(tool_families=True)  # a new conversation: the skill loaded above brought tools of its own
     provider.reset((200, {}, tool_turn("use_tools", {"names": ["sample_features"]})), (200, {}, text_turn("ok")))
-    check("families: a request that adds a tool ends", ask("show me a few roads"))
+    check("families: a request that adds a tool ends", ask("I need one of the other tools"))
     system = provider.requests[0]["body"]["system"][0]["text"] if provider.requests else ""
     check("families: the first request carries the core, use_tools and the index",
           len(provider.requests) == 2 and "use_tools" in names(0) and "sample_features" not in names(0)
@@ -654,7 +654,34 @@ def check_families(chat, provider, settings, ask):
     ask("hello")
     check("families off: every tool, no use_tools, no index",
           provider.requests and "use_tools" not in names(0) and "sample_features" in names(0)
-          and "Tools you can add with use_tools" not in provider.requests[0]["body"]["system"][0]["text"])
+          and "One tool more: use_tools" not in provider.requests[0]["body"]["system"][0]["text"])
+    settings()
+
+
+def check_preoffer(chat, provider, settings, ask):
+    """2026-11-29: the words of a request bring its tools and its skill to the first request, with no request to the
+    model more (core/agent/preoffer.py), and a request the words say nothing of goes as it did."""
+    def names(index):
+        return [tool["name"] for tool in provider.requests[index]["body"]["tools"]]
+
+    def history(index):
+        return json.dumps(provider.requests[index]["body"]["messages"], ensure_ascii=False)
+
+    settings(tool_families=True)
+    provider.reset((200, {}, text_turn("ok")))
+    check("preoffer: a request to color ends in one request to the model", ask("Colore les communes par population.")
+          and len(provider.requests) == 1)
+    check("preoffer: its first request carries set_layer_style, after the core, and not the tools of the others",
+          provider.requests and "set_layer_style" in names(0) and "use_tools" in names(0)
+          and "show_chart" not in names(0) and "add_osm_features" not in names(0), names(0)[-4:] if provider.requests else [])
+    check("preoffer: and the instructions of the skill of cartography, as a load_skill the model made",
+          provider.requests and '"load_skill"' in history(0) and "cartography" in history(0), history(0)[-300:])
+    settings(tool_families=True)  # a new conversation
+    provider.reset((200, {}, text_turn("ok")))
+    ask("Ne garde que les communes de Haute-Garonne.")
+    check("preoffer: in a new conversation, nothing offered and no skill joined",
+          provider.requests and "set_layer_style" not in names(0) and "tool_use" not in history(0),
+          names(0)[-3:] if provider.requests else [])
     settings()
 
 
@@ -1372,6 +1399,7 @@ def check_chat(provider, layer, authcfg, work):
           QgsProject.instance().crs().authid())
     # Here and not after the first filter: settings() starts a new conversation, and the checks above build on one.
     check_families(chat, provider, settings, ask)
+    check_preoffer(chat, provider, settings, ask)
     check_agent_options(chat, provider, settings, ask)
     check_memory(chat, provider, settings, ask, layer)
 
@@ -2120,17 +2148,21 @@ def check_autonomy(chat, provider, settings, ask, answers, layer):
     settings(posture="act", enabled_sources=("datagouv",))
     choices = []
     chat._ask_choice = lambda title, text: choices.append(text) or ANSWER_CONVERSATION
-    removal = {"layers": ["absente"]}  # nothing to remove: the call is asked, then answers its mistake
-    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    # Layers of their own to remove (a removal of layers that are not there is no longer asked: it fails for sure).
+    for name in ("rm_a", "rm_b", "rm_c"):
+        QgsProject.instance().addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154&field=a:integer", name, "memory"))
+    provider.reset((200, {}, tool_turn("remove_layers", {"layers": ["rm_a"]})), (200, {}, text_turn("ok")))
     ask("retire")
-    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    provider.reset((200, {}, tool_turn("remove_layers", {"layers": ["rm_b"]})), (200, {}, text_turn("ok")))
     ask("encore")
     check("act: yes for this conversation, not asked again", len(choices) == 1, choices)
     chat.new_conversation()
     chat._ask_choice = lambda title, text: choices.append(text) or ANSWER_NO
-    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    provider.reset((200, {}, tool_turn("remove_layers", {"layers": ["rm_c"]})), (200, {}, text_turn("ok")))
     ask("retire")
     check("act: asked again in a new conversation", len(choices) == 2, choices)
+    for leftover in QgsProject.instance().mapLayersByName("rm_c"):
+        QgsProject.instance().removeMapLayer(leftover.id())
     chat._ask_choice = lambda title, text: "once" if chat._ask_user(title, text) else "no"
     check("act: nothing shown next to the model", "Auto" not in shown() and "test-model" in shown(), shown())
 
@@ -3099,7 +3131,8 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
     asked = []
 
     def links():
-        return [button for button in panel.thread.findChildren(QPushButton) if button.objectName() == "pushButton_agent_link"]
+        return [button for button in panel.thread.findChildren(QPushButton)
+                if button.objectName() == "pushButton_agent_proposal"]
 
     def names(request):
         return [tool["name"] for tool in request["body"].get("tools", [])]
@@ -3122,7 +3155,7 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
     request = provider.requests[0]
     check("look: a click makes a turn begin, the panel busy, no menu", started and not panel.activity_menu.isVisible())
     check("look: it ends, proposals in buttons under the note of the other proposals", done and len(links()) >= 2
-          and "Suggestions: nothing changes until you click one." in panel.thread.toPlainText(),
+          and "Nothing changes until you click one." in panel.thread.toPlainText(),
           (done, [button.text() for button in links()]))
     check("look: the tools are the reads and the reserved one, nothing that changes", set(names(request)) ==
           {"map_context", "list_layers", "describe_layer", "filter_state", "propose_actions"}, names(request))
@@ -3198,7 +3231,7 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
     wait(lambda: not chat._look.busy and not panel._working, 10)
     check("look: a second click during the turn starts nothing; Stop ends it and shows nothing of it", busy and
           not chat._look.busy and not panel._working and not links() and two <= 1
-          and "Suggestions" not in panel.thread.toPlainText(), (busy, two, len(links())))
+          and "Nothing changes until you click one." not in panel.thread.toPlainText(), (busy, two, len(links())))
     chat.new_conversation()
     settings()
 
@@ -4064,8 +4097,10 @@ def check_thread_theme():
     check("theme: every text has a light color, none of the dark theme", light["fm_text"] in sheets and not any(
         night[key] in sheets for key in ("fm_text", "fm_group", "fm_active", "fm_list") if night[key] != light[key]))
     step = [label for label in thread.widget().findChildren(QLabel) if "Reading the layers" in label.text()]
-    check("theme: a done step keeps its text and takes the light green", step and "#146a55" in step[0].text(),
-          [label.text() for label in step])
+    marks = [label for label in thread.widget().findChildren(QLabel) if label.text() == "\u2713"
+             and light["fm_strip_point_cloud_text"] in label.styleSheet()]
+    check("theme: a done step keeps its text and its mark takes the light green", step and marks
+          and night["fm_strip_point_cloud_text"] not in marks[0].styleSheet(), [label.text() for label in step])
 
 
 def check_dialect(layer):

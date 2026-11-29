@@ -1054,3 +1054,20 @@ def test_a_proposal_button_shows_the_request_it_will_send():
     button.click()
     assert sent == [1]
     panel.close()
+
+
+def test_the_proposals_of_the_look_go_in_the_strip_and_each_button_shows_the_request_it_sends():
+    panel = _ready_panel()
+    clicked = []
+    panel.add_proposals({"heading": "Suggestions", "note": "Nothing changes until you click one.",
+                         "dismiss": "Hide the suggestions"},
+                        [("Label the communes", lambda: clicked.append(1), "Label the layer communes with its field nom."),
+                         ("Zoom", lambda: clicked.append(2))])
+    buttons = panel.thread.findChildren(QtWidgets.QPushButton, "pushButton_agent_proposal")
+    assert [button.text() for button in buttons] == ["Label the communes", "Zoom"]
+    assert "Label the layer communes with its field nom." in buttons[0].toolTip()
+    buttons[0].click()
+    buttons[1].click()
+    assert clicked == [1, 2]
+    assert "Suggestions" in panel.thread.toPlainText() and "→ Zoom" in panel.thread.toPlainText()
+    panel.close()

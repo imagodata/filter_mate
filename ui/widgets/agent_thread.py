@@ -15,21 +15,24 @@ from typing import Any, Callable, List, Optional, Sequence
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics
 from qgis.PyQt.QtWidgets import (
-    QApplication, QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, QPushButton, QRadioButton,
-    QScrollArea, QSizePolicy, QStyle, QStyleOptionButton, QVBoxLayout, QWidget,
+    QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit,
+    QPlainTextEdit, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStyle, QStyleOptionButton, QTextEdit,
+    QVBoxLayout, QWidget,
 )
 
 from ...core.agent.project_notes import MAX_NOTE_CHARS
 from ...core.agent.questions import MAX_OTHER
+from ..styles.mockup_design import TOKENS
+from . import thread_style as look_of
 from .agent_markdown import (FileReference, LayerReference, anchor_html, answer_html, file_reference, layer_href,
                              layer_of_link, layer_reference, table_columns, web_url)
 
 BUBBLE_SHARE = 0.88  # of the width of the thread
+PROPOSALS_MIN_VIEW = 300  # px of thread under which a strip of proposals arrives folded
 ANSWER_DELAY_MS = 80  # the answer being written is drawn again at most so often, whatever the number of fragments
 ANSWER_CHARS_PER_MS = 40  # and less often as it grows: drawing it costs as much as its length
-DONE_COLOR = {"light": "#146a55", "dark": "#4fd1b0"}
-# Background, border, title of an error card (mockup: Error board).
-ERROR_COLORS = {"light": ("#fdf3f3", "#f0c2c2", "#8c1d1d"), "dark": ("#3a2224", "#6b3236", "#f2b8b8")}
+# The green of a step done: the token of the theme (thread_style.done_color), kept here for the panel that imports it.
+DONE_COLOR = {"light": TOKENS["light"]["fm_strip_point_cloud_text"], "dark": TOKENS["dark"]["fm_strip_point_cloud_text"]}
 # A label wraps between words only: one word longer than the thread (a path, an address, a key) made the whole
 # thread wider than its frame, every line of it cut on the right. Such a word is given places to wrap.
 LONG_WORD = 24  # characters
@@ -121,6 +124,7 @@ class ElidedButton(QPushButton):
         super().__init__(text.replace("&", "&&"), parent)  # an "&" in a name is no mnemonic
         self._full = text
         self.setToolTip(plain_tooltip(text))
+        self.setAccessibleName(text)  # the whole text, whatever is shown of it
         self.setMinimumWidth(self.MINIMUM)  # the layouts take it rather than the width of the whole text
 
     def set_full_text(self, text: str) -> None:
@@ -128,6 +132,7 @@ class ElidedButton(QPushButton):
         if self.toolTip() == plain_tooltip(self._full):
             self.setToolTip(plain_tooltip(text))
         self._full = text
+        self.setAccessibleName(text)
         self.updateGeometry()
         self._reelide()
 
@@ -349,10 +354,17 @@ class ConfirmCard(QFrame):
         if self.always_button is not None:
             self.always_button.setObjectName("pushButton_agent_confirm_always")
             self.always_button.setToolTip(plain_tooltip(texts["always_tip"]))  # a layer name may look like a tag
+        # No is the answer of the card, whatever is pressed by accident: it has the focus and Enter on it says no; Esc
+        # says no, Ctrl+Enter says yes, and nothing answers the third (2026-11-29).
+        self._previous_focus = None
+        self.no_button.setDefault(True)
+        self.no_button.setToolTip(texts["no"] + " (Esc)")
+        self.yes_button.setToolTip(texts["yes"] + " (Ctrl+Enter)")
         for button, answer in ((self.no_button, "no"), (self.yes_button, "once"),
                                (self.always_button, "conversation")):
             if button is None:
                 continue
+            button.setAutoDefault(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(lambda _checked=False, chosen=answer: self._choose(chosen))
             buttons.addWidget(button)
@@ -372,6 +384,44 @@ class ConfirmCard(QFrame):
     def done(self) -> bool:
         return self._done
 
+    def take_focus(self) -> None:
+        """The focus goes to No when the card arrives, so that the keyboard answers it. Only from the agent: the empty
+        line of the agent, or the thread itself. Never from a text field with something in it, an editor of QGIS (the
+        Python console, the table of attributes), the map canvas, or when QGIS has no focus: a key typed for them must
+        not answer a question. Where the focus was is given back once the card is answered."""
+        if self._done:
+            return
+        focus = QApplication.focusWidget()
+        if focus is None:
+            return
+        if isinstance(focus, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)):
+            draft = focus.toPlainText() if hasattr(focus, "toPlainText") else (
+                focus.text() if hasattr(focus, "text") and callable(focus.text) else "x")
+            if draft or focus.objectName() != "lineEdit_agent_input":
+                return
+        else:
+            scroll = self.parentWidget()
+            while scroll is not None and not isinstance(scroll, QScrollArea):
+                scroll = scroll.parentWidget()
+            if scroll is None or not (scroll is focus or scroll.isAncestorOf(focus)):
+                return
+        self._previous_focus = focus
+        self.no_button.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt name
+        """Esc says No; Ctrl+Enter says Yes. No letter answers: a key typed for the next request, or in another field,
+        must never allow an action; the third answer has no key."""
+        if not self._done:
+            modifiers = event.modifiers()
+            chord = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
+            if event.key() == Qt.Key.Key_Escape and not chord:
+                self._choose("no")
+                return
+            if chord and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self._choose("once")
+                return
+        super().keyPressEvent(event)
+
     def _choose(self, answer: str) -> None:
         if self._done:
             return
@@ -384,10 +434,18 @@ class ConfirmCard(QFrame):
             return
         self._done = True
         self.answer = answer
+        had_focus = any(button is not None and button.hasFocus() for button in
+                        (self.yes_button, self.always_button, self.no_button))
         for button in (self.yes_button, self.always_button, self.no_button):
             if button is not None:
                 button.setEnabled(False)
                 button.setVisible(False)
+        if had_focus and self._previous_focus is not None:  # the line of the agent, where the user was
+            try:
+                self._previous_focus.setFocus(Qt.FocusReason.OtherFocusReason)
+            except RuntimeError:  # it went away meanwhile
+                pass
+        self._previous_focus = None
         self.scope.setVisible(False)
         self.result.setText(self._texts.get({"once": "allowed", "conversation": "allowed_always"}.get(answer, "refused"),
                                             ""))
@@ -729,9 +787,20 @@ class QuestionCard(QFrame):
         self.declined.emit()
 
 
+def _same_words(first: str, second: str) -> bool:
+    """Whether ``second`` (an expression) is already said by ``first`` (a title), quotes and spaces apart."""
+    def squeeze(text: str) -> str:
+        return re.sub(r"[\s\"'`]+", "", text)
+    needle, hay = squeeze(second), squeeze(first)
+    # Case and values kept; not said when the title goes on with the same word or number (``id = 1`` in ``id = 12``).
+    return bool(needle) and re.search(re.escape(needle) + r"(?![\w.])", hay) is not None
+
+
 class ChangeCard(QFrame):
-    """A change: ✓ or ✗, what, the expression, what was kept, Undo while it is the last step, and Compare once the
-    controller tells it which step of the history it is (``compare_key``) and that this step is on the map."""
+    """A change made (level DONE): ✓ or ✗, what, how much was kept; under it the expression when the title does not say it,
+    then Compare once the controller tells it which step of the history it is (``compare_key``) and that this step is on
+    the map, and Undo while it is the last card of the last step. The small actions sit under the text, not beside it:
+    the title keeps the whole width."""
 
     def __init__(self, text: str, succeeded: bool, detail: str, count: str, palette: dict, dark: bool,
                  on_undo: Callable[[], None], parent: QWidget, strong: Sequence[str] = (),
@@ -756,40 +825,53 @@ class ChangeCard(QFrame):
                                           | Qt.TextInteractionFlag.TextSelectableByMouse)
             title.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._muted: List[QLabel] = []
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(look_of.GAP)
+        head.addWidget(title, 1)
+        if count:
+            kept = _plain_label(count, self, wrap=False)
+            self._muted.append(kept)
+            head.addWidget(kept, 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(2)
-        column.addWidget(title)
-        if detail:
+        column.setSpacing(2)  # the lines of one text block sit close
+        column.addLayout(head)
+        self._detail = None
+        if detail and (not succeeded or not _same_words(text, detail)):
             expression = ElidedLabel(detail, self)
             mono = QFont("monospace")
             mono.setStyleHint(QFont.StyleHint.Monospace)
             expression.setFont(mono)
             self._muted.append(expression)
+            self._detail = expression
             column.addWidget(expression)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(8, 6, 8, 6)
-        row.setSpacing(8)
-        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
-        row.addLayout(column, 1)
-        if count:
-            kept = _plain_label(count, self, wrap=False)
-            self._muted.append(kept)
-            row.addWidget(kept, 0, Qt.AlignmentFlag.AlignTop)
+        actions = QHBoxLayout()  # empty while both are hidden: it takes no room
+        actions.setContentsMargins(0, look_of.GAP - 2, 0, 0)
+        actions.setSpacing(look_of.INSET + look_of.GAP)
         self.compare_button = QPushButton(_tr("Compare"), self)
         self.compare_button.setObjectName("pushButton_agent_card_compare")
         self.compare_button.setFlat(True)
         self.compare_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.compare_button.clicked.connect(self._compare)
         self.compare_button.setVisible(False)
-        row.addWidget(self.compare_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.compare_button.setAccessibleName(f"{_tr('Compare')}: {text}")
+        actions.addWidget(self.compare_button)
         self.undo_button = QPushButton(_tr("Undo"), self)
         self.undo_button.setObjectName("pushButton_agent_card_undo")
         self.undo_button.setFlat(True)
         self.undo_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.undo_button.clicked.connect(on_undo)
         self.undo_button.setVisible(False)
-        row.addWidget(self.undo_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.undo_button.setAccessibleDescription(text)  # it undoes the step, not this card alone
+        actions.addWidget(self.undo_button)
+        actions.addStretch(1)
+        column.addLayout(actions)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(look_of.INSET, look_of.GAP, look_of.INSET, look_of.GAP)
+        row.setSpacing(look_of.INSET)
+        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+        row.addLayout(column, 1)
         self.restyle(palette, dark)
 
     @property
@@ -828,22 +910,111 @@ class ChangeCard(QFrame):
     def restyle(self, palette: dict, dark: bool) -> None:
         """The colors of the theme; every text has its own, so none falls back on a palette of the other theme."""
         self._palette_cache = (palette, dark)
-        _sheet(self, f"QFrame#frame_agent_card {{ background: {palette['fm_group']}; border: 1px solid"
-                     f" {palette['fm_group_border']}; border-radius: 6px; }} QFrame#frame_agent_card QLabel"
-                     " { background: transparent; border: none; padding: 0px; }")
-        mark = DONE_COLOR["dark" if dark else "light"] if self._succeeded else palette["fm_danger"]
+        _sheet(self, look_of.frame(look_of.DONE, "frame_agent_card", palette, dark))
+        mark = look_of.done_color(palette) if self._succeeded else palette["fm_danger"]
         if self._undone:
             mark = palette["fm_text_muted"]
         _sheet(self._mark, f"color: {mark}; font-weight: 600;")
-        _sheet(self._title, f"font-size: 12px; color: {palette['fm_text'] if self._succeeded and not self._undone else palette['fm_danger'] if not self._succeeded else palette['fm_text_muted']};")
+        color = (palette["fm_danger"] if not self._succeeded else
+                 palette["fm_text_muted"] if self._undone else palette["fm_text"])
+        _sheet(self._title, f"font-size: {look_of.FONT_BODY}px; color: {color};")
         if self._strong:
             self._title.setText(strong_markup(self._title_text, self._strong, self._layers, palette['fm_accent']))
         for label in self._muted:
-            _sheet(label, f"font-size: 11px; color: {palette['fm_text_muted']};")
+            _sheet(label, look_of.text("muted", palette))
         for button in (self.compare_button, self.undo_button):
-            _sheet(button, f"QPushButton {{ color: {palette['fm_accent']}; background: none; border: none;"
-                           " padding: 0; font-size: 11px; min-height: 0; } QPushButton:hover"
-                           " { text-decoration: underline; }")
+            _sheet(button, look_of.button(look_of.LINK, palette, dark))
+
+
+class ProposalStrip(QFrame):
+    """What the agent offers after a request (level OFFER): a dashed frame, a heading that folds it, a way to hide it,
+    one line saying nothing changes until a click, and one neutral button per proposal. Compact (a few lines), and
+    folded to its heading when the next request starts: it is about the map as the last request left it.
+
+    ``items``: ``(label, on_click)`` or ``(label, on_click, tooltip)``, the tooltip being the request the button sends
+    when the label says less. The clicks are the controller's: it sends the request of the proposal."""
+
+    def __init__(self, texts: dict, items: Sequence, palette: dict, dark: bool, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("frame_agent_proposals")
+        self._texts = texts
+        self._count = len(items)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(look_of.INSET, look_of.GAP, look_of.INSET, look_of.INSET)
+        column.setSpacing(look_of.GAP)
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(look_of.GAP)
+        self.toggle = QPushButton(self)
+        self.toggle.setObjectName("pushButton_agent_proposals_toggle")
+        self.toggle.setFlat(True)
+        self.toggle.setCheckable(True)
+        self.toggle.setChecked(True)
+        self.toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.toggle.setAccessibleName(texts["heading"])
+        self.toggle.toggled.connect(self._show_body)
+        self.dismiss = QPushButton("\u2715", self)
+        self.dismiss.setObjectName("pushButton_agent_proposals_dismiss")
+        self.dismiss.setFlat(True)
+        self.dismiss.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.dismiss.setToolTip(plain_tooltip(texts["dismiss"]))
+        self.dismiss.setAccessibleName(texts["dismiss"])
+        head.addWidget(self.toggle, 1)
+        head.addWidget(self.dismiss, 0)
+        column.addLayout(head)
+        self.body = QWidget(self)
+        body = QVBoxLayout(self.body)
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(look_of.GAP)
+        self.note = _plain_label(texts["note"], self.body)
+        body.addWidget(self.note)
+        self.buttons: List[ElidedButton] = []
+        for item in items:
+            label, on_click = item[0], item[1]
+            button = ElidedButton(label, self.body)
+            button.setObjectName("pushButton_agent_proposal")
+            if len(item) > 2 and item[2]:
+                button.setToolTip(plain_tooltip(item[2]))
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(on_click)
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.addWidget(button)
+            row.addStretch(1)
+            body.addLayout(row)
+            self.buttons.append(button)
+        column.addWidget(self.body)
+        self._show_body(True)
+        self.restyle(palette, dark)
+
+    def set_folded(self, folded: bool) -> None:
+        """Folded to its heading (the next request started), or open again."""
+        self.toggle.setChecked(not folded)
+
+    @property
+    def folded(self) -> bool:
+        return not self.toggle.isChecked()
+
+    def _show_body(self, opened: bool) -> None:
+        heading = self._texts["heading"]
+        shown = heading if opened else f"{heading} \u00b7 {self._count}"
+        self.toggle.setText(("\u25be  " if opened else "\u25b8  ") + shown)
+        self.toggle.setAccessibleName(shown)
+        self.body.setVisible(opened)
+        parent = self.parentWidget()
+        if parent is not None and parent.layout() is not None:
+            parent.layout().invalidate()
+
+    def restyle(self, palette: dict, dark: bool) -> None:
+        _sheet(self, look_of.frame(look_of.OFFER, "frame_agent_proposals", palette, dark))
+        _sheet(self.toggle, f"QPushButton {{ {look_of.text('kind', palette, dark, look_of.OFFER)} text-align: left;"
+                            f" border: none; background: transparent; padding: 0; min-height: 0; }}"
+                            f" QPushButton:hover {{ color: {palette['fm_accent']}; }}")
+        _sheet(self.dismiss, look_of.button(look_of.LINK, palette, dark).replace(palette["fm_accent"],
+                                                                                 palette["fm_text_muted"], 1))
+        _sheet(self.note, look_of.text("muted", palette, dark))
+        for button in self.buttons:
+            _sheet(button, look_of.button(look_of.NEUTRAL, palette, dark).replace("padding: 4px 12px", "padding: 3px 10px"))
 
 
 class ChartView(QWidget):
@@ -975,8 +1146,8 @@ class AgentThread(QScrollArea):
         # is set by _fit_height. (The horizontal scroll bar is off: a wider content was cut on the right, all of it.)
         self._layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self._content.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self._layout.setContentsMargins(10, 10, 10, 10)
-        self._layout.setSpacing(10)
+        self._layout.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
+        self._layout.setSpacing(look_of.BLOCK)
         self._layout.addStretch(1)
         self._hint = QLabel(self._content)
         self._hint.setObjectName("label_agent_thread_hint")
@@ -1080,6 +1251,9 @@ class AgentThread(QScrollArea):
         self._fit_bubble(bubble)
         self._step_cards = []  # a new turn: the cards of the previous one are no longer its last step
         self._refresh_undo()
+        for item in self._items:  # the proposals were about the map as the last request left it
+            if item.kind == "proposals":
+                item.widget.set_folded(True)
         # The user just acted: they want to see what follows, wherever the view was.
         self._append(_Item(row, text, "user", look), to_end=True)
         self.end_answer()
@@ -1127,8 +1301,10 @@ class AgentThread(QScrollArea):
                            lambda palette, _dark: _sheet(label, f"font-size: 12px; color: {palette['fm_text_muted']};")))
         self.end_answer()
 
-    def add_error(self, title: str, detail: str, action: str = "", on_action: Optional[Callable[[], None]] = None) -> None:
-        """A request that failed: what went wrong, what to do, and a button to do it."""
+    def add_error(self, title: str, detail: str, action: str = "", on_action: Optional[Callable[[], None]] = None,
+                  second: str = "", on_second: Optional[Callable[[], None]] = None) -> None:
+        """A request that failed (level ERROR): what went wrong, what to do, and the way out in the card itself: a neutral
+        button for the action that can work, a link for the second (the settings)."""
         card = QFrame(self._content)
         card.setObjectName("frame_agent_error")
         mark = _plain_label("!", card, wrap=False)
@@ -1138,41 +1314,72 @@ class AgentThread(QScrollArea):
         heading = _plain_label(title, card)
         column = QVBoxLayout()
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(6)
+        column.setSpacing(look_of.GAP)
         column.addWidget(heading)
         text = None
         if detail:
             text = _plain_label(detail, card)
             column.addWidget(text)
-        button = None
+        button = link = None
+        actions = QHBoxLayout()
+        actions.setContentsMargins(0, 0, 0, 0)
+        actions.setSpacing(look_of.INSET + look_of.GAP)
         if action and on_action is not None:
             button = ElidedButton(action, card)
             button.setObjectName("pushButton_agent_error_action")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(on_action)
-            column.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
+            actions.addWidget(button)
+        if second and on_second is not None:
+            link = ElidedButton(second, card)
+            link.setObjectName("pushButton_agent_error_second")
+            link.setFlat(True)
+            link.setCursor(Qt.CursorShape.PointingHandCursor)
+            link.clicked.connect(on_second)
+            actions.addWidget(link)
+        actions.addStretch(1)
+        column.addLayout(actions)
         row = QHBoxLayout(card)
-        row.setContentsMargins(10, 10, 10, 10)
-        row.setSpacing(10)
+        row.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
+        row.setSpacing(look_of.INSET)
         row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
         row.addLayout(column, 1)
 
         def look(palette: dict, dark: bool) -> None:
-            background, border, strong = ERROR_COLORS["dark" if dark else "light"]
-            _sheet(card, f"QFrame#frame_agent_error {{ background: {background}; border: 1px solid {border};"
-                         " border-radius: 6px; } QFrame#frame_agent_error QLabel { background: transparent;"
-                         " border: none; padding: 0px; }")
+            _sheet(card, look_of.frame(look_of.ERROR, "frame_agent_error", palette, dark))
             _sheet(mark, f"QLabel#label_agent_error_mark {{ color: {palette['fm_danger']}; border: 2px solid"
                          f" {palette['fm_danger']}; border-radius: 9px; font-weight: 700; font-size: 11px; padding: 0; }}")
-            _sheet(heading, f"font-weight: 600; color: {strong};")
+            _sheet(heading, look_of.text("title", palette, dark, look_of.ERROR))
             if text is not None:
-                _sheet(text, f"font-size: 12px; color: {palette['fm_text_muted']};")
+                _sheet(text, look_of.text("body", palette, dark))
             if button is not None:
-                _sheet(button, f"QPushButton#pushButton_agent_error_action {{ font-size: 12px; font-weight: 500;"
-                               f" padding: 4px 12px; border: 1px solid {palette['fm_danger']}; border-radius: 6px;"
-                               f" background: {palette['fm_list']}; color: {strong}; }}")
-        self._append(_Item(card, f"! {title}" + (f"\n   {detail}" if detail else ""), "error", look))
+                _sheet(button, look_of.button(look_of.NEUTRAL, palette, dark, danger=True))
+            if link is not None:
+                _sheet(link, look_of.button(look_of.LINK, palette, dark))
+        plain = f"! {title}" + (f"\n   {detail}" if detail else "")
+        self._append(_Item(card, plain, "error", look))
         self.end_answer()
+
+    def add_proposals(self, texts: dict, items: Sequence) -> ProposalStrip:
+        """What the agent offers after a request, in one strip (ProposalStrip), folded to its heading when the thread is
+        too short to hold it beside the end of the answer (a dock squeezed to a few lines)."""
+        strip = ProposalStrip(texts, items, self._palette_of(), self._is_dark(), self._content)
+        strip.toggle.toggled.connect(lambda _opened: self._fit_timer.start())
+        if self.viewport().height() < PROPOSALS_MIN_VIEW:
+            strip.set_folded(True)
+        plain = "\n".join([f"{texts['heading']}: {texts['note']}", *(f"→ {item[0]}" for item in items)])
+        item = _Item(strip, plain, "proposals", strip.restyle)
+        strip.dismiss.clicked.connect(lambda: self._remove(item))
+        self._append(item)
+        self.end_answer()
+        return strip
+
+    def _remove(self, item: "_Item") -> None:
+        """A line the user hid (the proposals): out of the thread and of its text."""
+        if item in self._items:
+            self._items.remove(item)
+            self._drop(item.widget)
+            self._fit_timer.start()
 
     def add_settings_card(self, texts: dict, lines: Sequence[str], reason: str) -> "SettingsCard":
         """A change of the settings asked in the thread (SettingsCard); the caller waits for ``answered``."""
@@ -1205,6 +1412,7 @@ class AgentThread(QScrollArea):
         """A question of the permissions in the thread (ConfirmCard); the caller waits for ``answered``, and the
         transcription keeps the question with its answer."""
         card = ConfirmCard(texts, text, with_conversation, self._content)
+        QTimer.singleShot(0, card.take_focus)  # once it is laid out and shown
         # How reversible the call is has a line of its own on the card: the text copied from the thread says it too.
         reversibility = str(texts.get("reversibility") or "")
         plain = f"? {text}" + (f"\n   {reversibility}" if reversibility and reversibility not in text else "")
@@ -1385,26 +1593,38 @@ class AgentThread(QScrollArea):
             QDesktopServices.openUrl(QUrl(link))
 
     def add_step(self, text: str) -> None:
-        """A step of the running request; the previous one is marked done."""
+        """A step of the running request; the previous one is marked done. A mark in a column of its own, so a long step
+        wraps under its words, not under its mark."""
         self.finish_steps()
-        label = _plain_label(f"◌  {text}…", self._content)  # breakable, as every wrapped label
-        item = _Item(label, "", "step")
+        row = QWidget(self._content)
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(look_of.GAP)
+        mark = QLabel("\u25cc", row)
+        mark.setFixedWidth(14)
+        mark.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        label = _plain_label(f"{text}\u2026", row)  # breakable, as every wrapped label
+        layout.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(label, 1)
+        item = _Item(row, "", "step")
         item.step_text = text  # type: ignore[attr-defined]
+        item.mark, item.label = mark, label  # type: ignore[attr-defined]
         item.started = time.monotonic()  # type: ignore[attr-defined]
         item.look = lambda palette, dark: self._look_step(item, palette, dark)
         self._append(item)
 
     def _look_step(self, item: _Item, palette: dict, dark: bool) -> None:
-        label = item.widget
+        mark, label = item.mark, item.label  # type: ignore[attr-defined]
         if item.kind == "step":
-            _sheet(label, f"font-size: 12px; color: {palette['fm_accent']};")
+            _sheet(mark, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_accent']};")
+            _sheet(label, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_accent']};")
             return
         succeeded = getattr(item, "step_ok", True)
-        color = DONE_COLOR["dark" if dark else "light"] if succeeded else palette["fm_danger"]
-        label.setTextFormat(Qt.TextFormat.RichText)  # only the mark is colored; the text is escaped
-        label.setText(f'<span style="color: {color};">{"✓" if succeeded else "✗"}</span>&nbsp;&nbsp;'
-                      f'{html.escape(breakable(getattr(item, "step_text", "")))}')
-        _sheet(label, f"font-size: 12px; color: {palette['fm_text_muted']};")
+        mark.setText("\u2713" if succeeded else "\u2717")
+        label.setText(breakable(getattr(item, "step_text", "")))
+        _sheet(mark, f"font-size: {look_of.FONT_BODY}px; color: "
+                     f"{look_of.done_color(palette) if succeeded else palette['fm_danger']};")
+        _sheet(label, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text_muted']};")
 
     def finish_steps(self, succeeded: bool = True) -> None:
         palette, dark = self._palette_of(), self._is_dark()
@@ -1464,7 +1684,12 @@ class AgentThread(QScrollArea):
         """Undo on the cards of the last step; False when no card can offer it."""
         self._undo_possible = possible
         self._refresh_undo()
-        return bool(possible and any(not card.undone for card in self._step_cards))
+        return bool(possible and self._undo_card() is not None)
+
+    def _undo_card(self) -> Optional[ChangeCard]:
+        """The card of the last step that carries its Undo: the last one not undone (the history can undo the later
+        cards of a step only); None when the step has none."""
+        return next((card for card in reversed(self._step_cards) if not card.undone), None)
 
     def compare_cards(self) -> List[ChangeCard]:
         """The cards that know their step of the history (``ChangeCard.compare_key``)."""
@@ -1496,9 +1721,11 @@ class AgentThread(QScrollArea):
         for item in self._items:
             if isinstance(item.widget, ChangeCard):
                 item.widget.undo_button.setVisible(False)
-        for card in self._step_cards:
+        # One Undo for the step, on its last card: every card of a step took the same one (it undoes the step).
+        card = self._undo_card()
+        if card is not None:
             try:
-                card.undo_button.setVisible(self._undo_possible and not card.undone)
+                card.undo_button.setVisible(self._undo_possible)
             except RuntimeError:  # cleared meanwhile
                 pass
 
