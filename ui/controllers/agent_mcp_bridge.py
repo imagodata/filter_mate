@@ -211,7 +211,12 @@ class AgentMcpBridge:
             except Exception:
                 logger.exception("MCP undo point failed")
                 return ToolResultPart(call.call_id, NO_UNDO_POINT, is_error=True)
-            return self._executor.execute(call)
+            result = self._executor.execute(call)
+            try:  # what came during the call is the call's: the CRS the first layer gave the project among it
+                checkpoint.end_call(call, result)
+            except Exception:
+                logger.exception("MCP undo point could not close its step")
+            return result
         finally:
             self.busy = False
             self._change_checkpoint = None

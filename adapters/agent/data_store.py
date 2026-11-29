@@ -66,7 +66,16 @@ def discard(path: str) -> None:
     parts = path[len(PREFIX):].split("/")
     if len(parts) < 3:
         return
-    _gdal().RmdirRecursive(PREFIX + parts[0] + "/" + parts[1])
+    _remove_folder(PREFIX + parts[0] + "/" + parts[1])
+
+
+def _remove_folder(root: str) -> None:
+    """Remove the folder of a store, when there is one: nothing written in it (a redo only read it), GDAL raises with its
+    exceptions on, as in QGIS, and the error reached QGIS at each project closed after it (2026-11-29). GDAL 3.4
+    (QGIS 3.22) sees no folder in /vsimem, nor removes one: its files are left as they were."""
+    gdal = _gdal()
+    if gdal.VSIStatL(root) is not None or gdal.ReadDir(root):
+        gdal.RmdirRecursive(root)
 
 
 class AgentDataStore:
@@ -176,7 +185,7 @@ class AgentDataStore:
             with self._lock:
                 self._writers -= 1
                 if self._closed and not self._writers:
-                    _gdal().RmdirRecursive(self.root)
+                    _remove_folder(self.root)
 
     @contextmanager
     def writer(self, path: str):
@@ -203,18 +212,13 @@ class AgentDataStore:
             with self._lock:
                 self._writers -= 1
                 if self._closed and not self._writers:
-                    gdal.RmdirRecursive(self.root)
+                    _remove_folder(self.root)
 
     def close(self):
         with self._lock:
             self._closed = True
             if not self._writers:
-                try:
-                    _gdal().RmdirRecursive(self.root)
-                except RuntimeError:
-                    # Nothing was written in it (a redo only read it): GDAL raises for a folder that does not exist,
-                    # and the error reached QGIS at each project closed after it (2026-11-29).
-                    logger.debug("Agent data store: nothing to remove in %s", self.root, exc_info=True)
+                _remove_folder(self.root)
 
     def resolve(self, source: str) -> str:
         path = memory_path(source)

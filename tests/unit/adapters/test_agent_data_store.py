@@ -28,6 +28,10 @@ class MemoryFS:
     def ReadDirRecursive(self, root):
         return [path[len(root) + 1:] for path in self.files if path.startswith(root + "/")]
 
+    def ReadDir(self, root):  # GDAL 3.12: the folders of /vsimem are those of the files written
+        names = sorted({path[len(root) + 1:].split("/")[0] for path in self.files if path.startswith(root + "/")})
+        return names or None
+
     def VSIStatL(self, path):
         return SimpleNamespace(size=len(self.files[path].getvalue())) if path in self.files else None
 
@@ -46,6 +50,8 @@ class MemoryFS:
         pass
 
     def RmdirRecursive(self, root):
+        if not any(path.startswith(root + "/") for path in self.files):
+            raise RuntimeError("unknown error occurred")  # GDAL, its exceptions on: no such folder
         self.files = {path: contents for path, contents in self.files.items()
                       if not path.startswith(root + "/")}
 
@@ -268,3 +274,30 @@ def test_vrt_readers_refuse_dtds_before_entities_expand(storage, monkeypatch, tm
         with pytest.raises(ValueError, match="must not contain a DTD"):
             module._rewrite_vrt(str(vrt_path), {})
         assert vrt_path.read_bytes() == xml
+
+
+def test_closing_a_store_nothing_was_written_in_raises_nothing(storage):
+    """2026-11-29: a redo only reads the store; GDAL raised for its folder at each project closed after it."""
+    module, filesystem = storage
+    module.AgentDataStore().close()
+
+
+def test_closing_a_store_removes_what_was_written(storage):
+    module, filesystem = storage
+    store = module.AgentDataStore()
+    path = store.new_path("a.geojson", 10)
+    with store.writer(path) as write:
+        write(b"{}")
+    store.close()
+    assert not filesystem.files
+
+
+def test_without_folders_in_memory_gdal_3_4_closing_raises_nothing(storage, monkeypatch):
+    """QGIS 3.22: GDAL 3.4 lists no folder of /vsimem and raises when asked to remove one."""
+    module, filesystem = storage
+    store = module.AgentDataStore()
+    path = store.new_path("a.geojson", 10)
+    with store.writer(path) as write:
+        write(b"{}")
+    monkeypatch.setattr(filesystem, "ReadDir", lambda root: None, raising=False)
+    store.close()
