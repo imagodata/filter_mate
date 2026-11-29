@@ -1038,14 +1038,19 @@ def build_server(client: FilterMateClient) -> Any:
         above: Annotated[str, Field(max_length=1000, description=(
             "A layer: put them just above it, in its group, so they are drawn over it; group and at_top are then "
             "not used"))] = "",
+        position: Annotated[int, Field(ge=0, le=1000, description=(
+            "Their place in the group, 1 for the first (drawn over the others of the group), 2 for the second (a sub-group counts "
+            "as one); 0: not used, at_top says"))] = 0,
     ) -> Dict[str, Any]:
-        """Organize the layer tree: put layers in a group, made where it is missing, first or last of it; or just above
-        another layer, to draw them over it.
+        """Organize the layer tree: put layers in a group, made where it is missing, first, last or at a position of
+        it; or just above another layer, to draw them over it. The layers of a map read from points at the top, over
+        lines, polygons, rasters, and a basemap at the bottom.
 
         Layers keep their data, style and visibility. Returns group, groups_made, moved and not_found. In the chat of
         FilterMate, undoing the turn puts each layer back and removes the groups it made.
         """
-        return await call("POST", "/layers/group", _body(layers=layers, group=group, at_top=at_top, above=above))
+        return await call("POST", "/layers/group", _body(layers=layers, group=group, at_top=at_top, above=above,
+                                                         position=position))
 
     @mcp.tool(annotations=_write("Rename a layer", idempotent=True))
     async def rename_layer(
