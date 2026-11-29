@@ -2341,14 +2341,16 @@ def urumea_agent_setup():
                                 consent_target='https://api.anthropic.com',
                                 authcfg=authcfg,
                                 key_target='https://api.anthropic.com' if authcfg else '',
-                                enabled_sources=URUMEA_SOURCES, autonomy='autonomous',
+                                enabled_sources=URUMEA_SOURCES,
                                 tool_rules=json.dumps(allowed)))
+    agent_chat().panel.set_mode('auto')  # 5.1.4: the mode under the line, the autonomous level before
+    agent_chat()._on_posture_changed('auto')
     agent_chat()._settings_dialog = lambda: False
     agent_chat().open_settings = lambda: False
     agent_chat()._refresh_ready()
     agent_chat().new_conversation()
     install_demo_trace('urumea')
-    log(f'urumea model={URUMEA_MODEL}, sources={URUMEA_SOURCES}, autonomy=autonomous')
+    log(f'urumea model={URUMEA_MODEL}, sources={URUMEA_SOURCES}, mode=auto')
 
 
 def urumea_note():

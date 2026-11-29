@@ -249,7 +249,7 @@ def build_server(client: FilterMateClient) -> Any:
         characters, with active_filter_expression_length: describe_layer gives it whole), visible (checked in the
         layer tree, with its groups) and group (the groups above it, joined by " / "). The layers come in the order
         of the layer tree, the one drawn on top first. "more" says how many matching layers were left out by limit.
-        Call this first: the other tools take layer names or ids from it.
+        The other tools take layer names or ids from it.
         """
         return select_layers(await call("GET", "/layers"), kind, name_contains, limit)
 
@@ -538,7 +538,7 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """cross_filter with a WKT geometry (an extent, a drawn area) instead of a source layer.
 
-        Same effect and answer; not in the undo history (clear_filters reverts).
+        Same effect and answer; clear_filters reverts it.
         """
         return await call("POST", "/filters/geometry", _body(
             wkt=wkt, crs=crs, target_layers=target_layers, predicates=predicates, buffer=buffer,
@@ -552,7 +552,7 @@ def build_server(client: FilterMateClient) -> Any:
             _OPERATOR_DOC))] = None,
     ) -> Dict[str, Any]:
         """Keep only some points (class, elevation, intensity, return, expression) on point cloud layers, the same
-        criteria on each (all the tiles of a LiDAR set). undo_filter does not undo it: clear_filters does.
+        criteria on each (all the tiles of a LiDAR set). clear_filters reverts it.
 
         Returns done, failed and skipped.
         """

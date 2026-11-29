@@ -1463,7 +1463,12 @@ Se strinjate?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Živ recept: {} se bo sam zagnal le na standardni ali samostojni ravni agenta.</translation>
+        <translation type="vanished">Živ recept: {} se bo sam zagnal le na standardni ali samostojni ravni agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Živ recept: {} se bo sam zagnal le v načinu Izvedi ali Auto agenta.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Svetovalec</translation>
+        <translation type="vanished">Svetovalec</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Svetovalec: bere in razlaga, ničesar ne spreminja</translation>
+        <translation type="vanished">Svetovalec: bere in razlaga, ničesar ne spreminja</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Samostojen</translation>
+        <translation type="vanished">Samostojen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Samostojen: vpraša samo pred posegi v zunanji svet</translation>
+        <translation type="vanished">Samostojen: vpraša samo pred posegi v zunanji svet</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Previden</translation>
+        <translation type="vanished">Previden</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Previden: vpraša pred vsako spremembo</translation>
+        <translation type="vanished">Previden: vpraša pred vsako spremembo</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Izvozi v mapo za izvoz, odstranitve slojev in izbrisi se prav tako izvedejo brez vprašanja, vsega pa ni mogoče razveljaviti. Za omrežje, povezovalnike in kodo se še vedno vpraša vnaprej.</translation>
+        <translation type="vanished">Izvozi v mapo za izvoz, odstranitve slojev in izbrisi se prav tako izvedejo brez vprašanja, vsega pa ni mogoče razveljaviti. Za omrežje, povezovalnike in kodo se še vedno vpraša vnaprej.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Filtri, slogi, Processing, postavitve in urejanja v medpomnilniku urejanja se izvedejo takoj in se razveljavijo skupaj s celotno zahtevo. Za izvoze, odstranitve, izbrise, omrežje in povezovalnike se vpraša vnaprej.</translation>
+        <translation type="vanished">Filtri, slogi, Processing, postavitve in urejanja v medpomnilniku urejanja se izvedejo takoj in se razveljavijo skupaj s celotno zahtevo. Za izvoze, odstranitve, izbrise, omrežje in povezovalnike se vpraša vnaprej.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Premik zemljevida, prikaz slojev in izbira objektov se izvedejo sami. Filtri, slogi, novi sloji, urejanja in vse drugo se vam najprej prikažejo.</translation>
+        <translation type="vanished">Premik zemljevida, prikaz slojev in izbira objektov se izvedejo sami. Filtri, slogi, novi sloji, urejanja in vse drugo se vam najprej prikažejo.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Standarden</translation>
+        <translation type="vanished">Standarden</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Standarden: vpraša pred tem, česar ni mogoče razveljaviti</translation>
+        <translation type="vanished">Standarden: vpraša pred tem, česar ni mogoče razveljaviti</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Agent prebere vaše sloje in odgovori. Pri spremembi vam namesto izvedbe sporoči korake.</translation>
+        <translation type="vanished">Agent prebere vaše sloje in odgovori. Pri spremembi vam namesto izvedbe sporoči korake.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>To dejanje se izvede brez ponovnega vprašanja, dokler ne začnete novega pogovora, odprete drugega projekta ali spremenite ravni samostojnosti.</translation>
+        <translation type="vanished">To dejanje se izvede brez ponovnega vprašanja, dokler ne začnete novega pogovora, odprete drugega projekta ali spremenite ravni samostojnosti.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Ko agent vpraša, »Da, za ta pogovor« omogoči izvedbo tega dejanja brez ponovnega vprašanja, do novega pogovora, drugega projekta ali druge ravni. Za kodo Python v strokovnem načinu se vpraša ob vsakem zagonu. Za druge aplikacije (MCP) se vedno vpraša, kot na ravni Standarden.</translation>
+        <translation type="vanished">Ko agent vpraša, »Da, za ta pogovor« omogoči izvedbo tega dejanja brez ponovnega vprašanja, do novega pogovora, drugega projekta ali druge ravni. Za kodo Python v strokovnem načinu se vpraša ob vsakem zagonu. Za druge aplikacije (MCP) se vedno vpraša, kot na ravni Standarden.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agent jih bere in uporablja kot vir, a jih nikoli ne spremeni: nobenega filtra, sloga, urejanja, polja, združevanja, novega imena ali odstranitve, na kateri koli ravni, tudi v receptu in za druge aplikacije. Shranjeno v projektu.</translation>
+        <translation type="vanished">Agent jih bere in uporablja kot vir, a jih nikoli ne spremeni: nobenega filtra, sloga, urejanja, polja, združevanja, novega imena ali odstranitve, na kateri koli ravni, tudi v receptu in za druge aplikacije. Shranjeno v projektu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Po ravni</translation>
+        <translation type="vanished">Po ravni</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Privzeto vsako orodje sledi ravni z zavihka Samostojnost. Izjema velja samo za to orodje: Nikoli ga poleg tega skrije pred agentom in zavrne v receptih ter za druge aplikacije; Vedno dovoli ne preseže ravni Svetovalec, koda Python pa se še vedno prebere in potrdi ob vsakem zagonu.</translation>
+        <translation type="vanished">Privzeto vsako orodje sledi ravni z zavihka Samostojnost. Izjema velja samo za to orodje: Nikoli ga poleg tega skrije pred agentom in zavrne v receptih ter za druge aplikacije; Vedno dovoli ne preseže ravni Svetovalec, koda Python pa se še vedno prebere in potrdi ob vsakem zagonu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Kaj agent sme storiti</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Po načinu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Privzeto vsako orodje sledi načinu, izbranemu pod vrstico klepeta. Izjema velja samo za to orodje: Nikoli ga poleg tega skrije pred agentom in zavrne v receptih ter za druge aplikacije; Vedno dovoli ne preseže načina Odgovori, koda Python pa se še vedno prebere in potrdi ob vsakem zagonu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Agent jih bere in uporablja kot vir, a jih nikoli ne spremeni: nobenega filtra, sloga, urejanja, polja, združevanja, novega imena ali odstranitve, v katerem koli načinu, tudi v receptu in za druge aplikacije. Shranjeno v projektu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Način, izbran pod vrstico klepeta, pove, kaj agent sme storiti: Odgovori, Predlagaj, Izvedi ali Auto. Ko agent vpraša, »Da, za ta pogovor« omogoči izvedbo tega dejanja brez ponovnega vprašanja, do novega pogovora, drugega projekta ali drugega načina. Za kodo Python v strokovnem načinu se vpraša ob vsakem zagonu. Recepti in druge aplikacije (MCP) vedno vprašajo, preden sežejo navzven.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Kaj agent sme storiti: Odgovori bere in ničesar ne spremeni. Predlagaj prikaže vsako spremembo pred uveljavitvijo. Izvedi spreminja projekt in prinese podatke virov, ki ste jih omogočili; vpraša pred zapisanimi datotekami, odstranjenimi plastmi, izbrisanimi objekti, katerim koli drugim naslovom, kodo, nastavitvami in povezovalniki. Auto vpraša samo pred kodo, nastavitvami FilterMate in povezovalniki.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>naredi vse; vpraša samo pred kodo, nastavitvami in povezovalniki</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>to naredi, s podatki vaših virov; vpraša pred datotekami, odstranitvami, brisanji in drugimi naslovi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>To dejanje se izvede brez ponovnega vprašanja, dokler ne začnete novega pogovora, odprete drugega projekta ali spremenite načina.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Kaj agent sme storiti: Odgovori bere in ničesar ne spremeni, Predlagaj opiše korake in prikaže vsako spremembo pred uveljavitvijo, Izvedi jih izvede.</translation>
@@ -3841,7 +3891,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Kaj agent sme storiti: Odgovori bere in ničesar ne spremeni, Predlagaj opiše korake in prikaže vsako spremembo pred uveljavitvijo, Izvedi upošteva shranjena dovoljenja.</translation>
+        <translation type="vanished">Kaj agent sme storiti: Odgovori bere in ničesar ne spremeni, Predlagaj opiše korake in prikaže vsako spremembo pred uveljavitvijo, Izvedi upošteva shranjena dovoljenja.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>upošteva dovoljenja, shranjena v nastavitvah</translation>
+        <translation type="vanished">upošteva dovoljenja, shranjena v nastavitvah</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

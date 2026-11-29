@@ -1463,7 +1463,12 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>وصفة حية: لن تعمل {} تلقائيًا إلا في المستوى القياسي أو المستقل للوكيل.</translation>
+        <translation type="vanished">وصفة حية: لن تعمل {} تلقائيًا إلا في المستوى القياسي أو المستقل للوكيل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>وصفة حية: لن تعمل {} من تلقاء نفسها إلا في وضع «نفّذ» أو «تلقائي» للوكيل.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>مستشار</translation>
+        <translation type="vanished">مستشار</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>مستشار: يقرأ ويشرح ولا يغيّر شيئًا</translation>
+        <translation type="vanished">مستشار: يقرأ ويشرح ولا يغيّر شيئًا</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>مستقل</translation>
+        <translation type="vanished">مستقل</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>مستقل: يسأل فقط قبل التعامل مع العالم الخارجي</translation>
+        <translation type="vanished">مستقل: يسأل فقط قبل التعامل مع العالم الخارجي</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>حذر</translation>
+        <translation type="vanished">حذر</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>حذر: يسأل قبل كل تغيير</translation>
+        <translation type="vanished">حذر: يسأل قبل كل تغيير</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>تُنفَّذ أيضًا بلا سؤال عمليات التصدير إلى مجلد التصدير وإزالة الطبقات وعمليات الحذف، ولا يمكن التراجع عن جميعها. أما الشبكة والموصّلات والشيفرة فيُسأل عنها دائمًا أولًا.</translation>
+        <translation type="vanished">تُنفَّذ أيضًا بلا سؤال عمليات التصدير إلى مجلد التصدير وإزالة الطبقات وعمليات الحذف، ولا يمكن التراجع عن جميعها. أما الشبكة والموصّلات والشيفرة فيُسأل عنها دائمًا أولًا.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>تُنفَّذ المرشحات والأنماط وProcessing والتخطيطات والتعديلات في مخزن التحرير فورًا، ويُتراجع عنها مع الطلب بأكمله. أما عمليات التصدير والإزالة والحذف والشبكة والموصّلات فيُسأل عنها أولًا.</translation>
+        <translation type="vanished">تُنفَّذ المرشحات والأنماط وProcessing والتخطيطات والتعديلات في مخزن التحرير فورًا، ويُتراجع عنها مع الطلب بأكمله. أما عمليات التصدير والإزالة والحذف والشبكة والموصّلات فيُسأل عنها أولًا.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>يُنفَّذ تحريك الخريطة وإظهار الطبقات وتحديد العناصر من تلقاء نفسه. أما المرشحات والأنماط والطبقات الجديدة والتعديلات وكل ما سواها فتُعرض عليك أولًا.</translation>
+        <translation type="vanished">يُنفَّذ تحريك الخريطة وإظهار الطبقات وتحديد العناصر من تلقاء نفسه. أما المرشحات والأنماط والطبقات الجديدة والتعديلات وكل ما سواها فتُعرض عليك أولًا.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>قياسي</translation>
+        <translation type="vanished">قياسي</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>قياسي: يسأل قبل ما لا يمكن التراجع عنه</translation>
+        <translation type="vanished">قياسي: يسأل قبل ما لا يمكن التراجع عنه</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>يقرأ الوكيل طبقاتك ويجيب. وفي حالة التغيير، يذكر لك الخطوات بدلًا من تنفيذه.</translation>
+        <translation type="vanished">يقرأ الوكيل طبقاتك ويجيب. وفي حالة التغيير، يذكر لك الخطوات بدلًا من تنفيذه.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>يُنفَّذ هذا الإجراء دون سؤال آخر إلى أن تبدأ محادثة جديدة أو تفتح مشروعًا آخر أو تغيّر مستوى الاستقلالية.</translation>
+        <translation type="vanished">يُنفَّذ هذا الإجراء دون سؤال آخر إلى أن تبدأ محادثة جديدة أو تفتح مشروعًا آخر أو تغيّر مستوى الاستقلالية.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>عندما يسأل الوكيل، يتيح «نعم، لهذه المحادثة» تنفيذ ذلك الإجراء دون سؤال آخر، حتى محادثة جديدة أو مشروع آخر أو مستوى آخر. يُسأل عن شيفرة Python في وضع الخبير عند كل تشغيل. أما التطبيقات الأخرى (MCP) فيُسأل عنها دائمًا كما في المستوى قياسي.</translation>
+        <translation type="vanished">عندما يسأل الوكيل، يتيح «نعم، لهذه المحادثة» تنفيذ ذلك الإجراء دون سؤال آخر، حتى محادثة جديدة أو مشروع آخر أو مستوى آخر. يُسأل عن شيفرة Python في وضع الخبير عند كل تشغيل. أما التطبيقات الأخرى (MCP) فيُسأل عنها دائمًا كما في المستوى قياسي.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>يقرأها الوكيل ويستخدمها كمصدر، لكنه لا يغيّرها أبدًا: لا تصفية ولا نمط ولا تحرير ولا حقل ولا ربط ولا اسم جديد ولا إزالة، مهما كان المستوى، وفي الوصفة أيضًا ولسائر التطبيقات. تُحفظ في المشروع.</translation>
+        <translation type="vanished">يقرأها الوكيل ويستخدمها كمصدر، لكنه لا يغيّرها أبدًا: لا تصفية ولا نمط ولا تحرير ولا حقل ولا ربط ولا اسم جديد ولا إزالة، مهما كان المستوى، وفي الوصفة أيضًا ولسائر التطبيقات. تُحفظ في المشروع.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>حسب المستوى</translation>
+        <translation type="vanished">حسب المستوى</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>افتراضيًا تتبع كل أداة مستوى تبويب الاستقلالية. ويسري الاستثناء على تلك الأداة وحدها: «أبدًا» يخفيها أيضًا عن الوكيل ويرفضها في الوصفات ولدى التطبيقات الأخرى؛ و«السماح دائمًا» لا يتجاوز مستوى المستشار، ويظل كود Python يُقرأ ويُؤكَّد عند كل تشغيل.</translation>
+        <translation type="vanished">افتراضيًا تتبع كل أداة مستوى تبويب الاستقلالية. ويسري الاستثناء على تلك الأداة وحدها: «أبدًا» يخفيها أيضًا عن الوكيل ويرفضها في الوصفات ولدى التطبيقات الأخرى؛ و«السماح دائمًا» لا يتجاوز مستوى المستشار، ويظل كود Python يُقرأ ويُؤكَّد عند كل تشغيل.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ما يمكن للوكيل فعله</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>حسب الوضع</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>افتراضيًا تتبع كل أداة الوضع المختار تحت سطر المحادثة. ويسري الاستثناء على تلك الأداة وحدها: «أبدًا» يخفيها أيضًا عن الوكيل ويرفضها في الوصفات ولدى التطبيقات الأخرى؛ و«السماح دائمًا» لا يتجاوز وضع «رد»، ويظل كود Python يُقرأ ويُؤكَّد عند كل تشغيل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>يقرأها الوكيل ويستخدمها كمصدر، لكنه لا يغيّرها أبدًا: لا تصفية ولا نمط ولا تحرير ولا حقل ولا ربط ولا اسم جديد ولا إزالة، مهما كان الوضع، وفي الوصفة أيضًا ولسائر التطبيقات. تُحفظ في المشروع.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>الوضع المختار تحت سطر المحادثة يحدد ما يمكن للوكيل فعله: «رد» أو «اقترح» أو «نفّذ» أو «تلقائي». عندما يسأل الوكيل، يتيح «نعم، لهذه المحادثة» تنفيذ ذلك الإجراء دون سؤال آخر، حتى محادثة جديدة أو مشروع آخر أو وضع آخر. يُسأل عن شيفرة Python في وضع الخبير عند كل تشغيل. أما الوصفات والتطبيقات الأخرى (MCP) فتسأل دائمًا قبل الوصول إلى الخارج.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>ما يمكن للوكيل فعله: «رد» يقرأ دون تغيير. «اقترح» يعرض كل تغيير قبل تطبيقه. «نفّذ» يغيّر المشروع ويجلب بيانات المصادر التي فعّلتها؛ ويسأل قبل كتابة الملفات وإزالة الطبقات وحذف المعالم وأي عنوان آخر والشيفرة والإعدادات والموصّلات. «تلقائي» لا يسأل إلا قبل الشيفرة وإعدادات FilterMate والموصّلات.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>ينفّذ كل شيء؛ ولا يسأل إلا قبل الشيفرة والإعدادات والموصّلات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>ينفّذ ببيانات مصادرك؛ ويسأل قبل الملفات والإزالة والحذف والعناوين الأخرى</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>تلقائي</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>يُنفَّذ هذا الإجراء دون سؤال آخر إلى أن تبدأ محادثة جديدة أو تفتح مشروعًا آخر أو تغيّر الوضع.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>ما يمكن للوكيل فعله: «رد» يقرأ دون تغيير، و«اقترح» يصف الخطوات ويعرض كل تغيير قبل تطبيقه، و«نفّذ» ينفّذ الإجراءات.</translation>
@@ -3841,7 +3891,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>ما يمكن للوكيل فعله: «رد» يقرأ دون تغيير، و«اقترح» يصف الخطوات ويعرض كل تغيير قبل تطبيقه، و«نفّذ» يتبع الأذونات المحفوظة.</translation>
+        <translation type="vanished">ما يمكن للوكيل فعله: «رد» يقرأ دون تغيير، و«اقترح» يصف الخطوات ويعرض كل تغيير قبل تطبيقه، و«نفّذ» يتبع الأذونات المحفوظة.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>يتبع الأذونات المحفوظة في الإعدادات</translation>
+        <translation type="vanished">يتبع الأذونات المحفوظة في الإعدادات</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

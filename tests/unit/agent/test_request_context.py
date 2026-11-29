@@ -76,26 +76,26 @@ def test_a_new_conversation_sends_everything():
 
 
 def test_back_to_the_standard_level_is_told_once():
-    from core.agent.permissions import ADVISOR, STANDARD, level_note
+    from core.agent.postures import ACT, RESPOND, posture_note
     memory = ContextMemory()
-    memory.delta(ContextParts(summary="S", level=level_note(ADVISOR)), full=False)
+    memory.delta(ContextParts(summary="S", level=posture_note(RESPOND)), full=False)
     memory.sent()
-    back = memory.delta(ContextParts(summary="U", level=level_note(STANDARD)), full=False)
-    assert back.level.startswith("Level of autonomy chosen by the user: standard again")
+    back = memory.delta(ContextParts(summary="U", level=posture_note(ACT)), full=False)
+    assert back.level.startswith("Mode chosen by the user: Act again")
     memory.sent()
-    assert memory.delta(ContextParts(summary="U", level=level_note(STANDARD)), full=False).level == ""
+    assert memory.delta(ContextParts(summary="U", level=posture_note(ACT)), full=False).level == ""
 
 
 def test_drop_keeps_what_the_earlier_requests_sent():
-    from core.agent.permissions import ADVISOR, STANDARD, level_note
+    from core.agent.postures import ACT, RESPOND, posture_note
     memory = ContextMemory()
-    memory.delta(ContextParts(summary="S", protected="P", level=level_note(ADVISOR)), full=False)
+    memory.delta(ContextParts(summary="S", protected="P", level=posture_note(RESPOND)), full=False)
     memory.sent()
-    memory.delta(ContextParts(summary="U", level=level_note(STANDARD)), full=False)
+    memory.delta(ContextParts(summary="U", level=posture_note(ACT)), full=False)
     memory.drop()  # the request that carried that delta left the conversation
     assert not memory.empty
-    again = memory.delta(ContextParts(summary="U", level=level_note(STANDARD)), full=False)
-    assert again.level.startswith("Level of autonomy chosen by the user: standard again")
+    again = memory.delta(ContextParts(summary="U", level=posture_note(ACT)), full=False)
+    assert again.level.startswith("Mode chosen by the user: Act again")
     assert again.protected == "No layer is protected from the agent any more."
     memory.forget()
     assert memory.empty

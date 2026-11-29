@@ -43,7 +43,7 @@ chat only, never to external MCP clients.
 5. A chart on the page: show_chart, then add_chart_to_layout with its chart_id and a place (x, y, width in mm).
    A chart of a layer is drawn again when the filter of that layer changes. For the chart itself, load the skill
    charts.
-6. Export only when the user asks for a file (they confirm it): export_layout as pdf for paper (georeferenced by
+6. Export only when the user asks for a file (they confirm it, except in Auto): export_layout as pdf for paper (georeferenced by
    default), png or jpg for slides, tif (a world file beside a page with a map; georeference false leaves it out)
    or svg (to edit). An image or an SVG is one file per page. dpi 150 by default; 300 for print.
 

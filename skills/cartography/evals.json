@@ -280,10 +280,10 @@
      {
       "tool": "add_basemap",
       "args": {
-       "platform": "carto_light"
+       "platform": "esri_light_gray"
       },
       "call_args": {
-       "platform": "carto_light"
+       "platform": "esri_light_gray"
       }
      }
     ],
@@ -291,10 +291,10 @@
      {
       "tool": "add_basemap",
       "args": {
-       "platform": "carto_light_nolabels"
+       "platform": "esri_dark_gray"
       },
       "call_args": {
-       "platform": "carto_light_nolabels"
+       "platform": "esri_dark_gray"
       }
      }
     ]

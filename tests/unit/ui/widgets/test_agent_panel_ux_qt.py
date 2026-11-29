@@ -205,6 +205,10 @@ def test_the_line_to_ask_says_the_mode():
     panel.set_mode(panel_module.PLAN)
     # Propose plans nothing first since the postures: it asks as Act does, and says its name.
     assert panel.input.placeholderText() == "Propose · Ask the agent…"
+    panel.set_mode("auto")  # Auto says its name the same way
+    assert panel.input.placeholderText() == "Auto · Ask the agent…"
+    panel.set_mode("propose")
+    assert panel.input.placeholderText() == "Propose · Ask the agent…"
     panel.set_ready(False)
     assert panel.input.placeholderText() == "Connect a provider to start"
 
@@ -214,7 +218,7 @@ def test_modes_use_neutral_toolbar_colors(dark):
     panel = _ready_panel()
     panel._dark = lambda: dark
     sheets = []
-    for mode in (panel_module.ASK, panel_module.PLAN, panel_module.ACT):
+    for mode in (panel_module.ASK, panel_module.PLAN, panel_module.ACT, "auto"):
         panel.set_mode(mode)
         sheets.append(panel.styleSheet())
         image = panel.mode_button.icon().pixmap(22, 22).toImage()
@@ -226,8 +230,9 @@ def test_modes_use_neutral_toolbar_colors(dark):
 
 
 def test_each_mode_has_its_own_icon_apart_from_recipes_and_push():
-    """Respond, Propose and Act show three icons, none of them the one of Recipes or of Push (2026-11-29: Propose
-    wore the icon of Recipes and Act the one of Push). The button shows the icon of the entry ticked in its menu."""
+    """Respond, Propose, Act and Auto show four icons, none of them the one of Recipes, of Push or of Queue
+    (2026-11-29: Propose wore the icon of Recipes and Act the one of Push). The button shows the icon of the entry
+    ticked in its menu."""
     panel = _ready_panel()
 
     def drawn(icon):
@@ -235,16 +240,63 @@ def test_each_mode_has_its_own_icon_apart_from_recipes_and_push():
         return tuple(image.pixelColor(x, y).alpha() for x in range(image.width()) for y in range(image.height()))
 
     shown = {}
-    for mode in (panel_module.ASK, panel_module.PLAN, panel_module.ACT):
+    for mode in (panel_module.ASK, panel_module.PLAN, panel_module.ACT, "auto"):
         panel.set_mode(mode)
         shown[mode] = drawn(panel.mode_button.icon())
         assert any(shown[mode]), mode
         assert shown[mode] == drawn(panel._mode_actions[panel._posture][0].icon())
-    assert len(set(shown.values())) == 3
+    assert len(set(shown.values())) == 4
     others = {drawn(panel.recipes_button.icon())}
     if hasattr(panel, "followup_button"):
         others.add(drawn(panel.followup_button.icon()))
+        others.update(drawn(action.icon()) for action in panel._followup_actions.values())
     assert not others & set(shown.values())
+    panel.close()
+
+
+def test_four_modes_in_the_menu_and_auto_only_from_it():
+    """One axis: Answer, Propose, Act, Auto, each with its words; the button, its tooltip and the line say the mode.
+    Nothing but a click on Auto in the menu picks it (set_mode only shows what the controller restores)."""
+    panel = _ready_panel()
+    menu = panel.mode_button.menu()
+    entries = [action.text() for action in menu.actions() if action.text()]
+    assert [entry.split(" \u2014 ")[0] for entry in entries] == ["Answer", "Propose", "Act", "Auto"]
+    assert "asks only before code, settings and connectors" in entries[3]
+    assert "other addresses" in entries[2] and "follows the permissions saved" not in entries[2]
+    picked, legacy = [], []
+    panel.posture_changed.connect(picked.append)
+    panel.mode_changed.connect(legacy.append)
+    panel.set_mode("act")
+    assert not picked
+    panel._mode_actions["auto"][0].trigger()
+    assert picked == ["auto"] and legacy == ["act"] and panel.posture() == "auto" and panel.mode() == "act"
+    assert panel._mode_actions["auto"][0].isChecked() and not panel._mode_actions["act"][0].isChecked()
+    tip = panel.mode_button.toolTip()
+    assert tip.startswith("Auto\n") and "Auto asks only before code" in tip and "saved permissions" not in tip
+    assert panel.mode_button.accessibleName().endswith(": Auto")
+    assert panel.input.placeholderText() == "Auto · Ask the agent…"
+    panel._mode_actions["auto"][0].trigger()  # the one already picked: nothing told again
+    assert picked == ["auto"]
+    panel._mode_actions["act"][0].trigger()
+    assert picked == ["auto", "act"] and panel.input.placeholderText() == "Ask the agent…"
+    panel.close()
+
+
+def test_a_message_queued_in_auto_keeps_its_mode():
+    panel = _ready_panel()
+    sent = []
+    panel.queued_send_requested.connect(lambda text, posture: sent.append((text, posture)))
+    panel.set_mode("auto")
+    panel.set_working(True)
+    panel.input.setText("then export them")
+    panel._on_send(alternate=panel._followup_mode == "push")  # queued, not pushed
+    panel.set_mode("act")  # picked later: the queued message keeps Auto
+    panel.input.setText("and then this")
+    panel._on_send(alternate=panel._followup_mode == "push")
+    assert [posture for _text, posture in panel._queue] == ["auto", "act"]
+    panel.set_working(False)
+    _APP.processEvents()
+    assert sent[:1] == [("then export them", "auto")]
     panel.close()
 
 

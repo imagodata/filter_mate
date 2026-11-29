@@ -1463,7 +1463,12 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Ζωντανή συνταγή: η {} θα εκτελείται μόνη της μόνο στο τυπικό ή στο αυτόνομο επίπεδο του πράκτορα.</translation>
+        <translation type="vanished">Ζωντανή συνταγή: η {} θα εκτελείται μόνη της μόνο στο τυπικό ή στο αυτόνομο επίπεδο του πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Ζωντανή συνταγή: η {} θα εκτελείται μόνη της μόνο στη λειτουργία Ενέργεια ή Αυτόματο του πράκτορα.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Σύμβουλος</translation>
+        <translation type="vanished">Σύμβουλος</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Σύμβουλος: διαβάζει και εξηγεί, δεν αλλάζει τίποτα</translation>
+        <translation type="vanished">Σύμβουλος: διαβάζει και εξηγεί, δεν αλλάζει τίποτα</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Αυτόνομος</translation>
+        <translation type="vanished">Αυτόνομος</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Αυτόνομος: ρωτά μόνο πριν από ενέργειες προς τον έξω κόσμο</translation>
+        <translation type="vanished">Αυτόνομος: ρωτά μόνο πριν από ενέργειες προς τον έξω κόσμο</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Προσεκτικός</translation>
+        <translation type="vanished">Προσεκτικός</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Προσεκτικός: ρωτά πριν από κάθε αλλαγή</translation>
+        <translation type="vanished">Προσεκτικός: ρωτά πριν από κάθε αλλαγή</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Οι εξαγωγές στον φάκελο εξαγωγής, οι αφαιρέσεις και οι διαγραφές επιπέδων εκτελούνται επίσης χωρίς ερώτηση και δεν μπορούν να αναιρεθούν όλες. Το δίκτυο, οι συνδέσεις και ο κώδικας ερωτώνται πάντα πρώτα.</translation>
+        <translation type="vanished">Οι εξαγωγές στον φάκελο εξαγωγής, οι αφαιρέσεις και οι διαγραφές επιπέδων εκτελούνται επίσης χωρίς ερώτηση και δεν μπορούν να αναιρεθούν όλες. Το δίκτυο, οι συνδέσεις και ο κώδικας ερωτώνται πάντα πρώτα.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Τα φίλτρα, τα στυλ, το Processing, οι διατάξεις και οι επεξεργασίες στην προσωρινή μνήμη επεξεργασίας εκτελούνται αμέσως και αναιρούνται μαζί με ολόκληρο το αίτημα. Οι εξαγωγές, οι αφαιρέσεις, οι διαγραφές, το δίκτυο και οι συνδέσεις ερωτώνται πρώτα.</translation>
+        <translation type="vanished">Τα φίλτρα, τα στυλ, το Processing, οι διατάξεις και οι επεξεργασίες στην προσωρινή μνήμη επεξεργασίας εκτελούνται αμέσως και αναιρούνται μαζί με ολόκληρο το αίτημα. Οι εξαγωγές, οι αφαιρέσεις, οι διαγραφές, το δίκτυο και οι συνδέσεις ερωτώνται πρώτα.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Η μετακίνηση του χάρτη, η εμφάνιση επιπέδων και η επιλογή στοιχείων εκτελούνται μόνες τους. Τα φίλτρα, τα στυλ, τα νέα επίπεδα, οι επεξεργασίες και όλα τα άλλα σας εμφανίζονται πρώτα.</translation>
+        <translation type="vanished">Η μετακίνηση του χάρτη, η εμφάνιση επιπέδων και η επιλογή στοιχείων εκτελούνται μόνες τους. Τα φίλτρα, τα στυλ, τα νέα επίπεδα, οι επεξεργασίες και όλα τα άλλα σας εμφανίζονται πρώτα.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Στάνταρ</translation>
+        <translation type="vanished">Στάνταρ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Στάνταρ: ρωτά πριν από ό,τι δεν αναιρείται</translation>
+        <translation type="vanished">Στάνταρ: ρωτά πριν από ό,τι δεν αναιρείται</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Ο πράκτορας διαβάζει τα επίπεδά σας και απαντά. Για μια αλλαγή, σας λέει τα βήματα αντί να την κάνει.</translation>
+        <translation type="vanished">Ο πράκτορας διαβάζει τα επίπεδά σας και απαντά. Για μια αλλαγή, σας λέει τα βήματα αντί να την κάνει.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Αυτή η ενέργεια εκτελείται χωρίς να ρωτήσει ξανά, μέχρι να ξεκινήσετε νέα συζήτηση, να ανοίξετε άλλο έργο ή να αλλάξετε το επίπεδο αυτονομίας.</translation>
+        <translation type="vanished">Αυτή η ενέργεια εκτελείται χωρίς να ρωτήσει ξανά, μέχρι να ξεκινήσετε νέα συζήτηση, να ανοίξετε άλλο έργο ή να αλλάξετε το επίπεδο αυτονομίας.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Όταν ο πράκτορας ρωτά, το «Ναι, για αυτή τη συζήτηση» επιτρέπει να εκτελεστεί αυτή η ενέργεια χωρίς νέα ερώτηση, μέχρι νέα συζήτηση, άλλο έργο ή άλλο επίπεδο. Ο κώδικας Python της λειτουργίας ειδικού ερωτάται σε κάθε εκτέλεση. Οι άλλες εφαρμογές (MCP) ερωτώνται πάντα, όπως στο επίπεδο Στάνταρ.</translation>
+        <translation type="vanished">Όταν ο πράκτορας ρωτά, το «Ναι, για αυτή τη συζήτηση» επιτρέπει να εκτελεστεί αυτή η ενέργεια χωρίς νέα ερώτηση, μέχρι νέα συζήτηση, άλλο έργο ή άλλο επίπεδο. Ο κώδικας Python της λειτουργίας ειδικού ερωτάται σε κάθε εκτέλεση. Οι άλλες εφαρμογές (MCP) ερωτώνται πάντα, όπως στο επίπεδο Στάνταρ.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Ο πράκτορας τα διαβάζει και τα χρησιμοποιεί ως πηγή, αλλά δεν τα αλλάζει ποτέ: κανένα φίλτρο, στυλ, επεξεργασία, πεδίο, σύνδεση, νέο όνομα ή αφαίρεση, σε οποιοδήποτε επίπεδο, και σε μια συνταγή και για άλλες εφαρμογές. Αποθηκεύεται στο έργο.</translation>
+        <translation type="vanished">Ο πράκτορας τα διαβάζει και τα χρησιμοποιεί ως πηγή, αλλά δεν τα αλλάζει ποτέ: κανένα φίλτρο, στυλ, επεξεργασία, πεδίο, σύνδεση, νέο όνομα ή αφαίρεση, σε οποιοδήποτε επίπεδο, και σε μια συνταγή και για άλλες εφαρμογές. Αποθηκεύεται στο έργο.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Όπως λέει το επίπεδο</translation>
+        <translation type="vanished">Όπως λέει το επίπεδο</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Από προεπιλογή κάθε εργαλείο ακολουθεί το επίπεδο της καρτέλας Αυτονομία. Μια εξαίρεση ισχύει μόνο για εκείνο το εργαλείο: το Ποτέ το κρύβει επίσης από τον πράκτορα και το απορρίπτει στις συνταγές και σε άλλες εφαρμογές· το Να επιτρέπεται πάντα δεν ξεπερνά το επίπεδο Σύμβουλος, και ο κώδικας Python διαβάζεται και επιβεβαιώνεται σε κάθε εκτέλεση.</translation>
+        <translation type="vanished">Από προεπιλογή κάθε εργαλείο ακολουθεί το επίπεδο της καρτέλας Αυτονομία. Μια εξαίρεση ισχύει μόνο για εκείνο το εργαλείο: το Ποτέ το κρύβει επίσης από τον πράκτορα και το απορρίπτει στις συνταγές και σε άλλες εφαρμογές· το Να επιτρέπεται πάντα δεν ξεπερνά το επίπεδο Σύμβουλος, και ο κώδικας Python διαβάζεται και επιβεβαιώνεται σε κάθε εκτέλεση.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Τι μπορεί να κάνει ο πράκτορας</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Όπως λέει η λειτουργία</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Από προεπιλογή κάθε εργαλείο ακολουθεί τη λειτουργία που επιλέγεται κάτω από τη γραμμή της συνομιλίας. Μια εξαίρεση ισχύει μόνο για εκείνο το εργαλείο: το Ποτέ το κρύβει επίσης από τον πράκτορα και το απορρίπτει στις συνταγές και σε άλλες εφαρμογές· το Να επιτρέπεται πάντα δεν ξεπερνά τη λειτουργία Απάντηση, και ο κώδικας Python διαβάζεται και επιβεβαιώνεται σε κάθε εκτέλεση.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Ο πράκτορας τα διαβάζει και τα χρησιμοποιεί ως πηγή, αλλά δεν τα αλλάζει ποτέ: κανένα φίλτρο, στυλ, επεξεργασία, πεδίο, σύνδεση, νέο όνομα ή αφαίρεση, σε οποιαδήποτε λειτουργία, και σε μια συνταγή και για άλλες εφαρμογές. Αποθηκεύεται στο έργο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Η λειτουργία που επιλέγεται κάτω από τη γραμμή της συνομιλίας λέει τι μπορεί να κάνει ο πράκτορας: Απάντηση, Πρόταση, Ενέργεια ή Αυτόματο. Όταν ο πράκτορας ρωτά, το «Ναι, για αυτή τη συζήτηση» επιτρέπει να εκτελεστεί αυτή η ενέργεια χωρίς νέα ερώτηση, μέχρι νέα συζήτηση, άλλο έργο ή άλλη λειτουργία. Ο κώδικας Python της λειτουργίας ειδικού ερωτάται σε κάθε εκτέλεση. Οι συνταγές και οι άλλες εφαρμογές (MCP) ρωτούν πάντα πριν βγουν προς τα έξω.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Τι μπορεί να κάνει ο πράκτορας: η Απάντηση διαβάζει χωρίς αλλαγές. Η Πρόταση δείχνει κάθε αλλαγή πριν εφαρμοστεί. Η Ενέργεια αλλάζει το έργο και φέρνει τα δεδομένα των πηγών που ενεργοποιήσατε· ρωτά πριν από εγγραφή αρχείων, αφαίρεση επιπέδων, διαγραφή οντοτήτων, οποιαδήποτε άλλη διεύθυνση, κώδικα, ρυθμίσεις και συνδέτες. Το Αυτόματο ρωτά μόνο πριν από κώδικα, τις ρυθμίσεις του FilterMate και συνδέτες.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>κάνει τα πάντα· ρωτά μόνο πριν από κώδικα, ρυθμίσεις και συνδέτες</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>το κάνει, με τα δεδομένα των πηγών σας· ρωτά πριν από αρχεία, αφαιρέσεις, διαγραφές και άλλες διευθύνσεις</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Αυτόματο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Αυτή η ενέργεια εκτελείται χωρίς να ρωτήσει ξανά, μέχρι να ξεκινήσετε νέα συζήτηση, να ανοίξετε άλλο έργο ή να αλλάξετε τη λειτουργία.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Τι μπορεί να κάνει ο πράκτορας: η Απάντηση διαβάζει χωρίς αλλαγές, η Πρόταση περιγράφει τα βήματα και δείχνει κάθε αλλαγή πριν εφαρμοστεί, η Ενέργεια τις εκτελεί.</translation>
@@ -3841,7 +3891,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Τι μπορεί να κάνει ο πράκτορας: η Απάντηση διαβάζει χωρίς αλλαγές, η Πρόταση περιγράφει τα βήματα και δείχνει κάθε αλλαγή πριν εφαρμοστεί, η Ενέργεια ακολουθεί τα αποθηκευμένα δικαιώματα.</translation>
+        <translation type="vanished">Τι μπορεί να κάνει ο πράκτορας: η Απάντηση διαβάζει χωρίς αλλαγές, η Πρόταση περιγράφει τα βήματα και δείχνει κάθε αλλαγή πριν εφαρμοστεί, η Ενέργεια ακολουθεί τα αποθηκευμένα δικαιώματα.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>ακολουθεί τα δικαιώματα που αποθηκεύτηκαν στις ρυθμίσεις</translation>
+        <translation type="vanished">ακολουθεί τα δικαιώματα που αποθηκεύτηκαν στις ρυθμίσεις</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

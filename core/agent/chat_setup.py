@@ -41,7 +41,8 @@ MISSING_TITLE = "\n\nSources not ticked, their tools not offered: "
 MISSING_RULE = (". When one is needed and no tool offered gives the same, say it can be ticked in the Sources tab of "
                 "the settings of the agent and call show_settings_link with target sources; never guess coordinates.")
 # How the note reaches the link to the settings: "direct" (offered), "index" (the families are on: not offered until
-# use_tools adds it, and a direct call costs a round trip), "none" (turned off in the Tools tab, or not in the chat).
+# use_tools adds it; a direct call is offered and run in the same turn, ChatEngine._run_tools), "none" (turned off in
+# the Tools tab, or not in the chat).
 LINK_DIRECT, LINK_INDEX, LINK_NONE = "direct", "index", "none"
 _LINK_CALL = " and call show_settings_link with target sources"
 

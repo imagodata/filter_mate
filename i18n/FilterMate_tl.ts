@@ -1463,7 +1463,12 @@ Sumasang-ayon ka ba?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Live na recipe: tatakbo nang kusa ang {} sa standard o autonomous na antas lamang ng agent.</translation>
+        <translation type="vanished">Live na recipe: tatakbo nang kusa ang {} sa standard o autonomous na antas lamang ng agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Live na recipe: kusang tatakbo ang {} sa mode na Kumilos o Auto lamang ng ahente.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Tagapayo</translation>
+        <translation type="vanished">Tagapayo</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Tagapayo: nagbabasa at nagpapaliwanag, walang binabago</translation>
+        <translation type="vanished">Tagapayo: nagbabasa at nagpapaliwanag, walang binabago</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Awtonomo</translation>
+        <translation type="vanished">Awtonomo</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Awtonomo: nagtatanong lang bago ang anumang may kinalaman sa labas</translation>
+        <translation type="vanished">Awtonomo: nagtatanong lang bago ang anumang may kinalaman sa labas</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Maingat</translation>
+        <translation type="vanished">Maingat</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Maingat: nagtatanong bago ang bawat pagbabago</translation>
+        <translation type="vanished">Maingat: nagtatanong bago ang bawat pagbabago</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Tumatakbo rin nang walang tanong ang mga pag-export sa export folder, pag-alis ng layer at pagbura, at hindi lahat ay maaaring i-undo. Itinatanong pa rin muna ang network, mga connector at code.</translation>
+        <translation type="vanished">Tumatakbo rin nang walang tanong ang mga pag-export sa export folder, pag-alis ng layer at pagbura, at hindi lahat ay maaaring i-undo. Itinatanong pa rin muna ang network, mga connector at code.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Agad na tumatakbo ang mga filter, istilo, Processing, layout at pag-edit sa edit buffer, at ina-undo kasama ng buong kahilingan. Itinatanong muna ang mga pag-export, pag-alis, pagbura, network at mga connector.</translation>
+        <translation type="vanished">Agad na tumatakbo ang mga filter, istilo, Processing, layout at pag-edit sa edit buffer, at ina-undo kasama ng buong kahilingan. Itinatanong muna ang mga pag-export, pag-alis, pagbura, network at mga connector.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Kusang tumatakbo ang paggalaw ng mapa, pagpapakita ng mga layer at pagpili ng mga feature. Ipinapakita muna sa iyo ang mga filter, istilo, bagong layer, pag-edit at lahat ng iba pa.</translation>
+        <translation type="vanished">Kusang tumatakbo ang paggalaw ng mapa, pagpapakita ng mga layer at pagpili ng mga feature. Ipinapakita muna sa iyo ang mga filter, istilo, bagong layer, pag-edit at lahat ng iba pa.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Karaniwan</translation>
+        <translation type="vanished">Karaniwan</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Karaniwan: nagtatanong bago ang hindi na maibabalik</translation>
+        <translation type="vanished">Karaniwan: nagtatanong bago ang hindi na maibabalik</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Binabasa ng ahente ang iyong mga layer at sumasagot. Para sa pagbabago, sinasabi nito sa iyo ang mga hakbang sa halip na gawin ito.</translation>
+        <translation type="vanished">Binabasa ng ahente ang iyong mga layer at sumasagot. Para sa pagbabago, sinasabi nito sa iyo ang mga hakbang sa halip na gawin ito.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Tumatakbo ang aksyong ito nang hindi na nagtatanong hanggang sa magsimula ka ng bagong pag-uusap, magbukas ng ibang proyekto o magpalit ng antas ng awtonomiya.</translation>
+        <translation type="vanished">Tumatakbo ang aksyong ito nang hindi na nagtatanong hanggang sa magsimula ka ng bagong pag-uusap, magbukas ng ibang proyekto o magpalit ng antas ng awtonomiya.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Kapag nagtanong ang ahente, ang “Oo, para sa pag-uusap na ito” ay nagpapatakbo sa aksyong iyon nang hindi na nagtatanong, hanggang sa bagong pag-uusap, ibang proyekto o ibang antas. Itinatanong sa bawat takbo ang Python code ng expert mode. Palaging itinatanong ang ibang application (MCP), tulad sa antas na Karaniwan.</translation>
+        <translation type="vanished">Kapag nagtanong ang ahente, ang “Oo, para sa pag-uusap na ito” ay nagpapatakbo sa aksyong iyon nang hindi na nagtatanong, hanggang sa bagong pag-uusap, ibang proyekto o ibang antas. Itinatanong sa bawat takbo ang Python code ng expert mode. Palaging itinatanong ang ibang application (MCP), tulad sa antas na Karaniwan.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Binabasa ng agent ang mga ito at ginagamit bilang source, pero hindi kailanman binabago: walang filter, style, pag-edit, field, join, bagong pangalan o pag-alis, anuman ang antas, pati sa isang recipe at para sa ibang application. Naka-save sa proyekto.</translation>
+        <translation type="vanished">Binabasa ng agent ang mga ito at ginagamit bilang source, pero hindi kailanman binabago: walang filter, style, pag-edit, field, join, bagong pangalan o pag-alis, anuman ang antas, pati sa isang recipe at para sa ibang application. Naka-save sa proyekto.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Ayon sa antas</translation>
+        <translation type="vanished">Ayon sa antas</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Bilang default, sinusunod ng bawat tool ang antas ng tab na Awtonomiya. May pagbubukod na para sa tool na iyon lang: itinatago rin ito ng Hindi kailanman sa ahente at tinatanggihan sa mga recipe at sa ibang application; hindi lumalampas ang Palaging payagan sa antas na Tagapayo, at binabasa at kinukumpirma pa rin ang Python code sa bawat takbo.</translation>
+        <translation type="vanished">Bilang default, sinusunod ng bawat tool ang antas ng tab na Awtonomiya. May pagbubukod na para sa tool na iyon lang: itinatago rin ito ng Hindi kailanman sa ahente at tinatanggihan sa mga recipe at sa ibang application; hindi lumalampas ang Palaging payagan sa antas na Tagapayo, at binabasa at kinukumpirma pa rin ang Python code sa bawat takbo.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
         <translation>Mga maaaring gawin ng ahente</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Ayon sa mode</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Bilang default, sinusunod ng bawat tool ang mode na pinili sa ilalim ng linya ng chat. May pagbubukod na para sa tool na iyon lang: itinatago rin ito ng Hindi kailanman sa ahente at tinatanggihan sa mga recipe at sa ibang application; hindi lumalampas ang Palaging payagan sa mode na Sagutin, at binabasa at kinukumpirma pa rin ang Python code sa bawat takbo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Binabasa ng ahente ang mga ito at ginagamit bilang source, pero hindi kailanman binabago: walang filter, style, pag-edit, field, join, bagong pangalan o pag-alis, anuman ang mode, pati sa isang recipe at para sa ibang application. Naka-save sa proyekto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Ang mode na pinili sa ilalim ng linya ng chat ang nagsasabi kung ano ang maaaring gawin ng ahente: Sagutin, Magmungkahi, Kumilos o Auto. Kapag nagtanong ang ahente, ang “Oo, para sa pag-uusap na ito” ay nagpapatakbo sa aksyong iyon nang hindi na nagtatanong, hanggang sa bagong pag-uusap, ibang proyekto o ibang mode. Itinatanong sa bawat takbo ang Python code ng expert mode. Palaging nagtatanong ang mga recipe at ibang application (MCP) bago umabot sa labas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Mga maaaring gawin ng ahente: ang Sagutin ay nagbabasa nang walang binabago. Ang Magmungkahi ay nagpapakita ng bawat pagbabago bago ilapat. Ang Kumilos ay nagbabago ng proyekto at nagdadala ng data mula sa mga source na pinagana mo; nagtatanong ito bago magsulat ng file, mag-alis ng layer, magbura ng feature, pumunta sa anumang ibang address, at bago ang code, mga setting at mga connector. Ang Auto ay nagtatanong lang bago ang code, ang mga setting ng FilterMate at mga connector.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>ginagawa ang lahat; nagtatanong lang bago ang code, mga setting at mga connector</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>ginagawa ito, gamit ang data ng iyong mga source; nagtatanong bago ang mga file, pag-alis, pagbura at ibang address</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Tumatakbo ang aksyong ito nang hindi na nagtatanong hanggang sa magsimula ka ng bagong pag-uusap, magbukas ng ibang proyekto o magpalit ng mode.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Mga maaaring gawin ng ahente: ang Sagutin ay nagbabasa nang walang binabago, ang Magmungkahi ay naglalarawan ng mga hakbang at nagpapakita ng bawat pagbabago bago ilapat, ang Kumilos ay nagsasagawa ng mga ito.</translation>
@@ -3841,7 +3891,7 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Mga maaaring gawin ng ahente: ang Sagutin ay nagbabasa nang walang binabago, ang Magmungkahi ay naglalarawan ng mga hakbang at nagpapakita ng bawat pagbabago bago ilapat, ang Kumilos ay sumusunod sa mga naka-save na pahintulot.</translation>
+        <translation type="vanished">Mga maaaring gawin ng ahente: ang Sagutin ay nagbabasa nang walang binabago, ang Magmungkahi ay naglalarawan ng mga hakbang at nagpapakita ng bawat pagbabago bago ilapat, ang Kumilos ay sumusunod sa mga naka-save na pahintulot.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>sumusunod sa mga pahintulot na naka-save sa mga setting</translation>
+        <translation type="vanished">sumusunod sa mga pahintulot na naka-save sa mga setting</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

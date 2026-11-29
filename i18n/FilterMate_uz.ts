@@ -1463,7 +1463,12 @@ Rozimisiz?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Jonli retsept: {} faqat agentning standart yoki avtonom darajasida o'zi ishga tushadi.</translation>
+        <translation type="vanished">Jonli retsept: {} faqat agentning standart yoki avtonom darajasida o'zi ishga tushadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Jonli retsept: {} faqat agentning Bajarish yoki Avto rejimida o'zi ishga tushadi.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Maslahatchi</translation>
+        <translation type="vanished">Maslahatchi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Maslahatchi: oʻqiydi va tushuntiradi, hech narsani oʻzgartirmaydi</translation>
+        <translation type="vanished">Maslahatchi: oʻqiydi va tushuntiradi, hech narsani oʻzgartirmaydi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Mustaqil</translation>
+        <translation type="vanished">Mustaqil</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Mustaqil: faqat tashqi dunyoga oid ishlardan oldin soʻraydi</translation>
+        <translation type="vanished">Mustaqil: faqat tashqi dunyoga oid ishlardan oldin soʻraydi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Ehtiyotkor</translation>
+        <translation type="vanished">Ehtiyotkor</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Ehtiyotkor: har bir oʻzgarishdan oldin soʻraydi</translation>
+        <translation type="vanished">Ehtiyotkor: har bir oʻzgarishdan oldin soʻraydi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Eksport jildiga eksport, qatlamlarni olib tashlash va oʻchirishlar ham soʻramasdan bajariladi, va hammasini bekor qilib boʻlmaydi. Tarmoq, konnektorlar va kod haqida esa baribir oldin soʻraladi.</translation>
+        <translation type="vanished">Eksport jildiga eksport, qatlamlarni olib tashlash va oʻchirishlar ham soʻramasdan bajariladi, va hammasini bekor qilib boʻlmaydi. Tarmoq, konnektorlar va kod haqida esa baribir oldin soʻraladi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Filtrlar, uslublar, Processing, maketlar va tahrirlash buferidagi tahrirlar darhol bajariladi va butun soʻrov bilan birga bekor qilinadi. Eksport, olib tashlash, oʻchirish, tarmoq va konnektorlar haqida oldin soʻraladi.</translation>
+        <translation type="vanished">Filtrlar, uslublar, Processing, maketlar va tahrirlash buferidagi tahrirlar darhol bajariladi va butun soʻrov bilan birga bekor qilinadi. Eksport, olib tashlash, oʻchirish, tarmoq va konnektorlar haqida oldin soʻraladi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Xaritani siljitish, qatlamlarni koʻrsatish va obyektlarni tanlash oʻzi bajariladi. Filtrlar, uslublar, yangi qatlamlar, tahrirlar va boshqa hamma narsa avval sizga koʻrsatiladi.</translation>
+        <translation type="vanished">Xaritani siljitish, qatlamlarni koʻrsatish va obyektlarni tanlash oʻzi bajariladi. Filtrlar, uslublar, yangi qatlamlar, tahrirlar va boshqa hamma narsa avval sizga koʻrsatiladi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Standart</translation>
+        <translation type="vanished">Standart</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Standart: bekor qilib boʻlmaydigan ishlardan oldin soʻraydi</translation>
+        <translation type="vanished">Standart: bekor qilib boʻlmaydigan ishlardan oldin soʻraydi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Agent qatlamlaringizni oʻqiydi va javob beradi. Oʻzgartirish uchun uni bajarish oʻrniga bosqichlarni aytadi.</translation>
+        <translation type="vanished">Agent qatlamlaringizni oʻqiydi va javob beradi. Oʻzgartirish uchun uni bajarish oʻrniga bosqichlarni aytadi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Bu amal yangi suhbat boshlamaguningizcha, boshqa loyihani ochmaguningizcha yoki mustaqillik darajasini oʻzgartirmaguningizcha qayta soʻramasdan bajariladi.</translation>
+        <translation type="vanished">Bu amal yangi suhbat boshlamaguningizcha, boshqa loyihani ochmaguningizcha yoki mustaqillik darajasini oʻzgartirmaguningizcha qayta soʻramasdan bajariladi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Agent soʻraganda “Ha, shu suhbat uchun” tugmasi bu amalning yangi suhbat, boshqa loyiha yoki boshqa darajagacha qayta soʻramasdan bajarilishiga imkon beradi. Mutaxassis rejimidagi Python kodi har bir ishga tushirishda soʻraladi. Boshqa ilovalar (MCP) har doim Standart darajasidagidek soʻraladi.</translation>
+        <translation type="vanished">Agent soʻraganda “Ha, shu suhbat uchun” tugmasi bu amalning yangi suhbat, boshqa loyiha yoki boshqa darajagacha qayta soʻramasdan bajarilishiga imkon beradi. Mutaxassis rejimidagi Python kodi har bir ishga tushirishda soʻraladi. Boshqa ilovalar (MCP) har doim Standart darajasidagidek soʻraladi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agent ularni o‘qiydi va manba sifatida ishlatadi, lekin hech qachon o‘zgartirmaydi: filtr, uslub, tahrir, maydon, birlashtirish, yangi nom yoki o‘chirish yo‘q, har qanday darajada, retseptda ham, boshqa ilovalar uchun ham. Loyihada saqlanadi.</translation>
+        <translation type="vanished">Agent ularni o‘qiydi va manba sifatida ishlatadi, lekin hech qachon o‘zgartirmaydi: filtr, uslub, tahrir, maydon, birlashtirish, yangi nom yoki o‘chirish yo‘q, har qanday darajada, retseptda ham, boshqa ilovalar uchun ham. Loyihada saqlanadi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Daraja bo'yicha</translation>
+        <translation type="vanished">Daraja bo'yicha</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Odatda har bir vosita Avtonomlik yorlig'idagi darajaga amal qiladi. Istisno faqat shu vositaga tegishli: Hech qachon uni agentdan ham yashiradi, retseptlarda va boshqa ilovalar uchun rad etadi; Doim ruxsat berish Maslahatchi darajasidan oshmaydi, Python kodi esa har bir ishga tushirishda baribir o'qiladi va tasdiqlanadi.</translation>
+        <translation type="vanished">Odatda har bir vosita Avtonomlik yorlig'idagi darajaga amal qiladi. Istisno faqat shu vositaga tegishli: Hech qachon uni agentdan ham yashiradi, retseptlarda va boshqa ilovalar uchun rad etadi; Doim ruxsat berish Maslahatchi darajasidan oshmaydi, Python kodi esa har bir ishga tushirishda baribir o'qiladi va tasdiqlanadi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Agent nima qila oladi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Rejim bo'yicha</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Odatda har bir vosita chat qatori ostida tanlangan rejimga amal qiladi. Istisno faqat shu vositaga tegishli: Hech qachon uni agentdan ham yashiradi, retseptlarda va boshqa ilovalar uchun rad etadi; Doim ruxsat berish Javob berish rejimidan oshmaydi, Python kodi esa har bir ishga tushirishda baribir o'qiladi va tasdiqlanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Agent ularni o'qiydi va manba sifatida ishlatadi, lekin hech qachon o'zgartirmaydi: filtr, uslub, tahrir, maydon, birlashtirish, yangi nom yoki o'chirish yo'q, har qanday rejimda, retseptda ham, boshqa ilovalar uchun ham. Loyihada saqlanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Chat qatori ostida tanlangan rejim agent nima qila olishini belgilaydi: Javob berish, Taklif qilish, Bajarish yoki Avto. Agent so'raganda “Ha, shu suhbat uchun” tugmasi bu amalning yangi suhbat, boshqa loyiha yoki boshqa rejimgacha qayta so'ramasdan bajarilishiga imkon beradi. Mutaxassis rejimidagi Python kodi har bir ishga tushirishda so'raladi. Retseptlar va boshqa ilovalar (MCP) tashqariga chiqishdan oldin har doim so'raydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Agent nima qila oladi: Javob berish o'qiydi va hech narsani o'zgartirmaydi. Taklif qilish har bir o'zgarishni qo'llashdan oldin ko'rsatadi. Bajarish loyihani o'zgartiradi va siz yoqqan manbalar ma'lumotlarini olib keladi; fayl yozish, qatlamni olib tashlash, obyektni o'chirish, boshqa har qanday manzil, kod, sozlamalar va konnektorlardan oldin so'raydi. Avto faqat kod, FilterMate sozlamalari va konnektorlardan oldin so'raydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>hammasini bajaradi; faqat kod, sozlamalar va konnektorlardan oldin so'raydi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>bajaradi, manbalaringiz ma'lumotlari bilan; fayllar, olib tashlash, o'chirish va boshqa manzillardan oldin so'raydi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Avto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Bu amal yangi suhbat boshlamaguningizcha, boshqa loyihani ochmaguningizcha yoki rejimni o'zgartirmaguningizcha qayta so'ramasdan bajariladi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Agent nima qila oladi: Javob berish o'qiydi va hech narsani o'zgartirmaydi, Taklif qilish qadamlarni tushuntiradi va har bir o'zgarishni qo'llashdan oldin ko'rsatadi, Bajarish ularni amalga oshiradi.</translation>
@@ -3841,7 +3891,7 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Agent nima qila oladi: Javob berish o'qiydi va hech narsani o'zgartirmaydi, Taklif qilish qadamlarni tushuntiradi va har bir o'zgarishni qo'llashdan oldin ko'rsatadi, Bajarish saqlangan ruxsatlarga amal qiladi.</translation>
+        <translation type="vanished">Agent nima qila oladi: Javob berish o'qiydi va hech narsani o'zgartirmaydi, Taklif qilish qadamlarni tushuntiradi va har bir o'zgarishni qo'llashdan oldin ko'rsatadi, Bajarish saqlangan ruxsatlarga amal qiladi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>sozlamalarda saqlangan ruxsatlarga amal qiladi</translation>
+        <translation type="vanished">sozlamalarda saqlangan ruxsatlarga amal qiladi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

@@ -1463,7 +1463,12 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>实时配方：{} 仅在智能体的标准或自主级别下才会自动运行。</translation>
+        <translation type="vanished">实时配方：{} 仅在智能体的标准或自主级别下才会自动运行。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>实时配方：{} 仅在智能体的“执行”或“自动”模式下才会自行运行。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>顾问</translation>
+        <translation type="vanished">顾问</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>顾问：只读取和说明，不做任何更改</translation>
+        <translation type="vanished">顾问：只读取和说明，不做任何更改</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>自主</translation>
+        <translation type="vanished">自主</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>自主：仅在涉及外部世界之前询问</translation>
+        <translation type="vanished">自主：仅在涉及外部世界之前询问</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>谨慎</translation>
+        <translation type="vanished">谨慎</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>谨慎：每次更改前都询问</translation>
+        <translation type="vanished">谨慎：每次更改前都询问</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>导出到导出文件夹、移除图层和删除也会不经询问直接执行，而且并非全都能撤销。网络、连接器和代码仍会先询问。</translation>
+        <translation type="vanished">导出到导出文件夹、移除图层和删除也会不经询问直接执行，而且并非全都能撤销。网络、连接器和代码仍会先询问。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>过滤器、样式、Processing、布局以及编辑缓冲区中的编辑会立即执行，并随整个请求一起撤销。导出、移除、删除、网络和连接器会先询问。</translation>
+        <translation type="vanished">过滤器、样式、Processing、布局以及编辑缓冲区中的编辑会立即执行，并随整个请求一起撤销。导出、移除、删除、网络和连接器会先询问。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>移动地图、显示图层和选择要素会自行执行。过滤器、样式、新图层、编辑以及其他所有操作会先展示给您。</translation>
+        <translation type="vanished">移动地图、显示图层和选择要素会自行执行。过滤器、样式、新图层、编辑以及其他所有操作会先展示给您。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>标准</translation>
+        <translation type="vanished">标准</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>标准：不可撤销的操作前询问</translation>
+        <translation type="vanished">标准：不可撤销的操作前询问</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>智能体读取您的图层并作答。对于更改，它只告诉您步骤，而不会自行执行。</translation>
+        <translation type="vanished">智能体读取您的图层并作答。对于更改，它只告诉您步骤，而不会自行执行。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>此操作将不再询问直接执行，直到您开始新对话、打开其他项目或更改自主级别。</translation>
+        <translation type="vanished">此操作将不再询问直接执行，直到您开始新对话、打开其他项目或更改自主级别。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>当智能体询问时，选择“是，本次对话”会让该操作不再询问直接执行，直到新对话、其他项目或其他级别。专家模式的 Python 代码每次运行都会询问。其他应用程序（MCP）始终会询问，与标准级别相同。</translation>
+        <translation type="vanished">当智能体询问时，选择“是，本次对话”会让该操作不再询问直接执行，直到新对话、其他项目或其他级别。专家模式的 Python 代码每次运行都会询问。其他应用程序（MCP）始终会询问，与标准级别相同。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>智能体会读取这些图层并将其用作来源，但绝不会更改它们：无论哪个级别，在配方中以及对其他应用程序，都不会进行筛选、样式、编辑、字段、连接、重命名或移除。保存在项目中。</translation>
+        <translation type="vanished">智能体会读取这些图层并将其用作来源，但绝不会更改它们：无论哪个级别，在配方中以及对其他应用程序，都不会进行筛选、样式、编辑、字段、连接、重命名或移除。保存在项目中。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>按级别</translation>
+        <translation type="vanished">按级别</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>默认情况下，每个工具遵循“自主性”选项卡的级别。例外仅对该工具有效：“从不”还会对智能体隐藏该工具，并在配方中以及对其他应用程序拒绝它；“始终允许”不会超出“顾问”级别，Python 代码仍会在每次运行时被读取并确认。</translation>
+        <translation type="vanished">默认情况下，每个工具遵循“自主性”选项卡的级别。例外仅对该工具有效：“从不”还会对智能体隐藏该工具，并在配方中以及对其他应用程序拒绝它；“始终允许”不会超出“顾问”级别，Python 代码仍会在每次运行时被读取并确认。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>智能体可执行的操作</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>按模式</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>默认情况下，每个工具遵循在聊天输入行下方选择的模式。例外仅对该工具有效：“从不”还会对智能体隐藏该工具，并在配方中以及对其他应用程序拒绝它；“始终允许”不会超出“回答”模式，Python 代码仍会在每次运行时被读取并确认。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>智能体会读取这些图层并将其用作来源，但绝不会更改它们：无论哪种模式，在配方中以及对其他应用程序，都不会进行筛选、样式、编辑、字段、连接、重命名或移除。保存在项目中。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>在聊天输入行下方选择的模式决定智能体可执行的操作：回答、建议、执行或自动。当智能体询问时，选择“是，本次对话”会让该操作不再询问直接执行，直到新对话、其他项目或其他模式。专家模式的 Python 代码每次运行都会询问。配方和其他应用程序（MCP）在访问外部之前始终会询问。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>智能体可执行的操作：“回答”只读取而不更改。“建议”在应用前显示每项更改。“执行”会更改项目并引入您已启用来源的数据；在写入文件、移除图层、删除要素、访问任何其他地址，以及涉及代码、设置和连接器之前会询问。“自动”仅在涉及代码、FilterMate 设置和连接器时询问。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>全部执行；仅在涉及代码、设置和连接器时询问</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>直接执行，使用您来源中的数据；涉及文件、移除、删除和其他地址时会询问</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>自动</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>此操作将不再询问直接执行，直到您开始新对话、打开其他项目或更改模式。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>智能体可执行的操作：“回答”只读取而不更改，“建议”描述步骤并在应用前显示每项更改，“执行”实施操作。</translation>
@@ -3841,7 +3891,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>智能体可执行的操作：“回答”只读取而不更改，“建议”描述步骤并在应用前显示每项更改，“执行”遵循已保存的权限。</translation>
+        <translation type="vanished">智能体可执行的操作：“回答”只读取而不更改，“建议”描述步骤并在应用前显示每项更改，“执行”遵循已保存的权限。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>遵循设置中已保存的权限</translation>
+        <translation type="vanished">遵循设置中已保存的权限</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

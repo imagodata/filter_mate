@@ -19,7 +19,7 @@ contour lines. Each has its tool. Do the whole chain in one turn, in this order,
    centre of a town" is the extent find_place answers, not its whole region: the smaller the area, the finer the
    relief reads.
 2. **The background**, when one is asked: add_basemap (google_satellite or ign_ortho for photographs,
-   carto_light_nolabels for a neutral one). It goes under every layer by itself.
+   esri_light_gray for a neutral one). It goes under every layer by itself.
 3. **The elevation.** add_elevation with the same extent_wkt and crs. It answers the layer and its minimum, maximum
    and mean heights, in metres: keep them, they decide the contour interval and they are what the user is told. Leave
    resolution and target_crs out unless asked: 30 m, on a grid in metres.

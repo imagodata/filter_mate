@@ -19,6 +19,40 @@ All notable changes to FilterMate will be documented in this file.
   an error. Speed unchanged: 300,000 buildings filtered by the agent as fast as on `/vsimem`. Tests:
   `tests/unit/adapters/test_agent_data_store.py`, `tests/qgis_headless/run_gui_smoke.py` (`FM_ONLY=agent_temporary`,
   `FM_ONLY=temporary`), `check_agent_temporary_layers.py` and the benches of the producers.
+- Agent modes, one axis: Answer, Propose, Act and **Auto**, and no level of autonomy to cross with them any more.
+  The levels (advisor, careful, standard, autonomous) leave the Autonomy tab, which keeps the expert mode and the
+  protected layers; the exceptions of the Tools tab stay (*As the mode says*, *Always ask*, *Always allow*, *Never*).
+  **Act** now brings in, without a question, the data of the sources ticked in the settings: OpenStreetMap, a
+  basemap, the relief, the population, a service of the Sources tab, a database of QGIS ticked, and a file on the
+  very host of a source of data ticked. It still asks for any other address (a file a model read in a dataset or a
+  page, on another host), a local copy of a web layer, files written, layers removed, features deleted, Python code,
+  the settings of FilterMate and the connectors. **Auto** runs all of that alone too, any address, exports, removals
+  and deletions included, and asks only for code, the settings of FilterMate (how the panel looks aside) and the
+  connectors. A protected layer and a tool set to *Never* are refused in every mode; *Always ask* is asked in Auto
+  too. Auto is never a default and never picked by the model: only from the menu of the mode button, with its own
+  icon (two arrows), `· Auto` next to the model and `Auto · Ask the agent…` in the line. A request sent again or
+  continued, and a message of the queue, keep their mode, except Auto once another mode is picked. A zoom on a
+  project without any layer now adds the basemap enabled by itself in Act, then zooms (undoing the turn removes it).
+  A profile of 5.1.3 is migrated without a dialog and without writing anything: Act at the autonomous level opens in
+  Auto, standard in Act, careful in Propose, advisor in Answer; Ask and Plan stay Answer and Propose. Back in 5.1.3,
+  Auto reads as Act at the autonomous level and Act as Act at standard. Recipes run at the level of the mode picked,
+  never past Act and without the sources of the chat; a live recipe runs by itself in Act and Auto only. The MCP
+  server of the plugin follows the mode picked now (no longer the level of the last request), never past Act. Tool
+  descriptions and skills no longer promise a question the mode may not ask, and the model reads the modes by the
+  names the user reads (Answer, Propose, Act, Auto; a refusal of undo in Answer says where Undo is). 10 strings added
+  and 20 retired in the 34 catalogs. Tests: `tests/unit/agent/test_permissions_modes.py`,
+  `tests/unit/agent/test_settings_modes.py`, `tests/unit/agent/test_postures.py`,
+  `tests/unit/ui/controllers/test_agent_modes_chat.py`, `tests/unit/ui/widgets/test_agent_panel_ux_qt.py`,
+  `tests/unit/ui/test_agent_memory_tab.py`; benches `check_agent_chat.py` (modes) and
+  `check_agent_zoom_empty_map.py`.
+- Agent, what the model is told: `apply_filter` no longer lists `source` in the chat, a tag of the REST API and of
+  the stdio MCP server that its handler in the plugin never read (92 characters fewer in every request; REST and
+  stdio MCP keep it, and a call that still gives one runs). `apply_filter` and `preview_filter` take `layer` for
+  `layer_name`, as the 31 other tools name it: such a call cost a turn (`$.layer_name: required`); the two names
+  with two values are refused. Wrong words corrected: the cartography and terrain skills named CARTO basemaps, which
+  need a key (`esri_light_gray` now); `point_cloud_filter` named `undo_filter`, absent from the chat;
+  `geometry_filter` said "not in the undo history"; `list_layers` said "Call this first". Tests:
+  `tests/unit/agent/test_argument_aliases.py`.
 - Agent thread: a card that holds the turn (the permission card, the questions of `ask_user`) is brought into view
   when it shows, wherever the view was: after a long first request it waited below the edge while the agent read as
   "Thinking...". A request the user has just sent brings the thread to its end too. What does not hold the turn

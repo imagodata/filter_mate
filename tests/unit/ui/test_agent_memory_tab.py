@@ -257,3 +257,22 @@ def test_the_option_is_read_and_the_file_is_opened(monkeypatch, tmp_path):
     dialog.memory_open.click()
     assert opened[-1] == str(tmp_path / "agent_memory.json")
     dialog.deleteLater()
+
+
+def test_the_autonomy_tab_keeps_the_expert_mode_and_the_protected_layers_but_no_level():
+    """5.1.4: the mode under the line says everything; the levels of autonomy left the settings."""
+    dialog = panel_module.AgentSettingsDialog(
+        settings_module.AgentSettings(), settings_module.target_of, None, project_layers=[("l1", "Parcels", True)],
+        tools=[("apply_filter", "Filter a layer", 2)])
+    page = dialog._tab_pages["autonomy"]
+    assert not page.findChildren(QtWidgets.QRadioButton) and not hasattr(dialog, "chosen_autonomy")
+    texts = " ".join(label.text() for label in page.findChildren(QtWidgets.QLabel))
+    assert "Answer, Propose, Act or Auto" in texts and "another mode" in texts and "level" not in texts.lower()
+    assert dialog.expert_python.parent() is page or page.isAncestorOf(dialog.expert_python)
+    assert dialog.protected_layers.count() == 1 and dialog.chosen_protected() == ["l1"]
+    tools = dialog._tab_pages["tools"]
+    hint = " ".join(label.text() for label in tools.findChildren(QtWidgets.QLabel))
+    assert "follows the mode picked under the line" in hint and "Answer mode" in hint
+    box = dialog._rule_boxes["apply_filter"]
+    assert box.itemText(0) == "As the mode says"
+    dialog.deleteLater()

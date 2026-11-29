@@ -28,7 +28,8 @@ named mcp_..., from the next turn on.
 
 1. search_open_data finds datasets on the platforms the user allowed (data.gouv.fr, the Opendatasoft hub, and those
    they added).
-2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms.
+2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
+   from the host of a source they ticked, or in the Auto mode of the chat.
    A local las, laz or copc.laz file is added as a point cloud.
 3. A layer of a WFS platform goes through add_service_layer: it is read from the service as the map moves.
    So does a layer of a WMS or WMTS platform (ign_wmts, ign_wms: old maps, the orthophotos of a year, the cadastre,

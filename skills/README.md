@@ -101,7 +101,7 @@ comma separated. Any other key is refused.
 - English, short sentences, for the model; 9,000 characters at most (about 2,300 tokens per load).
 - A method first (how to work), then what never to do, then where to look.
 - Name only tools and settings that exist: the tests check every tool of `tools` and every `APP.` path.
-- Never tell the model to get around a refusal, a confirmation, a level of autonomy or a protected layer, nor to use
+- Never tell the model to get around a refusal, a confirmation, the mode of the chat or a protected layer, nor to use
   `run_pyqgis` for what a tool refuses. A sentence that names such a thing says never.
 - A skill gives no right: the tools it names stay under the levels of autonomy, the rules of the Tools tab and the
   protected layers.

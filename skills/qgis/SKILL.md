@@ -34,7 +34,7 @@ the AGENT panel of FilterMate and can undo it from there.
 ## What the user is asked
 
 - Files written (export_layers), layers added from files or the web, layers removed, features deleted: the user
-  confirms in QGIS. A refusal is their choice: ask what they want instead.
+  confirms in QGIS, whatever the mode of the FilterMate chat. A refusal is their choice: ask what they want instead.
 - When the FilterMate chat is working, a change is refused: try again in a moment.
 - A layer the user protected, or a tool they turned off, is refused at every call: tell the user, never try another
   tool for the same change.

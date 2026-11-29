@@ -1463,7 +1463,12 @@ Er du enig?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Levende oppskrift: {} kjører bare av seg selv på agentens standard- eller autonome nivå.</translation>
+        <translation type="vanished">Levende oppskrift: {} kjører bare av seg selv på agentens standard- eller autonome nivå.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Levende oppskrift: {} kjører bare av seg selv i agentens modus Utfør eller Auto.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Rådgiver</translation>
+        <translation type="vanished">Rådgiver</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Rådgiver: leser og forklarer, endrer ingenting</translation>
+        <translation type="vanished">Rådgiver: leser og forklarer, endrer ingenting</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Selvstendig</translation>
+        <translation type="vanished">Selvstendig</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Selvstendig: spør bare før noe som berører omverdenen</translation>
+        <translation type="vanished">Selvstendig: spør bare før noe som berører omverdenen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Forsiktig</translation>
+        <translation type="vanished">Forsiktig</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Forsiktig: spør før hver endring</translation>
+        <translation type="vanished">Forsiktig: spør før hver endring</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Eksporter til eksportmappen, fjerning av lag og slettinger kjøres også uten spørsmål, og ikke alt kan angres. Nettverket, tilkoblinger og kode spørres det fortsatt om først.</translation>
+        <translation type="vanished">Eksporter til eksportmappen, fjerning av lag og slettinger kjøres også uten spørsmål, og ikke alt kan angres. Nettverket, tilkoblinger og kode spørres det fortsatt om først.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Filtre, stiler, Processing, layouter og redigeringer i redigeringsbufferen kjøres med en gang og angres sammen med hele forespørselen. Eksporter, fjerninger, slettinger, nettverket og tilkoblinger spørres det om først.</translation>
+        <translation type="vanished">Filtre, stiler, Processing, layouter og redigeringer i redigeringsbufferen kjøres med en gang og angres sammen med hele forespørselen. Eksporter, fjerninger, slettinger, nettverket og tilkoblinger spørres det om først.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Å flytte kartet, vise lag og velge objekter kjøres av seg selv. Filtre, stiler, nye lag, redigeringer og alt annet vises for deg først.</translation>
+        <translation type="vanished">Å flytte kartet, vise lag og velge objekter kjøres av seg selv. Filtre, stiler, nye lag, redigeringer og alt annet vises for deg først.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Standard</translation>
+        <translation type="vanished">Standard</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Standard: spør før det som ikke kan angres</translation>
+        <translation type="vanished">Standard: spør før det som ikke kan angres</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Agenten leser lagene dine og svarer. For en endring forteller den deg trinnene i stedet for å utføre den.</translation>
+        <translation type="vanished">Agenten leser lagene dine og svarer. For en endring forteller den deg trinnene i stedet for å utføre den.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Denne handlingen kjøres uten å spørre igjen til du starter en ny samtale, åpner et annet prosjekt eller endrer autonominivået.</translation>
+        <translation type="vanished">Denne handlingen kjøres uten å spørre igjen til du starter en ny samtale, åpner et annet prosjekt eller endrer autonominivået.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Når agenten spør, lar «Ja, for denne samtalen» den handlingen kjøre uten å spørre igjen, til en ny samtale, et annet prosjekt eller et annet nivå. Python-kode i ekspertmodus spørres det om ved hver kjøring. Andre programmer (MCP) spørres det alltid om, som på nivået Standard.</translation>
+        <translation type="vanished">Når agenten spør, lar «Ja, for denne samtalen» den handlingen kjøre uten å spørre igjen, til en ny samtale, et annet prosjekt eller et annet nivå. Python-kode i ekspertmodus spørres det om ved hver kjøring. Andre programmer (MCP) spørres det alltid om, som på nivået Standard.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agenten leser dem og bruker dem som kilde, men endrer dem aldri: ikke filter, stil, redigering, felt, kobling, nytt navn eller fjerning, uansett nivå, også i en oppskrift og for andre programmer. Lagret i prosjektet.</translation>
+        <translation type="vanished">Agenten leser dem og bruker dem som kilde, men endrer dem aldri: ikke filter, stil, redigering, felt, kobling, nytt navn eller fjerning, uansett nivå, også i en oppskrift og for andre programmer. Lagret i prosjektet.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Som nivået sier</translation>
+        <translation type="vanished">Som nivået sier</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Som standard følger hvert verktøy nivået i fanen Autonomi. Et unntak gjelder bare for det verktøyet: Aldri skjuler det også for agenten og avviser det i oppskrifter og overfor andre programmer; Tillat alltid går ikke utover nivået Rådgiver, og Python-kode leses og bekreftes fortsatt ved hver kjøring.</translation>
+        <translation type="vanished">Som standard følger hvert verktøy nivået i fanen Autonomi. Et unntak gjelder bare for det verktøyet: Aldri skjuler det også for agenten og avviser det i oppskrifter og overfor andre programmer; Tillat alltid går ikke utover nivået Rådgiver, og Python-kode leses og bekreftes fortsatt ved hver kjøring.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
         <translation>Hva agenten kan gjøre</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Som modusen sier</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Som standard følger hvert verktøy modusen som er valgt under chattelinjen. Et unntak gjelder bare for det verktøyet: Aldri skjuler det også for agenten og avviser det i oppskrifter og overfor andre programmer; Tillat alltid går ikke utover modusen Svar, og Python-kode leses og bekreftes fortsatt ved hver kjøring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Agenten leser dem og bruker dem som kilde, men endrer dem aldri: ikke filter, stil, redigering, felt, kobling, nytt navn eller fjerning, uansett modus, også i en oppskrift og for andre programmer. Lagret i prosjektet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Modusen som er valgt under chattelinjen, sier hva agenten kan gjøre: Svar, Foreslå, Utfør eller Auto. Når agenten spør, lar «Ja, for denne samtalen» den handlingen kjøre uten å spørre igjen, til en ny samtale, et annet prosjekt eller en annen modus. Python-kode i ekspertmodus spørres det om ved hver kjøring. Oppskrifter og andre programmer (MCP) spør alltid før de går ut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Hva agenten kan gjøre: Svar leser uten å endre noe. Foreslå viser hver endring før den brukes. Utfør endrer prosjektet og henter inn dataene fra kildene du har slått på; den spør før skrevne filer, fjernede lag, slettede objekter, enhver annen adresse, kode, innstillinger og koblinger. Auto spør bare før kode, innstillingene til FilterMate og koblinger.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>gjør alt; spør bare før kode, innstillinger og koblinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>gjør det, med dataene fra kildene dine; spør før filer, fjerninger, slettinger og andre adresser</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Denne handlingen kjøres uten å spørre igjen til du starter en ny samtale, åpner et annet prosjekt eller endrer modus.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Hva agenten kan gjøre: Svar leser uten å endre noe, Foreslå beskriver trinnene og viser hver endring før den brukes, Utfør utfører dem.</translation>
@@ -3841,7 +3891,7 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Hva agenten kan gjøre: Svar leser uten å endre noe, Foreslå beskriver trinnene og viser hver endring før den brukes, Handle følger de lagrede tillatelsene.</translation>
+        <translation type="vanished">Hva agenten kan gjøre: Svar leser uten å endre noe, Foreslå beskriver trinnene og viser hver endring før den brukes, Handle følger de lagrede tillatelsene.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>følger tillatelsene som er lagret i innstillingene</translation>
+        <translation type="vanished">følger tillatelsene som er lagret i innstillingene</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

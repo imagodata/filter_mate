@@ -3,7 +3,7 @@ name: cartography
 title: Make the map look right
 description: styles, labels, a simple print layout, the map CRS, the layer tree, map themes, bookmarks
 metadata:
-  version: 6
+  version: 7
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: set_layer_style, set_labels, list_style_presets, apply_style_preset, describe_layer, field_values, layer_statistics, create_layout, export_layout, set_project_crs, group_layers, rename_layer, map_theme, bookmark, zoom_to, map_context, view_map, flash_features, set_active_layer, show_message, ask_user, add_basemap, duplicate_layer
@@ -102,10 +102,9 @@ text, layer_statistics for a number), and say in one sentence what you chose and
 
 ## A background under the map
 
-add_basemap puts a web basemap the user enabled under every layer: carto_light for a neutral background,
-carto_light_nolabels under layers that have their own labels, osm_tiles for a street map, google_satellite for
-photographs anywhere, ign_plan or ign_ortho in France. When none is enabled, say that one can be ticked in the
-settings of the agent, Sources tab.
+add_basemap puts a web basemap the user enabled under every layer: esri_light_gray or esri_dark_gray for a neutral
+background, osm_tiles for a street map, google_satellite for photographs anywhere, ign_plan or ign_ortho in
+France. When none is enabled, say that one can be ticked in the settings of the agent, Sources tab.
 
 ## Showing the user
 
@@ -119,7 +118,8 @@ them. Use them only when they are offered in this conversation.
 
 1. Set the map first: filters, style, zoom_to.
 2. create_layout makes a print layout of the map (title, legend, scale bar, north arrow), A4 by default.
-3. export_layout writes it (PDF, PNG, JPG, SVG or TIFF) only when the user asks; they confirm the file.
+3. export_layout writes it (PDF, PNG, JPG, SVG or TIFF) only when the user asks; they confirm the file, except
+   in the Auto mode of the chat.
    map_context lists the layouts. In the chat, an atlas, a chart on the page or an existing layout to read: load
    the skill layouts.
 

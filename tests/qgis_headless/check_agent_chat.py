@@ -1085,14 +1085,17 @@ def check_chat(provider, layer, authcfg, work):
           and not panel.send_button.isEnabled() and panel.activity_icon.isEnabled())
     check("nothing to undo: no button", not panel.undo_offered() and not panel.undo_button.isVisible())
 
-    def settings(**changes):
+    def settings(posture="act", **changes):
         # The families of tools are off here (they are on by default): these checks call the tools directly, without
-        # load_skill; check_families turns them on.
+        # load_skill; check_families turns them on. ``posture``: the mode picked under the line (5.1.4), as a click
+        # in the menu of the mode button picks it; Act unless told.
         values = dict(preset="anthropic", model="test-model", base_url=provider.url, consent=True, authcfg=authcfg,
                       consent_target=target_of("anthropic", provider.url), key_target=target_of("anthropic", provider.url),
                       tool_families=False)
         values.update(changes)
         save_settings(AgentSettings(**values))
+        chat.panel.set_mode(posture)
+        chat._on_posture_changed(posture)
         chat._refresh_ready()  # as the settings dialog does once saved
         chat.new_conversation()
 
@@ -2044,64 +2047,159 @@ def check_card_in_view(chat, provider, settings, ask, layer):
 
 
 def check_autonomy(chat, provider, settings, ask, answers, layer):
-    """Levels of autonomy: what runs alone, what is asked, what is refused, and "yes for this conversation"."""
-    from filter_mate.core.agent.permissions import ADVISOR_REFUSAL
+    """The four modes under the line (5.1.4): what runs alone, what is asked, what is refused, "yes for this
+    conversation", and the migration of a profile of 5.1.3."""
+    from filter_mate.adapters.agent.settings import load_settings, read_posture, target_of, write_posture
+    from filter_mate.core.agent.permissions import ADVISOR_REFUSAL, ASK
+    from filter_mate.core.agent.tool_catalog import ToolSpec
     from filter_mate.ui.widgets.agent_panel import ANSWER_CONVERSATION, ANSWER_NO, AgentSettingsDialog
-    from filter_mate.adapters.agent.settings import load_settings, target_of
+    from qgis.PyQt.QtWidgets import QRadioButton
 
     panel = chat.panel
     dialog = AgentSettingsDialog(load_settings(), target_of)
-    check("autonomy: a tab, standard by default", dialog.chosen_autonomy() == "standard" and
-          any(dialog.tabs.tabText(i) == "Autonomy" for i in range(dialog.tabs.count())))
-    dialog.findChild(QWidget, "radioButton_agent_autonomy_advisor").setChecked(True)
-    check("autonomy: the level chosen is read back", dialog.chosen_autonomy() == "advisor")
+    page = dialog._tab_pages["autonomy"]
+    check("modes: the Autonomy tab keeps the expert mode, no level any more",
+          any(dialog.tabs.tabText(i) == "Autonomy" for i in range(dialog.tabs.count()))
+          and not page.findChildren(QRadioButton) and not hasattr(dialog, "chosen_autonomy")
+          and page.isAncestorOf(dialog.expert_python))
     dialog.close()
+
+    # (vi) A profile of 5.1.3, Act at the autonomous level, opens in Auto; nothing is written by reading it.
+    store = QgsSettings()
+    store.setValue("filter_mate/agent/mode", "act")
+    store.setValue("filter_mate/agent/autonomy", "autonomous")
+    check("migration: Act at the autonomous level is Auto", read_posture() == "auto" and read_posture() == "auto"
+          and store.value("filter_mate/agent/autonomy") == "autonomous", read_posture())
+    store.setValue("filter_mate/agent/autonomy", "careful")
+    check("migration: Act at the careful level is Propose", read_posture() == "propose", read_posture())
+    store.setValue("filter_mate/agent/mode", "ask")
+    store.setValue("filter_mate/agent/autonomy", "autonomous")
+    check("migration: Ask stays Answer whatever the level", read_posture() == "respond", read_posture())
+    write_posture("auto")
+    check("migration: Auto is saved as 5.1.3 reads it", (store.value("filter_mate/agent/mode"),
+          store.value("filter_mate/agent/autonomy")) == ("act", "autonomous"))
+    write_posture("act")
+    check("migration: Act left Auto for good", read_posture() == "act" and
+          store.value("filter_mate/agent/autonomy") == "standard")
 
     filter_call = {"layer_name": "communes", "expression": '"pop" > 1000'}
     layer.setSubsetString("")
-    settings(autonomy="advisor")
-    shown = lambda: chat._header_label.text() if chat._header_label is not None else panel.destination.text()  # noqa: E731
-    check("advisor: shown next to the model", "Advisor" in shown(), shown())
+    settings(posture="respond")
+    # The whole text: the label itself elides it at the width of the bench.
+    shown = lambda: chat._header_label.text() if chat._header_label is not None else panel.destination.accessibleName()  # noqa: E731
     asked = []
     chat._ask_user = lambda title, text: asked.append(text) or True
     provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("je vous explique")))
     ask("filtre")
     result = provider.requests[1]["body"]["messages"][-1]["content"][0]
-    check("advisor: a filter is refused, nobody asked", result.get("is_error") is True and
+    check("answer: a filter is refused, nobody asked", result.get("is_error") is True and
           result["content"] == ADVISOR_REFUSAL and not asked and layer.subsetString() == "", (result, asked))
     sent = json.dumps(provider.requests[0]["body"]["messages"][-1], ensure_ascii=False)
-    check("advisor: the model is told the level", "advisor" in sent, sent[-400:])
+    check("answer: the model is told the mode", "Mode chosen by the user for this request: Answer" in sent, sent[-400:])
 
-    settings(autonomy="careful")
+    settings(posture="propose")
     provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("ok")))
     asked.clear()
     chat._ask_user = lambda title, text: asked.append(text) or False
     ask("filtre")
-    check("careful: a filter is asked first, with what it does", asked and "communes" in asked[0] and
+    check("propose: a filter is asked first, with what it does", asked and "communes" in asked[0] and
           layer.subsetString() == "", asked)
 
+    # Act: what Act asks may be allowed for the conversation; another conversation asks again.
+    settings(posture="act", enabled_sources=("datagouv",))
     choices = []
     chat._ask_choice = lambda title, text: choices.append(text) or ANSWER_CONVERSATION
-    provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("ok")))
-    ask("filtre")
-    check("careful: yes for this conversation applies it", len(choices) == 1 and
-          layer.subsetString() == '"pop" > 1000', (choices, layer.subsetString()))
-    provider.reset((200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" > 2000'})),
-                   (200, {}, text_turn("ok")))
+    removal = {"layers": ["absente"]}  # nothing to remove: the call is asked, then answers its mistake
+    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    ask("retire")
+    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
     ask("encore")
-    check("careful: not asked again in the conversation", len(choices) == 1 and
-          layer.subsetString() == '"pop" > 2000', (choices, layer.subsetString()))
+    check("act: yes for this conversation, not asked again", len(choices) == 1, choices)
     chat.new_conversation()
-    provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("ok")))
     chat._ask_choice = lambda title, text: choices.append(text) or ANSWER_NO
-    ask("filtre")
-    check("careful: asked again in a new conversation", len(choices) == 2 and layer.subsetString() == '"pop" > 2000',
-          (choices, layer.subsetString()))
+    provider.reset((200, {}, tool_turn("remove_layers", removal)), (200, {}, text_turn("ok")))
+    ask("retire")
+    check("act: asked again in a new conversation", len(choices) == 2, choices)
     chat._ask_choice = lambda title, text: "once" if chat._ask_user(title, text) else "no"
+    check("act: nothing shown next to the model", "Auto" not in shown() and "test-model" in shown(), shown())
+
+    ask_code = chat._ask_code
+
+    def outcome(name, arguments, posture, **changes):
+        """(asked, result) of one call in ``posture``; every question is answered no."""
+        settings(posture=posture, **changes)
+        questions = []
+        chat._ask_user = lambda title, text: questions.append(text) or False
+        chat._ask_choice = lambda title, text: questions.append(text) or ANSWER_NO
+        chat._ask_code = lambda title, text, code: questions.append(text) or False  # code has a dialog of its own
+        provider.reset((200, {}, tool_turn(name, arguments)), (200, {}, text_turn("ok")))
+        ask("vas-y", 30)
+        content = provider.requests[1]["body"]["messages"][-1]["content"][0] if len(provider.requests) > 1 else {}
+        return questions, content
+
+    def declined(content):
+        return content.get("is_error") is True and "declined" in str(content.get("content"))
+
+    osm = {"tags": [{"key": "building"}], "extent_wkt": "POLYGON((1.4 43.6,1.41 43.6,1.41 43.61,1.4 43.61,1.4 43.6))",
+           "crs": "EPSG:4326", "platform": "overpass_fr"}
+    # (i) Act: OpenStreetMap from a server the user ticked runs without a question (no network here: it fails
+    # after it ran); a server not ticked is asked, as before 5.1.4, and refused by the tool.
+    questions, content = outcome("add_osm_features", osm, "act", enabled_sources=("overpass_fr",))
+    check("act: OpenStreetMap of a source ticked, no question", not questions and not declined(content),
+          (questions, content))
+    questions, content = outcome("add_osm_features", dict(osm, platform="overpass_de"), "act",
+                                 enabled_sources=("overpass_fr",))
+    check("act: OpenStreetMap of a server not ticked is asked", questions and declined(content), (questions, content))
+    # (ii) Act: an address no source gives, and an export, are asked.
+    remote = {"source": "https://example.org/parcels.geojson"}
+    questions, content = outcome("add_layer", remote, "act", enabled_sources=("datagouv",))
+    check("act: an unknown address is asked", questions and "example.org" in questions[0] and declined(content),
+          (questions, content))
+    # The audit of 2026-11-29: a source of data ticked opens add_layer to any https host; Act lets it run alone on
+    # the very host of a source ticked only (ign_wfs: data.geopf.fr), another host is an unknown address.
+    on_host = {"source": "https://data.geopf.fr/telechargement/parcels.geojson"}
+    questions, content = outcome("add_layer", on_host, "act", enabled_sources=("ign_wfs",))
+    check("act: a file on the host of a source ticked, no question", not questions and not declined(content),
+          (questions, content))
+    questions, content = outcome("add_layer", {"source": "https://data.geopf.fr.example.org/parcels.geojson"}, "act",
+                                 enabled_sources=("ign_wfs",))
+    check("act: a file on another host than the source ticked is asked", questions and declined(content),
+          (questions, content))
+    export = {"layers": ["communes"], "subfolder": "agent_modes"}
+    questions, content = outcome("export_layers", export, "act")
+    check("act: an export is asked", questions and declined(content), (questions, content))
+    # (iii) Auto: the unknown address and the export run without a question; code, settings, a connector are asked.
+    questions, content = outcome("add_layer", remote, "auto", enabled_sources=("datagouv",))
+    check("auto: an unknown address, no question", not questions and not declined(content), (questions, content))
+    from filter_mate.filtermate_api.config import EXPORT_FOLDER_KEY
+    export_root = tempfile.mkdtemp()
+    QgsSettings().setValue(EXPORT_FOLDER_KEY, export_root)  # else the first export asks for a folder (a dialog)
+    try:
+        questions, content = outcome("export_layers", export, "auto")
+    finally:
+        QgsSettings().remove(EXPORT_FOLDER_KEY)
+    check("auto: an export, no question, the file written", not questions and not declined(content)
+          and content.get("is_error") is not True and os.listdir(os.path.join(export_root, "agent_modes")),
+          (questions, content))
+    sent = json.dumps(provider.requests[0]["body"]["messages"][-1], ensure_ascii=False)
+    check("auto: the model is told the mode", "Mode chosen by the user for this request: Auto" in sent, sent[-400:])
+    check("auto: said next to the model", "Auto" in shown(), shown())
+    questions, content = outcome("run_pyqgis", {"code": "print(1)", "purpose": "test"}, "auto", expert_python=True)
+    check("auto: Python code is asked", questions and declined(content), (questions, content))
+    questions, content = outcome("change_settings", {"changes": [{"path": "APP.OPTIONS.QUERY_CACHE.max_size",
+                                                                  "value": 150}], "reason": "test"}, "auto")
+    check("auto: a change of the settings of FilterMate is asked", questions and content.get("is_error") is True,
+          (questions, content))
+    chat._ask_code = ask_code
+    connector = ToolSpec("mcp_osm_mcp__query", "[External connector OSM] A query.", {"type": "object"},
+                         open_world=True)
+    check("auto: a tool of a connector is asked", chat._policy.posture == "auto"
+          and chat._policy.verdict(connector, {"q": "x"}) == ASK)
     chat._ask_user = lambda title, text: answers["export"]
+    chat._ask_choice = lambda title, text: "once" if chat._ask_user(title, text) else "no"
     layer.setSubsetString("")
     settings()
-    check("standard: nothing shown next to the model", "Standard" not in shown() and "test-model" in shown(), shown())
+    check("act again: nothing shown next to the model", "Auto" not in shown(), shown())
     panel.clear_thread()
 
 
@@ -2132,7 +2230,7 @@ def check_permission_cards(chat, provider, settings, ask, layer):
 
     filter_call = {"layer_name": "communes", "expression": '"pop" > 3000'}
     try:
-        settings(autonomy="careful")
+        settings(posture="propose")
         chat.new_conversation()
         layer.setSubsetString("")
         provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("ok")))
@@ -2140,7 +2238,8 @@ def check_permission_cards(chat, provider, settings, ask, layer):
         when_card(lambda card: (seen.append(card.always_button is not None),
                                 words.append((card.body.text(), card.reversibility.text())), card.yes_button.click()))
         ask("filtre")
-        check("permission card: asked in the thread, Yes applies", seen == [True] and not dialogs
+        # Propose shows each change and never offers "Yes for this conversation" (the careful level of 5.1.3 did).
+        check("permission card: asked in the thread, Yes applies", seen == [False] and not dialogs
               and layer.subsetString() == '"pop" > 3000', (seen, dialogs, layer.subsetString()))
         # 2026-11-29: the card read the JSON of the call, and twice how reversible it is (in its words and on
         # the line the card has for it; this bench asks without the call, so the words alone say it here).
@@ -2177,7 +2276,7 @@ def check_permission_cards(chat, provider, settings, ask, layer):
 def check_asked_together(chat, provider, settings, ask, layer):
     """Several actions of one turn the user is asked about: one question, all or none."""
     layer.setSubsetString("")
-    settings(autonomy="careful")
+    settings(posture="propose")
     asked = []
     chat._ask_user = lambda title, text: asked.append(text) or True
     turn = tools_turn(("apply_filter", {"layer_name": "communes", "expression": '"pop" > 1000'}),
@@ -2215,13 +2314,13 @@ def check_tool_rules(chat, provider, settings, ask, layer):
 
     filter_call = {"layer_name": "communes", "expression": '"pop" > 1000'}
     layer.setSubsetString("")
-    settings(autonomy="autonomous", tool_rules='{"apply_filter": "never"}')
+    settings(posture="auto", tool_rules='{"apply_filter": "never"}')
     provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("Outil coupé.")))
     ask("filtre les communes")
     names = [tool["name"] for tool in provider.requests[0]["body"]["tools"]]
     result = provider.requests[1]["body"]["messages"][-1]["content"][0]
     check("rules: never hides the tool from the model", "apply_filter" not in names and "zoom_to" in names, names)
-    check("rules: never refuses it even when autonomous", result.get("is_error") is True and
+    check("rules: never refuses it even in Auto", result.get("is_error") is True and
           "turned the tool 'apply_filter' off" in result["content"] and layer.subsetString() == "", result)
     check("rules: other applications are refused too", "off" in chat.protection_refusal(ToolCallPart("m", "apply_filter",
                                                                                                     filter_call)))
@@ -2252,7 +2351,7 @@ def check_protected(chat, provider, settings, ask, layer):
     dialog.close()
     write_ids([layer.id()])
     check("protected: kept in the project", read_ids() == [layer.id()])
-    settings(autonomy="autonomous")
+    settings(posture="auto")
     layer.setSubsetString("")
     asked = []
     chat._ask_user = lambda title, text: asked.append(text) or True
@@ -2260,7 +2359,7 @@ def check_protected(chat, provider, settings, ask, layer):
                    (200, {}, text_turn("Elle est protégée.")))
     ask("filtre les communes")
     result = provider.requests[1]["body"]["messages"][-1]["content"][0]
-    check("protected: a filter is refused even when autonomous, nobody asked", result.get("is_error") is True and
+    check("protected: a filter is refused even in Auto, nobody asked", result.get("is_error") is True and
           "'communes'" in result["content"] and "protected" in result["content"] and not asked and
           layer.subsetString() == "", (result, asked, layer.subsetString()))
     sent = json.dumps(provider.requests[0]["body"]["messages"][-1], ensure_ascii=False)
@@ -2539,11 +2638,11 @@ def check_recipes(chat, provider, settings, ask, layer):
     check("recipes: undoing the turn of the model forgets its recipe", [r["name"] for r in read_recipes()] ==
           ["Grandes communes"], read_recipes())
 
-    settings(autonomy="careful")
+    settings(posture="propose")
     asked, previous = [], chat._ask_user
     chat._ask_user = lambda title, text: asked.append(text) or False
     layer.setSubsetString("")
-    check("recipes: careful asks before each change, a no stops it", chat.run_recipe("r1") is False and asked and
+    check("recipes: Propose asks before each change, a no stops it", chat.run_recipe("r1") is False and asked and
           layer.subsetString() == "", (asked, layer.subsetString()))
     chat._ask_user = previous
     settings()
@@ -2556,10 +2655,10 @@ def check_recipes(chat, provider, settings, ask, layer):
     shown = [action.text() for action in panel.recipe_lines.get("r7", [])]
     check("recipes: a step is named from its arguments, not from the file", shown and "Zoom sur" not in shown[0]
           and "communes" in shown[0], shown)
-    settings(autonomy="autonomous")
+    settings(posture="auto")
     asked = []
     chat._ask_user = lambda title, text: asked.append(text) or False
-    check("recipes: autonomous still asks before a removal from a recipe", chat.run_recipe("r7") is False and asked
+    check("recipes: Auto still asks before a removal from a recipe", chat.run_recipe("r7") is False and asked
           and QgsProject.instance().mapLayer(layer.id()) is not None, asked)
     chat._ask_user = previous
     settings()
@@ -2588,11 +2687,11 @@ def check_recipes(chat, provider, settings, ask, layer):
         {"tool": "set_layer_style", "arguments": {"layer": "communes", "mode": "single", "color": "#00ff00"},
          "label": "style"}]}])
     chat._refresh_recipes()
-    settings(autonomy="careful")
+    settings(posture="propose")
     asked = []
     chat._ask_user = lambda title, text: asked.append(text) or True
     ran = chat.run_recipe("r10")
-    check("recipes: careful asks one question for the steps of the recipe", ran is not False and len(asked) == 1 and
+    check("recipes: Propose asks one question for the steps of the recipe", ran is not False and len(asked) == 1 and
           "2 actions" in asked[0] and layer.subsetString() == '"pop" > 1000', (ran, asked, layer.subsetString()))
     chat._ask_user = previous
     settings()
@@ -2761,12 +2860,10 @@ def check_live_recipes(chat, panel, layer):
           not chat.followed_layer_ids() and not panel.recipe_live["r1"].isChecked(), chat.followed_layer_ids())
     panel.recipe_live["r1"].setChecked(True)
     check("live: ticked here, followed", zones.id() in chat.followed_layer_ids())
-    from dataclasses import replace
-    from filter_mate.adapters.agent.settings import load_settings, save_settings
-    save_settings(replace(load_settings(), autonomy="advisor"))
+    chat._on_posture_changed("respond")
     chat._refresh_recipes()
-    check("live: nothing runs alone at the advisor level", not chat.followed_layer_ids())
-    save_settings(replace(load_settings(), autonomy="standard"))
+    check("live: nothing runs alone in Answer", not chat.followed_layer_ids())
+    chat._on_posture_changed("act")
     chat._refresh_recipes()
     QgsProject.instance().removeMapLayer(zones.id())
     check("live: a source removed from the project is no longer followed", not chat.followed_layer_ids(),

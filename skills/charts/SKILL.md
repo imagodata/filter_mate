@@ -50,7 +50,7 @@ numbers. Only run_chart_code needs QtWebEngine. create_widget kind chart gives l
 6. After the chart, say in one sentence what it shows, on the data as filtered now (how many features); the card has
    buttons to save it and to put it in a layout.
 7. To keep it as a file, export_chart (png by default, jpg for a light file, svg to edit it, pdf for vectors;
-   192 dpi by default, 300 for print, 48 to 600 for images): the user is asked. It is drawn light
+   192 dpi by default, 300 for print, 48 to 600 for images): the user is asked, except in Auto. It is drawn light
    for paper, even in a dark chat. DPI does not change the size of a vector PDF.
 8. To put it in a print layout: create_layout first when the project has none (map_context lists them), then
    add_chart_to_layout with the chart_id and a place (its bottom right by default); export_layout writes the page.
@@ -63,7 +63,7 @@ numbers. Only run_chart_code needs QtWebEngine. create_widget kind chart gives l
     story), then stack their chart_ids in order, 4 at most. Only when the user asks for an infographic, a figure or
     something to share. It is always light and stays as composed when the filters change; say both. To keep it as a
     file, export_infographic (a standalone HTML page by default: it opens out of QGIS, offline, without scripts or
-    fetched assets; png, jpg, svg or vector pdf for paper): the user is asked. A layout never holds one.
+    fetched assets; png, jpg, svg or vector pdf for paper): the user is asked, except in Auto. A layout never holds one.
 
 ## Limits and sharing
 

@@ -1463,7 +1463,12 @@ Czy się zgadzasz?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Żywy przepis: {} uruchomi się sam tylko na poziomie standardowym lub autonomicznym agenta.</translation>
+        <translation type="vanished">Żywy przepis: {} uruchomi się sam tylko na poziomie standardowym lub autonomicznym agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Żywy przepis: {} uruchomi się sam tylko w trybie Działaj lub Auto agenta.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Doradca</translation>
+        <translation type="vanished">Doradca</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Doradca: czyta i wyjaśnia, niczego nie zmienia</translation>
+        <translation type="vanished">Doradca: czyta i wyjaśnia, niczego nie zmienia</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Autonomiczny</translation>
+        <translation type="vanished">Autonomiczny</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Autonomiczny: pyta tylko przed działaniami na zewnątrz</translation>
+        <translation type="vanished">Autonomiczny: pyta tylko przed działaniami na zewnątrz</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Ostrożny</translation>
+        <translation type="vanished">Ostrożny</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Ostrożny: pyta przed każdą zmianą</translation>
+        <translation type="vanished">Ostrożny: pyta przed każdą zmianą</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Eksporty do folderu eksportu, usuwanie warstw i kasowanie również są wykonywane bez pytania, a nie wszystkie można cofnąć. Sieć, łączniki i kod nadal wymagają wcześniejszego pytania.</translation>
+        <translation type="vanished">Eksporty do folderu eksportu, usuwanie warstw i kasowanie również są wykonywane bez pytania, a nie wszystkie można cofnąć. Sieć, łączniki i kod nadal wymagają wcześniejszego pytania.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Filtry, style, Processing, układy i edycje w buforze edycji są wykonywane od razu i cofane razem z całym poleceniem. Eksporty, usunięcia, kasowania, sieć i łączniki wymagają wcześniejszego pytania.</translation>
+        <translation type="vanished">Filtry, style, Processing, układy i edycje w buforze edycji są wykonywane od razu i cofane razem z całym poleceniem. Eksporty, usunięcia, kasowania, sieć i łączniki wymagają wcześniejszego pytania.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Przesuwanie mapy, wyświetlanie warstw i zaznaczanie obiektów są wykonywane samodzielnie. Filtry, style, nowe warstwy, edycje i wszystko inne są najpierw pokazywane Tobie.</translation>
+        <translation type="vanished">Przesuwanie mapy, wyświetlanie warstw i zaznaczanie obiektów są wykonywane samodzielnie. Filtry, style, nowe warstwy, edycje i wszystko inne są najpierw pokazywane Tobie.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Standardowy</translation>
+        <translation type="vanished">Standardowy</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Standardowy: pyta przed tym, czego nie można cofnąć</translation>
+        <translation type="vanished">Standardowy: pyta przed tym, czego nie można cofnąć</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Agent czyta Twoje warstwy i odpowiada. Zamiast wprowadzać zmianę, podaje Ci kroki.</translation>
+        <translation type="vanished">Agent czyta Twoje warstwy i odpowiada. Zamiast wprowadzać zmianę, podaje Ci kroki.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Ta czynność jest wykonywana bez ponownego pytania, dopóki nie rozpoczniesz nowej rozmowy, nie otworzysz innego projektu lub nie zmienisz poziomu autonomii.</translation>
+        <translation type="vanished">Ta czynność jest wykonywana bez ponownego pytania, dopóki nie rozpoczniesz nowej rozmowy, nie otworzysz innego projektu lub nie zmienisz poziomu autonomii.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Gdy agent pyta, „Tak, dla tej rozmowy” pozwala wykonać tę czynność bez ponownego pytania, aż do nowej rozmowy, innego projektu lub innego poziomu. Kod Python w trybie eksperta wymaga pytania przy każdym uruchomieniu. Inne aplikacje (MCP) zawsze wymagają pytania, jak na poziomie Standardowy.</translation>
+        <translation type="vanished">Gdy agent pyta, „Tak, dla tej rozmowy” pozwala wykonać tę czynność bez ponownego pytania, aż do nowej rozmowy, innego projektu lub innego poziomu. Kod Python w trybie eksperta wymaga pytania przy każdym uruchomieniu. Inne aplikacje (MCP) zawsze wymagają pytania, jak na poziomie Standardowy.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agent je czyta i używa ich jako źródła, ale nigdy ich nie zmienia: żadnego filtra, stylu, edycji, pola, złączenia, nowej nazwy ani usunięcia, na każdym poziomie, także w przepisie i dla innych aplikacji. Zapisane w projekcie.</translation>
+        <translation type="vanished">Agent je czyta i używa ich jako źródła, ale nigdy ich nie zmienia: żadnego filtra, stylu, edycji, pola, złączenia, nowej nazwy ani usunięcia, na każdym poziomie, także w przepisie i dla innych aplikacji. Zapisane w projekcie.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Zgodnie z poziomem</translation>
+        <translation type="vanished">Zgodnie z poziomem</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Domyślnie każde narzędzie stosuje poziom z karty Autonomia. Wyjątek dotyczy tylko tego narzędzia: Nigdy dodatkowo ukrywa je przed agentem i odrzuca w przepisach oraz wobec innych aplikacji; Zawsze zezwalaj nie wykracza poza poziom Doradca, a kod Python jest nadal czytany i potwierdzany przy każdym uruchomieniu.</translation>
+        <translation type="vanished">Domyślnie każde narzędzie stosuje poziom z karty Autonomia. Wyjątek dotyczy tylko tego narzędzia: Nigdy dodatkowo ukrywa je przed agentem i odrzuca w przepisach oraz wobec innych aplikacji; Zawsze zezwalaj nie wykracza poza poziom Doradca, a kod Python jest nadal czytany i potwierdzany przy każdym uruchomieniu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
         <translation>Co agent może robić</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Zgodnie z trybem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Domyślnie każde narzędzie stosuje tryb wybrany pod wierszem czatu. Wyjątek dotyczy tylko tego narzędzia: Nigdy dodatkowo ukrywa je przed agentem i odrzuca w przepisach oraz wobec innych aplikacji; Zawsze zezwalaj nie wykracza poza tryb Odpowiedz, a kod Python jest nadal czytany i potwierdzany przy każdym uruchomieniu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Agent je czyta i używa ich jako źródła, ale nigdy ich nie zmienia: żadnego filtra, stylu, edycji, pola, złączenia, nowej nazwy ani usunięcia, w każdym trybie, także w przepisie i dla innych aplikacji. Zapisane w projekcie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Tryb wybrany pod wierszem czatu określa, co agent może robić: Odpowiedz, Zaproponuj, Działaj lub Auto. Gdy agent pyta, „Tak, dla tej rozmowy” pozwala wykonać tę czynność bez ponownego pytania, aż do nowej rozmowy, innego projektu lub innego trybu. Kod Python w trybie eksperta wymaga pytania przy każdym uruchomieniu. Przepisy i inne aplikacje (MCP) zawsze pytają, zanim sięgną na zewnątrz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Co agent może robić: Odpowiedz czyta bez zmieniania czegokolwiek. Zaproponuj pokazuje każdą zmianę przed zastosowaniem. Działaj zmienia projekt i sprowadza dane z włączonych przez ciebie źródeł; pyta przed zapisem plików, usunięciem warstw, skasowaniem obiektów, każdym innym adresem, kodem, ustawieniami i łącznikami. Auto pyta tylko przed kodem, ustawieniami FilterMate i łącznikami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>robi wszystko; pyta tylko przed kodem, ustawieniami i łącznikami</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>robi to, z danymi twoich źródeł; pyta przed plikami, usuwaniem, kasowaniem i innymi adresami</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Ta czynność jest wykonywana bez ponownego pytania, dopóki nie rozpoczniesz nowej rozmowy, nie otworzysz innego projektu lub nie zmienisz trybu.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Co agent może robić: Odpowiedz czyta bez zmieniania czegokolwiek, Zaproponuj opisuje kroki i pokazuje każdą zmianę przed zastosowaniem, Działaj je wykonuje.</translation>
@@ -3841,7 +3891,7 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Co agent może robić: Odpowiedz czyta bez zmieniania czegokolwiek, Zaproponuj opisuje kroki i pokazuje każdą zmianę przed zastosowaniem, Działaj przestrzega zapisanych uprawnień.</translation>
+        <translation type="vanished">Co agent może robić: Odpowiedz czyta bez zmieniania czegokolwiek, Zaproponuj opisuje kroki i pokazuje każdą zmianę przed zastosowaniem, Działaj przestrzega zapisanych uprawnień.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>przestrzega uprawnień zapisanych w ustawieniach</translation>
+        <translation type="vanished">przestrzega uprawnień zapisanych w ustawieniach</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

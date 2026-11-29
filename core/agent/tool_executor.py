@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .json_schema import validate
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import ToolCallPart, ToolResultPart
 from .permissions import ADVISOR_REFUSAL, ASK, CONNECTOR_DECLINED, PROTECTED, REFUSE, RUN, TURNED_OFF, PermissionPolicy
 from .skills import CONNECTOR_PREFIX, MAX_BODY
-from .tool_catalog import LOAD_SKILL, ToolSpec
+from .tool_catalog import LOAD_SKILL, ToolSpec, alias_conflicts
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -38,6 +38,12 @@ class WithImages:
 
     answer: Any
     images: Tuple[Tuple[str, str], ...] = ()
+
+
+def _problems(call: ToolCallPart, tool: ToolSpec) -> List[str]:
+    """What is wrong with the arguments of ``call``: one argument given under two names that disagree, then what
+    the schema of ``tool`` refuses."""
+    return alias_conflicts(call.name, call.arguments) + validate(call.arguments, tool.input_schema)
 
 
 def _with_defaults(arguments: Dict[str, Any], schema: Dict[str, Any]) -> Dict[str, Any]:
@@ -143,7 +149,7 @@ class ToolExecutor:
         tool = self._tools.get(call.name)
         if tool is None and policy.turned_off(call.name):
             return TURNED_OFF  # left out of the tools offered, and still called: say why, not "unknown"
-        if tool is None or call.parse_error or validate(call.arguments, tool.input_schema):
+        if tool is None or call.parse_error or _problems(call, tool):
             return RUN  # a connector out of the list of load_skill too: it answers its mistake
         gate = connector_gate(call)
         if gate is not None:
@@ -192,7 +198,7 @@ class ToolExecutor:
             return failure(f"Unknown tool {call.name!r}.")
         if call.parse_error:
             return failure(f"The arguments were not valid JSON: {call.parse_error}")
-        problems = validate(call.arguments, tool.input_schema)
+        problems = _problems(call, tool)
         if problems:
             return failure("Invalid arguments: " + "; ".join(problems))
         try:

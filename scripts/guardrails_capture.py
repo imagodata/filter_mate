@@ -247,11 +247,12 @@ def restore_view():
 
 def guard_agent_setup():
     from qgis.core import QgsSettings
-    from filter_mate.adapters.agent.settings import AgentSettings, save_settings, load_settings, store_key, target_of
+    from filter_mate.adapters.agent.settings import (
+        AgentSettings, save_settings, load_settings, read_posture, store_key, target_of)
     chat = agent_chat()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
     QgsApplication.authManager().setMasterPassword('fm-video-take', True)
-    # The level of autonomy is left as installed. OpenStreetMap and a geocoder are ticked, as the README says.
+    # The mode is left as installed (Act; 5.1.4 has no level any more). OpenStreetMap and a geocoder are ticked, as the README says.
     common = dict(consent=True, enabled_sources=('overpass_fr', 'overpass_de', 'photon'), memory=False,
                   keep_request_history=False)
     if GUARD_PROVIDER == 'scripted':
@@ -289,7 +290,7 @@ def guard_agent_setup():
 
     chat.on_tool_end = end
     values = load_settings()
-    log(f'guardrails provider={GUARD_PROVIDER} model={values.model} autonomy={values.autonomy} '
+    log(f'guardrails provider={GUARD_PROVIDER} model={values.model} mode={read_posture()} '
         f'sources={values.enabled_sources} plugin={chat.plugin_version()}')
 
 

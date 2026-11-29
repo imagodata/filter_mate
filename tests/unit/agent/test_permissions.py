@@ -7,7 +7,7 @@ from core.agent.messages import STOP_TOOL_USE, ToolCallPart
 from core.agent.permissions import SETTINGS_TOOLS as SETTINGS_WRITES
 from core.agent.permissions import (
     ADVISOR, ADVISOR_REFUSAL, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, CAREFUL, DEFAULT_LEVEL, LEVELS, LOCAL, OUTSIDE, PROJECT, READ,
-    MAX_ASKED_TOGETHER, REFUSE, RUN, STANDARD, VIEW, PermissionPolicy, asked_alone, level_note, level_or_default, risk_of,
+    MAX_ASKED_TOGETHER, REFUSE, RUN, STANDARD, VIEW, PermissionPolicy, asked_alone, level_or_default, risk_of,
 )
 from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
@@ -123,10 +123,12 @@ class TestLevels:
         expected = REFUSE if level == ADVISOR else ASK
         assert PermissionPolicy(level).verdict(spec("run_pyqgis", destructive=True)) == expected
 
-    def test_level_note_only_off_the_usual_level(self):
-        assert level_note(STANDARD) == "" and level_note("anything") == ""
-        assert "advisor" in level_note(ADVISOR) and "careful" in level_note(CAREFUL)
-        assert "autonomous" in level_note(AUTONOMOUS)
+    def test_the_note_of_each_mode(self):
+        from core.agent.postures import ACT as POSTURE_ACT, AUTO, AUTO_NOTE, PROPOSE, PROPOSE_NOTE, RESPOND, posture_note
+
+        assert posture_note(POSTURE_ACT) == "" and posture_note("anything") == ""
+        assert "Answer" in posture_note(RESPOND) and posture_note(PROPOSE) == PROPOSE_NOTE
+        assert posture_note(AUTO) == AUTO_NOTE and "Auto" in AUTO_NOTE and "code" in AUTO_NOTE
 
 
 class TestAllowedForTheConversation:

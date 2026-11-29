@@ -1463,7 +1463,12 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>ライブレシピ: {} が自動で実行されるのは、エージェントの標準または自律レベルのときだけです。</translation>
+        <translation type="vanished">ライブレシピ: {} が自動で実行されるのは、エージェントの標準または自律レベルのときだけです。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>ライブレシピ: {} が自動で実行されるのは、エージェントの「実行」または「オート」モードのときだけです。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3480,22 +3485,22 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>アドバイザー</translation>
+        <translation type="vanished">アドバイザー</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>アドバイザー：読み取りと説明のみ、何も変更しません</translation>
+        <translation type="vanished">アドバイザー：読み取りと説明のみ、何も変更しません</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>自律</translation>
+        <translation type="vanished">自律</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>自律：外部に関わる操作の前だけ確認します</translation>
+        <translation type="vanished">自律：外部に関わる操作の前だけ確認します</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3505,52 +3510,52 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>慎重</translation>
+        <translation type="vanished">慎重</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>慎重：変更のたびに確認します</translation>
+        <translation type="vanished">慎重：変更のたびに確認します</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>エクスポート フォルダーへのエクスポート、レイヤーの除去、削除も確認なしで実行され、すべてを元に戻せるわけではありません。ネットワーク、コネクタ、コードは引き続き事前に確認されます。</translation>
+        <translation type="vanished">エクスポート フォルダーへのエクスポート、レイヤーの除去、削除も確認なしで実行され、すべてを元に戻せるわけではありません。ネットワーク、コネクタ、コードは引き続き事前に確認されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>フィルター、スタイル、Processing、レイアウト、編集バッファー内の編集はすぐに実行され、リクエスト全体として元に戻せます。エクスポート、除去、削除、ネットワーク、コネクタは事前に確認されます。</translation>
+        <translation type="vanished">フィルター、スタイル、Processing、レイアウト、編集バッファー内の編集はすぐに実行され、リクエスト全体として元に戻せます。エクスポート、除去、削除、ネットワーク、コネクタは事前に確認されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>地図の移動、レイヤーの表示、フィーチャの選択は単独で実行されます。フィルター、スタイル、新しいレイヤー、編集、その他すべては先に表示され、確認されます。</translation>
+        <translation type="vanished">地図の移動、レイヤーの表示、フィーチャの選択は単独で実行されます。フィルター、スタイル、新しいレイヤー、編集、その他すべては先に表示され、確認されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>標準</translation>
+        <translation type="vanished">標準</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>標準：元に戻せない操作の前に確認します</translation>
+        <translation type="vanished">標準：元に戻せない操作の前に確認します</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>エージェントはレイヤーを読み取って回答します。変更が必要な場合は、自分で実行する代わりに手順を伝えます。</translation>
+        <translation type="vanished">エージェントはレイヤーを読み取って回答します。変更が必要な場合は、自分で実行する代わりに手順を伝えます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>この操作は、新しい会話を始める、別のプロジェクトを開く、または自律性のレベルを変更するまで、再確認なしで実行されます。</translation>
+        <translation type="vanished">この操作は、新しい会話を始める、別のプロジェクトを開く、または自律性のレベルを変更するまで、再確認なしで実行されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>エージェントが確認してきたときに「はい、この会話では許可」を選ぶと、新しい会話、別のプロジェクト、別のレベルになるまで、その操作は再確認なしで実行されます。エキスパート モードの Python コードは実行のたびに確認されます。その他のアプリケーション (MCP) は、標準レベルと同様に常に確認されます。</translation>
+        <translation type="vanished">エージェントが確認してきたときに「はい、この会話では許可」を選ぶと、新しい会話、別のプロジェクト、別のレベルになるまで、その操作は再確認なしで実行されます。エキスパート モードの Python コードは実行のたびに確認されます。その他のアプリケーション (MCP) は、標準レベルと同様に常に確認されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3565,7 +3570,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>エージェントはこれらを読み込み、ソースとして使いますが、変更は一切しません。フィルター、スタイル、編集、フィールド、結合、名前の変更、削除のいずれも、どのレベルでも、レシピでも、他のアプリケーションからも行いません。プロジェクトに保存されます。</translation>
+        <translation type="vanished">エージェントはこれらを読み込み、ソースとして使いますが、変更は一切しません。フィルター、スタイル、編集、フィールド、結合、名前の変更、削除のいずれも、どのレベルでも、レシピでも、他のアプリケーションからも行いません。プロジェクトに保存されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3580,12 +3585,12 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>レベルに従う</translation>
+        <translation type="vanished">レベルに従う</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>既定では、各ツールは「自律性」タブのレベルに従います。例外はそのツールだけに適用されます。「禁止」はエージェントからも隠し、レシピや他のアプリケーションからの利用も拒否します。「常に許可」はアドバイザーレベルを超えず、Python コードは実行のたびに読み取られ確認されます。</translation>
+        <translation type="vanished">既定では、各ツールは「自律性」タブのレベルに従います。例外はそのツールだけに適用されます。「禁止」はエージェントからも隠し、レシピや他のアプリケーションからの利用も拒否します。「常に許可」はアドバイザーレベルを超えず、Python コードは実行のたびに読み取られ確認されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3834,6 +3839,51 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>エージェントができること</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>モードに従う</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>既定では、各ツールはチャットの入力行の下で選んだモードに従います。例外はそのツールだけに適用されます。「禁止」はエージェントからも隠し、レシピや他のアプリケーションからの利用も拒否します。「常に許可」は「回答する」モードを超えず、Python コードは実行のたびに読み取られ確認されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>エージェントはこれらを読み込み、ソースとして使いますが、変更は一切しません。フィルター、スタイル、編集、フィールド、結合、名前の変更、削除のいずれも、どのモードでも、レシピでも、他のアプリケーションからも行いません。プロジェクトに保存されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>チャットの入力行の下で選んだモードが、エージェントができることを決めます：「回答する」「提案」「実行」「オート」。エージェントが確認してきたときに「はい、この会話では許可」を選ぶと、新しい会話、別のプロジェクト、別のモードになるまで、その操作は再確認なしで実行されます。エキスパート モードの Python コードは実行のたびに確認されます。レシピとその他のアプリケーション (MCP) は、外部にアクセスする前に常に確認します。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>エージェントができること：「回答する」は読み取りのみで何も変更しません。「提案」は適用前に各変更を表示します。「実行」はプロジェクトを変更し、有効にしたソースのデータを取り込みます。ファイルの書き込み、レイヤーの除去、地物の削除、その他のアドレス、コード、設定、コネクターの前には確認します。「オート」は、コード、FilterMate の設定、コネクターの前にのみ確認します。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>すべて実行し、コード・設定・コネクターの前にのみ確認します</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>ソースのデータで実行し、ファイル・除去・削除・他のアドレスの前に確認します</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>オート</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>この操作は、新しい会話を始める、別のプロジェクトを開く、またはモードを変更するまで、再確認なしで実行されます。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>エージェントができること：「回答する」は読み取りのみ、「提案」は手順を説明して適用前に各変更を表示、「実行」は操作を実行します。</translation>
@@ -3841,7 +3891,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>エージェントができること：「回答する」は読み取りのみ、「提案」は手順を説明して適用前に各変更を表示、「実行」は保存された権限に従います。</translation>
+        <translation type="vanished">エージェントができること：「回答する」は読み取りのみ、「提案」は手順を説明して適用前に各変更を表示、「実行」は保存された権限に従います。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3856,7 +3906,7 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>設定に保存された権限に従う</translation>
+        <translation type="vanished">設定に保存された権限に従う</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
