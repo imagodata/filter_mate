@@ -1756,10 +1756,17 @@ class AgentPanel(QFrame):
             self._refresh_effort_button()
         if hasattr(self, "followup_button"):
             self._refresh_followup_button()
-        posture = getattr(self, '_posture', POSTURE_ACT)
-        mode_icon = {RESPOND: 'agent', PROPOSE: 'recipes', POSTURE_ACT: 'agent_push'}.get(posture, 'agent_push')
+        # Keep the posture distinct from Push and Recipes, in the toolbar and its menu.
+        if hasattr(self, "_mode_actions"):
+            for each, key, fallback in (
+                    (RESPOND, "agent", QStyle.StandardPixmap.SP_MessageBoxInformation),
+                    (PROPOSE, "agent_propose", QStyle.StandardPixmap.SP_FileDialogDetailedView),
+                    (POSTURE_ACT, "play", QStyle.StandardPixmap.SP_MediaPlay)):
+                icon = render_icon(key, dark)
+                self._mode_actions[each][0].setIcon(
+                    icon if icon is not None else self.style().standardIcon(fallback))
+            self.mode_button.setIcon(self._mode_actions[self._posture][0].icon())
         for name, key, fallback in (
-                ("mode_button", mode_icon, QStyle.StandardPixmap.SP_MediaPlay),
                 ("history_button", "history", QStyle.StandardPixmap.SP_FileDialogDetailedView),
                 ("recipes_button", "recipes", QStyle.StandardPixmap.SP_FileIcon),
                 ("new_button", "new_conversation", QStyle.StandardPixmap.SP_FileDialogNewFolder),
