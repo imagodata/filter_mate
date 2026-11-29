@@ -223,6 +223,9 @@ KNOWN_PACKAGE_LITERALS = {
     ("extensions/favorites_sharing/services/bundle_publisher.py", "filter_mate"),
     ("core/domain/plugin_package.py", "filter_mate"),
     ("infrastructure/logging/__init__.py", "filter_mate"),
+    # A folder of the QGIS profile holding the archive of conversations (already there in the profiles that used it):
+    # data, it must not follow the name of the plugin folder.
+    ("adapters/agent/conversation_store.py", "filter_mate"),
 }
 
 

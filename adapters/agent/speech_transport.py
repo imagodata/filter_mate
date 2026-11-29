@@ -14,7 +14,8 @@ class SpeechRequest(QObject):
     def __init__(self, request, callback, parent=None, timeout_ms=120000):
         super().__init__(parent)
         self._callback, self._body, self._over = callback, bytearray(), False
-        self._key = request.headers.get('Authorization', '').removeprefix('Bearer ')
+        authorization = request.headers.get('Authorization', '')
+        self._key = authorization[len('Bearer '):] if authorization.startswith('Bearer ') else authorization
         query = QNetworkRequest(QUrl(request.url))
         for name, value in request.headers.items():
             query.setRawHeader(name.encode('ascii'), value.encode('utf-8'))
