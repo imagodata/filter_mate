@@ -4,6 +4,20 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Reasoning effort you can see (5.1.4). **The icon of the effort chip shows the level**: a gauge filled up to it, its
+  needle there, for each level the model offers (minimal, low, medium, high, very high, maximum), and a dashed gauge
+  for *Automatic*; the same drawings in the menu of the chip and in *Model > Reasoning effort*, in both themes, drawn by
+  the code (`ui/styles/mockup_design.py`). The tooltip and the accessible name say the level in words (*Reasoning
+  effort: High*). **The network mark turns faster the higher the effort**: 0.6 times today's pace at the lowest level of
+  the model, 1.8 at the highest, evenly (geometric) in between; *Automatic*, and a model without an effort, keep today's
+  pace. Only the durations of the animation change, never the repaint rate. A request keeps the pace it began with (the
+  effort cannot be changed while one runs). **A click on the network mark proposes actions** (it did nothing since the
+  menus were redone): at rest with a provider, three or four requests of the welcome, true of the project now, and
+  at most two improvements of the map (CRS, layer order, labels, colours: `core/agent/map_advice.py`); without a layer,
+  the last entry chooses the sources; without a provider, connect one, set FilterMate up, how it works; during a
+  request, stop it, and what the panel already offers for a message waiting. Nothing runs before one is chosen; the
+  mark is reachable by keyboard and says by its name and tooltip that it proposes actions. The menu of the agent stays
+  on **⋯**.
 - Agent, the cards that ask before an action (5.1.4): each says what is true of this call, not of its tool, in the 34
   languages. A file of the computer added with `add_layer` is no longer "a remote source" with "⚠ Reaches outside QGIS";
   an address on the host of a source you enabled and any other address are told apart, the second with a warning.

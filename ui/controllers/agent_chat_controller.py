@@ -332,6 +332,7 @@ class AgentChatController(QObject):
         self.panel.input.skill_rows = self._skill_command_rows
         self.panel.layer_link_clicked.connect(self._on_layer_link)
         self.panel.refresh_examples()  # drawn for an unknown state in the panel: now for the project
+        self.panel.activity_proposals = self._map_proposals  # the improvements of the map, in the menu of the mark
         self.panel.send_requested.connect(self._on_send)
         self.panel.queued_send_requested.connect(self._on_queued_send)
         self.panel.queued_push_requested.connect(self._on_queued_push)
@@ -5589,6 +5590,41 @@ class AgentChatController(QObject):
                 if self._send_suggestion(text):
                     done.append(True)
             self.panel.add_link(label, click)
+
+    def _map_proposals(self):
+        """What a click on the activity mark may propose for the map now: ``(label, what a click does)``, up to three
+        (core/agent/map_advice.py), none in the Answer mode (which changes nothing) nor while a request runs. Offered as
+        often as asked, none sent: a click sends the request, in the mode picked, as the buttons under an answer do."""
+        if getattr(self, "_posture", "") == RESPOND or self.chat_busy() or getattr(self.panel, "history_shown", False) is True:
+            return []
+        try:
+            from ...adapters.public_api import map_coherence
+            rows = map_coherence.advice_rows(self._layer_rows())
+            try:
+                custom = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+            except (RuntimeError, AttributeError):
+                custom = False
+            found = map_advice.suggestions(rows, None, set(), set(), custom)
+            if len(found) < 2:  # the menu keeps two: the CRS (it reads every extent) only when there is room for it
+                crs = map_coherence.better_crs()
+                if crs:
+                    found = map_advice.suggestions(rows, crs, set(), set(), custom)
+            proposals = []
+            for suggestion in found:
+                label, request = self._suggestion_words(suggestion)
+                ids = suggestion.ids
+
+                def send(text=request, ids=ids) -> None:
+                    gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+                    if gone:  # the layer went since the menu opened: the request would name another of that name
+                        self.panel.set_status(_tr("That layer is gone: ask again."))
+                        return
+                    self._send_suggestion(text)
+                proposals.append((label, send))
+            return proposals
+        except Exception:  # a proposal is never worth a menu that does not open
+            logger.debug("Agent: map proposals not made", exc_info=True)
+            return []
 
     @staticmethod
     def _suggestion_words(suggestion):

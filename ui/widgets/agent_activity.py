@@ -26,13 +26,17 @@ class AgentActivityIcon(QToolButton):
         super().__init__(parent)
         self.setObjectName('widget_agent_activity')
         self.setFixedSize(32, 32)
-        # Only a mark of what the agent does (5.1.4): the menu of the agent is the button "\u22ef" under the line.
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        # The mark of what the agent does, and a click on it proposes actions (5.1.4: a menu of its own, which the panel
+        # fills when it opens). The menu of the agent is the button "\u22ef" under the line, not this one.
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # by the keyboard; a click does not take the focus from the line
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAutoRaise(True)
-        self.setAccessibleName(QCoreApplication.translate('AgentPanel', 'Agent activity'))
+        self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.setAccessibleName(QCoreApplication.translate('AgentPanel', 'Agent activity: suggested actions'))
         self._working = False
         self._phase = 'idle'
         self._interaction = ''
+        self._speed = 1.0  # the pace of the animation: the reasoning effort of the request under way
         self._dark = False
         self._hovered = False
         self._document_state = None
@@ -59,6 +63,19 @@ class AgentActivityIcon(QToolButton):
     def phase(self):
         return self._phase
 
+    @property
+    def speed(self):
+        return self._speed
+
+    def set_speed(self, speed, sync=True):
+        """The animation runs ``speed`` times as fast (1.0: as always). Only the durations change, never the repaints.
+        ``sync`` False: the caller draws next (a change of state of its own), no second reload."""
+        speed = float(speed) if speed and speed > 0 else 1.0
+        if speed != self._speed:
+            self._speed = speed
+            if sync:
+                self._sync_animation()
+
     def set_phase(self, phase):
         self._phase = phase if phase in AGENT_ACTIVITY_STYLES else 'thinking'
         self._sync_animation()
@@ -83,12 +100,13 @@ class AgentActivityIcon(QToolButton):
         if self._renderer is None:
             return
         active = self._working or self._interaction in ('listening', 'transcribing')
-        state = (self._dark, active and self.isVisible() and phase not in STATIC_AGENT_PHASES, phase, self._hovered)
+        animated = active and self.isVisible() and phase not in STATIC_AGENT_PHASES
+        state = (self._dark, animated, phase, self._hovered, self._speed if animated else 1.0)  # static: no pace
         if state == self._document_state:
             return
         self._document_state = state
         self._renderer.load(QByteArray(agent_activity_svg(tokens(self._dark)['fm_icon'], state[1], phase,
-                                                        hovered=self._hovered).encode('utf-8')))
+                                                        hovered=self._hovered, speed=state[4]).encode('utf-8')))
         self.update()
 
     def enterEvent(self, event):  # noqa: N802 - Qt virtual
