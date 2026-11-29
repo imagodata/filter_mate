@@ -19,7 +19,7 @@ from ...adapters.agent.qt_transport import QtTransport
 from ...core.agent.skill_commands import requested_skill
 from ...adapters.agent.settings import (
     AgentSettings, KeyStoreError, delete_key, delete_own_key, load_settings, provider_config, read_key, save_settings, store_key,
-    target_of, current_provider, read_providers, write_providers, read_mode, write_mode, read_designer_mode, write_designer_mode,
+    target_of, current_provider, read_providers, write_providers, read_posture, write_posture, read_designer_mode, write_designer_mode,
 )
 from ...adapters.agent import conversation_store, request_log_store, session_store, transcript_store
 from ...adapters.agent.memory_store import change_memory, memory_path, project_sources, read_memory, source_signature
@@ -55,13 +55,13 @@ from ...core.agent.sources import (
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, all_sources, custom_from_json, enabled,
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
 )
-from ...core.agent.modes import ACT, level_for, mode_note, mode_or_default
-from ...core.agent.postures import PROPOSE, PROPOSE_NOTE, RESPOND, posture_from_mode, posture_level, posture_or_default, \
-    posture_to_mode
+from ...core.agent.modes import ACT, mode_or_default
+from ...core.agent.postures import ACT as POSTURE_ACT
+from ...core.agent.postures import AUTO, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
     RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
-    asked_alone, level_note, risk_of,
+    asked_alone, https_host, risk_of,
 )
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
 from ...core.agent.recipes import (
@@ -118,7 +118,7 @@ from .agent_charts import AgentCharts, file_stem
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
-    ask_with_conversation, level_short, preset_label, source_group_titles,
+    ask_with_conversation, preset_label, source_group_titles,
 )
 from ..widgets.agent_widgets_strip import number_text
 
@@ -228,7 +228,7 @@ class AgentChatController(QObject):
         # The level of the settings, and what the user allowed for the conversation under way.
         # The layers the user protected in the open project: refused to the chat, the recipes and other applications.
         self._protection = ProjectProtection()
-        self._policy = PermissionPolicy(load_settings().autonomy, protector=self._protection,
+        self._policy = PermissionPolicy(posture_level(posture_or_default(read_posture())), protector=self._protection,
                                         rules=load_settings().rules)
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
@@ -292,12 +292,15 @@ class AgentChatController(QObject):
         self.panel.send_requested.connect(self._on_send)
         self.panel.queued_send_requested.connect(self._on_queued_send)
         self.panel.queued_push_requested.connect(self._on_queued_push)
-        self._mode = read_mode()  # Ask, Plan or Act, kept from one session to the next (core/agent/modes.py)
+        # One mode under the line, kept from one session to the next, says what a request may do
+        # (core/agent/postures.py): Answer reads, Propose shows each change first, Act changes the project and brings
+        # the data of the sources enabled, Auto asks only for code, settings and connectors. It sets the legacy mode
+        # (Ask, Plan, Act) and the level of the request together.
+        self._posture = posture_or_default(read_posture())
+        self._mode = posture_to_mode(self._posture)
         self._request_mode = self._mode
-        # One posture under the line sets the mode and the level together (core/agent/postures.py): Answer reads,
-        # Propose shows each change before applying it, Act runs at the level of the Autonomy tab.
-        self._posture = posture_from_mode(self._mode)
-        self.panel.set_mode(self._mode)
+        self._request_posture = self._posture
+        self.panel.set_mode(self._posture)
         self._designer_mode = read_designer_mode() is True
         self.panel.set_designer_mode(self._designer_mode)
         self.panel.designer_mode_changed.connect(self._on_designer_mode_changed)
@@ -517,8 +520,8 @@ class AgentChatController(QObject):
         """Whether the agent can answer, without opening the key store (it may ask for the master password)."""
         values = load_settings()
         destination = destination_text(values.preset, values.model)
-        if values.autonomy != STANDARD:
-            destination += " · " + level_short(values.autonomy)
+        if getattr(self, "_posture", "") == AUTO:  # in view beside the model, as the level of autonomy was
+            destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
         if self._mcp.listening:
             destination += " · MCP"
         if self._header_label is not None:
@@ -1024,7 +1027,7 @@ class AgentChatController(QObject):
     def _retry_failed(self, text: str, posture: str, request: int, generation: int) -> None:
         if generation != self._memory_generation or request != self._memory_request:
             return
-        self._on_send(text, posture, queued=self.panel.input.text().strip() != text.strip())
+        self._on_send(text, self._posture_again(posture), queued=self.panel.input.text().strip() != text.strip())
 
     def _on_project_cleared(self) -> None:
         """What was said is about the layers of the project that just went away. What is stored stays."""
@@ -1428,7 +1431,6 @@ class AgentChatController(QObject):
                                         expert_python=dialog.expert_python.isChecked(),
                                         local_filtering_only=dialog.local_filtering_only.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
-                                        autonomy=dialog.chosen_autonomy(),
                                         tool_rules=json.dumps(dialog.chosen_tool_rules()),
                                         memory=dialog.memory_enabled.isChecked(),
                                         keep_request_history=dialog.keep_history.isChecked()))
@@ -1439,7 +1441,6 @@ class AgentChatController(QObject):
             except (ValueError, OSError) as exc:  # the other settings are saved; the notes stay as they were
                 self._say(_tr("The memory could not be saved: {}").format(exc), error=True)
             self._remember_provider(load_settings())
-            self._policy.set_level(dialog.chosen_autonomy())  # another level asks again what was allowed
             self._policy.rules = load_settings().rules
             if project_layers:
                 write_protected(dialog.chosen_protected())
@@ -1803,6 +1804,22 @@ class AgentChatController(QObject):
                                   platforms=[model_name(source) for source in data_sources] + configured_names,
                                   platform_aliases=platform_aliases(data_sources),
                                   extra_domains=",".join(item for item in (platform_domains(active), configured) if item))
+        policy = getattr(self, "_policy", None)
+        if for_chat and policy is not None:
+            # What the policy of the chat recognizes as a source the user enabled: the names these handlers accept,
+            # with their kind (core/agent/permissions.py, SOURCE_KINDS). A recipe and another application get none.
+            enabled_kinds = {model_name(source).lower(): source.kind for source in data_sources}
+            for name, kind in configured_kinds.items():
+                enabled_kinds.setdefault(name.lower(), kind)
+            for identifier in databases:
+                enabled_kinds.setdefault(identifier.lower(), KIND_DATABASE)
+            policy.sources = enabled_kinds
+            # add_layer reads alone only on the very host of a source of data ticked (not a basemap, a geocoder...):
+            # an address a model read in a dataset, a page or a tool result, on another host, stays asked in Act.
+            addresses = ([source.address for source in data_sources if source.kind not in NO_FILE_KINDS]
+                         + [name for name, kind in configured_kinds.items() if kind not in NO_FILE_KINDS])
+            policy.hosts = frozenset(host for host in (
+                https_host(address if "://" in address else "https://" + address) for address in addresses) if host)
         handlers.update(settings_handlers(offered, self._approve_skill))
         profile_export = handlers.get('export_settings_profile')
         if profile_export is not None:
@@ -1863,8 +1880,8 @@ class AgentChatController(QObject):
         """zoom_to, or bookmark zoom (``tool``), on a project without any layer: QGIS would show nothing there and move
         to the first layer added.
 
-        The default basemap of those the user enabled is added first when it would run without asking (allowed in
-        the Tools tab or for the conversation), as a step of its own: its card, the history of the turn and a recipe
+        The default basemap of those the user enabled is added first when it would run without asking (in Act and
+        Auto, a source the user ticked; allowed in the Tools tab or for the conversation), as a step of its own: its card, the history of the turn and a recipe
         name it, and the turn undoes it. Otherwise nothing is added behind the user's back and nothing zoomed: the
         answer says what is needed (2026-11-29). A project whose layers cannot be drawn gets nothing added: zoom_to
         says which layers and why. ``add_basemap`` and ``spec``: None when the chat does not offer that tool.
@@ -2545,9 +2562,9 @@ class AgentChatController(QObject):
         return layer
 
     def _armed(self, recipe) -> bool:
-        """A live recipe runs by itself only once the user ticked it here, for these steps, at the usual level or more:
-        a project made by someone else may say it is live, it is not enough; advisor and careful run nothing alone."""
-        if not recipe.get("live") or load_settings().autonomy not in (STANDARD, AUTONOMOUS):
+        """A live recipe runs by itself only once the user ticked it here, for these steps, in Act or Auto: a project
+        made by someone else may say it is live, it is not enough; Answer and Propose run nothing alone."""
+        if not recipe.get("live") or getattr(self, "_posture", POSTURE_ACT) not in (POSTURE_ACT, AUTO):
             return False
         try:
             return live_approved(transcript_store.project_key(), recipe)
@@ -2670,8 +2687,8 @@ class AgentChatController(QObject):
             approve_live(transcript_store.project_key(), recipe, on)
         self._refresh_recipes()
         if recipe is not None:
-            if on and load_settings().autonomy not in (STANDARD, AUTONOMOUS):
-                note = _tr("Live recipe: {} will run by itself at the standard or autonomous level of the agent only.")
+            if on and getattr(self, "_posture", POSTURE_ACT) not in (POSTURE_ACT, AUTO):
+                note = _tr("Live recipe: {} will run by itself in the Act or Auto mode of the agent only.")
                 note = note.format(recipe["name"])
             elif on:
                 note = _tr("Live recipe: {} runs again when the edits of {} are saved.").format(
@@ -2732,10 +2749,10 @@ class AgentChatController(QObject):
     def run_recipe(self, recipe_id: str, live: bool = False) -> bool:
         """Run the steps of a recipe again, in order, without any model: one turn of the history, undone as one.
 
-        A recipe may come with a project made by someone else, so a run asks what the chat would ask at the level of
-        the user, but never less than the usual level: what cannot be undone here (exports, removals, deletions) and
-        what reaches outside are always asked, even at autonomous; at advisor every step is asked (the user asked for
-        the run). A yes is for this step only, never for the rest of the conversation. The first step declined or
+        A recipe may come with a project made by someone else, so a run asks what the chat would ask in the mode picked
+        under the line, but never less than in Act and without the sources of the chat: what cannot be undone here
+        (exports, removals, deletions) and what reaches outside are always asked, even in Auto; in Answer every step
+        is asked (the user asked for the run). A yes is for this step only, never for the rest of the conversation. The first step declined or
         failed stops the recipe, and Stop stops it between two steps. True when every step ran.
 
         ``live``: run by itself because a followed source was saved. Only a live recipe runs so (its steps are the
@@ -2760,9 +2777,9 @@ class AgentChatController(QObject):
         tools = [tool for tool in tools if not tool.chat_only]
         executor = ToolExecutor(tools, self._chat_owned(handlers))
         available = {tool.name for tool in tools}
-        self._policy.set_level(values.autonomy)
-        level = self._policy.level
-        # Nothing allowed beforehand counts; the protected layers and the exceptions of the Tools tab do.
+        level = posture_level(getattr(self, "_posture", POSTURE_ACT))
+        # Nothing allowed beforehand counts, nor the sources of the chat; the protected layers and the exceptions
+        # of the Tools tab do.
         if live:
             level = STANDARD
         policy = PermissionPolicy(STANDARD if level == AUTONOMOUS else level, protector=self._protection,
@@ -3555,37 +3572,40 @@ class AgentChatController(QObject):
     # --- what the user does -----------------------------------------------------
 
     def _on_posture_changed(self, posture: str) -> None:
-        """The posture picked under the line: the mode and the level of the next requests."""
+        """The mode picked under the line: for the next requests (one under way keeps the mode it was sent with).
+        Auto comes only from here, the menu of the mode button."""
         self._posture = posture_or_default(posture)
         self._mode = posture_to_mode(self._posture)
-        write_mode(self._mode)
+        write_posture(self._posture)
+        self._refresh_ready()  # Auto is said beside the model
 
     def _on_mode_changed(self, mode: str) -> None:
-        """The mode picked under the line: for the next request (one under way keeps the mode it was sent with)."""
-        self._mode = mode_or_default(mode)
-        self._posture = posture_from_mode(self._mode)
-        write_mode(self._mode)
+        """The legacy mode the panel tells with each mode picked (Act for Auto too): nothing to do once the posture
+        it came with is set; alone, it is a legacy Ask, Plan or Act."""
+        mode = mode_or_default(mode)
+        if posture_to_mode(self._posture) == mode:
+            return  # Auto stays Auto: its legacy mode is Act
+        self._on_posture_changed(as_posture(mode))
 
-    def _request_level(self, values) -> str:
-        """The level of autonomy a request runs at: the posture's, or the saved one (Act).
-
-        A request sent with an explicit mode (the Go of a plan runs in Act) follows that mode,
-        not the posture picked under the line.
-        """
-        posture = getattr(self, "_request_posture", None) or getattr(self, "_posture", ACT)
-        if posture in (RESPOND, PROPOSE):
-            return posture_level(posture)
-        return level_for(self._request_mode, values.autonomy)
+    def _posture_again(self, posture: str) -> str:
+        """The mode a request sent again runs in (Continue, Send it again, a message of the queue): the one it was
+        sent with, except Auto once the user picked another mode under the line since: Auto never comes back on its
+        own."""
+        posture = as_posture(posture)
+        return self._posture if posture == AUTO and self._posture != AUTO else posture
 
     def _on_queued_send(self, text: str, posture: str) -> None:
+        """A message of the queue goes in the mode it was typed in, except Auto once the user left it
+        (``_posture_again``); it keeps its own mode in the queue if it cannot go now."""
         generation = self._memory_generation
-        if not self._on_send(text, posture, queued=True) and generation == self._memory_generation:
+        if not self._on_send(text, self._posture_again(posture), queued=True) and generation == self._memory_generation:
             self.panel.restore_queued(text, posture)
 
     def _on_queued_push(self, text: str, posture: str) -> None:
         generation = self._memory_generation
-        sent = (self._on_push(text, queued=True, posture=posture) if self._engine is not None and self._engine.busy
-                else self._on_send(text, posture, queued=True))
+        now = self._posture_again(posture)
+        sent = (self._on_push(text, queued=True, posture=now) if self._engine is not None and self._engine.busy
+                else self._on_send(text, now, queued=True))
         if not sent and generation == self._memory_generation:
             self.panel.restore_queued(text, posture)
 
@@ -3643,7 +3663,8 @@ class AgentChatController(QObject):
         return True
 
     def _on_send(self, text: str, mode: str = "", queued: bool = False) -> bool:
-        """Send ``text`` in the mode picked under the line, or in ``mode`` (the Go of a plan runs in Act)."""
+        """Send ``text`` in the mode picked under the line, or in ``mode``: a posture (that of a message queued, of a
+        request sent again) or a legacy mode (the Go of a plan runs in Act)."""
         if self.chat_busy():
             return False
         if self._mcp.busy:
@@ -3654,11 +3675,11 @@ class AgentChatController(QObject):
             self._say(_tr('Skill /{} is unavailable. Type / to see the available skills.').format(skill), error=True)
             return False
         values = load_settings()  # however the settings were saved
-        self._request_mode = posture_to_mode(mode) if mode in (RESPOND, PROPOSE) else mode_or_default(mode or self._mode)
-        # An explicit mode (the Go of a plan) carries its posture; otherwise the one under the line rules.
-        self._request_posture = posture_from_mode(self._request_mode)
-        # Answer reads only, Propose shows each change first, Act runs at the saved level.
-        self._policy.set_level(self._request_level(values))
+        # An explicit mode (a message queued, the Go of a plan) carries its posture; otherwise the one under the line.
+        self._request_posture = as_posture(mode) if mode else self._posture
+        self._request_mode = posture_to_mode(self._request_posture)
+        # Answer reads only, Propose shows each change first, Act and Auto run at their own level.
+        self._policy.set_level(posture_level(self._request_posture))
         self._policy.set_posture(self._request_posture)
         self._policy.rules = values.rules
         if self._engine is None:
@@ -3675,10 +3696,10 @@ class AgentChatController(QObject):
         if self._engine is None:
             return False
         # Building the engine may have opened the settings dialog (first use, consent withdrawn) and saved it:
-        # that reset the policy to the Autonomy tab, and the tool rules may have changed. The request goes in
-        # the mode it was sent with (audit of 2026-11-24: it went as standard with an Ask note).
+        # and the tool rules may have changed. The request goes in the mode it was sent with (audit of 2026-11-24:
+        # it went as standard with an Ask note).
         values = load_settings()
-        self._policy.set_level(self._request_level(values))
+        self._policy.set_level(posture_level(self._request_posture))
         self._policy.set_posture(self._request_posture)
         self._policy.rules = values.rules
         self._offer_local_copy(values)
@@ -3815,11 +3836,8 @@ class AgentChatController(QObject):
             full))
 
     def _level_part(self) -> str:
-        """What the model is told of the level of the request: the note of its mode for Ask and Plan (they run at the
-        advisor level, which the user did not pick in the Autonomy tab), the note of the level for Act."""
-        if getattr(self, "_request_posture", "") == PROPOSE:
-            return PROPOSE_NOTE
-        return mode_note(self._request_mode) or level_note(self._policy.level)
+        """What the model is told of the mode of the request: Answer, Propose and Auto have a note, Act none."""
+        return posture_note(getattr(self, "_request_posture", "") or as_posture(self._request_mode))
 
     @staticmethod
     def _memory_part(read, query: str = "") -> str:
@@ -4478,7 +4496,7 @@ class AgentChatController(QObject):
                      "always": QCoreApplication.translate("AgentPanel", "Yes for this conversation"),
                      "always_tip": QCoreApplication.translate(
                          "AgentPanel", "This action runs without asking again until you start a new conversation, "
-                                       "open another project or change the level of autonomy."),
+                                       "open another project or change the mode."),
                      "allowed": _tr("Allowed"), "allowed_always": _tr("Allowed for this conversation"),
                      "refused": _tr("Refused")}
             card = self.panel.add_confirm_card(texts, shown, with_conversation)
@@ -5265,8 +5283,9 @@ class AgentChatController(QObject):
                                 "stays and can be undone."))
         clicked = []
         # In the mode of the paused request: after the Go of a plan that is Act (going on in Plan would write
-        # more plan instead of carrying it out, audit of 2026-11-24), after a paused plan that is Plan.
-        mode = self._request_mode
+        # more plan instead of carrying it out, audit of 2026-11-24), after a paused plan that is Plan; Auto only
+        # while Auto is still the mode picked (_posture_again).
+        posture = self._request_posture
 
         def go_on() -> None:
             if clicked:
@@ -5277,7 +5296,7 @@ class AgentChatController(QObject):
                 self.panel.set_status(_tr("A request is already running: wait for its end, or stop it."))
                 return
             clicked.append(True)
-            self._on_send(_tr("Go on with what is left of the request."), mode)
+            self._on_send(_tr("Go on with what is left of the request."), self._posture_again(posture))
 
         self.panel.add_link(_tr("Continue"), go_on)
 

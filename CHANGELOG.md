@@ -4,6 +4,32 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent modes, one axis: Answer, Propose, Act and **Auto**, and no level of autonomy to cross with them any more.
+  The levels (advisor, careful, standard, autonomous) leave the Autonomy tab, which keeps the expert mode and the
+  protected layers; the exceptions of the Tools tab stay (*As the mode says*, *Always ask*, *Always allow*, *Never*).
+  **Act** now brings in, without a question, the data of the sources ticked in the settings: OpenStreetMap, a
+  basemap, the relief, the population, a service of the Sources tab, a database of QGIS ticked, and a file on the
+  very host of a source of data ticked. It still asks for any other address (a file a model read in a dataset or a
+  page, on another host), a local copy of a web layer, files written, layers removed, features deleted, Python code,
+  the settings of FilterMate and the connectors. **Auto** runs all of that alone too, any address, exports, removals
+  and deletions included, and asks only for code, the settings of FilterMate (how the panel looks aside) and the
+  connectors. A protected layer and a tool set to *Never* are refused in every mode; *Always ask* is asked in Auto
+  too. Auto is never a default and never picked by the model: only from the menu of the mode button, with its own
+  icon (two arrows), `· Auto` next to the model and `Auto · Ask the agent…` in the line. A request sent again or
+  continued, and a message of the queue, keep their mode, except Auto once another mode is picked. A zoom on a
+  project without any layer now adds the basemap enabled by itself in Act, then zooms (undoing the turn removes it).
+  A profile of 5.1.3 is migrated without a dialog and without writing anything: Act at the autonomous level opens in
+  Auto, standard in Act, careful in Propose, advisor in Answer; Ask and Plan stay Answer and Propose. Back in 5.1.3,
+  Auto reads as Act at the autonomous level and Act as Act at standard. Recipes run at the level of the mode picked,
+  never past Act and without the sources of the chat; a live recipe runs by itself in Act and Auto only. The MCP
+  server of the plugin follows the mode picked now (no longer the level of the last request), never past Act. Tool
+  descriptions and skills no longer promise a question the mode may not ask, and the model reads the modes by the
+  names the user reads (Answer, Propose, Act, Auto; a refusal of undo in Answer says where Undo is). 10 strings added
+  and 20 retired in the 34 catalogs. Tests: `tests/unit/agent/test_permissions_modes.py`,
+  `tests/unit/agent/test_settings_modes.py`, `tests/unit/agent/test_postures.py`,
+  `tests/unit/ui/controllers/test_agent_modes_chat.py`, `tests/unit/ui/widgets/test_agent_panel_ux_qt.py`,
+  `tests/unit/ui/test_agent_memory_tab.py`; benches `check_agent_chat.py` (modes) and
+  `check_agent_zoom_empty_map.py`.
 - Tests and request weight: the 19 unit tests red since 27 November pass again. Most had not followed that day's
   changes (the waiting requests, the busy cursors, the tokens of a tile address, the constraints of `load_skill` and
   `search_skills`). Two measured a real growth: every request of the agent carried 1,746 characters more than in

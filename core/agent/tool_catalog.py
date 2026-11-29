@@ -155,7 +155,7 @@ CHAT_ONLY = (
         name=ADD_TABLE, title="Add a table of a database",
         description=("Add a table of a PostgreSQL connection of QGIS the user enabled to the project, as a layer: it "
                      "is then read, filtered and styled like any other layer (filters run in the database). Only a "
-                     "table list_database_tables gives. Returns the layer summary. The user is asked first."),
+                     "table list_database_tables gives. Returns the layer summary."),
         input_schema={"type": "object", "properties": {
             "connection": {"type": "string", "minLength": 1, "maxLength": 100,
                            "description": "A database the user enabled, by its id (db_...)"},
@@ -399,7 +399,7 @@ CHAT_ONLY = (
         name=EXPORT_CHART, title="Save a chart as a file",
         description=("Write a chart of this conversation (chart_id from show_chart) as PNG, JPG, SVG or vector PDF in a sub-folder "
                      "of the export root, drawn light for paper. A file of the same name there is kept: the new one is "
-                     "named <name>_2... The user is asked first, unless they allowed it. Returns path (relative to "
+                     "named <name>_2... Returns path (relative to "
                      "the sub-folder) and bytes."),
         input_schema={"type": "object", "properties": {
             "chart_id": {"type": "string", "minLength": 1, "maxLength": 20},
@@ -452,7 +452,7 @@ CHAT_ONLY = (
         description=("Write an infographic of this conversation (infographic_id from show_infographic) as a "
                      "standalone HTML page (offline: it opens out of QGIS), PNG, JPG, SVG or vector PDF, in a sub-folder of "
                      "the export root. A file of the same name there is kept: the new one is named <name>_2... "
-                     "The user is asked first, unless they allowed it. Returns path (relative to the sub-folder), "
+                     "Returns path (relative to the sub-folder), "
                      "bytes and format."),
         input_schema={"type": "object", "properties": {
             "infographic_id": {"type": "string", "minLength": 1, "maxLength": 20},
@@ -490,7 +490,7 @@ CHAT_ONLY = (
         name=SHOW_SETTINGS_LINK, title="Show the user where a setting is",
         description=("Put a button in the thread that takes the user to a setting they change themselves: a tab of "
                      "the settings of the agent (provider: provider, model, key; sources: open data and connectors; "
-                     "autonomy: level, protected layers, expert mode; tools: always ask, always allow or never by "
+                     "autonomy: protected layers, expert mode; tools: always ask, always allow or never by "
                      "tool; memory: the notes kept from one project to the next; other_applications: the MCP server), or a "
                      "setting of FilterMate in the configuration "
                      "tree (target setting, with its path). Use it with your answer when the user should change "
@@ -619,7 +619,7 @@ SETTINGS_TOOLS = (
         description=("Change settings of FilterMate itself (from describe_settings), all or none: each value is "
                      "checked against the choices or bounds of its setting. The user sees each setting before and "
                      "after and says yes first (in the chat, a card in the thread: the answer is then proposed and "
-                     "the next request says what they chose), except how the panel looks at the autonomous level. "
+                     "the next request says what they chose), except how the panel looks in the Auto mode. "
                      "Undone with the turn. Only when the user asks to change how FilterMate looks or works; read the setting first "
                      "and say what it changes. The settings of the agent (APP.OPTIONS.AGENT), a name and local paths "
                      "are refused: tell the user where they are. Returns changed (path, before, after, effect: now, "
@@ -648,7 +648,7 @@ SETTINGS_TOOLS = (
         name=EXPORT_SETTINGS_PROFILE, title="Save the settings of FilterMate as a profile",
         description=("Write the settings of FilterMate the user changed from their default as a profile, a small "
                      "JSON file to share with a team, in the folder profiles of the export folder. Never the settings "
-                     "of the agent, a name, a path, a key or an account. Asked like a file (the autonomous level "
+                     "of the agent, a name, a path, a key or an account. Asked like a file (Auto "
                      "writes it alone). An existing profile is replaced only with replace true, once the user agreed. "
                      "Returns file, name and settings (how many)."),
         input_schema={"type": "object", "properties": {

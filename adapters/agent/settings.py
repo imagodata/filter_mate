@@ -15,7 +15,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.agent_options import ProviderEntry
 from ...core.agent.mcp_server import DEFAULT_PORT
-from ...core.agent.permissions import DEFAULT_LEVEL, clean_rules, level_or_default
+from ...core.agent.permissions import clean_rules
 from ...core.agent.providers import PRESETS
 from ...core.agent.providers.ollama_chat import native_base
 from ...core.agent.providers.base import ProviderConfig
@@ -73,8 +73,6 @@ class AgentSettings:
     mcp_token: str = field(default="", repr=False)
     # Expert mode: the agent may run Python code in QGIS, shown in full and confirmed at each run. Off by default.
     expert_python: bool = False
-    # How far the agent of the chat goes alone (core.agent.permissions); "standard" asks before files and the network.
-    autonomy: str = DEFAULT_LEVEL
     # Only the filtering tools for a model of Ollama (core.agent.tool_catalog.FILTERING_TOOLS), for a slow computer.
     local_filtering_only: bool = False
     # Exceptions of the Tools tab, as JSON {tool: "ask" | "allow" | "never"}: they override the level for that tool.
@@ -185,7 +183,6 @@ def load_settings() -> AgentSettings:
         mcp_token=str(settings.value(_PREFIX + "mcp_token", "") or ""),
         expert_python=settings.value(_PREFIX + "expert_python", False, type=bool),
         local_filtering_only=settings.value(_PREFIX + "local_filtering_only", False, type=bool),
-        autonomy=level_or_default(str(settings.value(_PREFIX + "autonomy", DEFAULT_LEVEL) or "")),
         tool_rules=str(settings.value(_PREFIX + "tool_rules", "{}") or "{}"),
         tool_families=settings.value(_PREFIX + "offer_tools_by_task", True, type=bool),
         memory=settings.value(_PREFIX + "memory", True, type=bool),
@@ -210,7 +207,6 @@ def save_settings(values: AgentSettings) -> None:
     settings.setValue(_PREFIX + "mcp_enabled", values.mcp_enabled)
     settings.setValue(_PREFIX + "mcp_port", values.mcp_port)
     settings.setValue(_PREFIX + "mcp_token", values.mcp_token)
-    settings.setValue(_PREFIX + "autonomy", level_or_default(values.autonomy))
     settings.setValue(_PREFIX + "tool_rules", json.dumps(values.rules, sort_keys=True))
     settings.setValue(_PREFIX + "memory", values.memory)
     settings.setValue(_PREFIX + "keep_request_history", values.keep_request_history)
@@ -361,15 +357,26 @@ def write_providers(entries) -> None:
           "consent_target": entry.consent_target, "key_target": entry.key_target} for entry in entries]))
 
 
-def read_mode() -> str:
-    """The mode of the agent picked under the line of the chat (core/agent/modes.py), Act by default."""
-    from ...core.agent.modes import mode_or_default
-    return mode_or_default(QgsSettings().value(_PREFIX + "mode", ""))
+def read_posture() -> str:
+    """The mode of the agent picked under the line of the chat (core/agent/postures.py), Act by default.
+
+    Saved as an older version reads it, the legacy mode beside the level of autonomy: since 5.1.4 the level is no
+    setting of its own, only the half of that pair which tells Act from Auto. A profile of 5.1.3 or before migrates
+    by what its pair did (Act at the autonomous level is Auto), without writing anything: the same pair always gives
+    the same mode, however often it is read.
+    """
+    from ...core.agent.postures import posture_from_saved
+    settings = QgsSettings()
+    return posture_from_saved(settings.value(_PREFIX + "mode", ""), settings.value(_PREFIX + "autonomy", ""))
 
 
-def write_mode(mode: str) -> None:
-    from ...core.agent.modes import mode_or_default
-    QgsSettings().setValue(_PREFIX + "mode", mode_or_default(mode))
+def write_posture(posture: str) -> None:
+    """Keep the mode picked: the pair ``read_posture`` reads back, the nearest behavior for an older version."""
+    from ...core.agent.postures import saved_pair
+    mode, level = saved_pair(posture)
+    settings = QgsSettings()
+    settings.setValue(_PREFIX + "mode", mode)
+    settings.setValue(_PREFIX + "autonomy", level)
 
 
 def read_designer_mode() -> bool:

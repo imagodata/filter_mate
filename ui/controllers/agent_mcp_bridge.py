@@ -19,7 +19,7 @@ from ...adapters.public_api.map_images import handlers as image_handlers
 from ...core.agent.json_schema import validate
 from ...core.agent.mcp_server import EXTERNAL_MARK, HttpResponse, McpPrompt, McpProtocol, McpResource, RequestHead
 from ...core.agent.messages import ToolCallPart, ToolResultPart
-from ...core.agent.permissions import ASK, LEVELS, REFUSE, RULE_ALLOW, TURNED_OFF, PermissionPolicy
+from ...core.agent.permissions import ASK, AUTONOMOUS, REFUSE, RULE_ALLOW, STANDARD, TURNED_OFF, PermissionPolicy
 from ...core.agent.tool_catalog import LOAD_SKILL, MCP_ONLY, ToolSpec, with_skill_tool
 from ...core.agent.tool_executor import ToolExecutor
 
@@ -129,12 +129,19 @@ class AgentMcpBridge:
 
         Decided with the user (audit of 2026-11-24): the server ran at the standard level whatever the level
         of the chat (Ask and Plan ask here too now). Falls back to standard when the chat has no level yet.
+        Since 5.1.4 the level is that of the mode picked under the line of the chat now (it was the level of its
+        last request, which stayed autonomous after the user left it), never past standard: Auto is the chat's
+        own, for the requests the user types there, and gives another application no more than Act (files written,
+        removals and deletions asked). No posture and no sources are given here either: whatever reaches outside
+        is asked (core/agent/permissions.py).
         """
+        from ...core.agent.postures import posture_level
         rules = {name: rule for name, rule in load_settings().rules.items() if rule != RULE_ALLOW}
-        chat_level = getattr(getattr(self._host, "_policy", None), "level", None)
-        if chat_level not in LEVELS:
+        posture = getattr(self._host, "_posture", None)
+        if not isinstance(posture, str) or not posture:
             return PermissionPolicy(rules=rules)
-        return PermissionPolicy(chat_level, rules)
+        chat_level = posture_level(posture)
+        return PermissionPolicy(STANDARD if chat_level == AUTONOMOUS else chat_level, rules)
 
     def _unavailable(self, call: ToolCallPart):
         """Why a change, or a question to the user, cannot happen now; None when it can."""

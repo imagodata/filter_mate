@@ -1463,7 +1463,12 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>ሕያው የምግብ አሰራር፦ {} በራሱ የሚሠራው በወኪሉ መደበኛ ወይም ራስ-ገዝ ደረጃ ብቻ ነው።</translation>
+        <translation type="vanished">ሕያው የምግብ አሰራር፦ {} በራሱ የሚሠራው በወኪሉ መደበኛ ወይም ራስ-ገዝ ደረጃ ብቻ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>ሕያው ሬሲፒ፦ {} በራሱ የሚሠራው በወኪሉ «ተግብር» ወይም «ራስ-ሰር» ሁነታ ብቻ ነው።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3464,22 +3469,22 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>አማካሪ</translation>
+        <translation type="vanished">አማካሪ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>አማካሪ: ያነባል እና ያብራራል፣ ምንም አይቀይርም</translation>
+        <translation type="vanished">አማካሪ: ያነባል እና ያብራራል፣ ምንም አይቀይርም</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>ራስ-ገዝ</translation>
+        <translation type="vanished">ራስ-ገዝ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>ራስ-ገዝ: ከውጭው ዓለም በፊት ብቻ ይጠይቃል</translation>
+        <translation type="vanished">ራስ-ገዝ: ከውጭው ዓለም በፊት ብቻ ይጠይቃል</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3489,52 +3494,52 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>ጥንቁቅ</translation>
+        <translation type="vanished">ጥንቁቅ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>ጥንቁቅ: ከእያንዳንዱ ለውጥ በፊት ይጠይቃል</translation>
+        <translation type="vanished">ጥንቁቅ: ከእያንዳንዱ ለውጥ በፊት ይጠይቃል</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>ወደ ላኪ አቃፊ የሚደረጉ ወደ ውጭ መላኮች፣ የንብርብር ማስወገዶች እና ስረዛዎች ያለ ጥያቄ ይሠራሉ፣ ሁሉም ወደ ኋላ ሊመለሱ አይችሉም። አውታረ መረቡ፣ አገናኞቹ እና ኮዱ አሁንም አስቀድመው ይጠየቃሉ።</translation>
+        <translation type="vanished">ወደ ላኪ አቃፊ የሚደረጉ ወደ ውጭ መላኮች፣ የንብርብር ማስወገዶች እና ስረዛዎች ያለ ጥያቄ ይሠራሉ፣ ሁሉም ወደ ኋላ ሊመለሱ አይችሉም። አውታረ መረቡ፣ አገናኞቹ እና ኮዱ አሁንም አስቀድመው ይጠየቃሉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>ማጣሪያዎች፣ ቅጦች፣ Processing፣ አቀማመጦች እና በአርትዖት ቋት ውስጥ ያሉ አርትዖቶች ወዲያውኑ ይሠራሉ፣ ከጠቅላላው ጥያቄ ጋር አብረው ይመለሳሉ። ወደ ውጭ መላኮች፣ ማስወገዶች፣ ስረዛዎች፣ አውታረ መረቡ እና አገናኞች አስቀድመው ይጠየቃሉ።</translation>
+        <translation type="vanished">ማጣሪያዎች፣ ቅጦች፣ Processing፣ አቀማመጦች እና በአርትዖት ቋት ውስጥ ያሉ አርትዖቶች ወዲያውኑ ይሠራሉ፣ ከጠቅላላው ጥያቄ ጋር አብረው ይመለሳሉ። ወደ ውጭ መላኮች፣ ማስወገዶች፣ ስረዛዎች፣ አውታረ መረቡ እና አገናኞች አስቀድመው ይጠየቃሉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>ካርታውን ማንቀሳቀስ፣ ንብርብሮችን ማሳየት እና ገጽታዎችን መምረጥ በራሳቸው ይሠራሉ። ማጣሪያዎች፣ ቅጦች፣ አዳዲስ ንብርብሮች፣ አርትዖቶች እና ሌላው ሁሉ መጀመሪያ ይታዩዎታል።</translation>
+        <translation type="vanished">ካርታውን ማንቀሳቀስ፣ ንብርብሮችን ማሳየት እና ገጽታዎችን መምረጥ በራሳቸው ይሠራሉ። ማጣሪያዎች፣ ቅጦች፣ አዳዲስ ንብርብሮች፣ አርትዖቶች እና ሌላው ሁሉ መጀመሪያ ይታዩዎታል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>መደበኛ</translation>
+        <translation type="vanished">መደበኛ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>መደበኛ: መመለስ ከማይችሉ ድርጊቶች በፊት ይጠይቃል</translation>
+        <translation type="vanished">መደበኛ: መመለስ ከማይችሉ ድርጊቶች በፊት ይጠይቃል</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>ወኪሉ ንብርብሮችዎን ያነባል እና ይመልሳል። ለውጥ ሲያስፈልግ፣ ከማድረግ ይልቅ ደረጃዎቹን ይነግርዎታል።</translation>
+        <translation type="vanished">ወኪሉ ንብርብሮችዎን ያነባል እና ይመልሳል። ለውጥ ሲያስፈልግ፣ ከማድረግ ይልቅ ደረጃዎቹን ይነግርዎታል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>ይህ ድርጊት አዲስ ውይይት እስኪጀምሩ፣ ሌላ ፕሮጀክት እስኪከፍቱ ወይም የራስ-ገዝነት ደረጃውን እስኪቀይሩ ድረስ እንደገና ሳይጠይቅ ይሠራል።</translation>
+        <translation type="vanished">ይህ ድርጊት አዲስ ውይይት እስኪጀምሩ፣ ሌላ ፕሮጀክት እስኪከፍቱ ወይም የራስ-ገዝነት ደረጃውን እስኪቀይሩ ድረስ እንደገና ሳይጠይቅ ይሠራል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>ወኪሉ ሲጠይቅ፣ «አዎ፣ ለዚህ ውይይት» ያ ድርጊት እስከ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ደረጃ ድረስ እንደገና ሳይጠይቅ እንዲሠራ ያደርገዋል። የባለሙያ ሁነታ Python ኮድ በእያንዳንዱ ሩጫ ይጠየቃል። ሌሎች መተግበሪያዎች (MCP) እንደ መደበኛ ደረጃ ሁልጊዜ ይጠየቃሉ።</translation>
+        <translation type="vanished">ወኪሉ ሲጠይቅ፣ «አዎ፣ ለዚህ ውይይት» ያ ድርጊት እስከ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ደረጃ ድረስ እንደገና ሳይጠይቅ እንዲሠራ ያደርገዋል። የባለሙያ ሁነታ Python ኮድ በእያንዳንዱ ሩጫ ይጠየቃል። ሌሎች መተግበሪያዎች (MCP) እንደ መደበኛ ደረጃ ሁልጊዜ ይጠየቃሉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3549,7 +3554,7 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>ወኪሉ ያነባቸዋል እንደ ምንጭም ይጠቀምባቸዋል፣ ነገር ግን በፍጹም አይቀይራቸውም፦ ማጣሪያ፣ ቅጥ፣ አርትዖት፣ መስክ፣ ማጣመር፣ አዲስ ስም ወይም ማስወገድ የለም፣ በማንኛውም ደረጃ፣ በምግብ አዘገጃጀት ውስጥም ለሌሎች መተግበሪያዎችም። በፕሮጀክቱ ውስጥ ይቀመጣል።</translation>
+        <translation type="vanished">ወኪሉ ያነባቸዋል እንደ ምንጭም ይጠቀምባቸዋል፣ ነገር ግን በፍጹም አይቀይራቸውም፦ ማጣሪያ፣ ቅጥ፣ አርትዖት፣ መስክ፣ ማጣመር፣ አዲስ ስም ወይም ማስወገድ የለም፣ በማንኛውም ደረጃ፣ በምግብ አዘገጃጀት ውስጥም ለሌሎች መተግበሪያዎችም። በፕሮጀክቱ ውስጥ ይቀመጣል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3564,12 +3569,12 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>ደረጃው እንደሚለው</translation>
+        <translation type="vanished">ደረጃው እንደሚለው</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>በነባሪ እያንዳንዱ መሣሪያ የራስ ገዝነት ትርን ደረጃ ይከተላል። ልዩነት ለዚያ መሣሪያ ብቻ ይሠራል፦ «በጭራሽ» ከወኪሉ ደግሞ ይደብቀዋል፣ በአዘገጃጀቶችና ለሌሎች መተግበሪያዎችም ይከለክለዋል፤ «ሁልጊዜ ፍቀድ» ከአማካሪ ደረጃ አያልፍም፣ የPython ኮድም በእያንዳንዱ ሩጫ ይነበባል ይረጋገጣልም።</translation>
+        <translation type="vanished">በነባሪ እያንዳንዱ መሣሪያ የራስ ገዝነት ትርን ደረጃ ይከተላል። ልዩነት ለዚያ መሣሪያ ብቻ ይሠራል፦ «በጭራሽ» ከወኪሉ ደግሞ ይደብቀዋል፣ በአዘገጃጀቶችና ለሌሎች መተግበሪያዎችም ይከለክለዋል፤ «ሁልጊዜ ፍቀድ» ከአማካሪ ደረጃ አያልፍም፣ የPython ኮድም በእያንዳንዱ ሩጫ ይነበባል ይረጋገጣልም።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3818,6 +3823,51 @@ If you choose No, these data stay in memory and will be lost when the project cl
         <translation>ወኪሉ ሊያደርገው የሚችለው</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>ሁነታው እንደሚለው</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>በነባሪ እያንዳንዱ መሣሪያ ከውይይቱ የመጻፊያ መስመር በታች የተመረጠውን ሁነታ ይከተላል። ልዩነት ለዚያ መሣሪያ ብቻ ይሠራል፦ «በጭራሽ» ከወኪሉ ደግሞ ይደብቀዋል፣ በሬሲፒዎችና ለሌሎች መተግበሪያዎችም ይከለክለዋል፤ «ሁልጊዜ ፍቀድ» ከ«መልስ» ሁነታ አያልፍም፣ የPython ኮድም በእያንዳንዱ ሩጫ ይነበባል ይረጋገጣልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>ወኪሉ ያነባቸዋል እንደ ምንጭም ይጠቀምባቸዋል፣ ነገር ግን በፍጹም አይቀይራቸውም፦ ማጣሪያ፣ ቅጥ፣ አርትዖት፣ መስክ፣ ማጣመር፣ አዲስ ስም ወይም ማስወገድ የለም፣ በማንኛውም ሁነታ፣ በሬሲፒ ውስጥም ለሌሎች መተግበሪያዎችም። በፕሮጀክቱ ውስጥ ይቀመጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>ከውይይቱ የመጻፊያ መስመር በታች የተመረጠው ሁነታ ወኪሉ ሊያደርገው የሚችለውን ይወስናል፦ «መልስ»፣ «ሀሳብ አቅርብ»፣ «ተግብር» ወይም «ራስ-ሰር»። ወኪሉ ሲጠይቅ፣ «አዎ፣ ለዚህ ውይይት» ያ ድርጊት እስከ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ሁነታ ድረስ እንደገና ሳይጠይቅ እንዲሠራ ያደርገዋል። የባለሙያ ሁነታ Python ኮድ በእያንዳንዱ ሩጫ ይጠየቃል። ሬሲፒዎች እና ሌሎች መተግበሪያዎች (MCP) ወደ ውጭ ከመድረሳቸው በፊት ሁልጊዜ ይጠይቃሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>ወኪሉ ሊያደርገው የሚችለው፦ «መልስ» ያነባል እንጂ ምንም አይቀይርም። «ሀሳብ አቅርብ» እያንዳንዱን ለውጥ ከመተግበሩ በፊት ያሳያል። «ተግብር» ፕሮጀክቱን ይቀይራል፣ ያነቋቸውን ምንጮች ውሂብም ያመጣል፤ ፋይል ከመጻፍ፣ ንብርብር ከማስወገድ፣ ባህሪያትን ከመሰረዝ፣ ወደ ማንኛውም ሌላ አድራሻ ከመሄድ፣ እንዲሁም ከኮድ፣ ከቅንብሮች እና ከአገናኞች በፊት ይጠይቃል። «ራስ-ሰር» ከኮድ፣ ከFilterMate ቅንብሮች እና ከአገናኞች በፊት ብቻ ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>ሁሉንም ያከናውናል፤ ከኮድ፣ ከቅንብሮች እና ከአገናኞች በፊት ብቻ ይጠይቃል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>በምንጮችዎ ውሂብ ያከናውነዋል፤ ከፋይሎች፣ ከማስወገድ፣ ከመሰረዝ እና ከሌሎች አድራሻዎች በፊት ይጠይቃል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>ራስ-ሰር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>ይህ ድርጊት አዲስ ውይይት እስኪጀምሩ፣ ሌላ ፕሮጀክት እስኪከፍቱ ወይም ሁነታውን እስኪቀይሩ ድረስ እንደገና ሳይጠይቅ ይሠራል።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>ወኪሉ ሊያደርገው የሚችለው፦ መልስ ያነባል እንጂ ምንም አይቀይርም፣ ሀሳብ አቅርብ ደረጃዎቹን ይገልጻል እና እያንዳንዱን ለውጥ ከመተግበሩ በፊት ያሳያል፣ ተግብር ይፈጽማቸዋል።</translation>
@@ -3825,7 +3875,7 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>ወኪሉ ሊያደርገው የሚችለው፦ መልስ ያነባል እንጂ ምንም አይቀይርም፣ ሀሳብ አቅርብ ደረጃዎቹን ይገልጻል እና እያንዳንዱን ለውጥ ከመተግበሩ በፊት ያሳያል፣ ተግብር የተቀመጡ ፈቃዶችን ይከተላል።</translation>
+        <translation type="vanished">ወኪሉ ሊያደርገው የሚችለው፦ መልስ ያነባል እንጂ ምንም አይቀይርም፣ ሀሳብ አቅርብ ደረጃዎቹን ይገልጻል እና እያንዳንዱን ለውጥ ከመተግበሩ በፊት ያሳያል፣ ተግብር የተቀመጡ ፈቃዶችን ይከተላል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3840,7 +3890,7 @@ If you choose No, these data stay in memory and will be lost when the project cl
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>በቅንብሮች ውስጥ የተቀመጡ ፈቃዶችን ይከተላል</translation>
+        <translation type="vanished">በቅንብሮች ውስጥ የተቀመጡ ፈቃዶችን ይከተላል</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

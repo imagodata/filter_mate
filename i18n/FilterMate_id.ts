@@ -1463,7 +1463,12 @@ Apakah Anda setuju?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="700"/>
         <source>Live recipe: {} will run by itself at the standard or autonomous level of the agent only.</source>
-        <translation>Resep hidup: {} hanya berjalan sendiri pada tingkat standar atau otonom agen.</translation>
+        <translation type="vanished">Resep hidup: {} hanya berjalan sendiri pada tingkat standar atau otonom agen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2685"/>
+        <source>Live recipe: {} will run by itself in the Act or Auto mode of the agent only.</source>
+        <translation>Resep hidup: {} hanya berjalan sendiri pada mode Kerjakan atau Auto agen.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="585"/>
@@ -3464,22 +3469,22 @@ Jika memilih Tidak, data tetap di memori dan akan hilang saat proyek ditutup.</t
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Advisor</source>
-        <translation>Penasihat</translation>
+        <translation type="vanished">Penasihat</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="150"/>
         <source>Advisor: reads and explains, changes nothing</source>
-        <translation>Penasihat: membaca dan menjelaskan, tidak mengubah apa pun</translation>
+        <translation type="vanished">Penasihat: membaca dan menjelaskan, tidak mengubah apa pun</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="160"/>
         <source>Autonomous</source>
-        <translation>Otonom</translation>
+        <translation type="vanished">Otonom</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="153"/>
         <source>Autonomous: asks only before the outside world</source>
-        <translation>Otonom: hanya bertanya sebelum berinteraksi dengan dunia luar</translation>
+        <translation type="vanished">Otonom: hanya bertanya sebelum berinteraksi dengan dunia luar</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="860"/>
@@ -3489,52 +3494,52 @@ Jika memilih Tidak, data tetap di memori dan akan hilang saat proyek ditutup.</t
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Careful</source>
-        <translation>Hati-hati</translation>
+        <translation type="vanished">Hati-hati</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="151"/>
         <source>Careful: asks before every change</source>
-        <translation>Hati-hati: bertanya sebelum setiap perubahan</translation>
+        <translation type="vanished">Hati-hati: bertanya sebelum setiap perubahan</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="171"/>
         <source>Exports into the export folder, layer removals and deletions run without a question too, and not all of them can be undone. The network, connectors and code are still asked first.</source>
-        <translation>Ekspor ke folder ekspor, pelepasan layer, dan penghapusan data juga berjalan tanpa bertanya, dan tidak semuanya dapat dibatalkan. Jaringan, konektor, dan kode tetap ditanyakan terlebih dahulu.</translation>
+        <translation type="vanished">Ekspor ke folder ekspor, pelepasan layer, dan penghapusan data juga berjalan tanpa bertanya, dan tidak semuanya dapat dibatalkan. Jaringan, konektor, dan kode tetap ditanyakan terlebih dahulu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="169"/>
         <source>Filters, styles, Processing, layouts and edits in the edit buffer run at once and are undone with the turn. Exports, removals, deletions, the network and connectors are asked first.</source>
-        <translation>Filter, gaya, Processing, tata letak, dan suntingan di buffer edit berjalan langsung dan dibatalkan bersama seluruh permintaannya. Ekspor, pelepasan, penghapusan, jaringan, dan konektor ditanyakan terlebih dahulu.</translation>
+        <translation type="vanished">Filter, gaya, Processing, tata letak, dan suntingan di buffer edit berjalan langsung dan dibatalkan bersama seluruh permintaannya. Ekspor, pelepasan, penghapusan, jaringan, dan konektor ditanyakan terlebih dahulu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="167"/>
         <source>Moving the map, showing layers and selecting features run alone. Filters, styles, new layers, edits and everything else are shown to you first.</source>
-        <translation>Menggeser peta, menampilkan layer, dan memilih fitur berjalan sendiri. Filter, gaya, layer baru, suntingan, dan hal lainnya ditampilkan kepada Anda terlebih dahulu.</translation>
+        <translation type="vanished">Menggeser peta, menampilkan layer, dan memilih fitur berjalan sendiri. Filter, gaya, layer baru, suntingan, dan hal lainnya ditampilkan kepada Anda terlebih dahulu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="159"/>
         <source>Standard</source>
-        <translation>Standar</translation>
+        <translation type="vanished">Standar</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="152"/>
         <source>Standard: asks before what cannot be undone</source>
-        <translation>Standar: bertanya sebelum hal yang tidak dapat dibatalkan</translation>
+        <translation type="vanished">Standar: bertanya sebelum hal yang tidak dapat dibatalkan</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="165"/>
         <source>The agent reads your layers and answers. For a change, it tells you the steps instead of making it.</source>
-        <translation>Agen membaca layer Anda dan menjawab. Untuk suatu perubahan, agen menyebutkan langkah-langkahnya alih-alih melakukannya.</translation>
+        <translation type="vanished">Agen membaca layer Anda dan menjawab. Untuk suatu perubahan, agen menyebutkan langkah-langkahnya alih-alih melakukannya.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="129"/>
         <source>This action runs without asking again until you start a new conversation, open another project or change the level of autonomy.</source>
-        <translation>Tindakan ini berjalan tanpa bertanya lagi sampai Anda memulai percakapan baru, membuka proyek lain, atau mengubah tingkat otonomi.</translation>
+        <translation type="vanished">Tindakan ini berjalan tanpa bertanya lagi sampai Anda memulai percakapan baru, membuka proyek lain, atau mengubah tingkat otonomi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation>Saat agen bertanya, “Ya, untuk percakapan ini” membuat tindakan itu berjalan tanpa bertanya lagi, sampai ada percakapan baru, proyek lain, atau tingkat lain. Kode Python mode pakar ditanyakan pada setiap eksekusi. Aplikasi lain (MCP) selalu ditanyakan, seperti pada tingkat Standar.</translation>
+        <translation type="vanished">Saat agen bertanya, “Ya, untuk percakapan ini” membuat tindakan itu berjalan tanpa bertanya lagi, sampai ada percakapan baru, proyek lain, atau tingkat lain. Kode Python mode pakar ditanyakan pada setiap eksekusi. Aplikasi lain (MCP) selalu ditanyakan, seperti pada tingkat Standar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -3549,7 +3554,7 @@ Jika memilih Tidak, data tetap di memori dan akan hilang saat proyek ditutup.</t
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1040"/>
         <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agen membacanya dan memakainya sebagai sumber, tetapi tidak pernah mengubahnya: tanpa filter, gaya, penyuntingan, bidang, gabungan, nama baru, atau penghapusan, pada level apa pun, juga dalam resep dan untuk aplikasi lain. Disimpan di proyek.</translation>
+        <translation type="vanished">Agen membacanya dan memakainya sebagai sumber, tetapi tidak pernah mengubahnya: tanpa filter, gaya, penyuntingan, bidang, gabungan, nama baru, atau penghapusan, pada level apa pun, juga dalam resep dan untuk aplikasi lain. Disimpan di proyek.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -3564,12 +3569,12 @@ Jika memilih Tidak, data tetap di memori dan akan hilang saat proyek ditutup.</t
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
-        <translation>Sesuai level</translation>
+        <translation type="vanished">Sesuai level</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1059"/>
         <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation>Secara default setiap alat mengikuti level tab Otonomi. Pengecualian hanya berlaku untuk alat itu: Jangan pernah juga menyembunyikannya dari agen dan menolaknya di resep serta untuk aplikasi lain; Selalu izinkan tidak melampaui level Penasihat, dan kode Python tetap dibaca dan dikonfirmasi pada setiap eksekusi.</translation>
+        <translation type="vanished">Secara default setiap alat mengikuti level tab Otonomi. Pengecualian hanya berlaku untuk alat itu: Jangan pernah juga menyembunyikannya dari agen dan menolaknya di resep serta untuk aplikasi lain; Selalu izinkan tidak melampaui level Penasihat, dan kode Python tetap dibaca dan dikonfirmasi pada setiap eksekusi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -3818,6 +3823,51 @@ Jika memilih Tidak, data tetap di memori dan akan hilang saat proyek ditutup.</t
         <translation>Yang boleh dilakukan agen</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3007"/>
+        <source>As the mode says</source>
+        <translation>Sesuai mode</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Secara default setiap alat mengikuti mode yang dipilih di bawah baris obrolan. Pengecualian hanya berlaku untuk alat itu: Jangan pernah juga menyembunyikannya dari agen dan menolaknya di resep serta untuk aplikasi lain; Selalu izinkan tidak melampaui mode Jawab, dan kode Python tetap dibaca dan dikonfirmasi pada setiap eksekusi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
+        <translation>Agen membacanya dan memakainya sebagai sumber, tetapi tidak pernah mengubahnya: tanpa filter, gaya, penyuntingan, bidang, gabungan, nama baru, atau penghapusan, pada mode apa pun, juga dalam resep dan untuk aplikasi lain. Disimpan di proyek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
+        <translation>Mode yang dipilih di bawah baris obrolan menentukan yang boleh dilakukan agen: Jawab, Usulkan, Kerjakan, atau Auto. Saat agen bertanya, “Ya, untuk percakapan ini” membuat tindakan itu berjalan tanpa bertanya lagi, sampai ada percakapan baru, proyek lain, atau mode lain. Kode Python mode pakar ditanyakan pada setiap eksekusi. Resep dan aplikasi lain (MCP) selalu bertanya sebelum menjangkau ke luar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2170"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate and connectors.</source>
+        <translation>Yang boleh dilakukan agen: Jawab membaca tanpa mengubah apa pun. Usulkan menampilkan setiap perubahan sebelum diterapkan. Kerjakan mengubah proyek dan membawa data dari sumber yang Anda aktifkan; ia bertanya sebelum file ditulis, lapisan dilepas, fitur dihapus, alamat lain mana pun, kode, pengaturan, dan konektor. Auto hanya bertanya sebelum kode, pengaturan FilterMate, dan konektor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>does everything; asks only before code, settings and connectors</source>
+        <translation>mengerjakan semuanya; hanya bertanya sebelum kode, pengaturan, dan konektor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="963"/>
+        <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
+        <translation>mengerjakannya, dengan data dari sumber Anda; bertanya sebelum file, pelepasan, penghapusan, dan alamat lain</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="965"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="634"/>
+        <source>This action runs without asking again until you start a new conversation, open another project or change the mode.</source>
+        <translation>Tindakan ini berjalan tanpa bertanya lagi sampai Anda memulai percakapan baru, membuka proyek lain, atau mengubah mode.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1636"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act does it.</source>
         <translation>Yang boleh dilakukan agen: Jawab membaca tanpa mengubah apa pun, Usulkan menjelaskan langkah dan menampilkan setiap perubahan sebelum diterapkan, Kerjakan menjalankannya.</translation>
@@ -3825,7 +3875,7 @@ Jika memilih Tidak, data tetap di memori dan akan hilang saat proyek ditutup.</t
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1797"/>
         <source>What the agent may do: Answer reads and changes nothing, Propose writes the steps and shows each change before applying it, Act follows the saved permissions.</source>
-        <translation>Yang boleh dilakukan agen: Jawab membaca tanpa mengubah apa pun, Usulkan menjelaskan langkah dan menampilkan setiap perubahan sebelum diterapkan, Kerjakan mengikuti izin yang disimpan.</translation>
+        <translation type="vanished">Yang boleh dilakukan agen: Jawab membaca tanpa mengubah apa pun, Usulkan menjelaskan langkah dan menampilkan setiap perubahan sebelum diterapkan, Kerjakan mengikuti izin yang disimpan.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="828"/>
@@ -3840,7 +3890,7 @@ Jika memilih Tidak, data tetap di memori dan akan hilang saat proyek ditutup.</t
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="787"/>
         <source>follows the permissions saved in the settings</source>
-        <translation>mengikuti izin yang disimpan dalam pengaturan</translation>
+        <translation type="vanished">mengikuti izin yang disimpan dalam pengaturan</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>

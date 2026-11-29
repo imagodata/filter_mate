@@ -131,7 +131,7 @@ class FakeBridge:
             raise self.close_error
 
 
-SETTINGS = types.SimpleNamespace(autonomy="standard", rules={}, preset="anthropic", model="m", ready=True,
+SETTINGS = types.SimpleNamespace(rules={}, preset="anthropic", model="m", ready=True,
                                  has_consent=True, send_values=True, expert_python=False, custom_sources="[]",
                                  enabled_sources=[], memory=True)
 
@@ -1697,20 +1697,20 @@ def test_stop_after_a_step_keeps_the_news_it_carried(ctrl_module, controller, ne
 
 @pytest.mark.parametrize("how", ["stop", "refusal", "failure"])
 def test_a_removal_is_told_after_a_request_that_left_the_conversation(ctrl_module, controller, monkeypatch, how):
-    """Level back to standard and protection removed, then a request taken out: the history still holds the advisor
-    note and the protected layer of the first request, and the next request must say both are gone."""
+    """Mode back to Act and protection removed, then a request taken out: the history still holds the Answer note
+    and the protected layer of the first request, and the next request must say both are gone."""
     messages = sys.modules[f"{_PKG}.core.agent.messages"]
-    monkeypatch.setattr(SETTINGS, "autonomy", "advisor")
+    controller._on_posture_changed("respond")
     controller._read_project = lambda: ([dict(ROW)], [], {})  # a project that can be read: deltas, not full states
     controller._protection.names = lambda: ["Communes"]
     engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller.panel.input.text.return_value = ""
     controller._on_send("first")
     transport.starts[-1](_end_turn(ctrl_module))
-    monkeypatch.setattr(SETTINGS, "autonomy", "standard")
+    controller._on_posture_changed("act")
     controller._protection.names = lambda: []
     controller._on_send("second")
-    assert any("standard again" in text for text in _sent_texts(engine))
+    assert any("Act again" in text for text in _sent_texts(engine))
     if how == "stop":
         engine.cancel()
     elif how == "refusal":
@@ -1718,10 +1718,10 @@ def test_a_removal_is_told_after_a_request_that_left_the_conversation(ctrl_modul
                                                    messages.STOP_REFUSAL))
     else:
         transport.starts[-1](_failure(ctrl_module))
-    assert not any("standard again" in text for text in _sent_texts(engine))
+    assert not any("Act again" in text for text in _sent_texts(engine))
     controller._on_send("third")
     last = _sent_texts(engine)[-1]
-    assert "standard again" in last and "No layer is protected" in last
+    assert "Act again" in last and "No layer is protected" in last
 
 
 def test_a_request_taken_out_after_a_compaction_sends_everything_again(ctrl_module, controller):

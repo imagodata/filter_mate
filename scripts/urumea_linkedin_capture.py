@@ -54,13 +54,14 @@ def configure_agent():
     chat=agent_chat();old=load_settings()
     if not QgsApplication.authManager().setMasterPassword('fm-video-take',True):raise RuntimeError('Recording wallet is locked')
     if not old.ready:raise RuntimeError('Agent settings not ready')
-    save_settings(replace(old,autonomy='autonomous',memory=False,keep_request_history=False,tool_families=False,
+    save_settings(replace(old,memory=False,keep_request_history=False,tool_families=False,
        enabled_sources=('overpass_fr','copernicus_dem','photon'),
        tool_rules=json.dumps({'add_osm_features':'allow','add_elevation':'allow','run_algorithm':'allow','export_layers':'allow'})))
     QgsSettings().setValue('FilterMate/agent/setup_offered_version',chat.plugin_version())
     chat._settings_dialog=lambda:False;chat.open_settings=lambda:False
     chat._refresh_ready();chat.new_conversation()
-    if hasattr(chat,'_on_posture_changed'):chat._on_posture_changed('act')
+    # 5.1.4: the mode Auto, as the autonomous level ran the take before
+    if hasattr(chat,'_on_posture_changed'):chat.panel.set_mode('auto');chat._on_posture_changed('auto')
     install_demo_trace('urumea-linkedin')
     # Keep a running observation log alongside the real UI.
     previous=chat.on_tool_end

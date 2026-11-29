@@ -27,7 +27,7 @@ Any provider with the user's own key, or a local Ollama model, and external MCP 
 | 13. Project CRS | The CRS of the project and of the map, undone with the turn | done |
 | 14. Expert mode | Python code in QGIS, off by default, read and confirmed at each run, not undone | done |
 | 15. Vision | The map as an image for the model of the chat, with a key of the user and shared values only | done |
-| 16. Levels of autonomy | Each tool in a risk class; the user chooses how far the chat goes alone; "yes for this conversation" | done |
+| 16. Modes of the chat | Each tool in a risk class; four modes (Answer, Propose, Act, Auto) on one axis since 5.1.4; "yes for this conversation" | done |
 | 17. Widgets | Controls the agent makes for the user (range, ticked values, a number), kept in the project, undone with the turn | done |
 | 18. Layer tree | Groups, names of layers and map themes, undone with the turn | done |
 | 19. Fields and joins | A field filled by an expression in the edit buffer, a join by a field, undone with the turn | done |
@@ -364,10 +364,12 @@ Rules worth keeping:
   CONFIGURATION below, one section open at most in each. AGENT folds EXPLORING and FILTERING; FILTERING brings EXPLORING
   back. `tabTools_current_index` stays 0 / 1 / 2 for the lower sections and is -1 when none is open.
 
-## Levels of autonomy
+## Modes of the chat
 
-`core/agent/permissions.py`, plain Python. Each tool falls in one risk class, from what it can break and how it is
-undone; the user chooses a level in the Autonomy tab of the settings, which says up to which class a tool runs alone.
+`core/agent/postures.py` and `core/agent/permissions.py`, plain Python. Since 5.1.4 the user picks one mode with the
+button under the line of the chat, and it says everything: there is no level of autonomy to cross with it any more.
+Each tool falls in one risk class, from what it can break and how it is undone; each mode runs at one level, which
+says up to which class a tool runs alone (`posture_level`).
 
 | Class | Tools | Undone |
 |---|---|---|
@@ -375,42 +377,82 @@ undone; the user chooses a level in the Autonomy tab of the settings, which says
 | view | `zoom_to`, `select_features`, `set_layers_visibility`, `group_layers`, `map_theme`, `bookmark`, `open_layout`, `flash_features`, `set_active_layer`, `show_message`, `preview_atlas` | with the turn (a zoom, an opened designer, a flash, the active layer, a message or a turned atlas page is view state: it stays) |
 | project | filters, style, Processing, layouts, CRS, SAM layers, any other change | with the turn |
 | edit buffer | `update_features`, `add_features`, `add_field` | with the turn, until the user saves |
-| irreversible | `destructive` tools: `delete_features`, `export_layers`, `export_layout`, `remove_layers` | not always |
-| outside | `open_world` changes (`add_layer`, `add_service_layer`), every tool of a connector (its `readOnlyHint` is not trusted) and `run_pyqgis` | no |
+| irreversible | `destructive` tools: `delete_features`, `export_layers`, `export_layout`, `remove_layers`, `export_chart`, `export_infographic`, `export_settings_profile` | not always |
+| outside | `open_world` changes (`add_layer`, `add_service_layer`, `add_basemap`, `add_elevation`, `add_population`, `add_osm_features`, `add_database_table`, `local_copy`), every tool of a connector (its `readOnlyHint` is not trusted), `run_pyqgis` and `run_chart_code` | no |
 
-| Level | Runs alone | Asked | Refused |
+The class outside is told apart in the chat (`PermissionPolicy.sources`, set by `tools_and_handlers` with the names its
+handlers accept, and their kind):
+
+- **(a) a source the user enabled**: `add_basemap`, `add_osm_features`, `add_elevation`, `add_population` and
+  `add_service_layer` whose `platform` (the default of the schema when none is given) is a source ticked in the
+  Sources tab or a portal of the configuration file, of the kind the tool reads (`SOURCE_KINDS`: a basemap is no
+  Overpass server); `add_database_table` on a database of QGIS ticked; `add_layer` of an https address on the very
+  host (and port) of a source of data ticked (`PermissionPolicy.hosts`: not a basemap, a geocoder, an elevation or
+  population source).
+- **(b) any other address**: `add_layer` of a local file or of another host (an address a model read in a dataset,
+  a page or a tool result: a portal's resources are often on another host, and are asked), the same tools on a
+  platform not ticked or of another kind, and `local_copy` (its question shows the size and the file of the copy,
+  which the copy does not ask again). In doubt, (b). A remote file follows its redirects, each hop held to the rules
+  of `add_layer` (https, a public address): a source ticked that redirects elsewhere is trusted with its redirect.
+- **(c) the connectors** (`connector-…` loads, `mcp_…` tools) and **(d) code** (`run_pyqgis`, `run_chart_code`).
+
+| Mode (level) | Runs alone | Asked | Refused |
 |---|---|---|---|
-| advisor | read | | everything else: the model is told to describe the steps |
-| careful | read, view | project and above | |
-| **standard** (default) | up to edit buffer | irreversible, outside | |
-| autonomous | up to irreversible | outside | |
+| Answer (`respond`, advisor) | read | loading a connector | every change: the model is told to describe the steps |
+| Propose (`propose`, careful) | read | every change, even one allowed in the Tools tab or for the conversation | |
+| **Act** (`act`, standard, default) | up to edit buffer, and (a) | (b), irreversible, (c), (d), the settings of FilterMate | |
+| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), the settings of FilterMate (a change of how the panel looks aside, as at the autonomous level before) | |
 
-- `standard` asks exactly what the chat asked before the levels (`ToolSpec.requires_confirmation`); a unit test holds it.
+- Protected layers and tools set to *Never* are refused before any mode, Auto included; *Always ask* asks in every
+  mode, Auto included.
+- Auto is picked only by the user, in the menu of the mode button: never by default, never by the model, never by a
+  migration except from Act at the autonomous level. A request sent again (*Send it again*) or continued
+  (*Continue*) keeps the mode it was sent with, except Auto once another mode is picked under the line
+  (`AgentChatController._posture_again`); so does a message of the queue, which otherwise keeps the mode it was
+  typed in; a push in another mode waits in the queue instead of joining the request under way.
+- What is saved (`adapters/agent/settings.read_posture` / `write_posture`) is the pair an older version reads: the
+  legacy mode (`filter_mate/agent/mode`: `ask`, `plan`, `act`) and the level (`filter_mate/agent/autonomy`), the level
+  being no setting of its own any more, only what tells Act from Auto. A profile of 5.1.3 migrates by what its pair did,
+  without a dialog and without writing anything (`postures.posture_from_saved`): Act at the autonomous level is Auto,
+  standard Act, careful Propose, advisor Respond; Ask and Plan stay Answer and Propose whatever the level; nothing
+  saved is Act. The same pair always reads the same mode. Back in 5.1.3: Auto is read as Act at the autonomous level,
+  Act as Act at standard, Answer and Propose as Ask and Plan (their level stays standard, so an Act picked there runs
+  as before); a mode changed in 5.1.3 is read by 5.1.4 the same way again.
+- The level each mode runs at is told to the model with each request when it changes (`postures.posture_note`): the
+  note of Ask for Answer, `PROPOSE_NOTE`, `AUTO_NOTE`; Act has none, and going back to it says so once.
+- Recipes run at the level of the mode picked, never past standard and without the sources of the chat: what reaches
+  outside is asked in a recipe whatever the mode. A live recipe runs by itself in Act and Auto only.
+- The native MCP server runs at the level of the mode picked under the line now, never past standard, without the
+  sources of the chat and its mode: in Auto another application gets what Act asks (files, removals, deletions and
+  whatever reaches outside asked). Up to 5.1.3 it followed the level of the last request, autonomous included. The
+  REST API and `python -m filtermate_api.mcp` hold a key of FilterMate and ask nothing: no mode.
+- `standard` without sources asks exactly what the chat asked before the levels (`ToolSpec.requires_confirmation`); a unit
+  test holds it.
 - The notes of the project and `undo_agent_step` run at every level: the user asks for them, and they change only
   what the agent keeps.
 - A question offers "Yes for this conversation": that tool then runs alone until a new conversation, another project or
-  another level. Never for `run_pyqgis`, asked at every run whatever the level. Two tools are allowed for what the
+  another mode. Never for code, asked at every run whatever the mode, nor for the settings of FilterMate. Two tools are allowed for what the
   call reaches, not as a whole (`permissions.grant_key`): `add_layer` for the host of its address (local files are
   another yes), `delete_features` for its layer. A text read on the web cannot ride a yes given to another address.
   The question shows the address whole, up to 600 characters after the host, and says how many are not shown.
-- The level is read at each call (`ChatEngine(policy=...)`), and sent with each request, after the project summary,
-  when it is not `standard` (the system prompt stays constant for the cache).
+- The level is read at each call (`ChatEngine(policy=...)`), and the mode sent with each request, after the project
+  summary, when it is not Act (the system prompt stays constant for the cache).
 - An invalid call is never asked nor refused: it runs to answer its mistake.
-- The MCP servers keep the `standard` level: the level is the chat's. The native one follows the *Always ask* and
-  *Never* rules of the Tools tab too (`AgentMcpBridge._policy`); *Always allow* does not take its confirmations away.
+- The native MCP server follows the *Always ask* and *Never* rules of the Tools tab too (`AgentMcpBridge._policy`);
+  *Always allow* does not take its confirmations away.
 - **One question for a turn** (`ChatEngine._confirm_together`, `confirm_many` of the listener): when the model calls
   several tools in one turn and two or more of them would be asked, the user gets one question listing them, all or
   none; a recipe does the same for its steps. Code (`run_pyqgis`) keeps its own dialog, one run at a time; a listener
   without `confirm_many` (the bench) is asked call by call. The verdicts are the same as call by call: refused calls
   stay refused, the others run alone.
-- **Exceptions by tool** (Tools tab, `AgentSettings.tool_rules`): *As the level says* (default), *Always ask* (at
-  every call; never allowed for a conversation), *Always allow* (not past `advisor`, never for `run_pyqgis`) or
+- **Exceptions by tool** (Tools tab, `AgentSettings.tool_rules`): *As the mode says* (default), *Always ask* (at
+  every call; never allowed for a conversation), *Always allow* (not past Answer, never for code) or
   *Never*: the tool is left out of the tools offered to the model and answered `TURNED_OFF` if it is called anyway,
   in a recipe, or by another application through the native MCP server. The notes and `undo_agent_step` have no
   exception. A protected layer is refused before any exception.
 - **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the Autonomy
   tab): a call that would change one (`permissions.CHANGED_LAYERS`: its filter, style, labels, features, fields, join,
-  name, or the layer itself) gets the verdict `PROTECTED`, refused at every level, never turned into a question nor
+  name, or the layer itself) gets the verdict `PROTECTED`, refused in every mode, never turned into a question nor
   allowed for a conversation; in a recipe it stops the replay; the native MCP server answers it the same way, and
   `QGISFilterMateAccessor` checks every change again on the main thread, so the REST API and the MCP server built on
   it (`python -m filtermate_api.mcp`) answer 403 (`X-FilterMate-Refusal: protected-layer`), an undo or redo of the
@@ -426,7 +468,7 @@ undone; the user chooses a level in the Autonomy tab of the settings, which says
   relations (kept by the project, not by a layer) and virtual layers (their query stays, they can no longer read a
   layer removed) are not counted. Not
   covered: `run_pyqgis` (code, asked at every run).
-- The question of a change the level shows first (a filter at `careful`) says what the tool does and its arguments; a
+- The question of a change the mode shows first (a filter in Propose) says what the tool does and its arguments; a
   tool added later without a text of its own gets the same, instead of the text of an export.
 
 ## Widgets
@@ -447,7 +489,7 @@ undone; the user chooses a level in the Autonomy tab of the settings, which says
 - The widgets of a layer narrow it together: its filter is the filter it had when its first widget was made (`base`),
   AND the condition of each widget. A bound left at its end, or every value ticked, adds nothing. One filtering
   widget per field of a layer; 12 widgets at most.
-- What the user does with a widget is the user's own action: it is applied at once, whatever the level of autonomy,
+- What the user does with a widget is the user's own action: it is applied at once, whatever the mode of the chat,
   and is not a step of the agent's history. Making or removing a widget is (class *project*), undone with the turn
   (`("widgets", "", before, after)` in `adapters/agent/turn_effects.py`).
 - Kept in the project file (`FilterMateAgent/widgets`), with the state of each one, so they come back with it. A
@@ -471,9 +513,9 @@ nothing is sent, nothing is paid, and it works with no provider set up. `core/ag
   (`FilterMateAgent/recipes`), so a recipe travels with the project.
 - How one runs: **⋯ > Recipes > *name***: the steps are listed, named from their tool and arguments (never from
   the words the file holds), then **Run without the model**. Each step runs through the same executor as the chat.
-  A recipe may come with a project made by someone else, so a run asks at least what the usual level asks: what
-  cannot be undone here (exports, removals, deletions) and what reaches outside are asked even at *autonomous*; at
-  *careful* every change is asked; at *advisor* every step is (the user asked for the run). A yes is for that step
+  A recipe may come with a project made by someone else, so a run asks at least what Act asks, without the sources of
+  the chat: what cannot be undone here (exports, removals, deletions) and what reaches outside are asked even in
+  Auto; in Propose every change is asked; in Answer every step is (the user asked for the run). A yes is for that step
   only, never "for this conversation". The first step declined or failed stops the recipe, and **Stop** stops it
   before its next step; the steps before stay. A run is one turn of the history, undone as one. It is the user's own
   action: the next request tells the model what changed, as for a filter set by hand.
@@ -522,8 +564,8 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
 - Ticked by the user, on this computer: the project file keeps `live`, but a recipe runs by itself only once the
   user ticked it here for these very steps (`approve_live` in `adapters/agent/recipes_store.py`: a hash of the project,
   the recipe and its steps, in the QGIS settings). A project made by someone else, or a recipe saved again under the
-  same name by the agent, shows unticked and follows nothing. Nothing runs alone at the *advisor* and *careful* levels.
-- A live run asks nothing: at the usual level these steps run alone, and one that would ask (a layer protected from
+  same name by the agent, shows unticked and follows nothing. Nothing runs alone in Answer and Propose.
+- A live run asks nothing: at the level of Act these steps run alone, and one that would ask (a layer protected from
   the agent) stops it. It is one turn of the history, undone as one (it empties Redo, as any change does), and shows
   in the thread as a note without leaving the history or the settings.
 - Several saves within 0.8 s run it once. While FilterMate or the chat works, or while a layer the recipe filters is
@@ -879,7 +921,7 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
 Rules: in the chat, only what is ticked can be used (REST and MCP callers hold the API key and are not limited by the
 ticks); a connector alone does not let `add_layer` read the web; a WFS layer must be listed by the service, which must keep
 its operations on its own host, and its URI is built by the plugin; every connector call stays in the thread; a connector
-tool is a call outside even when the server declares it read-only (asked at every level, refused at advisor); a call is sent once, again only when the server lost the session; a server
+tool is a call outside even when the server declares it read-only (asked in every mode, Auto included, refused in Answer); a call is sent once, again only when the server lost the session; a server
 that does not answer is left out of the conversation and said so.
 
 Anything fetched from these servers goes through `adapters/agent/bounded_http.py`: redirects are not followed, total time and
@@ -1042,12 +1084,12 @@ project; `load_skill` loads the instructions of a task. They are declared in `co
   dialog of the agent is not reachable at all. The panel applies a change as an edit of the configuration tree would
   (`ConfigModelManager.apply_settings`): the theme, the profile, the action bar, the language, the layer kinds and the
   timers follow at once; undoing the turn puts the values back, except a setting the user changed since.
-- Permissions: asked at every level, *Advisor* included (the user reads each setting before and after); at the
-  *Autonomous* level, a change of `APP.DOCKWIDGET` alone (how the panel looks, `FEEDBACK_LEVEL` aside) runs without a
-  question. Always allow (tab Tools) works above Advisor; Yes for this conversation is not offered: each change is shown.
+- Permissions: asked in every mode, Auto included (the user reads each setting before and after); Answer refuses them;
+  in Auto, a change of `APP.DOCKWIDGET` alone (how the panel looks, `FEEDBACK_LEVEL` aside) runs without a question.
+  Always allow (tab Tools) works above Answer; Yes for this conversation is not offered: each change is shown.
   A call that would change nothing, or that the tool refuses, is not asked. A recipe never keeps a change of the
   settings.
-- In the chat, a change of the settings that the level asks is proposed in the thread: a card lists every setting
+- In the chat, a change of the settings that the mode asks is proposed in the thread: a card lists every setting
   before and after (and what a profile leaves out), with Apply and Cancel, and the tool answers `proposed` without
   changing anything. Apply applies exactly what the card shows, as a step of the history of its own (Undo takes it
   back), and is refused when one of those settings changed since; the next request tells the model what the user
