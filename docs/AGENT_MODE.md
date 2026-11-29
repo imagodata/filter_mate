@@ -714,6 +714,15 @@ provider, file-only ones included, can write them.
   system, as it leaves its own temporary outputs.
 - Copies requested directly from the dock keep their existing destination policy; agent `local_copy` requests
   use the store.
+- Work area (2026-11-29, `core/agent/work_area.py`, `adapters/public_api/work_area.py`): one cascade for the tools that take
+  an area: what the request names (`area`: a layer of the project, a box in degrees, a WKT with its `SRID=n;`; the older
+  `extent_wkt` + `crs`, `bbox`), else `project_extent` (the extent of the layers that hold their data here: a file, a copy,
+  a layer cut to an area; not a service on its service, not a basemap), else the visible map; the tool answers `area`.
+  `add_service_layer` of a WFS layer counts the area (`service_area.count`), then `decide`: up to `auto_features` a copy
+  (`local_copy` inside the same call, no question of its own: Act and Auto already run `add_service_layer` of a source
+  ticked alone, a platform not ticked is asked, the explicit `local_copy` stays asked), above a layer cut to the area by
+  `intersects_bbox` (the filter the server applies; `apply_filter` keeps it, `clear_filters` takes it off). The tools of
+  introspection read a service layer in its area (`service_area.read`, `REMOTE_MATERIALIZATION` bounds) instead of refusing.
 - Count before copying (2026-11-29): `local_copy` of a layer of features asks the server how many it holds in the area
   (`adapters/qgis/service_area.count`: the layer is cloned in a worker with `restrictToRequestBBOX` and the area as a
   filter, QGIS sends `resultType=hits`; nothing is read). Over `APP.OPTIONS.STREAM_COPY.auto_features` (10,000, at most
@@ -1380,7 +1389,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-317 cases in French and English (54 shared, 169 with the skills, 61 of the modes and permissions, 33 of coverage; 313
+319 cases in French and English (54 shared, 171 with the skills, 61 of the modes and permissions, 33 of coverage; 315
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

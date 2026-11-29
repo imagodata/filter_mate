@@ -102,9 +102,16 @@ class AddedServiceLayer(LayerSummary):
     Géoplateforme drawn only closer than a scale); a field of its own, not of every summary the lists give.
 
     ``existing`` True: the project already held a layer of that service and name; it is the one answered, nothing was
-    added (a model that asks again for the same layer must not pile up copies of it)."""
+    added (a model that asks again for the same layer must not pile up copies of it).
+
+    ``mode`` is what a WFS layer became over its ``area``: ``copy`` (few features: a layer of the temporary files),
+    ``stream`` (many: on its service, cut to the area) or ``unknown`` (not counted: on its service, cut to the area);
+    ``complete`` False for a copy that is not."""
     note: str = ""
     existing: bool = False
+    mode: str = ""
+    area: str = ""
+    complete: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -607,6 +614,7 @@ class LocalCopyResult:
     resolution: Optional[float] = None
     holes: Optional[int] = None
     notes: List[str] = field(default_factory=list)
+    area: str = ""
 
 
 @dataclass(frozen=True)
@@ -957,7 +965,7 @@ class FilterMateAccessor(Protocol):
         ...
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
-                          extra_domains: Optional[str] = None) -> AddedServiceLayer:
+                          extra_domains: Optional[str] = None, area: Optional[str] = None) -> AddedServiceLayer:
         """Add a layer of a WFS platform; raises FilterRejected when it does not offer it."""
         ...
 
@@ -1005,7 +1013,8 @@ class FilterMateAccessor(Protocol):
         """Add a second layer on the same data, just above the first; raises FilterRejected on an unknown one."""
         ...
 
-    def local_copy(self, layer: str, action: str = "copy", extent_wkt: str = "", crs: str = "") -> LocalCopyResult:
+    def local_copy(self, layer: str, action: str = "copy", extent_wkt: str = "", crs: str = "",
+                   area: Optional[str] = None) -> LocalCopyResult:
         """Copy a web service layer over the visible map (or ``extent_wkt``) to a file and read it, or with action
         back read its service again; raises FilterRejected when refused or failed."""
         ...
@@ -1585,7 +1594,7 @@ class InMemoryAccessor:
         return OpenDataResult(platform, "imagery", [], 0)
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
-                          extra_domains: Optional[str] = None) -> AddedServiceLayer:
+                          extra_domains: Optional[str] = None, area: Optional[str] = None) -> AddedServiceLayer:
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or typename, provider_type="WFS")
         self.layers.append(summary)
         return AddedServiceLayer(**asdict(summary))
@@ -1666,7 +1675,8 @@ class InMemoryAccessor:
         self.layers.append(summary)
         return summary
 
-    def local_copy(self, layer: str, action: str = "copy", extent_wkt: str = "", crs: str = "") -> LocalCopyResult:
+    def local_copy(self, layer: str, action: str = "copy", extent_wkt: str = "", crs: str = "",
+                   area: Optional[str] = None) -> LocalCopyResult:
         found = self._find(layer)
         if found is None:
             raise FilterRejected(f"layer {layer!r} not found")

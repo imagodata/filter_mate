@@ -522,6 +522,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 Η υπηρεσία διαβάζεται στο παρασκήνιο: η αντιγραφή μπορεί να ακυρωθεί. Συμφωνείτε;</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Ζώνη: {}.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>Προστέθηκε πίνακας: {}</translation>
@@ -1094,6 +1099,17 @@ Do you agree?</source>
 {} · {}
 
 Συμφωνείτε;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Ο πράκτορας θέλει να προσθέσει στο έργο αυτό το επίπεδο μιας υπηρεσίας ιστού:
+{} · {}
+
+Πάνω στη ζώνη εργασίας: το επίπεδο αντιγράφεται στα προσωρινά αρχεία όταν ο διακομιστής διαθέτει εκεί λίγες οντότητες, αλλιώς παραμένει στην υπηρεσία, περικομμένο στη ζώνη. Συμφωνείτε;</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

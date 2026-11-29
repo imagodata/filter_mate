@@ -373,7 +373,8 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
     return {'platform': platform, 'tags': [tag.shown() for tag in asked], 'layers': made, 'feature_count': total,
             'counts': ', '.join(f"{row['feature_count']} {row['geometry']}" for row in made),
             'crs_authid': 'EPSG:4326', 'attribution': ATTRIBUTION,
-            'note': ("data of OpenStreetMap as its contributors mapped it: complete in some places, sparse in others; "
+            'note': (f"area: {getattr(bbox, 'words', '')}; " if getattr(bbox, 'words', '') else '')
+                    + ("data of OpenStreetMap as its contributors mapped it: complete in some places, sparse in others; "
                      "say so before a count is taken as a census")}
 
 

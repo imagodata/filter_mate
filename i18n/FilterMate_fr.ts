@@ -645,6 +645,17 @@ Do you agree?</source>
 Acceptez-vous ?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>L'agent veut ajouter cette couche d'un service web au projet :
+{} · {}
+
+Sur la zone de travail : la couche est copiée dans les fichiers temporaires quand le serveur y tient peu d'entités, sinon elle reste sur le service, limitée à la zone. Acceptez-vous ?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
@@ -780,6 +791,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'accord ?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zone : {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>

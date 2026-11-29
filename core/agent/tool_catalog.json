@@ -117,7 +117,7 @@
   {
    "name": "field_values",
    "title": "Values of a field",
-   "description": "Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling. Refused on web services.",
+   "description": "Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling. A web service: its area.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -158,7 +158,7 @@
   {
    "name": "layer_statistics",
    "title": "Statistics of a layer",
-   "description": "Count, sum, mean, minimum, maximum of a field or of the geometries of a layer, in all or by group, on what it shows or its selection: \"how many\", \"what total\", what a filter kept. Refused on web services and above 500000 features: filter or select first.",
+   "description": "Count, sum, mean, minimum, maximum of a field or of the geometries of a layer, in all or by group, on what it shows or its selection: \"how many\", \"what total\", what a filter kept. A web service: its area. Refused above 500000 features: filter or select first.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -214,7 +214,7 @@
   {
    "name": "sample_features",
    "title": "Sample of features",
-   "description": "A few features of a vector layer with their attributes, to see what its rows look like. Among the features the layer shows now (its filter applies). Returns crs_authid, features [{fid, attributes {field: value}, geometry {type, centroid, bbox}}], truncated (more features match), fields_truncated and scope. Long text is cut at 200 characters. A web service (WFS) is read only where the map shows it, without expression nor selection (scope: the features the map shows): zoom to the area first.",
+   "description": "A few features of a vector layer with their attributes, to see what its rows look like. Among the features the layer shows now (its filter applies). Returns crs_authid, features [{fid, attributes {field: value}, geometry {type, centroid, bbox}}], truncated (more features match), fields_truncated and scope. Long text is cut at 200 characters. A web service is read in its area (scope), with an expression, no selection.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -459,7 +459,7 @@
   {
    "name": "preview_filter",
    "title": "Try a filter",
-   "description": "Try an expression alone on a private copy of the layer, never combined with its filter: nothing changes. Refused on web services and memory layers.",
+   "description": "Try an expression alone on a private copy of the layer, never combined with its filter: nothing changes. Refused on memory layers; a web service: counted in its area.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -3673,7 +3673,7 @@
   {
    "name": "add_service_layer",
    "title": "Add a layer of a web service",
-   "description": "Add a layer of a WFS, WMS or WMTS service, read from the service as the map moves. A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, cadastre, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary.",
+   "description": "Add a layer of a WFS, WMS or WMTS service. A WFS layer is data, over the work area: the server says how many features it holds there; up to the limit (10,000 by default) the layer is copied into the temporary files of the project (mode copy: fast to filter and measure), above it stays on the service cut to the area (mode stream: filter or narrow it, then local_copy). A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, the cadastre as a picture, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a layer the service lists can be added. Returns the layer summary, with mode, area (which area was taken), feature_count and note.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -3696,6 +3696,11 @@
       "default": "",
       "description": "Name of the layer in the project (default: its title)",
       "maxLength": 200,
+      "type": "string"
+     },
+     "area": {
+      "description": "WFS: bounds the request to the server: a layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map",
+      "maxLength": 100000,
       "type": "string"
      }
     },
@@ -3747,7 +3752,7 @@
     "properties": {
      "extent_wkt": {
       "default": "",
-      "description": "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the visible map",
+      "description": "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the data of the project, else the visible map",
       "maxLength": 100000,
       "type": "string"
      },
@@ -3806,7 +3811,7 @@
     "properties": {
      "extent_wkt": {
       "default": "",
-      "description": "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the visible map",
+      "description": "The area as WKT: the extent_wkt of find_place or of map_context. Empty: the data of the project, else the visible map",
       "maxLength": 100000,
       "type": "string"
      },
@@ -4056,14 +4061,19 @@
      },
      "extent_wkt": {
       "default": "",
-      "description": "The area as WKT (the extent_wkt of find_place or map_context). Empty: the visible map",
+      "description": "The area as WKT (extent_wkt of find_place or map_context)",
       "maxLength": 100000,
       "type": "string"
      },
      "crs": {
       "default": "",
-      "description": "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty",
+      "description": "CRS of extent_wkt: EPSG:4326 for find_place; the map's when empty",
       "maxLength": 64,
+      "type": "string"
+     },
+     "area": {
+      "description": "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the extent the layer is cut to, else the data of the project, else the visible map",
+      "maxLength": 100000,
       "type": "string"
      }
     },

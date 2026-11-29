@@ -522,6 +522,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 服务将在后台读取，复制可以取消。是否同意？</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>区域：{}。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>已添加表：{}</translation>
@@ -1094,6 +1099,17 @@ Do you agree?</source>
 {} · {}
 
 是否同意？</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>智能体想将此网络服务的图层添加到项目：
+{} · {}
+
+在工作区域上：当服务器在该区域内的要素较少时，图层会被复制到临时文件；否则图层保留在服务上，并裁剪到该区域。是否同意？</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>

@@ -3,6 +3,8 @@
 
 The question the agent asks of a service layer before it decides what to do with it:
 
+* :func:`read`: the features of the area, up to a cap, for the tools that answer from them (values of a field,
+  statistics, the features a filter keeps). A read that meets the cap says it did not finish.
 * :func:`count`: how many features the server holds in the area. The layer asks the server itself
   (``resultType=hits``, ``numberMatched``: one small request, QGIS writes the extent as an OGC filter), so nothing is
   downloaded. ``None`` when the server does not say (QGIS older than 3.26 cannot check a service while it reads, a
@@ -15,13 +17,13 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass
-from typing import Callable, Optional
+from dataclasses import dataclass, field
+from typing import Any, Callable, List, Optional
 
 from qgis.core import QgsTask
 
 from ...core.domain.materialization import MaterializationLimits
-from ...core.domain.source_capability import extent_expression
+from ...core.domain.source_capability import extent_expression, split_extent_subset
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +37,16 @@ class AreaCount:
 
     count: Optional[int] = None
     reason: str = ""
+
+
+@dataclass
+class AreaRead:
+    """Features read in an area. ``complete``: the read reached the end of the area (not the cap, not the time)."""
+
+    features: List[Any] = field(default_factory=list)
+    complete: bool = False
+    reason: str = ""
+    announced: Optional[int] = None
 
 
 class _Job(QgsTask):
@@ -166,3 +178,70 @@ def count(layer, rect, seconds: float = 45.0, filtered: bool = True) -> AreaCoun
     if job.error:
         return AreaCount(None, job.error)
     return AreaCount(job.result, "" if job.result is not None else "the server did not say")
+
+
+def read(layer, rect, max_features: int, seconds: float = 90.0, expression: str = "",
+         wait: Optional[float] = None, own_filter: bool = True) -> AreaRead:
+    """The features of ``layer`` in ``rect`` (the CRS of the layer), at most ``max_features``, under its own filter.
+
+    ``expression`` is kept for the local test of each feature (a QGIS expression); the others are not read.
+    ``own_filter`` False: the filter of the layer is not applied (a trial of a filter replaces it).
+
+    Raises:
+        ValueError: A service this QGIS cannot read within bounds, or one that did not answer.
+    """
+    if not supported(layer):
+        raise ValueError("this QGIS cannot read a service within bounds: 3.26 or later can; copy the layer in a "
+                         "newer QGIS, or use a local file")
+    from qgis.core import QgsFeatureRequest
+    from .remote_materializer import _bbox_source, _local_predicate, bounded_rectangle, read_bounded_features
+    rect = bounded_rectangle(rect)
+    snapshot = _snapshot(layer)
+    rest, _clip, _clean = split_extent_subset(layer.subsetString())
+    rest = rest if own_filter else ""
+    limits = MaterializationLimits(max_features=max(1, int(max_features)), timeout_seconds=float(seconds))
+
+    def work(feedback):
+        from qgis.core import QgsFeature
+        matches = _local_predicate(expression, snapshot.fields) if expression else (lambda feature: True)
+        kept: List[Any] = []
+
+        def keep(feature) -> bool:
+            if matches(feature):
+                kept.append(QgsFeature(feature))
+            return False
+
+        outcome = read_bounded_features(
+            None, QgsFeatureRequest().setFilterRect(rect), limits, feedback, keep, key=lambda feature: None,
+            source_uri=snapshot.uri,
+            source_factory=lambda: _with_subset(_bbox_source(snapshot, limits, rect=rect), rest),
+            provider_key=snapshot.provider)
+        if outcome.reason == "unverified_filter" and not kept:
+            return AreaRead([], False, "unverified_filter", outcome.announced)  # a zero the caller confirms by a count
+        if outcome.reason not in ("", "feature_limit", "timeout"):
+            raise ValueError(_REASONS.get(outcome.reason, "the service could not be read"))
+        # A service that says it holds more than it gave cut its answer short: not the end of the area.
+        cut = outcome.announced is not None and outcome.fetched < outcome.announced
+        return AreaRead(kept, outcome.complete and not cut, outcome.reason or ("cut" if cut else ""),
+                        outcome.announced)
+
+    job = _run("FilterMate: reading a service in an area", work, wait if wait is not None else seconds + 5.0)
+    if job.error:
+        raise ValueError(f"the service could not be read in that area: {job.error}")
+    return job.result
+
+
+_REASONS = {
+    "cancelled": "canceled",
+    "read_error": "the service did not answer, or answered with an error",
+    "invalid_extent": "the area has no usable extent",
+    "invalid_expression": "the filter of the layer cannot be sent to the server",
+    "unverified_filter": "this QGIS cannot check what the service answers",
+    "no_stable_key": "the service has no stable key",
+}
+
+
+def _with_subset(clone, subset: str):
+    if subset and not clone.setSubsetString(subset):
+        raise ValueError("invalid_expression")
+    return clone

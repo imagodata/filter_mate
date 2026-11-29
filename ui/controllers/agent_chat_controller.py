@@ -4974,8 +4974,11 @@ class AgentChatController(QObject):
         if found is not None:
             try:
                 from ...adapters.public_api.stream_copy import plan_for
-                plan = plan_for(found, str(arguments.get("extent_wkt") or ""), str(arguments.get("crs") or ""))
+                plan = plan_for(found, str(arguments.get("extent_wkt") or ""), str(arguments.get("crs") or ""),
+                                arguments.get("area"))
                 detail = plan.refusal or plan.summary()
+                if not plan.refusal and plan.area_words:
+                    detail += "\n" + _tr("Area: {}.").format(plan.area_words)
             except (ValueError, RuntimeError) as exc:
                 detail = str(exc)
         return _tr("The agent wants to copy the layer {} locally, and the layer then reads the copy:\n{}\n\nThe "
@@ -5022,7 +5025,9 @@ class AgentChatController(QObject):
         elif call.name == "local_copy":
             text = self._local_copy_question(call.arguments)
         elif call.name == "add_service_layer":
-            text = _tr("The agent wants to add this layer of a web service to the project:\n{} · {}\n\nDo you agree?").format(
+            text = _tr("The agent wants to add this layer of a web service to the project:\n{} · {}\n\nOver the work "
+                       "area: the layer is copied to the temporary files when the server holds few features there, "
+                       "else it stays on the service, cut to the area. Do you agree?").format(
                 one_line(call.arguments.get("platform", ""), 100), one_line(call.arguments.get("typename", ""), 200))
         elif call.name == ADD_TABLE:
             text = _tr("The agent wants to add this table of your database {} to the project:\n{}\n\nIts rows are then "

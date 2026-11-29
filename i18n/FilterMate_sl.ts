@@ -522,6 +522,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 Storitev se bere v ozadju: kopiranje je mogoče preklicati. Se strinjate?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Območje: {}.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
         <source>Table added: {}</source>
         <translation>Tabela dodana: {}</translation>
@@ -1094,6 +1099,17 @@ Do you agree?</source>
 {} · {}
 
 Se strinjate?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Agent želi projektu dodati to plast spletne storitve:
+{} · {}
+
+Na delovnem območju: plast se kopira v začasne datoteke, kadar ima strežnik tam malo objektov, sicer ostane na storitvi, obrezana na območje. Se strinjate?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
