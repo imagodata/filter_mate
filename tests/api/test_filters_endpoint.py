@@ -85,3 +85,18 @@ class TestApplyFilter:
             "communes": '"a" = 1',
             "roads": '"b" = 2',
         }
+
+
+class TestApplyKeepsTheCutByExtent:
+    """A web layer added over a work area is cut by an extent filter: a filter applied with no operator replaces the
+    filter of the user, not that cut (2026-11-30; the tool of the agent did, the REST route did not)."""
+
+    def test_the_cut_stays_with_no_operator(self, client, accessor):
+        from filtermate_core.domain.source_capability import extent_expression
+        cut = extent_expression(0, 0, 10, 20)
+        accessor.apply_filter("communes", cut, "test")  # the cut a service layer is added with (not writable by REST)
+        again = client.post("/filters/apply", json={"layer_name": "communes", "expression": '"population" > 10000'})
+        assert again.status_code == 200
+        body = again.json()
+        assert body["expression"] == f'("population" > 10000) AND {cut}'
+        assert body["replaced_filter"] == ""  # the cut is no filter of the user

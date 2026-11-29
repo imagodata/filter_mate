@@ -4,6 +4,25 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Vector cadastre, filter at the add of a web layer, and the work area chip (5.1.4). **The cadastre as vectors** is found
+  by its words (cadastre, cadastral parcels, "parcelles de ..."): the request comes with `add_service_layer` and the
+  `open-data` skill. A district or a few streets: the WFS Parcellaire Express of the Géoplateforme
+  (`CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle`), over the work area. A whole commune: the file of Etalab,
+  `https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/{department}/{code}/cadastre-{code}-parcelles.json.gz`,
+  which `add_layer` reads in place through `/vsigzip/` (a text file compressed whole keeps both extensions; what it
+  unpacks to is counted before GDAL is let read it, never believed from its header, and a bomb is refused); the cadastre
+  of `cadastre.gouv.fr` stays an image to look at. **`add_service_layer` takes a `filter`** (WFS): a plain filter on the
+  fields of the layer, set before the layer is in the project and asked of the server: the count, the copy and the cut
+  are those of what it keeps (a copy reads only that, not the whole area), a filter the server cannot apply entirely adds
+  nothing, a layer the project already holds is answered as it is (the note names `apply_filter`), a WMS or WMTS layer
+  refuses it. **The work area chip**, on the row under the line after the mode and the effort (`ui/widgets/agent_area_chip.py`),
+  says the area the agent works in when a request names no place and lets the user change it: automatic, the data of the
+  project, the visible map or one layer; the choice is kept with the project and read by every tool that takes an area
+  after what the request names. Two rests of the work area: the area is counted once (the copy that follows the count of
+  `add_service_layer` does not ask the server again), and `POST /filters/apply` with no operator keeps the cut of a layer
+  cut to an area, as the tool of the agent does. Tests: `check_stream_zone.py` (filter, gzip), `check_agent_area_chip.py`,
+  unit tests of the words and of the choice, two cases of the evaluation bench.
+
 - Work area, copy or stream by size, and tools that answer on a web layer (5.1.4). **One cascade for every tool that takes
   an area**: what the request names (a layer of the project, a box `[west, south, east, north]` in degrees, a WKT, a
   place looked up with `find_place` first), else the extent of the data of the project (what its layers hold, never the

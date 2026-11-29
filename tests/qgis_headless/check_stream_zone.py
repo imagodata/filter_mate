@@ -14,10 +14,14 @@ apart from QGIS.
   the temporary files, many -> the layer on its service cut to the area, never read whole;
 * field_values, preview_filter, layer_statistics, sample_features on a layer left on its service: they answer in the area,
   bounded, or refuse with what to do;
-* a table with no primary key, added with paging, still draws.
+* a filter at the add of a WFS layer: asked of the server, counted and copied under it, refused when it is not plain;
+* a table with no primary key, added with paging, still draws;
+* a text file compressed whole (``.json.gz``) is read through /vsigzip/, and a bomb is refused.
 
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
+import gzip
+import json
 import os
 import sys
 import tempfile
@@ -152,6 +156,51 @@ def check_add_service(control, port):
     answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Quartier", area=f"SRID=3857;{box(95, 95, 135, 125)}")
     check("the count follows the area (4 x 3 points)", answer["feature_count"] == len(fixture.inside(95, 95, 135, 125)) == 12
           and answer["mode"] == "copy", answer)
+    clean(project)
+    # A filter at the add: asked of the server, counted under it, and what a copy reads.
+    del fixture.ASKED[:]
+    answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Filtrées", area=f"SRID=3857;{large}",
+                                       filter='"num" < 800')
+    layer = project.mapLayer(answer["layer_id"])
+    under = [n for n in many if n < 800]
+    check("a filter at the add: the count is the one under the filter in the area", answer["feature_count"] == len(under)
+          == 800 and answer["mode"] == "copy", answer)
+    check("a filter at the add: the copy holds what the filter keeps, and the answer says it",
+          sorted(f["num"] for f in layer.getFeatures()) == under and answer.get("filter") == '"num" < 800'
+          and "only what the filter keeps" in answer["note"], (answer.get("filter"), answer.get("note")))
+    asked = [entry for entry in fixture.ASKED if not entry["hits"]]
+    check("a filter at the add: the copy read only what the filter keeps (the server never sent the whole area)",
+          asked and sum(entry["sent"] for entry in asked) < 1000, [entry["sent"] for entry in fixture.ASKED])
+    hits = [entry for entry in fixture.ASKED if entry["hits"]]
+    check("a filter at the add: the area was counted once (not again by the copy)", len(hits) == 1, len(hits))
+    clean(project)
+    answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Filtrées en flux", area=f"SRID=3857;{large}",
+                                       filter='"num" < 3000')
+    layer = project.mapLayer(answer["layer_id"])
+    under = [n for n in many if n < 3000]
+    check("a filter at the add on a big area: on the service, the filter and the area both applied by the server",
+          answer["mode"] == "stream" and answer["feature_count"] == len(under) == 3000 and '"num" < 3000' in layer.subsetString()
+          and "intersects_bbox(" in layer.subsetString() and fixture.shown(layer) == under, (answer, layer.subsetString()))
+    clean(project)
+    count = len(project.mapLayers())
+    try:
+        control.add_service_layer("ign_wfs", "fm:keyed", area=f"SRID=3857;{small}", filter='"num" < 5; DROP TABLE x')
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("a filter that is not a plain one: the layer is not added, and the message says so",
+          refused and len(project.mapLayers()) == count, refused)
+    try:
+        control.add_service_layer("ign_wfs", "fm:keyed", area=f"SRID=3857;{small}", filter='length("nom") > 3')
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("a filter the server cannot apply entirely: the layer is not added",
+          refused and len(project.mapLayers()) == count and "not added" in refused, (refused, len(project.mapLayers())))
+    held = control.add_service_layer("ign_wfs", "fm:keyed", name="Déjà", area=f"SRID=3857;{small}")
+    again = control.add_service_layer("ign_wfs", "fm:keyed", name="Encore", area=f"SRID=3857;{small}", filter='"num" < 3')
+    check("a filter asked for a layer the project holds: that layer, the filter not applied, apply_filter named",
+          again.get("existing") and again["layer_id"] == held["layer_id"] and "apply_filter" in again["note"], again)
     clean(project)
     try:
         control.add_service_layer("ign_wfs", "fm:keyed", area="Pas une couche")
@@ -303,6 +352,52 @@ def check_tools_on_stream(introspection, port):
     clean(project)
 
 
+# --- a text file compressed whole ---------------------------------------------------------------------------------------
+
+def check_gzip():
+    from filter_mate.adapters.public_api import project_control
+    folder = tempfile.mkdtemp()
+    collection = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"id": n}, "geometry": {"type": "Point", "coordinates": [n * 0.001, 43.0]}}
+        for n in range(37)]}
+    path = os.path.join(folder, "cadastre-31555-parcelles.json.gz")
+    with gzip.open(path, "wt", encoding="utf-8") as stream:
+        json.dump(collection, stream)
+    source = project_control._local_source(path, "vector")
+    layer = QgsVectorLayer(source, "parcelles", "ogr")
+    check("a .json.gz is read in place through /vsigzip/: every feature of the file", source.startswith("/vsigzip/")
+          and layer.isValid() and layer.featureCount() == 37, (source, layer.isValid(), layer.featureCount()))
+    bomb = os.path.join(folder, "bomb.json.gz")
+    with gzip.open(bomb, "wb") as stream:
+        for _ in range(40):
+            stream.write(b"0" * 1_000_000)  # 40 MB of one character: a few kilobytes of file
+    kept = project_control.MAX_UNZIPPED
+    project_control.MAX_UNZIPPED = 10_000_000
+    try:
+        project_control._local_source(bomb, "vector")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    finally:
+        project_control.MAX_UNZIPPED = kept
+    check("a gzip that unpacks to more than allowed is refused while it is counted, before GDAL reads it",
+          "unpack to more than" in refused, refused)
+    liar = os.path.join(folder, "liar.json.gz")
+    data = bytearray(open(path, "rb").read())
+    data[-4:] = (0).to_bytes(4, "little")  # it says it unpacks to nothing: that is not believed
+    open(liar, "wb").write(bytes(data))
+    check("the size a gzip declares is not trusted: it is counted", project_control._local_source(liar, "vector")
+          .startswith("/vsigzip/"))
+    plain = os.path.join(folder, "plain.json.gz")
+    open(plain, "wb").write(b"not gzip at all, but long enough to have a trailer")
+    try:
+        project_control._local_source(plain, "vector")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("a file that is not gzip is refused", "not a gzip" in refused, refused)
+
+
 def main():
     print(f"QGIS {Qgis.QGIS_VERSION}", flush=True)
     from filter_mate.adapters.public_api import introspection
@@ -325,6 +420,7 @@ def main():
     check_empty_area(control, introspection, server.server_port)
     check_tools_on_stream(introspection, server.server_port)
     check_no_primary_key_added(control, server.server_port)
+    check_gzip()
     check("the server refused no request", not fixture.REFUSED, fixture.REFUSED)
     actions.stop()
 

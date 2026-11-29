@@ -621,8 +621,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(
             platform, args["typename"], name=args["name"], extra_domains=extra_domains,
-            area=args.get("area") or None)))
-        for key in ("existing", "mode", "area", "complete", "note"):  # said only when there is something to say
+            area=args.get("area") or None, filter=args.get("filter") or "")))
+        for key in ("existing", "mode", "area", "complete", "note", "filter"):  # said only when there is something to say
             if answer.get(key) in ("", None, False) and not (key == "complete" and answer.get(key) is False):
                 answer.pop(key, None)
         return answer

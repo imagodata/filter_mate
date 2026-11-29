@@ -374,6 +374,11 @@
     ],
     "default": null
    },
+   "filter": {
+    "default": "",
+    "maxLength": 10000,
+    "type": "string"
+   },
    "name": {
     "default": "",
     "maxLength": 200,

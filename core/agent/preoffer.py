@@ -215,7 +215,7 @@ RULES: Tuple[Rule, ...] = (
        "search_open_data", skill="open-data", needs="source", also=r"\b(?:cherch\w*|trouv\w*|search|find|look for|ajout\w*|add|charg\w*|load|telecharg\w*|download)\b",
        not_words=r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"),
     _r("service", r"\b(?:wfs|wms|wmts|geoplateforme|geoportail|georisques|zones? inondables?|flood (?:zones?|areas?)|bd ?topo|bd ?ortho|"
-       r"cadastre|parcellaire|corine|inspire|de l'ign|from the ign|ign (?:data|layers?))", "add_service_layer", skill="open-data",
+       r"cadastr\w*|parcellaire|parcel(?:le)?s? (?:de |d'|du |des |of |in |for )|corine|inspire|de l'ign|from the ign|ign (?:data|layers?))", "add_service_layer", skill="open-data",
        needs="source", also=_ADD, not_words=r"\b(?:style|formulaire|form)\b|https?://"),
     _r("imagery", r"\b(?:sentinel|landsat|imagerie|imagery|image satellite|satellite (?:image|scene)|scenes? satellite)", "search_imagery add_layer",
        skill="open-data", needs="source"),

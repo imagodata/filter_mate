@@ -228,6 +228,7 @@ class CopyPlan:
     tiled: bool = False
     area_words: str = ''  # which area the cascade of the work area took, for the answer of the chat
     clipped: bool = False  # the filter of the layer held a cut by extent: the area was reduced to it
+    server_filter: bool = False  # the filter of the layer is asked of the server: the copy holds what it keeps only
     wkb_type: Any = None
     fields: Any = None
     folder: str = ''
@@ -292,7 +293,7 @@ def _area_in_layer_crs(layer, extent, extent_crs):
 
 
 def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, project=None,
-              with_folder: bool = True, in_memory: bool = False) -> CopyPlan:
+              with_folder: bool = True, in_memory: bool = False, server_filter: bool = False) -> CopyPlan:
     """What copying ``layer`` over ``extent`` (the visible map by default) would read and write. Main thread.
 
     Nothing is read from the service: the levels of a tile service are those its capabilities gave when the layer
@@ -300,6 +301,7 @@ def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, projec
     """
     from qgis.core import QgsRectangle
     plan = CopyPlan(layer.id(), layer.name())
+    plan.server_filter = bool(server_filter)
     if is_local_copy(layer):
         plan.refusal = _tr("This layer already reads its local copy: go back to the service first, or copy it "
                            "again.")
@@ -439,6 +441,11 @@ class StreamCopyTask(QgsTask):
             self._feedback = QgsFeedback()
             # The whole service over the area, not only what its filter keeps: the filter is put back on the copy.
             self._snapshot = unfiltered_snapshot(layer)
+            if plan.server_filter:
+                # The agent counted what the filter keeps in the area and copies that, not the whole area: the filter
+                # goes to the server (the cut by extent a cut layer holds is the area of the plan, not a filter).
+                from dataclasses import replace
+                self._snapshot = replace(self._snapshot, subset=split_extent_subset(layer.subsetString())[0])
 
     def cancel(self) -> None:
         self._stop.set()

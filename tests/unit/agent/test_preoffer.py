@@ -177,6 +177,22 @@ def test_a_prefered_official_source_goes_to_the_service_not_to_osm():
     assert "add_service_layer" in offer.tools and "add_osm_features" not in offer.tools
 
 
+@pytest.mark.parametrize("text", [
+    "Ajoute les parcelles cadastrales de Toulouse.",
+    "Charge le cadastre de Blagnac.",
+    "Add the cadastral parcels of Albi to the map.",
+    "Affiche les parcelles de la commune de Muret.",
+    "Download the parcels in Colomiers.",
+])
+def test_the_cadastre_and_its_parcels_bring_the_service_and_its_skill(text):
+    offer = decide(text)
+    assert "add_service_layer" in offer.tools and "open-data" in offer.skills, text
+
+
+def test_a_parcel_layer_the_project_holds_is_not_a_request_for_the_service():
+    assert "add_service_layer" not in decide("Mets la couche des parcelles sous celle des routes.").tools
+
+
 def test_a_skill_of_a_connector_request_is_not_joined():
     assert not decide("Cherche les communes de l'Ariège sur data.gouv avec le connecteur.").skills
 

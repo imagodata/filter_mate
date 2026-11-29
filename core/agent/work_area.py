@@ -80,6 +80,28 @@ def parse_area(text: Any) -> Tuple[str, Any]:
     return "name", value
 
 
+# What the user chose in the panel (the chip under the line), kept with the project: nothing (the cascade decides),
+# a rung of it, or one layer of the project by its id.
+CHOSEN_AUTO, CHOSEN_PROJECT, CHOSEN_VIEW, CHOSEN_LAYER = "", PROJECT, VIEW, "layer"
+
+
+def parse_choice(text: Any) -> Tuple[str, str]:
+    """``(kind, value)`` of the area the user chose in the panel: ``("", "")`` when none (or unreadable), ``("project", "")``,
+    ``("view", "")`` or ``("layer", id)``; ``text`` is what ``choice_text`` wrote."""
+    value = text.strip() if isinstance(text, str) else ""
+    if value in (CHOSEN_PROJECT, CHOSEN_VIEW):
+        return value, ""
+    if value.startswith(CHOSEN_LAYER + ":") and len(value) > len(CHOSEN_LAYER) + 1 and len(value) < 300:
+        return CHOSEN_LAYER, value[len(CHOSEN_LAYER) + 1:]
+    return CHOSEN_AUTO, ""
+
+
+def choice_text(kind: str, value: str = "") -> str:
+    """What is kept in the project for the choice (``parse_choice`` reads it back)."""
+    return f"{CHOSEN_LAYER}:{value}" if kind == CHOSEN_LAYER and value else (
+        kind if kind in (CHOSEN_PROJECT, CHOSEN_VIEW) else CHOSEN_AUTO)
+
+
 def describe(kind: str, name: str = "") -> str:
     """The words that say which rung of the cascade was taken, as a tool tells the user and the model."""
     if kind == GIVEN:

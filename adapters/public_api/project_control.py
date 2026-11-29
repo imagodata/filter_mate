@@ -646,11 +646,14 @@ def _download(url: str, found: RemoteFile, checked: Dict[str, str]) -> str:
 
 
 def _local_source(path: str, kind: str) -> str:
-    """What QGIS opens of a downloaded file: the file, or the data file of a zip archive (read in it, not extracted).
+    """What QGIS opens of a downloaded file: the file, the data file of a zip archive (read in it, not extracted), or a
+    text file compressed whole (``.json.gz``, read in place through ``/vsigzip/``).
 
     Raises:
-        ValueError: Not a zip, or one that would unpack to more than GDAL is let read; the copy is removed.
+        ValueError: Not a zip or a gzip, or one that would unpack to more than GDAL is let read; the copy is removed.
     """
+    if path.lower().endswith('.gz'):
+        return _gzip_source(path)
     if not path.lower().endswith('.zip'):
         return path
     try:
@@ -664,6 +667,42 @@ def _local_source(path: str, kind: str) -> str:
         raise ValueError(f"this archive would unpack to more than {megabytes(MAX_UNZIPPED)}: {_SMALLER}")
     member = archive_member([entry.filename for entry in entries], kind)
     return '/vsizip/' + path.replace('\\', '/') + ('/' + member if member else '')
+
+
+def _gzip_source(path: str) -> str:
+    """A text file compressed whole (``.json.gz``) as GDAL reads it, in place, through ``/vsigzip/``.
+
+    What it unpacks to is counted before GDAL is let read it, as the declared sizes of a zip are (a layer is read on
+    the main thread, and a compressed bomb would freeze it): the stream is unpacked here, counted and dropped, and
+    stopped as soon as it passes ``MAX_UNZIPPED``. The size a gzip declares in its last four bytes is not trusted.
+
+    Raises:
+        ValueError: A file that is not gzip, or one that would unpack to more than ``MAX_UNZIPPED``; the copy is removed.
+    """
+    import zlib
+    inflater = zlib.decompressobj(wbits=31)  # gzip only
+    unpacked = 0
+    try:
+        with open(path, 'rb') as stream:
+            while True:
+                chunk = stream.read(1 << 20)
+                if not chunk:
+                    break
+                while chunk:
+                    unpacked += len(inflater.decompress(chunk, 1 << 20))
+                    if unpacked > MAX_UNZIPPED:
+                        _discard(path)
+                        raise ValueError(f"this file would unpack to more than {megabytes(MAX_UNZIPPED)}: {_SMALLER}")
+                    chunk = inflater.unconsumed_tail
+                if inflater.eof:
+                    break
+    except (OSError, zlib.error):
+        _discard(path)
+        raise ValueError("its server sent something that is not a gzip file") from None
+    if not unpacked:
+        _discard(path)
+        raise ValueError("its server sent something that is not a gzip file")
+    return '/vsigzip/' + path.replace('\\', '/')
 
 
 @contextmanager
@@ -845,7 +884,7 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
 
 
 def add_service_layer(platform: str, typename: str, name: str = '', extra_domains: str = '', area: Any = None,
-                      extent_wkt: str = '', crs: str = '') -> Dict[str, Any]:
+                      extent_wkt: str = '', crs: str = '', filter: str = '') -> Dict[str, Any]:
     """Add a layer of a WFS, WMS or WMTS platform the user allowed: the plugin builds the source, for a name the
     service lists. A WFS layer is data; a WMS or WMTS layer is an image, put under the layers of the project.
 
@@ -854,16 +893,24 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     temporary files of the project (``mode`` copy), above it it stays on the service, cut to the area (``mode`` stream).
     The answer says which area was taken and why.
 
+    ``filter`` (WFS only): a plain filter the server applies, set before the layer is added: the count, the copy and the
+    cut are those of what it keeps, and a filter the server cannot apply entirely adds nothing.
+
     Raises:
-        ValueError: A platform or a name the service does not offer, an area that cannot be read.
+        ValueError: A platform or a name the service does not offer, an area that cannot be read, a filter that is
+            not plain or that the server cannot apply, a ``filter`` on an image.
     """
     from qgis.core import QgsProject
     from . import wfs_catalog
     kind, base = resolve_platform(platform, extra_domains)
+    filter = (filter or '').strip()
+    if filter and kind in (KIND_WMS, KIND_WMTS):
+        raise ValueError("a WMS or WMTS layer is a picture drawn by the server: it cannot be filtered by attribute. "
+                         "Add the WFS layer of the same data (search_open_data on a WFS platform), and filter that")
     if kind == KIND_WFS:
         held = _held_service_layer(base, typename)
         if held is not None:
-            return _already_there(held, bool(area) or bool((extent_wkt or '').strip()))
+            return _already_there(held, bool(area) or bool((extent_wkt or '').strip()), bool(filter))
     if kind in (KIND_WMS, KIND_WMTS):
         from . import image_catalog
         project = QgsProject.instance()
@@ -882,6 +929,8 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     layer = wfs_catalog.open_layer(base, typename, name)
     if not layer.isValid():
         raise ValueError(f"{typename} could not be opened")  # nothing more is read from an invalid layer
+    if filter:
+        _filter_service_layer(layer, filter)  # before the layer is in the project: a filter refused adds nothing
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
     notes = []
@@ -894,9 +943,37 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
         answer.update(_summary(layer, count_features=False))  # the layer reads its copy now, or is cut to the area
         answer.update(found)
         notes.append(answer.pop('zone_note', ''))
+    if filter:
+        answer['filter'] = filter
+        notes.append("filtered by the server: " + ("the copy holds only what the filter keeps" if answer.get('mode') == 'copy'
+                                                    else "the service sends only what the filter keeps"))
     if any(notes):
         answer['note'] = ' '.join(part for part in notes if part)
     return answer
+
+
+def _filter_service_layer(layer, expression: str) -> None:
+    """``expression`` as the filter of a service layer not yet in the project, which the server applies.
+
+    Raises:
+        ValueError: The filter is not a plain filter, or the server cannot apply it entirely: nothing is added.
+    """
+    from ...core.agent.sql_guard import filter_problem
+    from ...infrastructure.database.sql_utils import safe_set_subset_string
+    problem = filter_problem(expression)
+    ok = False
+    if not problem:
+        try:
+            ok = bool(safe_set_subset_string(layer, expression))
+        except Exception:  # a provider that refuses: nothing is added
+            ok = False
+    if not ok:
+        reason = problem
+        if not reason:
+            from ..qgis.server_filter_translation import last_server_filter_error
+            reason = last_server_filter_error(layer) or "the server cannot apply it"
+        raise ValueError(f"the filter was not applied and the layer was not added: {reason}. Write it with the fields "
+                         "of the layer in double quotes, comparisons, AND / OR, IN, LIKE")
 
 
 def _service_zone(area, extent_wkt: str, crs: str):
@@ -924,6 +1001,7 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     """
     from qgis.core import QgsGeometry, QgsProject
     from ...core.agent import work_area as rules
+    from ...core.domain.source_capability import split_extent_subset
     from ..qgis import service_area, stream_copy as copies
     limits = copies.copy_limits()
     found: Dict[str, Any] = {'area': zone.words}
@@ -932,7 +1010,8 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     except ValueError as exc:
         found.update(mode=rules.UNKNOWN, zone_note=f"the layer stays on its service: {exc}")
         return found
-    counted = service_area.count(layer, rect, filtered=False)
+    counted = service_area.count(layer, rect)  # under the filter of the add, when it has one
+    rest_filter = split_extent_subset(layer.subsetString())[0]
     if counted.reason == 'canceled':
         QgsProject.instance().removeMapLayer(layer.id())
         raise ValueError(f"'{layer.name()}' was not added: canceled while the server counted its features")
@@ -944,8 +1023,11 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
         from . import stream_copy as copy_tool
         try:
             # The layer is cut to the area: the copy takes that extent. Not cut (the server refused): the area itself.
-            copied = (copy_tool.local_copy(layer.id()) if cut else copy_tool.local_copy(
-                layer.id(), extent_wkt=QgsGeometry.fromRect(rect).asWkt(), crs=layer.crs().authid()))
+            # The area was counted (under the filter of the add, which the copy asks of the server): not counted again.
+            held = bool(rest_filter)
+            copied = (copy_tool.local_copy(layer.id(), server_filter=held, counted=True) if cut else copy_tool.local_copy(
+                layer.id(), extent_wkt=QgsGeometry.fromRect(rect).asWkt(), crs=layer.crs().authid(),
+                server_filter=held, counted=True))
         except ValueError as exc:
             if str(exc).endswith('canceled'):
                 QgsProject.instance().removeMapLayer(layer.id())
@@ -1033,15 +1115,17 @@ def _held_image_layer(candidate):
     return None
 
 
-def _already_there(layer, area_asked: bool = False) -> Dict[str, Any]:
+def _already_there(layer, area_asked: bool = False, filter_asked: bool = False) -> Dict[str, Any]:
     """The answer of add_service_layer for a layer the project already holds: that layer, and the way to go on.
 
-    ``area_asked``: the call gave an area; the layer keeps the one it has, and the note says how to change it."""
+    ``area_asked``: the call gave an area; the layer keeps the one it has, and the note says how to change it.
+    ``filter_asked``: the call gave a filter; it is not applied to a layer that is there, apply_filter does."""
     answer = _summary(layer, count_features=False)
     answer['existing'] = True
     subset = layer.subsetString() if hasattr(layer, 'subsetString') else ''
     held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
     other = " The area asked was not applied to it." if area_asked else ''
+    other += " The filter asked was not applied to it: apply_filter does." if filter_asked else ''
     answer['note'] = (f"'{layer.name()}' already reads this layer of the service: it was not added again.{held}{other} One "
                       "layer holds one area: to work on another area of it, local_copy it (action back first when it is "
                       "a copy, then action copy with the area), never add it again.")

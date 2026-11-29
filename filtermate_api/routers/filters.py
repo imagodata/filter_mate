@@ -140,11 +140,9 @@ def apply_filter(
     """Apply a QGIS filter expression to the named layer."""
     accessor = _accessor(request)
     expression = _plain_filter(payload.expression)  # the new condition; the current filter is already in place
-    replaced = ""
-    if payload.operator:
-        expression, replaced = combined(current_filter(accessor, payload.layer_name), expression, payload.operator)
-    else:
-        replaced = current_filter(accessor, payload.layer_name)
+    # With no operator the new condition replaces the filter of the layer, but not the cut by extent a web service layer
+    # was added over (the work area): ``combined`` keeps it, as the tool of the agent does.
+    expression, replaced = combined(current_filter(accessor, payload.layer_name), expression, payload.operator)
 
     try:
         success = accessor.apply_filter(
