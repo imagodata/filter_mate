@@ -24,6 +24,22 @@ All notable changes to FilterMate will be documented in this file.
   `skills/*/evals.json` load unchanged. The mode of `--live` gets the same harness (`--mode`, `--call-slack`). Also
   `tests/qgis_headless/check_agent_stored_layers.py`: a layer the agent makes is a file of the project's store in the
   temporary folder of QGIS, and QGIS and the save of the agent say so. Tests: `tests/unit/agent/test_eval_policy.py`.
+- What the model reads about where the agent's data go is true again (5.1.4): `add_layer`, `local_copy`,
+  `contour_lines`, `run_algorithm` and `describe_algorithm` still said "project memory", "held in memory" and "file-only
+  providers need Save project and layers first", from before the files of the temporary folder of QGIS; they now say
+  files in QGIS' temporary folder (kept by Save project and layers), nothing to choose first. Same for the
+  `storage_note` that `describe_algorithm` returns for a provider that writes files, and for the skills
+  telecom-fiber and water-networks. Each description is as long as before or shorter (`describe_algorithm` -46,
+  `run_algorithm` -3, `local_copy` -2); the fixed part of a request is 22,878 before and after.
+- Red tests outside `tests/unit` made green (5.1.4): the transcription request no longer calls `str.removeprefix`
+  (Python 3.9, a `.removeprefix()` at import of `speech_transport.py` broke QGIS 3.22 / 3.28); the QAction of the
+  native model designer is imported with the Qt5 fallback (QGIS < 3.34.2); the folder `filter_mate` of the profile that
+  holds the archive of conversations is declared as data in `tests/test_internal_imports_resolve.py` (it must not follow
+  the name of the plugin folder); and the descriptions of the tools in `filtermate_api/mcp/server.py` say what
+  `core/agent/tool_catalog.json` says (13 had drifted: `select_features`, `suggest_crs`, and the wording of the four
+  modes and of the storage of 11 others), checked by `tests/api/test_agent_tools.py::test_catalog_agrees_with_the_mcp_server`
+  (needs `mcp`: `scripts/export_agent_tools.py` leaves the JSON unchanged). No string for the user, no change of what
+  the model is sent.
 - Agent data in the temporary folder of QGIS (5.1.4): the layers the agent makes or brings in (OpenStreetMap,
   elevation and contours, population, Processing outputs, objects, cartograms, copies of web services, downloads of
   `add_layer`) are files of a folder of the project in the temporary folder of QGIS (Processing's, removed by QGIS when
