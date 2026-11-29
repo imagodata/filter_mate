@@ -83,6 +83,56 @@
         <translation>A request is already running: wait for its end, or stop it.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>Suggestions: nothing changes until you click one.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>Use {} for the map</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>Set the project CRS to {}, the best fit for the area in view.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>Put the layers in order</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>Label {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>Label the layer {} with its field {}, with a halo.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>Tell {} and {} apart</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>Draw {} and {} in different colors of the same palette, readable together.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>That layer is gone: ask again.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>The memory could not be saved: {}</translation>
@@ -1341,6 +1391,423 @@ Run it?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>The request is back in the line below: send it again when you are ready.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the export of any layer to files, in any sub-folder and format</source>
+        <translation>the export of any layer to files, in any sub-folder and format</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="291"/>
+        <source>Its atlas pages are written in a new sub-folder of this folder.</source>
+        <translation>Its atlas pages are written in a new sub-folder of this folder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Not removed, they have unsaved edits: {}</source>
+        <translation>Not removed, they have unsaved edits: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
+        <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
+        <source>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <source>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+        <translation>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
+        <source>every later call of the tool {}</source>
+        <translation>every later call of the tool {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="343"/>
+        <source>the export of any layout to files</source>
+        <translation>the export of any layout to files</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the removal of any layer from the project</source>
+        <translation>the removal of any layer from the project</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="337"/>
+        <source>the deletion of features in the layer {}</source>
+        <translation>the deletion of features in the layer {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="335"/>
+        <source>every layer the agent adds from {}</source>
+        <translation>every layer the agent adds from {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="334"/>
+        <source>every file of this computer that the agent adds to the project</source>
+        <translation>every file of this computer that the agent adds to the project</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
+        <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
+        <translation>Yes for this conversation covers {}, until a new conversation, another project or another mode.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
+        <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
+        <translation>⚠ Acts outside QGIS: Undo this turn does not reach it.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
+        <source>Matching features: {}</source>
+        <translation>Matching features: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
+        <source>⚠ Writes a file: Undo this turn does not delete it.</source>
+        <translation>⚠ Writes a file: Undo this turn does not delete it.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
+        <source>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</source>
+        <translation>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="290"/>
+        <source>A file already there is kept: the new one takes another name (…_2).</source>
+        <translation>A file already there is kept: the new one takes another name (…_2).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
+        <source>⚠ Writes files: Undo this turn does not delete them.</source>
+        <translation>⚠ Writes files: Undo this turn does not delete them.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
+        <source>A file of the same name already in this folder is replaced.</source>
+        <translation>A file of the same name already in this folder is replaced.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="281"/>
+        <source>No file of this folder is replaced.</source>
+        <translation>No file of this folder is replaced.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
+        <source>These files are replaced: {}</source>
+        <translation>These files are replaced: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
+        <source>The zip replaces nothing: a number is added to its name when it exists.</source>
+        <translation>The zip replaces nothing: a number is added to its name when it exists.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="269"/>
+        <source>with a {} style file for each layer</source>
+        <translation>with a {} style file for each layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="267"/>
+        <source>packed in {}.zip</source>
+        <translation>packed in {}.zip</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="265"/>
+        <source>all vector layers together in {}.gpkg</source>
+        <translation>all vector layers together in {}.gpkg</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="263"/>
+        <source>{} for point clouds</source>
+        <translation>{} for point clouds</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="261"/>
+        <source>{} for rasters</source>
+        <translation>{} for rasters</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="259"/>
+        <source>{} for vector layers</source>
+        <translation>{} for vector layers</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="250"/>
+        <source>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</source>
+        <translation>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="246"/>
+        <source>{}, inside the export folder you choose next</source>
+        <translation>{}, inside the export folder you choose next</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
+        <translation>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
+        <translation>⚠ Undo cannot bring them back: their data lives in memory only.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
+        <translation>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
+        <source>Do you agree?</source>
+        <translation>Do you agree?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Held in memory only, lost for good: {}</source>
+        <translation>Held in memory only, lost for good: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="221"/>
+        <source>The agent wants to remove these layers from the project:
+{}</source>
+        <translation>The agent wants to remove these layers from the project:
+{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
+        <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
+        <translation>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
+        <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
+        <translation>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
+        <source>the source is masked outside the selection</source>
+        <translation>the source is masked outside the selection</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="179"/>
+        <source>coverage</source>
+        <translation>coverage</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="178"/>
+        <source>at least {} % of the area of the feature</source>
+        <translation>at least {} % of the area of the feature</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="170"/>
+        <source>Expression: {}</source>
+        <translation>Expression: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="168"/>
+        <source>Return number {}</source>
+        <translation>Return number {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Intensity</source>
+        <translation>Intensity</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Elevation (Z)</source>
+        <translation>Elevation (Z)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="156"/>
+        <source>Classes {}</source>
+        <translation>Classes {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Road surface</source>
+        <translation>Road surface</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Rail</source>
+        <translation>Rail</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>High noise</source>
+        <translation>High noise</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Bridge deck</source>
+        <translation>Bridge deck</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Water</source>
+        <translation>Water</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Low point (noise)</source>
+        <translation>Low point (noise)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>High vegetation</source>
+        <translation>High vegetation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Building</source>
+        <translation>Building</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Unclassified</source>
+        <translation>Unclassified</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Medium vegetation</source>
+        <translation>Medium vegetation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Low vegetation</source>
+        <translation>Low vegetation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Ground</source>
+        <translation>Ground</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="132"/>
+        <source>band {}</source>
+        <translation>band {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="127"/>
+        <source>Selection mode {}</source>
+        <translation>Selection mode {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="123"/>
+        <source>Raster calculator: {}</source>
+        <translation>Raster calculator: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes {}</source>
+        <translation>Pixel classes {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes (none given)</source>
+        <translation>Pixel classes (none given)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="109"/>
+        <source>{} (no bound given)</source>
+        <translation>{} (no bound given)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="103"/>
+        <source>inside {} polygon(s)</source>
+        <translation>inside {} polygon(s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="101"/>
+        <source>the objects drawn in the dock</source>
+        <translation>the objects drawn in the dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Roughness</source>
+        <translation>Roughness</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Hillshade</source>
+        <translation>Hillshade</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
+        <source>Aspect</source>
+        <translation>Aspect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Values</source>
+        <translation>Values</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Slope</source>
+        <translation>Slope</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
+        <source>{} ≤ {}</source>
+        <translation>{} ≤ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="64"/>
+        <source>{} ≥ {}</source>
+        <translation>{} ≥ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="62"/>
+        <source>{} from {} to {}</source>
+        <translation>{} from {} to {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
@@ -2880,6 +3347,11 @@ Turn the MCP server on?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity</source>
         <translation>Agent activity</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Agent activity: suggested actions</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

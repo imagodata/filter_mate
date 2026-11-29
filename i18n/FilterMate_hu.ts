@@ -328,6 +328,56 @@ Egyetért?</translation>
         <translation>Már fut egy kérés: várja meg a végét, vagy állítsa le.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>Javaslatok: semmi sem változik, amíg rá nem kattintasz valamelyikre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>{} használata a térképhez</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>Állítsd a projekt vetületét erre: {}, ez illik a legjobban a látható területhez.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>Rendezd sorba a rétegeket</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>Rendezd sorba a rétegeket típusuk szerint: pontok a vonalak felett, vonalak a poligonok felett, poligonok a raszterek felett, alaptérképek legalul. Tartsd meg a csoportjaimat.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>{} címkézése</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>Címkézd a(z) {} réteget a(z) {} mezővel, glóriával.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>{} és {} megkülönböztetése</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>Jelenítsd meg a(z) {} és a(z) {} elemet ugyanazon paletta különböző színeivel, hogy együtt jól olvashatók legyenek.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>Ez a réteg már nem létezik: kérdezze meg újra.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>A memóriát nem sikerült menteni: {}</translation>
@@ -1346,6 +1396,423 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>A kérés visszakerült az alábbi sorba: küldje el újra, amikor készen áll.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the export of any layer to files, in any sub-folder and format</source>
+        <translation>bármely réteg exportálása fájlokba, bármely almappába és formátumban</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="291"/>
+        <source>Its atlas pages are written in a new sub-folder of this folder.</source>
+        <translation>Az atlaszának oldalai a mappa egy új almappájába kerülnek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Not removed, they have unsaved edits: {}</source>
+        <translation>Nem lettek eltávolítva, nem mentett szerkesztéseik vannak: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
+        <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Az ügynök hozzá szeretné adni a projekthez ezt a réteget egy olyan címről, amely egyik engedélyezett forrásához sem tartozik:
+{}
+
+A QGIS erről a szerverről olvassa be, és a réteg tartalma elküldhető az ügynök szolgáltatójának. Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
+        <source>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Az ügynök hozzá szeretné adni a projekthez ezt a réteget egy Ön által engedélyezett forrás szerveréről:
+{}
+
+A QGIS erről a szerverről olvassa be, és a réteg tartalma elküldhető az ügynök szolgáltatójának. Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <source>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+        <translation>Az ügynök hozzá szeretné adni a projekthez a számítógépének ezt a fájlját:
+{}
+
+Az ügynök ezután el tudja olvasni a tartalmát, és amit elolvas, az elküldhető az ügynök szolgáltatójának. Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
+        <source>every later call of the tool {}</source>
+        <translation>a(z) {} eszköz minden későbbi hívása</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="343"/>
+        <source>the export of any layout to files</source>
+        <translation>bármely elrendezés exportálása fájlokba</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the removal of any layer from the project</source>
+        <translation>bármely réteg eltávolítása a projektből</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="337"/>
+        <source>the deletion of features in the layer {}</source>
+        <translation>az elemek törlése a(z) {} rétegben</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="335"/>
+        <source>every layer the agent adds from {}</source>
+        <translation>minden réteg, amelyet az ügynök innen ad hozzá: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="334"/>
+        <source>every file of this computer that the agent adds to the project</source>
+        <translation>a számítógép minden olyan fájlja, amelyet az ügynök hozzáad a projekthez</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
+        <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
+        <translation>Az „Igen, ehhez a beszélgetéshez” erre vonatkozik: {}, amíg új beszélgetést nem kezd, másik projektet nem nyit meg, vagy a módot nem módosítja.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
+        <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
+        <translation>⚠ A QGIS-en kívül hat: a „Kör visszavonása” nem éri el.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
+        <source>Matching features: {}</source>
+        <translation>Érintett elemek: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
+        <source>⚠ Writes a file: Undo this turn does not delete it.</source>
+        <translation>⚠ Fájlt ír: a „Kör visszavonása” nem törli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
+        <source>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</source>
+        <translation>Az ügynök exportálni szeretné a(z) {} elrendezést {} fájlként ide:
+{}
+
+{}
+Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="290"/>
+        <source>A file already there is kept: the new one takes another name (…_2).</source>
+        <translation>A már meglévő fájl megmarad: az új másik nevet kap (…_2).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
+        <source>⚠ Writes files: Undo this turn does not delete them.</source>
+        <translation>⚠ Fájlokat ír: a „Kör visszavonása” nem törli őket.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
+        <source>A file of the same name already in this folder is replaced.</source>
+        <translation>A mappában már meglévő azonos nevű fájl lecserélődik.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="281"/>
+        <source>No file of this folder is replaced.</source>
+        <translation>A mappa egyetlen fájlja sem cserélődik le.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
+        <source>These files are replaced: {}</source>
+        <translation>Ezek a fájlok lecserélődnek: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
+        <source>The zip replaces nothing: a number is added to its name when it exists.</source>
+        <translation>A zip nem cserél le semmit: ha a név már létezik, egy szám kerül hozzá.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="269"/>
+        <source>with a {} style file for each layer</source>
+        <translation>rétegenként egy {} stílusfájllal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="267"/>
+        <source>packed in {}.zip</source>
+        <translation>a(z) {}.zip fájlba csomagolva</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="265"/>
+        <source>all vector layers together in {}.gpkg</source>
+        <translation>az összes vektorréteg együtt a(z) {}.gpkg fájlban</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="263"/>
+        <source>{} for point clouds</source>
+        <translation>{} a ponthalmazoknál</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="261"/>
+        <source>{} for rasters</source>
+        <translation>{} a rasztereknél</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="259"/>
+        <source>{} for vector layers</source>
+        <translation>{} a vektorrétegekhez</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="250"/>
+        <source>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</source>
+        <translation>Az ügynök exportálni szeretné ezeket a rétegeket fájlokba:
+{}
+
+Mappa: {}
+Formátum: {}
+{}
+
+Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="246"/>
+        <source>{}, inside the export folder you choose next</source>
+        <translation>{}, az Ön által a következő lépésben választott exportmappában</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
+        <translation>⚠ A „Kör visszavonása” a többi réteget állítja vissza, a(z) {} réteget nem: az adatai csak a memóriában vannak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
+        <translation>⚠ A „Kör visszavonása” nem tudja visszaállítani őket: az adataik csak a memóriában vannak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
+        <translation>↩ Visszavonható: a „Kör visszavonása” visszaállítja őket a stílusukkal és szűrőjükkel együtt. Az adatfájljaik nem törlődnek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
+        <source>Do you agree?</source>
+        <translation>Elfogadja?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Held in memory only, lost for good: {}</source>
+        <translation>Csak a memóriában, véglegesen elvesznek: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="221"/>
+        <source>The agent wants to remove these layers from the project:
+{}</source>
+        <translation>Az ügynök el szeretné távolítani ezeket a rétegeket a projektből:
+{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
+        <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
+        <translation>↩ A „Kör visszavonása” eltávolítja a réteget; a szervernek küldött kérés nem vonható vissza.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
+        <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
+        <translation>⚠ Nem az Ön forrásainak egyike: a kérés eljut ahhoz a szerverhez, és a „Kör visszavonása” nem tudja visszavenni.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
+        <source>the source is masked outside the selection</source>
+        <translation>a forrás a kijelölésen kívül el van rejtve</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="179"/>
+        <source>coverage</source>
+        <translation>lefedettség</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="178"/>
+        <source>at least {} % of the area of the feature</source>
+        <translation>az elem területének legalább {} %-a</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="170"/>
+        <source>Expression: {}</source>
+        <translation>Kifejezés: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="168"/>
+        <source>Return number {}</source>
+        <translation>Visszaverődés száma {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Intensity</source>
+        <translation>Intenzitás</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Elevation (Z)</source>
+        <translation>Magasság (Z)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="156"/>
+        <source>Classes {}</source>
+        <translation>Osztályok {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Road surface</source>
+        <translation>Útburkolat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Rail</source>
+        <translation>Vasút</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>High noise</source>
+        <translation>Magas zaj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Bridge deck</source>
+        <translation>Hídpálya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Water</source>
+        <translation>Víz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Low point (noise)</source>
+        <translation>Alacsony pont (zaj)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>High vegetation</source>
+        <translation>Magas növényzet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Building</source>
+        <translation>Épület</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Unclassified</source>
+        <translation>Osztályozatlan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Medium vegetation</source>
+        <translation>Közepes növényzet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Low vegetation</source>
+        <translation>Alacsony növényzet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Ground</source>
+        <translation>Talaj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="132"/>
+        <source>band {}</source>
+        <translation>sáv {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="127"/>
+        <source>Selection mode {}</source>
+        <translation>Kijelölési mód {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="123"/>
+        <source>Raster calculator: {}</source>
+        <translation>Raszterkalkulátor: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes {}</source>
+        <translation>Pixelosztályok {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes (none given)</source>
+        <translation>Pixelosztályok (egy sincs megadva)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="109"/>
+        <source>{} (no bound given)</source>
+        <translation>{} (nincs megadott határ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="103"/>
+        <source>inside {} polygon(s)</source>
+        <translation>{} poligonon belül</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="101"/>
+        <source>the objects drawn in the dock</source>
+        <translation>a panelen rajzolt objektumok</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Roughness</source>
+        <translation>Érdesség</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Hillshade</source>
+        <translation>Domborzatárnyékolás</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
+        <source>Aspect</source>
+        <translation>Kitettség</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Values</source>
+        <translation>Értékek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Slope</source>
+        <translation>Lejtés</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
+        <source>{} ≤ {}</source>
+        <translation>{} ≤ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="64"/>
+        <source>{} ≥ {}</source>
+        <translation>{} ≥ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="62"/>
+        <source>{} from {} to {}</source>
+        <translation>{} {} és {} között</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
@@ -2960,6 +3427,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity</source>
         <translation>Az ügynök tevékenysége</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Az ügynök tevékenysége: javasolt műveletek</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -521,7 +521,7 @@ _MEASURE_VARIABLES = ('project_ellipsoid', '_layer_crs', '_project_transform_con
 _PLAIN_VALUES = (bool, int, float, str)
 
 
-def worker_expression_context(layer, expression):
+def worker_expression_context(layer, expression, metres=False):
     """The context a worker evaluates ``expression`` of ``layer`` in; None when only the main thread can.
 
     Read on the main thread, it holds values only, never a layer or another
@@ -534,6 +534,9 @@ def worker_expression_context(layer, expression):
     None for a function outside _SAFE_FUNCTIONS (aggregates, is_selected(),
     get_feature(), var() and the like: they read the live layer or project) or
     a variable holding another kind of value (@layer...).
+
+    ``metres``: ``$area``, ``$length`` and ``$perimeter`` in square metres and metres on the ellipsoid, whatever the
+    measure settings of the project (the tools of the agent say so); False follows the project, as the dock does.
     """
     from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextScope, QgsExpressionContextUtils
     expr = QgsExpression(expression or '')
@@ -549,6 +552,11 @@ def worker_expression_context(layer, expression):
     for name in _MEASURE_VARIABLES:
         if source.hasVariable(name):
             scope.setVariable(name, source.variable(name))
+    if metres:
+        from ..public_api.measures import measure_scope
+        override = measure_scope(source.variable('_layer_crs'))
+        for name in ('project_ellipsoid', 'project_distance_units', 'project_area_units'):
+            scope.setVariable(name, override.variable(name))
     context = QgsExpressionContext()
     context.appendScope(scope)
     return context

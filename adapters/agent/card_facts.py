@@ -1,0 +1,176 @@
+# -*- coding: utf-8 -*-
+"""What the project and the disk say about a call the user is asked about (2026-11-29): the facts its card words.
+
+Read only, on the main thread, before the question. Nothing here raises for a layer that is not found or a folder
+that cannot be read: the card is asked all the same, with less to say.
+"""
+from __future__ import annotations
+
+import logging
+import os
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+
+logger = logging.getLogger("FilterMate.agent")
+
+
+def default_of(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]], name: str) -> Any:
+    """The value of an argument, or the default of the schema of its tool (the call runs with it)."""
+    if arguments.get(name) is not None:
+        return arguments[name]
+    properties = (schema or {}).get("properties", {}) if isinstance(schema, Mapping) else {}
+    return (properties.get(name) or {}).get("default")
+
+
+def removal_facts(references: Sequence[Any]) -> Tuple[List[str], List[str], int]:
+    """``(layers held in memory only, layers with unsaved edits, layers that will be removed)`` for a removal.
+
+    A layer in memory has no source to bring it back from: Undo cannot restore it (turn_effects keeps no definition
+    for it). A layer with unsaved edits is not removed (project_control.remove_layers refuses it: its edit buffer
+    would not come back). Layers are counted once, whatever the number of ways they are named by."""
+    memory: List[str] = []
+    unsaved: List[str] = []
+    removed = set()
+    try:
+        from qgis.core import QgsVectorLayer
+        from ...adapters.public_api.operations import resolve_layer
+    except ImportError:  # no project to read here: the card says less
+        logger.debug("Agent card: layers not readable", exc_info=True)
+        return memory, unsaved, 0
+    memory_ids = set()
+    for reference in references or ():
+        try:
+            layer = resolve_layer(str(reference))
+            if layer is None:
+                continue
+            if isinstance(layer, QgsVectorLayer) and layer.isEditable() and layer.isModified():
+                if layer.name() not in unsaved:
+                    unsaved.append(layer.name())
+                continue
+            removed.add(layer.id())
+            if layer.providerType() == "memory" and layer.id() not in memory_ids:
+                memory_ids.add(layer.id())
+                memory.append(layer.name())
+        except Exception:  # a layer going away under the question: the card says less
+            logger.debug("Agent card: layer not read", exc_info=True)
+    return memory, unsaved, len(removed)
+
+
+def export_folder(root, subfolder: str) -> Optional[str]:
+    """The folder an export writes into, when it can be told without asking anything: the export folder the user
+    chose, and the sub-folder if it is valid. None when no export folder is chosen yet (it is asked at the first
+    export) or the sub-folder is invalid."""
+    if root is None:
+        return None
+    try:
+        from ...filtermate_api.export_root import resolve_export_folder
+        return str(resolve_export_folder(root, subfolder))
+    except (ValueError, OSError, RuntimeError):
+        return None
+
+
+def export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]], root) -> Dict[str, Any]:
+    """``_export_layers_facts``, that never raises: what cannot be read is left unsaid (the card still asks)."""
+    try:
+        return _export_layers_facts(arguments, schema, root)
+    except Exception:
+        logger.debug("Agent card: export not read", exc_info=True)
+        return {"folder": None, "subfolder": "export", "zipped": False, "existing": [], "predicted": False,
+                "vector": "GPKG", "raster": None, "cloud": None, "package": "", "single": "", "styles": ""}
+
+
+def _export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]], root) -> Dict[str, Any]:
+    """The folder, the formats and the files an export of layers would replace.
+
+    ``existing``: files of the folder the export would overwrite; ``predicted``: whether the names could be told
+    exactly (the layers are found and of distinct names, no zip, no single GeoPackage, no style file, no point cloud,
+    nothing skipped): otherwise the card says the rule, not a list that may be incomplete."""
+    from ...adapters.public_api.operations import _NO_STYLE_FORMATS, _package_stem, layer_kind, resolve_layer
+    from ...adapters.qgis.coverage_layers.exporters import output_path
+    from ...core.domain.api_requests import VECTOR_EXPORT_FORMATS
+    from ...core.domain.layer_kind import LayerKind
+
+    def arg(name):
+        return default_of(arguments, schema, name)
+
+    subfolder = str(arg("subfolder") or "export")
+    folder = export_folder(root, subfolder)
+    vector_format, raster_format, cloud_format = (str(arg("vector_format") or "GPKG"), str(arg("raster_format") or "COG"),
+                                                   str(arg("point_cloud_format") or "LAZ"))
+    zipped, single = bool(arg("zip")), bool(arg("single_file"))
+    styles = str(arg("styles") or "none")
+    kinds = set()
+    names: List[Tuple[str, str]] = []
+    complete = True
+    for reference in arguments.get("layers") or ():
+        layer = None
+        try:
+            layer = resolve_layer(str(reference))
+        except Exception:
+            logger.debug("Agent card: layer not read", exc_info=True)
+        if layer is None:
+            complete = False
+            kinds.add(LayerKind.VECTOR)  # not found: the format of a vector layer is the one told
+            continue
+        kind = layer_kind(layer)
+        if kind is LayerKind.RASTER and _skipped_raster(layer):
+            complete = False  # a web basemap is not exported (operations.export_layers skips it)
+            continue
+        kinds.add(kind)
+        if kind is LayerKind.VECTOR:
+            names.append((layer.name(), VECTOR_EXPORT_FORMATS.get(vector_format, ("", ""))[1]))
+        elif kind is LayerKind.RASTER:
+            names.append((layer.name(), ".tif"))
+        else:
+            complete = False
+    stems = [os.path.basename(output_path("", name, extension)).lower() for name, extension in names]
+    predicted = (bool(folder) and complete and not zipped and not single and bool(names) and styles == "none"
+                 and len(set(stems)) == len(stems))
+    existing: List[str] = []
+    if folder and predicted:
+        candidates = [os.path.basename(output_path(folder, name, extension)) for name, extension in names]
+        existing = [name for name in dict.fromkeys(candidates) if os.path.exists(os.path.join(folder, name))]
+    # The style files are written beside vector layers (not CSV, XLSX, nor a single GeoPackage, which holds them) and
+    # as a .qml beside rasters.
+    styled = ""
+    if styles != "none":
+        if (LayerKind.VECTOR in kinds and vector_format not in _NO_STYLE_FORMATS and not single) or (
+                LayerKind.RASTER in kinds and styles == "qml"):
+            styled = styles
+    package = _package_stem(str(arg("package_name") or "export"))
+    return {"folder": folder, "subfolder": subfolder, "zipped": zipped, "existing": existing, "predicted": predicted,
+            "vector": vector_format if LayerKind.VECTOR in kinds else None,
+            "raster": raster_format if LayerKind.RASTER in kinds else None,
+            "cloud": cloud_format if LayerKind.POINT_CLOUD in kinds else None,
+            "package": package if zipped else "", "single": package if single and not zipped else "",
+            "styles": styled}
+
+
+def _skipped_raster(layer) -> bool:
+    """A raster the export skips: a web basemap, a rendered image that holds no data."""
+    try:
+        from ...adapters.qgis.point_cloud_capability import is_non_analysis_raster
+        return bool(is_non_analysis_raster(layer))
+    except Exception:
+        return False
+
+
+def export_layout_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]], root) -> Dict[str, Any]:
+    """The folder, the format and whether the pages of an atlas are written, for an export of a layout."""
+    subfolder = str(default_of(arguments, schema, "subfolder") or "layouts")
+    return {"folder": export_folder(root, subfolder), "subfolder": subfolder,
+            "format": str(default_of(arguments, schema, "format") or "pdf").upper(),
+            "atlas": bool(default_of(arguments, schema, "atlas"))}
+
+
+def matching_count(arguments: Mapping[str, Any]) -> Optional[int]:
+    """How many features a deletion would delete, None when it cannot be counted (the call would be refused, and the
+    card then says nothing of a count)."""
+    try:
+        from ...adapters.public_api.feature_edits import count_to_delete
+        return count_to_delete(str(arguments.get("layer") or ""), str(arguments.get("expression") or ""),
+                               bool(arguments.get("selected_only")))
+    except ValueError:
+        return None
+    except Exception:  # a layer going away under the question
+        logger.debug("Agent card: features not counted", exc_info=True)
+        return None

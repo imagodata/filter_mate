@@ -21,7 +21,7 @@ def _read(layer, expression, limit, *, protect_selection=False, timeout_ms=30000
     from .async_query import SnapshotQueryTask, _watcher, worker_expression_context
     from ..agent.bounded_http import on_abort
 
-    context = worker_expression_context(layer, expression)
+    context = worker_expression_context(layer, expression, metres=True)  # the agent's: metres
     if context is None:
         raise ValueError('this expression cannot be evaluated safely on a layer snapshot')
     request = QgsFeatureRequest().setFilterExpression(expression).setExpressionContext(context)

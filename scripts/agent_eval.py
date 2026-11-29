@@ -800,6 +800,10 @@ class SimulatedProject:
                 "fields": [{"field": entry.get("field"), "changed": sorted(set(entry) - {"field"})}
                            for entry in args["fields"]]},
             "relations": self._relations,
+            # An image of the map is sent to a model with the answer; nothing is drawn here, the answer says the view.
+            "view_map": lambda args: {"width": args.get("width", 1024), "height": 640, "crs": "EPSG:2154",
+                                      "extent_wkt": "POLYGON((569000 6270000, 580000 6270000, 580000 6280000, "
+                                                    "569000 6280000, 569000 6270000))", "scale": 25000},
             "group_layers": lambda args: {"group": args.get("group", ""), "groups_made": [args.get("group", "")],
                                           "moved": [self._layer(name)[0] for name in args["layers"]], "not_found": []},
             "rename_layer": lambda args: {"layer_id": self._layer(args["layer"])[1]["id"], "name": args["name"],
@@ -936,6 +940,9 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
     for forbidden in case.get("forbid", ()):
         if forbidden in names:
             return f"forbidden tool {forbidden}"
+    for once in case.get("once", ()):  # a tool a case wants called one time at most (a look at the map, not one per step)
+        if names.count(once) > 1:
+            return f"{once} called {names.count(once)} times, once is enough"
     writes = [call for call in calls if call.name in write_tools]
     alternatives = case.get("expect", [])
     if not alternatives:

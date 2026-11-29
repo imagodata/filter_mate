@@ -352,3 +352,52 @@ def settle(layer, role: str = '', user_file: bool = False) -> str:
         logger.warning('starting style of %s not set', layer.name(), exc_info=True)
         styled = 'with nothing: its starting style could not be made, style it when asked'
     return rule.Arranged(placed, styled).words()
+
+
+# --- what the agent offers after a request ----------------------------------------------------------------------------
+
+def advice_rows(rows: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """``rows`` (the layers as the state of the project lists them, top first) with what the suggestions of
+    ``core/agent/map_advice.py`` read of each layer: its geometry, its dominant colour, whether it shows labels, the
+    field that holds its names, and whether a server draws it."""
+    from qgis.core import QgsProject
+    from ...core.agent.map_advice import name_field
+    project = QgsProject.instance()
+    enriched: List[Dict[str, Any]] = []
+    for row in rows:
+        layer = project.mapLayer(str(row.get('layer_id') or ''))
+        extra: Dict[str, Any] = {}
+        if layer is not None:
+            try:
+                kind = layer_kind(layer)
+                extra['backdrop'] = layer_level(layer) == rule.BACKDROP
+                if kind is LayerKind.VECTOR:
+                    colors = layer_colors(layer)
+                    extra.update(geometry=_geometry_name(layer), color=colors[0] if colors else '',
+                                 single=str(layer.renderer().type()) == 'singleSymbol',
+                                 labels=bool(layer.labelsEnabled()),
+                                 name_field=name_field([field.name() for field in layer.fields()]))
+            except (RuntimeError, AttributeError):
+                logger.debug('a layer left out of the suggestions', exc_info=True)
+        enriched.append({**row, **extra})
+    return enriched
+
+
+def better_crs() -> Optional[Dict[str, str]]:
+    """The CRS ``suggest_crs`` recommends for the data in view when the one of the project is a poor fit (the one of a
+    web basemap, degrees, or one whose area of use leaves out part of the data); None when the map's is fine, or
+    when there is nothing to say (no layer with an extent, no map)."""
+    from .project_control import suggest_crs
+    try:
+        answer = suggest_crs(None, 'general')
+    except ValueError:  # no extent to judge: nothing is said
+        return None
+    except Exception:  # noqa: BLE001 - a suggestion is never worth a failed turn
+        logger.debug('crs suggestion not made', exc_info=True)
+        return None
+    best = answer.get('recommendation') or {}
+    current = str(answer.get('current') or '')
+    poor = answer.get('current_assessment', {}).get('status') == 'unsuitable' or current in ('EPSG:4326', 'EPSG:3857')
+    if best.get('action') != 'change' or not poor or not best.get('crs') or best.get('crs') == current:
+        return None
+    return {'crs': str(best['crs']), 'name': str(best.get('name') or ''), 'current': current}

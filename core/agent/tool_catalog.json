@@ -406,7 +406,7 @@
   {
    "name": "run_algorithm",
    "title": "Run a Processing algorithm",
-   "description": "Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project. Runs models and installed providers too. Outputs, file-only providers included, are files in QGIS' temporary folder until the user saves the project and layers. Undoing the turn removes output layers. Returns layers [{output, layer_id, name, layer_kind, feature_count}], values (what the algorithm answers besides layers: statistics...), not_made and messages (its warnings). Inputs are layers of the project only, never a path or a URL; expressions take the functions of select_features and math, text and geometry ones.",
+   "description": "Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project. Runs models and installed providers too. Outputs, file-only providers included, are files in QGIS' temporary folder until the user saves the project and layers. Undoing the turn removes output layers. Returns layers [{output, layer_id, name, layer_kind, feature_count}], values (what the algorithm answers besides layers: statistics...), not_made and messages (its warnings). Inputs are layers of the project only, never a path or a URL; expressions take the functions of select_features and math, text and geometry ones. Areas and distances ($area, area(), a buffer) are in metres: an input in degrees is reprojected first, measures says to what.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,
@@ -626,7 +626,7 @@
      },
      "buffer": {
       "default": 0.0,
-      "description": "Around the source, in metres (CRS units if projected); negative shrinks",
+      "description": "Around the source, in metres; negative shrinks",
       "maximum": 10000000.0,
       "minimum": -10000000.0,
       "type": "number"
@@ -904,7 +904,7 @@
      },
      "buffer": {
       "default": 0.0,
-      "description": "In the CRS units of the first target",
+      "description": "In metres",
       "maximum": 10000000.0,
       "minimum": -10000000.0,
       "type": "number"

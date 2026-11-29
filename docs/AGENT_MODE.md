@@ -450,6 +450,22 @@ handlers accept, and their kind):
   call reaches, not as a whole (`permissions.grant_key`): `add_layer` for the host of its address (local files are
   another yes), `delete_features` for its layer. A text read on the web cannot ride a yes given to another address.
   The question shows the address whole, up to 600 characters after the host, and says how many are not shown.
+- **What a card says is true of the call, not of its tool** (`ui/controllers/agent_card_texts.py`, the facts read by
+  `adapters/agent/card_facts.py`; the questions say Yes and No everywhere). `add_layer` of a file of the computer is no
+  "remote source" and carries no warning (Undo takes it back); of an address on the host of a source ticked it says so
+  and that the request cannot be taken back; of any other address it says it is none of the sources and warns.
+  `remove_layers` lists what Undo really gives back (measured in QGIS: the layer comes back with its style and filter,
+  its data files are never deleted) and what it does not: a layer held in memory only is lost for good; a layer with
+  unsaved edits is not removed (the tool refuses it). `export_layers` and `export_layout` say the folder they write into (the export folder and the sub-folder), the
+  format of each kind of layer, and whether a file is replaced: an export of layers overwrites a file of the same name
+  (the card names the files it will replace when it can tell them exactly, and says the rule otherwise: style files, a
+  zip, a single GeoPackage), an export of a layout never does (`…_2`), a zip neither. A connector
+  action shows its arguments in words, and `delete_features` the number of features that match. The third button's
+  scope is written under the buttons: every file of the computer, every layer from that host, the features of that
+  layer, any removal, any export, or the tool by name. The arguments of a `cross_filter` or a `point_cloud_filter`
+  are words for every kind of source (`Slope ≤ 10 %`, `Aspect from 135° to 225°`, `Pixel classes 1, 3, 5`,
+  `Classes 2 (Ground), 6 (Building)`, `at least 50 % of the area of the feature`), a value no case knows as `name
+  value`, never JSON.
 - The level is read at each call (`ChatEngine(policy=...)`), and the mode sent with each request, after the project
   summary, when it is not Act (the system prompt stays constant for the cache).
 - An invalid call is never asked nor refused: it runs to answer its mistake.
@@ -536,6 +552,15 @@ handlers accept, and their kind):
   (the MCP server, the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and
   `integrations`).
+- **The effort chip and the network mark**: the icon of the chip is a gauge that shows the level
+  (`effort_icon_key` in `ui/styles/mockup_design.py`: `effort_none` / `minimal` / `low` / `medium` / `high` / `xhigh` /
+  `max`, and `effort_auto` for the default of the model), the same in the menu of the chip and in Model > Reasoning
+  effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
+  model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
+  begins (`set_working(True)`). A click on the mark opens `activity_menu`, filled by `activity_entries()` when it
+  opens: a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
+  works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
+  (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
 - For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
   `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
   `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),
@@ -869,6 +894,18 @@ addition: no question of its own, in any mode that lets the tool run (the Answer
   YlOrRd (Magma on a dark map) with the pixels under half a person transparent. A file or a table that holds a style of
   its own (a `.qml`, a style saved in the GeoPackage or the database; `loadDefaultStyle()` says so the same way in
   QGIS 3.22, 3.44 and 4.2) keeps it. Contours keep their own (brown, index lines thicker).
+- **What the model is told.** The state of the project sent with a request lists the layers top first with their
+  style in a few words (a line says when the user set an order of drawing of their own in QGIS, Layer Order panel: the
+  tree then does not say what covers what), and a new order or style is told as a change since the last answer.
+  `group_layers` takes `position` (1 is the first of the group; several layers go together; ignored when `above` is
+  given, and the answer says so).
+- **Suggestions.** After a request that changed the map (`MAP_CHANGING_TOOLS` of the controller), up to three buttons
+  under the last answer, none applied: a better CRS for the view (`suggest_crs`, when the map's is degrees or Web
+  Mercator or leaves out part of the data), the layers in the order of their kinds, labels on a layer just added
+  (a field of names, 300 features at most), two layers in one colour (`core/agent/map_advice.py`). A click sends the
+  matching request, which runs in the mode picked, as any typed one; each suggestion is offered once per
+  conversation; the Answer mode, which changes nothing, offers none. The model proposes in a sentence what it
+  would restyle or reorder of the user's layers, and looks once with `view_map` (when offered), never after each step.
 - **Answer.** Each answer carries `arranged` ("placed between 'A' and 'B'; styled #2a78d6, outlined, for a light
   map"); `add_osm_features` gives each layer its own, its count, and `counts` instead of one total of points, lines and
   polygons. `describe_layer` gives the colours of a layer (`style.colors`).
@@ -1149,8 +1186,8 @@ the conversation. What is offered stays offered, so the next request starts like
 same: one more tool, `use_tools`; a task of several steps, `load_skill`, once; and what the request arrives with is used.
 The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phrase of each in both languages, the
 ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
-`scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 313 cases of `--families`
-(scripted model): 893 requests to the model before, 728 after (-18 %); 22.10 M characters sent before, 19.71 M after (-11 %).
+`scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 315 cases of `--families`
+(scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
 
 The catalog is JSON because that server needs pydantic and the MCP SDK, which QGIS does not have. A test fails when the
 two disagree. The chat leaves out `undo_filter`, `redo_filter` and `filter_status`: the first two only walk the dock's
@@ -1446,7 +1483,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-317 cases in French and English (54 shared, 169 with the skills, 61 of the modes and permissions, 33 of coverage; 313
+319 cases in French and English (54 shared, 171 with the skills, 61 of the modes and permissions, 33 of coverage; 315
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

@@ -22,6 +22,9 @@ MAX_CRS_CHARS = 80  # of a CRS that has no identifier: its description
 HEADER = "Project when this request was sent (for reference; describe_layer gives the details of a layer):"
 CHANGES_HEADER = "Changed in QGIS since your last answer (by the user, or another application):"
 LAYERS_HEADER = "Layers, top of the map first (each is drawn over the ones below it):"
+# The user set an order of drawing of their own in QGIS (Layer Order panel): the tree no longer says what covers what.
+CUSTOM_ORDER_HEADER = ("Layers in the order of the layer tree (the user set another order of drawing in QGIS, Layer "
+                       "Order panel: the tree does not say what covers what):")
 MAX_ORDER_NAMES = 15  # layers named when the order changed
 MAX_STYLE_CHARS = 70  # of the style of one layer: its renderer, a colour, its labels
 # Token diet, lot 3: a request after the first sends what changed only, or this line.
@@ -270,7 +273,7 @@ def project_summary(layers: Iterable[Mapping[str, Any]], selections: Iterable[Ma
         lines.append(f"Fields of the active layer: {fields}")
     project_crs = _crs(view.get("project_crs"))
     if len(rows) > 1:
-        lines.append(LAYERS_HEADER)
+        lines.append(CUSTOM_ORDER_HEADER if view.get("custom_order") else LAYERS_HEADER)
     lines.extend(_layer_line(row, project_crs) for row in rows[:MAX_LAYERS])
     if len(rows) > MAX_LAYERS:
         lines.append(f"- and {len(rows) - MAX_LAYERS} more layers")

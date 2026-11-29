@@ -94,3 +94,12 @@ def test_the_pools_of_an_earlier_conversation_are_forgotten_by_the_families_of_t
     assert chat.controller._later == {} and chat.controller._by_name == {}
     assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
     assert chat.state.offered == []
+
+
+def test_a_turn_of_its_own_can_send_without_the_words_bringing_anything(chat):
+    """``_on_send(text, preoffer=False)``: the caller that brings its own tools skips the decision of the words."""
+    import inspect
+    parameter = inspect.signature(type(chat.controller)._on_send).parameters["preoffer"]
+    assert parameter.default is True and parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
+    source = inspect.getsource(type(chat.controller)._on_send)
+    assert "if preoffer else ()" in source

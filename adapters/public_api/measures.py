@@ -1,0 +1,157 @@
+# -*- coding: utf-8 -*-
+"""Measures of the agent: square metres and metres, on the ellipsoid, whatever the CRS and the settings of the project.
+
+``$area``, ``$length`` and ``$perimeter`` are measured by QGIS from the variables of the expression context
+(``project_ellipsoid``, ``project_distance_units``, ``project_area_units``, and ``_layer_crs`` of the layer). A context
+without them (the one of a Processing run: 2026-11-29, ``$area >= 10000`` kept nothing on a layer in degrees) or a project
+with no ellipsoid or with other units measures in the units of the CRS of the layer. :func:`measure_scope` gives a scope
+to append last, which overrides them, without touching the settings of the project. Planar functions (``area($geometry)``,
+``buffer``...) cannot be made right that way: :func:`needs_metric_crs` says when a layer must be reprojected first.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Optional
+
+NO_ELLIPSOID = ('', 'NONE')
+# Web Mercator keeps no distance or area but at the equator (+87 % of an area at 43 degrees of latitude).
+_WEB_MERCATOR = frozenset({'EPSG:3857', 'EPSG:900913', 'EPSG:3785', 'ESRI:102100', 'ESRI:102113'})
+
+
+def _safe(function, default: Any = '') -> Any:
+    try:
+        return function()
+    except Exception:  # an API a version of QGIS does not have, a CRS without an ellipsoid
+        return default
+
+
+def measure_ellipsoid(crs=None, project=None) -> str:
+    """The ellipsoid to measure on: the one of the project, else the one of ``crs`` ('' when it has none)."""
+    from qgis.core import QgsProject
+    project = project or QgsProject.instance()
+    ellipsoid = _safe(project.ellipsoid) or ''
+    if ellipsoid.upper() in NO_ELLIPSOID and crs is not None and crs.isValid():
+        ellipsoid = _safe(crs.ellipsoidAcronym) or ''
+    return '' if ellipsoid.upper() in NO_ELLIPSOID else ellipsoid
+
+
+def measure_scope(crs=None, project=None):
+    """A QgsExpressionContextScope for ``$area``, ``$length`` and ``$perimeter`` in square metres and metres.
+
+    Append it after the project scope. Its ellipsoid is the one of the project or, when it has none, the one of
+    ``crs`` (the CRS of the layer measured): never a planar measure in degrees, nor in the units of a projection.
+    """
+    from qgis.core import QgsExpressionContextScope, QgsProject, QgsUnitTypes
+    project = project or QgsProject.instance()
+    scope = QgsExpressionContextScope()
+    ellipsoid = measure_ellipsoid(crs, project)
+    # Settings of the project are never changed: the variables of this scope shadow the ones of its project scope.
+    scope.setVariable('project_ellipsoid', ellipsoid or 'NONE')
+    scope.setVariable('project_distance_units', QgsUnitTypes.encodeUnit(metres()))
+    scope.setVariable('project_area_units', QgsUnitTypes.encodeUnit(square_metres()))
+    return scope
+
+
+def metres():
+    from qgis.core import QgsUnitTypes
+    holder = QgsUnitTypes.DistanceUnit
+    return getattr(holder, 'Meters', None) or getattr(holder, 'DistanceMeters')
+
+
+def square_metres():
+    from qgis.core import QgsUnitTypes
+    holder = QgsUnitTypes.AreaUnit
+    return getattr(holder, 'SquareMeters', None) or getattr(holder, 'AreaSquareMeters')
+
+
+_MEASURED = re.compile(r'\$(?:area|length|perimeter)\b')
+
+
+def project_measure_problem(layer, text: str) -> str:
+    """Why ``$area``, ``$length`` or ``$perimeter`` of ``text``, kept in a style or a filter, would not be in metres.
+
+    What QGIS stores is evaluated later, with the measure settings of the project: no ellipsoid on a layer in degrees,
+    or units other than metres, and the number means something else than the model wrote. '' when it is in metres.
+    """
+    if not _MEASURED.search(text or ''):
+        return ''
+    from qgis.core import QgsProject, QgsUnitTypes
+    project = QgsProject.instance()
+    reasons = []
+    if not measure_ellipsoid(None, project) and needs_metric_crs(layer.crs()):
+        reasons.append(f"no ellipsoid, on a layer in {crs_label(layer.crs())}")
+    if _safe(project.distanceUnits, None) not in (None, metres()):
+        reasons.append(f"distances in {QgsUnitTypes.toString(project.distanceUnits())}")
+    if _safe(project.areaUnits, None) not in (None, square_metres()):
+        reasons.append(f"areas in {QgsUnitTypes.toString(project.areaUnits())}")
+    if not reasons:
+        return ''
+    return (f"$area, $length and $perimeter follow the measure settings of the project ({'; '.join(reasons)}): they "
+            "would not be in metres. Change them in Project Properties > General > Measurements, or compute the "
+            "value in a field first (add_field with a formula)")
+
+
+def measure_context(layer):
+    """The global, project and layer variables of ``layer`` with the measures in metres (a QgsExpressionContext)."""
+    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
+    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    context.appendScope(measure_scope(layer.crs()))
+    return context
+
+
+def is_web_mercator(crs) -> bool:
+    return crs is not None and (_safe(crs.authid) or '').upper() in _WEB_MERCATOR
+
+
+def needs_metric_crs(crs) -> bool:
+    """True when a planar measure in ``crs`` is not in metres, or not true: degrees, feet, Web Mercator."""
+    if crs is None or not crs.isValid():
+        return False
+    if crs.isGeographic():
+        return True
+    if is_web_mercator(crs):
+        return True
+    return _safe(crs.mapUnits, None) != metres()
+
+
+def crs_label(crs) -> str:
+    """``EPSG:4326`` or, for a CRS of its own, its description."""
+    if crs is None:
+        return ''
+    return _safe(crs.authid) or (_safe(crs.toProj) or _safe(crs.description) or 'a custom CRS')[:120]
+
+
+def metric_crs_for(layer, purpose: str = 'distances') -> Optional[Any]:
+    """The CRS in metres to measure ``layer`` in: the one of the project when it is one, else a suggested one.
+
+    The CRS of the project when it is projected, in metres and not Web Mercator. Else the first projection in metres
+    ``suggest_crs`` proposes for the data of the layer (``purpose``: areas, distances, shapes), else the UTM zone of its
+    centre. None when the layer has no extent to place it.
+    """
+    from qgis.core import QgsCoordinateReferenceSystem, QgsProject
+    project_crs = QgsProject.instance().crs()
+    if project_crs.isValid() and not needs_metric_crs(project_crs):
+        return project_crs
+    try:
+        from .project_control import suggest_crs
+        custom = None
+        for row in suggest_crs([layer.id()], purpose).get('suggestions', []):
+            crs = QgsCoordinateReferenceSystem(row['crs'])
+            if crs.isValid() and not needs_metric_crs(crs):
+                if crs.authid():  # an official system first: a CRS made for the data has no name to give back
+                    return crs
+                custom = custom or crs
+        if custom is not None:
+            return custom
+    except (ValueError, KeyError, TypeError):
+        pass
+    try:
+        from ...core.agent.projections import utm
+        from qgis.core import QgsCoordinateTransform
+        wgs84 = QgsCoordinateReferenceSystem('EPSG:4326')
+        centre = QgsCoordinateTransform(layer.crs(), wgs84, QgsProject.instance().transformContext()).transform(
+            layer.extent().center())
+        crs = QgsCoordinateReferenceSystem(utm(centre.x(), centre.y())[0])
+        return crs if crs.isValid() else None
+    except Exception:  # no extent, a CRS that cannot be transformed
+        return None

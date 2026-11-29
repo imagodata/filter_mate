@@ -56,12 +56,15 @@ from ...core.agent.sources import (
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
 )
 from ...core.agent.modes import ACT, mode_or_default
+from ...core.agent import map_advice
 from ...core.agent.postures import ACT as POSTURE_ACT
-from ...core.agent.postures import AUTO, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode
+from ...core.agent.postures import (
+    AUTO, RESPOND, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode,
+)
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
     RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
-    asked_alone, https_host, risk_of,
+    asked_alone, grant_key, https_host, risk_of,
 )
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
 from ...core.agent.recipes import (
@@ -115,6 +118,8 @@ from ...filtermate_api.main_thread import QGISBusy
 from ...filtermate_api.qgis_accessor import QGISFilterMateAccessor
 from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
+from . import agent_card_texts as card_texts
+from ...adapters.agent import card_facts
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
@@ -163,6 +168,16 @@ def _style_of(digest, layer) -> str:
     except Exception:  # noqa: BLE001
         logger.debug("Agent: style of a layer not read", exc_info=True)
         return ""
+
+
+# The tools after which the map may deserve a suggestion (``_offer_map_suggestions``): they bring a layer in or change
+# how the layers are drawn or ordered.
+MAP_CHANGING_TOOLS = frozenset({
+    "add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
+    "add_database_table", "contour_lines", "make_cartogram", "run_algorithm", "duplicate_layer", "local_copy",
+    "set_layer_style", "design_style", "apply_style_preset", "group_layers", "set_layers_visibility", "map_theme",
+    "remove_layers"})
+MAX_SUGGESTED_NAME = 60  # characters of a layer name in a button or in the request it sends
 
 
 def destination_text(preset: str, model: str) -> str:
@@ -295,6 +310,8 @@ class AgentChatController(QObject):
         self._building = False
         self._transcript = []
         self._seen = None  # project_state when the last answer ended
+        self._suggested = set()  # the keys of the map suggestions offered in this conversation (core/agent/map_advice.py)
+        self._layers_before_request = set()
         # Changes of the sources, the MCP server or the provider the agent made during a request: applied when it ends.
         self._pending_options = []
         self._interface_handoffs = []
@@ -315,6 +332,7 @@ class AgentChatController(QObject):
         self.panel.input.skill_rows = self._skill_command_rows
         self.panel.layer_link_clicked.connect(self._on_layer_link)
         self.panel.refresh_examples()  # drawn for an unknown state in the panel: now for the project
+        self.panel.activity_proposals = self._map_proposals  # the improvements of the map, in the menu of the mark
         self.panel.send_requested.connect(self._on_send)
         self.panel.queued_send_requested.connect(self._on_queued_send)
         self.panel.queued_push_requested.connect(self._on_queued_push)
@@ -3798,6 +3816,7 @@ class AgentChatController(QObject):
         self._connectors = None
         self._connectors_shown = set()
         self._seen = None  # another conversation has seen nothing yet
+        self._suggested = set()
         self._context_memory.forget()
 
     def _reset_view(self) -> Optional[bool]:
@@ -3938,9 +3957,12 @@ class AgentChatController(QObject):
         self.panel.set_status(_tr("Message sent to the running agent; applied at its next step."))
         return True
 
-    def _on_send(self, text: str, mode: str = "", queued: bool = False) -> bool:
+    def _on_send(self, text: str, mode: str = "", queued: bool = False, preoffer: bool = True) -> bool:
         """Send ``text`` in the mode picked under the line, or in ``mode``: a posture (that of a message queued, of a
-        request sent again) or a legacy mode (the Go of a plan runs in Act)."""
+        request sent again) or a legacy mode (the Go of a plan runs in Act).
+
+        ``preoffer=False`` sends the request without the tools and the skill its words call for (``_preoffer``): for a turn
+        of its own, which brings its own tools."""
         if self.chat_busy():
             return False
         if self._mcp.busy:
@@ -3981,6 +4003,7 @@ class AgentChatController(QObject):
         self._offer_local_copy(values)
         self._last_request = text
         self._request_calls = []
+        self._layers_before_request = set(QgsProject.instance().mapLayers())
         self._memory_proposed = 0
         self._memory_request += 1
         self._exploring_offered = False
@@ -4002,7 +4025,9 @@ class AgentChatController(QObject):
         recap, self._recap = getattr(self, "_recap", ""), ""
         self._recap_sent = recap
         self._outcomes_sent = []
-        joined = self._preoffer(text, self._request_posture)
+        # ``preoffer=False``: a turn of its own (a read-only look at the map) brings its own tools and skills, and the words of
+        # its request must not add to them (core/agent/preoffer.py).
+        joined = self._preoffer(text, self._request_posture) if preoffer else ()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
                           preload=joined)
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
@@ -4021,6 +4046,10 @@ class AgentChatController(QObject):
             logger.debug("Agent: project summary not read", exc_info=True)
             return None
         view["active_fields"] = self._active_fields(view.get("active_layer_id"))
+        try:  # an order of drawing the user set apart from the tree (Layer Order panel)
+            view["custom_order"] = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+        except Exception:  # noqa: BLE001
+            view["custom_order"] = False
         return layers, view.get("selections") or [], view
 
     @staticmethod
@@ -4749,7 +4778,15 @@ class AgentChatController(QObject):
 
     def _ask_three(self, title: str, text: str, call=None) -> str:
         answer = self._ask_in_thread(title, text, with_conversation=True, call=call)
-        return ask_with_conversation(self._parent_widget, title, text) if answer is None else answer
+        return ask_with_conversation(self._parent_widget, title, text, self._scope_line(call)) \
+            if answer is None else answer
+
+    def _scope_line(self, call) -> str:
+        """What "Yes for this conversation" covers for ``call``, in a sentence; "" without a call."""
+        if call is None:
+            return ""
+        return card_texts.scope_line(card_texts.scope_of(
+            grant_key(call.name, call.arguments), call.name, self._connector_labels.get(call.name, "")))
 
     def _ask_in_thread(self, title: str, text: str, with_conversation: bool, call=None) -> Optional[str]:
         """A question of the permissions as a card of the thread, while the chat runs a request or a recipe: QGIS
@@ -4768,6 +4805,8 @@ class AgentChatController(QObject):
             # The title of the question when it says more than the name of the agent (a recipe, a live recipe).
             heading = title if title and title != _tr("FilterMate agent") else _tr("The agent asks before it acts")
             reversibility = self._reversibility_text(call) if call is not None else ""
+            # What "Yes for this conversation" covers, written under the buttons: this tool, this host, this layer.
+            scope = self._scope_line(call) if with_conversation else ""
             # The card writes how reversible the call is on a line of its own: the question, written for a dialog
             # too, ends with the same words (2026-11-29: the card read them twice).
             shown = text[:-len(reversibility)].rstrip() if reversibility and text.endswith(reversibility) else text
@@ -4776,9 +4815,10 @@ class AgentChatController(QObject):
                      "reversibility": reversibility,
                      "yes": _tr("Yes"), "no": _tr("No"), # The words of the dialog it replaces, already translated in its context.
                      "always": QCoreApplication.translate("AgentPanel", "Yes for this conversation"),
-                     "always_tip": QCoreApplication.translate(
+                     "always_tip": scope or QCoreApplication.translate(
                          "AgentPanel", "This action runs without asking again until you start a new conversation, "
                                        "open another project or change the mode."),
+                     "scope": scope,
                      "allowed": _tr("Allowed"), "allowed_always": _tr("Allowed for this conversation"),
                      "refused": _tr("Refused")}
             card = self.panel.add_confirm_card(texts, shown, with_conversation)
@@ -4880,6 +4920,22 @@ class AgentChatController(QObject):
                 parts.append(_tr("(selected features)").strip("()（）") if arguments.get("selected_only", True)
                              else QCoreApplication.translate("CoverageDockExtras", "whole layer"))
             told.add("selected_only")
+        if call.name in ("cross_filter", "geometry_filter") and arguments.get("coverage_min") not in (None, "") \
+                and "coverage_min" not in told:
+            parts.append(card_texts.coverage_words(arguments["coverage_min"], _tr("Yes"), _tr("No")))
+            told.add("coverage_min")
+        if call.name in ("cross_filter", "point_cloud_filter"):
+            # What a raster or a point cloud keeps, in words as the panel says it (never JSON).
+            for key, words in (("raster_selection", card_texts.raster_selection_words),
+                               ("point_cloud_criteria", card_texts.point_cloud_words),
+                               ("criteria", card_texts.point_cloud_words)):
+                if key in arguments:
+                    if arguments[key] not in (None, "", {}, []):
+                        parts.append(words(arguments[key], _tr("Yes"), _tr("No")))
+                    told.add(key)
+            if arguments.get("filter_source") is True:
+                parts.append(card_texts.masked_source_words())
+                told.add("filter_source")
         if combined:
             parts.append(combined)
         rest = dict(arguments)
@@ -4976,7 +5032,7 @@ class AgentChatController(QObject):
         """
         if self._asking_external or not self.chat_busy() or not self._card_questions:
             return None
-        allow = _tr("Allow")
+        allow = _tr("Yes")  # one vocabulary for the questions of the permissions: Yes and No
         questions = []
         for number, call in enumerate(calls, 1):
             detail = self._call_detail(call)
@@ -4984,7 +5040,7 @@ class AgentChatController(QObject):
             description = " · ".join(part for part in (detail, reversible) if part)
             questions.append(Question(header=f"{number}/{len(calls)}",
                                       question=one_line(self._describe(call), 160),
-                                      options=(Option(allow, description), Option(_tr("Refuse"), ""))))
+                                      options=(Option(allow, description), Option(_tr("No"), ""))))
         texts = {"other": _tr("Other"), "answer": _tr("Answer"), "no_answer": _tr("No answer"),
                  "close": _tr("Close without answering")}
         try:
@@ -5203,11 +5259,49 @@ class AgentChatController(QObject):
         seen = list(dict.fromkeys(names))
         return seen[:5] + ([f"+{len(seen) - 5}"] if len(seen) > 5 else [])
 
+    def _schema_of(self, call: ToolCallPart):
+        """The input schema of the tool of ``call``: its defaults are what the call runs with."""
+        spec = self._tools.get(call.name) if getattr(self, "_tools", None) else None
+        return getattr(spec, "input_schema", None)
+
+    @staticmethod
+    def _export_root_now():
+        """The export folder the user chose, None when none is chosen yet (nothing is asked here)."""
+        from ...filtermate_api.config import configured_export_root
+        return configured_export_root()
+
+    def _add_layer_kind(self, call: ToolCallPart) -> str:
+        """Where an ``add_layer`` leads: a file of this computer, an address on the host of a source ticked, or any
+        other address."""
+        source = str(call.arguments.get("source") or "").strip() if isinstance(call.arguments, dict) else ""
+        if not source.lower().startswith("https://"):
+            return card_texts.LOCAL_FILE
+        spec = self._tools.get("add_layer") if getattr(self, "_tools", None) else None
+        policy = getattr(self, "_policy", None)
+        if spec is not None and policy is not None and policy.from_enabled_source(spec, call.arguments):
+            return card_texts.ENABLED_SOURCE
+        return card_texts.OTHER_ADDRESS
+
     def _reversibility_text(self, call: ToolCallPart) -> str:
         """How reversible a call is, in one line for its card (S3): from its risk class, not its wording."""
         spec = self._tools.get(call.name) if getattr(self, "_tools", None) else None
         if call.name == "delete_features":
             return _tr("↩ Undoable until the layer edits are saved.")  # staged in the edit buffer, as its text says
+        # What is true of this call, not of its class of risk (2026-11-29): a file of this computer is not "outside
+        # QGIS", a layer removed comes back with Undo, a file written does not go away with it.
+        if call.name in self._connector_labels:
+            return card_texts.connector_undo()
+        if call.name == "add_layer":
+            return card_texts.add_layer_undo(self._add_layer_kind(call))
+        if call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL, "add_basemap", "add_service_layer"):
+            return card_texts.network_undo()
+        if call.name == "remove_layers":
+            memory, _unsaved, found = card_facts.removal_facts(call.arguments.get("layers") or [])
+            return card_texts.remove_layers_undo(memory, found)
+        if call.name == "export_layers":
+            return card_texts.export_undo()
+        if call.name == "export_layout":
+            return card_texts.export_layout_undo()
         risk = risk_of(spec) if spec is not None else OUTSIDE
         if risk == PROJECT:
             return _tr("↩ Undoable: Undo this turn takes it back.")
@@ -5220,12 +5314,23 @@ class AgentChatController(QObject):
         return ""
 
     def _confirm_text(self, call: ToolCallPart) -> str:
+        """The question of a call. Never raises: a card that could not be worded would turn into a silent refusal (the
+        engine counts a failed question as No), so it falls back to the generic wording of a tool without text."""
+        try:
+            return self._confirm_text_of(call)
+        except Exception:
+            logger.exception("Agent: the question of %s could not be worded", getattr(call, "name", "?"))
+            text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
+                one_line(self._describe(call), 200), "")
+            return text.replace("\n\n\n", "\n\n")
+
+    def _confirm_text_of(self, call: ToolCallPart) -> str:
         names = [one_line(layer, 100) for layer in (call.arguments.get("layers") or [])]
         layers = "\n".join(names[:MAX_LISTED]) + (f"\n(+{len(names) - MAX_LISTED})" if len(names) > MAX_LISTED else "")
         if call.name in self._connector_labels:
             text = _tr("The agent wants to run this action on an external connector:\n{}\n{}\n\nDo you agree?").format(
                 self._connector_labels[call.name],
-                json.dumps(call.arguments, ensure_ascii=False, default=str)[:500])
+                card_texts.connector_arguments(call.arguments, _tr("Yes"), _tr("No")))
         elif call.name == "local_copy":
             text = self._local_copy_question(call.arguments)
         elif call.name == "add_service_layer":
@@ -5241,26 +5346,32 @@ class AgentChatController(QObject):
             text = _tr("The agent wants to add this web basemap under the layers of the project:\n{}\n\nIts server "
                        "draws the map as you move it: it sees which areas you look at, and nothing of your layers. "
                        "Do you agree?").format(self._basemap_label(str(call.arguments.get("platform", ""))))
-        elif call.name in ("add_layer", ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
+        elif call.name == "add_layer":
+            kind = self._add_layer_kind(call)
+            source = str(call.arguments.get("source", "")).strip()
+            try:
+                shown = card_texts.shorten(source, 600) if kind == card_texts.LOCAL_FILE else display_source(source)
+            except ValueError:  # an address Python cannot read: the tool refuses it, the card shows it as it is
+                shown = card_texts.shorten(source, 600)
+            text = card_texts.add_layer_body(kind, shown)
+        elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
             # The elevation of an area and the features of OpenStreetMap are layers read from a server too: the same
             # words, already in every language.
             if call.name == ELEVATION_TOOL:
                 shown = self._elevation_label(str(call.arguments.get("platform", "")))
             elif call.name == POPULATION_TOOL:
                 shown = self._population_label(str(call.arguments.get("platform", "")))
-            elif call.name == OSM_TOOL:
+            else:
                 shown = "{}\n{}".format(self._osm_tags(call.arguments),
                                         self._osm_label(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))))
-            else:
-                shown = display_source(str(call.arguments.get("source", "")))
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "
                        "server by QGIS, and what the layer holds can be sent to the provider of the agent. "
                        "Do you agree?").format(shown)
         elif call.name == "export_layout":
-            text = _tr("The agent wants to export the layout {} as a {} file into the export folder ({}). A file of "
-                       "the same name there is replaced. Do you agree?").format(
-                one_line(str(call.arguments.get("name", "")), 100), str(call.arguments.get("format", "pdf")).upper(),
-                one_line(str(call.arguments.get("subfolder", "layouts")), 100))
+            facts = card_facts.export_layout_facts(call.arguments, self._schema_of(call), self._export_root_now())
+            text = card_texts.export_layout_body(
+                str(call.arguments.get("name", "")), facts["format"],
+                card_texts.export_folder_text(facts["folder"], facts["subfolder"]), facts["atlas"])
         elif call.name == "delete_features":
             chosen = str(call.arguments.get("expression") or "")
             if call.arguments.get("selected_only"):
@@ -5268,13 +5379,21 @@ class AgentChatController(QObject):
             text = _tr("The agent wants to delete features of this layer:\n{}\n{}\n\nThey stay in the edit buffer "
                        "until you save the layer edits, and undoing the turn brings them back. Do you agree?").format(
                 one_line(str(call.arguments.get("layer", "")), 100), one_line(chosen, 300))
+            matching = card_facts.matching_count(call.arguments)
+            if matching is not None:
+                text = text.replace("\n\n", "\n" + card_texts.matching_features(matching) + "\n\n", 1)
         elif call.name == "remove_layers":
-            text = _tr("The agent wants to remove these layers from the project (their files stay, their styles and "
-                       "filters here are lost):\n{}\n\nDo you agree?").format(layers)
+            memory, unsaved, _found = card_facts.removal_facts(call.arguments.get("layers") or [])
+            text = card_texts.remove_layers_body(layers, memory, unsaved)
         elif call.name in ("change_settings", "apply_settings_profile"):
             text = self._settings_text(call)
         elif call.name == "export_layers":
-            text = _tr("The agent wants to export these layers to files:\n{}\n\nDo you agree?").format(layers)
+            facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+            text = card_texts.export_layers_body(
+                layers, card_texts.export_folder_text(facts["folder"], facts["subfolder"]),
+                card_texts.export_format_words(facts["vector"], facts["raster"], facts["cloud"], facts["package"],
+                                               facts["single"], facts["styles"]),
+                card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"]))
         else:  # a change the level of autonomy shows first, or a tool added since these texts were written
             # The words of the question hold a line for the detail: none is left empty when the title says it all.
             text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
@@ -5416,6 +5535,7 @@ class AgentChatController(QObject):
         steps = recipe_steps(self._request_calls, self._tools)
         if steps:  # what "Save the last request as a recipe" keeps
             self._last_steps, self._last_steps_request = steps, self._last_request
+        changed_map = any(call[0] in MAP_CHANGING_TOOLS and not call[2] for call in self._request_calls)
         self._request_calls = []
         self._bind_cards()  # the engine recorded the turn before telling its end
         self._settle_auto_pin()
@@ -5495,6 +5615,8 @@ class AgentChatController(QObject):
                 return
             self.panel.show_error(*self._stop_words(outcome.reason, kept))
             return
+        if changed_map:
+            self._offer_map_suggestions()
         self._say(self._usage_words())  # the cards of the turn say what changed (mockup)
         self._run_interface_handoffs()
 
@@ -5516,6 +5638,118 @@ class AgentChatController(QObject):
                         callback()
                 except (ToolFailure, ValueError, RuntimeError) as exc:
                     self._say(_tr('The QGIS interface could not be opened: {}').format(exc), error=True)
+
+    def _offer_map_suggestions(self) -> None:
+        """After a request that changed the map, up to three buttons under the answer: a better CRS for the view, the
+        layers in the order of their kinds, labels on a layer just added, two layers in one colour. Nothing is applied:
+        a click sends the matching request, which runs in the mode picked, as any other (core/agent/map_advice.py).
+        Not in the Answer mode, which changes nothing, nor for a request that was stopped."""
+        if self._request_posture == RESPOND or self.chat_busy():
+            return
+        if getattr(self.panel, "history_shown", False) is True:  # the History or a conversation read from it is in view
+            return
+        try:
+            from ...adapters.public_api import map_coherence
+            rows = map_coherence.advice_rows(self._layer_rows())
+            added = set(QgsProject.instance().mapLayers()) - self._layers_before_request
+            try:
+                custom = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+            except (RuntimeError, AttributeError):
+                custom = False
+            # The CRS is judged last (it reads the extent of every layer shown): only when there is a place for it.
+            found = map_advice.suggestions(rows, None, added, self._suggested, custom)
+            if len(found) < map_advice.MAX_SUGGESTIONS:
+                crs = map_coherence.better_crs()
+                if crs and f"crs:{crs['crs']}" not in self._suggested:
+                    found = map_advice.suggestions(rows, crs, added, self._suggested, custom)
+            words = [(item, *self._suggestion_words(item)) for item in found]
+        except Exception:  # a suggestion is never worth a failed answer (nor a translation that cannot be filled)
+            logger.debug("Agent: map suggestions not made", exc_info=True)
+            return
+        if not found:
+            return
+        self.panel.add_note(_tr("Suggestions: nothing changes until you click one."))
+        for suggestion, label, request in words:
+            self._suggested.add(suggestion.key)
+            clicked = []
+
+            def click(_checked=False, text=request, ids=suggestion.ids, done=clicked) -> None:
+                if done:  # once: a second click is the same request twice
+                    return
+                gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+                if gone:  # the layer went (an undo, the user): the request would name another one of that name
+                    self.panel.set_status(_tr("That layer is gone: ask again."))
+                    return
+                if self._send_suggestion(text):
+                    done.append(True)
+            self.panel.add_link(label, click)
+
+    def _map_proposals(self):
+        """What a click on the activity mark may propose for the map now: ``(label, what a click does)``, up to three
+        (core/agent/map_advice.py), none in the Answer mode (which changes nothing) nor while a request runs. Offered as
+        often as asked, none sent: a click sends the request, in the mode picked, as the buttons under an answer do."""
+        if getattr(self, "_posture", "") == RESPOND or self.chat_busy() or getattr(self.panel, "history_shown", False) is True:
+            return []
+        try:
+            from ...adapters.public_api import map_coherence
+            rows = map_coherence.advice_rows(self._layer_rows())
+            try:
+                custom = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+            except (RuntimeError, AttributeError):
+                custom = False
+            found = map_advice.suggestions(rows, None, set(), set(), custom)
+            if len(found) < 2:  # the menu keeps two: the CRS (it reads every extent) only when there is room for it
+                crs = map_coherence.better_crs()
+                if crs:
+                    found = map_advice.suggestions(rows, crs, set(), set(), custom)
+            proposals = []
+            for suggestion in found:
+                label, request = self._suggestion_words(suggestion)
+                ids = suggestion.ids
+
+                def send(text=request, ids=ids) -> None:
+                    gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+                    if gone:  # the layer went since the menu opened: the request would name another of that name
+                        self.panel.set_status(_tr("That layer is gone: ask again."))
+                        return
+                    self._send_suggestion(text)
+                proposals.append((label, send))
+            return proposals
+        except Exception:  # a proposal is never worth a menu that does not open
+            logger.debug("Agent: map proposals not made", exc_info=True)
+            return []
+
+    @staticmethod
+    def _suggestion_words(suggestion):
+        """``(label of the button, request it sends)`` of a map suggestion, in the language of the interface."""
+        # Names come from the data (a service title, a file name): one line, cut, never a sentence of their own.
+        names = [one_line(name, MAX_SUGGESTED_NAME) for name in suggestion.names]
+        first = names[0] if names else ""
+        if suggestion.kind == map_advice.CRS:
+            code = suggestion.value if suggestion.value.upper().startswith(("EPSG:", "ESRI:")) else ""
+            label = _tr("Use {} for the map").format(first)
+            request = _tr("Set the project CRS to {}, the best fit for the area in view.").format(
+                f"{first} ({code})" if code and code != first else first)
+        elif suggestion.kind == map_advice.ORDER:
+            label = _tr("Put the layers in order")
+            request = _tr("Put the layers in the order of their kinds: points over lines, over polygons, over rasters, "
+                          "basemaps at the bottom. Keep my groups.")
+        elif suggestion.kind == map_advice.LABELS:
+            label = _tr("Label {}").format(first)
+            request = _tr("Label the layer {} with its field {}, with a halo.").format(first, suggestion.value)
+        else:
+            second = names[1] if len(names) > 1 else ""
+            label = _tr("Tell {} and {} apart").format(first, second)
+            request = _tr("Draw {} and {} in different colors of the same palette, readable together.").format(
+                first, second)
+        return label, request
+
+    def _send_suggestion(self, request: str) -> None:
+        """A button of a suggestion was clicked: its request is sent as if typed, unless one is running."""
+        if self.chat_busy():
+            self.panel.set_status(_tr("A request is already running: wait for its end, or stop it."))
+            return False
+        return bool(self._on_send(request))
 
     def _offer_to_carry_out(self) -> None:
         """A plan was written (the Plan mode): one click carries it out, in Act, with the plan in the conversation.

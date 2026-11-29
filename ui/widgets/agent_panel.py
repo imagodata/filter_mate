@@ -67,7 +67,7 @@ from ...core.agent.sources import (
     custom_from_json, source_group,
     custom_to_json, guess_source_kind, make_source, source_draft,
 )
-from ..styles.mockup_design import FONT_FAMILY, plugin_is_dark, render_icon, tokens
+from ..styles.mockup_design import FONT_FAMILY, effort_icon_key, effort_speed, plugin_is_dark, render_icon, tokens
 from ..styles.theme_manager import OWN_STYLE_PROPERTY
 
 PANEL_NAME = "AGENT"
@@ -102,6 +102,9 @@ PULL_PERMILLE = 1000  # the progress bar of a download counts in thousandths: a 
 
 
 MAX_REQUEST_CHARS = 4000  # what the history keeps of a request (adapters/agent/turn_checkpoint.MAX_LABEL)
+MAX_ACTIVITY_ENTRIES = 4  # what a click on the activity mark proposes, at most
+MAX_ACTIVITY_PROPOSALS = 2  # of them, the improvements of the map the controller offers
+ACTIVITY_MENU_TEXT_WIDTH = 340  # px: a longer request is cut with an ellipsis, whole in its tooltip
 MAX_RECIPE_STEPS_SHOWN = 12  # steps listed in the menu of a recipe
 # The entries of the feedback menu: the form, and its words in Vector > FilterMate (context FilterMate, translated).
 FEEDBACK_ENTRIES = (("usage", "Give your opinion"), ("feature", "Suggest a feature"),
@@ -644,15 +647,18 @@ def ask_code(parent, title: str, text: str, code: str) -> bool:
 ANSWER_NO, ANSWER_ONCE, ANSWER_CONVERSATION = "no", "once", "conversation"
 
 
-def ask_with_conversation(parent, title: str, text: str) -> str:
-    """Like ``ask_plain``, with a third answer: yes, and do not ask again in this conversation."""
+def ask_with_conversation(parent, title: str, text: str, scope: str = "") -> str:
+    """Like ``ask_plain``, with a third answer: yes, and do not ask again in this conversation. ``scope``: what that
+    answer covers, in a sentence (the card of the thread writes it under its buttons too)."""
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
     box.setText(text)
+    if scope:
+        box.setInformativeText(scope)
     always = box.addButton(_tr("Yes for this conversation"), QMessageBox.ButtonRole.AcceptRole)
-    always.setToolTip(_tr("This action runs without asking again until you start a new conversation, open another "
-                          "project or change the mode."))
+    always.setToolTip(scope or _tr("This action runs without asking again until you start a new conversation, open "
+                                   "another project or change the mode."))
     box.addButton(QMessageBox.StandardButton.Yes)
     no = box.addButton(QMessageBox.StandardButton.No)
     box.setDefaultButton(no)
@@ -807,6 +813,15 @@ class AgentPanel(QFrame):
         actions.setContentsMargins(0, 0, 0, 0)
         actions.setSpacing(4)
         self.activity_icon = AgentActivityIcon(self)
+        # A click on the mark proposes actions that fit the moment (``_activity_entries``); the menu is filled when it
+        # opens. ``activity_proposals`` is the controller's: the map improvements of core/agent/map_advice.py now, as
+        # ``(label, what a click does)``.
+        self.activity_proposals: Callable[[], Sequence[Tuple[str, Callable[[], None]]]] = lambda: ()
+        self.activity_menu = QMenu(self.activity_icon)
+        self.activity_menu.setObjectName("menu_agent_activity")
+        self.activity_menu.setToolTipsVisible(True)
+        self.activity_menu.aboutToShow.connect(self._fill_activity_menu)
+        self.activity_icon.setMenu(self.activity_menu)
         actions.addWidget(self.activity_icon)
         actions.addWidget(self.status, 1)
         actions.addWidget(self.fix_button)
@@ -988,7 +1003,6 @@ class AgentPanel(QFrame):
         self.effort_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.effort_button.setIconSize(QSize(ACTION_ICON_SIZE, ACTION_ICON_SIZE))
         self.effort_button.setFixedSize(ACTION_BUTTON_SIZE, ACTION_BUTTON_SIZE)
-        self.effort_button.setAccessibleName(_tr("Reasoning effort"))
         self._effort_levels, self._effort, self._effort_actions = (), "", {}
         self.set_effort_options((), "")
 
@@ -1086,7 +1100,8 @@ class AgentPanel(QFrame):
         self.queue_cancel.setAccessibleName(_tr("Take the waiting requests back to the line"))
         self.setTabOrder(self.input, self.microphone_button)
         self.setTabOrder(self.microphone_button, self.send_button)
-        self.setTabOrder(self.send_button, self.speech_finish)
+        self.setTabOrder(self.send_button, self.activity_icon)
+        self.setTabOrder(self.activity_icon, self.speech_finish)
         self.setTabOrder(self.speech_finish, self.speech_cancel)
         self.setTabOrder(self.speech_cancel, self.mode_button)
         self.setTabOrder(self.mode_button, self.effort_button)
@@ -2047,18 +2062,31 @@ class AgentPanel(QFrame):
         self._refresh_effort_button()
         self._fit_row()
 
+    def effort_speed(self) -> float:
+        """The pace of the activity mark for the effort chosen: the lowest level of the model slowest, the highest
+        fastest, the default of the model (and a model without an effort) as it always was."""
+        return effort_speed(self._effort_levels, self._effort)
+
     def _refresh_effort_button(self) -> None:
         for level, action in self._effort_actions.items():
             action.setChecked(level == self._effort)
         tooltip = _tr("Reasoning effort: {}").format(self._effort_label(self._effort))
         tooltip += "\n" + _tr("More effort can take longer and use more tokens.")
         self.effort_button.setToolTip(tooltip)
+        self.effort_button.setAccessibleName(_tr("Reasoning effort: {}").format(self._effort_label(self._effort)))
         self.effort_button.setAccessibleDescription(tooltip)
         dark = self._dark()
+        # The gauge shows the level: filled up to it, its needle there; dashed for the default of the model.
         color = tokens(dark)["fm_accent" if self._effort else "fm_icon"]
-        icon = render_icon("effort", dark, color)
+        icon = render_icon(effort_icon_key(self._effort), dark, color)
         self.effort_button.setIcon(icon if icon is not None else self.style().standardIcon(
             QStyle.StandardPixmap.SP_ComputerIcon))
+        if not self._working:  # a request under way keeps the pace it began with (the button is off then anyway)
+            self.activity_icon.set_speed(self.effort_speed())
+        for level, action in self._effort_actions.items():  # the same drawings in the menu of the button
+            level_icon = render_icon(effort_icon_key(level), dark)
+            if level_icon is not None:
+                action.setIcon(level_icon)
 
     def _pick_effort(self, value: str) -> None:
         if self._working or (value and value not in self._effort_levels):
@@ -2112,6 +2140,9 @@ class AgentPanel(QFrame):
                 action = effort.addAction(self._effort_label(level))
                 action.setCheckable(True)
                 action.setChecked(level == self._effort)
+                level_icon = render_icon(effort_icon_key(level), self._dark())
+                if level_icon is not None:
+                    action.setIcon(level_icon)
                 action.triggered.connect(lambda _checked=False, chosen=level: self._pick_effort(chosen))
         self.models_menu.addSeparator()
         self.models_menu.addAction(_tr("Other provider or model\u2026")).triggered.connect(
@@ -2311,6 +2342,11 @@ class AgentPanel(QFrame):
         self.input.setText(text)
         self.input.setFocus()
 
+    def _write_proposal(self, text: str) -> None:
+        """A request of the menu of the mark goes in the line; a draft already there stays, the request after it."""
+        draft = self.input.text().rstrip()
+        self.use_example(f"{draft}\n{text}" if draft else text)
+
     def set_mode(self, mode: str) -> None:
         """Show ``mode`` as the one picked, without telling anyone (the controller restores the saved one).
 
@@ -2435,6 +2471,8 @@ class AgentPanel(QFrame):
     def set_working(self, working: bool) -> None:
         """While the agent works the next request can be typed, and the button stops it."""
         self._working = working
+        # The pace of this request is the effort in force as it begins; after it, the effort in force then.
+        self.activity_icon.set_speed(self.effort_speed(), sync=False)
         self.activity_icon.set_working(working)
         if working and self._speech_state != 'idle':
             self.microphone_cancel_requested.emit()
@@ -2534,6 +2572,62 @@ class AgentPanel(QFrame):
         if stopping != self._send_stops:
             self._send_stops = stopping
             self._refresh_look()
+
+    def activity_entries(self) -> List[Tuple[str, str, Callable[[], None]]]:
+        """What a click on the activity mark proposes now, as ``(text, tooltip, what a click does)``; nothing is done
+        before one is chosen.
+
+        * a request is running: stop it, and what the panel already offers for a message waiting (send it now, take it
+          back to the line); never a second request in parallel;
+        * no provider set up: connect one, set FilterMate up (no model needed), how it works;
+        * otherwise three or four requests true of the project now, the very ones of the welcome (written in the line,
+          as a click on them there does), after the improvements of the map the controller proposes (sent, as the
+          buttons under an answer are); in a project with no layer, the last entry chooses the sources.
+        """
+        if self._working:
+            entries = [(_tr("Stop the agent"), _tr("Stop (Esc)"), self._stop_running)]
+            if self._queue:
+                entries.append((_tr("Send now"), _tr("Send the first waiting message to the running agent"),
+                                self._push_queued))
+                entries.append((_tr("Take the waiting requests back to the line"), "", self.cancel_queued))
+            return entries
+        if not self._ready:
+            return [(_tr("Connect a provider"), _tr("It needs an AI provider: your own API key, or a local model with "
+                                                    "Ollama. Nothing is sent before you agree."),
+                     self.settings_requested.emit),
+                    (_tr("Set up FilterMate, no model needed"), "", self.setup_requested.emit),
+                    (_tr("How FilterMate works"), "", self.tour_requested.emit)]
+        entries = []
+        try:
+            proposals = list(self.activity_proposals())[:MAX_ACTIVITY_PROPOSALS]
+        except Exception:  # a proposal is never worth a menu that does not open
+            proposals = []
+        entries.extend((label, "", callback) for label, callback in proposals)
+        facts = self._read_facts()
+        empty_project = facts.known and not (facts.vectors or facts.rasters or facts.point_clouds)
+        room = MAX_ACTIVITY_ENTRIES - len(entries) - (1 if empty_project else 0)
+        for button in self.example_buttons:
+            if room <= 0:
+                break
+            if button.property("fm_example_drawn") and button.request():
+                request = button.request()
+                entries.append((request, request, lambda text=request: self._write_proposal(text)))
+                room -= 1
+        if empty_project:
+            entries.append((_tr("Choose sources\u2026"), "", lambda: self.settings_tab_requested.emit("sources")))
+        if not entries:  # never an empty popup: the tour is always there
+            entries.append((_tr("How FilterMate works"), "", self.tour_requested.emit))
+        return entries
+
+    def _fill_activity_menu(self) -> None:
+        menu = self.activity_menu
+        menu.clear()
+        metrics = menu.fontMetrics()
+        for text, tooltip, callback in self.activity_entries():
+            shown = metrics.elidedText(text, Qt.TextElideMode.ElideRight, ACTIVITY_MENU_TEXT_WIDTH)
+            action = menu.addAction(shown.replace("&", "&&"))
+            action.setToolTip(plain_tooltip(tooltip or text))
+            action.triggered.connect(lambda _checked=False, run=callback: run())
 
     def _refresh_activity_interaction(self) -> None:
         if self._speech_state in ('recording', 'transcribing'):
@@ -2664,6 +2758,11 @@ class AgentPanel(QFrame):
             self.stop_requested.emit()
         else:
             self._on_send()
+
+    def _stop_running(self) -> None:
+        """Stop, whatever the line holds (the button of the line sends instead when it holds a message)."""
+        self.pause_queued()
+        self.stop_requested.emit()
 
     def _on_escape(self) -> None:
         if self._speech_state != 'idle':

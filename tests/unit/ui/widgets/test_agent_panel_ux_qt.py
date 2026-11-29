@@ -644,8 +644,10 @@ def test_the_menu_button_opens_the_actions_menu_with_mouse_or_keyboard_and_the_m
     menu = button.menu()
     opened = []
     panel.options_requested.connect(lambda: opened.append(True))
-    assert panel.activity_icon.menu() is None and panel.activity_icon.focusPolicy() == QtCore.Qt.FocusPolicy.NoFocus
-    assert panel.activity_icon.accessibleName() == 'Agent activity'
+    assert panel.activity_icon.menu() is panel.activity_menu  # the mark proposes actions; the menu of the agent is ⋯
+    assert panel.activity_icon.focusPolicy() == QtCore.Qt.FocusPolicy.TabFocus
+    assert panel.activity_icon.cursor().shape() == QtCore.Qt.CursorShape.PointingHandCursor
+    assert panel.activity_icon.accessibleName() == 'Agent activity: suggested actions'
     button.setFocus()
     QtCore.QTimer.singleShot(50, menu.close)
     if keyboard:
@@ -737,4 +739,237 @@ def test_a_name_with_an_ampersand_is_no_mnemonic_in_a_link_or_a_tab():
     panel.thread.add_link("Open the settings: Memory & history", lambda: None)
     button = panel.thread.findChild(QtWidgets.QPushButton, "pushButton_agent_link")
     assert button.text() == "Open the settings: Memory && history"  # shown as one "&"
+    panel.close()
+
+
+LADDER = ("low", "medium", "high", "xhigh", "max")
+
+
+def _alpha(icon):
+    image = icon.pixmap(24, 24).toImage()
+    return tuple(image.pixelColor(x, y).alpha() for x in range(image.width()) for y in range(image.height()))
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_effort_icon_shows_the_level_chosen_in_both_themes(dark):
+    """The gauge fills up to the level; the default of the model has its own dashed drawing; the menu shows the same."""
+    panel = _ready_panel()
+    panel._dark = lambda: dark
+    panel.set_effort_options(LADDER, "")
+    panel._refresh_look()
+    drawn = {}
+    for level in ("",) + LADDER:
+        panel._effort_actions[level].trigger()
+        drawn[level] = _alpha(panel.effort_button.icon())
+        assert any(drawn[level]), level
+        assert _alpha(panel._effort_actions[level].icon()) == drawn[level]  # the menu of the chip draws the same
+        label = panel._effort_label(level)
+        assert panel.effort_button.accessibleName() == f"Reasoning effort: {label}"
+        assert panel.effort_button.toolTip().startswith(f"Reasoning effort: {label}")
+    assert len(set(drawn.values())) == len(drawn)  # six levels, six drawings, "Automatic" included
+    panel.close()
+
+
+def test_the_menu_reasoning_effort_under_model_has_the_same_icons():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "high")
+    panel.fill_options([], [])
+    effort = next(action.menu() for action in panel.models_menu.actions() if action.text() == "Reasoning effort")
+    for level, action in zip(("",) + LADDER, effort.actions()):
+        assert _alpha(action.icon()) == _alpha(panel._effort_actions[level].icon()), level
+    panel.close()
+
+
+def test_a_theme_change_redraws_the_effort_icon():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "medium")
+    panel._dark = lambda: False
+    panel._refresh_look()
+    light = panel.effort_button.icon().cacheKey()
+    panel._dark = lambda: True
+    panel._refresh_look()
+    assert panel.effort_button.icon().cacheKey() != light
+    panel.close()
+
+
+def test_the_activity_mark_turns_faster_the_higher_the_effort():
+    """0.6 at the lowest level of the model, 1.8 at the highest, the default of the model and a model without an effort
+    as ever."""
+    panel = _ready_panel()
+    assert panel.activity_icon.speed == 1.0  # no effort to choose: as ever
+    panel.set_effort_options(LADDER, "")
+    assert panel.activity_icon.speed == 1.0  # Automatic
+    speeds = []
+    for level in LADDER:
+        panel._effort_actions[level].trigger()
+        speeds.append(panel.activity_icon.speed)
+    assert speeds[0] == 0.6 and speeds[-1] == 1.8 and speeds == sorted(speeds) and len(set(speeds)) == 5
+    assert 0.9 < speeds[2] < 1.15  # the middle of the ladder is about today's pace
+    panel._effort_actions[""].trigger()
+    assert panel.activity_icon.speed == 1.0
+    panel.set_effort_options(("low", "high"), "low")
+    assert panel.activity_icon.speed == 0.6
+    panel.set_effort_options((), "")
+    assert panel.activity_icon.speed == 1.0  # the model has no effort any more
+    panel.close()
+
+
+def test_the_pace_of_a_request_is_the_effort_in_force_as_it_begins():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "max")
+    assert panel.activity_icon.speed == 1.8
+    panel.set_working(True)
+    panel._effort_actions["low"].trigger()  # refused while a request runs (the button is off too)
+    assert panel._effort == "max" and panel.activity_icon.speed == 1.8
+    panel._effort = "low"  # whatever changed it, the request under way keeps its pace
+    panel._refresh_effort_button()
+    assert panel.activity_icon.speed == 1.8
+    panel.set_working(False)
+    panel._refresh_effort_button()
+    assert panel.activity_icon.speed == 0.6
+    panel.close()
+
+
+def _entries(panel):
+    return [text for text, _tip, _run in panel.activity_entries()]
+
+
+def test_the_mark_proposes_the_requests_of_the_welcome_at_rest_and_writes_one_in_the_line():
+    panel = _ready_panel()
+    panel.facts_provider = lambda: panel_module.Facts(known=True, layers=2, vectors=2, active="vector",
+                                                      active_name="communes", vector_names=("communes", "routes"))
+    panel.refresh_examples()
+    entries = panel.activity_entries()
+    assert 3 <= len(entries) <= 4
+    drawn = [button.request() for button in panel.example_buttons if button.property("fm_example_drawn")]
+    assert [text for text, _tip, _run in entries] == drawn[:len(entries)]  # the very requests of the welcome
+    text, _tip, run = entries[0]
+    sent = []
+    panel.send_requested.connect(sent.append)
+    run()
+    assert panel.input.text() == text and not sent  # written in the line, as a click on the welcome does
+    panel.close()
+
+
+def test_the_proposals_of_the_map_come_first_and_are_at_most_two():
+    panel = _ready_panel()
+    done = []
+    panel.activity_proposals = lambda: [("Use RGF93 for the map", lambda: done.append(1)),
+                                        ("Put the layers in order", lambda: done.append(2)),
+                                        ("Label communes", lambda: done.append(3))]
+    entries = panel.activity_entries()
+    assert [text for text, _tip, _run in entries[:2]] == ["Use RGF93 for the map", "Put the layers in order"]
+    assert len(entries) <= 4 and "Label communes" not in [text for text, _tip, _run in entries]
+    entries[0][2]()
+    assert done == [1]
+    panel.activity_proposals = lambda: (_ for _ in ()).throw(RuntimeError("a layer went"))
+    assert panel.activity_entries()  # a failing proposal never empties the menu
+    panel.close()
+
+
+def test_without_a_layer_the_mark_proposes_to_add_a_basemap_and_to_choose_sources():
+    panel = _ready_panel()
+    panel.facts_provider = lambda: panel_module.Facts(known=True)
+    panel.refresh_examples()
+    texts = _entries(panel)
+    assert texts[-1] == "Choose sources…" and 2 <= len(texts) <= 4
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    panel.activity_entries()[-1][2]()
+    assert tabs == ["sources"]
+    drawn = [button.request() for button in panel.example_buttons if button.property("fm_example_drawn")]
+    assert texts[:-1] == drawn[:len(texts) - 1]  # the requests of the welcome of an empty project
+    panel.close()
+
+
+def test_without_a_provider_the_mark_proposes_to_connect_set_up_or_learn():
+    panel = panel_module.AgentPanel()
+    seen = []
+    panel.settings_requested.connect(lambda: seen.append("settings"))
+    panel.setup_requested.connect(lambda: seen.append("setup"))
+    panel.tour_requested.connect(lambda: seen.append("tour"))
+    entries = panel.activity_entries()
+    assert [text for text, _tip, _run in entries] == ["Connect a provider", "Set up FilterMate, no model needed",
+                                                      "How FilterMate works"]
+    for _text, _tip, run in entries:
+        run()
+    assert seen == ["settings", "setup", "tour"]
+    panel.close()
+
+
+def test_during_a_request_the_mark_proposes_to_stop_and_never_a_second_request():
+    panel = _ready_panel()
+    stopped = []
+    panel.stop_requested.connect(lambda: stopped.append(True))
+    panel.set_working(True)
+    assert _entries(panel) == ["Stop the agent"]
+    panel.queue_message("then export them", "act")
+    assert _entries(panel) == ["Stop the agent", "Send now", "Take the waiting requests back to the line"]
+    pushed = []
+    panel.queued_push_requested.connect(lambda text, posture: pushed.append((text, posture)))
+    panel.activity_entries()[1][2]()
+    assert pushed == [("then export them", "act")] and not panel.queued
+    panel.queue_message("another", "act")
+    panel.activity_entries()[2][2]()
+    assert "another" in panel.input.text() and not panel.queued
+    panel.activity_entries()[0][2]()
+    assert stopped == [True]
+    panel.close()
+
+
+def test_the_menu_of_the_mark_is_filled_when_it_opens_and_cuts_a_long_request():
+    panel = _ready_panel()
+    long_request = "Describe the fields of the layer " + "and then some more " * 12
+    panel.activity_proposals = lambda: [(long_request, lambda: None)]
+    panel.activity_menu.aboutToShow.emit()
+    actions = panel.activity_menu.actions()
+    assert actions and actions[0].text().endswith("…") and long_request in actions[0].toolTip()
+    panel.set_working(True)
+    panel.activity_menu.aboutToShow.emit()
+    assert [action.text() for action in panel.activity_menu.actions()] == ["Stop the agent"]  # rebuilt, not piled up
+    panel.close()
+
+
+def test_the_speed_ladder_is_geometric_between_a_slow_and_a_fast_end():
+    speed = panel_module.effort_speed
+    assert speed(LADDER, "low") == 0.6 and speed(LADDER, "max") == 1.8
+    assert speed(("low", "high"), "low") == 0.6 and speed(("low", "high"), "high") == 1.8
+    assert speed(("low", "medium", "high"), "medium") == round((0.6 * 1.8) ** 0.5, 3)
+    assert speed(LADDER, "") == 1.0 and speed((), "") == 1.0 and speed(("low",), "low") == 1.0
+    assert speed(LADDER, "none") == 1.0  # a level the model does not have: as ever
+
+
+def test_a_request_of_the_mark_keeps_the_draft_already_in_the_line():
+    panel = _ready_panel()
+    panel.input.setText("my draft")
+    panel._write_proposal("Describe the fields of the active layer")
+    assert panel.input.text() == "my draft\nDescribe the fields of the active layer"
+    panel.input.clear()
+    panel._write_proposal("Describe the fields of the active layer")
+    assert panel.input.text() == "Describe the fields of the active layer"
+    panel.close()
+
+
+def test_the_menu_of_the_mark_is_never_empty():
+    panel = _ready_panel()
+    for button in panel.example_buttons:
+        button.setProperty("fm_example_drawn", False)
+    panel.activity_proposals = lambda: []
+    assert [text for text, _tip, _run in panel.activity_entries()] == ["How FilterMate works"]
+    panel.close()
+
+
+def test_the_pace_after_a_request_is_the_effort_then_and_a_static_mark_is_not_reloaded_for_it():
+    panel = _ready_panel()
+    panel.set_effort_options(LADDER, "max")
+    panel.set_working(True)
+    panel.set_effort_options(LADDER, "low")  # the settings changed under a request
+    assert panel.activity_icon.speed == 1.8
+    panel.set_working(False)
+    assert panel.activity_icon.speed == 0.6
+    loads = []
+    real = panel.activity_icon._renderer.load
+    panel.activity_icon._renderer.load = lambda data: loads.append(1) or real(data)
+    panel.set_effort_options(LADDER, "high")  # idle: the mark is static, its drawing does not depend on the pace
+    assert not loads
     panel.close()

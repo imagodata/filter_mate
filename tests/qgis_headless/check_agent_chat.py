@@ -3085,6 +3085,30 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
     panel.more_button.menu().aboutToShow.emit()
     check("menu: Save project and layers is off without a layer of the agent in the temporary folder",
           not panel.save_project_action.isEnabled())
+
+    # A click on the mark proposes actions that fit the moment, and does nothing before one is chosen.
+    panel.set_ready(True, "Claude")
+    chat.new_conversation()
+    sent_before = len(provider.requests)
+    entries = panel.activity_entries()
+    check("mark: at rest with a provider, three or four requests of the welcome (and the map proposals)",
+          2 <= len(entries) <= 4 and all(text for text, _tip, _run in entries), [text for text, _t, _r in entries])
+    check("mark: its menu is the mark's own, not the menu of the agent", panel.activity_icon.menu() is panel.activity_menu
+          and panel.activity_menu is not panel.more_button.menu())
+    check("mark: the proposals of the map are computed from the real project, none sent", isinstance(
+        chat._map_proposals(), list) and len(provider.requests) == sent_before)
+    panel.activity_menu.aboutToShow.emit()
+    check("mark: the menu fills when it opens", len(panel.activity_menu.actions()) == len(entries))
+    panel.set_working(True)
+    check("mark: during a request it proposes to stop, and nothing else", [t for t, _x, _y in panel.activity_entries()]
+          == ["Stop the agent"])
+    panel.set_working(False)
+    panel.set_effort_options(("low", "medium", "high"), "high")
+    check("mark: the animation follows the effort (1.8 at the highest level of the model)",
+          panel.activity_icon.speed == 1.8, panel.activity_icon.speed)
+    panel.set_effort_options((), "")
+    check("mark: and keeps its pace for a model without an effort", panel.activity_icon.speed == 1.0)
+    chat._refresh_ready()
     host.resize(size)
 
 
