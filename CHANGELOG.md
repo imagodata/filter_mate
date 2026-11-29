@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- QGIS crash after a layer on its local copy was moved in the Layers panel (5.1.3, QGIS 3.22, LTR and stable): QGIS
+  died on signal 11 while drawing the layer tree (`QIcon::paint`). A drag and drop, a grouping, a layer removed or a
+  project closed deletes the node of the layer; the mark of the copy was taken off only after, when the view could
+  no longer be told which node it was on, and was deleted all the same. The view still held it under the address of
+  the deleted node, and the next node QGIS made there was drawn with it. The mark now leaves a node before the node
+  goes (`willRemoveChildren`, groups included), is deleted only once the view let it go, and is put on the new node
+  as before; QGIS closing first, the plugin unloaded or loaded again leave nothing connected. Tests:
+  `tests/unit/ui/controllers/test_stream_copy_actions.py`, `tests/qgis_headless/check_stream_copy_marks.py` (on main,
+  27 runs out of 27 crashed, within 150 rounds; 200 rounds without a crash now).
 - Agent data in the temporary folder of QGIS (5.1.4): the layers the agent makes or brings in (OpenStreetMap,
   elevation and contours, population, Processing outputs, objects, cartograms, copies of web services, downloads of
   `add_layer`) are files of a folder of the project in the temporary folder of QGIS (Processing's, removed by QGIS when

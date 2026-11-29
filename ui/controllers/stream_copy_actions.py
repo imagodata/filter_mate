@@ -43,6 +43,8 @@ class StreamCopyActions:
         self._action = None
         self._listeners: List[Callable[[str], None]] = []  # told the id of a layer whose copy state changed
         self._marks: Dict[str, tuple] = {}  # layer id -> (node of the layer tree, indicator shown on it)
+        self._view = None  # the layer tree view the marks are on, while it lives
+        self._view_gone = False
 
     # --- lifecycle --------------------------------------------------------------------------------------------
 
@@ -63,10 +65,15 @@ class StreamCopyActions:
         project.layersAdded.connect(self._refresh_marks_later)
         # A node moved or grouped is a new node of the layer tree, without the mark of the old one; and the old one
         # goes after the new one came (the dock may let the events run between the two: a refresh then marks the
-        # old node, which is removed just after).
+        # old node, which is removed just after). The mark of a node leaves it before the node is deleted
+        # (willRemoveChildren): see _unmark_removed.
         root = project.layerTreeRoot()
+        root.willRemoveChildren.connect(self._unmark_removed)
         root.addedChildren.connect(self._refresh_marks_later)
         root.removedChildren.connect(self._refresh_marks_later)
+        self._view = self._tree_view()
+        if self._view is not None:  # QGIS closing: the view, and the indicators it holds, may go before the tree
+            self._view.destroyed.connect(self._view_destroyed)
         # Change Data Source of QGIS, Unfilter putting a web map back on its service: the mark follows the source.
         self._watched: Dict[str, object] = {}
         project.layersAdded.connect(self._watch_layers)
@@ -111,6 +118,15 @@ class StreamCopyActions:
             except (TypeError, RuntimeError):
                 pass
         try:
+            root.willRemoveChildren.disconnect(self._unmark_removed)
+        except (TypeError, RuntimeError):
+            pass
+        try:
+            if self._view is not None:
+                self._view.destroyed.disconnect(self._view_destroyed)
+        except (TypeError, RuntimeError):
+            pass  # the view already gone
+        try:
             project.layersAdded.disconnect(self._watch_layers)
         except (TypeError, RuntimeError):
             pass
@@ -121,6 +137,7 @@ class StreamCopyActions:
                 pass  # removed with its layer
         self._watched = {}
         self._clear_marks()
+        self._view = None
         stream_copy.uninstall()
         if _INSTANCE[0] is self:
             _INSTANCE[0] = None
@@ -205,18 +222,60 @@ class StreamCopyActions:
     def _clear_marks(self, view=None) -> None:
         view = view or self._tree_view()
         for node, indicator in list(self._marks.values()):
+            self._unmark(view, node, indicator)
+        self._marks.clear()
+
+    @staticmethod
+    def _unmark(view, node, indicator) -> None:
+        """Take one mark off. The view keeps its indicators by the address of their node, as raw pointers
+        (``QgsLayerTreeView::mIndicators``): an indicator is deleted only once the view no longer holds it. Deleted
+        while held, the next node made at the address of a deleted one (the very next one, often) was drawn with it:
+        signal 11 in ``QIcon::paint`` (2026-11-29)."""
+        if view is None:  # gone, with the indicators it held (its children)
+            return
+        try:
+            view.removeIndicator(node, indicator)
+        except (RuntimeError, AttributeError, TypeError):
+            # The node was deleted with its mark on it (it cannot be named to the view any more): the indicator
+            # stays alive, a child of the view, blank, so that a node at the same address draws nothing of it.
             try:
-                if view is not None:
-                    view.removeIndicator(node, indicator)
-            except (RuntimeError, AttributeError, TypeError):
-                pass  # the node went with its layer
-            try:
-                indicator.deleteLater()  # a child of the view: removeIndicator does not delete it
+                from qgis.PyQt.QtGui import QIcon
+                indicator.setIcon(QIcon())
+                indicator.setToolTip('')
             except (RuntimeError, AttributeError):
                 pass
+            return
+        try:
+            indicator.deleteLater()  # a child of the view: removeIndicator does not delete it
+        except (RuntimeError, AttributeError):
+            pass
+
+    def _unmark_removed(self, parent, first: int, last: int) -> None:
+        """Nodes of the layer tree about to be removed, and deleted (a layer removed, a node moved by drag and drop:
+        a clone inserted, then the node removed; a group with them; the project closed): their marks leave them now,
+        while the view can still be told which node they are on, as the indicators of QGIS do. The refresh that
+        follows the removal marks the clone."""
+        if not self._marks:
+            return
+        try:
+            removed = [node for child in parent.children()[first:last + 1]
+                       for node in ([child] + list(child.findLayers() if hasattr(child, 'findLayers') else ()))]
+        except RuntimeError:
+            return
+        view = self._tree_view()
+        for layer_id, (node, indicator) in list(self._marks.items()):
+            if any(node is gone for gone in removed):
+                del self._marks[layer_id]
+                self._unmark(view, node, indicator)
+
+    def _view_destroyed(self, *_args) -> None:
+        """The layer tree view went (QGIS closing): its indicators went with it, nothing is to be taken off it."""
+        self._view, self._view_gone = None, True
         self._marks.clear()
 
     def _tree_view(self):
+        if self._view_gone:
+            return None
         try:
             return self.iface.layerTreeView() if self.iface is not None else None
         except (AttributeError, RuntimeError):
