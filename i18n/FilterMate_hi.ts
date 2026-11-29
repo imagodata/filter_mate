@@ -1348,6 +1348,176 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>अनुरोध नीचे की पंक्ति में वापस है: जब चाहें उसे दोबारा भेजें।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>अनुरोध नीचे की कतार में वापस आ गया है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>मॉडल डाउनलोड करें…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>प्रदाता तक पहुँचा नहीं जा सका।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>अपना कनेक्शन जाँचें, फिर अनुरोध फिर से भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>सेटिंग्स में पता जाँचें, साथ ही इस कंप्यूटर की तारीख़ और समय भी।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>प्रदाता से सुरक्षित कनेक्शन नहीं बन सका।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>सेटिंग्स में पता और अपना कनेक्शन जाँचें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>प्रदाता का पता अज्ञात है: {}।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>{} से कनेक्शन अस्वीकार कर दिया गया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>क्या Ollama चल रहा है? उसे शुरू करें, फिर अनुरोध फिर से भेजें, या सेटिंग्स में पता जाँचें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>{} पर कोई उत्तर नहीं दे रहा।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>{} मिनट तक कुछ वापस नहीं आया। अपना कनेक्शन जाँचें, फिर अनुरोध फिर से भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>प्रदाता ने उत्तर देने में बहुत देर लगाई।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>{} मिनट तक कुछ वापस नहीं आया। इस कंप्यूटर के लिए बहुत बड़ा मॉडल धीमा होता है, खासकर लोड होते समय: सेटिंग्स में कोई छोटा मॉडल चुनें, या अनुरोध फिर से भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>स्थानीय मॉडल ने उत्तर देने में बहुत देर लगाई।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>अनुरोध फिर से भेजें; अगर यह बार-बार हो, तो सेटिंग्स में कोई दूसरा मॉडल या प्रदाता चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>प्रदाता का उत्तर पढ़ा नहीं जा सका।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>अनुरोध फिर से भेजें, या सेटिंग्स में कोई दूसरा मॉडल चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>मॉडल ने खाली उत्तर भेजा।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>उत्तर के बीच में कनेक्शन रुक गया। अनुरोध फिर से भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>उत्तर पूरा होने से पहले ही कट गया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>आपकी ओर से कोई गड़बड़ी नहीं है। थोड़ी प्रतीक्षा करें, फिर अनुरोध फिर से भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>प्रदाता की ओर से कोई समस्या है (त्रुटि {})।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Ollama उत्तर नहीं दे सका (त्रुटि {})।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>अनुरोध फिर से भेजें, या सेटिंग्स में कोई छोटा मॉडल चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Ollama कहता है: &quot;{}&quot;। अनुरोध फिर से भेजें, या सेटिंग्स में कोई छोटा मॉडल चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>सेटिंग्स में प्रदाता का अंतिम पता दें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>प्रदाता ने रीडायरेक्ट के साथ उत्तर दिया, जिसका अनुसरण नहीं किया जाता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>सेटिंग्स में प्रदाता का पता जाँचें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>प्रदाता ने इस पते पर &quot;नहीं मिला&quot; उत्तर दिया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>सेटिंग्स में कोई दूसरा मॉडल चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>प्रदाता मॉडल {} को नहीं जानता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>प्रदाता टैब उसे Ollama में डाउनलोड करता है, या आपको पहले से मौजूद कोई मॉडल चुनने देता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>मॉडल {} Ollama में इंस्टॉल नहीं है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>और कुछ नहीं किया गया। इसे दूसरी तरह से पूछें।</translation>

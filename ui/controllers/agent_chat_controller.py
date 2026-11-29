@@ -100,7 +100,7 @@ from ...core.agent.tool_catalog import (
     TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
 from ...core.agent.widgets import (
-    CHART, RANGE, SHOWING, STAT, WidgetError, range_counts, range_reading_holds, replaced as widget_replaced,
+    CHART, RANGE, SHOWING, STAT, VALUES, WidgetError, range_counts, range_reading_holds, replaced as widget_replaced,
     summary as widget_summary, unknown_bins, wide_open, without,
 )
 from ...core.domain.layer_kind import LayerKind
@@ -115,6 +115,7 @@ from ...filtermate_api.main_thread import QGISBusy
 from ...filtermate_api.qgis_accessor import QGISFilterMateAccessor
 from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
+from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
@@ -353,6 +354,8 @@ class AgentChatController(QObject):
         self._readings = {}  # (layer id, field, bounds, subset, changes) -> its field read then: see _range_bars
         self._layer_changes = {}  # layer id -> changes of its features or source seen
         self._change_slots = {}  # layer id -> the slot its signals of changes call
+        self._subset_slots = {}  # layer id -> the slot its filter changing calls
+        self._widget_writing = None  # id of the layer a widget is filtering now: its own filter is not read back
         self._stats_waiting = False  # a refresh asked while the section was not in view
         self._stat_timer = QTimer(self)
         self._stat_timer.setSingleShot(True)
@@ -2508,13 +2511,33 @@ class AgentChatController(QObject):
                 "widgets": widget_summary(agent_widgets.read_widgets(), share_values=share_values)}
 
     def _remove_widget_tool(self, arguments, share_values: bool = True) -> dict:
+        widget_id = str(arguments.get("widget_id", ""))
+        before = agent_widgets.read_widgets()
         try:
-            widgets = without(agent_widgets.read_widgets(), str(arguments.get("widget_id", "")))
+            widgets = without(before, widget_id)
         except WidgetError as exc:
             raise ToolFailure(str(exc)) from None
         agent_widgets.write_widgets(widgets)
+        problem = self._release_filter(before, widgets, widget_id)
         self._refresh_widgets()
-        return {"widgets": widget_summary(widgets, share_values=share_values)}
+        answer = {"widgets": widget_summary(widgets, share_values=share_values)}
+        if problem:  # the widget is gone, its conditions are still in the filter of its layer
+            answer["note"] = f"The filter of its layer was left as it is: {problem}"
+        return answer
+
+    def _release_filter(self, before, after, widget_id: str) -> str:
+        """The layer of a widget taken away loses the conditions of that widget, and only them; "" when done, else why not."""
+        layer_id = next((widget["layer_id"] for widget in before if widget["id"] == widget_id), "")
+        if not layer_id or QgsProject.instance().mapLayer(layer_id) is None:
+            return ""
+        self._widget_writing = layer_id
+        try:
+            return agent_widgets.apply_layer(before, after, layer_id, self._plugin.get_public_api())
+        except Exception:  # the widget is gone either way
+            logger.exception("Agent widgets: the filter of a widget taken away not released")
+            return "its conditions could not be taken out."
+        finally:
+            self._widget_writing = None
 
     # --- recipes ----------------------------------------------------------------
 
@@ -2993,7 +3016,7 @@ class AgentChatController(QObject):
             layer = agent_widgets.widget_layer(widget)
             if layer is None:
                 self.panel.widgets_strip.set_error(widget["id"], _tr("Its layer is no longer in the project."))
-            elif widget["kind"] in SHOWING + (RANGE,):  # a range shows the bars of its field
+            elif widget["kind"] in SHOWING + (RANGE, VALUES):  # a range shows the bars of its field; both filter
                 wanted[layer.id()] = layer
         for layer_id in set(self._stat_layers) - set(wanted):
             self._follow(layer_id, self._stat_layers.pop(layer_id), False)
@@ -3015,16 +3038,30 @@ class AgentChatController(QObject):
     def _follow(self, layer_id: str, layer, on: bool) -> None:
         if on:
             self._change_slots[layer_id] = lambda *_args: self._on_layer_changed(layer_id)
+            self._subset_slots[layer_id] = lambda *_args: self._on_subset_changed(layer_id)
         changed = self._change_slots.get(layer_id) if on else self._change_slots.pop(layer_id, None)
+        subset = self._subset_slots.get(layer_id) if on else self._subset_slots.pop(layer_id, None)
         for signal in ("subsetStringChanged",) + self.CHANGES:
-            emitter = getattr(layer, signal, None)
-            slot = self._stat_timer.start if signal == "subsetStringChanged" else changed
-            if emitter is None or slot is None:
-                continue
+            slot = subset if signal == "subsetStringChanged" else changed
             try:
+                emitter = getattr(layer, signal, None)
+                if emitter is None or slot is None:
+                    continue
                 (emitter.connect if on else emitter.disconnect)(slot)
             except (RuntimeError, TypeError):  # a layer deleted meanwhile, or never connected
                 pass
+
+    def _on_subset_changed(self, layer_id: str) -> None:
+        """The filter of a layer the widgets follow changed: the widgets that filtered it let go of the conditions it no
+        longer holds (a filter cleared, replaced, undone), unless a widget is writing it (its own text is not read back:
+        a backend may write it another way)."""
+        if layer_id != self._widget_writing:
+            try:
+                if agent_widgets.release_layer(layer_id):
+                    self._refresh_widgets()
+            except Exception:  # the panel works without them
+                logger.debug("Agent widgets: not read back from the filter", exc_info=True)
+        self._stat_timer.start()
 
     def _on_layer_changed(self, layer_id: str) -> None:
         self._layer_changes[layer_id] = self._layer_changes.get(layer_id, 0) + 1
@@ -3087,14 +3124,13 @@ class AgentChatController(QObject):
         now = self._readings[read_key]
         if now is None:
             return None
-        key = read_key[:4] + (agent_widgets.opened_filter(widgets, widget), changes)
+        key = read_key[:4] + (agent_widgets.other_filters(widget), changes)
         kept = self._opened.get(widget["id"])
         if kept is not None and kept[0] != key:
             del self._opened[widget["id"]]
             kept = None
         if widget == wide_open(widget):
-            if subset == key[4]:  # not a filter the user set over the widgets meanwhile
-                self._opened[widget["id"]] = (key, now)
+            self._opened[widget["id"]] = (key, now)  # read with the layer filtered by all but this widget: its key
             return self._range_shown(widget, now)
         if kept is not None:
             if range_reading_holds(kept[1].values, now.values, widget):
@@ -3109,19 +3145,31 @@ class AgentChatController(QObject):
                 "unknown": unknown or [], "outside": reading.outside, "empty": reading.empty}
 
     def _on_widget_changed(self, widget) -> None:
-        """The user moved a bound or ticked a value: kept in the project, and its layer filtered."""
-        widgets = widget_replaced(agent_widgets.read_widgets(), widget)
+        """The user moved a bound or ticked a value: kept in the project, and its layer filtered: what this widget asks
+        replaces what it asked before, whatever else filters the layer stays (core.agent.widgets.recomposed)."""
+        before = agent_widgets.read_widgets()
+        widgets = widget_replaced(before, widget)
         agent_widgets.write_widgets(widgets)
-        problem = agent_widgets.apply_layer(widgets, widget["layer_id"], self._plugin.get_public_api())
+        self._widget_writing = widget["layer_id"]
+        try:
+            problem = agent_widgets.apply_layer(before, widgets, widget["layer_id"], self._plugin.get_public_api())
+        finally:
+            self._widget_writing = None
         self.panel.widgets_strip.set_error(widget["id"], problem)
         self._stat_timer.start()
 
     def _on_widget_removed(self, widget_id: str) -> None:
+        before = agent_widgets.read_widgets()
         try:
-            agent_widgets.write_widgets(without(agent_widgets.read_widgets(), widget_id))
+            widgets = without(before, widget_id)
         except WidgetError:
-            pass
+            self._refresh_widgets()
+            return
+        agent_widgets.write_widgets(widgets)
+        problem = self._release_filter(before, widgets, widget_id)  # the cross takes its part out of the filter
         self._refresh_widgets()
+        if problem:
+            self._say(problem, error=True)
 
     def _undo_tool(self, _arguments) -> dict:
         """undo_agent_step: the last request of the agent taken back, as the Undo of the panel does it."""
@@ -5170,8 +5218,9 @@ class AgentChatController(QObject):
         kept = outcome.kept_steps
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             self._leave_memory_cards(self._memory_request)
-            message = self._error_message(outcome.error)
-            fix = outcome.error.kind in FIXED_IN_SETTINGS
+            words = self._error_words(outcome.error)
+            message = words.title
+            fix = words.action in (SETTINGS, DOWNLOAD) or outcome.error.kind in FIXED_IN_SETTINGS
             self._say("")
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
@@ -5185,6 +5234,9 @@ class AgentChatController(QObject):
                     else _tr("The request is back in the line below: send it again when you are ready.")
                 if not returned:
                     detail = _tr("Your draft stays in the line below. The failed request stays in the conversation.")
+                if words.advice:  # what to do for this failure first, then where the request is
+                    detail = words.advice + " " + (
+                        _tr("The request is back in the line below.") if returned else detail)
                 if kept:
                     detail = _tr("The {} steps before stay, and can be undone.").format(kept) + " " + detail
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
@@ -5192,8 +5244,16 @@ class AgentChatController(QObject):
             can_retry = not fix and (not kept or known)
             action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
-            self.panel.show_error(message, detail, fix, action,
-                                  (lambda: self._retry_failed(retry, posture, request, generation)) if can_retry else None)
+            if words.action == DOWNLOAD:  # the Provider tab downloads the model into Ollama
+                self.panel.show_error(message, detail, False, _tr("Download the model…"),
+                                      lambda: self.open_settings(tab="provider"))
+            else:
+                self.panel.show_error(message, detail, fix, action,
+                                      (lambda: self._retry_failed(retry, posture, request, generation))
+                                      if can_retry else None)
+                if words.settings_too and can_retry:  # sending again may work, and where to act is a click away
+                    self.panel.add_link(QCoreApplication.translate("AgentPanel", "Open the settings"),
+                                        self.open_settings)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
             # 2026-11-24: after a provider error the queued request overwrote the returned one and went at
             # once): it waits for the user, as after Stop (the draft is kept behind it by the panel).
@@ -5333,6 +5393,18 @@ class AgentChatController(QObject):
             self.panel.input.setText(self._last_request)
             return True
         return self.panel.input.text().strip() == self._last_request.strip()
+
+    def _error_words(self, error: ProviderError):
+        """What the panel says of a failure of the provider, with the provider the settings hold now."""
+        try:
+            values = load_settings()
+            from ...core.agent.providers import PRESETS
+            preset = getattr(values, "preset", "")
+            address = getattr(values, "base_url", "") or PRESETS.get(preset, ("", ""))[1]
+            return error_words(error, ollama=preset == "ollama", model=getattr(values, "model", ""), address=address)
+        except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
+            logger.exception("Agent: settings not read for the words of a failure")
+            return error_words(error)
 
     @staticmethod
     def _error_message(error) -> str:

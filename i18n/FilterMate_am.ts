@@ -1348,6 +1348,176 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ጥያቄው ከታች ባለው መስመር ተመልሷል፦ ዝግጁ ሲሆኑ እንደገና ይላኩት።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>ጥያቄው ከታች ባለው ወረፋ ውስጥ ተመልሷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>ሞዴሉን አውርድ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>አቅራቢው ሊደረስበት አልቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>ግንኙነትዎን ያረጋግጡ፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>በቅንብሮች ውስጥ አድራሻውን እና የዚህን ኮምፒውተር ቀንና ሰዓት ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>ወደ አቅራቢው ያለው ደህንነቱ የተጠበቀ ግንኙነት ሊመሰረት አልቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>በቅንብሮች ውስጥ አድራሻውን እና ግንኙነትዎን ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>የአቅራቢው አድራሻ አይታወቅም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>ወደ {} ያለው ግንኙነት ተከልክሏል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>Ollama እየሄደ ነው? ያስጀምሩት፣ ከዚያ ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ አድራሻውን ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>በ{} ላይ ምንም አይመልስም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>ለ{} ደቂቃ ምንም አልተመለሰም። ግንኙነትዎን ያረጋግጡ፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>አቅራቢው ለመመለስ ብዙ ጊዜ ወስዷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>ለ{} ደቂቃ ምንም አልተመለሰም። ለዚህ ኮምፒውተር በጣም ትልቅ የሆነ ሞዴል ቀርፋፋ ነው፣ በተለይ በሚጫንበት ጊዜ፦ በቅንብሮች ውስጥ አነስ ያለ ይምረጡ፣ ወይም ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>አካባቢያዊው ሞዴል ለመመለስ ብዙ ጊዜ ወስዷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>ጥያቄውን እንደገና ይላኩ፤ ደጋግሞ ከተከሰተ በቅንብሮች ውስጥ ሌላ ሞዴል ወይም አቅራቢ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>የአቅራቢው መልስ ሊነበብ አልቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ ሌላ ሞዴል ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>ሞዴሉ ባዶ መልስ ልኳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>ግንኙነቱ በመልሱ መካከል ቆሟል። ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>መልሱ ከመጨረሱ በፊት ተቋርጧል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>በእርስዎ በኩል ምንም ችግር የለም። ጥቂት ይጠብቁ፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>አቅራቢው በራሱ በኩል ችግር አለበት (ስህተት {})።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Ollama መልስ መስጠት አልቻለም (ስህተት {})።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ አነስ ያለ ሞዴል ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Ollama እንዲህ ይላል፦ &quot;{}&quot;። ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ አነስ ያለ ሞዴል ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>በቅንብሮች ውስጥ የአቅራቢውን የመጨረሻ አድራሻ ያስገቡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>አቅራቢው በማዘዋወር መልስ ሰጥቷል፤ ይህ አይከተልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>በቅንብሮች ውስጥ የአቅራቢውን አድራሻ ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>አቅራቢው በዚህ አድራሻ &quot;አልተገኘም&quot; ብሎ መልሷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>በቅንብሮች ውስጥ ሌላ ሞዴል ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>አቅራቢው ሞዴሉን {} አያውቀውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>የአቅራቢ ትሩ ወደ Ollama ያወርደዋል፣ ወይም ቀድሞ ካለዎት ሞዴል አንዱን እንዲመርጡ ያስችልዎታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>ሞዴሉ {} በ Ollama ውስጥ አልተጫነም።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>ከዚህ በላይ ምንም አልተደረገም። በሌላ መንገድ ይጠይቁ።</translation>

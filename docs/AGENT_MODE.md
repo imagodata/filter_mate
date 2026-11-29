@@ -118,8 +118,20 @@ Rules worth keeping:
 - **The key** lives in the QGIS authentication database, which asks for the master password, never in a settings file.
   It is only sent to the server it was typed for, and can be removed from the settings. It shows in the network log of
   QGIS if the user turns that log on.
-- **Timeouts.** The network timeout of QGIS applies (60 s by default) and cannot be set per request: a local model slow
-  to start may need more, and the message says so.
+- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 180 s without a
+  byte of the answer), not the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is
+  made and ignores the one of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
+  (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was
+  not in the profile is removed again. A timeout the user set higher (or 0) stays untouched. A slow local model (Ollama without a GPU, loading) is waited for. Measured on
+  QGIS 3.22, LTR and 4.2: a provider that answers after 65 s is read to its end.
+- **A failure says what happened and what to do** (`ui/controllers/agent_error_texts.py`, `ProviderError.reason`), with
+  the button that helps: a silence (*took too long*: how many minutes, a smaller model for Ollama; *Send it again*, and
+  *Open the settings* for a local model), a refused connection (Ollama: *Nothing answers at the address, is it running?*;
+  a service: the settings), an unknown host or a TLS failure (the settings), a model Ollama does not have (*Download the
+  model…*, which opens the Provider tab: the download asks before it starts), a model a service does not know (the
+  settings), a 5xx (*not on your side*, *Send it again*; for Ollama what it says, quoted), an answer cut, empty or
+  unreadable (*Send it again*). The key, the quota and the rate limit keep their words. *Send it again* is offered only
+  where sending again can work; what only the settings fix opens them.
 - **A busy provider is asked again** (`core/agent/chat_engine.py`): after a 429, a 5xx or 529, an `overloaded_error`
   or `rate_limit_error` in the stream, or a connection reset or timed out, the model turn is sent again, twice at most,
   after the `Retry-After` of the server (30 s at most) or 2 s then 6 s. The wait is a `QTimer`, the status line says
@@ -486,14 +498,20 @@ handlers accept, and their kind):
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: FilterMate builds the
   filter of a widget from the field and values it holds, quoted by `QgsExpression`, and applies it through the public
   API of the plugin (`apply_filter`, source `FilterMate widget`), or `setSubsetString` when two layers share a name.
-- The widgets of a layer narrow it together: its filter is the filter it had when its first widget was made (`base`),
-  AND the condition of each widget. A bound left at its end, or every value ticked, adds nothing. One filtering
-  widget per field of a layer; 12 widgets at most.
+- The widgets of a layer narrow it together, with the filter the layer has: a widget replaces only the conditions it
+  wrote before (a bound at each end that is not the end of its field, the values ticked when not all are) in the
+  current filter, and keeps every other condition, whoever set it (`recomposed` in `core/agent/widgets.py`: the filter
+  is read as its conditions joined by AND, brackets and quotes respected). When the filter of the layer changes
+  otherwise and a condition of a widget is no longer in it, the widget lets go (`reflected`: the bound goes back to the
+  end of its field, every value is ticked again), unless the widget itself is writing it. One filtering widget per
+  field of a layer; 12 widgets at most. A backend that rewrites the text of a filter it is given would make a widget
+  let go at the next change of that filter: the text is compared as written.
 - What the user does with a widget is the user's own action: it is applied at once, whatever the mode of the chat,
   and is not a step of the agent's history. Making or removing a widget is (class *project*), undone with the turn
   (`("widgets", "", before, after)` in `adapters/agent/turn_effects.py`).
 - Kept in the project file (`FilterMateAgent/widgets`), with the state of each one, so they come back with it. A
-  widget whose layer went away says so. Removing a widget leaves the filter it set on its layer.
+  widget whose layer went away says so. Removing a widget (its cross, `remove_widget`, or the Undo of the request that made
+  it) takes its conditions out of the filter of its layer, and only them (5.1.4; it used to leave them).
 - The widgets go with each request, after the project summary, as data: kind, layer, title, field, bounds or the
   number of ticked values, never the values themselves.
 - The MCP servers do not offer these tools: the widgets live in the panel of the dock.

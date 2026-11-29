@@ -1348,6 +1348,176 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Το αίτημα επιστρέφει στη γραμμή παρακάτω: στείλτε το ξανά όταν θέλετε.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
+        <source>The request is back in the line below.</source>
+        <translation>Το αίτημα επιστρέφει στη γραμμή παρακάτω.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
+        <source>Download the model…</source>
+        <translation>Λήψη του μοντέλου…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The provider could not be reached.</source>
+        <translation>Δεν ήταν δυνατή η επικοινωνία με τον πάροχο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
+        <source>Check your connection, then send the request again.</source>
+        <translation>Ελέγξτε τη σύνδεσή σας και μετά στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
+        <source>Check the address in the settings, and the date and time of this computer.</source>
+        <translation>Ελέγξτε τη διεύθυνση στις ρυθμίσεις, καθώς και την ημερομηνία και την ώρα αυτού του υπολογιστή.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
+        <source>The secure connection to the provider could not be made.</source>
+        <translation>Δεν ήταν δυνατή η δημιουργία της ασφαλούς σύνδεσης με τον πάροχο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>Check the address in the settings, and your connection.</source>
+        <translation>Ελέγξτε τη διεύθυνση στις ρυθμίσεις και τη σύνδεσή σας.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
+        <source>The address of the provider is not known: {}.</source>
+        <translation>Η διεύθυνση του παρόχου δεν είναι γνωστή: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
+        <source>The connection to {} was refused.</source>
+        <translation>Η σύνδεση με το {} απορρίφθηκε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
+        <translation>Εκτελείται το Ollama; Ξεκινήστε το και μετά στείλτε ξανά το αίτημα ή ελέγξτε τη διεύθυνση στις ρυθμίσεις.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>Nothing answers at {}.</source>
+        <translation>Τίποτα δεν απαντά στο {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
+        <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
+        <translation>Δεν επέστρεψε τίποτα για {} λεπτά. Ελέγξτε τη σύνδεσή σας και μετά στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>The provider took too long to answer.</source>
+        <translation>Ο πάροχος άργησε πολύ να απαντήσει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
+        <translation>Δεν επέστρεψε τίποτα για {} λεπτά. Ένα μοντέλο πολύ μεγάλο για αυτόν τον υπολογιστή είναι αργό, κυρίως κατά τη φόρτωσή του: επιλέξτε ένα μικρότερο στις ρυθμίσεις ή στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>The local model took too long to answer.</source>
+        <translation>Το τοπικό μοντέλο άργησε πολύ να απαντήσει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
+        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
+        <translation>Στείλτε ξανά το αίτημα· αν συνεχίσει να συμβαίνει, επιλέξτε άλλο μοντέλο ή πάροχο στις ρυθμίσεις.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
+        <source>The answer of the provider could not be read.</source>
+        <translation>Δεν ήταν δυνατή η ανάγνωση της απάντησης του παρόχου.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
+        <source>Send the request again, or choose another model in the settings.</source>
+        <translation>Στείλτε ξανά το αίτημα ή επιλέξτε άλλο μοντέλο στις ρυθμίσεις.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>The model sent an empty answer.</source>
+        <translation>Το μοντέλο έστειλε κενή απάντηση.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>The connection stopped in the middle of the answer. Send the request again.</source>
+        <translation>Η σύνδεση διακόπηκε στη μέση της απάντησης. Στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
+        <source>The answer was cut before its end.</source>
+        <translation>Η απάντηση διακόπηκε πριν από το τέλος της.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
+        <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
+        <translation>Δεν υπάρχει κανένα πρόβλημα από τη δική σας πλευρά. Περιμένετε λίγο και μετά στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
+        <source>The provider has a problem on its side (error {}).</source>
+        <translation>Ο πάροχος έχει πρόβλημα από τη δική του πλευρά (σφάλμα {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
+        <source>Ollama could not answer (error {}).</source>
+        <translation>Το Ollama δεν μπόρεσε να απαντήσει (σφάλμα {}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
+        <source>Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Στείλτε ξανά το αίτημα ή επιλέξτε ένα μικρότερο μοντέλο στις ρυθμίσεις.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
+        <translation>Το Ollama αναφέρει: &quot;{}&quot;. Στείλτε ξανά το αίτημα ή επιλέξτε ένα μικρότερο μοντέλο στις ρυθμίσεις.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
+        <source>Give the final address of the provider in the settings.</source>
+        <translation>Δώστε στις ρυθμίσεις την οριστική διεύθυνση του παρόχου.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
+        <source>The provider answered with a redirection, which is not followed.</source>
+        <translation>Ο πάροχος απάντησε με μια ανακατεύθυνση, η οποία δεν ακολουθείται.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Check the address of the provider in the settings.</source>
+        <translation>Ελέγξτε τη διεύθυνση του παρόχου στις ρυθμίσεις.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>The provider answered &quot;not found&quot; at this address.</source>
+        <translation>Ο πάροχος απάντησε &quot;δεν βρέθηκε&quot; σε αυτή τη διεύθυνση.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
+        <source>Choose another model in the settings.</source>
+        <translation>Επιλέξτε άλλο μοντέλο στις ρυθμίσεις.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
+        <source>The provider does not know the model {}.</source>
+        <translation>Ο πάροχος δεν γνωρίζει το μοντέλο {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
+        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
+        <translation>Η καρτέλα Πάροχος το κατεβάζει στο Ollama ή σας αφήνει να επιλέξετε ένα μοντέλο που έχετε ήδη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
+        <source>The model {} is not installed in Ollama.</source>
+        <translation>Το μοντέλο {} δεν είναι εγκατεστημένο στο Ollama.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Δεν έγινε τίποτε άλλο. Διατυπώστε το διαφορετικά.</translation>
