@@ -3429,6 +3429,11 @@ Aktifkan server MCP?</translation>
         <translation>Aktivitas agen</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Aktivitas agen: tindakan yang disarankan</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Aplikasi lain</translation>

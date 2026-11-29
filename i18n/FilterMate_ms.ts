@@ -3429,6 +3429,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>Aktiviti ejen</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity: suggested actions</source>
+        <translation>Aktiviti ejen: tindakan yang dicadangkan</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
         <source>Other applications</source>
         <translation>Aplikasi lain</translation>

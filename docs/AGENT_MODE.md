@@ -561,6 +561,15 @@ handlers accept, and their kind):
   (the MCP server, the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and
   `integrations`).
+- **The effort chip and the network mark**: the icon of the chip is a gauge that shows the level
+  (`effort_icon_key` in `ui/styles/mockup_design.py`: `effort_none` / `minimal` / `low` / `medium` / `high` / `xhigh` /
+  `max`, and `effort_auto` for the default of the model), the same in the menu of the chip and in Model > Reasoning
+  effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
+  model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
+  begins (`set_working(True)`). A click on the mark opens `activity_menu`, filled by `activity_entries()` when it
+  opens: a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
+  works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
+  (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
 - For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
   `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
   `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),

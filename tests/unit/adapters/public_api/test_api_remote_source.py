@@ -163,8 +163,9 @@ def remote(monkeypatch):
     monkeypatch.setattr(source_jobs, "take_snapshot", lambda layer, kind: SimpleNamespace(subset=layer.subsetString()))
     monkeypatch.setattr(source_jobs, "QgsGeometry", lambda geometry=None: geometry or _Geometry())
     monkeypatch.setattr(source_jobs, "QgsCoordinateReferenceSystem", lambda crs=None: crs)
-    monkeypatch.setattr(source_jobs, "union_geometries",
-                        lambda geometries: _Geometry("+".join(g.name for g in geometries)))
+    monkeypatch.setattr(source_jobs, "union_report",
+                        lambda geometries: (_Geometry("+".join(g.name for g in geometries)), SimpleNamespace(
+                            repaired=0, dropped=0, error="")))
     return stand_in
 
 
