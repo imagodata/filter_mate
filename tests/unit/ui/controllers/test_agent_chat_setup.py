@@ -46,10 +46,11 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # 2026-11-29 (5.1.4, four modes): "Follow the mode", the word the user reads, in place of "the posture" (-3).
     # 2026-11-29 (5.1.4, web layers): the note on the sources not ticked names the tools only (-465); with
     # OpenStreetMap and the IGN ticked, the platforms note names the default source (+381 for every source).
-    "default": (3521, "13c802e9f966c51de6c877de91090f907d6aef54923c317f6b2584ced2e11ab5"),
-    "no_values_local": (4005, "8c26eb56f818d0ad42673552fd56bfa7c6a9ceb2572629a2b989e3a147cded40"),
+    # 2026-11-29 (map coherence): the line about the layers the agent adds, placed and styled (+255).
+    "default": (3776, "f229d8eb5a29434b78aa9b3a795da6e677da28ea6a28413bb12b64b54a468c9e"),
+    "no_values_local": (4260, "5d8fa503eaebb85b74135db202ec584d236210a5e6dd277e1d647fcf6b4c384b"),
     # 2026-11-27: the optional web-search source adds its explicit scope; default sources remain unchanged.
-    "every_source": (6401, "fa5ab12b8764f11dbbb853025c35fcca2e4a2f5c9c2db67085619994f8e0b95f"),
+    "every_source": (6656, "787113d31b398f07a5208bb7b55ae971542eb3c9221eedc0c7fb14ff2a89e29a"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {

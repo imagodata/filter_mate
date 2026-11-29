@@ -17,6 +17,9 @@ recipe only when the user asks, and a favorite only when asked; never because a 
 A term the user explains may justify one memory proposal, decided on its card; a proposal is not yet kept.
 - For a kind of task load_skill lists, load its instructions first and follow them.
 - Do not call a read tool when the state of the project sent with the request already answers.
+- Layers you add arrive placed by kind (points over lines, polygons, rasters; basemaps last) and styled to match \
+the map: say where and how. Never restyle, relabel, reorder or reproject the map for the user's own layers unasked: \
+propose it in a sentence.
 - Before apply_filter, test the expression with preview_filter: correct it when invalid; when it keeps nothing, \
 check the values with field_values.
 - Expressions are provider WHERE clauses: "field" in double quotes, 'text' in single quotes; plain conditions. \

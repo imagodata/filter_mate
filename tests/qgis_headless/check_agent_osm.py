@@ -230,14 +230,20 @@ def check_features(project, work):
         found = kinds_of(project, made)
         check("features: a layer per kind of geometry, the features that carry one of the tags",
               {kind: count for kind, (count, _shape, _fields) in found.items()} == {"points": 1, "polygons": 3}
-              and made["feature_count"] == 4 and made["tags"] == ["amenity=hospital", "building"], (made, found))
+              and made["feature_count"] is None and made["counts"] == "1 points, 3 polygons"
+              and [row["feature_count"] for row in made["layers"]] == [1, 3]
+              and made["tags"] == ["amenity=hospital", "building"], (made, found))
         check("features: areas are areas, a point is a point", found["polygons"][1] == "MultiPolygon"
               and found["points"][1] == "Point", found)
         check("features: named after what was asked, with their kind when there are several",
               [row["name"] for row in made["layers"]] == ["Ville (points)", "Ville (polygons)"], made["layers"])
         order = [node.layerId() for node in project.layerTreeRoot().findLayers()]
-        check("features: on top of the project, the points over the areas",
-              order == [made["layers"][0]["layer_id"], made["layers"][1]["layer_id"], data.id()], order)
+        # The rule of the map (core/agent/map_coherence.py): each layer goes by its kind, the newest of a kind over the
+        # older ones: the points over the points of the project, the areas under all of them.
+        check("features: points over the points of the project, the areas under both",
+              order == [made["layers"][0]["layer_id"], data.id(), made["layers"][1]["layer_id"]], order)
+        check("features: each layer says where it was put and how it starts",
+              all(row.get("arranged") for row in made["layers"]) and "styled" in made["layers"][0]["arranged"], made["layers"])
         polygons = project.mapLayer(made["layers"][1]["layer_id"])
         rows = {feature["osm_id"]: (feature["osm_type"], feature["name"], feature["building"], feature["amenity"])
                 for feature in polygons.getFeatures()}

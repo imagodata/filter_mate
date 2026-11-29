@@ -25,6 +25,68 @@ All notable changes to FilterMate will be documented in this file.
   (the answer would not fit in 64 MB nor in 60 s). The fixed part of a request is 774 characters lighter (the note on the sources not ticked is a list of tools,
   the four network skills share one line of `load_skill`). Tests: `tests/qgis_headless/check_stream_count.py` (3.22,
   LTR, stable), `check_agent_osm.py`, unit tests, two offline cases of `skills/open-data/evals.json`.
+- Map coherence, 1 of 3 (5.1.4): the layers the agent adds arrive placed and styled, by one rule shared by every tool
+  that brings a layer in (a file, a service, OpenStreetMap, a basemap, the relief, the population, contours,
+  cartograms, Processing outputs, a PostgreSQL table). Placed by kind in the layer tree: points over lines over
+  polygons over point clouds and rasters, what a server draws (basemap, WMS or WMTS image) at the bottom, the newest
+  layer of a kind over the older ones of it; a group counts as its topmost kind, and no layer of the user is moved.
+  Styled: a vector layer starts as one symbol in a colour of the FilterMate palette that no layer shown uses (polygons
+  tinted with a stroke, lines and points flat), in the dark variant of the palette when the first visible basemap is
+  dark, a photograph, or the project background is dark, instead of the random colour of QGIS; the relief arrives in
+  the Terrain ramp, the population in a ramp whose empty pixels stay transparent. A file or a table that brings a
+  style of its own (a .qml, a style saved in the GeoPackage or the database) keeps it. Undoing the turn removes the
+  layers, redoing it brings them back at the same place with the same style (a redo put a layer one place too high:
+  fixed). The answer of each tool says it (`arranged`); `add_osm_features` no longer adds points, lines and polygons
+  into one `feature_count` (null for several layers, `counts` and the count of each layer instead); `describe_layer`
+  gives the colours of a layer. The agent is told not to restyle, relabel, reorder or reproject the user's own layers
+  unasked, and to propose it. Fixed weight of a request: 22,878 to 22,096 characters (the "Returns ..." sentences of
+  the tools of the core are cut). Tests: `tests/unit/agent/test_map_coherence.py`,
+  `tests/qgis_headless/check_agent_map_coherence.py` (three maps, empty, light and dark, then Undo and Redo).
+- QGIS crash after a layer on its local copy was moved in the Layers panel (5.1.3, QGIS 3.22, LTR and stable): QGIS
+  died on signal 11 while drawing the layer tree (`QIcon::paint`). A drag and drop, a grouping, a layer removed or a
+  project closed deletes the node of the layer; the mark of the copy was taken off only after, when the view could
+  no longer be told which node it was on, and was deleted all the same. The view still held it under the address of
+  the deleted node, and the next node QGIS made there was drawn with it. The mark now leaves a node before the node
+  goes (`willRemoveChildren`, groups included), is deleted only once the view let it go, and is put on the new node
+  as before; QGIS closing first, the plugin unloaded or loaded again leave nothing connected. Tests:
+  `tests/unit/ui/controllers/test_stream_copy_actions.py`, `tests/qgis_headless/check_stream_copy_marks.py` (on main,
+  27 runs out of 27 crashed, within 150 rounds; 200 rounds without a crash now).
+- Agent evaluation bench that knows the modes and the permissions (5.1.4): `scripts/agent_eval.py` played the agent with
+  every question answered yes, so 213 cases passing said nothing of a mode, a permission, a question or a refusal, and
+  nothing bounded the requests to the model (an audit measured 4 where 2 or 3 would do). A case that names a mode
+  (Answer, Propose, Act, Auto) is now played by the real chat engine and permission policy, with the sources it ticks, the
+  layers it protects and the exceptions of the Tools tab, and the bench notes what ran alone, what the user was asked (and
+  answered: yes, no, yes for the conversation) and what was refused, with its words; a case says which of these it
+  expects. Every case has a ceiling of requests to the model (`scripts/agent_eval_budgets.json`, by configuration: plain,
+  families, filtering) and the bench counts the requests and the characters it sends, which a tool leaving the core of
+  `families.py` or a heavier prompt now shows. 61 new cases (`scripts/agent_eval_modes.json`): Answer refuses a change and
+  says where Undo is; Propose asks every change and offers no "for this conversation"; Act with OpenStreetMap ticked
+  runs alone, and asks for an address off the host of a ticked source (`data.geopf.fr.evil…`, `…@evil`, another port,
+  http, a local file); Auto runs an unknown address and an export alone, and asks for code, the settings and a connector;
+  a protected layer and a tool set to Never are refused in every mode, "Always ask" asked in Auto; the three requests of
+  the audit measured on the default settings of the chat. 33 cases of coverage (`scripts/agent_eval_coverage.json`) for
+  tools no case expected (`list_layers`, `preview_filter`, `field_values`, `sample_features`, `identify_at`,
+  `rename_layer`, `save_recipe`, `remove_recipe`, `flash_features`, `set_active_layer`…): 105 of 107 tools of the chat are
+  expected by a case, against 72; `view_map` and `run_chart_code` are not (`--coverage` lists them). The old cases and the
+  `skills/*/evals.json` load unchanged. The mode of `--live` gets the same harness (`--mode`, `--call-slack`). Also
+  `tests/qgis_headless/check_agent_stored_layers.py`: a layer the agent makes is a file of the project's store in the
+  temporary folder of QGIS, and QGIS and the save of the agent say so. Tests: `tests/unit/agent/test_eval_policy.py`.
+- What the model reads about where the agent's data go is true again (5.1.4): `add_layer`, `local_copy`,
+  `contour_lines`, `run_algorithm` and `describe_algorithm` still said "project memory", "held in memory" and "file-only
+  providers need Save project and layers first", from before the files of the temporary folder of QGIS; they now say
+  files in QGIS' temporary folder (kept by Save project and layers), nothing to choose first. Same for the
+  `storage_note` that `describe_algorithm` returns for a provider that writes files, and for the skills
+  telecom-fiber and water-networks. Each description is as long as before or shorter (`describe_algorithm` -46,
+  `run_algorithm` -3, `local_copy` -2); the fixed part of a request is 22,878 before and after.
+- Red tests outside `tests/unit` made green (5.1.4): the transcription request no longer calls `str.removeprefix`
+  (Python 3.9, a `.removeprefix()` at import of `speech_transport.py` broke QGIS 3.22 / 3.28); the QAction of the
+  native model designer is imported with the Qt5 fallback (QGIS < 3.34.2); the folder `filter_mate` of the profile that
+  holds the archive of conversations is declared as data in `tests/test_internal_imports_resolve.py` (it must not follow
+  the name of the plugin folder); and the descriptions of the tools in `filtermate_api/mcp/server.py` say what
+  `core/agent/tool_catalog.json` says (13 had drifted: `select_features`, `suggest_crs`, and the wording of the four
+  modes and of the storage of 11 others), checked by `tests/api/test_agent_tools.py::test_catalog_agrees_with_the_mcp_server`
+  (needs `mcp`: `scripts/export_agent_tools.py` leaves the JSON unchanged). No string for the user, no change of what
+  the model is sent.
 - Agent data in the temporary folder of QGIS (5.1.4): the layers the agent makes or brings in (OpenStreetMap,
   elevation and contours, population, Processing outputs, objects, cartograms, copies of web services, downloads of
   `add_layer`) are files of a folder of the project in the temporary folder of QGIS (Processing's, removed by QGIS when

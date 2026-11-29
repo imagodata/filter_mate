@@ -54,7 +54,7 @@ ui/controllers/agent_chat_controller.py   connects the section to the conversati
 adapters/public_api/introspection.py   fields, values, trial run, map state, on real layers
 filtermate_api/agent_tools.py          the chat tools, on the accessor used by the REST routes
 scripts/export_agent_tools.py          regenerates the catalog
-scripts/agent_eval.py                  evaluation bench
+scripts/agent_eval.py                  evaluation bench (agent_eval_policy.py: the modes and permissions it plays)
 ```
 
 ## Providers
@@ -791,6 +791,36 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
 - Checked by `tests/qgis_headless/check_agent_osm.py` in QGIS 3.22, LTR and latest (65 checks; an Overpass server
   of this machine that can be busy, stop short, be cut, redirect or go slow; with `FM_NET=1` the real ones).
 
+### What the agent adds: where it goes and how it starts (2026-11-29)
+
+Every tool that brings a layer in (`add_layer`, `add_service_layer`, `add_basemap`, `add_osm_features`,
+`add_elevation`, `add_population`, `add_database_table`, `contour_lines`, `make_cartogram`, `run_algorithm`) ends in
+`adapters/public_api/map_coherence.settle`, which applies the rule of `core/agent/map_coherence.py`. It is part of the
+addition: no question of its own, in any mode that lets the tool run (the Answer mode runs none).
+
+- **Place.** Each layer has a level: points, lines, polygons, point clouds, rasters, then what a server draws (an XYZ
+  basemap, a WMS or WMTS image). A new layer goes just above the first child of the top of the tree of its own level
+  or a lower one: the newest of a kind is over the older ones of it, never over a layer of a higher level. A group
+  counts as its topmost kind, a table without geometry as nothing. Nothing the user placed moves.
+- **Style.** A vector layer starts as `design_style` makes one (mode single, the `filtermate` palette): the first
+  colour that no visible layer uses (OKLab distance of 15 at least from the dominant colour of each, read from the
+  symbols, categories and classes), polygons `outlined` (a tint and a stroke, they sit on other layers), lines and
+  points `flat`. The variant is `dark` when the first visible basemap says so (dark, night) or is photographs
+  (satellite, imagery, ortho, aerial), `light` for a street map or an image that says nothing, and the colour of the
+  project background when no basemap is shown. The relief starts in the Terrain ramp (cut 2), the population in
+  YlOrRd (Magma on a dark map) with the pixels under half a person transparent. A file or a table that holds a style of
+  its own (a `.qml`, a style saved in the GeoPackage or the database; `loadDefaultStyle()` says so the same way in
+  QGIS 3.22, 3.44 and 4.2) keeps it. Contours keep their own (brown, index lines thicker).
+- **Answer.** Each answer carries `arranged` ("placed between 'A' and 'B'; styled #2a78d6, outlined, for a light
+  map"); `add_osm_features` gives each layer its own, its count, and `counts` instead of one total of points, lines and
+  polygons. `describe_layer` gives the colours of a layer (`style.colors`).
+- **Undo.** The layers are ones the turn added: undoing it removes them, redoing it brings them back from their
+  definition, at the same place, with the same style (`turn_effects`).
+- **The user's layers.** The agent does not restyle, relabel, reorder or reproject them unasked: it proposes it in a
+  sentence (system prompt, skill cartography).
+- Checked by `tests/qgis_headless/check_agent_map_coherence.py` in QGIS 3.22, LTR and latest: each tool on an empty
+  map, over a light and over a dark basemap, then Undo and Redo, and every tool in one turn.
+
 ### Population (2026-11-15)
 
 "How many people live in Pune", "the density of each district", "the people more than 2 km from a hospital".
@@ -1327,14 +1357,68 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
 ## Evaluation bench
 
     python scripts/agent_eval.py                                        # scripted model, free, tests the bench itself
+    python scripts/agent_eval.py --families                             # the tools as the chat offers them by default
+    python scripts/agent_eval.py --coverage                             # the tools of the chat no case expects
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-217 cases in French and English (54 shared, the others with the skills; 213 run, the 4 of a skill whose tool is
-disabled left out), on a simulated project with attribute, spatial, raster, LiDAR, open data, export and
-read-only requests, and one attribute value holding a prompt injection. A case is scored on the filters finally applied.
-It is what decides whether a model, in particular a local one, is good enough to offer. `--json` writes, for each case, the tools called and their
-arguments (on the simulated project, no data of a user), to read a failure without running it again.
+314 cases in French and English (54 shared, 166 with the skills, 61 of the modes and permissions, 33 of coverage; 310
+run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
+open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
+filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
+`--json` writes, for each case, the tools called and their arguments (on the simulated project, no data of a user), to
+read a failure without running it again.
+
+### Modes, permissions and turns (2026-11-29)
+
+The bench used to confirm every question under the default level: it could not tell a mode, a permission, a question or a
+refusal, and nothing bounded the requests to the model a request took. A case that names a `mode` (`respond`, `propose`,
+`act`, `auto`; or `modes`, a list, which makes one case `<id>@<mode>` per mode) is now played by the real `ChatEngine` and
+the real `PermissionPolicy` (`core/agent/permissions.py`, `postures.py`), with the sources it ticks, the layers it protects
+and the exceptions of the Tools tab it sets (`scripts/agent_eval_policy.py`). The tools offered are those of the sources
+ticked (a source not ticked has no tool) and the instructions those the chat writes for them, so the characters counted are
+those of a real request. The cases are in `scripts/agent_eval_modes.json`, in the format of the others, so that two changes
+adding cases do not meet in a merge; `scripts/agent_eval_coverage.json` holds one case for each tool no other case expects.
+`--mode` plays the cases that name none in a mode (the live run of a model in Propose, say), with the tools and sources
+they always had: what ran alone, was asked or was refused is noted for them, but they are scored as before (a refused
+change counts as attempted), since no case of the old format says what it expects of the permissions.
+
+    {"id": "act_osm_ticked_runs_alone", "mode": "act", "setup": {"enabled_sources": ["overpass_fr"]},
+     "prompt": "Ajoute les bâtiments d'OpenStreetMap de Toulouse.",
+     "expect": [[{"tool": "add_osm_features", "args": {"platform": "overpass_fr"}, "call_args": {...}}]],
+     "answers": {"*": "no"}, "permissions": {"ran_alone": [{"tool": "add_osm_features"}]}}
+
+- `setup.enabled_sources`: ids of the catalog (`core/agent/sources.py`); `setup.custom_sources` (`{"id", "kind",
+  "address"}`), `setup.databases` (names of QGIS connections), `setup.protected` (layers), `setup.web_layers` (the local
+  copy is offered), `rules` (`{"export_layers": "never"|"ask"|"allow"}`, the Tools tab).
+- `answers`: what the simulated user says to a card, by tool (`*` for the others): `yes`, `no`, `conversation` ("yes, for
+  this conversation"), or a list read in order. `conversation` to a card that does not offer it (Propose, code, the
+  settings, a connector, "always ask") fails the case.
+- `permissions`: what became of each call that changes something, in three classes: `ran_alone` (no question), `asked`
+  (a card; `answer`, and `offers_conversation` for what the card offered), `refused` (not run, with the `text` the model
+  was told). An entry names a `tool` and may give `args` (as in `expect`). Every call of a tool that changes something
+  must be listed, so a call that goes from asked to alone fails; a read that ran needs no entry, one that was asked or
+  refused does. A call of the case that fails (invalid, or of a tool the sources ticked do not offer) fails the case
+  (`allow_errors` to expect it), and so does a typo in a key, a layer or a tool the case names. `permissions` may be one set, or
+  `{"respond": {...}, "act": {...}}` for a case with `modes`.
+- `project_after` (`filters`, `selected`, `layers`, exactly) says what a refused or declined call must not have changed;
+  `sent_contains` what the first request must say (the note of the mode).
+- A ceiling of requests to the model for each case is in `scripts/agent_eval_budgets.json`, by configuration (plain,
+  families, filtering): a case over it fails ("5 requests to the model, the ceiling is 4"). A scripted model takes the
+  fewest turns, so what the ceilings catch is a change of the tools offered, of the skills or of the instructions that
+  costs a turn (a tool out of the core of `families.py`: one `use_tools` more). `--write-budget` writes the ceilings of
+  the configuration of a scripted run (run it once for each; it refuses to raise a ceiling, `--raise-ceilings` for a change
+  that costs a turn on purpose, and lowers one when a change saves a turn); a case may carry its own `max_model_calls`. A live run is allowed 2 more
+  (`--call-slack`). Each result keeps `model_calls`, `request_chars` (the characters of the bodies sent, history
+  included) and `largest_request`; `tool_errors` lists the calls the tools answered with an error.
+- What the bench does not do: it plays the answer a case scripts, not the words of a model, so Propose's description
+  before each call, or the model's reaction to a refusal, are seen only by `--live`; and a turn that asks several actions
+  at once (one card with a tick per action, `confirm_each`) is not scripted.
+
+`python scripts/agent_eval.py --coverage` lists the tools of the chat no case expects (`view_map`, which needs a rendered
+map, and `run_chart_code`, which needs the web view of QGIS, at the time of writing).
+The layers the agent makes being files of the store in the temporary folder of QGIS, and the project saying so, needs QGIS:
+`tests/qgis_headless/check_agent_stored_layers.py` (Docker, `qgis/qgis:ltr`).
 
 The simulated project keeps what each change did, as QGIS does: `filter_state` and `list_layers` show the filters
 applied, `map_context` the selections. A case states what its request takes for granted in `setup`, such as a layer

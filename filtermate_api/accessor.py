@@ -91,6 +91,9 @@ class LayerSummary:
     visible: bool = True
     # The groups it sits in, outermost first, joined by " / "; empty at the root.
     group: str = ""
+    # What the agent did to a layer it added: where it was put in the tree and the style it started with; empty
+    # for a layer listed, or kept as it came (core/agent/map_coherence.py).
+    arranged: str = ""
 
 
 @dataclass(frozen=True)
@@ -624,6 +627,7 @@ class ElevationResult:
     size: str = ""
     attribution: str = ""
     note: str = ""
+    arranged: str = ""
 
 
 @dataclass(frozen=True)
@@ -648,6 +652,7 @@ class PopulationResult:
     size: str = ""
     attribution: str = ""
     note: str = ""
+    arranged: str = ""
 
 
 @dataclass(frozen=True)
@@ -655,9 +660,11 @@ class OsmResult:
     """OpenStreetMap features added to the project: a layer per kind of geometry."""
     platform: str
     tags: List[str] = field(default_factory=list)
-    # {"layer_id", "name", "geometry" (points, lines or polygons), "feature_count", "fields"}, top first.
+    # {"layer_id", "name", "geometry" (points, lines or polygons), "feature_count", "arranged", "fields"}, top first.
     layers: List[Dict[str, Any]] = field(default_factory=list)
-    feature_count: int = 0
+    # The features of the layer when there is one; None for several: points, lines and polygons are not added up.
+    feature_count: Optional[int] = None
+    counts: str = ""
     crs_authid: str = ""
     attribution: str = ""
     note: str = ""
@@ -680,6 +687,7 @@ class ContourResult:
     minimum: Optional[float] = None
     maximum: Optional[float] = None
     fields: List[str] = field(default_factory=list)
+    arranged: str = ""
 
 
 @dataclass
@@ -1629,7 +1637,8 @@ class InMemoryAccessor:
             self.layers.append(summary)
             made.append({"layer_id": summary.layer_id, "name": title, "geometry": kind, "feature_count": 12,
                          "fields": ["osm_id", "osm_type", "name"] + [tag["key"].replace(":", "_") for tag in tags]})
-        return OsmResult(platform=platform, tags=shown, layers=made, feature_count=12 * len(made),
+        return OsmResult(platform=platform, tags=shown, layers=made, feature_count=12 if len(made) == 1 else None,
+                         counts=", ".join(f"12 {row['geometry']}" for row in made),
                          crs_authid="EPSG:4326", attribution="© OpenStreetMap contributors (ODbL)")
 
     def check_osm(self, platform: str, extra_domains: Optional[str] = None) -> None:

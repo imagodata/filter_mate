@@ -24,6 +24,7 @@ from ...core.agent.osm import (
 )
 from ...core.agent.elevation import quiet_message
 from ..agent.bounded_http import STOPPED as HTTP_STOPPED, TOO_LARGE, TOO_LONG, HttpFailure, fetch
+from . import map_coherence
 from .operations import running
 from .terrain import STOPPED, _Gdal, _area_in_degrees, _attempt, _ended_error, _in_background
 
@@ -31,7 +32,8 @@ logger = logging.getLogger('FilterMate.OsmFeatures')
 
 REQUEST_TIMEOUT_MS = 90_000  # the server may think for 60 s, then sends its answer
 CHECK_TIMEOUT_MS = 20_000
-_ORDER = ('polygons', 'lines', 'points')  # added in this order: the points end on top, the areas under the lines
+_ORDER = ('polygons', 'lines', 'points')  # added in this order: each one goes by its kind (map_coherence)
+_TOP_FIRST = ('points', 'lines', 'polygons')
 _FORM = {'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/osm3s+xml, application/xml'}
 _NOT_WRITTEN = "the features could not be written in the temporary folder of QGIS (is the disk full?)"
 _TEMPORARY = "the answer could not be written in the temporary folder of QGIS (is the disk full?)"
@@ -285,18 +287,17 @@ def _is_closed_ring(ogr, shape) -> bool:
 
 
 def _add(path: str, kind: str, title: str):
-    """The layer ``kind`` of the GeoPackage at ``path``, added on top of the project; None when it cannot be opened."""
-    from qgis.core import QgsProject, QgsVectorLayer
+    """The layer ``kind`` of the GeoPackage at ``path``, added to the project where its kind goes in the tree, in a
+    colour of its own (``map_coherence.settle``); ``(layer, what was done)``, ``(None, '')`` when it cannot be
+    opened."""
+    from qgis.core import QgsVectorLayer
     layer = QgsVectorLayer(f"{path}|layername={kind}", title, 'ogr')
     if not layer.isValid():
-        return None
+        return None, ''
     metadata = layer.metadata()
     metadata.setRights([ATTRIBUTION])
     layer.setMetadata(metadata)
-    project = QgsProject.instance()
-    project.addMapLayer(layer, False)
-    project.layerTreeRoot().insertLayer(0, layer)
-    return layer
+    return layer, map_coherence.settle(layer)
 
 
 def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str = '', crs: str = '',
@@ -350,11 +351,11 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
                              "larger area")
         title = (name or '').strip()[:180] or default_name(asked)
         for kind in found:
-            layer = _add(path, kind, layer_title(title, kind, len(found) > 1))
+            layer, arranged = _add(path, kind, layer_title(title, kind, len(found) > 1))
             if layer is None:
                 raise ValueError("the features were read but QGIS cannot open the layer written")
             made.append({'layer_id': layer.id(), 'name': layer.name(), 'geometry': kind,
-                         'feature_count': counts[kind],
+                         'feature_count': counts[kind], 'arranged': arranged,
                          'fields': [field.name() for field in layer.fields() if field.name() != 'fid']})
         kept = True
     except OSError:
@@ -365,10 +366,13 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
                 data_store.discard(temporary)
         if path and not kept:
             _forget(path, made)
-    made.reverse()  # as the layer tree shows them, top first
-    return {'platform': platform, 'tags': [tag.shown() for tag in asked], 'layers': made,
-            'feature_count': sum(row['feature_count'] for row in made), 'crs_authid': 'EPSG:4326',
-            'attribution': ATTRIBUTION,
+    made.sort(key=lambda row: _TOP_FIRST.index(row['geometry']))  # as the layer tree shows them, top first
+    # The features of one kind are counted with their own layer: points, lines and polygons are not added up (a
+    # building is one polygon, a road is many lines), so a total goes only with a single layer.
+    total = made[0]['feature_count'] if len(made) == 1 else None
+    return {'platform': platform, 'tags': [tag.shown() for tag in asked], 'layers': made, 'feature_count': total,
+            'counts': ', '.join(f"{row['feature_count']} {row['geometry']}" for row in made),
+            'crs_authid': 'EPSG:4326', 'attribution': ATTRIBUTION,
             'note': ("data of OpenStreetMap as its contributors mapped it: complete in some places, sparse in others; "
                      "say so before a count is taken as a census")}
 
