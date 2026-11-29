@@ -247,11 +247,13 @@ class AgentCharts(QObject):
         return svg
 
     def export_chart(self, arguments: Dict[str, Any], export_root: str) -> Dict[str, Any]:
-        from ...filtermate_api.export_root import ExportRootError, prepare_export_root, resolve_export_folder
+        from ...filtermate_api.export_root import ExportRootError, prepare_export_root, resolve_export_folder, valid_subfolder
         chart = self.chart(arguments.get("chart_id", ""))
         file_format = arguments.get("format") or "png"
         if file_format not in FORMATS:
             raise ToolFailure(f"format is one of {', '.join(FORMATS)}")
+        if not valid_subfolder(arguments.get("subfolder") or "charts"):  # before the export folder is asked for
+            raise ToolFailure("Invalid subfolder.")
         try:
             folder = resolve_export_folder(prepare_export_root(export_root), arguments.get("subfolder") or "charts")
         except ExportRootError as exc:
@@ -299,11 +301,13 @@ class AgentCharts(QObject):
 
     def export_infographic(self, arguments: Dict[str, Any], export_root: str) -> Dict[str, Any]:
         """An infographic as a standalone HTML page (offline), or as PNG, JPG, SVG or vector PDF."""
-        from ...filtermate_api.export_root import ExportRootError, prepare_export_root, resolve_export_folder
+        from ...filtermate_api.export_root import ExportRootError, prepare_export_root, resolve_export_folder, valid_subfolder
         infographic = self.infographic(arguments.get("infographic_id", ""))
         file_format = arguments.get("format") or "html"
         if file_format not in INFOGRAPHIC_FORMATS:
             raise ToolFailure(f"format is one of {', '.join(INFOGRAPHIC_FORMATS)}")
+        if not valid_subfolder(arguments.get("subfolder") or "infographics"):
+            raise ToolFailure("Invalid subfolder.")
         try:
             folder = resolve_export_folder(prepare_export_root(export_root),
                                            arguments.get("subfolder") or "infographics")

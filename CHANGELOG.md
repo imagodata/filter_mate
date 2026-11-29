@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, a permission card is answered from the keyboard and never asked for a call that fails for sure (5.1.4): the
+  card takes the focus on **No**, which Enter says too (Esc as well; the initial of the words Yes and No in the language
+  of QGIS answers: Y or N, O or N in French; none for "Yes for this conversation"), and it does not take the focus from
+  a text field with something in it, in QGIS or in the line of the agent. A layout that is not in the project, a
+  sub-folder no export accepts (`../evil`), a deletion that matches no feature, a file `add_layer` cannot read or an
+  address it refuses, layers to remove that are not there or have unsaved edits: the user was asked, said yes, then read
+  the error. Now the chat answers the reason at once, with no card (`ToolExecutor(checks=…)`, read once per call,
+  `adapters/agent/call_checks.py`; recipes and other applications ask as before). An export checks its sub-folder before
+  the export folder is asked for: a bad sub-folder no longer opens the folder dialog first. Tests:
+  `tests/unit/agent/test_certain_failures.py`, `tests/qgis_headless/check_agent_cards.py`.
 - Agent, the cards that ask before an action (5.1.4): each says what is true of this call, not of its tool, in the 34
   languages. A file of the computer added with `add_layer` is no longer "a remote source" with "⚠ Reaches outside QGIS";
   an address on the host of a source you enabled and any other address are told apart, the second with a warning.

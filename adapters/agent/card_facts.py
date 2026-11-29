@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 logger = logging.getLogger("FilterMate.agent")
@@ -162,9 +163,26 @@ def export_layout_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[s
             "atlas": bool(default_of(arguments, schema, "atlas"))}
 
 
+_COUNTS: Dict[Tuple[str, str, bool], Tuple[float, int]] = {}
+_COUNT_VALID_SECONDS = 5.0  # the card comes right after the check that counted
+
+
+def _count_key(arguments: Mapping[str, Any]) -> Tuple[str, str, bool]:
+    return (str(arguments.get("layer") or ""), str(arguments.get("expression") or ""), bool(arguments.get("selected_only")))
+
+
+def remember_count(arguments: Mapping[str, Any], count: int) -> None:
+    """The check before the question has just counted: the card says that number, once, instead of counting again
+    (the layer is walked with the expression: seconds on a service)."""
+    _COUNTS[_count_key(arguments)] = (time.monotonic(), count)
+
+
 def matching_count(arguments: Mapping[str, Any]) -> Optional[int]:
     """How many features a deletion would delete, None when it cannot be counted (the call would be refused, and the
     card then says nothing of a count)."""
+    counted = _COUNTS.pop(_count_key(arguments), None)
+    if counted is not None and time.monotonic() - counted[0] <= _COUNT_VALID_SECONDS:
+        return counted[1]
     try:
         from ...adapters.public_api.feature_edits import count_to_delete
         return count_to_delete(str(arguments.get("layer") or ""), str(arguments.get("expression") or ""),

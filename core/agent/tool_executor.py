@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -102,11 +103,23 @@ def connector_gate(call: ToolCallPart) -> Optional[ToolSpec]:
     return ToolSpec(name=name, description="Connect an external connector and offer its tools.", open_world=True)
 
 
+# How long what was read of a call (why it fails for sure) is trusted: the questions the engine asks about one call
+# come within a moment of each other; a call that waited for an answer is read again.
+READ_VALID_SECONDS = 5.0
+
+
 class ToolExecutor:
     """Calls the handler of each tool, whatever the model sent."""
 
-    def __init__(self, tools: Sequence[ToolSpec], handlers: Mapping[str, Handler]) -> None:
+    def __init__(self, tools: Sequence[ToolSpec], handlers: Mapping[str, Handler],
+                 checks: Optional[Callable[[ToolCallPart], str]] = None) -> None:
+        """``checks``: a function that says why a call is certain to fail ("" when it may work), read without changing
+        anything: such a call is never asked about (the user would say yes to a failure), and ``execute`` answers the
+        reason at once. It answers the same for the same call until the call ran (one reading, however many questions
+        the engine asks about it)."""
         self._tools = {tool.name: tool for tool in tools}
+        self._checks = checks
+        self._read: Dict[Tuple[str, str], Tuple[float, str]] = {}
         self._handlers = dict(handlers)
         self._held: Dict[str, Tuple[str, ...]] = {}
         self._skills: Dict[str, Tuple[str, ...]] = {}  # the skills of every tool held once, for a tool held again
@@ -156,7 +169,26 @@ class ToolExecutor:
             return policy.verdict(gate, call.arguments)
         if policy.protection_refusal(call.name, call.arguments):
             return PROTECTED
-        return policy.verdict(tool, call.arguments)
+        verdict = policy.verdict(tool, call.arguments)
+        if verdict == ASK and self.certain_failure(call):
+            return RUN  # nothing to decide: it runs to answer why it cannot be done
+        return verdict
+
+    def certain_failure(self, call: ToolCallPart) -> str:
+        """Why ``call`` is certain to fail, "" when it may work or nothing can be told without running it."""
+        if self._checks is None or call.parse_error:
+            return ""
+        key = (call.call_id, json.dumps(call.arguments, sort_keys=True, default=str))
+        now = time.monotonic()
+        read = self._read.get(key)
+        if read is None or now - read[0] > READ_VALID_SECONDS:  # a reading older than that is made again: the user
+            try:  # may have answered a card, the project may have changed meanwhile
+                reason = str(self._checks(call) or "")
+            except Exception:  # a reading that fails says nothing: the call goes its way
+                logger.exception("Agent tool %s: its failure could not be told beforehand", call.name)
+                reason = ""
+            read = self._read[key] = (time.monotonic(), reason)
+        return read[1]
 
     @staticmethod
     def declined(call: ToolCallPart, policy: Optional[PermissionPolicy] = None) -> ToolResultPart:
@@ -201,6 +233,10 @@ class ToolExecutor:
         problems = _problems(call, tool)
         if problems:
             return failure("Invalid arguments: " + "; ".join(problems))
+        certain = self.certain_failure(call)
+        self._read.clear()  # the call runs now (or is answered): what was read for it is not read again
+        if certain:
+            return failure(certain)
         try:
             value = handler(_with_defaults(call.arguments, tool.input_schema))
             if isinstance(value, WithImages):
