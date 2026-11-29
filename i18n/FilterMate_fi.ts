@@ -328,6 +328,56 @@ Oletteko samaa mieltä?</translation>
         <translation>Pyyntö on jo käynnissä: odota sen päättymistä tai pysäytä se.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>Ehdotukset: mikään ei muutu, ennen kuin napsautat jotakin.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>Käytä {} kartalle</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>Aseta projektin koordinaattijärjestelmäksi {}, joka sopii parhaiten näkyvälle alueelle.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>Järjestä tasot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>Järjestä tasot tyypin mukaan: pisteet viivojen päälle, viivat polygonien päälle, polygonit rasterien päälle, taustakartat alimmaiseksi. Säilytä ryhmäni.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>Nimiöi {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>Lisää tasolle {} nimiöt kentästä {} tekstipuskurilla.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>Erota {} ja {} toisistaan</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>Piirrä {} ja {} eri väreillä samasta paletista, jotta ne erottuvat yhdessä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>Tuota tasoa ei enää ole: kysy uudelleen.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Muistia ei voitu tallentaa: {}</translation>

@@ -328,6 +328,56 @@ Do you agree?</source>
         <translation>요청이 이미 실행 중입니다. 끝날 때까지 기다리거나 중지하세요.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
+        <source>Suggestions: nothing changes until you click one.</source>
+        <translation>제안: 하나를 클릭하기 전에는 아무것도 바뀌지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
+        <source>Use {} for the map</source>
+        <translation>지도에 {} 사용</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5365"/>
+        <source>Set the project CRS to {}, the best fit for the area in view.</source>
+        <translation>프로젝트 좌표계를 {}(으)로 설정해 줘. 표시된 영역에 가장 적합해.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5368"/>
+        <source>Put the layers in order</source>
+        <translation>레이어 순서 정리</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5369"/>
+        <source>Put the layers in the order of their kinds: points over lines, over polygons, over rasters, basemaps at the bottom. Keep my groups.</source>
+        <translation>레이어를 유형 순서로 정리해 줘: 점이 선 위에, 선이 폴리곤 위에, 폴리곤이 래스터 위에, 배경 지도는 맨 아래에. 내 그룹은 유지해 줘.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5372"/>
+        <source>Label {}</source>
+        <translation>{} 레이블 달기</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5373"/>
+        <source>Label the layer {} with its field {}, with a halo.</source>
+        <translation>레이어 {}에 필드 {}(으)로 레이블을 달아 줘. 할로를 넣어서.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5376"/>
+        <source>Tell {} and {} apart</source>
+        <translation>{}와(과) {} 구분하기</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5377"/>
+        <source>Draw {} and {} in different colors of the same palette, readable together.</source>
+        <translation>{}와(과) {}을(를) 같은 팔레트의 서로 다른 색으로 그려 줘. 함께 봐도 읽기 쉽게.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5360"/>
+        <source>That layer is gone: ask again.</source>
+        <translation>해당 레이어가 더 이상 없습니다: 다시 요청해 주세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>메모리를 저장할 수 없습니다: {}</translation>

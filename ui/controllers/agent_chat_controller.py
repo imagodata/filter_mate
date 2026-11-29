@@ -56,8 +56,11 @@ from ...core.agent.sources import (
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
 )
 from ...core.agent.modes import ACT, mode_or_default
+from ...core.agent import map_advice
 from ...core.agent.postures import ACT as POSTURE_ACT
-from ...core.agent.postures import AUTO, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode
+from ...core.agent.postures import (
+    AUTO, RESPOND, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode,
+)
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
     RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
@@ -163,6 +166,16 @@ def _style_of(digest, layer) -> str:
     except Exception:  # noqa: BLE001
         logger.debug("Agent: style of a layer not read", exc_info=True)
         return ""
+
+
+# The tools after which the map may deserve a suggestion (``_offer_map_suggestions``): they bring a layer in or change
+# how the layers are drawn or ordered.
+MAP_CHANGING_TOOLS = frozenset({
+    "add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
+    "add_database_table", "contour_lines", "make_cartogram", "run_algorithm", "duplicate_layer", "local_copy",
+    "set_layer_style", "design_style", "apply_style_preset", "group_layers", "set_layers_visibility", "map_theme",
+    "remove_layers"})
+MAX_SUGGESTED_NAME = 60  # characters of a layer name in a button or in the request it sends
 
 
 def destination_text(preset: str, model: str) -> str:
@@ -293,6 +306,8 @@ class AgentChatController(QObject):
         self._building = False
         self._transcript = []
         self._seen = None  # project_state when the last answer ended
+        self._suggested = set()  # the keys of the map suggestions offered in this conversation (core/agent/map_advice.py)
+        self._layers_before_request = set()
         # Changes of the sources, the MCP server or the provider the agent made during a request: applied when it ends.
         self._pending_options = []
         self._interface_handoffs = []
@@ -3596,6 +3611,7 @@ class AgentChatController(QObject):
         self._connectors = None
         self._connectors_shown = set()
         self._seen = None  # another conversation has seen nothing yet
+        self._suggested = set()
         self._context_memory.forget()
 
     def _reset_view(self) -> Optional[bool]:
@@ -3778,6 +3794,7 @@ class AgentChatController(QObject):
         self._offer_local_copy(values)
         self._last_request = text
         self._request_calls = []
+        self._layers_before_request = set(QgsProject.instance().mapLayers())
         self._memory_proposed = 0
         self._memory_request += 1
         self._exploring_offered = False
@@ -3816,6 +3833,10 @@ class AgentChatController(QObject):
             logger.debug("Agent: project summary not read", exc_info=True)
             return None
         view["active_fields"] = self._active_fields(view.get("active_layer_id"))
+        try:  # an order of drawing the user set apart from the tree (Layer Order panel)
+            view["custom_order"] = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+        except Exception:  # noqa: BLE001
+            view["custom_order"] = False
         return layers, view.get("selections") or [], view
 
     @staticmethod
@@ -5209,6 +5230,7 @@ class AgentChatController(QObject):
         steps = recipe_steps(self._request_calls, self._tools)
         if steps:  # what "Save the last request as a recipe" keeps
             self._last_steps, self._last_steps_request = steps, self._last_request
+        changed_map = any(call[0] in MAP_CHANGING_TOOLS and not call[2] for call in self._request_calls)
         self._request_calls = []
         self._bind_cards()  # the engine recorded the turn before telling its end
         self._settle_auto_pin()
@@ -5288,6 +5310,8 @@ class AgentChatController(QObject):
                 return
             self.panel.show_error(*self._stop_words(outcome.reason, kept))
             return
+        if changed_map:
+            self._offer_map_suggestions()
         self._say(self._usage_words())  # the cards of the turn say what changed (mockup)
         self._run_interface_handoffs()
 
@@ -5309,6 +5333,81 @@ class AgentChatController(QObject):
                         callback()
                 except (ToolFailure, ValueError, RuntimeError) as exc:
                     self._say(_tr('The QGIS interface could not be opened: {}').format(exc), error=True)
+
+    def _offer_map_suggestions(self) -> None:
+        """After a request that changed the map, up to three buttons under the answer: a better CRS for the view, the
+        layers in the order of their kinds, labels on a layer just added, two layers in one colour. Nothing is applied:
+        a click sends the matching request, which runs in the mode picked, as any other (core/agent/map_advice.py).
+        Not in the Answer mode, which changes nothing, nor for a request that was stopped."""
+        if self._request_posture == RESPOND or self.chat_busy():
+            return
+        try:
+            from ...adapters.public_api import map_coherence
+            rows = map_coherence.advice_rows(self._layer_rows())
+            added = set(QgsProject.instance().mapLayers()) - self._layers_before_request
+            try:
+                custom = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
+            except (RuntimeError, AttributeError):
+                custom = False
+            # The CRS is judged last (it reads the extent of every layer shown): only when there is a place for it.
+            found = map_advice.suggestions(rows, None, added, self._suggested, custom)
+            if len(found) < map_advice.MAX_SUGGESTIONS:
+                crs = map_coherence.better_crs()
+                if crs and f"crs:{crs['crs']}" not in self._suggested:
+                    found = map_advice.suggestions(rows, crs, added, self._suggested, custom)
+            words = [(item, *self._suggestion_words(item)) for item in found]
+        except Exception:  # a suggestion is never worth a failed answer (nor a translation that cannot be filled)
+            logger.debug("Agent: map suggestions not made", exc_info=True)
+            return
+        if not found:
+            return
+        self.panel.add_note(_tr("Suggestions: nothing changes until you click one."))
+        for suggestion, label, request in words:
+            self._suggested.add(suggestion.key)
+            clicked = []
+
+            def click(_checked=False, text=request, ids=suggestion.ids, done=clicked) -> None:
+                if done:  # once: a second click is the same request twice
+                    return
+                gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+                if gone:  # the layer went (an undo, the user): the request would name another one of that name
+                    self.panel.set_status(_tr("That layer is gone: ask again."))
+                    return
+                if self._send_suggestion(text):
+                    done.append(True)
+            self.panel.add_link(label, click)
+
+    @staticmethod
+    def _suggestion_words(suggestion):
+        """``(label of the button, request it sends)`` of a map suggestion, in the language of the interface."""
+        # Names come from the data (a service title, a file name): one line, cut, never a sentence of their own.
+        names = [one_line(name, MAX_SUGGESTED_NAME) for name in suggestion.names]
+        first = names[0] if names else ""
+        if suggestion.kind == map_advice.CRS:
+            code = suggestion.value if suggestion.value.upper().startswith(("EPSG:", "ESRI:")) else ""
+            label = _tr("Use {} for the map").format(first)
+            request = _tr("Set the project CRS to {}, the best fit for the area in view.").format(
+                f"{first} ({code})" if code and code != first else first)
+        elif suggestion.kind == map_advice.ORDER:
+            label = _tr("Put the layers in order")
+            request = _tr("Put the layers in the order of their kinds: points over lines, over polygons, over rasters, "
+                          "basemaps at the bottom. Keep my groups.")
+        elif suggestion.kind == map_advice.LABELS:
+            label = _tr("Label {}").format(first)
+            request = _tr("Label the layer {} with its field {}, with a halo.").format(first, suggestion.value)
+        else:
+            second = names[1] if len(names) > 1 else ""
+            label = _tr("Tell {} and {} apart").format(first, second)
+            request = _tr("Draw {} and {} in different colors of the same palette, readable together.").format(
+                first, second)
+        return label, request
+
+    def _send_suggestion(self, request: str) -> None:
+        """A button of a suggestion was clicked: its request is sent as if typed, unless one is running."""
+        if self.chat_busy():
+            self.panel.set_status(_tr("A request is already running: wait for its end, or stop it."))
+            return False
+        return bool(self._on_send(request))
 
     def _offer_to_carry_out(self) -> None:
         """A plan was written (the Plan mode): one click carries it out, in Act, with the plan in the conversation.

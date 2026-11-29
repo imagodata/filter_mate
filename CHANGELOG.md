@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Map coherence, 3 of 3 (5.1.4): after a request that changed the map, the agent looks and proposes: up to three
+  buttons under its last answer, applied by none, one click sends the matching request in the mode picked: the CRS
+  best suited to the view (from `suggest_crs`, when the map is in degrees or Web Mercator or its CRS leaves out part of
+  the data), the layers in the order of their kinds, labels on a layer just added, two layers drawn in one colour.
+  Each is offered once per conversation; the Answer mode offers none. The default rule is announced: the agent
+  touches neither the style nor the order of the user's own layers without proposing it first. One answer, in the
+  skills cartography, styles and workflows, to "color the communes by population": colors when asked (graduated for a
+  rate, a note that circles or a density read better for a count), circles when no mode is named; 8 categories by
+  default, 12 at most. The state of the project says when the user set an order of drawing of their own in QGIS (Layer
+  Order panel) instead of "top of the map first", and `group_layers` says that `position` is not used with `above`.
+  Nine new strings in the 34 catalogues. Tests: `test_map_advice.py`, the suggestions in `test_agent_chat_lifecycle.py`,
+  two cases of the bench (a look once, a CRS proposed and not set).
 - Map coherence, 2 of 3 (5.1.4): the model knows what is on the map. The state of the project sent with a request lists
   the layers top of the map first (a line says so) and gives each one's style in a few words (`single #2a78d6`,
   `categorized by nature (6)`, labels, opacity); what changed since the last answer now includes a new order of the

@@ -535,8 +535,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                                            fields=args.get("fields"), prefix=args.get("prefix")))
 
     def group_layers(args: Dict[str, Any]) -> Dict[str, Any]:
-        return asdict(accessor.group_layers(args["layers"], group=args["group"], at_top=args["at_top"],
+        done = asdict(accessor.group_layers(args["layers"], group=args["group"], at_top=args["at_top"],
                                             above=args.get("above", ""), position=args.get("position", 0)))
+        if not done.get("note"):
+            done.pop("note", None)  # nothing to say: not a key more in every answer
+        return done
 
     def rename_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         return asdict(accessor.rename_layer(args["layer"], args["name"], group=args.get("group", False)))
