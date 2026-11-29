@@ -209,7 +209,12 @@ class AgentDataStore:
         with self._lock:
             self._closed = True
             if not self._writers:
-                _gdal().RmdirRecursive(self.root)
+                try:
+                    _gdal().RmdirRecursive(self.root)
+                except RuntimeError:
+                    # Nothing was written in it (a redo only read it): GDAL raises for a folder that does not exist,
+                    # and the error reached QGIS at each project closed after it (2026-11-29).
+                    logger.debug("Agent data store: nothing to remove in %s", self.root, exc_info=True)
 
     def resolve(self, source: str) -> str:
         path = memory_path(source)

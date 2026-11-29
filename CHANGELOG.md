@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent zoom on a map without any layer: QGIS draws nothing there, and a moment after the first layer arrives it gives the map that layer's CRS and full extent (QGIS 3.22, 3.44 and 4.2). The agent reported a zoom that never showed, and a zoom right after a first basemap was undone or failed with an unexpected error. The chat now adds the default enabled worldwide basemap first (OpenStreetMap, then Esri; never CARTO, regional or custom sources) when adding it needs no confirmation; otherwise it zooms nothing and names the basemap to add or the Sources settings. Undoing the turn removes the basemap and restores the project CRS QGIS changed with it. REST, MCP and recipes get an explicit error instead of a false success; an interrupted zoom no longer fails through the API; closing a project after a redo no longer raises a GDAL error. Covered by unit tests and `tests/qgis_headless/check_agent_zoom_empty_map.py` (23/23 on QGIS 3.22, LTR and stable).
+
 ## [5.1.3] - 2026-11-27
 
 - Agent Markdown: tables retain column alignment, styled headers and alternating rows, with optional outer pipes and literal pipes inside code. Wider tables adapt to the dock as field/value records and return to columns when expanded. Answers also render nested lists, checklists, blockquotes, strikethrough, heading levels and matching code fences, with formatted link labels. Qt 5/Qt 6 checks cover streaming, resizing, themes, link targets and copying long code paths without invisible wrapping characters.

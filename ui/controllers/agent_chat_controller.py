@@ -1845,7 +1845,55 @@ class AgentChatController(QObject):
         # The note asks the model to load a skill: not for a local model offered the filtering tools alone.
         if "apply_filter" in handlers and any(tool.name == LOAD_SKILL for tool in tools):
             handlers["apply_filter"] = self._offering_tuning(handlers["apply_filter"])
+        if for_chat and "zoom_to" in handlers:
+            basemaps = ([model_name(source) for source in data_sources if source.kind == KIND_XYZ]
+                        + [name for name, kind in configured_kinds.items() if kind == KIND_XYZ])
+            adding = next((tool for tool in tools if tool.name == BASEMAP_TOOL), None)
+            handlers["zoom_to"] = self._basemap_first(handlers["zoom_to"], handlers.get(BASEMAP_TOOL)
+                                                      if adding is not None else None, adding, basemaps)
         return tools, handlers, active
+
+    def _basemap_first(self, zoom, add_basemap, spec, basemaps):
+        """zoom_to on a map without any layer, where QGIS would show nothing and move to the first layer added.
+
+        The default basemap of those the user enabled is added first when it would run without asking (allowed in
+        the Tools tab or for the conversation): the zoom says so, and the turn undoes it with the zoom's step.
+        Otherwise nothing is added behind the user's back and nothing zoomed: the answer says what is needed
+        (2026-11-29). ``add_basemap`` and ``spec``: None when the chat does not offer that tool.
+        """
+        from ...adapters.public_api.project_control import NO_LAYER, map_has_layer
+        from ...core.agent.basemaps import default_basemap, listed
+        empty = NO_LAYER[0].upper() + NO_LAYER[1:] + "."
+
+        def run(arguments):
+            if arguments.get("layer") or map_has_layer():
+                return zoom(arguments)
+            if add_basemap is None:
+                if not basemaps:
+                    raise ToolFailure(f"{empty} No basemap source is enabled: ask the user to add a layer, or to "
+                                      "enable a basemap such as OpenStreetMap (show_settings_link, target sources).")
+                raise ToolFailure(f"{empty} Ask the user to add a layer.")
+            choice = default_basemap(basemaps)
+            if not choice:
+                raise ToolFailure(f"{empty} No worldwide basemap without a key is enabled ({', '.join(basemaps)}): call "
+                                  "add_basemap with one that covers this place, then zoom_to again, or ask the user "
+                                  "to add a layer.")
+            verdict = self._policy.verdict(spec, {"platform": choice})
+            if verdict != RUN:
+                raise ToolFailure(f"{empty} Call add_basemap with platform {choice} first (the user is asked), then "
+                                  "zoom_to again." if verdict == ASK else f"{empty} Ask the user to add a layer.")
+            try:
+                added = add_basemap({"platform": choice, "name": ""})
+            except ToolFailure as exc:
+                raise ToolFailure(f"{empty} The basemap {choice} could not be added first: {exc}") from None
+            found = listed(choice)
+            told = f"the basemap {added.get('name') or choice}" + (f" ({found.attribution})" if found else "")
+            try:
+                answer = zoom(arguments)
+            except ToolFailure as exc:
+                raise ToolFailure(f"{exc} ({told} was added first; undoing the turn removes it)") from None
+            return dict(answer, note=f"The map had no layer: {told} was added first; undoing the turn removes it.")
+        return run
 
     def _offering_tuning(self, handler):
         """apply_filter, its answer holding once per layer and conversation the note that has the model offer a

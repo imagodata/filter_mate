@@ -32,7 +32,8 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   its XML before and after; a layout the turn made is the effect "layout" alone;
 * ``("layout_item", "", xml, uuid, layout name)``: a chart the turn put in a print layout (add_chart_to_layout), as
   the XML of its item;
-* ``("project_crs", "", before, after)``: the CRS of the project, as an authid or ``WKT:`` and its WKT;
+* ``("project_crs", "", before, after)``: the CRS of the project, as an authid or ``WKT:`` and its WKT (set_project_crs,
+  or QGIS giving an empty project the CRS of the first layer a call added);
 * ``("settings", "", before, after, step)``: settings of FilterMate (config.json) the turn changed, as JSON
   ``{path: value}``, one effect per step that first changed them; ``step`` is the call of the turn (0, 1...) and,
   once committed, the number of recorded steps up to that call (TurnCheckpoint.commit), so that "back to before a
@@ -425,6 +426,9 @@ class EffectsRecorder:
         self._layout_states: Dict[str, str] = {}  # {layout name: its XML before the turn first touched it}
         self._state_layouts: Set[str] = set()  # the layouts a tool of LAYOUT_STATE_TOOLS changed
         self._crs: Optional[str] = None
+        # The CRS of the project when a call began on a map without any layer: the first layer it adds gives the
+        # project its own CRS (QGIS), which the turn then undoes with the layer (``after_call``).
+        self._crs_before_first: Optional[str] = None
         # (call of the turn, path, value before that call), in order: a setting changed twice has two records.
         self._settings_calls: List[Tuple[int, str, Any]] = []
         # The options of FilterMate's panels before the turn first set them: by layer id (JSON, name), and the export
@@ -447,6 +451,11 @@ class EffectsRecorder:
         if self._call_ids is not None:
             self._unclosed = True
         self._call_ids = set(project.mapLayers())
+        self._crs_before_first = None
+        if self._crs is None:
+            from ..public_api.project_control import crs_definition, map_has_layer
+            if not map_has_layer():
+                self._crs_before_first = crs_definition(project.crs())
         name = getattr(call, "name", "")
         arguments = getattr(call, "arguments", {}) or {}
         if not isinstance(arguments, dict):
@@ -620,6 +629,11 @@ class EffectsRecorder:
         if self._exploring_windows and self._exploring_windows[-1][1] is None:
             from ..public_api.exploring_drive import journal_mark
             self._exploring_windows[-1][1] = journal_mark()
+        if self._crs_before_first is not None:
+            from ..public_api.project_control import map_has_layer
+            if self._crs is None and map_has_layer():  # this call brought the first layer, and with it its CRS
+                self._crs = self._crs_before_first
+            self._crs_before_first = None
         if self._call_ids is None:
             return
         came = set(QgsProject.instance().mapLayers()) - self._call_ids

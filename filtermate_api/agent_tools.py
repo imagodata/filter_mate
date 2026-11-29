@@ -373,8 +373,9 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return {"favorite": asdict(favorite)}
 
     def zoom_to(args: Dict[str, Any]) -> Dict[str, Any]:
-        return asdict(accessor.zoom_to(layer=args.get("layer"), extent_wkt=args.get("extent_wkt"), crs=args.get("crs"),
-                                       selected_only=args["selected_only"]))
+        answer = asdict(accessor.zoom_to(layer=args.get("layer"), extent_wkt=args.get("extent_wkt"),
+                                         crs=args.get("crs"), selected_only=args["selected_only"]))
+        return {key: value for key, value in answer.items() if key != "interrupted" or value}
 
     def select_features(args: Dict[str, Any]) -> Dict[str, Any]:
         return asdict(accessor.select_features(args["layer"], expression=args["expression"], clear=args["clear"],

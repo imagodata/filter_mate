@@ -3,7 +3,8 @@
 import pytest
 
 from core.agent.basemaps import (
-    BASEMAPS, access_problem, default_title, is_image, known, sample_tiles, shown, template_problem, tile_at, tile_url, xyz_uri,
+    BASEMAPS, DEFAULT_BASEMAPS, REGIONAL_BASEMAPS, access_problem, default_basemap, default_title, is_image, known, listed,
+    sample_tiles, shown, template_problem, tile_at, tile_url, xyz_uri,
 )
 from core.agent.open_data import KIND_XYZ, resolve_platform
 from core.agent.sources import BUILT_IN
@@ -100,3 +101,17 @@ def test_carto_notice_images_are_not_mistaken_for_maps(host, query):
 def test_carto_custom_keys_are_allowed_without_being_returned_in_messages():
     assert access_problem("https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key=example-user-key") == ""
     assert access_problem("https://tiles.example.org/{z}/{x}/{y}.png") == ""
+
+
+def test_the_default_basemap_of_an_empty_map_is_worldwide_and_needs_no_key():
+    """zoom_to on a map without any layer adds it first (2026-11-29): OpenStreetMap when the user enabled it."""
+    regional = {basemap.id for basemap in REGIONAL_BASEMAPS}
+    for name in DEFAULT_BASEMAPS:
+        assert listed(name) is not None and name not in regional and not access_problem(listed(name).url), name
+    assert default_basemap(["esri_imagery", "OSM_TILES", "ign_plan"]) == "osm_tiles"
+    assert default_basemap(["esri_imagery", "esri_streets"]) == "esri_streets"
+
+
+@pytest.mark.parametrize("enabled", [[], ["carto_light", "carto_voyager"], ["ign_plan", "swisstopo_map"], ["mytiles"]])
+def test_no_default_basemap_without_a_worldwide_one_that_needs_no_key(enabled):
+    assert default_basemap(enabled) == ""
