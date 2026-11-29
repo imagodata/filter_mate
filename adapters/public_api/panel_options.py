@@ -229,34 +229,63 @@ def _is_remote(layer) -> bool:
     return capability is not None and bool(capability.is_remote_service)
 
 
-def _selected_count(layer) -> int:
-    return int(layer.selectedFeatureCount())
+# The options of a source the panel would read in another way than a cross filter does: Filter in the panel would make
+# another filter than the agent's (an expression for the buffer, centroids, a simplified source).
+_UNSAID = ("buffer_value_property", "use_centroids_source_layer", "use_centroids_distant_layers",
+           "has_simplify_tolerance")
+# The source whose options and layer shown the recorder of the turn kept for the call under way
+# (adapters/agent/turn_effects.py); the panel follows that call only then, once.
+_armed: Optional[str] = None
 
 
-def _takes_all(expression: str) -> bool:
-    """Whether the custom selection of EXPLORING reads every feature with ``expression``: a field to show, no condition
-    (TaskParameterBuilder.determine_skip_source_filter: the source is then not filtered, all of it is used)."""
-    from ...core.filter.sql_quotes import has_comparison_operator
-    return not has_comparison_operator(expression or "")
+def arm_follow(layer_id: Optional[str]) -> None:
+    """What the panel changes when it follows a cross filter from ``layer_id`` is kept for the undo of the turn (None:
+    it is not; the panel is then left as it is)."""
+    global _armed
+    _armed = layer_id
+
+
+def _target_ids(labels: Sequence[str], facts: Sequence[LayerFacts]) -> List[str]:
+    """The layers a cross filter says it filtered: a name, or ``name (id)`` when two layers bear it."""
+    import re
+    ids = {item.layer_id for item in facts}
+    found = []
+    for label in labels:
+        match = re.fullmatch(r"(.*) \(([^()]+)\)", label) if isinstance(label, str) else None
+        found.append(match.group(2) if match and match.group(2) in ids else label)
+    return found
+
+
+def _active_id() -> str:
+    from qgis.utils import iface
+    layer = iface.activeLayer() if iface is not None else None
+    return layer.id() if layer is not None else ""
+
+
+def _sync_widgets(dock, layer, props) -> None:
+    """The widgets of FILTERING from the options of the layer shown: not a change of layer, which also selects on the
+    map when the selection sync of EXPLORING is on, and gives the layer to QGIS as the active one."""
+    dock._synchronize_layer_widgets(layer, props, manual_change=True)
 
 
 def follow_cross_filter(dock, source: str, targets: Sequence[str], predicates: Sequence[str], buffer: float = 0.0,
                         operator: Optional[str] = None, coverage_min: float = 0.0, project=None) -> bool:
-    """After a cross filter of the agent from a vector layer, the panel says it, as if the user had set it: the
-    FILTERING options of the source hold its targets, predicates, buffer and operator, and the panel shows the source,
-    picked in its selector; True when it does (2026-11-29: the panel showed none of it, and the user redid the filter in
-    eight gestures).
+    """After a cross filter of the agent from a vector layer, FILTERING says it, as if the user had set it: the options
+    of the source hold the targets filtered, the predicates, the buffer and the operator, and the panel shows the
+    source, picked in its selector; True when it does (2026-11-29: the panel showed none of it, and the user redid the
+    filter in eight gestures).
 
-    A source used whole (nothing selected on it) also gets the custom selection of EXPLORING while its expression is a
-    field to show, which the panel reads as every feature: Filter in the panel then makes the same filter again. The
-    panel is left as it is without it, for a source it does not list, has not read, the user protected, a web service,
-    a busy panel, a coverage minimum it has no option for, a target it does not list, or a selection too large for the
-    undo of the turn to keep (adapters/agent/turn_effects.py keeps the options, the layer shown and the selection of the
-    source before the call; undone with the turn).
+    EXPLORING, its group, its expressions and the selection of the source are never changed: the user picks the
+    features the panel filters by there. A source with the selection sync of EXPLORING on is not shown (showing it
+    selects on the map): its options are written, the panel stays on its layer. The panel is left as it is when the
+    undo of the turn did not keep what it changes (``arm_follow``), without the panel, for a source it does not list,
+    has not read, the user protected, a web service, a busy panel, a coverage minimum it has no option for, a target
+    it does not list, or an option of the source it would read otherwise (``_UNSAID``).
     """
     from .exploring_drive import _busy, _listed, _note, _protected, _show_layer, _shown
-    from ...core.agent.limits import MAX_SELECTION_IDS
-    if dock_problem(dock) or coverage_min:
+    global _armed
+    armed, _armed = _armed, None
+    if dock_problem(dock) or coverage_min or not targets:
         return False
     project = _project(project)
     facts = _facts(project)
@@ -266,38 +295,58 @@ def follow_cross_filter(dock, source: str, targets: Sequence[str], predicates: S
         return False
     layer = project.mapLayer(target.layer_id)
     props = (getattr(dock, "PROJECT_LAYERS", None) or {}).get(target.layer_id)
-    if layer is None or not target.vector or not isinstance(props, dict):
+    if armed != target.layer_id or layer is None or not target.vector or not isinstance(props, dict):
         return False
-    selected = _selected_count(layer)
-    if (selected > MAX_SELECTION_IDS or _is_remote(layer) or _protected(layer) or not _listed(dock, layer)
+    kept = props.get("filtering") or {}
+    if (any(kept.get(key) for key in _UNSAID) or _is_remote(layer) or _protected(layer) or not _listed(dock, layer)
             or _busy(dock)):
         return False
-    filtering: Dict[str, Any] = {"has_layers_to_filter": True, "layers_to_filter": list(targets),
+    filtering: Dict[str, Any] = {"has_layers_to_filter": True, "layers_to_filter": _target_ids(targets, facts),
                                  "has_geometric_predicates": True,
                                  "geometric_predicates": list(predicates) or ["Intersect"],
                                  "has_combine_operator": operator is not None, "has_buffer_value": bool(buffer)}
     if operator is not None:
-        filtering["other_layers_combine_operator"] = operator
+        # The panel combines the filter of the source too once the box is ticked: a cross filter keeps it as it is,
+        # AND keeps it (OR or AND NOT would widen it or take the features picked away).
+        filtering.update(other_layers_combine_operator=operator, source_layer_combine_operator="AND")
     if buffer:  # the buffer of a cross filter is round, five segments: the panel's own when its type is unticked
         filtering.update(buffer_value=float(buffer), has_buffer_type=False, buffer_type="Round")
     clean, problems = check_layer_changes({}, filtering, layer=target, layers=facts, predicates=PREDICATES,
                                           expression_problem=lambda _text: "", fields=())
     if problems:
         return False
-    if not selected and _takes_all((props.get("exploring") or {}).get("custom_selection_expression") or ""):
-        clean["exploring"] = {"current_exploring_groupbox": "custom_selection"}
-    keys = []
-    for group, values in clean.items():
-        props.setdefault(group, {}).update(values)
-        keys += [(group, key) for key in values]
+    values = clean["filtering"]
+    absent = object()
+    before = {key: kept.get(key, absent) for key in values}
+    props.setdefault("filtering", {}).update(values)
+    keys = [("filtering", key) for key in values]
     dock.settingLayerVariable.emit(layer, keys)
     shown = _shown(dock)
     if shown is not None and shown.id() == layer.id():
-        _show(dock, layer)  # the widgets of FILTERING and EXPLORING synced from the options
-    elif _show_layer(dock, layer):
-        # Noted as set_exploring notes it: the undo of the turn shows the layer of before again.
-        _note({"kind": "layer", "was": shown.id() if shown is not None else "", "now": layer.id()})
-    return True
+        _sync_widgets(dock, layer, props)
+        return True
+    if (props.get("exploring") or {}).get("is_selecting"):
+        return True  # the options only: showing the source would select on it
+    active = _active_id()
+    if _show_layer(dock, layer):
+        # Noted as set_exploring notes it: the undo of the turn shows the layer of before again, and gives QGIS its
+        # active layer back.
+        _note({"kind": "layer", "was": shown.id() if shown is not None else "", "now": layer.id(),
+               "active_was": active, "active_now": _active_id()})
+        return True
+    # Not taken: the options go back as they were, the panel says nothing of the filter.
+    for key, value in before.items():
+        if value is absent:
+            props["filtering"].pop(key, None)
+        else:
+            props["filtering"][key] = value
+    restored = [("filtering", key) for key, value in before.items() if value is not absent]
+    removed = [("filtering", key) for key, value in before.items() if value is absent]
+    if restored:
+        dock.settingLayerVariable.emit(layer, restored)
+    if removed:
+        dock.resettingLayerVariable.emit(layer, removed)
+    return False
 
 
 def _exporting(dock) -> Dict[str, Any]:
@@ -406,7 +455,12 @@ def restore_layer_state(dock, layer_id: str, part: Dict[str, Any], project=None)
     if removed:  # out of FilterMate's database and the variables of the layer too
         dock.resettingLayerVariable.emit(layer, removed)
     if _is_current(dock, layer_id):
-        _show(dock, layer)
+        if all(group == "filtering" for group, _key in keys + removed):
+            # FILTERING alone: its widgets, not a change of layer, which selects on the map when the selection sync
+            # of EXPLORING is on (2026-11-29: the undo of a cross filter replaced the selection of its source).
+            _sync_widgets(dock, layer, props)
+        else:
+            _show(dock, layer)
     return True
 
 
