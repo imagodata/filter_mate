@@ -3,6 +3,7 @@ import weakref
 
 _STATE_CLASS = None
 _POLICY_CLASS = None
+_STATES = weakref.WeakSet()  # the live busy states, for the unload: no walk over every widget of the application
 
 
 def _state(widget):
@@ -27,6 +28,7 @@ def _state_class():
             self.leases = {}
             self.writing, self.external = False, False
             widget.installEventFilter(self)
+            _STATES.add(self)
 
         def eventFilter(self, watched, event):  # noqa: N802 - Qt name
             if event.type() == QEvent.Type.CursorChange and not self.writing and self.leases:
@@ -139,7 +141,15 @@ def set_widget_busy(widget, active, key='expression'):
 
 
 def install_cursor_policy(root):
-    """Cover existing/dynamic plugin controls and plugin dialogs, preserving native map/resize cursors."""
+    """Cover existing/dynamic plugin controls and plugin dialogs, preserving native map/resize cursors.
+
+    The policy watches the widgets it covers, never the whole application. An event filter of the application in
+    Python has sip convert the receiver of every event, and the timers of QtWebKit (``WebCore::SharedTimerQt``, a
+    QObject built without RTTI) make that conversion read a null ``type_info`` in ``dynamic_cast``: QGIS 3.22 and
+    3.28 built with QtWebKit died on signal 11 a few seconds after the dock opened (2026-11-29). So: the widgets
+    under ``root``, those that come later under a watched widget (``ChildPolished``), the windows of the plugin
+    parented to the window of ``root`` (watched for that), and those without a parent when a window takes the focus.
+    """
     global _POLICY_CLASS
     from qgis.PyQt.QtCore import QObject, QEvent, Qt
     from qgis.PyQt.QtWidgets import (QApplication, QAbstractButton, QComboBox, QLabel, QLineEdit,
@@ -154,12 +164,40 @@ def install_cursor_policy(root):
         return current
     if _POLICY_CLASS is None:
         class CursorPolicy(QObject):
+            ADOPTED = '_filtermate_cursor_policy_id'  # dynamic property: a window without a parent already watched
+
             def __init__(self, owner):
                 super().__init__(owner)
                 self.root = weakref.ref(owner)
                 self.package = __name__.rsplit('.ui.', 1)[0]
                 self.active = True
-                QApplication.instance().installEventFilter(self)
+                self.adopt(owner)
+                self.watch_host()
+                QApplication.instance().focusWindowChanged.connect(self.adopt_windows)
+
+            def adopt(self, widget):
+                """Watch ``widget`` and every widget under it (once polished, its children were not yet watched)."""
+                for one in (widget, *widget.findChildren(QWidget)):
+                    one.installEventFilter(self)  # installed again: Qt keeps one
+                    self.apply(one)
+
+            def watch_host(self):
+                """The top window that holds ``root``: the plugin parents its panels and dialogs to it."""
+                top = self.root()
+                while top is not None and top.parentWidget() is not None:
+                    top = top.parentWidget()
+                if top is not None and top is not self.root():
+                    top.installEventFilter(self)
+
+            def adopt_windows(self, *_):
+                """The plugin windows made without a parent: no parent sends a ``ChildPolished`` about them."""
+                if not self.active:
+                    return
+                for window in QApplication.topLevelWidgets():
+                    if (window.parentWidget() is None and window.property(self.ADOPTED) != id(self)
+                            and self.owns(window)):
+                        window.setProperty(self.ADOPTED, id(self))
+                        self.adopt(window)
 
             def owns(self, widget):
                 owner = self.root()
@@ -195,31 +233,40 @@ def install_cursor_policy(root):
                                   else Qt.CursorShape.ArrowCursor)
 
             def eventFilter(self, watched, event):  # noqa: N802 - Qt name
+                if not self.active:
+                    return False
                 if event.type() in (QEvent.Type.Show, QEvent.Type.EnabledChange, QEvent.Type.Enter, QEvent.Type.StyleChange):
                     self.apply(watched)
                 elif event.type() == QEvent.Type.ChildPolished:
-                    self.apply(event.child())
+                    child = event.child()
+                    if isinstance(child, QWidget) and self.owns(child):
+                        self.adopt(child)
+                elif event.type() == QEvent.Type.ParentChange and watched is self.root():
+                    self.watch_host()  # the dock is added to the main window after it is made
                 return False
 
             def close(self):
                 if not self.active:
                     return
-                self.active = False
+                self.active = False  # the widgets still watched ignore it until it is deleted
                 application = QApplication.instance()
                 if application is not None:
-                    application.removeEventFilter(self)
-                    for widget in application.allWidgets():
-                        if self.owns(widget):
-                            state = _state(widget)
-                            if state is not None:
-                                for token in list(state.leases):
-                                    state.release(token)
+                    try:
+                        application.focusWindowChanged.disconnect(self.adopt_windows)
+                    except (TypeError, RuntimeError):
+                        pass
+                for state in list(_STATES):
+                    widget = state.widget()
+                    try:
+                        owned = widget is not None and self.owns(widget)
+                    except RuntimeError:  # deleted, its busy state with it
+                        owned = False
+                    if owned:
+                        for token in list(state.leases):
+                            state.release(token)
                 self.deleteLater()
 
         _POLICY_CLASS = CursorPolicy
     policy = _POLICY_CLASS(root)
     root._filtermate_cursor_policy = policy
-    policy.apply(root)
-    for widget in root.findChildren(QWidget):
-        policy.apply(widget)
     return policy
