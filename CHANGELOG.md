@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent modes: Respond, Propose and Act each have their own icon in the toolbar and in the menu of the mode
+  button (a speech bubble, a checklist, a play arrow). Propose wore the icon of Recipes and Act the one of Push,
+  two buttons that sit on the same toolbar. The button shows the icon of the mode that is ticked. Tests:
+  `test_each_mode_has_its_own_icon_apart_from_recipes_and_push` in
+  `tests/unit/ui/widgets/test_agent_panel_ux_qt.py` (Qt5 and Qt6).
 - Agent permissions: the card that asks before an action tells the call in words instead of its JSON. A filter reads
   as the panel says it (`Intersect · Buffer 500 · whole layer`, `selected features`, `Combine with the existing filter
   (AND)`); any other argument is written as its name and its value, none left out. The layers of a filter are repeated

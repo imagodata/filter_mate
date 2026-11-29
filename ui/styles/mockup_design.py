@@ -151,6 +151,7 @@ ICON_BODIES: Dict[str, str] = {
              '<circle cx="19" cy="19" r="2.2" fill="#248c68" stroke="none"/>'
              '<circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none"/>',
     'agent_send': '<path d="M4 12l16-8-6 16-3-6z"/><path d="M11 14l9-10"/>',
+    'agent_propose': '<path d="M3 6l2 2 3-4M11 6h10M3 12l2 2 3-4M11 12h10M3 18l2 2 3-4M11 18h10"/>',
     'agent_push': '<path d="M13 2L3 14h8l-1 8 11-12h-8z"/>',
     'agent_queue': '<path d="M4 6h16M4 12h7M4 18h7"/><circle cx="17" cy="16" r="5"/>'
                    '<path d="M17 13v3l2 1"/>',

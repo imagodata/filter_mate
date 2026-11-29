@@ -225,6 +225,29 @@ def test_modes_use_neutral_toolbar_colors(dark):
     panel.close()
 
 
+def test_each_mode_has_its_own_icon_apart_from_recipes_and_push():
+    """Respond, Propose and Act show three icons, none of them the one of Recipes or of Push (2026-11-29: Propose
+    wore the icon of Recipes and Act the one of Push). The button shows the icon of the entry ticked in its menu."""
+    panel = _ready_panel()
+
+    def drawn(icon):
+        image = icon.pixmap(22, 22).toImage()
+        return tuple(image.pixelColor(x, y).alpha() for x in range(image.width()) for y in range(image.height()))
+
+    shown = {}
+    for mode in (panel_module.ASK, panel_module.PLAN, panel_module.ACT):
+        panel.set_mode(mode)
+        shown[mode] = drawn(panel.mode_button.icon())
+        assert any(shown[mode]), mode
+        assert shown[mode] == drawn(panel._mode_actions[panel._posture][0].icon())
+    assert len(set(shown.values())) == 3
+    others = {drawn(panel.recipes_button.icon())}
+    if hasattr(panel, "followup_button"):
+        others.add(drawn(panel.followup_button.icon()))
+    assert not others & set(shown.values())
+    panel.close()
+
+
 def test_new_conversation_stays_in_place_and_follows_the_thread():
     panel = _ready_panel()
     seen = []
