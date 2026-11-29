@@ -107,6 +107,7 @@ class FakeCheckpoint:
     can_redo = staticmethod(lambda: False)
     turns = staticmethod(lambda: [])
     applied = staticmethod(lambda: ())
+    undone_ids = staticmethod(lambda: frozenset())
     busy = staticmethod(lambda: "")
 
 
@@ -1884,3 +1885,69 @@ class TestRangeReadings:
         now = self.shown(controller)
         assert sum(now["counts"]) == 1 and now["unknown"] == model.unknown_bins(state.widget)
         assert "w1" not in controller._opened
+
+
+def test_the_cards_of_a_turn_undone_say_so_and_are_saved_so(ctrl_module, controller, monkeypatch):
+    """Undo then Redo move the cards of the turn, and the transcript that is saved (and restored with the project)."""
+    applied = types.SimpleNamespace(op_id=7)
+    state = {"applied": (applied,), "undone": frozenset()}
+    monkeypatch.setattr(controller._checkpoint, "applied", lambda: state["applied"], raising=False)
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "applied", staticmethod(lambda: state["applied"]), raising=False)
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "undone_ids", staticmethod(lambda: state["undone"]), raising=False)
+    saved = []
+    monkeypatch.setattr(controller, "_save_transcript", lambda: saved.append(True))
+    card, other = MagicMock(), MagicMock()
+    mine = {"kind": "action", "text": "Filtered", "ok": True, "turn": 7}
+    older = {"kind": "action", "text": "Zoomed", "ok": True}  # no turn known: left alone
+    controller._action_cards = [(card, mine), (other, older)]
+    unseen = {"kind": "action", "text": "Styled", "ok": True, "turn": 7}  # its card is not in view (another conversation)
+    controller._transcript = [mine, older, unseen]
+    controller._sync_undone_cards()
+    assert not saved and not mine.get("undone")
+    state.update(applied=(), undone=frozenset({7}))  # Undo
+    controller._sync_undone_cards()
+    assert mine["undone"] is True and "undone" not in older and saved == [True]
+    assert unseen["undone"] is True  # the line is flagged whether or not its card is on screen
+    card.set_undone.assert_called_with(True)
+    other.set_undone.assert_not_called()
+    controller._sync_undone_cards()  # nothing changed: nothing saved again
+    assert saved == [True]
+    state.update(applied=(applied,), undone=frozenset())  # Redo
+    controller._sync_undone_cards()
+    assert mine["undone"] is False and saved == [True, True]
+    card.set_undone.assert_called_with(False)
+    state.update(applied=(), undone=frozenset())  # a later turn took its place in the history: what was shown stays
+    controller._sync_undone_cards()
+    assert mine["undone"] is False and saved == [True, True]
+
+
+def test_undo_back_to_here_marks_the_cards_of_the_steps_it_took_back_and_unmarks_them_with_its_own_undo(
+        ctrl_module, controller, monkeypatch):
+    """The turn stays applied; a new operation took its steps from one on back: their cards say so until that
+    operation is undone."""
+    state = {"applied": (types.SimpleNamespace(op_id=7),), "undone": frozenset()}
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "applied", staticmethod(lambda: state["applied"]), raising=False)
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "undone_ids", staticmethod(lambda: state["undone"]), raising=False)
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "turns", staticmethod(lambda: [
+        {"applied": True, "steps": ["a", "b", "c"]}]), raising=False)
+    monkeypatch.setattr(controller, "_save_transcript", lambda: None)
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    controller._mcp.busy = False
+    controller._checkpoint.busy = lambda: ""
+
+    def back_to(step, description=""):
+        state["applied"] = (types.SimpleNamespace(op_id=7), types.SimpleNamespace(op_id=8))
+        return ["communes"], []
+
+    controller._checkpoint.undo_to_step = back_to
+    entries = [{"kind": "action", "text": text, "ok": True, "turn": 7, "step": rank} for rank, text in enumerate("abc")]
+    cards = [MagicMock() for _entry in entries]
+    controller._transcript = entries
+    controller._action_cards = list(zip(cards, entries))
+    controller._on_undo_to_step(1)
+    assert [entry.get("undone", False) for entry in entries] == [False, True, True]
+    cards[0].set_undone.assert_not_called()
+    cards[1].set_undone.assert_called_with(True) and cards[2].set_undone.assert_called_with(True)
+    state.update(applied=(types.SimpleNamespace(op_id=7),), undone=frozenset({8}))  # its own Undo
+    controller._sync_undone_cards()
+    assert [entry.get("undone", False) for entry in entries] == [False, False, False]

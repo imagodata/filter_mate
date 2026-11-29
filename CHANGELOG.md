@@ -25,6 +25,47 @@ All notable changes to FilterMate will be documented in this file.
   the measure settings of the project, as QGIS does. Test: `tests/qgis_headless/check_agent_measures.py` (599 checks on
   3.22, LTR and stable; 409 failed on main).
 
+- Agent menus redone, and the History in the chat (5.1.4). **Under the line**: one row, with the mode written out
+  (`Act ▾`, `Auto`…) instead of an icon read as "play", the reasoning effort when the model has one, **History**,
+  **New** and a real **⋯** button, usable during a request (the network mark above the line is only a mark of what
+  the agent does, with no menu). **The menu ⋯ has six entries**: Sources ▸ (the sources ticked, and *Choose
+  sources…*), Model ▸ (providers, *Reasoning effort*, *Other provider or model…*), Save project and layers…
+  (enabled when layers of the agent live in the temporary folder), Settings…, Help ▸ (How FilterMate works, Set up
+  FilterMate…, Give feedback…). Out of the menu: New conversation and History (buttons), Recipes (a tab of the
+  History), Default export folder, the MCP server, Microphone settings and Advanced Designer workspace (the settings),
+  Brainstorm and the four Designer buttons (commands of the line: `/ideas`, `/styles`, `/layout`, `/themes` write an
+  editable request; `/brainstorm` is the skill), Push / Queue (Enter during a request still guides it, as before;
+  the default is a setting, Ctrl+Shift+Enter does the other). **Settings in five tabs**: Provider (with an Advanced
+  part: Designer workspace, what Enter does, the tools sent), Sources (with a search), Permissions (the former
+  Autonomy and Tools: expert mode, protected layers, the folder of the exports, the exceptions by tool folded and
+  filterable), Memory & history, Integrations (the MCP server and the microphone). The old tab names still open
+  their new tab. **Two questions**: the first time Auto is picked (what it does without asking, what it still asks;
+  refused, the mode does not change; agreed once, not asked again) and when the MCP server is turned on in the
+  settings (other applications of the computer drive QGIS with the tools of FilterMate, within the limits of Act;
+  refused, it stays off). **A card on first use** offers three sources to switch on in one click (OpenStreetMap data, the
+  OpenStreetMap tiles as a basemap without a key, the Photon place search) and says what goes over the network:
+  nothing is ticked without the click, and the offer is made once. **The History is a page of the AGENT section, in place of the thread, never a window**: a
+  conversation of another project is read there too (it opened a window), with a way back; tabs This project, All
+  projects, Conversations and **Recipes** (run, run again when the source is saved, remove; *Save as recipe* on the
+  line of the last request that changed something); buttons with their words (two or three to a row, from 280 to
+  380 px and wider); each line is one sentence for a screen reader; opening a conversation returns to the thread. The
+  cards of a turn that was undone now say so (`↶`, dimmed, no Undo) and still do when the project is saved and
+  opened again; they came back with a check mark, as if applied. The text of an export without a folder, the link
+  *Open the settings* of the agent, `show_settings_link` (targets `permissions` and `integrations`, the old ones
+  still accepted) and the skills for other applications name the new places. Renamed in `agent_panel.py`: see the
+  docs. Tests: `tests/unit/ui/widgets/test_agent_panel_*_qt.py`, `tests/unit/ui/test_agent_settings_tabs_qt.py`,
+  `tests/qgis_headless/check_agent_chat.py` (`check_history_in_the_chat`).
+- What Undo and Redo left of a request (5.1.4, audit of 2026-11-29, P6). A favorite kept by `save_favorite` stays in the
+  list after Undo, naming a layer that Undo renamed back: the request now records it, Undo takes it away (unless the user
+  renamed or rewrote it since) and Redo brings it back with its id, its fields and its dates. A layer the request
+  duplicated with features selected came back from Redo with none selected (a layer definition holds no selection): the
+  selection is recorded and played again. And `undo_agent_step`, called after a Redo, answered `"left": ["communes"]`
+  and kept the graduated style and the labels: QGIS does not write a graduated style back as it read it
+  (`trimtrailingzeroes="1"` becomes `"0"`), so the style put back by the Redo looked changed by the user; the check now
+  compares it with the style the request left read and written again on a copy of the layer (not for WFS and OAPIF
+  layers, which a copy would ask the server for). Not undone, as announced: files already exported, edits already saved.
+  Tests: `tests/qgis_headless/check_agent_chat.py` (`check_undo_leftovers`; two fail on main, none here, on QGIS 3.22,
+  LTR and stable), `run_gui_smoke.py` `FM_ONLY=agent_undo` (the favorite), `tests/unit/core/services/test_favorites_restore.py`.
 - Cross filter between two web layers, and the refusals that blamed the wrong cause (5.1.4). A WFS layer cut by the
   extent of a source (`intersects_bbox`, a filter for the server) that was then copied kept that filter on the
   GeoPackage, where it is "no such function": the layer read **no feature, without an error** (statistics at 0, styles

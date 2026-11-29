@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QPoint, QSettings, QSize, QStringListModel, Qt, QTimer,
+    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QSettings, QSize, QStringListModel, Qt, QTimer,
     QUrl, pyqtSignal,
 )
 from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QTextCursor, QTextOption
@@ -39,6 +39,7 @@ from ...core.agent.example_prompts import (
 from ...core.agent.example_places import Place, draw_places
 from ...core.agent.mentions import mention_rows
 from ...core.agent.skill_commands import completion_prefix
+from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES
 from ...core.agent.modes import ACT, ASK, PLAN  # noqa: F401 - ASK and PLAN: a legacy mode set_mode takes
 from ...core.agent.postures import ACT as POSTURE_ACT
 from ...core.agent.postures import AUTO, PROPOSE, RESPOND, as_posture, posture_from_mode, posture_or_default, \
@@ -80,13 +81,14 @@ ACTION_ICON_SIZE = 18
 PROGRESS_HEIGHT = 3
 STATUS_MAX_HEIGHT = 48
 WELCOME_ICON_SIZE = 36
-_WELCOME_PAGE, _THREAD_PAGE, _HISTORY_PAGE = 0, 1, 2
+_WELCOME_PAGE, _THREAD_PAGE, _HISTORY_PAGE, _READER_PAGE = 0, 1, 2, 3
 _TURN_ROLE = Qt.ItemDataRole.UserRole
 _STEP_ROLE = Qt.ItemDataRole.UserRole + 1
 _RANK_ROLE = Qt.ItemDataRole.UserRole + 2  # the rank of the turn applied in the history of the agent (a step: its turn)
 # The tabs of the history (2026-11-24): the turns of the open project, the requests of every project.
-HISTORY_PROJECT, HISTORY_ALL, HISTORY_CONVERSATIONS = 0, 1, 2
+HISTORY_PROJECT, HISTORY_ALL, HISTORY_CONVERSATIONS, HISTORY_RECIPES = 0, 1, 2, 3
 _CONVERSATION_ROLE = int(Qt.ItemDataRole.UserRole) + 20
+_RECIPE_ROLE = int(Qt.ItemDataRole.UserRole) + 30
 
 PRESET_LABELS = {"anthropic": "Claude (Anthropic)", "mistral": "Mistral", "openai": "OpenAI", "ollama": "Ollama (local)"}
 # Only what can be named without going stale: the user can type any model.
@@ -99,6 +101,7 @@ OLLAMA_PULL_MAX_LINE = 1_000_000  # a line of progress is a few hundred bytes: m
 PULL_PERMILLE = 1000  # the progress bar of a download counts in thousandths: a size in bytes overflows its int
 
 
+MAX_REQUEST_CHARS = 4000  # what the history keeps of a request (adapters/agent/turn_checkpoint.MAX_LABEL)
 MAX_RECIPE_STEPS_SHOWN = 12  # steps listed in the menu of a recipe
 # The entries of the feedback menu: the form, and its words in Vector > FilterMate (context FilterMate, translated).
 FEEDBACK_ENTRIES = (("usage", "Give your opinion"), ("feature", "Suggest a feature"),
@@ -106,6 +109,7 @@ FEEDBACK_ENTRIES = (("usage", "Give your opinion"), ("feature", "Suggest a featu
 _LAST_EXAMPLES = "filter_mate/agent/last_examples"  # the keys of the requests seen last on the welcome
 _RECENT_PLACES = "filter_mate/agent/recent_example_places"
 _FOLLOWUP_MODE = "filter_mate/agent/followup_mode"
+_AUTO_CONFIRMED = "filter_mate/agent/auto_confirmed"  # Auto was chosen once, after the question
 EXAMPLES_SEEN_MS = 1500  # on screen this long, a set of requests counts as seen
 FACTS_SETTLE_MS = 300  # a burst of changes of the project (layers loading) is read once, after it
 
@@ -369,6 +373,9 @@ class AgentInput(QPlainTextEdit):
         # (id, name, qualifier) of the layers, for "@" rows that tell homonyms apart; the panel sets it.
         self.layer_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.skill_rows: Callable[[], Sequence[tuple]] = lambda: ()
+        # (name, what it does, the editable request it writes): the commands of the panel, offered with the skills. The
+        # Designer workspace had four buttons for them (5.1.4).
+        self.commands: Sequence[tuple] = ()
         self._completion_kind = ''
         self.setTabChangesFocus(True)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
@@ -509,7 +516,8 @@ class AgentInput(QPlainTextEdit):
             self.completer.popup().hide()
             return
         try:
-            rows = list(self.skill_rows()) if skill is not None else mention_rows(self.layer_rows())
+            rows = (self._command_rows() + list(self.skill_rows())) if skill is not None \
+                else mention_rows(self.layer_rows())
         except Exception:  # a project closing
             rows = []
         if not rows:
@@ -547,13 +555,25 @@ class AgentInput(QPlainTextEdit):
                     self._insert_name(inserted)
                 return
 
-    def _insert_skill(self, name: str) -> None:
+    def _command_rows(self) -> list:
+        return [(f"/{name} \u2014 {detail}", ("command", name)) for name, detail, _text in self.commands]
+
+    def _insert_skill(self, chosen) -> None:
+        """``chosen``: the name of a skill, or ``("command", name)`` for a command of the panel (a skill of the same
+        name, /styles, stays a skill)."""
+        is_command = isinstance(chosen, tuple)
+        name = chosen[1] if is_command else chosen
         cursor = self.textCursor()
         typed = completion_prefix(self.text()[:cursor.position()])
         if typed is None:
             return
         after = self.text()[cursor.position():]
         cursor.movePosition(QTextCursor.MoveOperation.Left, QTextCursor.MoveMode.KeepAnchor, len(typed) + 1)
+        command = next((text for each, _detail, text in self.commands if each == name), None) if is_command else None
+        if command is not None:  # a command of the panel: its editable request replaces what was typed
+            cursor.insertText(command)
+            self.setTextCursor(cursor)
+            return
         cursor.insertText('/' + name + ('' if after and after[0].isspace() else ' '))
         self.setTextCursor(cursor)
 
@@ -678,11 +698,8 @@ class AgentPanel(QFrame):
     shown = pyqtSignal()  # the panel comes in view: its section opens, or the dock shows it
     new_conversation_requested = pyqtSignal()
     save_project_requested = pyqtSignal()
-    export_folder_requested = pyqtSignal()
-    designer_mode_changed = pyqtSignal(bool)
     microphone_requested = pyqtSignal()
     microphone_cancel_requested = pyqtSignal()
-    microphone_settings_requested = pyqtSignal()
     redo_requested = pyqtSignal()
     history_requested = pyqtSignal()
     # The options of the agent from its network icon: the controller fills them when the menu opens.
@@ -690,7 +707,6 @@ class AgentPanel(QFrame):
     source_toggled = pyqtSignal(str, bool)
     provider_chosen = pyqtSignal(str)  # the ``ident`` of the provider: the list may have changed since the menu opened
     provider_forgotten = pyqtSignal(str)
-    mcp_toggled = pyqtSignal(bool)
     settings_tab_requested = pyqtSignal(str)
     resend_requested = pyqtSignal(str)
     history_clear_requested = pyqtSignal()  # the list of the tab "All projects" emptied
@@ -710,6 +726,8 @@ class AgentPanel(QFrame):
         self._working = False
         self._running_posture = ""
         self._followup_mode = str(QSettings().value(_FOLLOWUP_MODE, "push"))
+        # The questions of the panel (Auto, 5.1.4), apart so that a check can answer them without a window.
+        self.ask_confirmation: Callable[[str, str], bool] = lambda title, text: ask_plain(self, title, text)
         self._send_stops = False
         self._speech_state = 'idle'
         self._speech_can_transcribe = False
@@ -749,6 +767,7 @@ class AgentPanel(QFrame):
         self.thread.on_layer = self.layer_link_clicked.emit
         self.stack.addWidget(self.thread)
         self.stack.addWidget(self._build_history())
+        self.stack.addWidget(self._build_reader())
         # The accordion gives the section a fixed height: the pages take what is left above the input, never
         # more (a stacked widget otherwise asks for the tallest of its pages, the hidden ones included).
         self.stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
@@ -847,55 +866,44 @@ class AgentPanel(QFrame):
         self.microphone_button.setToolTip(_tr('Dictate with the microphone'))
         self.microphone_button.setAccessibleName(_tr('Dictate with the microphone'))
 
-        menu = _MultiSelectMenu(self.activity_icon)
-        # Three groups (2026-11-24): the conversation, the agent, help. New conversation comes first, and is also a
-        # link under the line once something was asked.
-        self.new_action = menu.addAction(_tr("New conversation"))
-        self.new_action.triggered.connect(self.new_conversation_requested)
-        self.history_action = menu.addAction(_tr("History…"))
-        self.history_action.triggered.connect(self.history_requested)
-        self.save_project_action = menu.addAction(_tr("Save project and layers…"))
-        self.save_project_action.triggered.connect(self.save_project_requested)
-        self.export_folder_action = menu.addAction(_tr('Default export folder…'))
-        self.export_folder_action.triggered.connect(self.export_folder_requested)
-        self.designer_action = menu.addAction(_tr('Advanced Designer workspace'))
-        self.designer_action.setCheckable(True)
-        self.designer_action.toggled.connect(self._pick_designer_mode)
-        self.brainstorm_action = menu.addAction(_tr('Brainstorm a solution…'))
-        self.brainstorm_action.triggered.connect(lambda: self._insert_designer_prompt('brainstorm'))
-        # Recipes: the changes of a request kept in the project, run again without the model.
-        self.recipes_menu = menu.addMenu(_tr("Recipes"))
-        self.recipes_menu.setObjectName("menu_agent_recipes")
-        self._recipes = []
-        self._can_save_recipe = False
-        self.set_recipes([], False)
-        # Sources, model and the MCP server of the plugin, turned on or off without opening the settings.
-        menu.addSeparator()
-        self.sources_menu = menu.addMenu(_tr("Sources"))
+        # The menu of the button "\u22ef" (5.1.4): six entries, two levels. What the row under the line holds (mode,
+        # effort, History, New conversation) and what the settings hold (the export folder, the MCP server, the
+        # microphone, the Designer workspace, the recipes of the History) is not repeated here. The network mark above
+        # it only shows what the agent does: no menu of its own.
+        menu = _MultiSelectMenu(self)
+        menu.setObjectName("menu_agent_more")
+        self.sources_menu = _MultiSelectMenu(_tr("Sources"), menu)  # several sources ticked in a row, the menu open
         self.sources_menu.setObjectName("menu_agent_sources")
+        menu.addMenu(self.sources_menu)
         self.models_menu = menu.addMenu(_tr("Model"))
         self.models_menu.setObjectName("menu_agent_models")
-        self.mcp_action = menu.addAction(_tr("MCP server of the plugin"))
-        self.mcp_action.setCheckable(True)
-        self.mcp_action.triggered.connect(self.mcp_toggled)
         self._option_menus = []
         menu.aboutToShow.connect(self.options_requested)
-        self.settings_action = menu.addAction(_tr("Agent settings"))
-        self.settings_action.triggered.connect(self.settings_requested)
-        self.microphone_settings_action = menu.addAction(_tr('Microphone settings…'))
-        self.microphone_settings_action.triggered.connect(self.microphone_settings_requested)
         menu.addSeparator()
-        self.setup_action = menu.addAction(_tr("Set up FilterMate…"))
-        self.setup_action.triggered.connect(self.setup_requested)
-        self.tour_action = menu.addAction(_tr("How FilterMate works"))
+        self.save_project_action = menu.addAction(_tr("Save project and layers\u2026"))
+        self.save_project_action.triggered.connect(self.save_project_requested)
+        self.settings_action = menu.addAction(_tr("Settings\u2026"))
+        self.settings_action.triggered.connect(self.settings_requested)
+        menu.addSeparator()
+        self.help_menu = menu.addMenu(_tr("Help"))
+        self.help_menu.setObjectName("menu_agent_help")
+        self.tour_action = self.help_menu.addAction(_tr("How FilterMate works"))
         self.tour_action.triggered.connect(self.tour_requested)
-        # The forms of the feedback page of the site, as in Vector > FilterMate (infrastructure/feedback_forms.py).
-        self.feedback_menu = menu.addMenu(_tr("Feedback"))
-        self.feedback_menu.setObjectName("menu_agent_feedback")
-        for form, words in FEEDBACK_ENTRIES:
-            action = self.feedback_menu.addAction(QCoreApplication.translate("FilterMate", words))
-            action.triggered.connect(lambda _checked=False, chosen=form: self.feedback_requested.emit(chosen, "agent-menu"))
-        self.activity_icon.setMenu(menu)
+        self.setup_action = self.help_menu.addAction(_tr("Set up FilterMate\u2026"))
+        self.setup_action.triggered.connect(self.setup_requested)
+        # The forms of the feedback page of the site, as in Vector > FilterMate (infrastructure/feedback_forms.py): that
+        # page lists them all, the click opens it at the opinion form.
+        self.feedback_action = self.help_menu.addAction(_tr("Give feedback\u2026"))
+        self.feedback_action.triggered.connect(lambda: self.feedback_requested.emit("usage", "agent-menu"))
+        self.more_button = QToolButton(self)
+        self.more_button.setObjectName("toolButton_agent_more")
+        self.more_button.setText("\u22ef")
+        self.more_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.more_button.setToolTip(_tr("More actions"))
+        self.more_button.setAccessibleName(_tr("More actions"))
+        self.more_button.setMenu(menu)
+        self.more_menu = menu
 
         ask = QHBoxLayout()
         ask.setContentsMargins(0, 0, 0, 0)
@@ -951,9 +959,10 @@ class AgentPanel(QFrame):
         self.mode_button.setObjectName("toolButton_agent_mode")
         self.mode_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.mode_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.mode_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        # The mode in words (5.1.4): the decision that matters most for safety was an icon read as "play".
+        self.mode_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.mode_button.setIconSize(QSize(ACTION_ICON_SIZE, ACTION_ICON_SIZE))
-        self.mode_button.setFixedSize(ACTION_BUTTON_SIZE, ACTION_BUTTON_SIZE)
+        self.mode_button.setMinimumHeight(ACTION_BUTTON_SIZE)
         mode_menu = QMenu(self.mode_button)
         mode_menu.setObjectName("menu_agent_mode")
         self._mode_actions = {}
@@ -983,60 +992,39 @@ class AgentPanel(QFrame):
         self._effort_levels, self._effort, self._effort_actions = (), "", {}
         self.set_effort_options((), "")
 
-        self.followup_button = QToolButton(self)
-        self.followup_button.setObjectName("toolButton_agent_followup")
-        self.followup_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.followup_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.followup_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        self.followup_button.setIconSize(QSize(ACTION_ICON_SIZE, ACTION_ICON_SIZE))
-        self.followup_button.setFixedSize(ACTION_BUTTON_SIZE, ACTION_BUTTON_SIZE)
-        self.followup_button.setAccessibleName(_tr("Messages sent while the agent works"))
-        followup_menu = QMenu(self.followup_button)
+        # Enter while the agent works guides the running request, or queues: the default is a setting now (Settings,
+        # Provider tab), the other way is Ctrl+Shift+Enter. Nothing of it on the row.
         self._followup_actions = {}
-        for mode, title in (("push", _tr("Push: guide the running request")),
-                            ("queue", _tr("Queue: wait for the current request to finish"))):
-            action = followup_menu.addAction(title)
-            action.setCheckable(True)
-            action.triggered.connect(lambda _checked=False, chosen=mode: self.set_followup_mode(chosen, persist=True))
-            self._followup_actions[mode] = action
-        self.followup_button.setMenu(followup_menu)
 
-        settings_buttons = QHBoxLayout()
-        settings_buttons.setContentsMargins(0, 0, 0, 0)
-        settings_buttons.setSpacing(6)
-        settings_buttons.addWidget(self.mode_button)
-        settings_buttons.addWidget(self.effort_button)
-        settings_buttons.addWidget(self.followup_button)
-        # A new conversation in one click once something was asked (2026-11-24: it was in the menu "⋯" only).
-        self.new_button = QPushButton(_tr("New conversation"), self)
+        # A new conversation in one click once something was asked, and the History next to it, as words.
+        self.new_button = QPushButton(_tr("New"), self)
         self.new_button.setObjectName("pushButton_agent_new")
         self.new_button.setFlat(True)
         self.new_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.new_button.setToolTip(_tr("Start afresh: the agent forgets this conversation, the changes stay"))
         self.new_button.clicked.connect(self.new_conversation_requested)
-        # History and Recipes out of the menu "⋯" (S2): what was done and what runs again without the model,
-        # next to the new conversation, always in view.
         self.history_button = QPushButton(_tr("History"), self)
         self.history_button.setObjectName("pushButton_agent_history")
         self.history_button.setFlat(True)
         self.history_button.setCheckable(True)
         self.history_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.history_button.setToolTip(_tr("What was asked, what changed, applied or undone"))
-        self.history_button.clicked.connect(self.history_requested)
-        self.recipes_button = QPushButton(_tr("Recipes \u25be"), self)
-        self.recipes_button.setObjectName("pushButton_agent_recipes")
-        self.recipes_button.setFlat(True)
-        self.recipes_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.recipes_button.setToolTip(_tr("Run again the changes of a request, without the model"))
-        self.recipes_button.clicked.connect(self._popup_recipes)
+        self.history_button.clicked.connect(self._on_history_button)
+        self._row_labels = True  # the words of History and New: dropped when the row is too narrow (``_fit_row``)
         navigation_buttons = QHBoxLayout()
         navigation_buttons.setContentsMargins(0, 0, 0, 0)
         navigation_buttons.setSpacing(6)
         navigation_buttons.addWidget(self.history_button)
-        navigation_buttons.addWidget(self.recipes_button)
         navigation_buttons.addWidget(self.new_button)
+        navigation_buttons.addWidget(self.more_button)
 
-        # Three settings on the left, three actions on the right, with equal gaps inside each group.
+        # The mode and the effort on the left, History, New and the menu on the right, with equal gaps inside each
+        # group. The work area chip of the streams comes after the effort button of ``settings_buttons``.
+        settings_buttons = QHBoxLayout()
+        settings_buttons.setContentsMargins(0, 0, 0, 0)
+        settings_buttons.setSpacing(6)
+        settings_buttons.addWidget(self.mode_button)
+        settings_buttons.addWidget(self.effort_button)
         under = QHBoxLayout()
         under.setContentsMargins(0, 0, 0, 0)
         under.setSpacing(6)
@@ -1044,19 +1032,10 @@ class AgentPanel(QFrame):
         under.addWidget(self.destination, 1)
         under.addLayout(navigation_buttons)
 
-        # Icon-only actions keep the input usable in a narrow dock. Their labels
-        # stay in tooltips and accessible names, with the same actions in the menu.
-        for button, title in ((self.history_button, _tr("History")),
-                              (self.recipes_button, _tr("Recipes")),
-                              (self.new_button, _tr("New conversation")),
-                              (self.undo_button, _tr("Undo this turn")),
-                              (self.redo_button, _tr("Redo")),
-                              (self.history_undo_button, _tr("Undo the last")),
-                              (self.history_redo_button, _tr("Redo")),
-                              (self.step_button, _tr("Undo back to here")),
-                              (self.compare_button, _tr("Compare")),
-                              (self.resend_button, _tr("Send again")),
-                              (self.clear_global_button, _tr("Empty the list"))):
+        # Icon-only buttons of the thread's action bar keep the input usable in a narrow dock; their labels stay in
+        # tooltips and accessible names. The buttons of the History carry their words.
+        for button, title in ((self.undo_button, _tr("Undo this turn")),
+                              (self.redo_button, _tr("Redo"))):
             detail = button.toolTip()
             button.setToolTip(f"{title}\n{detail}" if detail and detail != title else title)
             button.setText("")
@@ -1065,30 +1044,13 @@ class AgentPanel(QFrame):
             button.setFixedSize(ACTION_BUTTON_SIZE, ACTION_BUTTON_SIZE)
             button.setIconSize(QSize(ACTION_ICON_SIZE, ACTION_ICON_SIZE))
             button.setCursor(Qt.CursorShape.PointingHandCursor)
+        for button in (self.history_button, self.new_button):
+            button.setProperty("fm_agent_chip", True)
+            button.setIconSize(QSize(ACTION_ICON_SIZE, ACTION_ICON_SIZE))
         self.stack.currentChanged.connect(self._refresh_new_button)
 
-        self._designer_mode = False
-        self.designer_frame = QFrame(self)
-        self.designer_frame.setObjectName('frame_agent_designer')
-        designer_layout = QGridLayout(self.designer_frame)
-        designer_layout.setContentsMargins(6, 3, 6, 3)
-        designer_layout.setSpacing(4)
-        designer_layout.addWidget(QLabel(_tr('Designer'), self.designer_frame), 0, 0, 2, 1)
-        designer_layout.setColumnStretch(1, 1)
-        designer_layout.setColumnStretch(2, 1)
-        self.designer_buttons = {}
-        for index, (key, title) in enumerate((('brainstorm', _tr('Ideas')), ('styles', _tr('Styles')),
-                                             ('layout', _tr('Print layout')), ('themes', _tr('Map themes')))):
-            button = ElidedButton(title, self.designer_frame)
-            button.setFlat(True)
-            button.setMinimumWidth(0)
-            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            button.setToolTip(_tr('Insert an editable request: {}').format(title))
-            button.setAccessibleName(title)
-            button.clicked.connect(lambda _checked=False, chosen=key: self._insert_designer_prompt(chosen))
-            designer_layout.addWidget(button, index // 2, index % 2 + 1)
-            self.designer_buttons[key] = button
-        self.designer_frame.hide()
+        self._designer_mode = False  # the Designer workspace of the settings (the controller keeps the choice)
+        self._set_commands()
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -1100,7 +1062,6 @@ class AgentPanel(QFrame):
         layout.addWidget(self.widgets_strip)
         layout.addLayout(actions)
         layout.addWidget(self.queue_row)
-        layout.addWidget(self.designer_frame)
         layout.addLayout(ask)
         layout.addWidget(self.speech_row)
         layout.addLayout(under)
@@ -1108,6 +1069,7 @@ class AgentPanel(QFrame):
         self.set_followup_mode(self._followup_mode)
         self.set_working(False)
         self._setup_accessibility()
+        self._fit_row()
         self.input.textChanged.connect(self._refresh_send_action)
         self._refresh_look()
 
@@ -1118,23 +1080,20 @@ class AgentPanel(QFrame):
         self.send_button.setAccessibleName(_tr("Send the request"))
         self.send_button.setAccessibleDescription(_tr("Enter sends in the selected mode. Esc stops. Ctrl+Shift+Enter uses the other mode."))
         self.history_button.setAccessibleName(_tr("Show the history"))
-        self.recipes_button.setAccessibleName(_tr("Show the recipes"))
         self.new_button.setAccessibleName(_tr("Start a new conversation"))
         self.undo_button.setAccessibleName(_tr("Undo this turn"))
         self.redo_button.setAccessibleName(_tr("Redo the undone turn"))
         self.queue_cancel.setAccessibleName(_tr("Take the waiting requests back to the line"))
         self.setTabOrder(self.input, self.microphone_button)
         self.setTabOrder(self.microphone_button, self.send_button)
-        self.setTabOrder(self.send_button, self.activity_icon)
-        self.setTabOrder(self.activity_icon, self.speech_finish)
+        self.setTabOrder(self.send_button, self.speech_finish)
         self.setTabOrder(self.speech_finish, self.speech_cancel)
         self.setTabOrder(self.speech_cancel, self.mode_button)
         self.setTabOrder(self.mode_button, self.effort_button)
-        self.setTabOrder(self.effort_button, self.followup_button)
-        self.setTabOrder(self.followup_button, self.history_button)
-        self.setTabOrder(self.history_button, self.recipes_button)
-        self.setTabOrder(self.recipes_button, self.new_button)
-        self.setTabOrder(self.new_button, self.undo_button)
+        self.setTabOrder(self.effort_button, self.history_button)
+        self.setTabOrder(self.history_button, self.new_button)
+        self.setTabOrder(self.new_button, self.more_button)
+        self.setTabOrder(self.more_button, self.undo_button)
         self.setTabOrder(self.undo_button, self.redo_button)
         self.setTabOrder(self.redo_button, self.queue_push)
         self.setTabOrder(self.queue_push, self.queue_cancel)
@@ -1167,117 +1126,157 @@ class AgentPanel(QFrame):
         return rows
 
     def _build_history(self) -> QWidget:
-        """The turns of this project: what was asked, what changed, applied or undone."""
+        """The History, in the section in place of the thread (5.1.4, never a window): the turns of this project and
+        what each one changed, the requests of every project, the conversations kept, the recipes."""
         page = QFrame(self)
         page.setObjectName("frame_agent_history")
-        self.back_button = QToolButton(page)
+        self.back_button = QPushButton(_tr("Back to the conversation"), page)
         self.back_button.setObjectName("toolButton_agent_back")
-        self.back_button.setAutoRaise(True)
+        self.back_button.setFlat(True)
+        self.back_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.back_button.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
         self.back_button.setToolTip(_tr("Back to the conversation"))
+        self.back_button.setAccessibleName(_tr("Back to the conversation"))
         self.back_button.clicked.connect(self.show_thread)
-        title = QLabel(_tr("History"), page)
-        font = title.font()
-        font.setBold(True)
-        title.setFont(font)
-        self.history_count = QLabel(page)
+        self.history_count = ElidedLabel("", page)
         self.history_count.setObjectName("label_agent_history_count")
+        self.history_count.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         header_bar = QWidget(page)
         header_bar.setObjectName("widget_agent_history_header")
         header = QHBoxLayout(header_bar)
-        header.setContentsMargins(8, 6, 10, 6)
+        header.setContentsMargins(6, 4, 10, 4)
         header.setSpacing(8)
         header.addWidget(self.back_button)
-        header.addWidget(title)
-        header.addStretch(1)
-        header.addWidget(self.history_count)
+        header.addWidget(self.history_count, 1)  # takes what is left, on the right
 
-        # Project changes, individual requests, and conversations restored without replaying their actions.
+        # Project changes, individual requests, conversations restored without replaying their actions, recipes.
         self.history_tabs = QTabBar(page)
         self.history_tabs.setObjectName("tabBar_agent_history")
         self.history_tabs.setDrawBase(False)
         self.history_tabs.setExpanding(False)
+        self.history_tabs.setUsesScrollButtons(False)  # a narrow dock cuts the words of the tabs, never hides a tab
+        self.history_tabs.setElideMode(Qt.TextElideMode.ElideRight)
         self.history_tabs.addTab(_tr("This project"))
         self.history_tabs.addTab(_tr("All projects"))
         self.history_tabs.addTab(_tr("Conversations"))
+        self.history_tabs.addTab(_tr("Recipes"))
+        self.history_tabs.setTabToolTip(HISTORY_PROJECT, _tr("The requests of this project and what they changed"))
+        self.history_tabs.setTabToolTip(HISTORY_ALL, _tr("The requests of every project kept on this computer"))
         self.history_tabs.setTabToolTip(HISTORY_CONVERSATIONS, _tr(
             'Up to 200 recent conversations on this computer. Other projects open for reading only.'))
+        self.history_tabs.setTabToolTip(HISTORY_RECIPES, _tr("Run again the changes of a request, without the model"))
         self.history_tabs.currentChanged.connect(self._on_history_tab)
 
-        self.history_list = QListWidget(page)
-        self.history_list.setObjectName("listWidget_agent_history")
-        self.history_list.setWordWrap(True)
-        self.history_list.setFrameShape(QFrame.Shape.NoFrame)
+        def new_list(name: str, label: str) -> QListWidget:
+            widget = QListWidget(page)
+            widget.setObjectName(name)
+            widget.setWordWrap(True)
+            widget.setFrameShape(QFrame.Shape.NoFrame)
+            widget.setAccessibleName(label)
+            widget.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            return widget
+
+        self.history_list = new_list("listWidget_agent_history", _tr("The requests of this project"))
         self.history_list.itemSelectionChanged.connect(self._on_turn_selected)
-        self.global_list = QListWidget(page)
-        self.global_list.setObjectName("listWidget_agent_history_all")
-        self.global_list.setWordWrap(True)
-        self.global_list.setFrameShape(QFrame.Shape.NoFrame)
+        self.global_list = new_list("listWidget_agent_history_all", _tr("The requests of every project"))
         self.global_list.itemSelectionChanged.connect(self._on_turn_selected)
-        self.conversation_list = QListWidget(page)
-        self.conversation_list.setObjectName('listWidget_agent_conversations')
-        self.conversation_list.setWordWrap(True)
-        self.conversation_list.setFrameShape(QFrame.Shape.NoFrame)
+        self.conversation_list = new_list("listWidget_agent_conversations", _tr("The conversations kept"))
         self.conversation_list.itemSelectionChanged.connect(self._on_turn_selected)
         self.conversation_list.itemDoubleClicked.connect(lambda _item: self._open_selected_conversation())
+        self.recipe_list = new_list("listWidget_agent_recipes", _tr("The recipes of this project"))
+        self.recipe_list.itemSelectionChanged.connect(self._on_recipe_selected)
+        # What the recipe selected will do, read before it runs.
+        self.recipe_steps_view = QPlainTextEdit(page)
+        self.recipe_steps_view.setObjectName("plainTextEdit_agent_recipe_steps")
+        self.recipe_steps_view.setReadOnly(True)
+        self.recipe_steps_view.setFrameShape(QFrame.Shape.NoFrame)
+        self.recipe_steps_view.setMaximumHeight(96)
+        self.recipe_steps_view.setAccessibleName(_tr("The steps of the recipe"))
+        self.recipe_steps_view.setVisible(False)
+        recipes_page = QWidget(page)
+        recipes_layout = QVBoxLayout(recipes_page)
+        recipes_layout.setContentsMargins(0, 0, 0, 0)
+        recipes_layout.setSpacing(0)
+        self.recipe_empty = QLabel(_tr("No recipe in this project yet. Select a request in This project and keep it "
+                                       "as a recipe."), recipes_page)
+        self.recipe_empty.setObjectName("label_agent_recipes_empty")
+        self.recipe_empty.setWordWrap(True)
+        self.recipe_empty.setTextFormat(Qt.TextFormat.PlainText)
+        self.recipe_empty.setContentsMargins(12, 12, 12, 12)
+        recipes_layout.addWidget(self.recipe_empty)
+        recipes_layout.addWidget(self.recipe_list, 1)
+        recipes_layout.addWidget(self.recipe_steps_view)
         self.history_pages = QStackedWidget(page)
         self.history_pages.addWidget(self.history_list)
         self.history_pages.addWidget(self.global_list)
         self.history_pages.addWidget(self.conversation_list)
+        self.history_pages.addWidget(recipes_page)
         self._project_count_text = ""
         self._global_count_text = ""
         self._conversation_count_text = ''
+        self._recipe_count_text = ""
 
-        self.history_undo_button = QPushButton(_tr("Undo the last"), page)
-        self.history_undo_button.setObjectName("pushButton_agent_history_undo")
+        def footer_button(name: str, text: str, tip: str = "", checkable: bool = False) -> QPushButton:
+            button = ElidedButton(text, page)
+            button.setObjectName(name)
+            button.setAccessibleName(text)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setCheckable(checkable)
+            button.setToolTip(plain_tooltip(f"{text}\n{tip}" if tip else text))
+            return button
+
+        self.history_undo_button = footer_button("pushButton_agent_history_undo", _tr("Undo the last"))
         self.history_undo_button.clicked.connect(self.undo_requested)
-        self.history_redo_button = QPushButton(_tr("Redo"), page)
-        self.history_redo_button.setObjectName("pushButton_agent_history_redo")
+        self.history_redo_button = footer_button("pushButton_agent_history_redo", _tr("Redo"))
         self.history_redo_button.clicked.connect(self.redo_requested)
-        self.step_button = QPushButton(_tr("Undo back to here"), page)
-        self.step_button.setObjectName("pushButton_agent_history_step")
-        self.step_button.setToolTip(_tr("The layers as they were before this step of the last request"))
+        self.step_button = footer_button("pushButton_agent_history_step", _tr("Undo back to here"),
+                                         _tr("The layers as they were before this step of the last request"))
         self.step_button.setEnabled(False)
         self.step_button.clicked.connect(self._undo_to_selected_step)
-        self.compare_button = QPushButton(_tr("Compare"), page)
-        self.compare_button.setObjectName("pushButton_agent_history_compare")
-        self.compare_button.setToolTip(_tr("The map before this request or step left of a line, the map now on its "
-                                           "right"))
+        self.compare_button = footer_button("pushButton_agent_history_compare", _tr("Compare"),
+                                            _tr("The map before this request or step left of a line, the map now on "
+                                                "its right"))
         self.compare_button.setEnabled(False)
-        self.compare_button.setVisible(False)  # until the dock says it can compare (set_can_compare)
         self.compare_button.clicked.connect(self._compare_selected)
-        self.resend_button = QPushButton(_tr("Send again"), page)
-        self.resend_button.setObjectName("pushButton_agent_resend")
-        self.resend_button.setFlat(True)
-        self.resend_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.resend_button = footer_button("pushButton_agent_resend", _tr("Send again"))
         self.resend_button.setEnabled(False)
         self.resend_button.clicked.connect(self._resend_selected)
-        self.open_conversation_button = QPushButton(_tr('Open conversation'), page)
-        self.open_conversation_button.setObjectName('pushButton_agent_open_conversation')
-        self.open_conversation_button.setVisible(False)
+        self.save_recipe_button = footer_button(
+            "pushButton_agent_history_recipe", _tr("Save as recipe"),
+            _tr("Keep the changes of this request to run them again without the model. Only the last request that "
+                "changed something can be kept."))
+        self.save_recipe_button.setEnabled(False)
+        self.save_recipe_button.clicked.connect(self.recipe_save_requested)
+        self.open_conversation_button = footer_button("pushButton_agent_open_conversation", _tr('Open conversation'))
         self.open_conversation_button.setEnabled(False)
         self.open_conversation_button.clicked.connect(self._open_selected_conversation)
-        self.clear_global_button = QPushButton(_tr("Empty the list"), page)
-        self.clear_global_button.setObjectName("pushButton_agent_history_clear")
-        self.clear_global_button.setToolTip(_tr("Forget the requests of every project kept on this computer; the "
-                                                "turns of the open project stay"))
-        self.clear_global_button.setVisible(False)
+        self.clear_global_button = footer_button(
+            "pushButton_agent_history_clear", _tr("Empty the list"),
+            _tr("Forget the requests of every project kept on this computer; the turns of the open project stay"))
         self.clear_global_button.clicked.connect(self.history_clear_requested)
+        self.recipe_run_button = footer_button("pushButton_agent_recipe_run", _tr("Run without the model"))
+        self.recipe_run_button.setEnabled(False)
+        self.recipe_run_button.clicked.connect(self._run_selected_recipe)
+        self.recipe_live_button = footer_button("pushButton_agent_recipe_live", _tr("Run again when its source is saved"),
+                                                checkable=True)
+        self.recipe_live_button.setEnabled(False)
+        self.recipe_live_button.clicked.connect(self._toggle_selected_recipe_live)
+        self.recipe_remove_button = footer_button("pushButton_agent_recipe_remove", _tr("Remove"))
+        self.recipe_remove_button.setEnabled(False)
+        self.recipe_remove_button.clicked.connect(self._remove_selected_recipe)
+        # The buttons wanted by the tab and the selection, in this order, two or three to a row (``_arrange_footer``).
+        self._footer_order = (self.history_undo_button, self.history_redo_button, self.resend_button,
+                              self.save_recipe_button, self.compare_button, self.step_button,
+                              self.clear_global_button, self.open_conversation_button, self.recipe_run_button,
+                              self.recipe_live_button, self.recipe_remove_button)
+        self._footer_wanted = set()
         footer = QWidget(page)
         footer.setObjectName("widget_agent_history_footer")
-        buttons = QHBoxLayout(footer)
-        buttons.setContentsMargins(10, 8, 10, 8)
-        buttons.setSpacing(6)
-        buttons.addWidget(self.history_undo_button)
-        buttons.addWidget(self.history_redo_button)
-        buttons.addStretch(1)
-        buttons.addWidget(self.compare_button)
-        buttons.addWidget(self.step_button)
-        buttons.addWidget(self.clear_global_button)
-        buttons.addWidget(self.resend_button)
-        buttons.addWidget(self.open_conversation_button)
+        self._footer_grid = QGridLayout(footer)
+        self._footer_grid.setContentsMargins(8, 6, 8, 6)
+        self._footer_grid.setHorizontalSpacing(6)
+        self._footer_grid.setVerticalSpacing(4)
 
-        self.step_button.setVisible(False)
         layout = QVBoxLayout(page)
         layout.setContentsMargins(1, 1, 1, 1)
         layout.setSpacing(0)
@@ -1285,25 +1284,90 @@ class AgentPanel(QFrame):
         layout.addWidget(self.history_tabs)
         layout.addWidget(self.history_pages, 1)
         layout.addWidget(footer)
+        self._recipes = []
+        self._can_save_recipe = False
+        self._recipe_request = ""
+        self._history_footer = footer
+        for button in self._footer_order:
+            button.setVisible(False)
+        self._on_history_tab(HISTORY_PROJECT)
         return page
 
+    def _build_reader(self) -> QWidget:
+        """A conversation of another project, read in place of the thread: nothing of it is replayed, applied or sent
+        to a model (5.1.4: it opened a window before)."""
+        page = QFrame(self)
+        page.setObjectName("frame_agent_reader")
+        self.reader_back_button = QPushButton(_tr("Back to the history"), page)
+        self.reader_back_button.setObjectName("pushButton_agent_reader_back")
+        self.reader_back_button.setFlat(True)
+        self.reader_back_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reader_back_button.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
+        self.reader_back_button.setAccessibleName(_tr("Back to the history"))
+        self.reader_back_button.clicked.connect(self.show_history)
+        self.reader_title = ElidedLabel("", page)
+        self.reader_title.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.reader_title.setObjectName("label_agent_reader_title")
+        header_bar = QWidget(page)
+        header_bar.setObjectName("widget_agent_reader_header")
+        header = QHBoxLayout(header_bar)
+        header.setContentsMargins(6, 4, 10, 4)
+        header.setSpacing(8)
+        header.addWidget(self.reader_back_button)
+        header.addWidget(self.reader_title, 1)
+        self.reader_note = QLabel(_tr("Read only: this conversation belongs to another project. Nothing in it is "
+                                      "replayed or sent."), page)
+        self.reader_note.setObjectName("label_agent_reader_note")
+        self.reader_note.setWordWrap(True)
+        self.reader_text = QPlainTextEdit(page)
+        self.reader_text.setObjectName("plainTextEdit_agent_reader")
+        self.reader_text.setReadOnly(True)
+        self.reader_text.setFrameShape(QFrame.Shape.NoFrame)
+        self.reader_text.setAccessibleName(_tr("The conversation"))
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(1, 1, 1, 1)
+        layout.setSpacing(0)
+        layout.addWidget(header_bar)
+        layout.addWidget(self.reader_note)
+        layout.addWidget(self.reader_text, 1)
+        return page
+
+    def show_conversation_reader(self, title: str, path: str, lines: Sequence[str]) -> None:
+        """Read a conversation of another project here: its project, then its lines, as plain text."""
+        self.reader_title.set_full_text(path or _tr("Project path unavailable"))
+        self.reader_title.setAccessibleName(title)
+        self.reader_text.setPlainText("\n\n".join(lines))
+        self.reader_text.moveCursor(QTextCursor.MoveOperation.Start)
+        self.stack.setCurrentIndex(_READER_PAGE)
+        self.reader_text.setFocus()
+
+    def _fit_footer(self) -> None:
+        """Two buttons to a row in a narrow section, three in a wider one."""
+        wanted = [button for button in self._footer_order if button in self._footer_wanted]
+        columns = 2 if self.width() < 470 else 3
+        if self.history_tabs.currentIndex() == HISTORY_RECIPES:
+            columns = 1  # the words of a recipe's buttons are long: one to a row, whole
+        while self._footer_grid.count():
+            self._footer_grid.takeAt(0)
+        for position, button in enumerate(wanted):
+            self._footer_grid.addWidget(button, position // columns, position % columns)
+        for button in self._footer_order:  # after the layout took them: it hides a widget it reparents
+            button.setVisible(button in self._footer_wanted)
+        for column in range(3):
+            self._footer_grid.setColumnStretch(column, 1 if column < columns else 0)
+        self._history_footer.setVisible(bool(wanted))
+
     def _on_history_tab(self, index: int) -> None:
-        """This project: its buttons; all projects: Send again and Empty the list."""
+        """What the tab offers: this project its undo and redo, the line selected its actions; all projects Send again
+        and Empty the list; the conversations Open; the recipes Run, Run live and Remove."""
         self.history_pages.setCurrentIndex(index)
-        project = index == HISTORY_PROJECT
-        for button in (self.history_undo_button, self.history_redo_button):
-            button.setVisible(project)
-        self.clear_global_button.setVisible(index == HISTORY_ALL)
-        self.resend_button.setVisible(index != HISTORY_CONVERSATIONS)
-        self.open_conversation_button.setVisible(index == HISTORY_CONVERSATIONS)
-        self.history_count.setText((self._project_count_text, self._global_count_text,
-                                   self._conversation_count_text)[index])
+        self.history_count.set_full_text((self._project_count_text, self._global_count_text,
+                                          self._conversation_count_text, self._recipe_count_text)[index])
         self._on_turn_selected()
 
     def _current_history_list(self) -> QListWidget:
-        if self.history_tabs.currentIndex() == HISTORY_CONVERSATIONS:
-            return self.conversation_list
-        return self.global_list if self.history_tabs.currentIndex() == HISTORY_ALL else self.history_list
+        return (self.history_list, self.global_list, self.conversation_list, self.recipe_list)[
+            self.history_tabs.currentIndex()]
 
     def set_conversations(self, entries, project: str, active: str) -> None:
         self.conversation_list.clear()
@@ -1321,7 +1385,7 @@ class AgentPanel(QFrame):
                               palette, dark, target=self.conversation_list)
         self._conversation_count_text = _tr('{} conversation(s)').format(len(entries))
         if self.history_tabs.currentIndex() == HISTORY_CONVERSATIONS:
-            self.history_count.setText(self._conversation_count_text)
+            self.history_count.set_full_text(self._conversation_count_text)
         self._on_turn_selected()
 
     def _open_selected_conversation(self) -> None:
@@ -1353,7 +1417,7 @@ class AgentPanel(QFrame):
         self.global_list.scrollToBottom()
         self._global_count_text = _tr("all projects · {} request(s)").format(len(entries))
         if self.history_tabs.currentIndex() == HISTORY_ALL:
-            self.history_count.setText(self._global_count_text)
+            self.history_count.set_full_text(self._global_count_text)
         self._on_turn_selected()
 
     def show_history(self) -> None:
@@ -1362,9 +1426,18 @@ class AgentPanel(QFrame):
     def show_thread(self) -> None:
         self.stack.setCurrentIndex(_THREAD_PAGE if not self.thread.is_empty() else _WELCOME_PAGE)
 
+    def _on_history_button(self) -> None:
+        """The button of the row opens the History, and closes it again: back to the conversation."""
+        if self.history_shown:
+            self.show_thread()
+        else:
+            self.history_requested.emit()
+        self._refresh_new_button()
+
     @property
     def history_shown(self) -> bool:
-        return self.stack.currentIndex() == _HISTORY_PAGE
+        """The History, or a conversation read from it, is in place of the thread."""
+        return self.stack.currentIndex() in (_HISTORY_PAGE, _READER_PAGE)
 
     def set_history(self, turns, can_undo: bool, can_redo: bool) -> None:
         """``turns``: dicts with time, request, layers, applied; oldest first."""
@@ -1397,7 +1470,7 @@ class AgentPanel(QFrame):
         self.history_list.scrollToBottom()
         self._project_count_text = _tr("this project · {} turn(s)").format(len(turns))
         if self.history_tabs.currentIndex() == HISTORY_PROJECT:
-            self.history_count.setText(self._project_count_text)
+            self.history_count.set_full_text(self._project_count_text)
         self.history_count.setStyleSheet(f"color: {palette['fm_text_muted']};")
         self.history_undo_button.setEnabled(can_undo and not self._working)
         self.history_redo_button.setEnabled(can_redo and not self._working)
@@ -1405,7 +1478,8 @@ class AgentPanel(QFrame):
 
     def _history_row(self, item: QListWidgetItem, when: str, request: str, layers: str, state: str, applied: bool,
                      palette: dict, dark: bool, step: bool = False, target: Optional[QListWidget] = None) -> None:
-        """One line of the history: time, request, what it changed, applied or undone; an undone one is dimmed."""
+        """One line of the history: time, request, what it changed, applied or undone; an undone one is dimmed. A
+        screen reader hears the same words in one sentence (the line is a widget it cannot read by parts)."""
         target = target if target is not None else self.history_list
         muted = palette["fm_text_muted"]
         row = QWidget(target)
@@ -1436,27 +1510,76 @@ class AgentPanel(QFrame):
         for label in row.findChildren(QLabel):
             label.setTextFormat(Qt.TextFormat.PlainText)
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        spoken = ", ".join(part for part in (when, request, layers, state) if part)
+        row.setAccessibleName(spoken)
+        item.setData(Qt.ItemDataRole.AccessibleTextRole, spoken)
         target.addItem(item)
         item.setSizeHint(row.sizeHint())
         target.setItemWidget(item, row)
 
     def _on_turn_selected(self) -> None:
+        tab = self.history_tabs.currentIndex()
         items = self._current_history_list().selectedItems()
-        conversation = self.history_tabs.currentIndex() == HISTORY_CONVERSATIONS
+        conversation = tab == HISTORY_CONVERSATIONS
         self.open_conversation_button.setEnabled(conversation and bool(items) and not self._working)
-        self.open_conversation_button.setText(_tr('Open conversation') if not items or
-                                             items[0].data(_CONVERSATION_ROLE + 1) else _tr('Read conversation'))
+        self.open_conversation_button.set_full_text(_tr('Open conversation') if not items or
+                                                    items[0].data(_CONVERSATION_ROLE + 1) else _tr('Read conversation'))
+        self.open_conversation_button.setAccessibleName(self.open_conversation_button._full)
         step = items[0].data(_STEP_ROLE) if items else None
         typed_here = (bool(items) and step is None and bool(items[0].data(_TURN_ROLE))
                       and not str(items[0].data(_TURN_ROLE) or "").startswith(EXTERNAL_MARK))
         self.resend_button.setEnabled(typed_here and not self._working)
         self.step_button.setEnabled(step is not None and not self._working)
-        self.step_button.setVisible(step is not None)  # only on a step: the footer is the mockup's otherwise
         # A turn undone is no longer on the map; while the agent works, the map is changing under the comparison.
         rank = items[0].data(_RANK_ROLE) if items else None
-        self.compare_button.setVisible(self._can_compare and self.history_tabs.currentIndex() == HISTORY_PROJECT)
         self.compare_button.setEnabled(rank is not None and not self._working)
         self.clear_global_button.setEnabled(self.global_list.count() > 0 and not self._working)
+        # Only the last request that changed something has its steps to keep: its line offers the recipe.
+        ranks = [self.history_list.item(row).data(_RANK_ROLE) for row in range(self.history_list.count())
+                 if self.history_list.item(row).data(_STEP_ROLE) is None]
+        latest = max((rank for rank in ranks if rank is not None), default=None)  # the last turn applied
+        kept = (tab == HISTORY_PROJECT and bool(items) and step is None and self._can_save_recipe
+                and bool(self._recipe_request) and items[0].data(_RANK_ROLE) is not None
+                and items[0].data(_RANK_ROLE) == latest
+                and str(items[0].data(_TURN_ROLE) or "").strip()[:MAX_REQUEST_CHARS] == self._recipe_request[:MAX_REQUEST_CHARS])
+        self.save_recipe_button.setEnabled(kept and not self._working)
+        self._footer_wanted = {
+            HISTORY_PROJECT: {self.history_undo_button, self.history_redo_button, self.resend_button,
+                              self.save_recipe_button}
+            | ({self.compare_button} if self._can_compare else set())
+            | ({self.step_button} if step is not None else set()),
+            HISTORY_ALL: {self.resend_button, self.clear_global_button},
+            HISTORY_CONVERSATIONS: {self.open_conversation_button},
+            HISTORY_RECIPES: {self.recipe_run_button, self.recipe_live_button, self.recipe_remove_button},
+        }[tab]
+        self._fit_footer()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._fit_row()
+        if hasattr(self, "_footer_grid"):
+            self._fit_footer()
+
+    def _fit_row(self) -> None:
+        """The words of History and New stay while the row holds them: the mode keeps its word, the menu its place.
+        In a narrower dock the words go, the icons and the accessible names stay."""
+        if not hasattr(self, "history_button") or self.width() <= 0:
+            return
+        spacing = 6
+        always = [self.mode_button, self.more_button] + ([self.effort_button] if self.effort_button.isVisibleTo(self)
+                                                         else [])
+        words = {self.history_button: _tr("History"), self.new_button: _tr("New")}
+        metrics = self.history_button.fontMetrics()
+        extra = 2 * 8 + ACTION_ICON_SIZE + 6  # padding and icon of a chip with its word
+        needed = sum(button.sizeHint().width() for button in always)
+        needed += sum(metrics.horizontalAdvance(text) + extra for text in words.values())
+        needed += spacing * (len(always) + len(words)) + 8  # the destination, if any, takes what is left
+        full = needed <= self.width()
+        self._row_labels = full
+        for button, text in words.items():
+            shown = text if full else ""
+            if button.text() != shown:
+                button.setText(shown)
 
     def set_can_compare(self, possible: bool) -> None:
         """Offer Compare on the turns and steps, and on the cards of the thread: only when the dock has the history of
@@ -1482,6 +1605,97 @@ class AgentPanel(QFrame):
         items = self._current_history_list().selectedItems()
         if items and not self._working:
             self.resend_requested.emit(str(items[0].data(_TURN_ROLE) or ""))
+
+    # --- the recipes, third tab of the History -------------------------------------------------------------------
+
+    def set_recipes(self, recipes, can_save: bool, last_request: str = "") -> None:
+        """The recipes of the project in the tab Recipes, each with its steps in view before it runs; ``can_save``: a
+        request that changed something can be kept, and ``last_request`` is its text (the line of the History that
+        offers it)."""
+        recipes = list(recipes)
+        previous = self.selected_recipe_id()
+        self._recipes, self._can_save_recipe = recipes, bool(can_save)
+        self._recipe_request = str(last_request or "").strip()
+        blocked = self.recipe_list.blockSignals(True)
+        try:
+            self.recipe_list.clear()
+            palette, dark = tokens(self._dark()), self._dark()
+            for recipe in recipes:
+                item = QListWidgetItem()
+                item.setData(_RECIPE_ROLE, recipe["id"])
+                steps = _tr("{} steps").format(len(recipe["steps"]))
+                state = _tr("live") if recipe.get("live") else ""
+                item.setToolTip(plain_tooltip(f"{recipe['name']}\n{steps}"))
+                self._history_row(item, "", recipe["name"], steps, state, True, palette, dark, target=self.recipe_list)
+                if recipe["id"] == previous:
+                    item.setSelected(True)
+                    self.recipe_list.setCurrentItem(item)
+        finally:
+            self.recipe_list.blockSignals(blocked)
+        self._recipe_count_text = _tr("{} recipe(s)").format(len(recipes))
+        if self.history_tabs.currentIndex() == HISTORY_RECIPES:
+            self.history_count.set_full_text(self._recipe_count_text)
+        self.recipe_empty.setVisible(not recipes)
+        self.recipe_list.setVisible(bool(recipes))
+        self._on_recipe_selected()
+        self._on_turn_selected()
+
+    def selected_recipe_id(self) -> str:
+        items = self.recipe_list.selectedItems() if hasattr(self, "recipe_list") else []
+        return str(items[0].data(_RECIPE_ROLE)) if items else ""
+
+    def select_recipe(self, recipe_id: str) -> None:
+        """Select the recipe ``recipe_id`` in the tab (the History then shows it)."""
+        for row in range(self.recipe_list.count()):
+            item = self.recipe_list.item(row)
+            if item.data(_RECIPE_ROLE) == recipe_id:
+                self.history_tabs.setCurrentIndex(HISTORY_RECIPES)
+                self.recipe_list.setCurrentItem(item)
+                item.setSelected(True)
+                return
+
+    def _on_recipe_selected(self) -> None:
+        recipe = next((each for each in self._recipes if each["id"] == self.selected_recipe_id()), None)
+        idle = not self._working
+        self.recipe_run_button.setEnabled(recipe is not None and idle)
+        self.recipe_remove_button.setEnabled(recipe is not None and idle)
+        live = self.recipe_live_button
+        if recipe is None:
+            live.setEnabled(False)
+            live.setChecked(False)
+            self.recipe_steps_view.setVisible(False)
+            return
+        shown = recipe["steps"][:MAX_RECIPE_STEPS_SHOWN]
+        text = "\n".join(f"{number}. {step['label']}" for number, step in enumerate(shown, 1))
+        if len(recipe["steps"]) > MAX_RECIPE_STEPS_SHOWN:
+            text += f"\n(+{len(recipe['steps']) - MAX_RECIPE_STEPS_SHOWN})"
+        self.recipe_steps_view.setPlainText(text)
+        self.recipe_steps_view.setVisible(True)
+        problem = recipe.get("live_problem", "")
+        live.setChecked(bool(recipe.get("live")))
+        live.setEnabled((not problem or bool(recipe.get("live"))) and idle)
+        live.setToolTip(plain_tooltip(_tr("Not possible: {}").format(problem) if problem else _tr(
+            "The targets follow the source: each time the edits of a source layer of this recipe are saved, the "
+            "recipe runs again by itself, as one turn you can undo.")))
+
+    def _run_selected_recipe(self) -> None:
+        recipe_id = self.selected_recipe_id()
+        if recipe_id and not self._working:
+            self.recipe_run_requested.emit(recipe_id)
+
+    def _toggle_selected_recipe_live(self) -> None:
+        recipe_id = self.selected_recipe_id()
+        if recipe_id and not self._working:
+            self.recipe_live_toggled.emit(recipe_id, self.recipe_live_button.isChecked())
+
+    def _remove_selected_recipe(self) -> None:
+        recipe_id = self.selected_recipe_id()
+        if recipe_id and not self._working:
+            self.recipe_remove_requested.emit(recipe_id)
+
+    @property
+    def recipes(self):
+        return list(self._recipes)
 
     def _build_welcome(self) -> QWidget:
         page = _WelcomePage(self)
@@ -1603,13 +1817,6 @@ class AgentPanel(QFrame):
             f"QFrame#frame_agent_queued {{ background: {palette['fm_group']}; border: 1px dashed"
             f" {palette['fm_group_border']}; border-radius: 6px; }}"
             f"QLabel#label_agent_queued {{ font-size: 12px; color: {muted}; background: transparent; border: none; }}"
-            f"QFrame#frame_agent_designer {{ background: {palette['fm_group']}; border: 1px solid"
-            f" {palette['fm_group_border']}; border-radius: 6px; }}"
-            f"QFrame#frame_agent_designer QLabel {{ color: {muted}; border: none; background: transparent; }}"
-            f"QFrame#frame_agent_designer QPushButton {{ color: {palette['fm_text']}; background: transparent;"
-            " border: 1px solid transparent; border-radius: 4px; padding: 2px; min-width: 0; }"
-            f"QFrame#frame_agent_designer QPushButton:hover {{ background: {palette['fm_hover']}; }}"
-            f"QFrame#frame_agent_designer QPushButton:focus {{ border-color: {palette['fm_accent']}; }}"
             f"QPushButton#pushButton_agent_queued_cancel {{ border: none; background: transparent; color: {muted};"
             " padding: 0 4px; min-height: 0; min-width: 0; }"
             f"QPushButton#pushButton_agent_queued_push {{ border: none; background: transparent;"
@@ -1633,16 +1840,26 @@ class AgentPanel(QFrame):
             f"QPushButton#pushButton_agent_speech_finish:focus {{ border-color: {palette['fm_accent_text']}; }}"
             f"QPushButton#pushButton_agent_speech_cancel {{ color: {muted}; background: transparent; border: none;"
             " padding: 2px 0; min-width: 0; min-height: 0; }"
-            "QToolButton#toolButton_agent_mode, QToolButton#toolButton_agent_effort, QToolButton#toolButton_agent_followup {"
+            "QToolButton#toolButton_agent_effort {"
             f" min-width: {ACTION_BUTTON_SIZE}px; max-width: {ACTION_BUTTON_SIZE}px;"
             f" min-height: {ACTION_BUTTON_SIZE}px; max-height: {ACTION_BUTTON_SIZE}px; border: 1px solid transparent;"
             " border-radius: 6px; background: transparent; }"
-            "QToolButton#toolButton_agent_mode:hover, QToolButton#toolButton_agent_effort:hover, QToolButton#toolButton_agent_followup:hover {"
-            f" background: {palette['fm_hover']}; }}"
-            "QToolButton#toolButton_agent_mode:focus {"
-            f" border-color: {palette['fm_field_border']}; }}"
-            "QToolButton#toolButton_agent_effort:focus, QToolButton#toolButton_agent_followup:focus {"
-            f" border-color: {palette['fm_accent']}; }}"
+            f"QToolButton#toolButton_agent_effort:hover {{ background: {palette['fm_hover']}; }}"
+            f"QToolButton#toolButton_agent_effort:focus {{ border-color: {palette['fm_accent']}; }}"
+            # The mode is a chip with its word: it takes the width of the word, never the square of the other buttons.
+            f"QToolButton#toolButton_agent_mode {{ min-width: 0; max-width: 4000px; min-height: {ACTION_BUTTON_SIZE}px;"
+            f" max-height: {ACTION_BUTTON_SIZE}px; padding: 0 8px 0 6px; font-size: 12px; font-weight: 600;"
+            f" color: {palette['fm_text']}; border: 1px solid {palette['fm_group_border']}; border-radius: 6px;"
+            f" background: {palette['fm_group']}; }}"
+            f"QToolButton#toolButton_agent_mode:hover {{ background: {palette['fm_hover']}; }}"
+            f"QToolButton#toolButton_agent_mode:focus {{ border-color: {palette['fm_accent']}; }}"
+            # The button of the menu: three dots, as wide as it is tall.
+            f"QToolButton#toolButton_agent_more {{ min-width: {ACTION_BUTTON_SIZE}px; max-width: {ACTION_BUTTON_SIZE}px;"
+            f" min-height: {ACTION_BUTTON_SIZE}px; max-height: {ACTION_BUTTON_SIZE}px; font-size: 16px;"
+            f" font-weight: 700; color: {palette['fm_text']}; border: 1px solid transparent; border-radius: 6px;"
+            " background: transparent; padding: 0 0 4px 0; }"
+            f"QToolButton#toolButton_agent_more:hover {{ background: {palette['fm_hover']}; }}"
+            f"QToolButton#toolButton_agent_more:focus {{ border-color: {palette['fm_accent']}; }}"
             # The frame alone paints the background: a viewport or a page with one of its own squares the corners.
             "QScrollArea#scrollArea_agent_welcome > QWidget#qt_scrollarea_viewport, QWidget#widget_agent_welcome"
             " { background: transparent; }"
@@ -1670,6 +1887,17 @@ class AgentPanel(QFrame):
             f" border-color: {palette['fm_active_border']}; }}"
             f"QFrame#{PANEL_NAME} QPushButton[fm_agent_action=\"true\"]:focus {{ border-color: {palette['fm_accent']}; }}"
             f"QFrame#{PANEL_NAME} QPushButton[fm_agent_action=\"true\"]:disabled {{ background: transparent; border-color: transparent; }}"
+            # History and New: icon and word, as wide as the word needs (the icon alone when the row is narrow).
+            f"QFrame#{PANEL_NAME} QPushButton[fm_agent_chip=\"true\"] {{ padding: 0 8px; margin: 0; font-size: 12px;"
+            f" color: {palette['fm_text']}; border: 1px solid transparent; border-radius: 6px; background: transparent;"
+            f" min-width: 0; min-height: {ACTION_BUTTON_SIZE}px; max-height: {ACTION_BUTTON_SIZE}px; }}"
+            f"QFrame#{PANEL_NAME} QPushButton[fm_agent_chip=\"true\"]:hover {{ background: {palette['fm_hover']};"
+            f" border-color: {palette['fm_field_border']}; }}"
+            f"QFrame#{PANEL_NAME} QPushButton[fm_agent_chip=\"true\"]:checked {{ background: {palette['fm_active']};"
+            f" border-color: {palette['fm_active_border']}; }}"
+            f"QFrame#{PANEL_NAME} QPushButton[fm_agent_chip=\"true\"]:focus {{ border-color: {palette['fm_accent']}; }}"
+            f"QFrame#{PANEL_NAME} QPushButton[fm_agent_chip=\"true\"]:disabled {{ color: {muted}; background: transparent;"
+            " border-color: transparent; }"
             f"QPushButton#pushButton_agent_tour, QPushButton#pushButton_agent_testers,"
             f" QPushButton#pushButton_agent_reconfigure, QPushButton#pushButton_agent_other_ideas {{ padding: 4px 0; font-size: 12px;"
             f" font-weight: 500; border: none; background: transparent; color: {palette['fm_accent']}; text-align: left; }}"
@@ -1679,6 +1907,13 @@ class AgentPanel(QFrame):
             f" {palette['fm_group_border']}; padding: 0 0 0 10px; }}"
             f"QLabel#label_agent_welcome_local {{ font-size: 12px; color: {muted}; border: none; border-left: 2px solid"
             f" {palette['fm_accent']}; padding: 0 0 0 10px; }}"
+            f"QFrame#frame_agent_reader {{ background: {palette['fm_list']}; border: 1px solid"
+            f" {palette['fm_group_border']}; border-radius: 6px; }}"
+            f"QWidget#widget_agent_reader_header {{ background: transparent; border: none; border-bottom: 1px solid"
+            f" {palette['fm_group_border']}; }}"
+            f"QLabel#label_agent_reader_note {{ font-size: 11px; color: {muted}; padding: 6px 10px; }}"
+            "QPlainTextEdit#plainTextEdit_agent_reader, QPlainTextEdit#plainTextEdit_agent_recipe_steps"
+            " { background: transparent; border: none; }"
             f"QFrame#frame_agent_history {{ background: {palette['fm_list']}; border: 1px solid"
             f" {palette['fm_group_border']}; border-radius: 6px; }}"
             f"QWidget#widget_agent_history_header {{ background: transparent; border: none; border-bottom: 1px solid"
@@ -1686,13 +1921,13 @@ class AgentPanel(QFrame):
             f"QWidget#widget_agent_history_footer {{ background: {palette['fm_group']}; border: none; border-top: 1px solid"
             f" {palette['fm_group_border']}; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }}"
             "QListWidget#listWidget_agent_history, QListWidget#listWidget_agent_history_all,"
-            " QListWidget#listWidget_agent_conversations { background: transparent;"
+            " QListWidget#listWidget_agent_conversations, QListWidget#listWidget_agent_recipes { background: transparent;"
             " border: none; outline: 0; }"
             f"QListWidget#listWidget_agent_history::item, QListWidget#listWidget_agent_history_all::item,"
-            f" QListWidget#listWidget_agent_conversations::item {{"
+            f" QListWidget#listWidget_agent_conversations::item, QListWidget#listWidget_agent_recipes::item {{"
             f" border-bottom: 1px solid {palette['fm_group']}; }}"
             f"QListWidget#listWidget_agent_history::item:selected, QListWidget#listWidget_agent_history_all::item:selected"
-            f", QListWidget#listWidget_agent_conversations::item:selected"
+            f", QListWidget#listWidget_agent_conversations::item:selected, QListWidget#listWidget_agent_recipes::item:selected"
             f" {{ background: {palette['fm_active']}; }}"
             f"QTabBar#tabBar_agent_history {{ background: transparent; }}"
             f"QTabBar#tabBar_agent_history::tab {{ font-size: 12px; padding: 5px 12px; margin: 0; border: none;"
@@ -1701,8 +1936,12 @@ class AgentPanel(QFrame):
             f" {palette['fm_accent']}; font-weight: 600; }}"
             f"QTabBar#tabBar_agent_history::tab:hover {{ color: {palette['fm_text']}; }}"
             f"QFrame#frame_agent_history QPushButton {{ font-size: 12px; min-height: 0; padding: 4px 10px; }}"
-            f"QPushButton#pushButton_agent_resend {{ color: {palette['fm_accent']}; background: transparent; border: none; }}"
-            f"QPushButton#pushButton_agent_resend:disabled {{ color: {muted}; }}")
+            f"QPushButton#toolButton_agent_back, QPushButton#pushButton_agent_reader_back {{ color: {palette['fm_text']};"
+            " background: transparent; border: none; text-align: left; padding: 4px 6px; }"
+            f"QPushButton#toolButton_agent_back:hover, QPushButton#pushButton_agent_reader_back:hover {{"
+            f" color: {palette['fm_accent']}; }}"
+            f"QPlainTextEdit#plainTextEdit_agent_recipe_steps, QPlainTextEdit#plainTextEdit_agent_reader {{"
+            f" font-family: '{FONT_FAMILY}', sans-serif; font-size: 12px; color: {palette['fm_text']}; }}")
         if sheet != self.styleSheet() and not getattr(self, "_styling", False):
             self._styling = True  # a new sheet is itself a style change: it must not come back here
             try:
@@ -1720,6 +1959,7 @@ class AgentPanel(QFrame):
         back = render_icon("undo", dark)
         if back is not None:
             self.back_button.setIcon(back)
+            self.reader_back_button.setIcon(back)
         welcome = render_icon("agent_network", dark, palette["fm_accent"])
         if welcome is not None:
             self.welcome_icon.setPixmap(welcome.pixmap(WELCOME_ICON_SIZE, WELCOME_ICON_SIZE))
@@ -1729,8 +1969,6 @@ class AgentPanel(QFrame):
         """One icon language for the toolbar, menus and recipe actions, in either theme."""
         if hasattr(self, "effort_button"):
             self._refresh_effort_button()
-        if hasattr(self, "followup_button"):
-            self._refresh_followup_button()
         # Keep the posture distinct from Push and Recipes, in the toolbar and its menu.
         if hasattr(self, "_mode_actions"):
             for each, key, fallback in (
@@ -1744,7 +1982,6 @@ class AgentPanel(QFrame):
             self.mode_button.setIcon(self._mode_actions[self._posture][0].icon())
         for name, key, fallback in (
                 ("history_button", "history", QStyle.StandardPixmap.SP_FileDialogDetailedView),
-                ("recipes_button", "recipes", QStyle.StandardPixmap.SP_FileIcon),
                 ("new_button", "new_conversation", QStyle.StandardPixmap.SP_FileDialogNewFolder),
                 ("undo_button", "undo", QStyle.StandardPixmap.SP_ArrowBack),
                 ("redo_button", "redo", QStyle.StandardPixmap.SP_ArrowForward)):
@@ -1752,32 +1989,18 @@ class AgentPanel(QFrame):
             if button is not None:
                 icon = render_icon(key, dark)
                 button.setIcon(icon if icon is not None else self.style().standardIcon(fallback))
-        for name, key in (("new_action", "new_conversation"), ("history_action", "history"),
-                          ("recipes_menu", "recipes"), ("sources_menu", "projection"),
-                          ("models_menu", "agent"), ("mcp_action", "link"),
-                          ("settings_action", "settings"), ("setup_action", "settings"),
-                          ("tour_action", "help"), ("feedback_menu", "agent"),
-                          ("save_recipe_action", "save"), ("history_undo_button", "undo"),
-                          ("history_redo_button", "redo"), ("resend_button", "refresh"),
-                          ("step_button", "undo"), ("compare_button", "compare"),
-                          ("clear_global_button", "trash")):
+        for name, key in (("sources_menu", "projection"), ("models_menu", "agent"), ("settings_action", "settings"),
+                          ("setup_action", "settings"), ("tour_action", "help"), ("help_menu", "help"),
+                          ("feedback_action", "agent"), ("save_project_action", "save"),
+                          ("history_undo_button", "undo"), ("history_redo_button", "redo"),
+                          ("resend_button", "refresh"), ("step_button", "undo"), ("compare_button", "compare"),
+                          ("clear_global_button", "trash"), ("save_recipe_button", "save"),
+                          ("recipe_run_button", "play"), ("recipe_live_button", "refresh"),
+                          ("recipe_remove_button", "trash"), ("open_conversation_button", "history")):
             target = getattr(self, name, None)
             icon = render_icon(key, dark)
             if target is not None and icon is not None:
                 target.setIcon(icon)
-        for menu in getattr(self, "_recipe_menus", ()):
-            icon = render_icon("recipes", dark)
-            if icon is not None:
-                menu.setIcon(icon)
-        for run, remove in getattr(self, "recipe_actions", {}).values():
-            for action, key in ((run, "play"), (remove, "trash")):
-                icon = render_icon(key, dark)
-                if icon is not None:
-                    action.setIcon(icon)
-        for action in getattr(self, "recipe_live", {}).values():
-            icon = render_icon("refresh", dark)
-            if icon is not None:
-                action.setIcon(icon)
 
     def changeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
@@ -1822,6 +2045,7 @@ class AgentPanel(QFrame):
         self.effort_button.setVisible(bool(self._effort_levels))
         self.effort_button.setEnabled(bool(self._effort_levels) and not self._working)
         self._refresh_effort_button()
+        self._fit_row()
 
     def _refresh_effort_button(self) -> None:
         for level, action in self._effort_actions.items():
@@ -1845,26 +2069,22 @@ class AgentPanel(QFrame):
         if before != value:
             self.effort_changed.emit(value)
 
-    def fill_options(self, groups, providers, mcp_on: bool) -> None:
-        """The menu of the options: ``groups`` ``[(title, [(source id, name, ticked)])]``, ``providers`` ``[(label,
-        current, ident)]``, the MCP server of the plugin on or not."""
+    def fill_options(self, sources, providers) -> None:
+        """The menu of the button "\u22ef" opens: ``sources`` ``[(source id, name)]``, the ones ticked (the whole catalog
+        is in the settings), ``providers`` ``[(label, current, ident)]``."""
         for submenu in self._option_menus:  # clear() leaves the submenus alive: they would pile up
             submenu.deleteLater()
         self._option_menus = []
         self.sources_menu.clear()
-        for title, rows in groups:
-            if not rows:
-                continue
-            submenu = _MultiSelectMenu(title.replace("&", "&&"), self.sources_menu)  # user/QGIS names
-            self.sources_menu.addMenu(submenu)
-            self._option_menus.append(submenu)
-            for source_id, name, on in rows:
-                action = submenu.addAction(name.replace("&", "&&"))
-                action.setCheckable(True)
-                action.setChecked(bool(on))
-                action.triggered.connect(lambda checked, source_id=source_id: self.source_toggled.emit(source_id, checked))
+        for source_id, name in sources:
+            action = self.sources_menu.addAction(name.replace("&", "&&"))  # user/QGIS names
+            action.setCheckable(True)
+            action.setChecked(True)
+            action.triggered.connect(lambda checked, source_id=source_id: self.source_toggled.emit(source_id, checked))
+        if not sources:
+            self.sources_menu.addAction(_tr("No source enabled")).setEnabled(False)
         self.sources_menu.addSeparator()
-        self.sources_menu.addAction(_tr("Source settings…")).triggered.connect(
+        self.sources_menu.addAction(_tr("Choose sources\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("sources"))
         self.models_menu.clear()
         others = []
@@ -1883,81 +2103,19 @@ class AgentPanel(QFrame):
             for ident, label in others:
                 forget.addAction(label.replace("&", "&&")).triggered.connect(
                     lambda checked=False, ident=ident: self.provider_forgotten.emit(ident))
+        if self._effort_levels:  # what the button of the row offers, where the model is chosen too
+            self.models_menu.addSeparator()
+            effort = self.models_menu.addMenu(_tr("Reasoning effort"))
+            effort.setEnabled(not self._working)
+            self._option_menus.append(effort)
+            for level in ("",) + self._effort_levels:
+                action = effort.addAction(self._effort_label(level))
+                action.setCheckable(True)
+                action.setChecked(level == self._effort)
+                action.triggered.connect(lambda _checked=False, chosen=level: self._pick_effort(chosen))
         self.models_menu.addSeparator()
-        self.models_menu.addAction(_tr("Other provider or model…")).triggered.connect(
+        self.models_menu.addAction(_tr("Other provider or model\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("provider"))
-        self.mcp_action.setChecked(bool(mcp_on))
-
-    def set_recipes(self, recipes, can_save: bool) -> None:
-        """The recipes of the project in the menu, each with its steps in view before it runs; save the last request."""
-        recipes = list(recipes)
-        same_entries = [(recipe["id"], recipe["name"], recipe["steps"]) for recipe in recipes] == [
-            (recipe["id"], recipe["name"], recipe["steps"]) for recipe in self._recipes]
-        self._recipes, self._can_save_recipe = recipes, bool(can_save)
-        if same_entries and hasattr(self, "save_recipe_action"):
-            # Toggling live refreshes recipes synchronously: keep the open submenu and its action alive.
-            self.save_recipe_action.setEnabled(self._can_save_recipe)
-            for recipe, entry in zip(self._recipes, self._recipe_menus):
-                self._refresh_recipe_menu(recipe, entry)
-            return
-        menu = self.recipes_menu
-        for submenu in getattr(self, "_recipe_menus", ()):  # clear() leaves the submenus alive: they would pile up
-            submenu.deleteLater()
-        self._recipe_menus, self.recipe_actions, self.recipe_lines, self.recipe_live = [], {}, {}, {}
-        menu.clear()
-        self.save_recipe_action = menu.addAction(_tr("Save the last request as a recipe…"))
-        self.save_recipe_action.setEnabled(self._can_save_recipe)
-        self.save_recipe_action.triggered.connect(self.recipe_save_requested)
-        self._refresh_action_icons(self._dark())
-        if not self._recipes:
-            empty = menu.addAction(_tr("No recipe in this project yet"))
-            empty.setEnabled(False)
-            return
-        menu.addSeparator()
-        for recipe in self._recipes:
-            entry = _MultiSelectMenu(menu)
-            menu.addMenu(entry)
-            self._recipe_menus.append(entry)
-            for number, step in enumerate(recipe["steps"][:MAX_RECIPE_STEPS_SHOWN], 1):
-                line = entry.addAction(f"{number}. {step['label']}".replace("&", "&&"))
-                line.setEnabled(False)  # what it will do, read before Run
-                self.recipe_lines.setdefault(recipe["id"], []).append(line)
-            if len(recipe["steps"]) > MAX_RECIPE_STEPS_SHOWN:
-                more = entry.addAction(f"(+{len(recipe['steps']) - MAX_RECIPE_STEPS_SHOWN})")
-                more.setEnabled(False)
-            entry.addSeparator()
-            run = entry.addAction(_tr("Run without the model"))
-            run.triggered.connect(lambda _checked=False, recipe_id=recipe["id"]: self.recipe_run_requested.emit(recipe_id))
-            live = entry.addAction(_tr("Run again when its source is saved"))
-            live.setCheckable(True)
-            live.toggled.connect(lambda on, recipe_id=recipe["id"]: self.recipe_live_toggled.emit(recipe_id, on))
-            self.recipe_live[recipe["id"]] = live
-            self._refresh_recipe_menu(recipe, entry)
-            entry.setToolTipsVisible(True)
-            remove = entry.addAction(_tr("Remove"))
-            remove.triggered.connect(
-                lambda _checked=False, recipe_id=recipe["id"]: self.recipe_remove_requested.emit(recipe_id))
-            self.recipe_actions[recipe["id"]] = (run, remove)
-        self._refresh_action_icons(self._dark())
-
-    def _refresh_recipe_menu(self, recipe, menu) -> None:
-        title = _tr("{} ({} steps)").format(recipe["name"], len(recipe["steps"]))
-        if recipe.get("live"):
-            title = _tr("{} · live").format(title)
-        menu.setTitle(title.replace("&", "&&"))  # project names must not become shortcuts
-        live = self.recipe_live[recipe["id"]]
-        blocked = live.blockSignals(True)
-        live.setChecked(bool(recipe.get("live")))
-        live.blockSignals(blocked)
-        problem = recipe.get("live_problem", "")
-        live.setEnabled(not problem or bool(recipe.get("live")))
-        live.setToolTip(_tr("Not possible: {}").format(problem) if problem else _tr(
-            "The targets follow the source: each time the edits of a source layer of this recipe are saved, the "
-            "recipe runs again by itself, as one turn you can undo."))
-
-    @property
-    def recipes(self):
-        return list(self._recipes)
 
     def set_ready(self, ready: bool, destination: str = "", local: bool = False) -> None:
         """Whether a provider is set up; ``destination`` says where the requests go, ``local`` whether its model runs
@@ -2165,7 +2323,7 @@ class AgentPanel(QFrame):
         for each, (action, _label) in self._mode_actions.items():
             action.setChecked(each == self._posture)
         label = self._mode_actions[self._posture][1]
-        self.mode_button.setText("")
+        self.mode_button.setText(f"{label} \u25be")  # the word of the mode, and the arrow of a menu
         self.mode_button.setAccessibleName(f"{_tr('What the agent may do')}: {label}")
         self.mode_button.setToolTip(label + '\n' + _tr(
             "What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. "
@@ -2176,6 +2334,7 @@ class AgentPanel(QFrame):
         if hasattr(self, "thread"):
             self._refresh_followup_hint()
             self._refresh_look()
+        self._fit_row()  # the word of the mode is another width
 
     def _refresh_placeholder(self) -> None:
         """The line to ask says what the next request may do: the posture picked under it (2026-11-24)."""
@@ -2203,7 +2362,24 @@ class AgentPanel(QFrame):
         """The posture picked under the line (``respond``/``propose``/``act``/``auto``, core/agent/postures.py)."""
         return self._posture or posture_from_mode(self._mode)
 
+    def _confirm_auto(self) -> bool:
+        """The first time Auto is chosen, the user is told what it does without asking and what it still asks: a
+        refusal leaves the mode as it was. An agreement is kept (it is not asked again), and only a pick in the menu of
+        the mode gets here: Auto is never set by itself, nor by the model."""
+        if str(QSettings().value(_AUTO_CONFIRMED, "false")).lower() in ("true", "1"):
+            return True
+        if not self.ask_confirmation(_tr("Auto mode"), _tr(
+                "Auto does everything without asking: it reads any address, writes exports, removes layers and "
+                "deletes features. It still asks before running code, changing the settings of FilterMate and using "
+                "connectors.\n\nUse Auto?")):
+            return False
+        QSettings().setValue(_AUTO_CONFIRMED, "true")
+        return True
+
     def _pick_mode(self, mode: str) -> None:
+        if as_posture(mode) == AUTO and self._posture != AUTO and not self._confirm_auto():
+            self.set_mode(self._posture)  # the menu shows the mode in use again
+            return
         before = (self._posture, self._mode)
         self.set_mode(mode)  # also checks the action again when the one already picked is clicked
         if (self._posture, self._mode) != before:
@@ -2265,16 +2441,14 @@ class AgentPanel(QFrame):
         self.microphone_button.setEnabled(self._ready and not working
                                          and (self._speech_state != 'recording' or self._speech_can_transcribe))
         self.progress.setVisible(working)
-        self.activity_icon.setEnabled(not working)
-        self.designer_action.setEnabled(not working)
         self.effort_button.setEnabled(bool(self._effort_levels) and not working)
         self.history_undo_button.setEnabled(self.history_undo_button.isEnabled() and not working)
         self.history_redo_button.setEnabled(self.history_redo_button.isEnabled() and not working)
         if hasattr(self, "history_button"):
             self.redo_button.setEnabled(getattr(self, "_redo_possible", False) and not working)
             self.history_button.setEnabled(not working)
-            self.recipes_button.setEnabled(not working)
         self._on_turn_selected()
+        self._on_recipe_selected()
         self.thread.set_compare_possible(self._can_compare and not working)  # the map changes under the comparison
         self._refresh_send_action()
         self.send_button.setEnabled((self._ready or working) and (self._speech_state == 'idle' or working))
@@ -2286,28 +2460,20 @@ class AgentPanel(QFrame):
 
     @property
     def designer_mode(self):
+        """The Designer workspace is on (a setting of the Provider tab; the controller keeps the choice)."""
         return self._designer_mode
 
     def set_designer_mode(self, enabled):
         self._designer_mode = bool(enabled)
-        blocked = self.designer_action.blockSignals(True)
-        try:
-            self.designer_action.setChecked(self._designer_mode)
-        finally:
-            self.designer_action.blockSignals(blocked)
-        self.designer_frame.setVisible(self._designer_mode)
 
-    def _pick_designer_mode(self, enabled):
-        self.set_designer_mode(enabled)
-        self.designer_mode_changed.emit(self._designer_mode)
-
-    def _insert_designer_prompt(self, kind):
+    def _set_commands(self) -> None:
+        """/ideas, /styles, /layout and /themes write an editable request in the line (/brainstorm is the skill)."""
         from ...core.agent.design_workspace import STARTERS
-        prompt = _tr(STARTERS[kind])
-        before = self.input.text().rstrip()
-        if not before.endswith(prompt):
-            self.input.setText(before + '\n\n' + prompt if before else prompt)
-        self.input.setFocus()
+        self.input.commands = tuple(
+            (name, _tr('Insert an editable request: {}').format(title), _tr(STARTERS[kind]))
+            for name, kind, title in (("ideas", "brainstorm", _tr("Ideas")), ("styles", "styles", _tr("Styles")),
+                                      ("layout", "layout", _tr("Print layout")),
+                                      ("themes", "themes", _tr("Map themes"))))
 
     def set_can_undo(self, possible: bool) -> None:
         """Undo sits on the cards of the last step (mockup); the button below only when no card can hold it."""
@@ -2332,29 +2498,18 @@ class AgentPanel(QFrame):
         self.status.setVisible(bool(text))
         self.fix_button.setVisible(offer_settings)
 
+    @property
+    def followup_mode(self) -> str:
+        """What Enter does while the agent works: ``push`` guides the running request, ``queue`` waits."""
+        return self._followup_mode
+
     def set_followup_mode(self, mode: str, persist: bool = False) -> None:
         """Choose whether Enter steers the running exchange or queues the next one."""
         self._followup_mode = mode if mode in ("push", "queue") else "push"
         if persist:
             QSettings().setValue(_FOLLOWUP_MODE, self._followup_mode)
-        self._refresh_followup_button()
         self._refresh_followup_hint()
         self._refresh_send_action()
-
-    def _refresh_followup_button(self) -> None:
-        dark = self._dark()
-        for chosen, action in self._followup_actions.items():
-            action.setChecked(chosen == self._followup_mode)
-            icon = render_icon("agent_" + chosen, dark)
-            fallback = (QStyle.StandardPixmap.SP_ArrowRight if chosen == "push" else
-                        QStyle.StandardPixmap.SP_FileDialogListView)
-            action.setIcon(icon if icon is not None else self.style().standardIcon(fallback))
-        self.followup_button.setIcon(self._followup_actions[self._followup_mode].icon())
-        title = (_tr("Push: guide the running request") if self._followup_mode == "push" else
-                 _tr("Queue: wait for the current request to finish"))
-        tooltip = title + "\n" + _tr("Messages during a run: Push or Queue. Ctrl+Shift+Enter uses the other mode.")
-        self.followup_button.setToolTip(tooltip)
-        self.followup_button.setAccessibleDescription(tooltip)
 
     def _refresh_followup_hint(self) -> None:
         running = getattr(self, '_running_posture', '')
@@ -2559,15 +2714,7 @@ class AgentPanel(QFrame):
             # The thread page is shown before its first line is added (_show_conversation).
             has_conversation = not self.thread.is_empty() or self.stack.currentIndex() == _THREAD_PAGE
             self.new_button.setEnabled(has_conversation and not self._working)
-            self.new_action.setEnabled(has_conversation and not self._working)
             self.history_button.setChecked(self.history_shown)
-
-    def _popup_recipes(self) -> None:
-        """The Recipes menu under its link: the same menu as in "⋯", without opening it first."""
-        try:
-            self.recipes_menu.popup(self.recipes_button.mapToGlobal(QPoint(0, self.recipes_button.height())))
-        except RuntimeError:  # the panel went with its dock
-            pass
 
     def add_user(self, text: str) -> None:
         """A request of the user, in a tinted bubble on the right."""
@@ -2577,14 +2724,14 @@ class AgentPanel(QFrame):
         self._in_answer = False
 
     def add_action(self, text: str, succeeded: bool = True, detail: str = "", count: str = "",
-                   strong: Sequence[str] = ()):
+                   strong: Sequence[str] = (), undone: bool = False):
         """Something the agent changed, or failed to change, in a card (returned); ``count`` is what it kept
         (``12 / 586``).
 
         ``strong``: the layer names of ``text``, shown in bold.
         """
         self._show_conversation()
-        card = self.thread.add_card(text, succeeded, detail, count, strong)
+        card = self.thread.add_card(text, succeeded, detail, count, strong, undone)
         self._in_answer = False
         return card
 
@@ -2684,8 +2831,19 @@ class AgentSettingsDialog(QDialog):
 
     def __init__(self, values, target_of, parent=None, tester=None, mcp_error="",
                  project_layers=(), tools=(), provider_tester=None, databases=(), memory=None, memory_error="",
-                 memory_sources=(), memory_active="", memory_file="") -> None:
+                 memory_sources=(), memory_active="", memory_file="", designer=False, followup="push",
+                 export_folder="", folder_chooser=None, microphone_setup=None, confirm=None) -> None:
         super().__init__(parent)
+        # What the menu of the agent held before 5.1.4 and the settings hold now: the Designer workspace, what Enter
+        # does while the agent works, the folder of the exports (``folder_chooser`` asks for another and returns its
+        # path or None), the microphone (``microphone_setup`` opens its own dialog). ``confirm(title, text)``
+        # answers the question asked before the MCP server is turned on (a check answers it without a window).
+        self._designer_before = bool(designer)
+        self._followup_before = followup if followup in ("push", "queue") else "push"
+        self._export_folder = str(export_folder or "")
+        self._folder_chooser = folder_chooser
+        self._microphone_setup = microphone_setup
+        self._confirm = confirm or (lambda title, text: ask_plain(self, title, text))
         # The notes kept from one project to the next (core/agent/memory.py), for the Memory tab: None with
         # ``memory_error`` when the file cannot be read. ``memory_sources``: (signature, name) of the layers of the open
         # project; ``memory_active``: the signature of the active one; ``memory_file``: where the notes are kept.
@@ -2698,7 +2856,7 @@ class AgentSettingsDialog(QDialog):
         self._databases = tuple(databases)
         # (name, title, risk class) of the tools of the chat, for the exceptions of the Tools tab.
         self._tools = list(tools)
-        # (layer id, name, protected) of the open project, for the protected layers of the Autonomy tab.
+        # (layer id, name, protected) of the open project, for the protected layers of the Permissions tab.
         self._project_layers = list(project_layers)
         self.setProperty(OWN_STYLE_PROPERTY, True)  # styled as the mockup draws it: the dock must not reset it
         self.setWindowTitle(_tr("FilterMate agent"))
@@ -2808,7 +2966,7 @@ class AgentSettingsDialog(QDialog):
                                  "For those who read Python."), self)
         expert_note.setObjectName("label_agent_settings_sub")
         expert_note.setWordWrap(True)
-        self._expert_note = expert_note  # shown in the Autonomy tab
+        self._expert_note = expert_note  # shown in the Permissions tab
         leaving = QLabel(_tr("WHAT LEAVES THIS MACHINE"), self)
         leaving.setObjectName("label_agent_settings_heading")
         notice = QLabel(_tr(
@@ -2886,6 +3044,27 @@ class AgentSettingsDialog(QDialog):
             "Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line "
             "list of the others and adds those a request needs. Other applications always get every tool."))
         general_layout.addWidget(self.tool_families)
+        self.designer_workspace = QCheckBox(_tr("Advanced Designer workspace"), self)
+        self.designer_workspace.setObjectName("checkBox_agent_designer")
+        self.designer_workspace.setChecked(self._designer_before)
+        self.designer_workspace.setToolTip(_tr(
+            "Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other "
+            "tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request."))
+        general_layout.addWidget(self.designer_workspace)
+        self.followup_choice = QComboBox(self)
+        self.followup_choice.setObjectName("comboBox_agent_followup")
+        self.followup_choice.addItem(_tr("Push: guide the running request"), "push")
+        self.followup_choice.addItem(_tr("Queue: wait for the current request to finish"), "queue")
+        self.followup_choice.setCurrentIndex(max(self.followup_choice.findData(self._followup_before), 0))
+        self.followup_choice.setAccessibleName(_tr("Messages sent while the agent works"))
+        followup_row = QHBoxLayout()
+        followup_row.setContentsMargins(0, 0, 0, 0)
+        followup_row.setSpacing(8)
+        followup_label = QLabel(_tr("Messages sent while the agent works"), self)
+        followup_label.setBuddy(self.followup_choice)
+        followup_row.addWidget(followup_label)
+        followup_row.addWidget(self.followup_choice, 1)
+        general_layout.addLayout(followup_row)
         general_layout.addWidget(line)
         general_layout.addWidget(leaving)
         general_layout.addWidget(notice)
@@ -2899,15 +3078,12 @@ class AgentSettingsDialog(QDialog):
         self.tabs.addTab(general, _tr("Provider"))
         self._tab_pages["sources"] = self._build_sources(values)
         self.tabs.addTab(self._tab_pages["sources"], _tr("Sources"))
-        self._tab_pages["autonomy"] = self._build_autonomy(values)
-        self.tabs.addTab(self._tab_pages["autonomy"], _tr("Autonomy"))
-        if self._tools:
-            self._tab_pages["tools"] = self._build_tools(values)
-            self.tabs.addTab(self._tab_pages["tools"], _tr("Tools"))
+        self._tab_pages["permissions"] = self._build_permissions(values)
+        self.tabs.addTab(self._tab_pages["permissions"], _tr("Permissions"))
         self._tab_pages["memory"] = self._build_memory(values)
-        self.tabs.addTab(self._tab_pages["memory"], _tr("Memory"))
-        self._tab_pages["other_applications"] = self._build_applications(values)
-        self.tabs.addTab(self._tab_pages["other_applications"], _tr("Other applications"))
+        self.tabs.addTab(self._tab_pages["memory"], _tr("Memory & history").replace("&", "&&"))  # no mnemonic
+        self._tab_pages["integrations"] = self._build_applications(values)
+        self.tabs.addTab(self._tab_pages["integrations"], _tr("Integrations"))
         if mcp_error:
             self.mcp_result.setText(_tr("The MCP server could not start: {}").format(mcp_error))
         layout = QVBoxLayout(self)
@@ -2943,9 +3119,10 @@ class AgentSettingsDialog(QDialog):
         self.setStyleSheet("")  # the same text again would not polish anew
         self.setStyleSheet(sheet)
 
-    def _build_autonomy(self, values) -> QWidget:
-        """What narrows the agent of the chat besides its mode (core.agent.postures): the expert mode and the layers
-        protected. The levels of autonomy it held up to 5.1.3 are the modes of the chat now."""
+    def _build_permissions(self, values) -> QWidget:
+        """What narrows the agent of the chat besides its mode (core.agent.postures), in one tab (5.1.4, the former
+        Autonomy and Tools): the expert mode, the layers protected, the folder of the exports, then the exceptions by
+        tool, folded and with a filter (about a hundred tools)."""
         page = QWidget(self)
         layout = QVBoxLayout(page)
         layout.setSpacing(4)
@@ -2965,7 +3142,8 @@ class AgentSettingsDialog(QDialog):
         protected_title.setObjectName("label_agent_settings_heading")
         self.protected_layers = QListWidget(page)
         self.protected_layers.setObjectName("listWidget_agent_protected_layers")
-        self.protected_layers.setMaximumHeight(140)
+        self.protected_layers.setMaximumHeight(110)
+        self.protected_layers.setAccessibleName(_tr("Layers protected from the agent"))
         for layer_id, name, protected in self._project_layers:
             item = QListWidgetItem(name, self.protected_layers)
             item.setData(Qt.ItemDataRole.UserRole, layer_id)
@@ -2980,25 +3158,68 @@ class AgentSettingsDialog(QDialog):
         for widget in (protected_title, self.protected_layers, protected_note):
             widget.setVisible(bool(self._project_layers))
             layout.addWidget(widget)
+        layout.addSpacing(10)
+        # The folder the agent exports to: it was a line of the menu, apart from every other setting. It is kept as
+        # soon as it is chosen, as it was.
+        folder_title = QLabel(_tr("FOLDER OF THE EXPORTS"), page)
+        folder_title.setObjectName("label_agent_settings_heading")
+        self.export_folder_label = ElidedLabel(self._export_folder or _tr("Not chosen yet: asked at the first export"),
+                                               page)
+        self.export_folder_label.setObjectName("label_agent_export_folder")
+        self.export_folder_label.setAccessibleName(_tr("Default export folder"))
+        self.export_folder_button = QPushButton(_tr("Choose\u2026"), page)
+        self.export_folder_button.setObjectName("pushButton_agent_export_folder")
+        self.export_folder_button.setEnabled(self._folder_chooser is not None)
+        self.export_folder_button.clicked.connect(self._on_choose_export_folder)
+        folder_row = QHBoxLayout()
+        folder_row.setContentsMargins(0, 0, 0, 0)
+        folder_row.setSpacing(6)
+        folder_row.addWidget(self.export_folder_label, 1)
+        folder_row.addWidget(self.export_folder_button)
+        layout.addWidget(folder_title)
+        layout.addLayout(folder_row)
+        layout.addSpacing(10)
+        if self._tools:
+            self._build_tool_rules(page, layout, values)
         layout.addStretch(1)
         return page
 
-    def _build_tools(self, values) -> QWidget:
-        """Exceptions by tool: always ask, always allow or never, instead of what the mode says."""
-        page = QWidget(self)
-        layout = QVBoxLayout(page)
+    def _on_choose_export_folder(self) -> None:
+        path = self._folder_chooser(self) if self._folder_chooser is not None else None
+        if path is not None:
+            self._export_folder = str(path)
+            self.export_folder_label.set_full_text(self._export_folder)
+
+    def _build_tool_rules(self, page, layout, values) -> None:
+        """Exceptions by tool: always ask, always allow or never, instead of what the mode says. Folded until asked
+        for (opened when a rule is set), with a filter on the name."""
+        rules = getattr(values, "rules", {}) or {}
+        self.tool_rules_toggle = QToolButton(page)
+        self.tool_rules_toggle.setObjectName("toolButton_agent_tool_rules")
+        self.tool_rules_toggle.setCheckable(True)
+        self.tool_rules_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.tool_rules_toggle.setText(_tr("Exceptions by tool ({})").format(len(self._tools)))
+        self.tool_rules_toggle.setAccessibleName(self.tool_rules_toggle.text())
+        self.tool_rules_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.tool_rules_toggle.setStyleSheet("QToolButton { border: none; font-weight: 600; text-align: left;"
+                                             " min-width: 0; max-width: 4000px; }")
         hint = QLabel(_tr("By default each tool follows the mode picked under the line of the chat. An exception holds "
                           "for that tool alone: Never also hides it from the agent and refuses it in recipes and to "
                           "other applications; Always allow does not go past the Answer mode, and Python code is "
                           "still read and confirmed at every run."), page)
         hint.setObjectName("label_agent_settings_note")
         hint.setWordWrap(True)
-        rules = getattr(values, "rules", {}) or {}
+        self.tool_filter = QLineEdit(page)
+        self.tool_filter.setObjectName("lineEdit_agent_tool_filter")
+        self.tool_filter.setPlaceholderText(_tr("Filter the tools"))
+        self.tool_filter.setClearButtonEnabled(True)
+        self.tool_filter.setAccessibleName(_tr("Filter the tools"))
         self.tool_rules = QTreeWidget(page)
         self.tool_rules.setObjectName("treeWidget_agent_tool_rules")
         self.tool_rules.setColumnCount(3)
         self.tool_rules.setHeaderLabels([_tr("Tool"), _tr("Kind"), _tr("Rule")])
         self.tool_rules.setRootIsDecorated(True)
+        self.tool_rules.setMinimumHeight(140)
         self._rule_boxes = {}
         kinds = {0: _tr("reads"), 1: _tr("view"), 2: _tr("project"), 3: _tr("edit buffer"), 4: _tr("irreversible"),
                  5: _tr("outside")}
@@ -3010,18 +3231,41 @@ class AgentSettingsDialog(QDialog):
             kind = settings_kind if name in ("change_settings", "apply_settings_profile") else kinds.get(risk, "")
             item = QTreeWidgetItem(self.tool_rules, [title, kind, ""])
             item.setToolTip(0, name)
+            item.setData(0, _TURN_ROLE, f"{title} {name} {kind}".lower())
             box = QComboBox(self.tool_rules)
             for value, label in choices:
                 if value == "allow" and name == "run_pyqgis":
                     continue  # code is confirmed at every run
                 box.addItem(label, value)
             box.setCurrentIndex(max(box.findData(rules.get(name, "")), 0))
+            box.setAccessibleName(f"{title}: {_tr('Rule')}")
             self.tool_rules.setItemWidget(item, 2, box)
             self._rule_boxes[name] = box
         self.tool_rules.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        layout.addWidget(hint)
-        layout.addWidget(self.tool_rules, 1)
-        return page
+        self.tool_rules_body = QWidget(page)
+        body = QVBoxLayout(self.tool_rules_body)
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(4)
+        body.addWidget(hint)
+        body.addWidget(self.tool_filter)
+        body.addWidget(self.tool_rules, 1)
+        self.tool_filter.textChanged.connect(self._filter_tools)
+        self.tool_rules_toggle.toggled.connect(self._fold_tool_rules)
+        layout.addWidget(self.tool_rules_toggle)
+        layout.addWidget(self.tool_rules_body, 1)
+        self.tool_rules_toggle.setChecked(any(rules.get(name) for name in self._rule_boxes))
+        self._fold_tool_rules(self.tool_rules_toggle.isChecked())
+
+    def _fold_tool_rules(self, opened: bool) -> None:
+        self.tool_rules_toggle.setArrowType(Qt.ArrowType.DownArrow if opened else Qt.ArrowType.RightArrow)
+        self.tool_rules_body.setVisible(bool(opened))
+
+    def _filter_tools(self, text: str) -> None:
+        """Only the tools whose title, name or kind holds what was typed."""
+        needle = " ".join(str(text).lower().split())
+        for row in range(self.tool_rules.topLevelItemCount()):
+            item = self.tool_rules.topLevelItem(row)
+            item.setHidden(bool(needle) and needle not in str(item.data(0, _TURN_ROLE)))
 
     def chosen_tool_rules(self) -> dict:
         """The exceptions chosen, without the tools left as the mode says."""
@@ -3270,20 +3514,24 @@ class AgentSettingsDialog(QDialog):
                     if not row["id"]]
         return changes
 
+    TAB_ALIASES = SETTINGS_TAB_ALIASES
+
     def select_tab(self, key: str) -> None:
-        """Open the tab ``key`` (provider, sources, autonomy, tools, memory, other_applications); an unknown one is
-        ignored."""
-        page = self._tab_pages.get(key)
+        """Open the tab ``key`` (provider, sources, permissions, memory, integrations; the names of before 5.1.4,
+        autonomy, tools and other_applications, still lead to their new tab); an unknown one is ignored."""
+        page = self._tab_pages.get(self.TAB_ALIASES.get(key, key))
         if page is not None:
             self.tabs.setCurrentWidget(page)
+            if key == "tools" and hasattr(self, "tool_rules_toggle"):
+                self.tool_rules_toggle.setChecked(True)  # a link to the tools shows them
 
     def tab_title(self, key: str) -> str:
-        page = self._tab_pages.get(key)
+        page = self._tab_pages.get(self.TAB_ALIASES.get(key, key))
         return self.tabs.tabText(self.tabs.indexOf(page)) if page is not None else ""
 
     def _build_applications(self, values) -> QWidget:
         """The MCP server of the plugin: off by default, and only ever reachable from this computer."""
-        self._mcp_token = values.mcp_token
+        self._mcp_token = self._mcp_token_start = values.mcp_token
         page = QWidget(self)
         hint = QLabel(_tr("Claude Code or another MCP client on this computer can then filter your layers, once FilterMate "
                           "has been opened, under the rules of this panel: the same sources, the same confirmations, and "
@@ -3292,6 +3540,7 @@ class AgentSettingsDialog(QDialog):
         self.mcp_enabled = QCheckBox(_tr("Let other applications on this computer drive FilterMate (MCP server)"), page)
         self.mcp_enabled.setChecked(values.mcp_enabled)
         self.mcp_enabled.toggled.connect(self._on_mcp_toggled)
+        self.mcp_enabled.clicked.connect(self._confirm_mcp)  # a click of the user, not the state read from the settings
         self.mcp_port = QSpinBox(page)
         self.mcp_port.setRange(1024, 65535)
         self.mcp_port.setValue(values.mcp_port)
@@ -3326,12 +3575,30 @@ class AgentSettingsDialog(QDialog):
         row.addWidget(self.copy_command_button)
         row.addWidget(self.new_token_button)
         row.addStretch(1)
+        mic_title = QLabel(_tr("MICROPHONE"), page)
+        mic_title.setObjectName("label_agent_settings_heading")
+        mic_note = QLabel(_tr("Dictate a request instead of typing it: the service that transcribes it, and its key."),
+                          page)
+        mic_note.setObjectName("label_agent_settings_sub")
+        mic_note.setWordWrap(True)
+        self.microphone_button = QPushButton(_tr("Set up the microphone\u2026"), page)
+        self.microphone_button.setObjectName("pushButton_agent_microphone_setup")
+        self.microphone_button.setEnabled(self._microphone_setup is not None)
+        self.microphone_button.clicked.connect(lambda: self._microphone_setup() if self._microphone_setup else None)
+        line = QFrame(page)
+        line.setObjectName("frame_agent_settings_line")
+        line.setFixedHeight(1)
         layout = QVBoxLayout(page)
         layout.addWidget(hint)
         layout.addWidget(self.mcp_enabled)
         layout.addLayout(form)
         layout.addLayout(row)
         layout.addWidget(self.mcp_result)
+        layout.addSpacing(10)
+        layout.addWidget(line)
+        layout.addWidget(mic_title)
+        layout.addWidget(mic_note)
+        layout.addWidget(self.microphone_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
         self._refresh_mcp_address()
         self._on_mcp_toggled(values.mcp_enabled)
@@ -3339,6 +3606,16 @@ class AgentSettingsDialog(QDialog):
 
     def _refresh_mcp_address(self, _value: int = 0) -> None:
         self.mcp_address.setText(server_url(self.mcp_port.value()))
+
+    def _confirm_mcp(self, on: bool) -> None:
+        """Turned on by the user: told what it lets other applications do; a refusal leaves it off."""
+        if on and not self._confirm(_tr("MCP server"), _tr(
+                "The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, "
+                "within the limits of the Act mode: the same sources, protected layers and confirmations. Only an "
+                "application that has the access token can connect. That application sends what it reads to its own "
+                "AI provider.\n\nTurn the MCP server on?")):
+            self.mcp_enabled.setChecked(False)
+            self._mcp_token = self._mcp_token_start  # the token the click made is not kept
 
     def _on_mcp_toggled(self, on: bool) -> None:
         if on and not self._mcp_token:
@@ -3358,6 +3635,12 @@ class AgentSettingsDialog(QDialog):
     def chosen_mcp_token(self) -> str:
         return self._mcp_token
 
+    def chosen_designer(self) -> bool:
+        return self.designer_workspace.isChecked()
+
+    def chosen_followup(self) -> str:
+        return str(self.followup_choice.currentData() or "push")
+
     def _build_sources(self, values) -> QWidget:
         """Platforms and connectors, each one the user's choice: nothing is on by default."""
         self._custom = custom_from_json(values.custom_sources)
@@ -3365,6 +3648,12 @@ class AgentSettingsDialog(QDialog):
         hint = QLabel(_tr("The agent can search the sources ticked here. Your searches, and what the agent passes to a "
                           "connector, are sent to them; a layer added from them is read from their servers."), page)
         hint.setWordWrap(True)
+        self.sources_search = QLineEdit(page)
+        self.sources_search.setObjectName("lineEdit_agent_sources_search")
+        self.sources_search.setPlaceholderText(_tr("Search the sources"))
+        self.sources_search.setClearButtonEnabled(True)
+        self.sources_search.setAccessibleName(_tr("Search the sources"))
+        self.sources_search.textChanged.connect(self._search_sources)
         self.sources_tree = QTreeWidget(page)
         self.sources_tree.setObjectName("treeWidget_agent_sources")
         self.sources_tree.setHeaderHidden(True)
@@ -3410,6 +3699,7 @@ class AgentSettingsDialog(QDialog):
         add_row.addWidget(self.add_button)
         layout = QVBoxLayout(page)
         layout.addWidget(hint)
+        layout.addWidget(self.sources_search)
         layout.addWidget(self.sources_tree, 1)
         layout.addLayout(row)
         layout.addLayout(add_row)
@@ -3460,7 +3750,25 @@ class AgentSettingsDialog(QDialog):
                     if source.id == selected_id:
                         self.sources_tree.setCurrentItem(item)
         self.sources_tree.expandAll()
+        self._search_sources(self.sources_search.text())
         self._on_source_selected()
+
+    def _search_sources(self, text: str = "") -> None:
+        """Only the sources whose name, origin, note or address holds what was typed; a group with none is hidden."""
+        needle = " ".join(str(text).lower().split())
+        root = self.sources_tree.invisibleRootItem()
+        for row in range(root.childCount()):
+            group = root.child(row)
+            shown = 0
+            for index in range(group.childCount()):
+                item = group.child(index)
+                source = next((each for each in self._listed() if each.id == item.data(0, _TURN_ROLE)), None)
+                haystack = " ".join((item.text(0), item.text(1), source.note if source else "",
+                                     source.address if source else "")).lower()
+                hidden = bool(needle) and needle not in haystack
+                item.setHidden(hidden)
+                shown += 0 if hidden else 1
+            group.setHidden(bool(needle) and not shown)
 
     def _checked_ids(self) -> Tuple[str, ...]:
         ids = []
