@@ -4229,10 +4229,9 @@
     "enum": [
      "provider",
      "sources",
-     "autonomy",
-     "tools",
+     "permissions",
      "memory",
-     "other_applications",
+     "integrations",
      "setting",
      "feedback"
     ],

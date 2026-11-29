@@ -63,41 +63,42 @@ panel = AgentPanel()
 panel.set_ready(True, 'Test')
 panel.set_designer_mode(read_designer_mode())
 panel.set_mode('respond')
-assert panel.designer_action.text() == 'Atelier Designer avancé'
+assert not hasattr(panel, 'designer_action') and not hasattr(panel, 'designer_frame')  # the "/" commands since 5.1.4
 sent = []
 panel.send_requested.connect(sent.append)
 panel.show()
+
+
+def command(name):
+    """What choosing /<name> in the list of the line writes: its editable request, in place of what was typed."""
+    panel.input.setText('/' + name[:2])
+    panel.input.moveCursor(panel.input.textCursor().MoveOperation.End)
+    panel.input._insert_skill(name)
+    return panel.input.text()
+
+
 for dark in (False, True):
     panel._dark = lambda: dark
     panel._refresh_look()
     for width in (280, 360):
         panel.resize(width, 640)
         app.processEvents()
-        assert panel.width() == width and panel.designer_frame.isVisible()
-        assert all(button.width() > 0 for button in panel.designer_buttons.values())
-        panel.input.setText('Mon brouillon')
-        panel.designer_buttons['brainstorm'].click()
-        assert panel.input.text().startswith('Mon brouillon\n\nAide-moi')
-        before = panel.input.text()
-        panel.designer_buttons['brainstorm'].click()
-        assert panel.input.text() == before
+        assert panel.width() == width
+        assert [name for name, _detail, _text in panel.input.commands] == ['ideas', 'styles', 'layout', 'themes']
+        assert command('ideas').startswith('Aide-moi')
+        assert 'thèmes cartographiques' in command('themes')
+        assert 'mise en page' in command('layout') and 'styles' in command('styles')
         panel.input.clear()
-        panel.designer_buttons['themes'].click()
-        assert 'thèmes cartographiques' in panel.input.text()
-    panel.input.clear()
     panel.add_text('Atelier Designer : styles, mises en page et thèmes cartographiques.\nChoisissez une piste à affiner.')
     panel.resize(420, 640)
     app.processEvents()
     panel.grab().save(f'/audit/fm-designer-{"dark" if dark else "light"}.png')
 assert not sent and panel._posture == 'respond'
 assert not project.isDirty() and themes_xml() == before_xml
-panel.set_working(True)
-assert not panel.designer_action.isEnabled()
-panel.set_working(False)
 write_designer_mode(False)
 panel.set_designer_mode(read_designer_mode())
-assert not panel.designer_frame.isVisible()
-print('PASS French Designer, editable drafts, persistent independent preference, narrow light/dark dock', flush=True)
+assert not panel.designer_mode
+print('PASS French Designer, "/" commands writing editable drafts, persistent independent preference, narrow light/dark dock', flush=True)
 out = os.environ.get('FM_DESIGNER_OUTPUT', '/audit/fm-designer.json')
 Path(out).write_text(json.dumps({'qgis': Qgis.QGIS_VERSION, 'checks_passed': True,
                                 'project_assets': inventory}, ensure_ascii=False, indent=2))

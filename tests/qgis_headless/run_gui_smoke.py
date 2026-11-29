@@ -299,6 +299,7 @@ def s_open_plugin():
     settings = QSettings()
     settings.setValue('FilterMate/discord_welcome_dismissed', True)  # modal dialogs would block the run
     settings.setValue('FilterMate/whats_new_seen', 99)
+    settings.setValue('FilterMate/agent/starter_sources_offered', '1')  # its card would sit in the thread of every step
     settings.setValue('qgis/digitizing/validate_geometries', 0)  # FilterMate asks about it otherwise
     plugins = os.path.join(tempfile.mkdtemp(prefix='fm_gui_'), 'plugins')
     shutil.copytree(REPO, os.path.join(plugins, PACKAGE), ignore=shutil.ignore_patterns(*EXCLUDED))
@@ -729,9 +730,10 @@ def s_agent_setup_offer_check():
     shown = cards >= 1 and controller._tr('Set up FilterMate?') in chat.panel.thread.toPlainText()
     plugin = qgis.utils.plugins[PACKAGE]
     entries = [action.text() for action in plugin.actions]
-    check('setup: offered once per version, in the QGIS menu and the panel menu',
+    check('setup: offered once per version, in the QGIS menu and the Help of the panel menu',
           first is True and second is False and bool(shown) and len(chat._settings_cards) == before + 1 and plugin.tr('Set up FilterMate') in entries
-          and chat.panel.setup_action is not None and 'agent' not in chat.panel.setup_action.text().lower(),
+          and chat.panel.setup_action is not None and 'agent' not in chat.panel.setup_action.text().lower()
+          and chat.panel.setup_action in chat.panel.help_menu.actions(),
           f"first={first} second={second} entries={entries}")
     chat.new_conversation()  # the checks of the AGENT section that follow expect its welcome
     return waits(0.2)
@@ -2609,30 +2611,30 @@ def s_options_menu():
     chat, settings = agent_chat(), agent_settings_module()
     OPTIONS['before'] = settings.load_settings()
     OPTIONS['thread'] = len(chat._transcript)
-    chat._fill_options()  # as when the menu opens
-    panel = chat.panel
-    groups = [action.menu() for action in panel.sources_menu.actions() if action.menu() is not None]
-    OPTIONS['groups'] = [menu.title() for menu in groups]
-    entry = next(action for menu in groups for action in menu.actions()
-                 if action.isCheckable() and not action.isChecked())
-    OPTIONS['ticked_name'] = entry.text()
-    entry.trigger()  # the user ticks a source in the menu
+    # The menu lists the sources ticked, and unticks them; ticking from the catalog is the Sources tab of the settings,
+    # which saves through the same handler.
+    OPTIONS['source'] = next(source_id for source_id in ('osm_tiles', 'photon', 'datagouv')
+                             if source_id not in OPTIONS['before'].enabled_sources)
+    chat._on_source_toggled(OPTIONS['source'], True)
     return settled()
 
 
 def s_options_menu_check():
     chat, settings = agent_chat(), agent_settings_module()
+    panel = chat.panel
     after = settings.load_settings()
     added = [source_id for source_id in after.enabled_sources if source_id not in OPTIONS['before'].enabled_sources]
-    check('options: the menu lists the groups of the sources', len(OPTIONS['groups']) >= 3, str(OPTIONS['groups']))
-    check('options: a tick in the menu saves the source and keeps the thread',
-          len(added) == 1 and len(chat._transcript) == OPTIONS['thread'], f"{added} {OPTIONS['ticked_name']}")
+    chat._fill_options()  # as when the menu opens
+    ticked = [action for action in panel.sources_menu.actions() if action.isCheckable()]
+    check('options: the menu lists the sources ticked, and only those', len(ticked) == len(after.enabled_sources)
+          and all(action.isChecked() for action in ticked), str([action.text() for action in ticked]))
+    check('options: a tick saves the source and keeps the thread',
+          added == [OPTIONS['source']] and len(chat._transcript) == OPTIONS['thread'], f"{added}")
     chat._on_source_toggled(added[0] if added else '', False)  # and untick it again
     check('options: an untick puts it back', settings.load_settings().enabled_sources ==
           OPTIONS['before'].enabled_sources, str(settings.load_settings().enabled_sources))
-    has_mcp = chat.panel.mcp_action.isCheckable()
-    check('options: the MCP server and the model are in the menu', has_mcp and chat.panel.models_menu.actions(),
-          str([action.text() for action in chat.panel.models_menu.actions()]))
+    check('options: the model is in the menu, the MCP server is not', bool(panel.models_menu.actions())
+          and not hasattr(panel, 'mcp_action'), str([action.text() for action in panel.models_menu.actions()]))
 
 
 OPTION_STEPS = [s_options_menu, s_options_menu_check]
@@ -3703,7 +3705,7 @@ def s_tour():
     d._fm_sections.open_top('agent')
     QApplication.processEvents()
     entries = [action.text() for action in plugin.actions]
-    check('tour: a button of the welcome, an entry of the panel menu and of the QGIS menu',
+    check('tour: a button of the welcome, an entry of the Help menu and of the QGIS menu',
           panel.tour_button.isVisible() and panel.tour_action.text() == tour.title() and tour.title() in entries
           and plugin.tr('Set up FilterMate') in entries and not any('agent' in entry.lower() for entry in entries),
           str(entries))
@@ -8292,7 +8294,42 @@ def s_agent_undo_check():
     return settled()
 
 
-AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check]
+def s_agent_undo_favorite():
+    """A favorite the agent kept (save_favorite) goes with Undo and comes back with Redo, same id: it was left, naming a
+    layer that Undo had renamed back (audit of 2026-11-29, P6). Recorded as the chat records a turn."""
+    from types import SimpleNamespace
+    chat, service = agent_chat(), getattr(app(), 'favorites_manager', None)
+    zones = layer('zones')
+    check('agent undo: the favorites of the plugin are there', service is not None)
+    if service is None:
+        return None
+    named = 'smoke: kept by the agent'
+    checkpoint = chat._checkpoint
+    checkpoint.label = 'smoke: the agent keeps a favorite'
+    call = SimpleNamespace(id='toolu_fav', name='save_favorite', arguments={'name': named})
+    checkpoint.begin(call)
+    favorite_id = service.add_favorite(named, EAST, layer_name=zones.name(), layer_id=zones.id())
+    checkpoint.end()
+    checkpoint.commit()
+    chat._refresh_history()
+    check('agent undo: the favorite is made', favorite_id and service.get_favorite(favorite_id) is not None, favorite_id)
+    chat._on_undo()
+    pump(300)
+    check('agent undo: Undo takes the favorite away', service.get_favorite(favorite_id) is None
+          and service.get_favorite_by_name(named) is None)
+    chat._on_redo()
+    pump(300)
+    back = service.get_favorite(favorite_id)
+    check('agent undo: Redo brings it back, same id, same filter', back is not None and back.name == named
+          and back.expression == EAST and back.layer_name == zones.name(),
+          back and (back.name, back.expression))
+    chat._on_undo()
+    pump(300)
+    check('agent undo: and Undo takes it away again', service.get_favorite(favorite_id) is None)
+    return settled()
+
+
+AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check, s_agent_undo_favorite]
 
 
 # --- a QGIS temporary layer filtered by the dock as the in-memory GeoPackage the agent makes (FM_ONLY=temporary) -----

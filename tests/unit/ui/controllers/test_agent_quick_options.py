@@ -148,18 +148,15 @@ def test_a_click_during_a_request_waits_for_its_end(host):
 
 
 def test_the_menu_is_filled_from_the_settings(host, monkeypatch):
-    from core.agent.sources import BUILT_IN
     monkeypatch.setattr(chat_controller, "read_providers", lambda: (ProviderEntry("ollama", "qwen3:8b", "u"),))
     monkeypatch.setattr(chat_controller, "qgis_databases", lambda: [])
-    host.panel = SimpleNamespace(fill_options=MagicMock(), export_folder_action=MagicMock())
+    host.panel = SimpleNamespace(fill_options=MagicMock(), save_project_action=MagicMock())
     host._mcp = SimpleNamespace(busy=False)
-    host.panel.designer_action = MagicMock()
     Controller._fill_options(host)
-    groups, providers, mcp_on = host.panel.fill_options.call_args.args
-    ticked = [source_id for _title, rows in groups for source_id, _name, on in rows if on]
-    assert ticked == ["datagouv"] and len([row for _t, rows in groups for row in rows]) == len(BUILT_IN)
+    sources, providers = host.panel.fill_options.call_args.args
+    assert [source_id for source_id, _name in sources] == ["datagouv"]  # only the ticked ones: the rest is in Settings
     assert providers == [("anthropic · m", True, "anthropic\nm\n"), ("ollama · qwen3:8b", False, "ollama\nqwen3:8b\nu")]
-    assert mcp_on is False
+    host.panel.save_project_action.setEnabled.assert_called_once()
 
 
 # --- the tools of the chat: they queue, the end of the request applies ----------------------------------------------
@@ -268,16 +265,6 @@ def test_an_mcp_server_that_fails_is_unticked(host):
     host._mcp = SimpleNamespace(error="port taken")
     Controller.apply_agent_options(host, Change(mcp_server=True))
     assert host.store["values"].mcp_enabled is False
-
-
-@pytest.mark.parametrize("on, listening, error", [(True, True, ""), (True, False, "port taken"), (False, False, "")])
-def test_the_open_menu_mcp_checkbox_follows_the_server_result(host, on, listening, error):
-    host._mcp = SimpleNamespace(listening=listening, error=error)
-    host.panel.mcp_action = MagicMock()
-    host._click_option = lambda change: Controller._click_option(host, change)
-    Controller._on_mcp_toggled(host, on)
-    host.panel.mcp_action.setChecked.assert_called_once_with(listening)
-    assert host.store["values"].mcp_enabled is listening
 
 
 def _call(arguments):

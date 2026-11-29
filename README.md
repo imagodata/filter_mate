@@ -63,7 +63,7 @@ exports from a typed or dictated request, with the model you choose.
   GDAL, GRASS, SAGA and PDAL, and registered models. Managed output budgets reject oversized results before adding
   their layers; these budgets do not cap all QGIS memory.
 - **Microphone dictation and tests.** Click the microphone beside the input to record, then click again to transcribe.
-  **⋯ → Microphone settings…** offers a local OpenAI-compatible service, OpenAI or Mistral, independently of the
+  **⋯ → Settings… → Integrations → Set up the microphone…** offers a local OpenAI-compatible service, OpenAI or Mistral, independently of the
   chat provider. Test the microphone level and a ten-second transcription before saving your settings.
   Dictation stays in RAM for up to two minutes; the text goes into the draft for review before Send.
 - **CRS advice and smooth navigation.** Assess whether the current project CRS suits the data and intended use.
@@ -136,13 +136,13 @@ the original source back, and project files are always saved with the original s
   a population grid, remote MCP connectors. A built-in MCP server lets Claude Code or another client on
   your computer use the same tools ([docs/AGENT_MODE.md](docs/AGENT_MODE.md)).
   CARTO now requires a [personal API key](https://www.carto.com/basemaps/apikey/); use a custom XYZ source with your
-  key, or enable an Esri alternative in **Agent settings > Sources > Basemaps**. Hide an existing CARTO notice layer
+  key, or enable an Esri alternative in **Settings > Sources > Basemaps**. Hide an existing CARTO notice layer
   in QGIS's Layers panel before adding another background below it.
   The **basemaps** skill also finds official regional backgrounds (Brittany, Basque Country, Spain, Switzerland,
   Austria, Netherlands, Japan, United States), searches enabled local catalogs and reuses local raster files.
   See the [regional source list](docs/AGENT_MODE.md#regional-basemaps-and-local-backgrounds).
 - 💾 **Agent data and result links.** Keep downloaded and generated data in memory, then choose where to save the
-  project and its agent datasets. Choose the default export folder from **⋯ → Default export folder…**.
+  project and its agent datasets. Choose the default export folder in **⋯ → Settings… → Permissions**.
   Layer links reveal the exact layer in the tree; output actions open the file or its folder. Sources on the web
   open only when you click their links.
 - 🌐 **Dataset and source discovery.** Compare suitable sources from the local catalog, including disabled ones,
@@ -154,7 +154,7 @@ the original source back, and project files are always saved with the original s
 - 🧩 **Processing models and providers.** The agent searches installed providers and registered models, describes
   their parameters and steps, and runs compatible treatments on project layers.
 - 🎙️ **Microphone dictation.** Transcribe through a local compatible service, OpenAI or Mistral. Choose the device,
-  service and language in **⋯ → Microphone settings…**. Test the microphone level and a short transcription there
+  service and language in **⋯ → Settings… → Integrations → Set up the microphone…**. Test the microphone level and a short transcription there
   before saving. Click again to transcribe, or press Esc to discard or cancel.
   Audio stays in memory; recognized text is inserted in the editable draft. You press Send yourself.
 - 🎯 **Pipettes on the map**: similar pixels, the clicked object or every similar object on a raster, a value condition

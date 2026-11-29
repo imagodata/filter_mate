@@ -88,7 +88,7 @@ def _note_item(dialog, text):
 
 def test_the_tab_lists_the_notes_under_their_place_and_says_what_goes():
     dialog = _dialog()
-    assert dialog.tab_title("memory") == "Memory"
+    assert dialog.tab_title("memory") == "Memory && history"
     assert dialog.memory_enabled.isChecked()
     assert _tree(dialog) == [("Every project", ["MRO = zone de mutualisation"]),
                              ("Tronçons (ogr::troncons)", ["aérien = type_infra 'AER'"]),
@@ -259,20 +259,22 @@ def test_the_option_is_read_and_the_file_is_opened(monkeypatch, tmp_path):
     dialog.deleteLater()
 
 
-def test_the_autonomy_tab_keeps_the_expert_mode_and_the_protected_layers_but_no_level():
-    """5.1.4: the mode under the line says everything; the levels of autonomy left the settings."""
+def test_the_permissions_tab_keeps_the_expert_mode_and_the_protected_layers_but_no_level():
+    """5.1.4: the mode under the line says everything; the levels of autonomy left the settings, and the tab Tools
+    went into Permissions, folded."""
     dialog = panel_module.AgentSettingsDialog(
         settings_module.AgentSettings(), settings_module.target_of, None, project_layers=[("l1", "Parcels", True)],
         tools=[("apply_filter", "Filter a layer", 2)])
-    page = dialog._tab_pages["autonomy"]
+    page = dialog._tab_pages["permissions"]
+    assert dialog.tab_title("autonomy") == dialog.tab_title("tools") == "Permissions"  # the names of before still lead there
     assert not page.findChildren(QtWidgets.QRadioButton) and not hasattr(dialog, "chosen_autonomy")
     texts = " ".join(label.text() for label in page.findChildren(QtWidgets.QLabel))
     assert "Answer, Propose, Act or Auto" in texts and "another mode" in texts and "level" not in texts.lower()
     assert dialog.expert_python.parent() is page or page.isAncestorOf(dialog.expert_python)
     assert dialog.protected_layers.count() == 1 and dialog.chosen_protected() == ["l1"]
-    tools = dialog._tab_pages["tools"]
-    hint = " ".join(label.text() for label in tools.findChildren(QtWidgets.QLabel))
+    hint = " ".join(label.text() for label in dialog.tool_rules_body.findChildren(QtWidgets.QLabel))
     assert "follows the mode picked under the line" in hint and "Answer mode" in hint
+    assert not dialog.tool_rules_toggle.isChecked() and dialog.tool_rules_toggle.text() == "Exceptions by tool (1)"
     box = dialog._rule_boxes["apply_filter"]
     assert box.itemText(0) == "As the mode says"
     dialog.deleteLater()

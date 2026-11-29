@@ -5,7 +5,7 @@ description: "Telecom and fibre networks through the MCP server of the FilterMat
 
 <!-- Generated from skills/telecom-fiber/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->
 
-Needs the MCP server of FilterMate: in QGIS, Agent settings (menu ⋯ of the AGENT panel), tab Other applications: turn it on and copy the configuration for this application. Its tools carry the names below.
+Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab Integrations: turn it on and copy the configuration for this application. Its tools carry the names below.
 
 # Telecom and fibre networks
 

@@ -9,6 +9,7 @@ Phase: 6 - God Class DockWidget Migration
 Pattern: Strangler Fig - Gradual extraction
 """
 
+import copy
 import logging
 import os
 from typing import Any, Dict, List, Optional, Set
@@ -409,6 +410,35 @@ class FavoritesService(QObject):
         except Exception as e:
             logger.error(f"Error removing favorite: {e}")
             raise FavoritePersistenceError("remove_favorite", e) from e
+
+    def restore_favorite(self, data: Dict[str, Any]) -> bool:
+        """Put back a favorite as it was, with its id and its dates (an undone creation applied again).
+
+        Args:
+            data: The fields of the favorite (``FilterFavorite.to_dict``).
+
+        Returns:
+            bool: True when it is in the list again; False when nothing was written (no project bound, id or name
+            already taken, an error: the log says which).
+        """
+        if not self._favorites_manager:
+            logger.error("FavoritesManager not initialized")
+            return False
+        if not self._bound_for_writing():
+            return False
+        try:
+            favorite = FilterFavorite.from_dict(copy.deepcopy(dict(data)))  # not shared with the record
+            if self._favorites_manager.get_favorite(favorite.id) is not None:
+                return False
+            if self._favorites_manager.get_favorite_by_name(favorite.name) is not None:
+                return False
+            success = self._favorites_manager.add_favorite(favorite, preserve_timestamps=True)
+        except Exception as e:
+            logger.error(f"Error restoring favorite: {e}")
+            return False
+        if success:
+            self.favorites_changed.emit()
+        return bool(success)
 
     def get_orphan_favorites(self) -> List["FilterFavorite"]:
         """Favorites of projects never saved, listed nowhere: relisted instead of purged (audit of 2026-11-24,

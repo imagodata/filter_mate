@@ -619,8 +619,8 @@ def answer(skill: Skill, offered: Optional[set] = None, audience: str = "chat") 
     return {"skill": skill.name, "title": skill.title, "instructions": skill.body}
 
 
-MCP_PREAMBLE = ("Needs the MCP server of FilterMate: in QGIS, Agent settings (menu ⋯ of the AGENT panel), tab Other "
-                "applications: turn it on and copy the configuration for this application. Its tools carry the names "
+MCP_PREAMBLE = ("Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab "
+                "Integrations: turn it on and copy the configuration for this application. Its tools carry the names "
                 "below.\n\n")
 
 

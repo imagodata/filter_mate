@@ -2100,6 +2100,71 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Περιμένετε μέχρι να ολοκληρωθεί το τρέχον αίτημα πριν αλλάξετε τον φάκελο εξαγωγής.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Start with a few sources?</source>
+        <translation>Να ξεκινήσουμε με λίγες πηγές;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turning them on sends your searches and the places you look up to those servers (OpenStreetMap, Photon); nothing is turned on without your click. Settings &gt; Sources has the rest of the catalog.</source>
+        <translation>Η ενεργοποίησή τους στέλνει τις αναζητήσεις σας και τα μέρη που ψάχνετε σε αυτούς τους διακομιστές (OpenStreetMap, Photon)· τίποτα δεν ενεργοποιείται χωρίς το κλικ σας. Ρυθμίσεις &gt; Πηγές έχει τον υπόλοιπο κατάλογο.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turn them on</source>
+        <translation>Ενεργοποίηση</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Sources turned on.</source>
+        <translation>Οι πηγές ενεργοποιήθηκαν.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Not now: Settings &gt; Sources when you want.</source>
+        <translation>Όχι τώρα: Ρυθμίσεις &gt; Πηγές όποτε θέλετε.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>OpenStreetMap: roads, buildings, shops, hospitals, by tags</source>
+        <translation>OpenStreetMap: δρόμοι, κτίρια, καταστήματα, νοσοκομεία, με ετικέτες</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>A basemap without a key: the OpenStreetMap tiles</source>
+        <translation>Ένας χάρτης βάσης χωρίς κλειδί: τα πλακίδια του OpenStreetMap</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Place search, worldwide: Photon</source>
+        <translation>Αναζήτηση τοποθεσιών, παγκοσμίως: Photon</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2707"/>
+        <source>A source of a live recipe was saved while FilterMate was busy: run the recipe again from History &gt; Recipes.</source>
+        <translation>Μια πηγή συνταγής σε ζωντανή λειτουργία αποθηκεύτηκε ενώ το FilterMate ήταν απασχολημένο: εκτελέστε ξανά τη συνταγή από Ιστορικό &gt; Συνταγές.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1585"/>
+        <source>Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.</source>
+        <translation>Η εξαγωγή ακυρώθηκε. Για να εξαγάγετε, επιλέξτε έναν προεπιλεγμένο φάκελο εξαγωγής στις ρυθμίσεις του πράκτορα (καρτέλα Δικαιώματα).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1605"/>
+        <source>No layer of the agent lives in the temporary folder of QGIS.</source>
+        <translation>Κανένα επίπεδο του πράκτορα δεν βρίσκεται στον προσωρινό φάκελο του QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1325"/>
+        <source>Open the settings: {}</source>
+        <translation>Άνοιγμα των ρυθμίσεων: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2766"/>
+        <source>Recipe kept: {} ({} steps). Run it from History &gt; Recipes.</source>
+        <translation>Η συνταγή διατηρήθηκε: {} ({} βήματα). Εκτελέστε την από Ιστορικό &gt; Συνταγές.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Υποκατηγορία προεπιλεγμένου φακέλου εξαγωγής: {}</translation>
@@ -2717,6 +2782,234 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Άνοιγμα των ρυθμίσεων</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
+
+Use Auto?</source>
+        <translation>Το Auto τα κάνει όλα χωρίς να ρωτά: διαβάζει οποιαδήποτε διεύθυνση, γράφει εξαγωγές, αφαιρεί επίπεδα και διαγράφει οντότητες. Ρωτά ακόμη πριν εκτελέσει κώδικα, αλλάξει τις ρυθμίσεις του FilterMate και χρησιμοποιήσει συνδέσμους.
+
+Χρήση του Auto;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto mode</source>
+        <translation>Λειτουργία Auto</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
+        <source>Back to the history</source>
+        <translation>Επιστροφή στο ιστορικό</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2061"/>
+        <source>Choose sources…</source>
+        <translation>Επιλογή πηγών…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3143"/>
+        <source>Choose…</source>
+        <translation>Επιλογή…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3142"/>
+        <source>Default export folder</source>
+        <translation>Προεπιλεγμένος φάκελος εξαγωγής</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
+        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
+        <translation>Υπαγορεύστε ένα αίτημα αντί να το πληκτρολογήσετε: η υπηρεσία που το μεταγράφει και το κλειδί της.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
+        <source>Exceptions by tool ({})</source>
+        <translation>Εξαιρέσεις ανά εργαλείο ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3137"/>
+        <source>FOLDER OF THE EXPORTS</source>
+        <translation>ΦΑΚΕΛΟΣ ΕΞΑΓΩΓΩΝ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3187"/>
+        <source>Filter the tools</source>
+        <translation>Φιλτράρισμα εργαλείων</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
+        <source>Give feedback…</source>
+        <translation>Στείλτε σχόλια…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="883"/>
+        <source>Help</source>
+        <translation>Βοήθεια</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3059"/>
+        <source>Integrations</source>
+        <translation>Ενσωματώσεις</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1240"/>
+        <source>Keep the changes of this request to run them again without the model. Only the last request that changed something can be kept.</source>
+        <translation>Κρατήστε τις αλλαγές αυτού του αιτήματος για να τις εκτελέσετε ξανά χωρίς το μοντέλο. Μόνο το τελευταίο αίτημα που άλλαξε κάτι μπορεί να διατηρηθεί.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
+        <source>Layers protected from the agent</source>
+        <translation>Επίπεδα προστατευμένα από τον πράκτορα</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>MCP server</source>
+        <translation>Διακομιστής MCP</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
+        <source>MICROPHONE</source>
+        <translation>ΜΙΚΡΟΦΩΝΟ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
+        <source>Memory &amp; history</source>
+        <translation>Μνήμη και ιστορικό</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="995"/>
+        <source>New</source>
+        <translation>Νέα</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1194"/>
+        <source>No recipe in this project yet. Select a request in This project and keep it as a recipe.</source>
+        <translation>Δεν υπάρχει ακόμη συνταγή σε αυτό το έργο. Επιλέξτε ένα αίτημα στο Αυτό το έργο και κρατήστε το ως συνταγή.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2059"/>
+        <source>No source enabled</source>
+        <translation>Καμία πηγή ενεργοποιημένη</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3139"/>
+        <source>Not chosen yet: asked at the first export</source>
+        <translation>Δεν έχει επιλεγεί ακόμη: θα ερωτηθείτε στην πρώτη εξαγωγή</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3055"/>
+        <source>Permissions</source>
+        <translation>Δικαιώματα</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1311"/>
+        <source>Read only: this conversation belongs to another project. Nothing in it is replayed or sent.</source>
+        <translation>Μόνο ανάγνωση: αυτή η συνομιλία ανήκει σε άλλο έργο. Τίποτα σε αυτήν δεν επαναλαμβάνεται ούτε στέλνεται.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1239"/>
+        <source>Save as recipe</source>
+        <translation>Αποθήκευση ως συνταγή</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3623"/>
+        <source>Search the sources</source>
+        <translation>Αναζήτηση στις πηγές</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
+        <source>Set up the microphone…</source>
+        <translation>Ρύθμιση του μικροφώνου…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="880"/>
+        <source>Settings…</source>
+        <translation>Ρυθμίσεις…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
+        <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
+        <translation>Στυλ, ετικέτες, θέματα χάρτη του QGIS και διατάξεις εκτύπωσης, σχεδιασμένα μαζί. Ο πράκτορας ξεκινά ξανά με άλλα εργαλεία. Πληκτρολογήστε /ideas, /styles, /layout ή /themes στη γραμμή της συνομιλίας για ένα επεξεργάσιμο αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
+
+Turn the MCP server on?</source>
+        <translation>Ο διακομιστής MCP επιτρέπει σε άλλες εφαρμογές αυτού του υπολογιστή να ελέγχουν το QGIS με τα εργαλεία του FilterMate, στα όρια της λειτουργίας Ενέργεια: οι ίδιες πηγές, τα ίδια προστατευμένα επίπεδα και οι ίδιες επιβεβαιώσεις. Μόνο μια εφαρμογή που έχει το διακριτικό πρόσβασης μπορεί να συνδεθεί. Αυτή η εφαρμογή στέλνει ό,τι διαβάζει στον δικό της πάροχο AI.
+
+Ενεργοποίηση του διακομιστή MCP;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
+        <source>The conversation</source>
+        <translation>Η συνομιλία</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1177"/>
+        <source>The conversations kept</source>
+        <translation>Οι συνομιλίες που διατηρούνται</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1180"/>
+        <source>The recipes of this project</source>
+        <translation>Οι συνταγές αυτού του έργου</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1175"/>
+        <source>The requests of every project</source>
+        <translation>Τα αιτήματα όλων των έργων</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
+        <source>The requests of every project kept on this computer</source>
+        <translation>Τα αιτήματα όλων των έργων που διατηρούνται σε αυτόν τον υπολογιστή</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1173"/>
+        <source>The requests of this project</source>
+        <translation>Τα αιτήματα αυτού του έργου</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1157"/>
+        <source>The requests of this project and what they changed</source>
+        <translation>Τα αιτήματα αυτού του έργου και τι άλλαξαν</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1188"/>
+        <source>The steps of the recipe</source>
+        <translation>Τα βήματα της συνταγής</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="787"/>
+        <source>Undone: this change is no longer on the map</source>
+        <translation>Αναιρέθηκε: αυτή η αλλαγή δεν είναι πια στον χάρτη</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="788"/>
+        <source>Undone: {}</source>
+        <translation>Αναιρέθηκε: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
+        <source>live</source>
+        <translation>ζωντανά</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
+        <source>{} recipe(s)</source>
+        <translation>Συνταγές: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1613"/>
+        <source>{} steps</source>
+        <translation>Βήματα: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity</source>
+        <translation>Δραστηριότητα του πράκτορα</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15078,6 +15371,41 @@ Folder: {6}</source>
         <location filename="../adapters/qgis/stream_copy.py" line="279"/>
         <source>This layer is being edited: save or discard the edits, then copy it.</source>
         <translation>Αυτό το επίπεδο τροποποιείται: αποθηκεύστε ή απορρίψτε τις αλλαγές και μετά αντιγράψτε το.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Το επίπεδο αποκόπηκε με την έκταση ενός φίλτρου από άλλο επίπεδο: το αντίγραφο διατηρεί αυτή την έκταση και η αποκοπή δεν είναι πλέον φίλτρο του επιπέδου.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Το φίλτρο του {0} συνδυάζει μια αποκοπή κατά έκταση με άλλες συνθήκες που ένα αντίγραφο δεν μπορεί να διατηρήσει: το επίπεδο παραμένει στην υπηρεσία του. Αφαιρέστε το φίλτρο του και μετά αντιγράψτε το ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Η περιοχή δεν τέμνει την έκταση με την οποία αποκόπηκε αυτό το επίπεδο (φίλτρο από άλλο επίπεδο): αντιγράψτε άλλη περιοχή ή αφαιρέστε το φίλτρο του επιπέδου.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Το φίλτρο αυτού του επιπέδου συνδυάζει μια αποκοπή κατά έκταση με άλλες συνθήκες με τρόπο που ένα αντίγραφο δεν μπορεί να διατηρήσει: αφαιρέστε το φίλτρο του επιπέδου και μετά αντιγράψτε το.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Η περιοχή δεν έχει έκταση στις συντεταγμένες αυτού του επιπέδου: ορίστε μεγαλύτερη.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Η περιοχή δεν μπορεί να εκφραστεί στις συντεταγμένες αυτού του επιπέδου ({0}): βρίσκεται εκτός του χώρου όπου ορίζεται αυτό το σύστημα.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Η περιοχή προς αντιγραφή είναι κενή ή δεν είναι πεπερασμένη έκταση (χάρτης χωρίς περιεχόμενο, επίπεδο χωρίς οντότητα): κάντε πρώτα μεγέθυνση στο σημείο ή ορίστε την περιοχή.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
