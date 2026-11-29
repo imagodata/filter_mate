@@ -34,6 +34,17 @@ All notable changes to FilterMate will be documented in this file.
   still accepted) and the skills for other applications name the new places. Renamed in `agent_panel.py`: see the
   docs. Tests: `tests/unit/ui/widgets/test_agent_panel_*_qt.py`, `tests/unit/ui/test_agent_settings_tabs_qt.py`,
   `tests/qgis_headless/check_agent_chat.py` (`check_history_in_the_chat`).
+- What Undo and Redo left of a request (5.1.4, audit of 2026-11-29, P6). A favorite kept by `save_favorite` stays in the
+  list after Undo, naming a layer that Undo renamed back: the request now records it, Undo takes it away (unless the user
+  renamed or rewrote it since) and Redo brings it back with its id, its fields and its dates. A layer the request
+  duplicated with features selected came back from Redo with none selected (a layer definition holds no selection): the
+  selection is recorded and played again. And `undo_agent_step`, called after a Redo, answered `"left": ["communes"]`
+  and kept the graduated style and the labels: QGIS does not write a graduated style back as it read it
+  (`trimtrailingzeroes="1"` becomes `"0"`), so the style put back by the Redo looked changed by the user; the check now
+  compares it with the style the request left read and written again on a copy of the layer (not for WFS and OAPIF
+  layers, which a copy would ask the server for). Not undone, as announced: files already exported, edits already saved.
+  Tests: `tests/qgis_headless/check_agent_chat.py` (`check_undo_leftovers`; two fail on main, none here, on QGIS 3.22,
+  LTR and stable), `run_gui_smoke.py` `FM_ONLY=agent_undo` (the favorite), `tests/unit/core/services/test_favorites_restore.py`.
 - Cross filter between two web layers, and the refusals that blamed the wrong cause (5.1.4). A WFS layer cut by the
   extent of a source (`intersects_bbox`, a filter for the server) that was then copied kept that filter on the
   GeoPackage, where it is "no such function": the layer read **no feature, without an error** (statistics at 0, styles
