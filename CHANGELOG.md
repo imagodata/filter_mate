@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent thread: a card that holds the turn (the permission card, the questions of `ask_user`) is brought into view
+  when it shows, wherever the view was: after a long first request it waited below the edge while the agent read as
+  "Thinking...". A request the user has just sent brings the thread to its end too. What does not hold the turn
+  (steps, text arriving) no longer takes the view from a user who went up to read: the answer drawn a moment later
+  used to carry the view to the end whatever it was. The thread now remembers whether the view follows the end, and
+  settles it once its height is fitted, instead of reading the bar in the middle of the layout. Folded or hidden,
+  nothing is moved; a card that waits is brought into view when the thread shows. Tests: `TestView` in
+  `tests/unit/ui/widgets/test_agent_widgets_qt.py` (Qt5), `check_card_in_view` in
+  `tests/qgis_headless/check_agent_chat.py` (`FM_ONLY=card_view` runs it alone).
 - QGIS crash a few seconds after the dock opens (5.1.3, QGIS 3.22 and 3.28 and any QGIS built with QtWebKit):
   QGIS died on signal 11. The cursor policy of 5.1.3 watched every event of the application from Python, so sip
   converted the receiver of each one, and the timers of QtWebKit (`WebCore::SharedTimerQt`, built without RTTI) made
