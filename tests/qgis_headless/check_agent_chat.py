@@ -1118,6 +1118,7 @@ def check_chat(provider, layer, authcfg, work):
     if os.environ.get("FM_ONLY") == "widgets":  # the widgets and what undoes them, to run them alone
         check_widgets(chat, provider, settings, ask, layer)
         check_widget_composition(chat, provider, settings, ask, layer)
+        check_undo_leftovers(chat, provider, settings, ask, layer)
         host.close()
         return
     wait(lambda: False, 0.05)
@@ -1914,6 +1915,7 @@ def check_chat(provider, layer, authcfg, work):
     check_card_in_view(chat, provider, settings, ask, layer)
     check_widgets(chat, provider, settings, ask, layer)
     check_widget_composition(chat, provider, settings, ask, layer)
+    check_undo_leftovers(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
     check_asked_together(chat, provider, settings, ask, layer)
@@ -2679,6 +2681,65 @@ def check_widget_composition(chat, provider, settings, ask, layer):
     layer.setSubsetString("")
     write_widgets([])
     chat._refresh_widgets()
+    chat.panel.clear_thread()
+
+
+def check_undo_leftovers(chat, provider, settings, ask, layer):
+    """What Undo and Redo left of a turn of many kinds of change (5.1.4, audit of 2026-11-29, P6): the style and the
+    labels still put back by undo_agent_step after a Redo, and the selection of a layer the turn duplicated."""
+    project = QgsProject.instance()
+    settings()
+    layer.setSubsetString("")
+    layer.removeSelection()
+    known = set(project.mapLayers())
+
+    def result_of(index=-1):
+        content = provider.requests[index]["body"]["messages"][-1]["content"][0]
+        try:
+            return json.loads(content["content"])
+        except (TypeError, ValueError):
+            return content
+
+    def look(target):
+        return target.renderer().type(), bool(target.labelsEnabled())
+
+    before = look(layer)
+    provider.reset((200, {}, tool_turn("set_layer_style", {"layer": "communes", "mode": "graduated", "field": "pop",
+                                                           "classes": 4}, "toolu_s1")),
+                   (200, {}, tool_turn("set_labels", {"layer": "communes", "field": "pop"}, "toolu_s2")),
+                   (200, {}, text_turn("Fait.")))
+    ask("graduée et étiquetée")
+    styled = look(layer)
+    chat._on_undo()
+    undone = look(layer)
+    chat._on_redo()
+    redone = look(layer)
+    provider.reset((200, {}, tool_turn("undo_agent_step", {}, "toolu_s3")), (200, {}, text_turn("Annulé.")))
+    ask("annule")
+    answer = result_of(1)
+    check("leftovers: the style and the labels are put back by Undo and by Redo", styled != before and undone == before
+          and redone == styled, (before, styled, undone, redone))
+    check("leftovers: undo_agent_step after a Redo leaves nothing and puts the style and the labels back",
+          isinstance(answer, dict) and answer.get("left") == [] and look(layer) == before, (answer, look(layer)))
+
+    # A layer the turn duplicated with a selection: Redo brings it back with that selection.
+    layer.selectByIds(sorted(layer.allFeatureIds())[:5])
+    provider.reset((200, {}, tool_turn("duplicate_layer", {"layer": "communes", "name": "Copie des communes"},
+                                       "toolu_d1")), (200, {}, text_turn("Dupliquée.")))
+    ask("duplique les communes")
+    made = [project.mapLayer(layer_id) for layer_id in project.mapLayers() if layer_id not in known]
+    copy = made[0] if len(made) == 1 else None
+    selected = copy.selectedFeatureCount() if copy is not None else None
+    chat._on_undo()
+    gone = not (set(project.mapLayers()) - known)
+    chat._on_redo()
+    again = [project.mapLayer(layer_id) for layer_id in project.mapLayers() if layer_id not in known]
+    check("leftovers: a duplicated layer comes back with its selection on Redo", copy is not None and selected
+          and gone and len(again) == 1 and again[0].selectedFeatureCount() == selected,
+          (selected, gone, [(item.name(), item.selectedFeatureCount()) for item in again]))
+    chat._on_undo()
+    check("leftovers: and goes again on Undo", not (set(project.mapLayers()) - known))
+    layer.removeSelection()
     chat.panel.clear_thread()
 
 
