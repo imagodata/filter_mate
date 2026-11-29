@@ -32,6 +32,11 @@ The plugin runs on QGIS 3.22 (Qt5) to QGIS 4.x (Qt6). Check in 3.22, LTR and lat
   convention of the agent panel).
 - `QApplication.processEvents()` in a handler can run another handler of the same widget: guard the state first.
 - A modal dialog in a code path that the headless checks reach hangs them: make the question injectable.
+- Never `QApplication.instance().installEventFilter(...)` from Python: sip converts the receiver of every event of
+  the application, and the timers of QtWebKit (`WebCore::SharedTimerQt`, built without RTTI) make `dynamic_cast`
+  read a null `type_info`. Every QGIS built with QtWebKit (the 3.22 and 3.28 images) died on signal 11 a few seconds
+  after the dock opened (5.1.3, `ui/cursors.py`, 2026-11-29). Watch the widgets themselves (`ChildPolished` for the
+  late ones), as `install_cursor_policy` does.
 
 ## The configuration tree
 

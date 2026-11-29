@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- QGIS crash a few seconds after the dock opens (5.1.3, QGIS 3.22 and 3.28 and any QGIS built with QtWebKit):
+  QGIS died on signal 11. The cursor policy of 5.1.3 watched every event of the application from Python, so sip
+  converted the receiver of each one, and the timers of QtWebKit (`WebCore::SharedTimerQt`, built without RTTI) made
+  that conversion read a null type in `dynamic_cast`. The policy now watches only its own widgets: those of the dock,
+  the ones added later, the sections in their own panel and the plugin's windows. The cursors stay as 5.1.3 set them
+  (hand, text, arrow when disabled, local wait cursors, map tools untouched). GUI smoke on QGIS 3.22, 3.28, LTR and
+  stable goes to the end again. Tests: `tests/unit/ui/test_cursors_qt.py` (Qt 5 and Qt 6),
+  `tests/qgis_headless/check_cursor_policy.py`.
 - Agent permissions: the card that asks before an action tells the call in words instead of its JSON. A filter reads
   as the panel says it (`Intersect · Buffer 500 · whole layer`, `selected features`, `Combine with the existing filter
   (AND)`); any other argument is written as its name and its value, none left out. The layers of a filter are repeated
