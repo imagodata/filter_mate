@@ -462,14 +462,17 @@ def agent_turns_next(items: Iterable[TimelineItem], key: str) -> Tuple[int, int]
     as it is the newest change of the project; Redo the next turn undone, as long as redoing it puts it back as the
     newest change. A filter of the dock or a raster / point cloud operation done after it, applied, stops both: it
     was done on the map that turn left, and is undone first (or the turn stays undone). What a turn did itself in
-    another history (a raster filtered through the API by the turn) came before its end, its ``time``.
+    another history (a raster filtered through the API by the turn) was done while it ran, between when it began and
+    its ``time``: it counts for that turn, never against the others (it stays applied once its turn is undone).
     """
     items = list(items)
-    others = [item.time for item in items if item.kind != KIND_STEP and item.applied
-              and not (item.kind == KIND_AGENT and item.key == key)]
-    newest = max(others) if others else None
     turns = sorted((item for item in items if item.kind == KIND_AGENT and item.key == key),
                    key=lambda item: item.position)
+    runs = [(turn.begun, turn.time) for turn in turns]
+    others = [item.time for item in items if item.kind != KIND_STEP and item.applied
+              and not (item.kind == KIND_AGENT and item.key == key)
+              and not any(begun <= item.time <= ended for begun, ended in runs)]
+    newest = max(others) if others else None
 
     def takes(turn: TimelineItem) -> bool:
         return newest is None or turn.time >= newest

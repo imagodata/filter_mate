@@ -8099,7 +8099,12 @@ def s_agent_undo_check():
           and AGENT_UNDO['filtered'] == EAST, f"focus={d.agent_has_focus()} tab={d.tabTools_current_index}")
     check('agent undo: Undo takes the turn of the agent, its tooltip names it', undo.isEnabled()
           and AGENT_UNDO_LABEL in undo.toolTip() and not redo.isEnabled(), undo.toolTip().replace('\n', ' / '))
-    check('agent undo: Compare is available as Undo is', compare is None or compare.isEnabled() == undo.isEnabled())
+    controller = getattr(d._controller_integration, '_compare_controller', None)
+    before = controller.last_operation() if controller is not None else None
+    check('agent undo: Compare shows the map before the turn, as Undo brings it back', compare is None
+          or (compare.isEnabled() and before is not None
+              and zones.id() in [state.layer_id for state in before.states]),
+          str(before.states if before is not None else None))
     d._on_undo_shortcut()  # Ctrl+Z: the rule of the button
     pump(300)
     check('agent undo: Ctrl+Z undoes the turn, Redo offers it again', zones.subsetString() == AGENT_UNDO['before']

@@ -394,9 +394,13 @@ def test_out_of_its_focus_the_last_turn_of_the_agent_is_taken_while_it_is_the_ne
     current) stops both: the turn is no longer the newest change, or would not be once redone."""
     from core.domain.history_timeline import agent_turns_next
     first, second = operation(100, [], "First"), operation(200, [], "Second")
+    second.started = 180
     raster_during = cross_items("dem", [operation(190, [], "Clip by the turn")], [], name_of)
-    # The raster clipped by the second turn came before its end; it stays applied once that turn is undone, newer
-    # than the first turn: one turn to take, not two.
+    # The raster clipped by the second turn while it ran counts for it: it stays applied once that turn is undone,
+    # and does not keep the first turn from being undone next.
+    assert agent_turns_next(timeline(cross_items("agent", [first, second], [], name_of, agent=True),
+                                     raster_during), "agent") == (2, 0)
+    second.started = 0  # a turn that does not say when it began: the clip before its end is newer than the first
     assert agent_turns_next(timeline(cross_items("agent", [first, second], [], name_of, agent=True),
                                      raster_during), "agent") == (1, 0)
     vector_before = vector_items([entry(150, ["roads"], [("roads", "")])], [], name_of)

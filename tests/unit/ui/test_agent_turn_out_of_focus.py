@@ -231,6 +231,10 @@ def test_a_click_does_what_the_buttons_show(api, open_above, tab, apart, own_und
     undo_on, _redo_on = world.buttons()
     to_agent = world.click("undo")
     assert to_agent is world.dock.undo_walks_agent()
+    focus = world.dock.agent_has_focus()
+    follows = tab in (-1, 0) and not {"agent", "filtering"} & set(apart)
+    assert to_agent is (focus or (follows and not own_undo and not dock_newer))  # the rule itself
+    assert undo_on is ((focus or follows and not dock_newer or own_undo) and (own_undo and not focus or not busy))
     if undo_on and not world.dock.agent_has_focus():
         assert (world.history.focus().history_of(True) == KIND_AGENT) is to_agent
 
