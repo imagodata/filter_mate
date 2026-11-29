@@ -1068,7 +1068,7 @@ processing.run("filtermate:batch_filter", {
     <p>
         Quand une décision vous revient et que ses choix peuvent être nommés (quelle couche, quel rendu), l'agent ne devine pas et n'écrit pas une question à laquelle répondre au clavier.
         Une carte montre une à quatre questions, chacune avec deux à quatre choix, le choix recommandé en premier, et toujours un <em>Autre</em> à remplir avec vos mots. <strong>Répondre</strong> renvoie vos choix et la demande continue dans le même tour.
-        Fermer la carte ne répond rien : l'agent dit alors ce qu'il aurait fait. Une réponse décide quoi faire, elle n'autorise rien : un changement qui suit est demandé comme le veut votre niveau d'autonomie.
+        Fermer la carte ne répond rien : l'agent dit alors ce qu'il aurait fait. Une réponse décide quoi faire, elle n'autorise rien : un changement qui suit est demandé comme le veut le mode choisi sous la ligne.
     </p>
 
     <figure class="narrow">
@@ -1112,17 +1112,23 @@ processing.run("filtermate:batch_filter", {
         <figcaption>La page <em>Historique</em> : les demandes du projet, appliquées ou non, et les étapes de la dernière qui a changé quelque chose.</figcaption>
     </figure>
 
+    <h3>Quatre modes, un bouton <small>(5.1.4)</small></h3>
+    <p>Le bouton sous la ligne dit ce que la prochaine demande peut faire. La ligne elle-même affiche <em>Proposer</em> ou <em>Auto</em> quand l'un d'eux est choisi.</p>
+    <table>
+        <tr><th>Mode</th><th>Part sans question</th><th>Vous est d'abord demandé</th></tr>
+        <tr><td><strong>Répondre</strong></td><td>La lecture du projet</td><td>Rien ne change : l'agent dit comment il ferait</td></tr>
+        <tr><td><strong>Proposer</strong></td><td>La lecture du projet</td><td>Chaque changement, un par un</td></tr>
+        <tr><td><strong>Agir</strong> (par défaut)</td><td>Filtres, styles, couches, mises en page, modifications dans le tampon d'édition, et les données des sources que vous avez cochées (OpenStreetMap, fonds de carte, relief, population, un service ou une base cochés, un fichier sur l'hôte même d'une source de données cochée)</td><td>Les fichiers écrits, les couches retirées, les entités supprimées, la copie locale d'une couche web, toute autre adresse, le code Python, les réglages de FilterMate, les connecteurs</td></tr>
+        <tr><td><strong>Auto</strong></td><td>Tout Agir, plus n'importe quelle adresse, les exports, les retraits et les suppressions</td><td>Le code Python, les réglages de FilterMate, les connecteurs</td></tr>
+    </table>
+    <p>Auto n'est jamais choisi à votre place : seulement depuis le menu du bouton, et une demande renvoyée après l'avoir quitté part dans le mode choisi maintenant. Une couche protégée et un outil désactivé restent refusés dans tous les modes ; un outil réglé sur <em>Toujours demander</em> dans l'onglet Outils est demandé en Auto aussi. Jusqu'à la 5.1.3, un niveau d'autonomie des réglages faisait ce travail : un profil au niveau autonome s'ouvre en Auto, prudent en Proposer, conseiller en Répondre.</p>
+
     <h3>Confirmations et limites</h3>
     <ul>
-        <li>Les exports et les couches ajoutées ou retirées vous sont d'abord demandés.</li>
         <li>Un filtre écrit par le modèle est une simple clause <code>WHERE</code>, lue jeton par jeton face à une liste de ce qu'un filtre exige : pas de sous-requête, pas de fonction hors liste. Une sélection par expression suit la même règle. Un filtre atteint quand même la base avec vos droits.</li>
         <li>Une couche n'est ajoutée qu'à partir d'un fichier de données simple, d'une adresse https publique ou d'un service listé par une source que vous avez cochée. L'agent ne peut pas donner à QGIS une chaîne de fournisseur de son cru, ni un chemin <code>PG:</code> ou <code>/vsi</code>.</li>
         <li>Un banc de 39 demandes en français et en anglais, sur un projet simulé, a donné 39/39 avec Claude Haiku 5.5 le 10 novembre 2026.</li>
     </ul>
-    <figure class="medium">
-        <img src="img/guide/agent-autonomy-fr.png" alt="L'onglet Autonomy des réglages d'AGENT : Advisor, Careful, Standard, Autonomous, et la case Expert" loading="lazy" width="766" height="440">
-        <figcaption>L'onglet Autonomy : jusqu'où l'agent va seul. Standard demande avant ce qui ne peut pas s'annuler.</figcaption>
-    </figure>
 
     <h3>Les sources, cochées une à une</h3>
     <p>Dans l'onglet <em>Sources</em> des réglages, rien n'est coché au départ. Dans le tchat, seul ce qui est coché peut servir.</p>
