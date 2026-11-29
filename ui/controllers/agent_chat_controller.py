@@ -1853,24 +1853,39 @@ class AgentChatController(QObject):
             basemaps = ([model_name(source) for source in data_sources if source.kind == KIND_XYZ]
                         + [name for name, kind in configured_kinds.items() if kind == KIND_XYZ])
             adding = next((tool for tool in tools if tool.name == BASEMAP_TOOL), None)
-            handlers["zoom_to"] = self._basemap_first(handlers["zoom_to"], handlers.get(BASEMAP_TOOL)
-                                                      if adding is not None else None, adding, basemaps)
+            adder = handlers.get(BASEMAP_TOOL) if adding is not None else None
+            handlers["zoom_to"] = self._basemap_first("zoom_to", handlers["zoom_to"], adder, adding, basemaps)
+            if "bookmark" in handlers:
+                handlers["bookmark"] = self._basemap_first("bookmark", handlers["bookmark"], adder, adding, basemaps)
         return tools, handlers, active
 
-    def _basemap_first(self, zoom, add_basemap, spec, basemaps):
-        """zoom_to on a map without any layer, where QGIS would show nothing and move to the first layer added.
+    def _basemap_first(self, tool, zoom, add_basemap, spec, basemaps):
+        """zoom_to, or bookmark zoom (``tool``), on a project without any layer: QGIS would show nothing there and move
+        to the first layer added.
 
         The default basemap of those the user enabled is added first when it would run without asking (allowed in
-        the Tools tab or for the conversation): the zoom says so, and the turn undoes it with the zoom's step.
-        Otherwise nothing is added behind the user's back and nothing zoomed: the answer says what is needed
-        (2026-11-29). ``add_basemap`` and ``spec``: None when the chat does not offer that tool.
+        the Tools tab or for the conversation), as a step of its own: its card, the history of the turn and a recipe
+        name it, and the turn undoes it. Otherwise nothing is added behind the user's back and nothing zoomed: the
+        answer says what is needed (2026-11-29). A project whose layers cannot be drawn gets nothing added: zoom_to
+        says which layers and why. ``add_basemap`` and ``spec``: None when the chat does not offer that tool.
         """
-        from ...adapters.public_api.project_control import NO_LAYER, map_has_layer
+        from ...adapters.public_api.project_control import (
+            NO_LAYER, _settle_canvas, map_crs, project_is_empty, zoom_problem)
         from ...core.agent.basemaps import default_basemap, listed
         empty = NO_LAYER[0].upper() + NO_LAYER[1:] + "."
 
+        def zooms(arguments) -> bool:
+            if tool == "bookmark":
+                if arguments.get("action") != "zoom":
+                    return False
+                wanted = " ".join(str(arguments.get("name") or "").split()).casefold()
+                names = {mark.name().casefold() for mark in QgsProject.instance().bookmarkManager().bookmarks()}
+                return wanted in names  # an unknown bookmark: the tool says which ones there are
+            return not arguments.get("layer") and not zoom_problem(arguments.get("extent_wkt"), arguments.get("crs"))
+
         def run(arguments):
-            if arguments.get("layer") or map_has_layer():
+            self._zoom_arguments = None
+            if not project_is_empty() or not zooms(arguments):
                 return zoom(arguments)
             if add_basemap is None:
                 if not basemaps:
@@ -1885,19 +1900,86 @@ class AgentChatController(QObject):
             verdict = self._policy.verdict(spec, {"platform": choice})
             if verdict != RUN:
                 raise ToolFailure(f"{empty} Call add_basemap with platform {choice} first (the user is asked), then "
-                                  "zoom_to again." if verdict == ASK else f"{empty} Ask the user to add a layer.")
-            try:
-                added = add_basemap({"platform": choice, "name": ""})
-            except ToolFailure as exc:
-                raise ToolFailure(f"{empty} The basemap {choice} could not be added first: {exc}") from None
+                                  f"{tool} again." if verdict == ASK else f"{empty} Ask the user to add a layer.")
+            # An extent without its CRS is in the CRS of the map now: the basemap turns it to Web Mercator.
+            asked = dict(arguments)
+            if tool == "zoom_to" and asked.get("extent_wkt") and not asked.get("crs") and map_crs():
+                asked["crs"] = map_crs()
+            crs_before = QgsProject.instance().crs().authid()
+            added, stopped = self._basemap_step(add_basemap, choice, empty)
+            if asked != arguments:
+                self._zoom_arguments = dict(asked)  # what a recipe keeps of this call (on_tool_end)
             found = listed(choice)
             told = f"the basemap {added.get('name') or choice}" + (f" ({found.attribution})" if found else "")
+
+            def moved() -> str:
+                now = QgsProject.instance().crs().authid()
+                return (f" The project CRS changed from {crs_before} to {now} with it; undoing the turn puts "
+                        f"{crs_before} back." if crs_before and now and now != crs_before else "")
+            if stopped:
+                _settle_canvas()  # the CRS the first layer gives the project, now rather than after the answer
+                raise ToolFailure(f"Stopped: {told} was added, nothing was zoomed; undoing the turn removes it."
+                                  + moved())
             try:
-                answer = zoom(arguments)
-            except ToolFailure as exc:
-                raise ToolFailure(f"{exc} ({told} was added first; undoing the turn removes it)") from None
-            return dict(answer, note=f"The map had no layer: {told} was added first; undoing the turn removes it.")
+                answer = zoom(asked)
+            except Exception as exc:  # whatever stops the zoom, the model is told the basemap is there
+                if not isinstance(exc, ToolFailure):
+                    logger.exception("Agent %s failed after its basemap was added", tool)
+                why = str(exc) if isinstance(exc, ToolFailure) else "Unexpected error in QGIS: see the FilterMate log"
+                raise ToolFailure(f"{why} ({told} was added first; undoing the turn removes it).{moved()}") from None
+            return dict(answer, note=f"The map had no layer: {told} was added first; undoing the turn removes it."
+                        + moved())
         return run
+
+    def _basemap_step(self, add_basemap, choice, empty):
+        """add_basemap for a zoom on an empty project, as a step of the turn of its own: its card and the line of the
+        journal, a step of the history to undo, a step of a recipe (with the layer it made). ``(its answer, whether
+        Stop was pressed meanwhile)``.
+
+        Raises:
+            ToolFailure: The basemap could not be added (nothing was).
+        """
+        from ...core.agent.tool_executor import bounded_json
+        call = ToolCallPart(f"basemap-{time.monotonic_ns()}", BASEMAP_TOOL, {"platform": choice, "name": ""})
+        stopped = []
+        forget = on_abort(lambda: stopped.append(True))
+        try:
+            end = getattr(self._checkpoint, "end", None)
+            if end is not None:
+                end()  # the zoom's step ends here: what follows is the basemap's
+            try:
+                self._checkpoint.begin(call)
+            except Exception:
+                logger.exception("Agent undo point of a basemap failed")
+                raise ToolFailure(f"{empty} The undo point of the basemap {choice} could not be made: nothing "
+                                  "was added.") from None
+            try:
+                self.on_tool_start(call)
+            except Exception:  # noqa: BLE001 - the thread only shows it
+                logger.exception("Agent basemap step not shown")
+            answer, failure = None, ""
+            try:
+                answer = add_basemap(dict(call.arguments))
+            except ToolFailure as exc:
+                failure = str(exc)
+            except Exception:  # noqa: BLE001 - told as any tool would tell it
+                logger.exception("Agent add_basemap failed")
+                failure = "Unexpected error in QGIS: see the FilterMate log."
+            result = ToolResultPart(call.call_id, failure or bounded_json(answer), is_error=bool(failure))
+            try:
+                self._checkpoint.end_call(call, result)
+            except Exception:  # noqa: BLE001
+                logger.exception("Agent undo point of a basemap could not close its step")
+            try:
+                self.on_tool_end(call, result)
+            except Exception:  # noqa: BLE001
+                logger.exception("Agent basemap step not shown")
+            self._layers_before = tuple(self._project_layers())  # the zoom made no layer of its own
+        finally:
+            forget()
+        if failure:
+            raise ToolFailure(f"{empty} The basemap {choice} could not be added first: {failure}")
+        return answer, bool(stopped)
 
     def _offering_tuning(self, handler):
         """apply_filter, its answer holding once per layer and conversation the note that has the model offer a
@@ -4144,7 +4226,10 @@ class AgentChatController(QObject):
         self._show_infographic_card(call, result)
         self._offer_exploring(call, result)
         made = [] if result.is_error else made_layers(self._layers_before, self._project_layers())
-        self._request_calls.append((call.name, call.arguments, result.is_error, self.describe_call(call), made))
+        arguments = call.arguments
+        if call.name == "zoom_to" and getattr(self, "_zoom_arguments", None) is not None:
+            arguments, self._zoom_arguments = self._zoom_arguments, None  # with the CRS its extent was asked in
+        self._request_calls.append((call.name, arguments, result.is_error, self.describe_call(call), made))
         if made and not getattr(self, '_copy_offered', True):
             self._offer_local_copy(load_settings())  # a web service layer the agent added: copied in this turn
         self.panel.set_status(_tr("Thinking…"))

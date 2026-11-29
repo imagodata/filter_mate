@@ -110,30 +110,93 @@ def _settle_canvas() -> None:
         pass
 
 
+def project_is_empty() -> bool:
+    """Whether the project holds no layer at all (the only case where a chat zoom adds a basemap first)."""
+    from qgis.core import QgsProject
+    return not QgsProject.instance().mapLayers()
+
+
+def blank_map_problem() -> str:
+    """Why the map would show nothing, "" when a layer can be drawn: no layer at all (``NO_LAYER``), or layers that
+    cannot be opened, have no geometry or are out of the layer tree, named (2026-11-30, review of #672)."""
+    if map_has_layer():
+        return ""
+    from qgis.core import QgsProject
+    broken, tables, outside = [], [], []
+    for layer in QgsProject.instance().mapLayers().values():
+        try:
+            name = layer.name()
+            (broken if not layer.isValid() else tables if not layer.isSpatial() else outside).append(name)
+        except RuntimeError:  # a layer being deleted
+            continue
+    if not (broken or tables or outside):
+        return NO_LAYER
+
+    def named(names):
+        return ", ".join(repr(name) for name in names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+    parts = ([f"{named(broken)} cannot be opened (missing or unreadable source)"] if broken else []) \
+        + ([f"{named(tables)} have no geometry"] if tables else []) \
+        + ([f"{named(outside)} are not in the layer tree"] if outside else [])
+    return ("no layer of the project can be drawn, so nothing was zoomed: " + "; ".join(parts)
+            + ". Repair their source, or add a layer with geometries or pixels")
+
+
+def _asked_extent(extent_wkt: str, crs: Optional[str], default):
+    """The bounding box of ``extent_wkt`` and the CRS it is in: ``crs``, else ``default``."""
+    from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry
+    geometry = QgsGeometry.fromWkt(extent_wkt)
+    if geometry.isNull() or geometry.isEmpty():
+        raise ValueError("the WKT could not be read")
+    source = QgsCoordinateReferenceSystem(crs) if crs else default
+    if crs and not source.isValid():
+        raise ValueError(f"unknown CRS {crs!r}")
+    return geometry.boundingBox(), source
+
+
+def zoom_problem(extent_wkt: Optional[str] = None, crs: Optional[str] = None) -> str:
+    """What zoom_to would refuse in its arguments alone (a WKT or a CRS it cannot read), "" when none: checked before
+    a basemap is added for it."""
+    if not extent_wkt:
+        return ""
+    try:
+        _asked_extent(extent_wkt, crs, None)
+    except ValueError as exc:
+        return str(exc)
+    return ""
+
+
+def map_crs() -> str:
+    """The authid of the CRS of the map, "" without a map or an authid."""
+    try:
+        return _canvas().mapSettings().destinationCrs().authid()
+    except (ValueError, AttributeError, RuntimeError):
+        return ""
+
+
 def zoom_to(layer: Optional[str] = None, extent_wkt: Optional[str] = None, crs: Optional[str] = None,
             selected_only: bool = False) -> Dict[str, Any]:
     """Zoom the map to a layer, its selection, or an extent given as WKT; None of them = the full extent.
 
+    An extent given without ``crs`` is in the CRS the map has when the call comes: the first layer of an empty
+    project may change it before the zoom (a basemap: Web Mercator), the degrees asked are not read as metres then.
+
     Raises:
-        ValueError: No map here, no layer on it (``NO_LAYER``: nothing would show, and the first layer added would
-            move the map), or nothing to zoom to.
+        ValueError: No map here, an argument it cannot read, a layer that is not there or has nothing to show, or a
+            map on which nothing can be drawn (``blank_map_problem``: nothing would show, and the first layer added
+            would move the map).
     """
-    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsGeometry, QgsProject
+    from qgis.core import QgsCoordinateTransform, QgsCsException, QgsProject
     canvas = _canvas()
+    asked_in = canvas.mapSettings().destinationCrs()
     _settle_canvas()  # before the CRS of the map is read: a first layer just added changes it
-    if not map_has_layer():
-        raise ValueError(NO_LAYER)
     project = QgsProject.instance()
     target = canvas.mapSettings().destinationCrs()
     if extent_wkt:
-        geometry = QgsGeometry.fromWkt(extent_wkt)
-        if geometry.isNull() or geometry.isEmpty():
-            raise ValueError("the WKT could not be read")
-        rect = geometry.boundingBox()
-        if crs:
-            source = QgsCoordinateReferenceSystem(crs)
-            if not source.isValid():
-                raise ValueError(f"unknown CRS {crs!r}")
+        rect, source = _asked_extent(extent_wkt, crs, asked_in)
+        problem = blank_map_problem()
+        if problem:
+            raise ValueError(problem)
+        if source.isValid() and target.isValid() and source != target:
             try:
                 rect = QgsCoordinateTransform(source, target, project).transformBoundingBox(rect)
             except QgsCsException:
@@ -156,11 +219,17 @@ def zoom_to(layer: Optional[str] = None, extent_wkt: Optional[str] = None, crs: 
             rect = found.extent()
         if rect.isNull() and not selected_only:
             raise ValueError(f"'{found.name()}' has nothing to zoom to")
+        problem = blank_map_problem()
+        if problem:
+            raise ValueError(problem)
         try:
             rect = QgsCoordinateTransform(found.crs(), target, project).transformBoundingBox(rect)
         except QgsCsException:
             raise ValueError(f"'{found.name()}' cannot be shown in the CRS of the map") from None
     else:
+        problem = blank_map_problem()
+        if problem:
+            raise ValueError(problem)
         canvas.zoomToFullExtent()
         return {'extent_wkt': canvas.extent().asWktPolygon(), 'scale': canvas.scale()}
     coordinates = (rect.xMinimum(), rect.xMaximum(), rect.yMinimum(), rect.yMaximum())
