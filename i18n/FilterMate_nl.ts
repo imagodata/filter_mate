@@ -1985,6 +1985,11 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
         <translation>Gegevens nog in het geheugen</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Gegevens nog in de tijdelijke map</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Gedownloade gegevens en resultaten staan in het geheugen. Sla het project met de lagen op om ze na het sluiten van QGIS te behouden.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Bij Nee blijven deze gegevens in het geheugen en gaan ze verloren wanneer het project wordt gesloten.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Gedownloade gegevens en resultaten bij dit project opslaan?
+{}
+
+Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren wanneer het project wordt gesloten.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Map: {6}</translation>
         <translation>Kopie in het geheugen: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} aanvragen, maximaal {5:.0f} MB. Sla het project en de lagen op om de kopie te behouden.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Kopie in de tijdelijke map van QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} aanvragen, maximaal {5:.0f} MB. Sla het project en de lagen op om de kopie te behouden.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Kopie van de zichtbare objecten in het geheugen, maximaal {0}. Sla het project en de lagen op om de kopie te behouden.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Kopie van de zichtbare objecten in de tijdelijke map van QGIS, maximaal {0}. Sla het project en de lagen op om de kopie te behouden.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

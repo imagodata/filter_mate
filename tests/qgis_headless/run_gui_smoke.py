@@ -16,6 +16,7 @@ Prints one ``PASS`` / ``FAIL`` / ``SKIP`` / ``XFAIL`` line per check, like ``run
 """
 import faulthandler
 import importlib
+import importlib.util
 import json
 import logging
 import os
@@ -8293,6 +8294,557 @@ def s_agent_undo_check():
 
 AGENT_UNDO_STEPS = [s_agent_undo_begin, s_agent_undo_turn, s_agent_undo_check]
 
+
+# --- a QGIS temporary layer filtered by the dock as the in-memory GeoPackage the agent makes (FM_ONLY=temporary) -----
+# 2026-11-29 (lot 1, the layers of the agent as QGIS temporary layers): the same buildings as a ``memory`` layer and as a
+# GeoPackage on /vsimem opened by OGR, each the target of FILTERING; the counts expected come from GDAL. FM_TEMP_SIZES:
+# the numbers of buildings (default 3000).
+
+TEMP = {'times': []}
+TEMP_X0, TEMP_Y0, TEMP_STEP = 600000.0, 6600000.0, 20.0
+
+
+def _temp_zone(col0, col1, row0, row1):
+    x_min, x_max = TEMP_X0 + TEMP_STEP * col0 - 5, TEMP_X0 + TEMP_STEP * col1 - 5
+    y_min, y_max = TEMP_Y0 + TEMP_STEP * row0 - 5, TEMP_Y0 + TEMP_STEP * row1 - 5
+    return f'POLYGON(({x_min} {y_min}, {x_max} {y_min}, {x_max} {y_max}, {x_min} {y_max}, {x_min} {y_min}))'
+
+
+def _temp_ids(rows, wkt, test):
+    from osgeo import ogr
+    polygon = ogr.CreateGeometryFromWkt(wkt)
+    kept = set()
+    for bid, shape_wkt in rows:
+        shape = ogr.CreateGeometryFromWkt(shape_wkt)
+        if (test == 'buffer' and shape.Distance(polygon) <= 15.0) or (test == 'within' and shape.Within(polygon)) \
+                or (test == 'intersects' and shape.Intersects(polygon)):
+            kept.add(bid)
+    return kept
+
+
+def s_temp_setup():
+    from qgis.core import QgsFeature, QgsGeometry, QgsVectorFileWriter
+    import uuid
+    names = []
+    for size in [int(value) for value in os.environ.get('FM_TEMP_SIZES', '3000').split(',') if value]:
+        rows_count = max(1, int(round((size * 5 / 6) ** 0.5)))
+        cols = max(1, int(round(size / rows_count)))
+        rows = []
+        for row in range(rows_count):
+            for col in range(cols):
+                x, y = TEMP_X0 + TEMP_STEP * col, TEMP_Y0 + TEMP_STEP * row
+                rows.append((row * cols + col + 1, f'POLYGON(({x} {y}, {x + 10} {y}, {x + 10} {y + 10}, {x} {y + 10}, {x} {y}))'))
+        small = cols > 200
+        fractions = {'A': (0.17, 0.25, 0.20, 0.28), 'B': (0.21, 0.30, 0.24, 0.33), 'BIG': (0.17, 0.50, 0.20, 0.50)} \
+            if small else {'A': (0.17, 0.5, 0.2, 0.6), 'B': (0.33, 0.75, 0.3, 0.8), 'BIG': (0.0, 0.7, 0.0, 1.0)}
+        zones = {name: _temp_zone(int(cols * a), int(cols * b), int(rows_count * c), int(rows_count * d))
+                 for name, (a, b, c, d) in fractions.items()}
+        label = f"{len(rows)}"
+        made = {}
+        folder = tempfile.mkdtemp(prefix='fm_temp_disk_')
+        for kind in ('memory', 'gpkg', 'disk'):  # disk: a GeoPackage file, to tell /vsimem from GeoPackage
+            buildings = QgsVectorLayer('Polygon?crs=EPSG:2154&field=bid:integer', f'tb{label} {kind}', 'memory')
+            features = []
+            for bid, wkt in rows:
+                feature = QgsFeature(buildings.fields())
+                feature.setGeometry(QgsGeometry.fromWkt(wkt))
+                feature.setAttributes([bid])
+                features.append(feature)
+            buildings.dataProvider().addFeatures(features)
+            zone_layer = QgsVectorLayer('Polygon?crs=EPSG:2154&field=zid:string(4)', f'tz{label} {kind}', 'memory')
+            features = []
+            for name, wkt in zones.items():
+                feature = QgsFeature(zone_layer.fields())
+                feature.setGeometry(QgsGeometry.fromWkt(wkt))
+                feature.setAttributes([name])
+                features.append(feature)
+            zone_layer.dataProvider().addFeatures(features)
+            if kind in ('gpkg', 'disk'):
+                opened = []
+                for memory_layer in (buildings, zone_layer):
+                    file_name = memory_layer.name().replace(' ', '_') + '.gpkg'
+                    # gpkg: on GDAL /vsimem, where the agent's store was before 2026-11-29.
+                    path = f"/vsimem/fm-temp-{uuid.uuid4().hex}/{file_name}" if kind == 'gpkg' \
+                        else os.path.join(folder, file_name)
+                    options = QgsVectorFileWriter.SaveVectorOptions()
+                    options.driverName, options.layerName = 'GPKG', 'data'
+                    writer = getattr(QgsVectorFileWriter, 'writeAsVectorFormatV3', None)
+                    (writer or QgsVectorFileWriter.writeAsVectorFormatV2)(memory_layer, path, project.transformContext(),
+                                                                         options)
+                    opened.append(QgsVectorLayer(f'{path}|layername=data', memory_layer.name(), 'ogr'))
+                buildings, zone_layer = opened
+            made[kind] = (buildings, zone_layer)
+            project.addMapLayers([buildings, zone_layer])
+            names += [buildings.name(), zone_layer.name()]
+        TEMP.setdefault('sizes', []).append((label, rows, zones, made))
+    check('temporary: the memory layers are temporary for QGIS, the GeoPackages on /vsimem are not',
+          all(made['memory'][0].isTemporary() and not made['gpkg'][0].isTemporary()
+              for _label, _rows, _zones, made in TEMP['sizes']))
+    return lambda: registered(*names) and tasks_idle()
+
+
+def _temp_operator(operator):
+    d = dock()
+    d.pushButton_checkable_filtering_current_layer_combine_operator.setChecked(operator is not None)
+    if operator is not None:
+        for combo in (d.comboBox_filtering_source_layer_combine_operator, d.comboBox_filtering_other_layers_combine_operator):
+            index = combo.findText(operator)
+            combo.setCurrentIndex(index if index >= 0 else {'AND': 0, 'AND NOT': 1, 'OR': 2}[operator])
+
+
+def _temp_filter_steps(label, source_name, target_name, runs, wanted, field='zid', key='bid', known=''):
+    """Steps of one case: each run picks the source, sets the zone (by ``field``), the target, the predicates, the
+    buffer and the operator, filters; then the target is counted against ``wanted`` (values of ``key``, None: the
+    feature ids). ``known``: why the case is known to fail (XFAIL)."""
+    steps = []
+
+    def pick():
+        layer(target_name).setSubsetString('')
+        TEMP['messages'] = []
+        return pick_vector(source_name)
+    steps.append(pick)
+    for number, (zone_name, predicate, buffer, operator) in enumerate(runs):
+        def select(zone_name=zone_name, predicate=predicate, buffer=buffer, operator=operator):
+            d = dock()
+            layer(source_name).setSubsetString('')
+            d.mGroupBox_exploring_custom_selection.setChecked(True)
+            d.mFieldExpressionWidget_exploring_custom_selection.setExpression(f"\"{field}\" = '{zone_name}'")
+            set_targets([target_name])
+            set_predicates([predicate])
+            d.pushButton_checkable_filtering_buffer_value.setChecked(bool(buffer))
+            buffer_box().setValue(buffer)
+            _temp_operator(operator)
+            ready = targets_ready([target_name])
+            return waits(2.0, lambda: ready() and tasks_idle())
+
+        def run():
+            iface.messageBar().clearWidgets()
+            TEMP['started'] = time.perf_counter()
+            run_task('filter')
+            seen = {}
+
+            def done():
+                if not tasks_idle():
+                    return False
+                seen.setdefault('idle', time.perf_counter())
+                return time.perf_counter() - TEMP['started'] > 2.5
+            TEMP['seen'] = seen
+            return done
+
+        def after():
+            elapsed = TEMP['seen'].get('idle', time.perf_counter()) - TEMP['started']
+            TEMP['times'].append((label, elapsed))
+            print(f"TIME dock {label}: filter run {elapsed * 1000:.0f} ms (to within 250 ms)", flush=True)
+            TEMP['messages'] += message_bar_texts()
+            return None
+        steps += [select, run, after]
+
+    def verify():
+        target = layer(target_name)
+        started = time.perf_counter()
+        bids = {feature[key] if key else feature.id() for feature in target.getFeatures()}
+        read = time.perf_counter() - started
+        print(f"TIME dock {label}: read of the target {read * 1000:.0f} ms", flush=True)
+        check(f"temporary dock {label}", bids == wanted,
+              f"expected {len(wanted)}, got {len(bids)} (featureCount() {target.featureCount()}); "
+              f"subset={target.subsetString()[:100]!r} ({len(target.subsetString())} chars); "
+              f"messages={TEMP['messages'][:3]}", expected_failure=known)
+        _temp_operator(None)
+        dock().pushButton_checkable_filtering_buffer_value.setChecked(False)
+        return None
+    steps.append(verify)
+    return steps
+
+
+def s_temp_cases():
+    """The steps of every case, made once the layers exist (their expected sets need the grid)."""
+    steps = []
+    for label, rows, zones, made in TEMP['sizes']:
+        ids = {name: _temp_ids(rows, wkt, 'intersects') for name, wkt in zones.items()}
+        small = len(rows) <= 10000
+        for kind in ('gpkg', 'disk', 'memory'):
+            target, source = made[kind][0].name(), made[kind][1].name()
+            prefix = f"{label} {kind} target, {kind} source"
+            cases = [('intersects BIG', [('BIG', 'Intersect', 0.0, None)], ids['BIG']),
+                     ('intersects A', [('A', 'Intersect', 0.0, None)], ids['A'])]
+            if small:
+                cases += [
+                    ('are within A', [('A', 'Are within', 0.0, None)], _temp_ids(rows, zones['A'], 'within')),
+                    ('intersects A buffered 15 m', [('A', 'Intersect', 15.0, None)], _temp_ids(rows, zones['A'], 'buffer')),
+                    ('A then B, no operator', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, None)], ids['B']),
+                    ('A then OR B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')], ids['A'] | ids['B']),
+                    ('A then AND B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND')], ids['A'] & ids['B']),
+                    # A GeoPackage subset of a geometric filter is replaced by NOT (new) under AND NOT (the rule of
+                    # 2026-11-12, check_geo_combine.py); a key list (memory) gives (keys) AND NOT (new).
+                    ('A then AND NOT B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND NOT')],
+                     (ids['A'] if kind == 'memory' else {bid for bid, _wkt in rows}) - ids['B']),
+                    ('BIG then OR B', [('BIG', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')],
+                     ids['BIG'] | ids['B'])]
+            for name, runs, wanted in cases:
+                known = ''
+                if kind == 'gpkg':
+                    known = 'the dock cannot read a GeoPackage on /vsimem (Python sqlite3 opens files only)'
+                elif kind == 'memory' and ('no operator' in name or 'OR' in name):
+                    known = 'a memory target already filtered is read through its filter by the dock'
+                elif kind == 'memory' and name == 'intersects BIG' and not small:
+                    known = 'more than 5,000 keys are refused on a memory target by the dock'
+                steps += _temp_filter_steps(f"{prefix} {name}", source, target, runs, wanted, known=known)
+        if small:  # the mixed pairs, once
+            for target_kind, source_kind in (('memory', 'gpkg'), ('gpkg', 'memory')):
+                target, source = made[target_kind][0].name(), made[source_kind][1].name()
+                steps += _temp_filter_steps(f"{label} {target_kind} target, {source_kind} source intersects A",
+                                            source, target, [('A', 'Intersect', 0.0, None)], ids['A'],
+                                            known='the dock cannot read a GeoPackage on /vsimem (Python sqlite3 opens '
+                                            'files only)' if target_kind == 'gpkg' else '')
+    index = STEPS.index(s_temp_cases)
+    STEPS[index + 1:index + 1] = steps
+    return None
+
+
+TEMP_STEPS = [s_temp_setup, s_temp_cases]
+
+
+# --- the layers the agent makes, files of the temporary folder of QGIS, filtered by the dock (FM_ONLY=agent_temporary)
+# 2026-11-29: they were GeoPackages on GDAL /vsimem, of which the dock kept no feature. Each layer is made by the
+# function its tool calls, then filtered by the agent (cross_filter) and by the dock (FILTERING), the counts expected
+# read by GDAL in its file. Then: Undo / Redo, the mark of QGIS in the layer tree, its warning when the project closes,
+# the question of a native Save, Save project and layers, the folder emptied, the project read again.
+
+ATL = {'layers': [], 'zone_osm': 'POLYGON((4.795 45.745, 4.815 45.745, 4.815 45.755, 4.795 45.755, 4.795 45.745))'}
+_EAST_A = 'POLYGON((700700 6599400, 700800 6599400, 700800 6599500, 700700 6599500, 700700 6599400))'
+
+
+def _atl_mod(name):
+    return importlib.import_module(f'{PACKAGE}.{name}')
+
+
+def _atl_file_ids(source, zone_wkt):
+    """The feature ids of the file of ``source`` whose geometry meets ``zone_wkt``, read by GDAL (not QGIS)."""
+    from osgeo import ogr
+    path, _, rest = source.partition('|')
+    options = dict(part.split('=', 1) for part in rest.split('|') if '=' in part)
+    dataset = ogr.Open(path)
+    table = dataset.GetLayerByName(options['layername']) if options.get('layername') else dataset.GetLayer(0)
+    zone = ogr.CreateGeometryFromWkt(zone_wkt)
+    ids = {feature.GetFID() for feature in table
+           if feature.GetGeometryRef() is not None and feature.GetGeometryRef().Intersects(zone)}
+    dataset = None
+    return ids
+
+
+def _atl_tool():
+    if 'tool' not in ATL:
+        from qgis.utils import plugins
+        accessor = _atl_mod('filtermate_api.qgis_accessor').QGISFilterMateAccessor(plugins[PACKAGE].get_public_api(),
+                                                                                  plugins[PACKAGE])
+        executor = _atl_mod('core.agent.tool_executor').ToolExecutor(
+            _atl_mod('core.agent.tool_catalog').chat_tools(),
+            _atl_mod('filtermate_api.agent_tools').build_handlers(accessor, tempfile.mkdtemp(prefix='fm_atl_exports_')))
+        call = _atl_mod('core.agent.messages').ToolCallPart
+
+        def tool(name, **arguments):
+            result = executor.execute(call('c', name, arguments))
+            return result.is_error, result.content
+        ATL['tool'] = tool
+    return ATL['tool']
+
+
+def _atl_keep(label, layer_id, zone_layer, zone_field, zone_value, zone_wkt):
+    ATL['layers'].append({'label': label, 'id': layer_id, 'zone_layer': zone_layer, 'field': zone_field,
+                          'value': zone_value, 'wkt': zone_wkt})
+
+
+def s_atl_make():
+    """Every producer the agent has here, without the network: contours, Processing (native and a file-only
+    provider), a cartogram, OpenStreetMap from a local Overpass server, a download, a raster, an empty output."""
+    from unittest.mock import patch
+    from types import SimpleNamespace
+    terrain = _atl_mod('adapters.public_api.terrain')
+    processing_tools = _atl_mod('adapters.public_api.processing_tools')
+    cartograms = _atl_mod('adapters.public_api.cartograms')
+    effects = _atl_mod('adapters.agent.turn_effects')
+    call = _atl_mod('core.agent.messages').ToolCallPart
+    zones, dem = layer('zones'), layer('dem')
+    recorder = effects.EffectsRecorder()
+    recorder.before_call(call('u', 'contour_lines', {}))
+    made = terrain.contour_lines(dem.id(), 10.0, name='Contours agent')
+    recorder.after_call()
+    ATL['undo'] = (made['layer_id'], recorder.finish())
+    _atl_keep('contours', made['layer_id'], 'zones', 'name', 'east_a', _EAST_A)
+    made = processing_tools.run_algorithm('native:buffer', {'INPUT': zones.id(), 'DISTANCE': 30},
+                                          names={'OUTPUT': 'Buffer agent'})
+    _atl_keep('native:buffer', made['layers'][0]['layer_id'], 'zones', 'name', 'east_a', _EAST_A)
+    try:
+        made = processing_tools.run_algorithm('gdal:convertformat', {'INPUT': zones.id()},
+                                              names={'OUTPUT': 'GDAL copy agent'})
+    except ValueError as exc:
+        made = {'layers': [], 'error': str(exc)}
+    check('temporary agent: a file-only provider (GDAL) runs without a folder chosen first', made['layers'], str(made))
+    if made['layers']:
+        _atl_keep('gdal:convertformat (file-only)', made['layers'][0]['layer_id'], 'zones', 'name', 'east_a', _EAST_A)
+    valued = processing_tools.run_algorithm('native:fieldcalculator', {
+        'INPUT': zones.id(), 'FIELD_NAME': 'value', 'FIELD_TYPE': 1, 'FORMULA': '$id * 10'},
+        names={'OUTPUT': 'Valued agent'})['layers'][0]['layer_id']
+    made = cartograms.make_cartogram(valued, 'value', 'noncontiguous', name='Cartogram agent')
+    _atl_keep('cartogram', made['layer_id'], 'zones', 'name', 'east_a', _EAST_A)
+    made = processing_tools.run_algorithm('native:slope', {'INPUT': dem.id()}, names={'OUTPUT': 'Slope agent'})
+    ATL['raster'] = made['layers'][0]['layer_id']
+    # OpenStreetMap, from an Overpass server of this machine (the fixtures of check_agent_osm.py).
+    spec = importlib.util.spec_from_file_location('osm_bench', os.path.join(REPO, 'tests', 'qgis_headless', 'check_agent_osm.py'))
+    osm_bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(osm_bench)
+    state = {'status': 200, 'body': osm_bench.osm_document(), 'delay': 0.0, 'asked': []}
+    server = osm_bench.serve_overpass(state)
+    sources = _atl_mod('core.agent.sources')
+    mine = sources.make_source(f"http://127.0.0.1:{server.server_address[1]}/api/interpreter", 'overpass', 'Banc')
+    made = _atl_mod('adapters.public_api.osm_features').add_osm_features(
+        sources.platform_name(mine), [{'key': 'building'}], extent_wkt=osm_bench.LYON, crs='EPSG:4326',
+        geometry='polygons', name='Buildings agent', extra_domains=sources.platform_domains([mine]))
+    server.shutdown()
+    zone_osm = QgsVectorLayer('Polygon?crs=EPSG:4326&field=zid:string(4)', 'tz osm', 'memory')
+    from qgis.core import QgsFeature, QgsGeometry
+    feature = QgsFeature(zone_osm.fields())
+    feature.setGeometry(QgsGeometry.fromWkt(ATL['zone_osm']))
+    feature.setAttributes(['L'])
+    zone_osm.dataProvider().addFeatures([feature])
+    project.addMapLayer(zone_osm)
+    _atl_keep('add_osm_features', made['layers'][0]['layer_id'], 'tz osm', 'zid', 'L', ATL['zone_osm'])
+    # A whole-file download, the server replaced by its answer (as check_agent_data_store.py does).
+    project_control = _atl_mod('adapters.public_api.project_control')
+    remote = _atl_mod('core.agent.open_data').RemoteFile
+    points = [(700750, 6599450), (700720, 6599480), (700625, 6599125), (700150, 6599450), (700900, 6599900)]
+    data = json.dumps({'type': 'FeatureCollection', 'crs': {'type': 'name', 'properties': {'name': 'EPSG:2154'}},
+                       'features': [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': list(xy)},
+                                     'properties': {'n': index}} for index, xy in enumerate(points)]}).encode()
+
+    def fetch(url, **kwargs):
+        kwargs['sink'](data)
+        return SimpleNamespace(status=200, headers={'content-type': 'application/geo+json'})
+    with patch.object(project_control, '_probe', return_value=('https://example.org/points.geojson',
+                                                                 remote('points.geojson', False, len(data)))), \
+            patch.object(project_control, 'resolved_problem', return_value=''), \
+            patch.object(project_control, 'fetch', side_effect=fetch):
+        made = project_control.add_layer('https://example.org/points.geojson', 'Download agent')
+    _atl_keep('add_layer https', made['layer_id'], 'zones', 'name', 'east_a', _EAST_A)
+    store = _atl_mod('adapters.agent.data_store')
+    ATL['root'] = store.store_for(project).root
+    for row in ATL['layers'] + [{'label': 'raster (native:slope)', 'id': ATL['raster']}]:
+        found = project.mapLayer(row['id'])
+        path = store.managed_path(found.source()) if found is not None else ''
+        check(f"temporary agent: {row['label']} is a file of the temporary folder of QGIS, temporary for QGIS",
+              found is not None and found.isValid() and bool(path) and os.path.isfile(path)
+              and path.startswith(ATL['root'] + '/') and '/vsimem/' not in found.source() and found.isTemporary(),
+              f"{found.source() if found is not None else None} isTemporary={found.isTemporary() if found else None}")
+    print(f"INFO temporary agent: the store is {ATL['root']}", flush=True)
+    return settled()
+
+
+def s_atl_agent_filters():
+    tool = _atl_tool()
+    for row in ATL['layers']:
+        target = project.mapLayer(row['id'])
+        source = layer(row['zone_layer'])
+        wanted = _atl_file_ids(target.source(), row['wkt'])
+        target.setSubsetString('')
+        source.selectByExpression(f"\"{row['field']}\" = '{row['value']}'")
+        error, content = tool('cross_filter', source_layer=source.id(), target_layers=[target.id()],
+                              predicates=['Intersect'], buffer=0)
+        got = {feature.id() for feature in target.getFeatures()}
+        check(f"temporary agent: the agent's cross_filter on {row['label']} keeps what GDAL counts",
+              not error and got == wanted and wanted, f"expected {len(wanted)}, got {len(got)}; {content[:200]}")
+        target.setSubsetString('')
+        source.removeSelection()
+    return settled()
+
+
+def s_atl_dock_cases():
+    steps = []
+    for row in ATL['layers']:
+        target = project.mapLayer(row['id'])
+        wanted = _atl_file_ids(target.source(), row['wkt'])
+        steps += _temp_filter_steps(f"agent layer {row['label']}", row['zone_layer'], target.name(),
+                                    [(row['value'], 'Intersect', 0.0, None)], wanted, field=row['field'], key=None)
+
+    def clean():
+        for row in ATL['layers']:
+            project.mapLayer(row['id']).setSubsetString('')
+        layer('zones').setSubsetString('')
+        return settled()
+    steps.append(clean)
+    index = STEPS.index(s_atl_dock_cases)
+    STEPS[index + 1:index + 1] = steps
+    return None
+
+
+def s_atl_undo_redo():
+    effects = _atl_mod('adapters.agent.turn_effects')
+    layer_id, done = ATL['undo']
+    contours = project.mapLayer(layer_id)
+    path, count = _atl_mod('adapters.agent.data_store').managed_path(contours.source()), contours.featureCount()
+    effects.apply_effects(done, undo=True)
+    check('temporary agent: Undo takes the contours away, their file stays for Redo',
+          project.mapLayer(layer_id) is None and os.path.isfile(path))
+    effects.apply_effects(done, undo=False)
+    back = project.mapLayer(layer_id)
+    check('temporary agent: Redo brings them back from their file, every feature, temporary still',
+          back is not None and back.isValid() and back.featureCount() == count and back.isTemporary(),
+          f"{back.featureCount() if back else None} / {count}")
+    return settled()
+
+
+def _atl_modals(texts, answer='reject'):
+    """A timer that reads every modal box shown (title, text) into ``texts`` and answers it: ``reject`` its
+    Cancel / No button, ``no`` its No button."""
+    from qgis.PyQt.QtWidgets import QMessageBox
+
+    def look():
+        box = QApplication.activeModalWidget()
+        if not isinstance(box, QMessageBox) or getattr(box, '_fm_seen', False):
+            return
+        box._fm_seen = True
+        texts.append((box.windowTitle(), box.text()))
+        roles = {box.buttonRole(button): button for button in box.buttons()}
+        wanted = [QMessageBox.ButtonRole.RejectRole, QMessageBox.ButtonRole.NoRole] if answer == 'reject' \
+            else [QMessageBox.ButtonRole.NoRole, QMessageBox.ButtonRole.RejectRole]
+        button = next((roles[role] for role in wanted if role in roles), None)
+        (button.click if button is not None else box.reject)()
+    timer = QTimer()
+    timer.setInterval(100)
+    timer.timeout.connect(look)
+    timer.start()
+    return timer
+
+
+def s_atl_tree_mark():
+    """The mark QGIS puts on a temporary layer in the layer tree, for a vector and a raster of the agent; a click."""
+    view = iface.layerTreeView()
+    for label, layer_id in (('vector (contours)', ATL['undo'][0]), ('raster (slope)', ATL['raster'])):
+        node = project.layerTreeRoot().findLayer(layer_id)
+        tips = [indicator.toolTip() for indicator in view.indicators(node)] if node is not None else []
+        print(f"INFO temporary agent: indicators of the {label} on QGIS {Qgis.QGIS_VERSION}: {tips}", flush=True)
+        check(f"temporary agent: QGIS marks the {label} as temporary in the layer tree",
+              any('emporary' in tip for tip in tips), str(tips))
+        marks = [indicator for indicator in view.indicators(node) if 'emporary' in indicator.toolTip()] if node else []
+        if marks:
+            texts = []
+            timer = _atl_modals(texts)
+            index = view.layerTreeModel().node2index(node)
+            marks[0].clicked.emit(index)
+            pump(1500)
+            timer.stop()
+            for widget in QApplication.topLevelWidgets():  # a dialog that is not modal (Save Vector Layer as...)
+                if widget.isVisible() and widget.windowTitle() and widget is not iface.mainWindow() \
+                        and widget.isWindow() and 'Save' in widget.windowTitle():
+                    texts.append((widget.windowTitle(), '(window)'))
+                    widget.close()
+            source = project.mapLayer(layer_id).source()
+            print(f"INFO temporary agent: a click on the mark of the {label} shows {texts}; the layer still reads "
+                  f"{source}", flush=True)
+    return settled()
+
+
+def s_atl_close_warning():
+    """What QGIS says when the project closes with these layers (answered Cancel: nothing changes), then with its
+    option to ask about temporary layers off."""
+    from qgis.core import QgsSettings
+    texts = []
+    timer = _atl_modals(texts)
+    iface.newProject(True)
+    pump(300)
+    timer.stop()
+    print(f"INFO temporary agent: closing the project on QGIS {Qgis.QGIS_VERSION} asks {texts}", flush=True)
+    check('temporary agent: QGIS warns of temporary layers when the project closes',
+          any('temporary' in text.lower() for _title, text in texts) and project.mapLayer(ATL['undo'][0]) is not None,
+          str(texts))
+    section = getattr(QgsSettings, 'Section', QgsSettings).App
+    settings = QgsSettings()
+    previous = settings.value('askToSaveMemoryLayers', True, bool, section)
+    settings.setValue('askToSaveMemoryLayers', False, section)
+    texts_off = []
+    timer = _atl_modals(texts_off)
+    iface.newProject(True)
+    pump(300)
+    timer.stop()
+    settings.setValue('askToSaveMemoryLayers', previous, section)
+    print(f"INFO temporary agent: with askToSaveMemoryLayers off it asks {texts_off}", flush=True)
+    check('temporary agent: the option of QGIS turns that warning off', project.mapLayer(ATL['undo'][0]) is not None
+          and not any('temporary' in text.lower() for _title, text in texts_off), str(texts_off))
+    return settled()
+
+
+def s_atl_native_save():
+    """A native Save of QGIS: the plugin asks whether to copy the data beside the project (answered No)."""
+    folder = tempfile.mkdtemp(prefix='fm_atl_native_')
+    texts = []
+    timer = _atl_modals(texts, answer='no')
+    project.setFileName(os.path.join(folder, 'native.qgz'))
+    written = project.write()
+    pump(300)
+    timer.stop()
+    print(f"INFO temporary agent: a native Save asks {texts}", flush=True)
+    check('temporary agent: a native Save asks to keep the data, and No leaves them in the temporary folder',
+          written and any('temporary folder of QGIS' in text for _title, text in texts)
+          and project.mapLayer(ATL['undo'][0]).isTemporary(), str(texts))
+    return settled()
+
+
+def s_atl_save():
+    store = _atl_mod('adapters.agent.data_store')
+    # Outside the temporary location of the system (FM_DURABLE_DIR, with TMPDIR elsewhere): QGIS takes any file there
+    # for a temporary one.
+    folder = tempfile.mkdtemp(prefix='fm_atl_saved_', dir=os.environ.get('FM_DURABLE_DIR') or None)
+    path = os.path.join(folder, 'agent layers.qgz')
+    ATL['saved'] = path
+    ATL['counts'] = {row['id']: project.mapLayer(row['id']).featureCount() for row in ATL['layers']}
+    store.persist(project, path)
+    ids = [row['id'] for row in ATL['layers']] + [ATL['raster']]
+    durable = [project.mapLayer(layer_id) for layer_id in ids]
+    check('temporary agent: Save project and layers copies every layer beside the project, no longer temporary',
+          all(found.isValid() and not found.isTemporary() and os.path.dirname(found.source().split('|')[0]) == folder
+              for found in durable),
+          str([(found.name(), found.isTemporary(), found.source()[-60:]) for found in durable]))
+    return settled()
+
+
+def s_atl_empty_layer():
+    """Only an empty temporary layer of the agent left: does QGIS still warn when the project closes?"""
+    made = _atl_mod('adapters.public_api.processing_tools').run_algorithm(
+        'native:extractbyexpression', {'INPUT': layer('zones').id(), 'EXPRESSION': 'FALSE'},
+        names={'OUTPUT': 'Empty agent'})
+    rows = made['layers']
+    empty = project.mapLayer(rows[0]['layer_id']) if rows else None
+    texts = []
+    timer = _atl_modals(texts)
+    iface.newProject(True)
+    pump(300)
+    timer.stop()
+    print(f"INFO temporary agent: an empty temporary layer ({empty.featureCount() if empty else None} features, "
+          f"temporary {empty.isTemporary() if empty else None}): closing asks {texts}", flush=True)
+    if empty is not None:
+        project.removeMapLayer(empty.id())
+    return settled()
+
+
+def s_atl_close_and_read():
+    root = ATL['root']
+    project.clear()
+    pump(300)
+    left = [os.path.join(parent, name) for parent, _folders, names in os.walk(root) for name in names] \
+        if os.path.isdir(root) else []
+    check('temporary agent: closing the project empties its folder in the temporary folder of QGIS',
+          not os.path.isdir(root), str(left[:5]))
+    read = project.read(ATL['saved'])
+    again = [project.mapLayer(layer_id) for layer_id in ATL['counts']]
+    check('temporary agent: the saved project is read again with every layer and feature',
+          read and all(found is not None and found.isValid() and found.featureCount() == ATL['counts'][found.id()]
+                       for found in again), str([(found.name(), found.featureCount()) if found else None
+                                                 for found in again]))
+    return settled()
+
+
+AGENT_TEMP_STEPS = [s_atl_make, s_atl_agent_filters, s_atl_dock_cases, s_atl_undo_redo, s_atl_tree_mark,
+                    s_atl_close_warning, s_atl_native_save, s_atl_save, s_atl_empty_layer, s_atl_close_and_read]
+
 STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_check, s_rail_width_check, s_rail_width_after, s_rail_short, s_rail_short_check, s_rail_tall_check,
          s_ui_profile_check, s_agent_settings, s_agent_settings_check, s_agent_settings_undo_check,
          s_agent_settings_card_check, s_agent_settings_link_check, s_agent_settings_profile_check,
@@ -8502,6 +9054,10 @@ if os.environ.get('FM_ONLY') == 'drive':  # EXPLORING driven by the agent (set_e
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *DRIVE_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'agent_undo':  # Undo and Redo take the last turn of the agent out of its focus
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *AGENT_UNDO_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'temporary':  # a QGIS temporary layer filtered as the in-memory GeoPackage
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *TEMP_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'agent_temporary':  # the layers the agent makes, in the temporary folder of QGIS
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *AGENT_TEMP_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'options':  # the menu of the options of the agent alone
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *OPTION_STEPS, s_finish]
 

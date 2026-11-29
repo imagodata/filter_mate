@@ -5,7 +5,7 @@ A WFS, OGC API Features or ArcGIS Feature Service layer is copied to a GeoPackag
 GeoTIFF (red, green, blue, alpha, with overviews). The copy is read in a background task, bounded in pixels,
 features and time (``APP.OPTIONS.STREAM_COPY``), then the layer reads it: same layer, same style, same filter.
 
-Agent copies stay in project memory until the user chooses to save them. Copies requested directly from the
+Agent copies are files of the project's store, in the temporary folder of QGIS, until the user saves them. Copies requested directly from the
 dock keep their existing destination policy. The project file keeps the address of the service and record
 (``filtermate/local_copy``): it opens anywhere, with or without FilterMate, and opened with FilterMate the layer
 finds its copy again when the file is there (:func:`reattach_project`).
@@ -91,7 +91,7 @@ def _writable(folder: str) -> bool:
 
 
 def copy_folder(project=None) -> str:
-    """Destination of a copy requested directly from the dock; agent plans use project memory instead."""
+    """Destination of a copy requested directly from the dock; agent plans use the project's store instead."""
     from qgis.core import QgsApplication, QgsProject
     project = project or QgsProject.instance()
     for folder in rules.folder_candidates(project.absoluteFilePath() or project.fileName(),
@@ -225,12 +225,11 @@ class CopyPlan:
 
     def summary(self) -> str:
         """What the user reads before the copy starts."""
-        place = _tr("Memory; save the project and its layers to keep the copy") \
-            if data_store.is_memory(self.path) else os.path.dirname(self.path)
+        place = os.path.dirname(self.path)
         if self.kind == rules.KIND_IMAGE and self.estimate is not None:
             unit = _crs_unit(self.crs)
-            if data_store.is_memory(self.path):
-                return _tr("Copy in memory: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, "
+            if data_store.is_managed(self.path):
+                return _tr("Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, "
                            "{5:.0f} MB at most. Save the project and its layers to keep it.").format(
                     self.estimate.columns, self.estimate.rows, self.resolution, unit, self.estimate.requests,
                     max(1.0, self.estimate.megabytes_at_most))
@@ -239,9 +238,9 @@ class CopyPlan:
                 self.estimate.columns, self.estimate.rows, self.resolution, unit, self.estimate.requests,
                 max(1.0, self.estimate.megabytes_at_most), place)
         most = f"{self.limits.max_features:,}".replace(",", "\u202f")
-        if data_store.is_memory(self.path):
-            return _tr("Copy of the visible features in memory, {0} at most. Save the project and its layers "
-                       "to keep it.").format(most)
+        if data_store.is_managed(self.path):
+            return _tr("Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the "
+                       "project and its layers to keep it.").format(most)
         return _tr("Copy of the features of the visible map, {0} at most.\n\nFolder: {1}").format(most, place)
 
 
@@ -442,7 +441,7 @@ class StreamCopyTask(QgsTask):
         base = _ProviderLayer.open(plan.provider, plan.source, plan.layer_name)
         if not base.isValid():
             raise RuntimeError(_tr("the service could not be opened"))
-        if not data_store.is_memory(plan.path):
+        if not data_store.is_managed(plan.path):
             os.makedirs(plan.folder, exist_ok=True)
         self.setProgress(1)
         path, unread = materialize_web_map(base, plan.area, plan.columns, plan.rows, self._canceled,
@@ -463,7 +462,7 @@ class StreamCopyTask(QgsTask):
         rect = bounded_rectangle(plan.area)
         limits = MaterializationLimits(max_features=plan.limits.max_features,
                                        timeout_seconds=float(plan.limits.timeout_seconds))
-        if not data_store.is_memory(plan.path):
+        if not data_store.is_managed(plan.path):
             os.makedirs(plan.folder, exist_ok=True)
         options = QgsVectorFileWriter.SaveVectorOptions()
         options.driverName = 'GPKG'
@@ -550,8 +549,8 @@ class StreamCopyTask(QgsTask):
 
 
 def _remove(path: str) -> None:
-    if path.startswith('/vsimem/'):
-        from ..agent import data_store
+    from ..agent import data_store
+    if data_store.is_managed(path):
         data_store.discard(path)
         return
     for suffix in ('', '-wal', '-shm', '.aux.xml', '.ovr', '.msk'):
@@ -667,11 +666,7 @@ def _is_managed_copy_name(name: str) -> bool:
 
 def _delete_copy_files(path: str) -> None:
     """Remove a copy and its sidecars (.ovr, .aux.xml, .qmd, after the full name as GDAL writes them); failures
-    are logged, never raised."""
-    if path.startswith('/vsimem/'):
-        from ..agent import data_store
-        data_store.discard(path)
-        return
+    are logged, never raised. A copy of the agent's store goes the same way: its folder goes with the project."""
     for candidate in [path] + ([path + suffix for suffix in (".ovr", ".aux.xml", ".qmd")] if path else []):
         try:
             if candidate and os.path.isfile(candidate):
@@ -1029,7 +1024,7 @@ def recopy_plan(layer, in_memory: bool = False) -> Tuple[CopyPlan, Optional[rule
     area = QgsRectangle(*record.extent)
     # A WMS draws at any resolution: twice the detail of a screen as wide as the first copy gives its resolution.
     width = int(round(area.width() / (2 * record.resolution))) if record.resolution > 0 else 0
-    plan = plan_copy(layer, area, crs, width, in_memory=in_memory or data_store.is_memory(record.path))
+    plan = plan_copy(layer, area, crs, width, in_memory=in_memory or data_store.is_managed(record.path))
     if plan.refusal:
         back_to(layer, record)
         return plan, record

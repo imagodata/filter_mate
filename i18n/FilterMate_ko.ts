@@ -1985,6 +1985,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>아직 메모리에 있는 데이터</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>아직 임시 폴더에 있는 데이터</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>다운로드한 데이터와 결과는 메모리에 있습니다. QGIS를 닫은 뒤에도 보관하려면 프로젝트와 레이어를 함께 저장하세요.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 아니요를 선택하면 데이터는 메모리에 남아 있다가 프로젝트를 닫을 때 사라집니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>다운로드한 데이터와 결과를 이 프로젝트 옆에 저장할까요?
+{}
+
+아니요를 선택하면 데이터는 QGIS 임시 폴더에 남아 있다가 프로젝트를 닫을 때 사라집니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Folder: {6}</source>
         <translation>메모리의 사본: {0} x {1} 픽셀, 픽셀당 {2:.3g} {3}, 요청 {4}회, 최대 {5:.0f} MB. 보관하려면 프로젝트와 레이어를 저장하세요.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>QGIS 임시 폴더의 사본: {0} x {1} 픽셀, 픽셀당 {2:.3g} {3}, 요청 {4}회, 최대 {5:.0f} MB. 보관하려면 프로젝트와 레이어를 저장하세요.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>메모리에 있는 보이는 피처의 사본, 최대 {0}개. 보관하려면 프로젝트와 레이어를 저장하세요.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>QGIS 임시 폴더에 있는 보이는 피처의 사본, 최대 {0}개. 보관하려면 프로젝트와 레이어를 저장하세요.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

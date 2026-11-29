@@ -196,7 +196,7 @@ def check_population(project, work):
               and made["attribution"] == real.attribution and "census" in made["note"] and "zonalstatisticsfb" in made["note"],
               made)
         kept = written() - already
-        check("population: one raster kept in memory", len(kept) == 1 and data_store.is_memory(layer.source()) and data_store.exists(layer.source())
+        check("population: one raster kept in the store, temporary for QGIS", layer.isTemporary() and len(kept) == 1 and data_store.is_managed(layer.source()) and data_store.exists(layer.source())
               and os.path.basename(os.path.dirname(layer.source())) in kept, layer.source())
         ranges = [wanted for command, path, wanted in asked if command == "GET" and path == TILE]
         check("population: the grid is read by parts, never whole", ranges and not [wanted for wanted in ranges if not wanted],

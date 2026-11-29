@@ -256,9 +256,10 @@ def check_features(project, work):
               sent["query"] == osm.overpass_query(osm.read_tags(HOSPITALS + [{"key": "building"}]), [4.78, 45.70, 4.92, 45.80])
               and sent["type"].startswith("application/x-www-form-urlencoded") and sent["path"] == "/api/interpreter",
               sent)
-        check("features: data stay in memory, the answer and config are discarded",
+        check("features: data stay in the store, the answer and config are discarded",
               len(kept() - before) == 1 and temporary() == drafts
-              and polygons.source().split("|")[0].endswith("openstreetmap.gpkg"), (kept() - before, temporary() - drafts))
+              and polygons.source().split("|")[0].endswith("openstreetmap.gpkg") and polygons.isTemporary(),
+              (kept() - before, temporary() - drafts))
         json.dumps(made)
         check("features: FilterMate is free again", operations.busy_reason() == "", operations.busy_reason())
         effects = recorder.finish()

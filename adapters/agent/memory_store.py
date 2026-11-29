@@ -215,6 +215,9 @@ def _temporary(source: str) -> bool:
     path = (source or "").split("|", 1)[0]
     if not path:
         return False
+    from .data_store import managed_path
+    if managed_path(source):  # the data of the agent, in the temporary folder of QGIS (data_store)
+        return True
     path = os.path.normcase(os.path.abspath(path))
     processing, system = _scratch_folders()
     if _inside(processing, path):

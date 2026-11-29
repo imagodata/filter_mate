@@ -1985,6 +1985,11 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
         <translation>Az adatok még a memóriában vannak</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Az adatok még az ideiglenes mappában vannak</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>A letöltött adatok és eredmények a memóriában vannak. Mentse a projektet a rétegeivel együtt, hogy a QGIS bezárása után is megmaradjanak.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Ha a Nemet választja, az adatok a memóriában maradnak, és a projekt bezárásakor elvesznek.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Menti a letöltött adatokat és eredményeket a projekt mellé?
+{}
+
+Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a projekt bezárásakor elvesznek.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Mappa: {6}</translation>
         <translation>Másolat a memóriában: {0} x {1} képpont, képpontonként {2:.3g} {3}, {4} kérés, legfeljebb {5:.0f} MB. Megőrzéséhez mentse a projektet és rétegeit.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Másolat a QGIS ideiglenes mappájában: {0} x {1} képpont, képpontonként {2:.3g} {3}, {4} kérés, legfeljebb {5:.0f} MB. Megőrzéséhez mentse a projektet és rétegeit.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>A látható elemek másolata a memóriában, legfeljebb {0}. Megőrzéséhez mentse a projektet és rétegeit.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>A látható elemek másolata a QGIS ideiglenes mappájában, legfeljebb {0}. Megőrzéséhez mentse a projektet és rétegeit.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

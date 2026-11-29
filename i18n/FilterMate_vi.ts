@@ -1985,6 +1985,11 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <translation>Dữ liệu vẫn trong bộ nhớ</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Dữ liệu vẫn trong thư mục tạm</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Dữ liệu tải xuống và kết quả được giữ trong bộ nhớ. Lưu dự án cùng các lớp để giữ chúng sau khi đóng QGIS.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Nếu chọn Không, dữ liệu vẫn ở trong bộ nhớ và sẽ mất khi đóng dự án.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Lưu dữ liệu tải xuống và kết quả cạnh dự án này?
+{}
+
+Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và sẽ mất khi đóng dự án.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Thư mục: {6}</translation>
         <translation>Bản sao trong bộ nhớ: {0} x {1} điểm ảnh, {2:.3g} {3} mỗi điểm ảnh, {4} yêu cầu, tối đa {5:.0f} MB. Lưu dự án và các lớp để giữ bản sao.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Bản sao trong thư mục tạm của QGIS: {0} x {1} điểm ảnh, {2:.3g} {3} mỗi điểm ảnh, {4} yêu cầu, tối đa {5:.0f} MB. Lưu dự án và các lớp để giữ bản sao.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Bản sao các đối tượng hiển thị trong bộ nhớ, tối đa {0}. Lưu dự án và các lớp để giữ bản sao.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Bản sao các đối tượng hiển thị trong thư mục tạm của QGIS, tối đa {0}. Lưu dự án và các lớp để giữ bản sao.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

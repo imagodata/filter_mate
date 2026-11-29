@@ -14854,8 +14854,18 @@ Dossier : {6}</translation>
         <translation>Copie en mémoire : {0} × {1} pixels, {2:.3g} {3} par pixel, {4} requêtes, {5:.0f} Mo au maximum. Enregistrez le projet et ses couches pour la conserver.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Copie dans le dossier temporaire de QGIS : {0} × {1} pixels, {2:.3g} {3} par pixel, {4} requêtes, {5:.0f} Mo au maximum. Enregistrez le projet et ses couches pour la conserver.</translation>
+    </message>
+    <message>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Copie des entités visibles en mémoire, {0} au maximum. Enregistrez le projet et ses couches pour la conserver.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Copie des entités visibles dans le dossier temporaire de QGIS, {0} au maximum. Enregistrez le projet et ses couches pour la conserver.</translation>
     </message>
     <message>
         <source>Memory; save the project and its layers to keep the copy</source>
@@ -15422,8 +15432,24 @@ If you choose No, these data stay in memory and will be lost when the project cl
 Si vous choisissez Non, ces données resteront en mémoire et seront perdues à la fermeture du projet.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Enregistrer les données téléchargées et les résultats à côté de ce projet ?
+{}
+
+Si vous choisissez Non, ces données resteront dans le dossier temporaire de QGIS et seront perdues à la fermeture du projet.</translation>
+    </message>
+    <message>
         <source>Data still in memory</source>
         <translation>Données encore en mémoire</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Données encore dans le dossier temporaire</translation>
     </message>
     <message>
         <source>Project data</source>

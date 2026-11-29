@@ -1985,6 +1985,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Δεδομένα ακόμη στη μνήμη</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Δεδομένα ακόμη στον προσωρινό φάκελο</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Τα ληφθέντα δεδομένα και τα αποτελέσματα διατηρούνται στη μνήμη. Αποθηκεύστε το έργο μαζί με τα επίπεδά του για να διατηρηθούν μετά το κλείσιμο του QGIS.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Αν επιλέξετε Όχι, τα δεδομένα παραμένουν στη μνήμη και θα χαθούν όταν κλείσει το έργο.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Να αποθηκευτούν τα ληφθέντα δεδομένα και τα αποτελέσματα δίπλα σε αυτό το έργο;
+{}
+
+Αν επιλέξετε Όχι, τα δεδομένα παραμένουν στον προσωρινό φάκελο του QGIS και θα χαθούν όταν κλείσει το έργο.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Folder: {6}</source>
         <translation>Αντίγραφο στη μνήμη: {0} x {1} εικονοστοιχεία, {2:.3g} {3} ανά εικονοστοιχείο, {4} αιτήματα, έως {5:.0f} MB. Αποθηκεύστε το έργο και τα επίπεδά του για να το διατηρήσετε.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Αντίγραφο στον προσωρινό φάκελο του QGIS: {0} x {1} εικονοστοιχεία, {2:.3g} {3} ανά εικονοστοιχείο, {4} αιτήματα, έως {5:.0f} MB. Αποθηκεύστε το έργο και τα επίπεδά του για να το διατηρήσετε.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Αντίγραφο των ορατών οντοτήτων στη μνήμη, έως {0}. Αποθηκεύστε το έργο και τα επίπεδά του για να το διατηρήσετε.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Αντίγραφο των ορατών οντοτήτων στον προσωρινό φάκελο του QGIS, έως {0}. Αποθηκεύστε το έργο και τα επίπεδά του για να το διατηρήσετε.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

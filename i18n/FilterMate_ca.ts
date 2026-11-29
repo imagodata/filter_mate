@@ -1985,6 +1985,11 @@ Hi esteu d'acord amb totes? No: no se n'executa cap.</translation>
         <translation>Dades encara en memòria</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Dades encara a la carpeta temporal</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Les dades baixades i els resultats es mantenen en memòria. Deseu el projecte amb les seves capes per conservar-los després de tancar el QGIS.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Si trieu No, aquestes dades es mantenen en memòria i es perdran en tancar el projecte.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Voleu desar les dades baixades i els resultats al costat d'aquest projecte?
+{}
+
+Si trieu No, aquestes dades es mantenen a la carpeta temporal de QGIS i es perdran en tancar el projecte.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Carpeta: {6}</translation>
         <translation>Còpia en memòria: {0} x {1} píxels, {2:.3g} {3} per píxel, {4} sol·licituds, {5:.0f} MB com a màxim. Deseu el projecte i les seves capes per conservar-la.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Còpia a la carpeta temporal de QGIS: {0} x {1} píxels, {2:.3g} {3} per píxel, {4} sol·licituds, {5:.0f} MB com a màxim. Deseu el projecte i les seves capes per conservar-la.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Còpia de les entitats visibles en memòria, {0} com a màxim. Deseu el projecte i les seves capes per conservar-la.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Còpia de les entitats visibles a la carpeta temporal de QGIS, {0} com a màxim. Deseu el projecte i les seves capes per conservar-la.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

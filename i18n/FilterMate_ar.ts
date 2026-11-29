@@ -1985,6 +1985,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>البيانات لا تزال في الذاكرة</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>البيانات لا تزال في المجلد المؤقت</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>تُحفظ البيانات المنزّلة والنتائج في الذاكرة. احفظ المشروع مع طبقاته للاحتفاظ بها بعد إغلاق QGIS.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 إذا اخترت «لا»، تبقى هذه البيانات في الذاكرة وتُفقد عند إغلاق المشروع.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>حفظ البيانات المنزّلة والنتائج بجانب هذا المشروع؟
+{}
+
+إذا اخترت «لا»، تبقى هذه البيانات في مجلد QGIS المؤقت وتُفقد عند إغلاق المشروع.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Folder: {6}</source>
         <translation>نسخة في الذاكرة: {0} x {1} بكسل، {2:.3g} {3} لكل بكسل، {4} طلبات، {5:.0f} MB كحد أقصى. احفظ المشروع وطبقاته للاحتفاظ بها.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>نسخة في مجلد QGIS المؤقت: {0} x {1} بكسل، {2:.3g} {3} لكل بكسل، {4} طلبات، {5:.0f} MB كحد أقصى. احفظ المشروع وطبقاته للاحتفاظ بها.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>نسخة من المعالم المرئية في الذاكرة، {0} كحد أقصى. احفظ المشروع وطبقاته للاحتفاظ بها.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>نسخة من المعالم المرئية في مجلد QGIS المؤقت، {0} كحد أقصى. احفظ المشروع وطبقاته للاحتفاظ بها.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

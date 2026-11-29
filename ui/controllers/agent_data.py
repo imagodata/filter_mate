@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
-"""The user's choice to keep agent geodata, independent of model permissions and autonomy."""
+"""The user's choice to keep agent geodata, independent of model permissions and autonomy.
+
+The data of the agent are files in the temporary folder of QGIS (``adapters/agent/data_store.py``), lost when the
+project closes. Save project and layers (the agent menu) copies them beside a project the user chooses; a native QGIS
+Save asks whether to do the same, since QGIS says nothing of layers read from its temporary folder when it saves.
+"""
 from __future__ import annotations
 
 import logging
-import os
 
 from ...adapters.agent import data_store
 from ...adapters.agent.save_location import remember_project_folder, suggested_project_path
@@ -36,7 +40,6 @@ class AgentDataController:
         from qgis.core import QgsProject
         self.host = host
         self.project = QgsProject.instance()
-        self._offered = set()
         self._saving = False
         self._unsaved = False
         self._generation = 0
@@ -64,7 +67,6 @@ class AgentDataController:
         if self._edit_commits is not None:
             self._edit_commits.close()
         self._generation += 1
-        self._offered.clear()
         self._unsaved = False
 
     def offer_edits(self, edits):
@@ -76,46 +78,14 @@ class AgentDataController:
             self._edit_commits = LayerEditCommits(self.host, self.project, self._busy)
         self._edit_commits.offer(edits)
 
-    def offer(self):
-        if save_offers_suppressed():
-            return
-        layers = data_store.pending_layers(self.project)
-        new = {(layer.id(), layer.source()) for layer in layers} - self._offered
-        if not new:
-            return
-        self._offered.update(new)
-        texts = {"chip": _tr("Data"), "heading": _tr("Keep this work?"),
-                 "yes": _tr("Save project and layers…"), "no": _tr("Continue in memory"),
-                 "allowed": _tr("Choose where to save the project and its layers."),
-                 "refused": _tr("The data stay in memory until this project is closed."),
-                 'always': _tr('Do not offer again this session'),
-                 'always_tip': _tr('Hide save suggestions until QGIS restarts. You can still save from the agent menu.'),
-                 'allowed_always': _tr('Save suggestions are hidden for this QGIS session. The data stay in memory.'),
-                 "layers": [layer.name() for layer in layers[:5]]}
-        path = suggested_project_path(self.project, layers)
-        description = _tr(
-            "Downloaded data and results are held in memory. Save the project together with its layers to "
-            "keep them after closing QGIS.")
-        description += "\n\n" + _tr("Suggested project: {}").format(path)
-        description += "\n" + _tr("Project and layers folder: {}").format(os.path.dirname(path))
-        card = self.host.panel.add_confirm_card(texts, description, True)
-        generation = self._generation
-        def answered(answer):
-            if generation != self._generation:
-                return
-            if answer == 'conversation':  # the card's third choice; this is a session preference, not a permission
-                suppress_save_offers()
-            elif answer == 'once':
-                self.save()
-        card.answered.connect(answered)
-
     def _ask_to_save(self, path):
         from qgis.PyQt.QtWidgets import QCheckBox, QMessageBox
         box = QMessageBox(self.host.panel)
         box.setWindowTitle(_tr('Save project and layers'))
         box.setIcon(QMessageBox.Icon.Question)
         box.setText(_tr('Save the downloaded data and results beside this project?\n{}\n\n'
-                        'If you choose No, these data stay in memory and will be lost when the project closes.').format(path))
+                        'If you choose No, they stay in the temporary folder of QGIS and will be lost when the '
+                        'project closes.').format(path))
         box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         box.setDefaultButton(QMessageBox.StandardButton.Yes)
         choice = QCheckBox(_tr('Do not offer again this session'), box)
@@ -206,7 +176,7 @@ class AgentDataController:
             self._unsaved = False
         except Exception as exc:
             logger.exception("Agent data were not made durable during QGIS Save")
-            QMessageBox.warning(self.host.panel, _tr("Data still in memory"), str(exc))
+            QMessageBox.warning(self.host.panel, _tr("Data still in the temporary folder"), str(exc))
         finally:
             self._saving = False
 

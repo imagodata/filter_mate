@@ -1,7 +1,7 @@
-"""Agent geodata: no disk before a chosen save, durable/portable data afterwards.
+"""Agent geodata: files of the temporary folder of QGIS until a chosen save, durable/portable data afterwards.
 
-docker run --rm -v "$PWD":/src:ro -e QT_QPA_PLATFORM=offscreen qgis/qgis:ltr \
-    python3 /src/tests/qgis_headless/check_agent_data_store.py
+docker run --rm -v "$PWD":/src:ro -e QT_QPA_PLATFORM=offscreen -e TMPDIR=/tmp/system -e FM_DURABLE_DIR=/tmp \
+    qgis/qgis:ltr bash -c 'mkdir -p /tmp/system && python3 /src/tests/qgis_headless/check_agent_data_store.py'
 """
 import io
 import json
@@ -27,8 +27,17 @@ from osgeo import gdal
 
 app = QgsApplication([], False)
 app.initQgis()
-work = tempfile.mkdtemp(prefix="fm-data-store-check-")
+# Saved projects go in FM_DURABLE_DIR when set (outside TMPDIR): QGIS takes any file of the temporary location of the
+# system for a temporary one, so a project saved there would read temporary layers still.
+work = tempfile.mkdtemp(prefix="fm-data-store-check-", dir=os.environ.get("FM_DURABLE_DIR") or None)
 os.environ["FILTERMATE_LOG_DIR"] = os.path.join(work, "logs")
+
+
+def durable(layer, path):
+    """Not temporary for QGIS, unless ``path`` is itself in the temporary location of the system."""
+    from qgis.PyQt.QtCore import QDir
+    inside = os.path.realpath(path).startswith(os.path.realpath(QDir.tempPath()) + os.sep)
+    return inside or not layer.isTemporary()
 
 
 def check(label, condition):
@@ -74,12 +83,14 @@ def main():
     layer = project.mapLayer(answer["layer_id"])
     virtual_source = layer.source()
     layer_id = layer.id()
-    check("whole-file downloads are readable in memory, without a profile or temp copy",
-          data_store.is_memory(virtual_source) and layer.featureCount() == 3 and not os.path.exists(virtual_source)
+    root = Path(data_store.store_for(project).root)
+    check("whole-file downloads are files of the project's store in the temporary folder of QGIS, not of the profile",
+          data_store.is_managed(virtual_source) and layer.featureCount() == 3 and os.path.isfile(virtual_source)
+          and root.parent == processing_folder and layer.isTemporary()
           and (set(profile.rglob("*")) if profile.exists() else set()) == old_profile)
     apply_effects(effects, undo=True)
     check("undo removes the layer while its data remain available", project.mapLayer(layer_id) is None
-          and data_store.exists(virtual_source))
+          and os.path.isfile(virtual_source))
     apply_effects(effects, undo=False)
     layer = project.mapLayer(layer_id)
     check("redo restores all features from memory", layer is not None and layer.featureCount() == 3)
@@ -90,10 +101,11 @@ def main():
     selected, color = layer.selectedFeatureIds(), layer.renderer().symbol().color().name()
     buffered = processing_tools.run_algorithm("native:buffer", {"INPUT": layer_id, "DISTANCE": 0.1})
     buffer_layer = project.mapLayer(buffered["layers"][0]["layer_id"])
-    check("native Processing outputs use an in-memory GeoPackage", buffer_layer.isValid()
-          and data_store.is_memory(buffer_layer.source()) and buffer_layer.featureCount() == 2)
+    check("native Processing outputs are GeoPackages of the store, opened by their table", buffer_layer.isValid()
+          and bool(data_store.managed_path(buffer_layer.source())) and '|layername=' in buffer_layer.source()
+          and buffer_layer.isTemporary() and buffer_layer.featureCount() == 2)
     buffer_layer.setSubsetString('"value" = 3')
-    check("filtered in-memory GeoPackages report exact counts", project_control._summary(buffer_layer)["feature_count"] == 1)
+    check("filtered GeoPackages of the store report exact counts", project_control._summary(buffer_layer)["feature_count"] == 1)
 
     path = data_store.new_path("raster.tif", expected_bytes=400)
     dataset = gdal.GetDriverByName("GTiff").Create(path, 10, 10, 1, gdal.GDT_Float32)
@@ -103,18 +115,20 @@ def main():
     dataset = None
     raster = QgsRasterLayer(path, "Raster", "gdal")
     project.addMapLayer(raster)
-    check("raster providers read raw values directly from memory", raster.isValid()
+    check("raster providers read raw values from the store, temporary for QGIS", raster.isValid() and raster.isTemporary()
           and raster.dataProvider().bandStatistics(1).mean == 42)
     from filter_mate.adapters.public_api import operations
     from filter_mate.adapters.qgis.coverage_layers.snapshots import registry
     clipped = operations.cross_filter_by_geometry(
         QgsGeometry.fromWkt('POLYGON((0 0, 5 0, 5 10, 0 10, 0 0))'),
         QgsCoordinateReferenceSystem('EPSG:4326'), [raster.id()])
-    check("spatial filters of downloaded rasters also stay in memory", not clipped.error
-          and data_store.is_memory(raster.source()) and raster.source().endswith('.vrt')
+    check("spatial filters of downloaded rasters also stay in the store", not clipped.error
+          and bool(data_store.managed_path(raster.source())) and raster.source().endswith('.vrt')
           and registry().is_derived(raster.id()))
-    check("agent data create no profile cache or Processing temporary files",
-          set(cache_folder.rglob('*')) == cache_before and set(processing_folder.rglob('*')) == processing_before)
+    check("agent data create no profile cache, and nothing in the Processing folder but their store",
+          set(cache_folder.rglob('*')) == cache_before
+          and {path for path in processing_folder.rglob('*') if root != path and root not in path.parents}
+          == processing_before)
 
     zipped = io.BytesIO()
     with zipfile.ZipFile(zipped, "w") as archive:
@@ -125,7 +139,8 @@ def main():
     source = project_control._local_source(zip_path, "vector")
     zip_layer = QgsVectorLayer(source, "Archive", "ogr")
     project.addMapLayer(zip_layer)
-    check("zip archives are read in memory without extraction", zip_layer.isValid() and zip_layer.featureCount() == 3)
+    check("zip archives are read in their copy without extraction", zip_layer.isValid() and zip_layer.featureCount() == 3
+          and os.listdir(os.path.dirname(zip_path)) == ["archive.zip"])
 
     store = data_store.store_for(project)
     project_path = os.path.join(work, "chosen", "analysis.qgz")
@@ -137,29 +152,30 @@ def main():
           and layer.isValid() and layer.featureCount() == 2 and layer.subsetString() == '"value" > 1'
           and layer.renderer().symbol().color().name() == color and layer.customProperty("test-property") == "kept"
           and layer.selectedFeatureIds() == selected
-          and os.path.isfile(project_path) and not data_store.pending_layers(project))
+          and os.path.isfile(project_path) and not data_store.pending_layers(project) and durable(layer, project_path))
     layer.setSubsetString("")
     check("saving preserves the complete source, not only filtered features", layer.featureCount() == 3)
     layer.setSubsetString('"value" > 1')
     check("the project and all saved datasets are directly in the same chosen folder",
           Path(folder) == Path(project_path).parent
-          and all(Path(value).parent == Path(project_path).parent for value in store.persisted.values())
-          and store.destination == str(Path(project_path).parent))
+          and all(Path(value).parent == Path(project_path).parent for value in store.persisted.values()))
     check("a conflicting dataset name gets a suffix without overwriting user data",
           existing.read_text(encoding="utf-8") == "User data must stay untouched"
           and Path(layer.source()) != existing and Path(layer.source()).stem.endswith("_2"))
     original_raster = registry().get(raster.id()).pristine_source
     check("saving a spatially filtered raster also keeps its original full dataset", os.path.isfile(original_raster)
           and gdal.Open(original_raster).RasterXSize == 10
-          and not data_store.memory_path(raster.customProperty('filtermate/derived')))
+          and not data_store.managed_path(raster.customProperty('filtermate/derived')))
     with open(raster.source(), encoding='utf-8') as stream:
-        check("a saved VRT references portable data, with no session-memory dependency", data_store.PREFIX not in stream.read())
+        text = stream.read()
+        check("a saved VRT references portable data, nothing of the temporary folder", str(root) not in text
+              and data_store.FOLDER_PREFIX not in text)
 
     apply_effects(effects, undo=True)
     apply_effects(effects, undo=False)
-    check("redo after saving uses the durable data source", not data_store.memory_path(project.mapLayer(layer_id).source()))
+    check("redo after saving uses the durable data source", not data_store.managed_path(project.mapLayer(layer_id).source()))
     project.clear()
-    check("closing the project releases its virtual datasets", not gdal.ReadDirRecursive(store.root))
+    check("closing the project removes its folder in the temporary folder of QGIS", not os.path.exists(store.root))
     destination = os.path.join(work, "moved")
     shutil.copytree(os.path.dirname(project_path), destination)
     check("the saved project reopens after moving its whole folder", project.read(os.path.join(destination, "analysis.qgz"))
@@ -210,7 +226,7 @@ def main():
     path = data_store.new_path("failure.geojson")
     with data_store.store_for().writer(path) as write:
         write(data)
-    layer = QgsVectorLayer(path, "Keep in memory", "ogr")
+    layer = QgsVectorLayer(path, "Keep in the store", "ogr")
     project.addMapLayer(layer)
     another_path = data_store.new_path("another.geojson")
     with data_store.store_for().writer(another_path) as write:
@@ -234,7 +250,7 @@ def main():
             pass
         else:
             raise AssertionError("the failed copy was reported as saved")
-    check("a disk failure leaves data in memory and removes only newly copied files",
+    check("a disk failure leaves data in the store and removes only newly copied files",
           layer.source() == path and layer.featureCount() == 3 and another.source() == another_path
           and another.featureCount() == 3 and copied and set(Path(work).rglob("*")) == before)
     with patch.object(project, "write", return_value=False):

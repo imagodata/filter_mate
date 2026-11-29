@@ -635,7 +635,7 @@ followed, each hop held to the rules above, and the answer tells its format (the
 address, else its content type), its size, and whether the server gives parts of it (`open_data.remote_file`).
 
 - A GeoPackage, FlatGeobuf, GeoTIFF or zip on a server that gives parts is read where it is, through `/vsicurl/`.
-- Anything else is held in the project’s GDAL `/vsimem/` store first, through `bounded_http`: 512 MB and
+- Anything else is copied to the project's store first (the temporary folder of QGIS), through `bounded_http`: 512 MB and
   3 minutes at most, Stop ends it, the interface stays alive, a copy cut before its end is discarded. An export made
   on request (an Opendatasoft portal, and what data.gouv.fr lists for the portals it harvests) has no size and cannot
   be read by parts, which is what GDAL needs; its address ends with the name of a format, not of a file. A zip is
@@ -652,35 +652,50 @@ address, else its content type), its size, and whether the server gives parts of
 
 `search_open_data` blocks the interface until the platform answers or the network timeout of QGIS runs out.
 
-### Storage of agent geodata (2026-11-26)
+### Storage of agent geodata (2026-11-26, on disk since 2026-11-29)
 
-`adapters/agent/data_store.py` owns the downloads and generated datasets of an open project. They use private
-GDAL `/vsimem/` paths, including GeoPackages, GeoTIFFs, archives, the OSM response/configuration and its temporary
-indexes. Spatially clipped views of these rasters also use virtual files; saving copies their full sources
-and rewrites VRT dependencies as relative paths. No agent geodata are written into the QGIS profile or OS temporary directories. Remote files read by
-parts and live service layers keep their remote sources. Existing local sources stay where the user put them.
+`adapters/agent/data_store.py` owns the downloads and generated datasets of an open project. They are files of a
+folder of the project's own (`filtermate-agent-<id>`) in the temporary folder of QGIS: the one of Processing
+(`QgsProcessingUtils.tempFolder()`, which QGIS removes when it closes) when it is in the temporary location of the
+system, else `filtermate_agent_data` in that location (the user moved the Processing folder elsewhere in its
+options). GeoPackages, GeoTIFFs, VRTs and their sources, sidecars, archives, the OSM response, its configuration and
+indexes, copies of web services and the inputs, outputs and working files of Processing all go there. Remote files
+read by parts and live service layers keep their remote sources; local sources stay where the user put them. Nothing
+is written in the QGIS profile.
 
-- Downloads share a 1 GiB storage budget; raster allocations check their expected size against it. There is no
-  silent disk fallback. A file-only point-cloud output requires a destination chosen through Save project and layers.
-- The panel offers Continue in memory or Save project and layers after a turn creates data, and keeps the save
-  command in its menu. The proposal shows the suggested project filename and the shared folder for project and
-  layers. An existing project keeps its location; a new one uses its working folder, the common folder of its local
-  data, the last successfully chosen folder, or Documents. Temporary/profile sources are ignored. Its title or a
-  created layer supplies the filename. The file chooser belongs to QGIS, not to the model; you can change the
-  proposal before saving. Autonomy never chooses a disk location.
+2026-11-29: the store was GDAL `/vsimem/` until then. The engines of the dock read a GeoPackage through Python's
+`sqlite3`, which only opens files of the system: the dock kept no feature of an agent GeoPackage (it wrote
+`ST_Intersects("geometry", …)`, the column being `geom`), where a file of the same data filtered as any other
+(`tests/qgis_headless/run_gui_smoke.py`, `FM_ONLY=temporary`). Files also leave the RAM to the layers, and every
+provider, file-only ones included, can write them.
+
+- QGIS takes these layers for temporary ones (`isTemporary()`), as any file of its temporary location.
+- A project keeps 20 GB at most, and a write that would leave less than 1 GB free on the disk of the folder is
+  refused, the message saying which folder (the Processing options of QGIS move it). The bounds of each download
+  stay (512 MB, 3 minutes...).
+- Save project and layers (the agent menu) copies the data beside a project the user chooses. The proposal shows
+  the suggested project filename and the shared folder for project and layers. An existing project keeps its
+  location; a new one uses its working folder, the common folder of its local data, the last successfully chosen
+  folder, or Documents. Temporary/profile sources are ignored. Its title or a created layer supplies the filename.
+  The file chooser belongs to QGIS, not to the model; you can change the proposal before saving. Autonomy never
+  chooses a disk location. The card "Keep this work?" the thread showed after each request is gone (2026-11-29).
 - An explicit save writes complete datasets and sidecars directly in the same folder as the selected `.qgz`/`.qgs`.
   The existing formats are preserved, including multilayer GeoPackages and zipped shapefiles. Name collisions add
-  a numeric suffix to the dataset and its sidecars; an existing file is never overwritten by a dataset copy.
+  a numeric suffix to the dataset and its sidecars; an existing file is never overwritten by a dataset copy. A VRT
+  names its copied sources relative to itself, also those GDAL wrote relative to the original.
 - Layer objects, ids, styles, subsets, selections, metadata and custom properties survive the change of source.
-  Data are copied in full, even when a layer is filtered. A failed copy leaves the live sources in memory and
-  removes only newly copied files. Project paths are relative, so moving the project with its data works.
-- Native QGIS Save also asks whether to make the transient data permanent beside the selected project. Choosing
-  No keeps them in memory; the project is marked dirty again because its data are still transient.
-- Memory assets remain available to undo/redo until the project closes; a new conversation or panel unload does
-  not delete them. After an explicit save, redo resolves old sources to their durable copies. Permanent local
-  copies stay local when FilterMate unloads. Closing the project releases its virtual datasets.
+  Data are copied in full, even when a layer is filtered. A failed copy leaves the live sources in the temporary
+  folder and removes only newly copied files. Project paths are relative, so moving the project with its data works.
+- Native QGIS Save also asks whether to copy them beside the selected project: QGIS says nothing, when it saves, of
+  layers read from its temporary folder. Choosing No keeps them there; the project is marked dirty again because
+  its data are still transient, and opened after QGIS closed it lists them as unavailable layers.
+- The files stay for undo/redo until the project closes; a new conversation or panel unload does not delete them.
+  After an explicit save, redo resolves old sources to their durable copies. Permanent local copies stay local when
+  FilterMate unloads. Closing the project empties its folder; a file another program still holds (Windows, an
+  antivirus) is left for QGIS, without an error. A QGIS killed leaves the folder in the temporary location of the
+  system, as it leaves its own temporary outputs.
 - Copies requested directly from the dock keep their existing destination policy; agent `local_copy` requests
-  explicitly select in-memory storage.
+  use the store.
 
 ### Terrain (2026-11-15)
 
@@ -692,7 +707,7 @@ Eight calls and about 6 s of tools on Lyon (373 x 380 pixels, 0.4 MB read).
 
 - `add_elevation` (`adapters/public_api/terrain.py`) reads, from each tile of the model the area touches, only
   the part it needs (GDAL reads the files by parts through `/vsicurl/`), warps it on a grid in metres and writes
-  one GeoTIFF in project memory. The grid is the CRS of the project when it is in metres and keeps distances
+  one GeoTIFF of the project's store. The grid is the CRS of the project when it is in metres and keeps distances
   (not Web Mercator, whose metres are those of the equator), else the UTM zone of the area: a slope, a hillshade
   and a contour need metres. Bounded: 16 squares of one degree, 16 million pixels (a larger area is written
   coarser, and said so), 240 s. The layer goes under the data, above the web basemaps.
@@ -734,7 +749,7 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   `core/agent/osm.py` from tags checked one by one (a key in letters, digits and `: _ . -`; a value without a
   quote nor a backslash), so nothing of a model is a piece of a query language. Ten tags, 10 000 km2 and 64 MB at
   most.
-- The answer (OpenStreetMap XML) is held in memory through `bounded_http` (bounded, ended by Stop),
+- The answer (OpenStreetMap XML) is written in the project's store through `bounded_http` (bounded, ended by Stop),
   then read by the OSM driver of GDAL in a worker thread, with a configuration written per request: the keys asked
   become columns, and a feature is kept when it carries one of the tags (the nodes of a way come with tags of
   their own, a door, a traffic light). The query asks for the nodes before the ways (`(._;>;); out body;`): in
@@ -1181,13 +1196,14 @@ Processing (`adapters/public_api/processing_tools.py`, rule in `core/agent/proce
 - `find_algorithms` searches provider names too; query `model` lists models. Results identify `provider`,
   `provider_name`, `is_model` and `requires_disk`. Model descriptions include child steps. Active dependencies
   are checked recursively; a model cannot hide a refused algorithm or an unsafe parameter source;
-- native outputs and model intermediate layers stay in memory (context-owned vector sinks and GDAL virtual files): the
-  turn checkpoint sees it as added, so undoing the turn removes it and redoing it opens the file again. A temporary
-  file goes when the project closes; Save project and layers or `export_layers` keeps a layer;
-- file-only providers require Save project and layers first; outputs, input snapshots and the Processing context's
-  working folder use that chosen data folder (QGIS 3.32+ for the per-context folder). External executables cannot
-  read another process' `/vsimem`, so vector inputs are copied with their filters/selections and virtual rasters
-  are copied before running. Original layers retain their source and state;
+- outputs are files of the project's store, whatever the provider; model intermediate vector layers are
+  context-owned memory sinks of native providers. The turn checkpoint sees an output as added, so undoing the turn
+  removes it and redoing it opens the file again. The file goes when the project closes; Save project and layers or
+  `export_layers` keeps a layer;
+- a file-only provider (since 2026-11-29 nothing to choose first) gets snapshots of its vector inputs with their
+  filters/selections, a raster that is not a file copied, and the Processing context's working folder, all in the
+  store (QGIS 3.32+ for the per-context folder; before, the temporary folder of QGIS). Original layers retain their
+  source and state;
 - it runs in a `QgsProcessingAlgRunnerTask` while the event loop turns, busy for the other operations, and Stop
   cancels it. An algorithm flagged `NoThreading` (geometry checks) holds QGIS while it runs;
 - without attribute values shared, what an algorithm answers besides its layers (statistics) is left out.

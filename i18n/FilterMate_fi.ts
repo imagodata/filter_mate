@@ -1985,6 +1985,11 @@ Hyväksytkö ne kaikki? Ei suorittaa ei yhtään niistä.</translation>
         <translation>Tiedot yhä muistissa</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Tiedot yhä väliaikaisessa kansiossa</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Ladatut tiedot ja tulokset säilyvät muistissa. Tallenna projekti tasoineen säilyttääksesi ne QGISin sulkemisen jälkeen.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Jos valitset Ei, tiedot säilyvät muistissa ja häviävät projektin sulkeutuessa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Tallennetaanko ladatut tiedot ja tulokset tämän projektin viereen?
+{}
+
+Jos valitset Ei, tiedot säilyvät QGISin väliaikaisessa kansiossa ja häviävät projektin sulkeutuessa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Kansio: {6}</translation>
         <translation>Kopio muistissa: {0} x {1} pikseliä, {2:.3g} {3} pikseliä kohti, {4} pyyntöä, enintään {5:.0f} Mt. Tallenna projekti tasoineen säilyttääksesi kopion.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Kopio QGISin väliaikaisessa kansiossa: {0} x {1} pikseliä, {2:.3g} {3} pikseliä kohti, {4} pyyntöä, enintään {5:.0f} Mt. Tallenna projekti tasoineen säilyttääksesi kopion.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Näkyvien kohteiden kopio muistissa, enintään {0}. Tallenna projekti tasoineen säilyttääksesi kopion.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Näkyvien kohteiden kopio QGISin väliaikaisessa kansiossa, enintään {0}. Tallenna projekti tasoineen säilyttääksesi kopion.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

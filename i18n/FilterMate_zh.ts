@@ -1985,6 +1985,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>数据仍在内存中</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>数据仍在临时文件夹中</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>下载的数据和结果保存在内存中。请将项目与其图层一起保存，以便在关闭 QGIS 后保留它们。</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 如果选择“否”，这些数据将保留在内存中，并在项目关闭时丢失。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>将下载的数据和结果保存到此项目旁边？
+{}
+
+如果选择“否”，这些数据将保留在 QGIS 临时文件夹中，并在项目关闭时丢失。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Folder: {6}</source>
         <translation>内存中的副本：{0} x {1} 像素，每像素 {2:.3g} {3}，{4} 次请求，最多 {5:.0f} MB。请保存项目及其图层以保留副本。</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>QGIS 临时文件夹中的副本：{0} x {1} 像素，每像素 {2:.3g} {3}，{4} 次请求，最多 {5:.0f} MB。请保存项目及其图层以保留副本。</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>内存中可见要素的副本，最多 {0} 个。请保存项目及其图层以保留副本。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>QGIS 临时文件夹中可见要素的副本，最多 {0} 个。请保存项目及其图层以保留副本。</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

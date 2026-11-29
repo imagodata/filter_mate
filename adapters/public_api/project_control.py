@@ -7,7 +7,6 @@ them back with the turn; a zoom is not undone, and a memory layer removed is gon
 """
 from __future__ import annotations
 
-import io
 import json
 import logging
 import os
@@ -44,7 +43,7 @@ SEARCH_TIMEOUTS_MS = (20_000, 45_000)
 _OVERLOADED = (502, 503, 504)
 BASEMAP_TIMEOUT_MS = 15_000
 _ELSEWHERE = ". It was asked twice: search another platform of the list rather than this one again."
-# A whole-file download is bounded in memory and in time.
+# A whole-file download is bounded in size and in time.
 MAX_DOWNLOAD = 512 * 1024 * 1024
 DOWNLOAD_TIMEOUT_MS = 180_000
 MAX_UNZIPPED = 4 * MAX_DOWNLOAD
@@ -586,7 +585,7 @@ def _discard(path: str) -> None:
 
 
 def _download(url: str, found: RemoteFile, checked: Dict[str, str]) -> str:
-    """Copy a file its server only gives whole to the project's memory store.
+    """Copy a file its server only gives whole to the project's store, in the temporary folder of QGIS.
 
     Bounded in size and in time, stopped by Stop, and the interface stays alive meanwhile. Each copy is written
     in a new folder of its own, under its final name: no copy a layer reads is ever replaced or removed, two
@@ -631,8 +630,8 @@ def _download(url: str, found: RemoteFile, checked: Dict[str, str]) -> str:
                              f"finished, too slow to make a layer of it: {_SMALLER}") from None
         raise ValueError("the download was stopped" if str(exc) == STOPPED else f"the download failed: {exc}") from None
     except OSError:
-        raise ValueError("the file could not be held in memory: use a smaller extract or save the project and its "
-                         "layers in a folder you choose") from None
+        raise ValueError("the file could not be written in the temporary folder of QGIS (is the disk full?): use a "
+                         "smaller extract") from None
     finally:
         if path and not kept:  # whatever ended it, Stop, QGIS closing or a full disk
             _discard(path)
@@ -647,7 +646,7 @@ def _local_source(path: str, kind: str) -> str:
     if not path.lower().endswith('.zip'):
         return path
     try:
-        with zipfile.ZipFile(io.BytesIO(data_store.read_bytes(path)) if data_store.is_memory(path) else path) as archive:
+        with zipfile.ZipFile(path) as archive:
             entries = archive.infolist()
     except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError, UnicodeDecodeError):
         _discard(path)
@@ -735,6 +734,8 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
         # A file from the web may carry a style of its own (a GeoPackage, a .qml beside it): its expressions would
         # run at the first rendering, on the other layers of the project too. The user's own files keep theirs.
         options.loadDefaultStyle = not remote
+        if kind == 'vector' and data_store.is_managed(opened):
+            opened = data_store.vector_source(opened)  # a downloaded GeoPackage: the dock finds its table by name
         layer = QgsVectorLayer(opened, title, 'ogr', options) if kind == 'vector' \
             else QgsRasterLayer(opened, title, 'gdal', options)
     if not layer.isValid():

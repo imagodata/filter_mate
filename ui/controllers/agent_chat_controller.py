@@ -5151,7 +5151,6 @@ class AgentChatController(QObject):
         # of the conversation took its news with it: the next one tells them again.
         if not dropped:
             self._remember_project()
-        self._data.offer()
         self._data.offer_edits(self._checkpoint.pending_edit_commits())
         kept = outcome.kept_steps
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:

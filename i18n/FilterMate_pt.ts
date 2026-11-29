@@ -1985,6 +1985,11 @@ Você concorda com todas? Não: nenhuma é executada.</translation>
         <translation>Dados ainda em memória</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Dados ainda na pasta temporária</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Os dados descarregados e os resultados ficam em memória. Guarde o projeto com as suas camadas para os conservar após fechar o QGIS.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Se escolher Não, estes dados ficam em memória e perder-se-ão ao fechar o projeto.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Guardar os dados descarregados e os resultados junto deste projeto?
+{}
+
+Se escolher Não, estes dados ficam na pasta temporária do QGIS e perder-se-ão ao fechar o projeto.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Pasta: {6}</translation>
         <translation>Cópia em memória: {0} x {1} píxeis, {2:.3g} {3} por píxel, {4} pedidos, no máximo {5:.0f} MB. Guarde o projeto e as suas camadas para a conservar.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Cópia na pasta temporária do QGIS: {0} x {1} píxeis, {2:.3g} {3} por píxel, {4} pedidos, no máximo {5:.0f} MB. Guarde o projeto e as suas camadas para a conservar.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Cópia dos elementos visíveis em memória, no máximo {0}. Guarde o projeto e as suas camadas para a conservar.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Cópia dos elementos visíveis na pasta temporária do QGIS, no máximo {0}. Guarde o projeto e as suas camadas para a conservar.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

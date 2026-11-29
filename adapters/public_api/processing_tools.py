@@ -2,8 +2,8 @@
 """Processing for the agent: find an algorithm, read its parameters, run it on the layers of the project.
 
 Main thread only, plain dicts out. What may run is decided by ``core/agent/processing_policy.py``. Output layers
-use project memory where supported, or the user's chosen data folder, so undoing the turn of the chat removes them
-and redoing it opens the file again. An algorithm that can run in the background does, while the event loop turns
+are files of the project's store, in the temporary folder of QGIS, whatever the provider: undoing the turn of the chat
+removes them and redoing it opens the file again, until the project closes. An algorithm that can run in the background does, while the event loop turns
 and the user can press Stop; one that cannot (``FlagNoThreading``) holds QGIS until it ends.
 """
 from __future__ import annotations
@@ -501,11 +501,10 @@ def _value(definition, value: Any) -> Any:
 
 
 def _destination_path(definition, disk=False) -> str:
-    from ..agent.data_store import new_path, store_for
+    """A new file of the project's store (the temporary folder of QGIS) for an output, whatever its provider."""
+    from ..agent.data_store import new_path
     extension = definition.defaultFileExtension() or ('tif' if definition.type() == 'rasterDestination' else 'gpkg')
     name = re.sub(r'[^\w. -]', '_', definition.name().lower()).strip('. ') or 'output'
-    if disk or definition.type() == 'pointCloudDestination':
-        return store_for().disk_path(f"{name}.{extension}")
     return new_path(f"{name}.{extension}")
 
 
@@ -526,7 +525,7 @@ def _parameters(algorithm, given: Dict[str, Any], disk=False) -> Tuple[Dict[str,
         if kind in LAYER_DESTINATIONS:
             wanted = given.get(name)
             if wanted is not None and not isinstance(wanted, bool):
-                raise ValueError(f"{name} is an output: FilterMate stores it in memory; pass true or false")
+                raise ValueError(f"{name} is an output: FilterMate stores it in the temporary folder of QGIS; pass true or false")
             if wanted is False and not _optional(definition):
                 raise ValueError(f"{name} is a required output: it cannot be skipped")
             if wanted is True or (wanted is None and (not _optional(definition) or definition.createByDefault())):
@@ -583,9 +582,9 @@ def _prepare_model_outputs(model, disk):
 
 
 def _disk_inputs(algorithm, values, context):
-    """External programs cannot read this process' /vsimem or memory layers. Export snapshots in the chosen folder.
+    """External programs cannot read memory layers, nor the filter or the selection of a layer: export snapshots.
 
-    The project layers, their filters and their selections keep their state. Copies belong to the context, not
+    The snapshots are files of the project's store, in the temporary folder of QGIS. The project layers, their filters and their selections keep their state. Copies belong to the context, not
     to the project. Each vector snapshot honours the source filter and, when requested, its selection.
     """
     from qgis.core import (QgsProcessingFeatureSourceDefinition, QgsRasterFileWriter, QgsRasterPipe,
@@ -604,7 +603,7 @@ def _disk_inputs(algorithm, values, context):
             return copies[key]
         kind = layer_kind(layer)
         if kind is LayerKind.VECTOR:
-            path = store.disk_path('input.gpkg')
+            path = store.new_path('input.gpkg')
             options = QgsVectorFileWriter.SaveVectorOptions()
             options.driverName = 'GPKG'
             options.onlySelectedFeatures = bool(selected)
@@ -617,7 +616,7 @@ def _disk_inputs(algorithm, values, context):
             source = layer.source().split('|', 1)[0]
             if layer.providerType() == 'gdal' and os.path.isfile(source):
                 return source
-            path = store.disk_path('input.tif')
+            path = store.new_path('input.tif')
             writer = QgsRasterFileWriter(path)
             pipe = QgsRasterPipe()
             if not pipe.set(layer.dataProvider().clone()):
@@ -735,7 +734,8 @@ def _add_output(definition, path: str, name: str) -> Optional[Dict[str, Any]]:
         provider = 'copc' if path.lower().endswith('.copc.laz') else 'pdal'
         layer, layer_kind = QgsPointCloudLayer(path, name, provider), 'point_cloud'
     else:
-        layer, layer_kind = QgsVectorLayer(path, name, 'ogr'), 'vector'
+        from ..agent.data_store import vector_source
+        layer, layer_kind = QgsVectorLayer(vector_source(path), name, 'ogr'), 'vector'
     if not layer.isValid():
         return None
     QgsProject.instance().addMapLayer(layer)
@@ -781,12 +781,14 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
     context = QgsProcessingContext()
     context.setProject(QgsProject.instance())
     disk = _needs_disk(algorithm)
+    folder = ''
     if disk:
-        if not callable(getattr(context, 'setTemporaryFolder', None)):
-            raise ValueError('this provider needs QGIS 3.32 or later to keep its working files in your chosen folder')
+        # The working files of the provider go in the project's store too, removed with it. Before QGIS 3.32 the
+        # context has no folder of its own: QGIS' temporary folder is used, which QGIS removes when it closes.
         from ..agent.data_store import store_for
-        folder = os.path.dirname(store_for().disk_path('processing'))
-        context.setTemporaryFolder(folder)
+        folder = os.path.dirname(store_for().new_path('processing'))
+        if callable(getattr(context, 'setTemporaryFolder', None)):
+            context.setTemporaryFolder(folder)
     values, made = _parameters(algorithm, given, disk=disk)
     output_paths = [path for _definition, path in made]
     if _is_model(algorithm):
@@ -801,7 +803,7 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
             raise ValueError(f"invalid parameters: {message}")
         _RUNNING.append(RUNNING_LABEL)
         try:
-            with _working_folder(folder if disk else ''):
+            with _working_folder(folder):
                 ok, results = _run(algorithm, values, context, feedback)
         finally:
             if RUNNING_LABEL in _RUNNING:

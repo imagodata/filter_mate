@@ -1985,6 +1985,11 @@ Se strinjate z vsemi? Ne: ne izvede se nobeno.</translation>
         <translation>Podatki so še v pomnilniku</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Podatki so še v začasni mapi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Preneseni podatki in rezultati so v pomnilniku. Shranite projekt s sloji, da jih ohranite po zaprtju QGIS.</translation>
@@ -2040,6 +2045,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Če izberete Ne, podatki ostanejo v pomnilniku in se izgubijo ob zaprtju projekta.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Shraniti prenesene podatke in rezultate poleg tega projekta?
+{}
+
+Če izberete Ne, podatki ostanejo v začasni mapi QGIS in se izgubijo ob zaprtju projekta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14929,9 +14945,19 @@ Mapa: {6}</translation>
         <translation>Kopija v pomnilniku: {0} x {1} slikovnih pik, {2:.3g} {3} na slikovno piko, {4} zahtev, največ {5:.0f} MB. Shranite projekt in njegove sloje, da jo ohranite.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Kopija v začasni mapi QGIS: {0} x {1} slikovnih pik, {2:.3g} {3} na slikovno piko, {4} zahtev, največ {5:.0f} MB. Shranite projekt in njegove sloje, da jo ohranite.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Kopija vidnih objektov v pomnilniku, največ {0}. Shranite projekt in njegove sloje, da jo ohranite.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Kopija vidnih objektov v začasni mapi QGIS, največ {0}. Shranite projekt in njegove sloje, da jo ohranite.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>
