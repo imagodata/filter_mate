@@ -1880,6 +1880,71 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Почекайте, поки поточний запит закінчиться перед зміною експортної папки.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Start with a few sources?</source>
+        <translation>Почати з кількох джерел?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turning them on sends your searches and the places you look up to those servers (OpenStreetMap, Photon); nothing is turned on without your click. Settings &gt; Sources has the rest of the catalog.</source>
+        <translation>Увімкнення надсилає ваші запити та місця, які ви шукаєте, на ці сервери (OpenStreetMap, Photon); без вашого кліку нічого не вмикається. Решта каталогу в Налаштування &gt; Джерела.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turn them on</source>
+        <translation>Увімкнути</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Sources turned on.</source>
+        <translation>Джерела увімкнено.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Not now: Settings &gt; Sources when you want.</source>
+        <translation>Не зараз: Налаштування &gt; Джерела, коли захочете.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>OpenStreetMap: roads, buildings, shops, hospitals, by tags</source>
+        <translation>OpenStreetMap: дороги, будівлі, магазини, лікарні, за тегами</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>A basemap without a key: the OpenStreetMap tiles</source>
+        <translation>Підкладка без ключа: тайли OpenStreetMap</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Place search, worldwide: Photon</source>
+        <translation>Пошук місць у всьому світі: Photon</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2707"/>
+        <source>A source of a live recipe was saved while FilterMate was busy: run the recipe again from History &gt; Recipes.</source>
+        <translation>Джерело живого рецепта було збережено, поки FilterMate був зайнятий: запустіть рецепт знову з Історія &gt; Рецепти.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1585"/>
+        <source>Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.</source>
+        <translation>Експорт скасовано. Щоб експортувати, виберіть типову папку експорту в налаштуваннях агента (вкладка Дозволи).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1605"/>
+        <source>No layer of the agent lives in the temporary folder of QGIS.</source>
+        <translation>Жоден шар агента не лежить у тимчасовій папці QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1325"/>
+        <source>Open the settings: {}</source>
+        <translation>Відкрити налаштування: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2766"/>
+        <source>Recipe kept: {} ({} steps). Run it from History &gt; Recipes.</source>
+        <translation>Рецепт збережено: {} ({} кроків). Запустіть його з Історія &gt; Рецепти.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Папка експорт по замовчуванняму: {}</translation>
@@ -2497,6 +2562,234 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Відкрити налаштування</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
+
+Use Auto?</source>
+        <translation>Auto робить усе без запитань: читає будь-яку адресу, записує експорти, вилучає шари та видаляє об'єкти. Він усе ще питає перед виконанням коду, зміною налаштувань FilterMate та використанням конекторів.
+
+Використати Auto?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto mode</source>
+        <translation>Режим Auto</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
+        <source>Back to the history</source>
+        <translation>Назад до історії</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2061"/>
+        <source>Choose sources…</source>
+        <translation>Вибрати джерела…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3143"/>
+        <source>Choose…</source>
+        <translation>Вибрати…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3142"/>
+        <source>Default export folder</source>
+        <translation>Типова папка експорту</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
+        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
+        <translation>Продиктувати запит замість введення: служба, яка його розпізнає, і її ключ.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
+        <source>Exceptions by tool ({})</source>
+        <translation>Винятки за інструментами ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3137"/>
+        <source>FOLDER OF THE EXPORTS</source>
+        <translation>ПАПКА ЕКСПОРТІВ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3187"/>
+        <source>Filter the tools</source>
+        <translation>Фільтрувати інструменти</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
+        <source>Give feedback…</source>
+        <translation>Залишити відгук…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="883"/>
+        <source>Help</source>
+        <translation>Довідка</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3059"/>
+        <source>Integrations</source>
+        <translation>Інтеграції</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1240"/>
+        <source>Keep the changes of this request to run them again without the model. Only the last request that changed something can be kept.</source>
+        <translation>Зберегти зміни цього запиту, щоб виконати їх знову без моделі. Зберегти можна лише останній запит, що щось змінив.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
+        <source>Layers protected from the agent</source>
+        <translation>Шари, захищені від агента</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>MCP server</source>
+        <translation>Сервер MCP</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
+        <source>MICROPHONE</source>
+        <translation>МІКРОФОН</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
+        <source>Memory &amp; history</source>
+        <translation>Пам'ять та історія</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="995"/>
+        <source>New</source>
+        <translation>Нова</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1194"/>
+        <source>No recipe in this project yet. Select a request in This project and keep it as a recipe.</source>
+        <translation>У цьому проєкті ще немає рецептів. Виберіть запит у Цей проєкт і збережіть його як рецепт.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2059"/>
+        <source>No source enabled</source>
+        <translation>Жодне джерело не ввімкнено</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3139"/>
+        <source>Not chosen yet: asked at the first export</source>
+        <translation>Ще не вибрано: запитають під час першого експорту</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3055"/>
+        <source>Permissions</source>
+        <translation>Дозволи</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1311"/>
+        <source>Read only: this conversation belongs to another project. Nothing in it is replayed or sent.</source>
+        <translation>Лише читання: ця розмова належить іншому проєкту. Нічого з неї не відтворюється і не надсилається.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1239"/>
+        <source>Save as recipe</source>
+        <translation>Зберегти як рецепт</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3623"/>
+        <source>Search the sources</source>
+        <translation>Шукати в джерелах</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
+        <source>Set up the microphone…</source>
+        <translation>Налаштувати мікрофон…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="880"/>
+        <source>Settings…</source>
+        <translation>Налаштування…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
+        <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
+        <translation>Стилі, підписи, теми карти QGIS і макети друку, розроблені разом. Агент починає знову з іншими інструментами. Введіть /ideas, /styles, /layout або /themes у рядку чату, щоб отримати запит, який можна редагувати.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
+
+Turn the MCP server on?</source>
+        <translation>Сервер MCP дає змогу іншим програмам на цьому комп'ютері керувати QGIS за допомогою інструментів FilterMate в межах режиму Діяти: ті самі джерела, захищені шари та підтвердження. Підключитися може лише програма, яка має токен доступу. Ця програма надсилає прочитане своєму власному AI-провайдеру.
+
+Увімкнути сервер MCP?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
+        <source>The conversation</source>
+        <translation>Розмова</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1177"/>
+        <source>The conversations kept</source>
+        <translation>Збережені розмови</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1180"/>
+        <source>The recipes of this project</source>
+        <translation>Рецепти цього проєкту</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1175"/>
+        <source>The requests of every project</source>
+        <translation>Запити всіх проєктів</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
+        <source>The requests of every project kept on this computer</source>
+        <translation>Запити всіх проєктів, збережені на цьому комп'ютері</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1173"/>
+        <source>The requests of this project</source>
+        <translation>Запити цього проєкту</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1157"/>
+        <source>The requests of this project and what they changed</source>
+        <translation>Запити цього проєкту і що вони змінили</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1188"/>
+        <source>The steps of the recipe</source>
+        <translation>Кроки рецепта</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="787"/>
+        <source>Undone: this change is no longer on the map</source>
+        <translation>Скасовано: цієї зміни більше немає на карті</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="788"/>
+        <source>Undone: {}</source>
+        <translation>Скасовано: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
+        <source>live</source>
+        <translation>наживо</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
+        <source>{} recipe(s)</source>
+        <translation>Рецептів: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1613"/>
+        <source>{} steps</source>
+        <translation>Кроків: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity</source>
+        <translation>Активність агента</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

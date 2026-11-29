@@ -251,6 +251,7 @@ def guard_agent_setup():
         AgentSettings, save_settings, load_settings, read_posture, store_key, target_of)
     chat = agent_chat()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
+    QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
     QgsApplication.authManager().setMasterPassword('fm-video-take', True)
     # The mode is left as installed (Act; 5.1.4 has no level any more). OpenStreetMap and a geocoder are ticked, as the README says.
     common = dict(consent=True, enabled_sources=('overpass_fr', 'overpass_de', 'photon'), memory=False,

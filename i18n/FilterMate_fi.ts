@@ -1880,6 +1880,71 @@ Hyväksytkö ne kaikki? Ei suorittaa ei yhtään niistä.</translation>
         <translation>Odottakaa, että nykyinen pyyntö valmistuu ennen kuin muutatte vienti kansion.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Start with a few sources?</source>
+        <translation>Aloitetaanko muutamalla lähteellä?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turning them on sends your searches and the places you look up to those servers (OpenStreetMap, Photon); nothing is turned on without your click. Settings &gt; Sources has the rest of the catalog.</source>
+        <translation>Niiden ottaminen käyttöön lähettää hakusi ja etsimäsi paikat näille palvelimille (OpenStreetMap, Photon); mitään ei oteta käyttöön ilman napsautustasi. Asetukset &gt; Lähteet sisältää loput luettelosta.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Turn them on</source>
+        <translation>Ota käyttöön</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Sources turned on.</source>
+        <translation>Lähteet otettu käyttöön.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Not now: Settings &gt; Sources when you want.</source>
+        <translation>Ei nyt: Asetukset &gt; Lähteet, kun haluat.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>OpenStreetMap: roads, buildings, shops, hospitals, by tags</source>
+        <translation>OpenStreetMap: tiet, rakennukset, kaupat, sairaalat, tunnisteiden mukaan</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>A basemap without a key: the OpenStreetMap tiles</source>
+        <translation>Taustakartta ilman avainta: OpenStreetMapin ruudut</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
+        <source>Place search, worldwide: Photon</source>
+        <translation>Paikkahaku maailmanlaajuisesti: Photon</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2707"/>
+        <source>A source of a live recipe was saved while FilterMate was busy: run the recipe again from History &gt; Recipes.</source>
+        <translation>Live-reseptin lähde tallennettiin, kun FilterMate oli varattu: suorita resepti uudelleen kohdasta Historia &gt; Reseptit.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1585"/>
+        <source>Export cancelled. Choose a default export folder in the agent settings (Permissions tab) to export.</source>
+        <translation>Vienti peruttu. Valitse oletusvientikansio agentin asetuksista (Käyttöoikeudet-välilehti), jotta voit viedä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1605"/>
+        <source>No layer of the agent lives in the temporary folder of QGIS.</source>
+        <translation>Mikään agentin taso ei ole QGISin väliaikaisessa kansiossa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1325"/>
+        <source>Open the settings: {}</source>
+        <translation>Avaa asetukset: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="2766"/>
+        <source>Recipe kept: {} ({} steps). Run it from History &gt; Recipes.</source>
+        <translation>Resepti säilytetty: {} ({} vaihetta). Suorita se kohdasta Historia &gt; Reseptit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Valmistettu vienti kansio: {}</translation>
@@ -2497,6 +2562,234 @@ Jos valitset Ei, tiedot säilyvät QGISin väliaikaisessa kansiossa ja häviäv�
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Avaa asetukset</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
+
+Use Auto?</source>
+        <translation>Auto tekee kaiken kysymättä: se lukee mitä tahansa osoitetta, kirjoittaa vientejä, poistaa tasoja ja poistaa kohteita. Se kysyy silti ennen koodin suorittamista, FilterMaten asetusten muuttamista ja liittimien käyttöä.
+
+Käytetäänkö Autoa?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
+        <source>Auto mode</source>
+        <translation>Auto-tila</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
+        <source>Back to the history</source>
+        <translation>Takaisin historiaan</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2061"/>
+        <source>Choose sources…</source>
+        <translation>Valitse lähteet…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3143"/>
+        <source>Choose…</source>
+        <translation>Valitse…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3142"/>
+        <source>Default export folder</source>
+        <translation>Oletusvientikansio</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
+        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
+        <translation>Sanele pyyntö kirjoittamisen sijaan: sen litteroiva palvelu ja sen avain.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
+        <source>Exceptions by tool ({})</source>
+        <translation>Poikkeukset työkaluittain ({})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3137"/>
+        <source>FOLDER OF THE EXPORTS</source>
+        <translation>VIENTIEN KANSIO</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3187"/>
+        <source>Filter the tools</source>
+        <translation>Suodata työkalut</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
+        <source>Give feedback…</source>
+        <translation>Anna palautetta…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="883"/>
+        <source>Help</source>
+        <translation>Ohje</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3059"/>
+        <source>Integrations</source>
+        <translation>Integraatiot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1240"/>
+        <source>Keep the changes of this request to run them again without the model. Only the last request that changed something can be kept.</source>
+        <translation>Säilytä tämän pyynnön muutokset, jotta voit ajaa ne uudelleen ilman mallia. Vain viimeisen jotain muuttaneen pyynnön voi säilyttää.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
+        <source>Layers protected from the agent</source>
+        <translation>Agentilta suojatut tasot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>MCP server</source>
+        <translation>MCP-palvelin</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
+        <source>MICROPHONE</source>
+        <translation>MIKROFONI</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
+        <source>Memory &amp; history</source>
+        <translation>Muisti ja historia</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="995"/>
+        <source>New</source>
+        <translation>Uusi</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1194"/>
+        <source>No recipe in this project yet. Select a request in This project and keep it as a recipe.</source>
+        <translation>Tässä projektissa ei ole vielä reseptiä. Valitse pyyntö kohdasta Tämä projekti ja säilytä se reseptinä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2059"/>
+        <source>No source enabled</source>
+        <translation>Ei lähteitä käytössä</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3139"/>
+        <source>Not chosen yet: asked at the first export</source>
+        <translation>Ei vielä valittu: kysytään ensimmäisessä viennissä</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3055"/>
+        <source>Permissions</source>
+        <translation>Käyttöoikeudet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1311"/>
+        <source>Read only: this conversation belongs to another project. Nothing in it is replayed or sent.</source>
+        <translation>Vain luku: tämä keskustelu kuuluu toiseen projektiin. Mitään siinä ei toisteta eikä lähetetä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1239"/>
+        <source>Save as recipe</source>
+        <translation>Tallenna reseptiksi</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3623"/>
+        <source>Search the sources</source>
+        <translation>Hae lähteistä</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
+        <source>Set up the microphone…</source>
+        <translation>Määritä mikrofoni…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="880"/>
+        <source>Settings…</source>
+        <translation>Asetukset…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
+        <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
+        <translation>Tyylit, nimiöt, QGISin karttateemat ja tulostusasettelut suunniteltuna yhdessä. Agentti aloittaa alusta muilla työkaluilla. Kirjoita /ideas, /styles, /layout tai /themes chat-riville saadaksesi muokattavan pyynnön.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
+        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
+
+Turn the MCP server on?</source>
+        <translation>MCP-palvelin antaa tämän tietokoneen muiden sovellusten ohjata QGISia FilterMaten työkaluilla Toimi-tilan rajoissa: samat lähteet, suojatut tasot ja vahvistukset. Vain sovellus, jolla on käyttötunnus, voi muodostaa yhteyden. Sovellus lähettää lukemansa omalle AI-palveluntarjoajalleen.
+
+Otetaanko MCP-palvelin käyttöön?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
+        <source>The conversation</source>
+        <translation>Keskustelu</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1177"/>
+        <source>The conversations kept</source>
+        <translation>Säilytetyt keskustelut</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1180"/>
+        <source>The recipes of this project</source>
+        <translation>Tämän projektin reseptit</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1175"/>
+        <source>The requests of every project</source>
+        <translation>Kaikkien projektien pyynnöt</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
+        <source>The requests of every project kept on this computer</source>
+        <translation>Tällä tietokoneella säilytetyt kaikkien projektien pyynnöt</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1173"/>
+        <source>The requests of this project</source>
+        <translation>Tämän projektin pyynnöt</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1157"/>
+        <source>The requests of this project and what they changed</source>
+        <translation>Tämän projektin pyynnöt ja mitä ne muuttivat</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1188"/>
+        <source>The steps of the recipe</source>
+        <translation>Reseptin vaiheet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="787"/>
+        <source>Undone: this change is no longer on the map</source>
+        <translation>Kumottu: tämä muutos ei ole enää kartalla</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_thread.py" line="788"/>
+        <source>Undone: {}</source>
+        <translation>Kumottu: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
+        <source>live</source>
+        <translation>live</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
+        <source>{} recipe(s)</source>
+        <translation>{} resepti(ä)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1613"/>
+        <source>{} steps</source>
+        <translation>{} vaihetta</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_activity.py" line="29"/>
+        <source>Agent activity</source>
+        <translation>Agentin toiminta</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

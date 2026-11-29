@@ -1147,10 +1147,10 @@ def check_chat(provider, layer, authcfg, work):
     real_open = feedback_forms.open_form
     feedback_forms.open_form = lambda form, ref: opened.append((form, ref))
     try:
-        entries = [action.text() for action in panel.feedback_menu.actions()]
-        check("the menu lists the four forms", len(entries) == 4 and all(entries), entries)
-        panel.feedback_menu.actions()[1].trigger()
-        check("a form of the menu opens its page", opened[-1:] == [("feature", "agent-menu")], opened)
+        check("the menu has one entry for the feedback, in Help", panel.feedback_action.text() == "Give feedback…"
+              and panel.feedback_action in panel.help_menu.actions())
+        panel.feedback_action.trigger()
+        check("its entry opens the page of the forms, at the opinion", opened[-1:] == [("usage", "agent-menu")], opened)
         check("the welcome offers to test the new features", panel.testers_button.isVisible())
         panel.testers_button.click()
         check("the welcome link opens the testers form", opened[-1:] == [("testers", "agent-welcome")], opened)
@@ -1673,7 +1673,7 @@ def check_chat(provider, layer, authcfg, work):
     turns = chat._checkpoint.turns()
     check("history: the turn is listed with its request", turns and turns[-1]["request"] == "plus de 2000" and
           turns[-1]["layers"] == ["communes"] and turns[-1]["applied"], turns)
-    panel.history_action.trigger()
+    panel.history_button.click()
     check("history: the page shows", panel.history_shown and panel.history_list.count() == len(turns))
     check("history: undo offered, redo not", panel.history_undo_button.isEnabled() and not panel.history_redo_button.isEnabled())
     panel.history_undo_button.click()
@@ -1911,6 +1911,7 @@ def check_chat(provider, layer, authcfg, work):
     check_tool_rules(chat, provider, settings, ask, layer)
     check_asked_together(chat, provider, settings, ask, layer)
     check_recipes(chat, provider, settings, ask, layer)
+    check_history_in_the_chat(chat, provider, settings, ask, layer)
     check_native_mcp(chat, settings, answers, layer)
     host.close()
 
@@ -2057,9 +2058,9 @@ def check_autonomy(chat, provider, settings, ask, answers, layer):
 
     panel = chat.panel
     dialog = AgentSettingsDialog(load_settings(), target_of)
-    page = dialog._tab_pages["autonomy"]
-    check("modes: the Autonomy tab keeps the expert mode, no level any more",
-          any(dialog.tabs.tabText(i) == "Autonomy" for i in range(dialog.tabs.count()))
+    page = dialog._tab_pages["permissions"]
+    check("modes: the Permissions tab keeps the expert mode, no level any more",
+          any(dialog.tabs.tabText(i) == "Permissions" for i in range(dialog.tabs.count()))
           and not page.findChildren(QRadioButton) and not hasattr(dialog, "chosen_autonomy")
           and page.isAncestorOf(dialog.expert_python))
     dialog.close()
@@ -2306,7 +2307,8 @@ def check_tool_rules(chat, provider, settings, ask, layer):
     from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
 
     dialog = AgentSettingsDialog(load_settings(), target_of, tools=[("zoom_to", "Zoom", 1), ("run_pyqgis", "Python", 5)])
-    check("rules: a Tools tab", any(dialog.tabs.tabText(i) == "Tools" for i in range(dialog.tabs.count())))
+    check("rules: the exceptions by tool, in the Permissions tab", hasattr(dialog, "tool_rules_toggle")
+          and dialog.tab_title("tools") == "Permissions")
     check("rules: code can never be always allowed", dialog._rule_boxes["run_pyqgis"].findData("allow") < 0)
     dialog._rule_boxes["zoom_to"].setCurrentIndex(dialog._rule_boxes["zoom_to"].findData("never"))
     check("rules: the choice is read back", dialog.chosen_tool_rules() == {"zoom_to": "never"}, dialog.chosen_tool_rules())
@@ -2347,7 +2349,7 @@ def check_protected(chat, provider, settings, ask, layer):
 
     dialog = AgentSettingsDialog(load_settings(), target_of, project_layers=[(layer.id(), "communes", False)])
     dialog.protected_layers.item(0).setCheckState(Qt.CheckState.Checked)
-    check("protected: ticked in the Autonomy tab", dialog.chosen_protected() == [layer.id()], dialog.chosen_protected())
+    check("protected: ticked in the Permissions tab", dialog.chosen_protected() == [layer.id()], dialog.chosen_protected())
     dialog.close()
     write_ids([layer.id()])
     check("protected: kept in the project", read_ids() == [layer.id()])
@@ -2579,6 +2581,12 @@ def check_ollama_models(dialog_class, settings_class, target_of):
         server.shutdown()
 
 
+def recipe_tab(panel, recipe_id):
+    """The History on its tab Recipes with ``recipe_id`` selected: the buttons act on it."""
+    panel.select_recipe(recipe_id)
+    return panel
+
+
 def check_recipes(chat, provider, settings, ask, layer):
     """Recipes: the changes of a request kept in the project, run again without any request to the model."""
     from qgis.core import QgsProject
@@ -2591,29 +2599,47 @@ def check_recipes(chat, provider, settings, ask, layer):
     write_recipes([])
     chat._last_steps, chat._last_steps_request = [], ""
     chat._refresh_recipes()
-    check("recipes: none yet, nothing to save", not panel.save_recipe_action.isEnabled() and panel.recipes == [])
+    check("recipes: none yet, nothing to save", not panel.save_recipe_button.isEnabled() and panel.recipes == [])
+
+    def keep_recipe():
+        """The History, This project, the last line, Save as recipe: the button is enabled on that line only."""
+        chat._show_history()
+        panel.history_tabs.setCurrentIndex(0)
+        turns = [row for row in range(panel.history_list.count())
+                 if panel.history_list.item(row).data(Qt.ItemDataRole.UserRole + 1) is None]  # not a step line
+        panel.history_list.setCurrentRow(turns[-1])
+        enabled = panel.save_recipe_button.isEnabled()
+        if enabled:
+            panel.save_recipe_button.click()
+        panel.show_thread()
+        return enabled
 
     big = {"layer_name": "communes", "expression": '"pop" > 1000'}
     provider.reset((200, {}, tool_turn("describe_layer", {"layer": "communes"})),
                    (200, {}, tool_turn("apply_filter", big, "toolu_2")), (200, {}, text_turn("ok")))
     ask("garde les grandes communes")
     check("recipes: the request filtered", layer.subsetString() == '"pop" > 1000', layer.subsetString())
-    check("recipes: the last request can be saved", panel.save_recipe_action.isEnabled())
+    chat._show_history()
+    panel.history_list.setCurrentRow(panel.history_list.count() - 1)
+    check("recipes: the last request can be saved, from its line of the History", panel.save_recipe_button.isEnabled())
+    panel.history_list.clearSelection()
+    check("recipes: no line selected, nothing to save", not panel.save_recipe_button.isEnabled())
+    panel.show_thread()
 
     chat._ask_name = lambda title, text, default: "Grandes communes"
-    panel.save_recipe_action.trigger()
+    check("recipes: the button saved the line", keep_recipe())
     stored = read_recipes()
-    check("recipes: kept from the menu, its changes only", len(stored) == 1 and stored[0]["name"] == "Grandes communes"
+    check("recipes: kept from the History, its changes only", len(stored) == 1 and stored[0]["name"] == "Grandes communes"
           and [step["tool"] for step in stored[0]["steps"]] == ["apply_filter"]
           and stored[0]["steps"][0]["arguments"] == big and stored[0]["request"] == "garde les grandes communes", stored)
     entry, _found = QgsProject.instance().readEntry("FilterMateAgent", "recipes", "")
     check("recipes: saved in the project file", "Grandes communes" in entry, entry[:200])
-    check("recipes: listed in the menu", [recipe["id"] for recipe in panel.recipes] == ["r1"] and
-          "r1" in panel.recipe_actions)
+    check("recipes: listed in the tab Recipes", [each["id"] for each in panel.recipes] == ["r1"] and
+          panel.recipe_list.count() == 1)
 
     layer.setSubsetString("")
     provider.reset()
-    panel.recipe_actions["r1"][0].trigger()
+    recipe_tab(panel, "r1").recipe_run_button.click()
     check("recipes: run again, without the model", layer.subsetString() == '"pop" > 1000' and provider.requests == [],
           (layer.subsetString(), len(provider.requests)))
     applied = [turn for turn in TurnCheckpoint.turns() if turn.get("applied")]
@@ -2652,7 +2678,7 @@ def check_recipes(chat, provider, settings, ask, layer):
     write_recipes(read_recipes() + [{"id": "r7", "name": "Zoom", "request": "", "steps": [
         {"tool": "remove_layers", "arguments": {"layers": ["communes"]}, "label": "Zoom sur la commune"}]}])
     chat._refresh_recipes()
-    shown = [action.text() for action in panel.recipe_lines.get("r7", [])]
+    shown = recipe_tab(panel, "r7").recipe_steps_view.toPlainText().splitlines()
     check("recipes: a step is named from its arguments, not from the file", shown and "Zoom sur" not in shown[0]
           and "communes" in shown[0], shown)
     settings(posture="auto")
@@ -2668,10 +2694,10 @@ def check_recipes(chat, provider, settings, ask, layer):
                    (200, {}, text_turn("ok")))
     ask("filtre et garde")
     chat._ask_name = lambda title, text, default: "Du menu"
-    panel.save_recipe_action.trigger()
+    keep_recipe()
     chat._on_undo()
     names = [recipe["name"] for recipe in read_recipes()]
-    check("recipes: undo leaves the recipes changed from the menu since", "Du menu" in names and "Du modèle" in names,
+    check("recipes: undo leaves the recipes changed from the History since", "Du menu" in names and "Du modèle" in names,
           names)
     layer.setSubsetString("")
 
@@ -2703,6 +2729,130 @@ def check_recipes(chat, provider, settings, ask, layer):
     chat._refresh_recipes()
     layer.setSubsetString("")
     panel.clear_thread()
+
+
+def check_history_in_the_chat(chat, provider, settings, ask, layer):
+    """5.1.4: the History is a page of the section, a conversation of another project is read there (never in a
+    window), the cards of a turn undone say so after the thread is restored, the row and the menu of the panel."""
+    from filter_mate.ui.widgets.agent_thread import ChangeCard
+    from qgis.PyQt.QtCore import QSettings
+    from qgis.PyQt.QtWidgets import QApplication, QDialog
+
+    panel = chat.panel
+    settings()
+    layer.setSubsetString("")
+    chat.new_conversation()
+
+    # The first choice of Auto is asked; a refusal changes nothing; an agreement is kept.
+    key = "filter_mate/agent/auto_confirmed"
+    QSettings().setValue(key, "false")
+    answers_auto, before = [], panel.posture()
+    panel.ask_confirmation = lambda title, text: answers_auto.append(title) or False
+    panel._mode_actions["auto"][0].trigger()
+    check("auto: a refusal leaves the mode", panel.posture() == before and answers_auto == ["Auto mode"]
+          and chat._posture == before, (panel.posture(), answers_auto))
+    panel.ask_confirmation = lambda title, text: answers_auto.append(title) or True
+    panel._mode_actions["auto"][0].trigger()
+    check("auto: an agreement sets it, once", panel.posture() == "auto" and chat._posture == "auto"
+          and str(QSettings().value(key)).lower() == "true")
+    panel._mode_actions["act"][0].trigger()
+    panel._mode_actions["auto"][0].trigger()
+    check("auto: asked only the first time", answers_auto == ["Auto mode", "Auto mode"], answers_auto)
+    panel._mode_actions["act"][0].trigger()
+    QSettings().setValue(key, "false")
+    settings()
+
+    # A turn undone: its cards say so, and say so again when the thread comes back (the project saved and reopened).
+    provider.reset((200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" > 2000'})),
+                   (200, {}, text_turn("ok")))
+    ask("plus de 2000 habitants")
+
+    def cards():
+        return [item.widget for item in panel.thread._items if isinstance(item.widget, ChangeCard)]
+
+    check("undone: the card of an applied turn says applied", cards() and not cards()[-1].undone
+          and cards()[-1]._mark.text() == "\u2713", [card._mark.text() for card in cards()])
+    chat._on_undo()
+    check("undone: Undo marks the card, and the line kept", cards()[-1].undone and cards()[-1]._mark.text() == "\u21b6"
+          and chat._transcript and [item.get("undone") for item in chat._transcript if item["kind"] == "action"][-1] is True)
+    chat._save_transcript()
+    chat._restore_transcript()  # what a project saved and reopened does
+    check("undone: restored, the card is still undone, not applied", cards() and cards()[-1].undone
+          and cards()[-1]._mark.text() == "\u21b6" and not cards()[-1].undo_button.isVisible(),
+          [(card._mark.text(), card.undone) for card in cards()])
+
+    # Three sources to start with: one card, nothing ticked without the click, never offered twice.
+    from filter_mate.adapters.agent.settings import load_settings as _load
+    from qgis.core import QgsSettings as _Settings
+    chat.new_conversation()
+    saved_sources = _load().enabled_sources
+    settings(enabled_sources=())
+    _Settings().setValue(chat.STARTER_OFFERED_KEY, "")
+    check("starter: offered with a provider and no source", chat.offer_starter_sources_once() is True
+          and chat._starter_card is not None)
+    check("starter: nothing is ticked before the click", _load().enabled_sources == ())
+    check("starter: not offered twice", chat.offer_starter_sources_once() is False)
+    chat._starter_card.apply_button.click()
+    check("starter: the click ticks the three sources", set(_load().enabled_sources) == set(chat.STARTER_SOURCES),
+          _load().enabled_sources)
+    check("starter: and the card keeps its answer", chat._starter_card is None)
+    settings(enabled_sources=saved_sources)
+    chat.new_conversation()
+
+    # The History of the section, in place of the thread, and the way back.
+    panel.show_thread()
+    panel.history_button.click()
+    check("history: a page of the section, the button of the row checked", panel.history_shown
+          and panel.history_button.isChecked() and panel.stack.currentIndex() == 2)
+    check("history: four tabs", [panel.history_tabs.tabText(i) for i in range(panel.history_tabs.count())] == [
+        "This project", "All projects", "Conversations", "Recipes"])
+    panel.history_button.click()
+    check("history: the button of the row leads back to the conversation", not panel.history_shown)
+
+    # A conversation of another project: read in place of the thread, no window.
+    store = chat._conversations
+    other = store.project("another-project-key")
+    identifier = store.start(other, "/maps/another.qgz")
+    from filter_mate.core.agent.transcript import entry
+    store.save(identifier, other, [entry("user", "une question ailleurs"), entry("action", "Filtre", detail="x = 1")],
+               path="/maps/another.qgz")
+    chat._show_history()
+    panel.history_tabs.setCurrentIndex(2)
+    row = next(index for index in range(panel.conversation_list.count())
+               if panel.conversation_list.item(index).data(Qt.ItemDataRole.UserRole + 20) == identifier)
+    panel.conversation_list.setCurrentRow(row)
+    check("history: the conversation of another project is offered to read", panel.open_conversation_button._full
+          == "Read conversation" and panel.open_conversation_button.isEnabled())
+    panel.open_conversation_button.click()
+    dialogs = [widget for widget in QApplication.topLevelWidgets() if isinstance(widget, QDialog) and widget.isVisible()]
+    check("history: read in the section, in no window", panel.stack.currentIndex() == 3 and not dialogs
+          and "une question ailleurs" in panel.reader_text.toPlainText() and "x = 1" in panel.reader_text.toPlainText()
+          and panel.reader_title.full_text() == "/maps/another.qgz", (panel.stack.currentIndex(), dialogs))
+    panel.reader_back_button.click()
+    check("history: the way back from a reading is the history", panel.stack.currentIndex() == 2)
+    panel.history_tabs.setCurrentIndex(2)
+    panel.conversation_list.setCurrentRow(row)
+    panel.open_conversation_button.click()
+    panel.history_button.click()
+    check("history: and the button of the row goes back to the conversation from the reading", not panel.history_shown)
+    store.delete(identifier) if hasattr(store, "delete") else None
+
+    # The row under the line and the menu, in a narrow dock.
+    host = panel.window()
+    size = host.size()
+    host.resize(380, 900)
+    wait(lambda: False, 0.3)
+    row_buttons = (panel.mode_button, panel.history_button, panel.new_button, panel.more_button)
+    check("row: at 380 px every control is inside the panel", all(panel.rect().contains(button.geometry())
+                                                              for button in row_buttons),
+          [(button.objectName(), button.geometry().getRect()) for button in row_buttons])
+    check("row: the mode in words", panel.mode_button.text().startswith("Act"), panel.mode_button.text())
+    texts = [action.text() for action in panel.more_button.menu().actions() if not action.isSeparator()]
+    check("menu: six entries", texts == ["Sources", "Model", "Save project and layers…", "Settings…", "Help"], texts)
+    panel.more_button.menu().aboutToShow.emit()
+    check("menu: Save project and layers is off without a layer of the agent in the temporary folder",
+          not panel.save_project_action.isEnabled())
+    host.resize(size)
 
 
 def check_recipe_made_layers(chat, provider, ask, layer):
@@ -2818,10 +2968,10 @@ def check_live_recipes(chat, panel, layer):
         {"id": "r2", "name": "Export", "request": "", "steps": [
             {"tool": "export_layers", "arguments": {"layers": ["communes"]}, "label": "export"}]}])
     chat._refresh_recipes()
-    check("live: offered for a recipe with a cross filter, not for an export", panel.recipe_live["r1"].isEnabled()
-          and not panel.recipe_live["r2"].isEnabled() and not panel.recipe_live["r1"].isChecked())
-    panel.recipe_live["r1"].setChecked(True)
-    check("live: turned on from the menu, kept in the project, its source followed",
+    check("live: offered for a recipe with a cross filter, not for an export", recipe_tab(panel, "r1").recipe_live_button.isEnabled()
+          and not recipe_tab(panel, "r2").recipe_live_button.isEnabled() and not recipe_tab(panel, "r1").recipe_live_button.isChecked())
+    recipe_tab(panel, "r1").recipe_live_button.click()
+    check("live: turned on from the History, kept in the project, its source followed",
           read_recipes()[0].get("live") is True and zones.id() in chat.followed_layer_ids(), chat.followed_layer_ids())
     check("live: nothing runs before a save", layer.subsetString() == "", layer.subsetString())
 
@@ -2842,7 +2992,7 @@ def check_live_recipes(chat, panel, layer):
     zones.commitChanges()
     check("live: and again at the next save", wait(lambda: layer.featureCount() == 5, 15), layer.featureCount())
 
-    panel.recipe_live["r1"].setChecked(False)
+    recipe_tab(panel, "r1").recipe_live_button.click()
     check("live: turned off, the source is no longer followed", not chat.followed_layer_ids()
           and "live" not in read_recipes()[0], chat.followed_layer_ids())
     zones.startEditing()
@@ -2857,8 +3007,8 @@ def check_live_recipes(chat, panel, layer):
         {"tool": "cross_filter", "arguments": cross, "label": "cross"}]}])
     chat._refresh_recipes()
     check("live: a live flag from the project file alone follows nothing, and shows unticked",
-          not chat.followed_layer_ids() and not panel.recipe_live["r1"].isChecked(), chat.followed_layer_ids())
-    panel.recipe_live["r1"].setChecked(True)
+          not chat.followed_layer_ids() and not recipe_tab(panel, "r1").recipe_live_button.isChecked(), chat.followed_layer_ids())
+    recipe_tab(panel, "r1").recipe_live_button.click()
     check("live: ticked here, followed", zones.id() in chat.followed_layer_ids())
     chat._on_posture_changed("respond")
     chat._refresh_recipes()

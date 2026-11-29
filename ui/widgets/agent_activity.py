@@ -26,11 +26,10 @@ class AgentActivityIcon(QToolButton):
         super().__init__(parent)
         self.setObjectName('widget_agent_activity')
         self.setFixedSize(32, 32)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        # Only a mark of what the agent does (5.1.4): the menu of the agent is the button "\u22ef" under the line.
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setAutoRaise(True)
-        self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.setAccessibleName(QCoreApplication.translate('AgentPanel', 'More actions'))
+        self.setAccessibleName(QCoreApplication.translate('AgentPanel', 'Agent activity'))
         self._working = False
         self._phase = 'idle'
         self._interaction = ''

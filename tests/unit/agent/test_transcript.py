@@ -73,3 +73,26 @@ def test_a_recap_leaves_the_cards_out_for_a_user_who_does_not_share_values():
     """A card holds names the model chose, which can come from the data."""
     entries = [entry("user", "Cherche Dupont"), entry("action", "Layer added: Dupont Jean 0612345678"), entry("user", "Merci")]
     assert recap(entries, with_actions=False).splitlines() == [RECAP_HEADER, "- asked: Cherche Dupont", "- asked: Merci"]
+
+
+def test_a_card_of_a_turn_undone_stays_undone_when_the_thread_is_restored():
+    """After the project is saved and reopened, an undone turn came back with a check mark as if it were applied."""
+    items = [entry("user", "filter the roads"),
+             entry("action", "Filtered roads", undone=True),
+             entry("action", "Zoomed")]
+    restored = from_json(to_json(items))
+    assert [item.get("undone", False) for item in restored if item["kind"] == "action"] == [True, False]
+    assert "undone" not in restored[2]  # nothing is written for the cards still applied
+
+
+def test_the_turn_of_a_card_is_a_number_of_this_session_and_is_never_stored():
+    item = entry("action", "Filtered roads")
+    item["turn"] = 7  # the history of the session numbers its operations again in the next one
+    assert "turn" not in from_json(to_json([item]))[0]
+    assert "turn" not in json.loads(to_json([item]))[0]
+    assert item["turn"] == 7  # the entry in memory keeps it
+
+
+def test_a_recap_says_an_action_was_undone():
+    items = [entry("user", "filter the roads"), entry("action", "Filtered roads", undone=True)]
+    assert "Filtered roads (undone)" in recap(items)
