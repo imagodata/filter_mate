@@ -84,7 +84,15 @@ class TestDockwidgetHooks:
         # (the action bar shows it), whatever kind of layer is current.
         statements = [node for node in func.body if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))]
         if first is not hook:
-            assert "_agent_chat" in ast.unparse(statements[0]) and statements[1] is not hook and statements[2] is hook, \
+            # Whatever reads the chat and the rule of the buttons (``undo_walks_agent``, 2026-11-29), then the one
+            # ``if`` that hands Undo / Redo to the agent: nothing else may precede the delegation.
+            before = statements[:statements.index(hook)]
+            agent_only = all(
+                (isinstance(node, ast.Assign)
+                 and any(name in ast.unparse(node) for name in ("_agent_chat", "undo_walks_agent")))
+                or (isinstance(node, ast.If) and "chat._on_undo" in ast.unparse(node))
+                for node in before)
+            assert before and agent_only, \
                 "the point cloud delegation must come first, after the undo of the agent only"
 
     def test_validate_and_prepare_layer_tolerates_a_layer_without_selection_signal(self):
