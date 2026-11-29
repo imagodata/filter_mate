@@ -42,6 +42,23 @@ def _load():
 project_control = _load()
 
 
+@pytest.fixture(autouse=True)
+def layers_added_as_before(monkeypatch):
+    """The rule for where a layer goes and how it starts (map_coherence.settle) is checked in a real QGIS
+    (tests/qgis_headless/check_agent_map_coherence.py); here the project is a stand-in with no layer tree to read:
+    a layer joins it as it did before the rule, a basemap or an image at the end of the tree."""
+    def settle(layer, role="", user_file=False):
+        from qgis.core import QgsProject
+        project = QgsProject.instance()
+        if role == "backdrop":
+            project.addMapLayer(layer, False)
+            project.layerTreeRoot().addLayer(layer)
+        else:
+            project.addMapLayer(layer)
+        return ""
+    monkeypatch.setattr(project_control.map_coherence, "settle", settle)
+
+
 @pytest.fixture
 def resolver(monkeypatch):
     """socket.getaddrinfo answering ``resolver.address`` for any name, and recording the names asked."""

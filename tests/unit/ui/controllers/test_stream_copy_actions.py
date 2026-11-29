@@ -330,3 +330,211 @@ def test_stop_cancels_the_copies_and_forgets_itself(env):
     env.actions.stop()
     env.fake.tasks[0].cancel.assert_called_once()
     assert env.fake.tasks[0].callback is None and env.module.get() is None
+
+
+# --- the mark in the layer tree, while its nodes come and go (2026-11-29) --------------------------------------
+# QGIS 4.2.3 died on signal 11 in QIcon::paint: the view keeps its indicators by the address of their node, as raw
+# pointers, and an indicator was deleted while the view still held it (its node deleted first). These stand-ins
+# behave as QGIS does there; the real run is tests/qgis_headless/check_stream_copy_marks.py.
+
+
+class Signal:
+    def __init__(self):
+        self.slots = []
+
+    def connect(self, slot):
+        self.slots.append(slot)
+
+    def disconnect(self, slot):
+        if slot not in self.slots:
+            raise TypeError("not connected")
+        self.slots.remove(slot)
+
+    def emit(self, *args):
+        for slot in list(self.slots):
+            slot(*args)
+
+
+class Node:
+    """A node of the layer tree: deleted when it is removed (sip then refuses to pass it to the view)."""
+
+    def __init__(self, layer_id=None, name="group"):
+        self.layer_id, self.name, self.children_, self.parent_, self.deleted = layer_id, name, [], None, False
+        if layer_id is None:
+            self.findLayers = lambda: [n for child in self.children_
+                                       for n in ([child] if child.layer_id else child.findLayers())]
+
+    def children(self):
+        return list(self.children_)
+
+    def clone(self):
+        made = Node(self.layer_id, self.name)
+        for child in self.children_:
+            made.children_.append(child.clone())
+            made.children_[-1].parent_ = made
+        return made
+
+
+class Tree(Node):
+    """The root: the signals of QGIS around a removal, the node deleted between them."""
+
+    def __init__(self):
+        super().__init__()
+        self.willRemoveChildren, self.addedChildren, self.removedChildren = Signal(), Signal(), Signal()
+
+    def findLayer(self, layer_id):
+        return next((node for node in self.findLayers() if node.layer_id == layer_id), None)
+
+    def insert(self, parent, index, node):
+        node.parent_ = parent
+        parent.children_.insert(index, node)
+        self.addedChildren.emit(parent, index, index)
+
+    def remove(self, node):
+        parent = node.parent_
+        index = parent.children_.index(node)
+        self.willRemoveChildren.emit(parent, index, index)
+        parent.children_.pop(index)
+        for gone in [node] + (node.findLayers() if node.layer_id is None else []):
+            gone.deleted = True
+        self.removedChildren.emit(parent, index, index)
+
+
+class Indicator:
+    def __init__(self, view):
+        self.view, self.deleted, self.icon, self.tip = view, False, "icon", ""
+
+    def setIcon(self, icon):
+        self.icon = icon
+
+    def setToolTip(self, text):
+        self.tip = text
+
+    def deleteLater(self):
+        self.deleted = True
+
+
+class View:
+    """``QgsLayerTreeView``: its indicators by node, never told when a node goes."""
+
+    def __init__(self):
+        self.table, self.destroyed, self.gone = {}, Signal(), False
+
+    def addIndicator(self, node, indicator):
+        assert not self.gone
+        self.table.setdefault(id(node), []).append(indicator)
+
+    def removeIndicator(self, node, indicator):
+        assert not self.gone, "the view was told after it went"
+        if node.deleted:
+            raise RuntimeError("wrapped C/C++ object of type QgsLayerTreeLayer has been deleted")
+        self.table.get(id(node), []).remove(indicator)
+
+    def held(self):
+        return [indicator for indicators in self.table.values() for indicator in indicators]
+
+    def indicators(self, node):
+        return list(self.table.get(id(node), []))
+
+
+@pytest.fixture
+def tree(env, monkeypatch):
+    """The controller on a view and a tree; ``run()`` runs the refreshes queued by the signals."""
+    root, view, queued = Tree(), View(), []
+    from qgis.core import QgsProject
+    QgsProject.instance().layerTreeRoot.return_value = root
+    gui = types.ModuleType("qgis.gui")
+    gui.QgsLayerTreeViewIndicator = Indicator
+    monkeypatch.setitem(sys.modules, "qgis.gui", gui)
+    qtcore = types.ModuleType("qgis.PyQt.QtCore")
+    qtcore.QTimer = SimpleNamespace(singleShot=lambda delay, slot: queued.append(slot))
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", qtcore)
+    monkeypatch.setattr(env.module, "_mark_icon", lambda: "icon")
+    actions = env.module.StreamCopyActions(SimpleNamespace(layerTreeView=lambda: view))
+
+    def run():
+        while queued:
+            queued.pop(0)()
+    for layer_id in ("C", "D"):
+        layer(env, layer_id)
+        env.fake.copies.add(layer_id)
+        root.insert(root, len(root.children_), Node(layer_id, layer_id))
+    actions.start()
+    run()
+    return SimpleNamespace(root=root, view=view, actions=actions, run=run)
+
+
+def drag(tree, node, into=None, between=None):
+    """A drag and drop: a clone inserted, the events let run (or not), the node removed."""
+    into = into or tree.root
+    tree.root.insert(into, 0, node.clone())
+    if between:
+        between()
+    tree.root.remove(node)
+    tree.run()
+
+
+def assert_sound(tree):
+    """No indicator the view holds is deleted; each layer on its copy has its mark on its node, and only there."""
+    assert not [indicator for indicator in tree.view.held() if indicator.deleted]
+    for layer_id in ("C", "D"):
+        node = tree.root.findLayer(layer_id)
+        assert tree.view.indicators(node) == [tree.actions.mark_of(layer_id)]
+    assert len(tree.view.held()) == 2
+
+
+@pytest.mark.parametrize("refresh_between", [False, True])
+def test_a_layer_moved_keeps_its_mark_and_the_view_never_holds_a_deleted_one(tree, refresh_between):
+    for _ in range(3):
+        drag(tree, tree.root.findLayer("C"), between=tree.run if refresh_between else None)
+        assert_sound(tree)
+
+
+def test_a_group_moved_with_its_layers_keeps_their_marks(tree):
+    group = Node()
+    tree.root.insert(tree.root, 0, group)
+    for layer_id in ("C", "D"):
+        drag(tree, tree.root.findLayer(layer_id), into=group)
+    assert_sound(tree)
+    drag(tree, group)
+    assert_sound(tree)
+    tree.root.remove(tree.root.children_[0])  # the group goes with its layers: their marks with them
+    tree.run()
+    assert not tree.view.held() and tree.actions.mark_of("C") is None
+
+
+def test_a_layer_removed_takes_its_mark_while_its_node_lives(tree):
+    node = tree.root.findLayer("C")
+    mark = tree.actions.mark_of("C")
+    removed = []
+    tree.root.willRemoveChildren.connect(lambda *args: removed.append(tree.view.indicators(node)))
+    tree.root.remove(node)
+    assert removed == [[]] and mark.deleted and mark not in tree.view.held()
+
+
+def test_a_node_deleted_with_its_mark_keeps_the_indicator_alive_and_blank(tree):
+    """A node gone without willRemoveChildren (not seen in QGIS): the view still holds the indicator, so it lives."""
+    node = tree.root.findLayer("C")
+    mark = tree.actions.mark_of("C")
+    tree.root.children_.remove(node)
+    node.deleted = True
+    tree.actions.refresh_marks()
+    assert not mark.deleted and mark.icon != "icon" and mark.tip == ""
+    assert not [indicator for indicator in tree.view.held() if indicator.deleted]
+
+
+def test_the_view_gone_first_is_never_called_again(tree):
+    tree.view.destroyed.emit()
+    tree.view.gone = True
+    for node in list(tree.root.children_):  # the project cleared after the window went
+        tree.root.remove(node)
+    tree.run()
+    tree.actions.stop()
+    assert tree.actions.mark_of("C") is None
+
+
+def test_stop_disconnects_what_start_connected(tree):
+    tree.actions.stop()
+    signals = (tree.root.willRemoveChildren, tree.root.addedChildren, tree.root.removedChildren, tree.view.destroyed)
+    assert [len(signal.slots) for signal in signals] == [0, 0, 0, 0]
+    assert not tree.view.held()

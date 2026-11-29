@@ -9,12 +9,34 @@ under way, and waits for its end while the event loop turns; Stop cancels it.
 from __future__ import annotations
 
 import os
+import time
 from typing import Any, Dict
 
 from ..agent.bounded_http import on_abort
 from .operations import busy_reason, resolve_layer, running
 
 ACTIONS = ('copy', 'back', 'again')
+# After the time the read is allowed, a service that hands nothing back is given this long, then the task is cancelled;
+# after Stop, or that, the chat gets its hand back within this grace while the task winds down.
+_OVERTIME_SECONDS = 20.0
+_GRACE_SECONDS = 1.5
+
+
+NOT_COMPLETE = ("This copy is not complete: use it only if the part copied is enough (its notes say how much). To copy "
+                "more, call local_copy with action back, then action copy over a smaller extent_wkt. Never add the "
+                "layer again to copy it by pieces.")
+def _too_many(name: str, count: int, limit: int) -> str:
+    return (f"'{name}' holds {count:,} features in this area: a copy made by the agent takes {limit:,} at most (more would "
+            "read for minutes). Nothing was copied and the layer stays on its service. Give a smaller extent_wkt (a "
+            "copy reads the whole area, whatever the filter of the layer); or keep working on the service: "
+            "apply_filter and cross_filter are applied by its server, the layer then draws only what they keep. The "
+            "user can copy more from the dock. Never add the layer again to copy it by pieces.")
+
+
+def _not_kept(name: str, why: str) -> str:
+    return (f"'{name}' was not copied completely ({why}): the layer reads its service again and no partial copy is kept. "
+            "Give a smaller extent_wkt, or keep working on the service (apply_filter and cross_filter are applied by "
+            "its server). Never add the layer again to copy it by pieces.")
 
 
 def _actions():
@@ -38,6 +60,10 @@ def _answer(layer, record, notes=()) -> Dict[str, Any]:
         else:
             answer['resolution'] = record.resolution
             answer['holes'] = record.holes
+        if record.notes:
+            notes = tuple(notes) + tuple(record.notes)
+        if not record.complete:
+            answer['advice'] = NOT_COMPLETE
     if notes:
         answer['notes'] = list(notes)
     return answer
@@ -85,7 +111,11 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
     if found is None:
         raise ValueError(f"layer {layer!r} not found")
     if action != 'copy' and (extent_wkt or '').strip():
-        raise ValueError(f"extent_wkt is for action copy: action {action} keeps the area of the copy")
+        # 2026-11-29: a model that wanted other tiles of a layer was refused this and added the layer eight times.
+        raise ValueError(f"extent_wkt is for action copy: action {action} keeps the area of the copy. To copy another "
+                         f"area of '{found.name()}', call local_copy with action back (it reads its service again), "
+                         "then action copy with the new extent_wkt: one layer holds one area, never add the layer "
+                         "again to copy it by pieces")
     actions = _actions()
     if action == 'back':
         try:
@@ -111,10 +141,23 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
                          "the same area anew, or back to read its service")
     else:
         plan = plan_for(found, extent_wkt, crs)
+        if not plan.refusal:
+            try:
+                _count_before_copying(found, plan)  # the area of a copy again was counted when it was first copied
+            except ValueError:
+                from ..agent import data_store
+                data_store.discard(plan.path)  # the folder the plan reserved, for a copy that is not made
+                raise
     if plan.refusal:
         raise ValueError(plan.refusal)
+    from dataclasses import replace
     from qgis.PyQt.QtCore import QEventLoop, QTimer
+    # 2026-11-29 (audit P7): the chat waits for its service the time the chat allows, not the 600 s of the dock (two
+    # copies of 600 s, one of 1,117 s in a day), and Stop hands the hand back at once.
+    plan.limits = replace(plan.limits, timeout_seconds=min(plan.limits.timeout_seconds, plan.limits.chat_seconds))
+    bound = plan.limits.timeout_seconds
     done = []
+    state = {'stopped_at': None, 'why': ''}
     with running('local_copy'):
         refusal = actions.copy(found, confirm=False, plan=plan, on_done=done.append, restore=previous)
         if refusal:
@@ -124,10 +167,28 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         loop = QEventLoop()
         timer = QTimer()
         timer.setInterval(100)
-        # Its end, or the plugin stopped meanwhile (its copies cancelled without a word: no end to wait for).
-        timer.timeout.connect(lambda: loop.quit() if done or found_id not in actions._tasks or _get() is not actions
-                              else None)
-        forget = on_abort(lambda: _cancel(task))
+        started = time.monotonic()
+
+        def stop(why: str) -> None:
+            if state['stopped_at'] is None:
+                state['stopped_at'], state['why'] = time.monotonic(), why
+                _cancel(task)
+
+        def tick() -> None:
+            # Its end, or the plugin stopped meanwhile (its copies cancelled without a word: no end to wait for).
+            if done or found_id not in actions._tasks or _get() is not actions:
+                loop.quit()
+                return
+            now = time.monotonic()
+            # The read stops by itself at ``bound``; the rest is for what a service does not hand back (a reply that
+            # never ends): the task is cancelled, and the hand given back a moment later, whatever it does.
+            if state['stopped_at'] is None and now - started > bound + _OVERTIME_SECONDS:
+                stop(f"it took more than {bound:.0f} s")
+            if state['stopped_at'] is not None and now - state['stopped_at'] > _GRACE_SECONDS:
+                loop.quit()
+
+        timer.timeout.connect(tick)
+        forget = on_abort(lambda: stop('canceled'))
         try:
             timer.start()
             if not done:
@@ -140,13 +201,52 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         name = found.name()
     except RuntimeError:  # removed meanwhile (the project closed)
         raise ValueError(f"{layer!r} was removed during its copy") from None
+    if ended is None and state['stopped_at'] is not None:
+        # The task winds down by itself (its file is removed when it ends): the layer is not changed.
+        advice = ("" if state['why'] == 'canceled'
+                  else ". Nothing was changed: copy a smaller area, or filter the layer first")
+        raise ValueError(f"'{name}' was not copied: {state['why']}{advice}")
     if ended is None or ended.result.record is None:
         error = ended.result.error if ended is not None else 'FilterMate stopped during the copy'
         raise ValueError(f"'{name}' was not copied: {error}")
     record = stream_copy.record_of(found)
     if record is None:
         raise ValueError(f"'{name}' was copied to {os.path.basename(ended.plan.path)} but does not read it")
+    if record.kind == 'features' and not record.complete and previous is None:
+        # 2026-11-29: a copy that stopped at its bound was kept, said "not complete" in a field the model did not read, and
+        # analysed as if it held everything. The layer reads its service again; the copy is not kept. (A copy again keeps
+        # what it made: the previous one is gone by then, and "not complete" is said in the answer.)
+        try:
+            stream_copy.switch_to_stream(found)
+        except RuntimeError as exc:
+            raise ValueError(f"'{name}' was copied only partly and could not go back to its service: {exc}") from None
+        actions._changed(found.id())
+        raise ValueError(_not_kept(name, '; '.join(record.notes) or 'the service stopped answering'))
     return _answer(found, record)
+
+
+def _count_before_copying(layer, plan) -> None:
+    """Ask the server how many features it holds in the area of a copy of features; refuse over the limit of the chat.
+
+    2026-11-29: a metropolis of buildings was copied for 605 s, "not complete", then cut in eight layers by the model. The
+    count is one small request (resultType=hits): few features are copied, many are never. A server that does not count
+    is not blocked: the copy is bounded in time anyway.
+
+    Raises:
+        ValueError: The server holds more features in the area than the chat copies (see ``_too_many``).
+    """
+    if plan.kind != 'features' or plan.area is None:
+        return
+    from ...adapters.qgis import service_area
+    counted = service_area.count(layer, plan.area, filtered=False)
+    if counted.reason == 'canceled':  # Stop while the server was asked: nothing is copied
+        raise ValueError(f"'{layer.name()}' was not copied: canceled")
+    if counted.reason.startswith('it took more than'):
+        raise ValueError(f"'{layer.name()}' was not copied: the service did not say how many features it holds in the "
+                         f"area ({counted.reason}). It is too slow or the area too large for a copy by the agent: give "
+                         "a smaller extent_wkt, or filter the layer. Never add the layer again to copy it by pieces.")
+    if counted.count is not None and counted.count > plan.limits.auto_features:
+        raise ValueError(_too_many(layer.name(), counted.count, plan.limits.auto_features))
 
 
 def _get():

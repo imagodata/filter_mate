@@ -303,9 +303,17 @@ def _bring_back(project: QgsProject, layer_id: str, definition: str, place: Plac
     node = project.layerTreeRoot().findLayer(layer_id)
     group = _group(project, path)
     if node is not None and (group is not node.parent() or index >= 0):
+        # The copy goes in before the node comes out, as layer_tree.move_layer does: a layer with no node at all, for
+        # a moment, is taken out of the project by QGIS. In the same group, a node above the place (the one QGIS put at
+        # the top) shifts the copy one place up when it comes out: the index asked is one more then (2026-11-29: redo
+        # put layers one place too high).
         clone = node.clone()
-        group.insertChildNode(max(0, min(index, len(group.children()))) if index >= 0 else 0, clone)
-        node.parent().removeChildNode(node)
+        wanted = max(0, min(index, len(group.children()))) if index >= 0 else 0
+        parent = node.parent()
+        if parent is group and group.children().index(node) < wanted:
+            wanted += 1
+        group.insertChildNode(wanted, clone)
+        parent.removeChildNode(node)
     return True
 
 
@@ -720,7 +728,9 @@ class EffectsRecorder:
         for layer_id, (definition, place, provider, name) in self._removed.items():
             if layer_id not in now:
                 effects.append(("removed", layer_id, "" if provider == "memory" else definition, place, name))
-        for layer_id in sorted(self._added_ids(now)):
+        # In the order of the tree, top first: applied again, each layer is put at its place with the ones above it
+        # already in (sorted by id, three layers of one tool came back in the order of their names).
+        for layer_id in sorted(self._added_ids(now), key=lambda found: (_place(project, found), found)):
             layer = project.mapLayer(layer_id)
             if layer is not None:
                 # A layer kept in memory: its definition would bring it back empty.

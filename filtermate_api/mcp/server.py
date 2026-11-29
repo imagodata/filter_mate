@@ -285,13 +285,8 @@ def build_server(client: FilterMateClient) -> Any:
     async def describe_layer(
         layer: Annotated[str, Field(min_length=1, max_length=1000, description="Layer id or name, of any kind")],
     ) -> Dict[str, Any]:
-        """What a layer is and what a filter can test on it: its fields, bands or point attributes.
-
-        Returns its kind, provider, CRS, geometry, feature_count, subset (current filter), place in the tree, extent
-        (own CRS), style; for a vector, sql_dialect (the language of its filter), fields [{name, type, alias?,
-        filterable?}] (filterable false: virtual or joined, a filter cannot test it), joins and relations; for a
-        raster, bands [{band, name, classes}] and pixel_size; for a point cloud, attributes.
-        """
+        """What a layer is and what a filter can test on it: its fields (filterable false: virtual or joined, a
+        filter cannot test it), bands or point attributes, and its style with its colors."""
         return await call("GET", "/layers/details?" + urlencode({"layer": layer}))
 
     @mcp.tool(annotations=ToolAnnotations(title="Values of a field", readOnlyHint=True, openWorldHint=False))
@@ -302,9 +297,7 @@ def build_server(client: FilterMateClient) -> Any:
         limit: Annotated[int, Field(ge=1, le=200)] = 20,
     ) -> Dict[str, Any]:
         """Distinct values a field takes in what the layer shows now, to write a filter with their exact spelling.
-
-        Returns values, truncated, and minimum and maximum of a number or date; no NULL. Refused on web services.
-        """
+        Refused on web services."""
         return await call("GET", "/layers/field-values?" + urlencode(
             {"layer": layer, "field": field, "search": search, "limit": limit}))
 
@@ -322,8 +315,7 @@ def build_server(client: FilterMateClient) -> Any:
         """Count, sum, mean, minimum, maximum of a field or of the geometries of a layer, in all or by group,
         on what it shows or its selection: "how many", "what total", what a filter kept.
 
-        Returns feature_count, statistics, unit, groups, groups_total, truncated, ranked_by. Refused on web services
-        and above 500000 features: filter or select first.
+        Refused on web services and above 500000 features: filter or select first.
         """
         return await call("POST", "/layers/statistics", _body(
             layer=layer, field=field, group_by=group_by, measure=measure, selected_only=selected_only, limit=limit))
@@ -433,7 +425,7 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Try an expression alone on a private copy of the layer, never combined with its filter: nothing changes.
 
-        Returns valid, feature_count (-1: unknown) and error. Refused on web services and memory layers.
+        Refused on web services and memory layers.
         """
         return await call("POST", "/filters/preview", _body(layer_name=layer_name, expression=expression))
 
@@ -466,8 +458,8 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Set the filter (subset string) of one vector layer by its attributes; revert with clear_filters.
 
-        Returns success, expression, replaced_filter (the filter it lost) and active_filters. GeoPackage and Shapefile
-        may take an invalid expression silently and show nothing: a count of -1 or 0 says so, clear_filters recovers.
+        GeoPackage and Shapefile may take an invalid expression silently and show nothing: a count of -1 or 0 says
+        so, clear_filters recovers.
         """
         return await call("POST", "/filters/apply",
                           _body(layer_name=layer_name, expression=expression, source=source, operator=operator))
@@ -514,8 +506,6 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Filter layers of any kind (features, pixels, LiDAR points) by where they lie against the area of a source
         layer: a vector's selection, a raster's pixels, a point cloud's points. clear_filters reverts it.
-
-        Returns filtered, failed, skipped and warnings ({layer: reason}; a warning: filtered, not exactly).
         """
         return await call("POST", "/filters/cross", _body(
             source_layer=source_layer, target_layers=target_layers, predicates=predicates, buffer=buffer,
@@ -562,10 +552,7 @@ def build_server(client: FilterMateClient) -> Any:
         layers: Annotated[LayerList, Field(description="Of any kind")],
     ) -> Dict[str, Any]:
         """Put layers back on their source with no filter (the dock's Unfilter): reverts cross_filter,
-        geometry_filter, point_cloud_filter and apply_favorite.
-
-        Returns done, failed and skipped.
-        """
+        geometry_filter, point_cloud_filter and apply_favorite."""
         return await call("POST", "/filters/clear", _body(layers=layers))
 
     @mcp.tool(annotations=_write("Apply a favorite", idempotent=True))
@@ -604,10 +591,7 @@ def build_server(client: FilterMateClient) -> Any:
         crs: Annotated[Optional[str], Field(max_length=64, description="Of the WKT: EPSG:2154")] = None,
         selected_only: Annotated[bool, Field(description="The layer's selection")] = False,
     ) -> Dict[str, Any]:
-        """Zoom the map to a layer, its selection, a WKT extent, or everything (no argument); only the view changes.
-
-        Returns extent_wkt and scale. Fails without a map window.
-        """
+        """Zoom the map to a layer, its selection, a WKT extent, or everything (no argument); only the view changes. Fails without a map window."""
         return await call("POST", "/map/zoom", _body(layer=layer, extent_wkt=extent_wkt, crs=crs, selected_only=selected_only))
 
     @mcp.tool(annotations=_write("Select features", idempotent=True))
@@ -1108,7 +1092,7 @@ def build_server(client: FilterMateClient) -> Any:
         layers: Annotated[LayerList, Field(description="Layer ids or names")],
         visible: Annotated[bool, Field(description="true shows the layers, false hides them")],
     ) -> Dict[str, Any]:
-        """Check or uncheck layers in the layer tree (shown or hidden on the map). Returns done and failed."""
+        """Check or uncheck layers in the layer tree (shown or hidden on the map)."""
         return await call("POST", "/layers/visibility", _body(layers=layers, visible=visible))
 
     @mcp.tool(annotations=ToolAnnotations(title="Options of a layer in the panels", readOnlyHint=True,
@@ -1257,8 +1241,8 @@ def build_server(client: FilterMateClient) -> Any:
         """Add a layer of a WFS, WMS or WMTS service, read from the service as the map moves.
 
         A WFS layer is data, filtered on the server. A WMS or WMTS layer is an image drawn by the service (old maps,
-        orthophotos of a year, cadastre, land cover): put under the other layers, it has no values to filter, read nor
-        export. Only a layer the service lists can be added. Returns the layer summary.
+        orthophotos of a year, cadastre, land cover): put with the basemaps at the bottom, it has no values to filter, read
+        nor export. Only a layer the service lists can be added. Returns the layer summary.
         """
         return await call("POST", "/layers/add-service", _body(platform=platform, typename=typename, name=name))
 
@@ -1274,7 +1258,7 @@ def build_server(client: FilterMateClient) -> Any:
             "in the conversation"))],
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: its title)")] = "",
     ) -> Dict[str, Any]:
-        """Add a web basemap (XYZ tiles) to the project, under every other layer.
+        """Add a web basemap (XYZ tiles) to the project, at the bottom, over any basemap already there.
 
         A basemap is an image drawn by its server as the map moves: a background, with no values to filter, read nor
         export. Only a basemap of the list can be added, and in the chat of FilterMate only one the user ticked; an
@@ -1300,9 +1284,10 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an elevation source the user allowed.
 
-        Written on a grid in metres, added under the data and above the basemaps. Then set_layer_style (pseudocolor or
-        hillshade) and contour_lines. Returns layer_id, name, crs_authid, resolution, minimum, maximum and mean (the
-        heights, in metres) and note.
+        Written on a grid in metres, added under the data and above the basemaps. Already in the Terrain
+        colors (arranged says it); then, when asked, a hillshade (duplicate_layer, set_layer_style) and contour_lines.
+        Returns layer_id, name, crs_authid, resolution, minimum, maximum and mean
+        (the heights, in metres) and note.
         """
         return await call("POST", "/layers/add-elevation", _body(
             platform=platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, target_crs=target_crs,
@@ -1349,7 +1334,8 @@ def build_server(client: FilterMateClient) -> Any:
         parks...), anywhere, in EPSG:4326 with osm_id, name and a column per key (addr:street: addr_street). A town
         or a district, not a region.
 
-        Returns layers [{layer_id, name, geometry, feature_count, fields}] and feature_count.
+        Returns layers [{layer_id, name, geometry, feature_count, arranged, fields}], one per kind of geometry, and
+        counts (never one total of points, lines and polygons: they are not of one nature).
         """
         return await call("POST", "/layers/add-osm", _body(
             tags=[tag.model_dump() for tag in tags], platform=platform, extent_wkt=extent_wkt, crs=crs,
@@ -1368,7 +1354,7 @@ def build_server(client: FilterMateClient) -> Any:
         min_length: Annotated[Optional[float], Field(ge=0, le=1e9, description=(
             "Closed contours shorter than this are left out (default: ten pixels; 0 keeps all)"))] = None,
     ) -> Dict[str, Any]:
-        """Draw the contour lines of an elevation raster of the project as a new line layer, added on top.
+        """Draw the contour lines of an elevation raster of the project as a new line layer, added with the lines (over polygons and rasters, under points).
 
         Each line has elevation (its height) and is_index (1 for an index contour); the layer comes in thin lines with
         the index contours thicker. Temporary file: Save project and layers in the agent menu or export_layers keeps it.
@@ -1494,10 +1480,7 @@ def build_server(client: FilterMateClient) -> Any:
         package_name: Annotated[str, Field(max_length=100, description="Of the zip or single GPKG")] = "export",
     ) -> Dict[str, Any]:
         """Write layers, as filtered now, to files on the QGIS machine below its export root; a file of the same
-        name is overwritten, a zip never.
-
-        Returns done, outputs ({layer name: file}), package, tables, styles, failed and skipped.
-        """
+        name is overwritten, a zip never."""
         return await call("POST", "/export", _body(
             layers=layers, subfolder=subfolder, vector_format=vector_format, raster_format=raster_format,
             point_cloud_format=point_cloud_format, crs=crs, styles=styles, single_file=single_file, zip=zip,

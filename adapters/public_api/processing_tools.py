@@ -23,6 +23,7 @@ from ...core.agent.processing_policy import (
 )
 from ...core.agent.sql_guard import processing_expression_problem
 from ...core.domain.layer_kind import LayerKind
+from . import map_coherence
 from .operations import _RUNNING, busy_reason, layer_kind, resolve_layer
 
 logger = logging.getLogger('FilterMate.Processing')
@@ -725,7 +726,7 @@ def _run(algorithm, values: Dict[str, Any], context, feedback) -> Tuple[bool, Di
 
 def _add_output(definition, path: str, name: str) -> Optional[Dict[str, Any]]:
     """The layer at ``path``, added to the project; None when it could not be opened (an empty output)."""
-    from qgis.core import QgsProject, QgsRasterLayer, QgsVectorLayer
+    from qgis.core import QgsRasterLayer, QgsVectorLayer
     kind = definition.type()
     if kind == 'rasterDestination':
         layer, layer_kind = QgsRasterLayer(path, name), 'raster'
@@ -738,9 +739,8 @@ def _add_output(definition, path: str, name: str) -> Optional[Dict[str, Any]]:
         layer, layer_kind = QgsVectorLayer(vector_source(path), name, 'ogr'), 'vector'
     if not layer.isValid():
         return None
-    QgsProject.instance().addMapLayer(layer)
     row: Dict[str, Any] = {'output': definition.name(), 'layer_id': layer.id(), 'name': layer.name(),
-                           'layer_kind': layer_kind}
+                           'layer_kind': layer_kind, 'arranged': map_coherence.settle(layer)}
     if layer_kind == 'vector':
         row['feature_count'] = layer.featureCount()
     return row

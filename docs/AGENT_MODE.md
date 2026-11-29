@@ -702,6 +702,16 @@ provider, file-only ones included, can write them.
   system, as it leaves its own temporary outputs.
 - Copies requested directly from the dock keep their existing destination policy; agent `local_copy` requests
   use the store.
+- Count before copying (2026-11-29): `local_copy` of a layer of features asks the server how many it holds in the area
+  (`adapters/qgis/service_area.count`: the layer is cloned in a worker with `restrictToRequestBBOX` and the area as a
+  filter, QGIS sends `resultType=hits`; nothing is read). Over `APP.OPTIONS.STREAM_COPY.auto_features` (10,000, at most
+  `max_features`) the chat copies nothing and says the count and what to do; a server that does not count (QGIS before
+  3.26, a provider with no count) is not blocked, the copy is bounded in time. The chat waits
+  `chat_timeout_seconds` (120 s) at most, the dock `timeout_seconds` (600 s); Stop and that bound give the hand back
+  within seconds (`_GRACE_SECONDS`) while the task winds down. A copy that stops at a bound is not kept: the layer
+  reads its service again, the answer says to give a smaller area and never to add the layer again.
+- One layer per service: `add_service_layer` of a layer of a service the project already holds answers that layer
+  (`existing`), also when it reads its local copy.
 
 ### Terrain (2026-11-15)
 
@@ -747,6 +757,11 @@ Eight calls and about 6 s of tools on Lyon (373 x 380 pixels, 0.4 MB read).
 
 ### OpenStreetMap (2026-11-15)
 
+Since 2026-11-29 it is the default source when it is ticked beside `ign_wfs` for what it maps; the setting
+`APP.OPTIONS.SOURCES.preferred_source` (`osm`, `official`, `ask`) decides (`core/agent/system_prompt.platforms_note`).
+The server is asked `out count` first (`overpass_count_query`, 40 s): above `osm.MAX_FEATURES` (50,000) features
+nothing is downloaded; a server that does not answer the count is asked the features all the same.
+
 "The hospitals of Pune", "the buildings along the river", "a heatmap of the restaurants": what a place holds,
 when no layer of the project has it. `add_osm_features` (`adapters/public_api/osm_features.py`) brings in the
 features of OpenStreetMap that carry given tags in an area, from an Overpass server the user ticked.
@@ -781,6 +796,36 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   (`Host ... not found` named it).
 - Checked by `tests/qgis_headless/check_agent_osm.py` in QGIS 3.22, LTR and latest (65 checks; an Overpass server
   of this machine that can be busy, stop short, be cut, redirect or go slow; with `FM_NET=1` the real ones).
+
+### What the agent adds: where it goes and how it starts (2026-11-29)
+
+Every tool that brings a layer in (`add_layer`, `add_service_layer`, `add_basemap`, `add_osm_features`,
+`add_elevation`, `add_population`, `add_database_table`, `contour_lines`, `make_cartogram`, `run_algorithm`) ends in
+`adapters/public_api/map_coherence.settle`, which applies the rule of `core/agent/map_coherence.py`. It is part of the
+addition: no question of its own, in any mode that lets the tool run (the Answer mode runs none).
+
+- **Place.** Each layer has a level: points, lines, polygons, point clouds, rasters, then what a server draws (an XYZ
+  basemap, a WMS or WMTS image). A new layer goes just above the first child of the top of the tree of its own level
+  or a lower one: the newest of a kind is over the older ones of it, never over a layer of a higher level. A group
+  counts as its topmost kind, a table without geometry as nothing. Nothing the user placed moves.
+- **Style.** A vector layer starts as `design_style` makes one (mode single, the `filtermate` palette): the first
+  colour that no visible layer uses (OKLab distance of 15 at least from the dominant colour of each, read from the
+  symbols, categories and classes), polygons `outlined` (a tint and a stroke, they sit on other layers), lines and
+  points `flat`. The variant is `dark` when the first visible basemap says so (dark, night) or is photographs
+  (satellite, imagery, ortho, aerial), `light` for a street map or an image that says nothing, and the colour of the
+  project background when no basemap is shown. The relief starts in the Terrain ramp (cut 2), the population in
+  YlOrRd (Magma on a dark map) with the pixels under half a person transparent. A file or a table that holds a style of
+  its own (a `.qml`, a style saved in the GeoPackage or the database; `loadDefaultStyle()` says so the same way in
+  QGIS 3.22, 3.44 and 4.2) keeps it. Contours keep their own (brown, index lines thicker).
+- **Answer.** Each answer carries `arranged` ("placed between 'A' and 'B'; styled #2a78d6, outlined, for a light
+  map"); `add_osm_features` gives each layer its own, its count, and `counts` instead of one total of points, lines and
+  polygons. `describe_layer` gives the colours of a layer (`style.colors`).
+- **Undo.** The layers are ones the turn added: undoing it removes them, redoing it brings them back from their
+  definition, at the same place, with the same style (`turn_effects`).
+- **The user's layers.** The agent does not restyle, relabel, reorder or reproject them unasked: it proposes it in a
+  sentence (system prompt, skill cartography).
+- Checked by `tests/qgis_headless/check_agent_map_coherence.py` in QGIS 3.22, LTR and latest: each tool on an empty
+  map, over a light and over a dark basemap, then Undo and Redo, and every tool in one turn.
 
 ### Population (2026-11-15)
 
@@ -1323,7 +1368,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-311 cases in French and English (54 shared, 163 with the skills, 61 of the modes and permissions, 33 of coverage; 307
+314 cases in French and English (54 shared, 166 with the skills, 61 of the modes and permissions, 33 of coverage; 310
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

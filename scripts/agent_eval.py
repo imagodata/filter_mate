@@ -123,6 +123,7 @@ class SimulatedProject:
             self.by_ref[name] = name
             self.by_ref[layer["id"]] = name
         self.enabled_sources = tuple(setup.get('enabled_sources', ('datagouv',)))
+        self.service_layers: Dict[Any, Dict[str, Any]] = {}  # the layers of a service added, by (platform, typename)
         self.drawn: Dict[str, int] = dict(setup.get("drawn", {}))  # objects drawn in the dock, by raster
         self.filters: Dict[str, str] = dict(setup.get("filters", {}))
         self.selected: List[str] = list(setup.get("selected", ["communes"] if "communes" in self.layers else []))
@@ -338,6 +339,19 @@ class SimulatedProject:
                     "resolution": "about 65 x 93 m", "width": 157, "height": 133, "total": 823263, "maximum": 214.2,
                     "note": "people estimated per pixel: say so before a number is taken as a census"}
 
+        def add_service_layer(args):
+            # As adapters/public_api/project_control.py answers (2026-11-29): a layer of this service and name the project
+            # already holds is the one answered, never added twice.
+            key = (args["platform"], args["typename"])
+            held = self.service_layers.get(key)
+            if held is not None:
+                return {**held, "existing": True, "note": "already in the project: it was not added again. One layer "
+                        "holds one area: never add it again."}
+            made = {"layer_id": f"wfs_{len(self.service_layers) + 1}", "name": args.get("name") or args["typename"],
+                    "layer_kind": "vector"}
+            self.service_layers[key] = made
+            return made
+
         def add_osm_features(args):
             if args.get("platform", "overpass_fr") not in ("overpass_de", "overpass_fr"):
                 raise ToolFailure(f"{args['platform']!r} is not enabled in the agent sources. Enabled: overpass_de, "
@@ -355,9 +369,13 @@ class SimulatedProject:
                     "id": f"osm_{kind}_1", "kind": "vector", "count": 29, "fields": dict(fields),
                     "geometry": {"points": "Point", "lines": "MultiLineString", "polygons": "MultiPolygon"}[kind]})
                 made.append({"layer_id": f"osm_{kind}_1", "name": name, "geometry": kind, "feature_count": 29,
+                             "arranged": "placed at the top; styled #2a78d6, flat, for a light map",
                              "fields": list(fields)})
+            # As the tool answers (adapters/public_api/osm_features.py): a total only for one layer, each layer
+            # placed by its kind and styled, so a model has nothing left to restyle or reorder.
             return {"platform": args.get("platform", "overpass_fr"), "tags": shown, "layers": made,
-                    "feature_count": 29 * len(made), "crs_authid": "EPSG:4326",
+                    "feature_count": 29 if len(made) == 1 else None,
+                    "counts": ", ".join(f"29 {row['geometry']}" for row in made), "crs_authid": "EPSG:4326",
                     "note": "data of OpenStreetMap as its contributors mapped it"}
 
         def duplicate_layer(args):
@@ -751,7 +769,7 @@ class SimulatedProject:
                              'url': 'https://github.com/example/skills/blob/main/skills/gis/SKILL.md',
                              'description': 'Candidate skill for spatial data visualization', 'verified': False}],
                 'note': 'Unverified candidates; no result site visited, no skill installed or loaded.'},
-            "add_service_layer": lambda args: {"layer_id": "wfs_1", "name": args.get("name") or args["typename"], "layer_kind": "vector"},
+            "add_service_layer": add_service_layer,
             "find_place": lambda args: {"platform": args["platform"], "query": args["query"], "count": 1, "places": [{
                 "name": args["query"], "label": args["query"], "kind": "municipality", "longitude": 1.44, "latitude": 43.6,
                 "extent_wkt": "POLYGON((1.39 43.55, 1.49 43.55, 1.49 43.65, 1.39 43.65, 1.39 43.55))"}]},

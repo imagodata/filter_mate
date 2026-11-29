@@ -172,6 +172,19 @@ def agent_enabled(config_data) -> bool:
         return False
 
 
+def preferred_source() -> str:
+    """``APP.OPTIONS.SOURCES.preferred_source``: where the agent goes first for data OpenStreetMap and the IGN both hold
+    (``osm`` by default, ``official``, ``ask``)."""
+    try:
+        from ...config.config import ENV_VARS
+        from ...core.agent.system_prompt import source_preference
+        return source_preference(ENV_VARS.get("CONFIG_DATA", {}).get("APP", {}).get("OPTIONS", {})
+                                 .get("SOURCES", {}).get("preferred_source"))
+    except Exception:
+        logger.debug("SOURCES option unreadable", exc_info=True)
+        return "osm"
+
+
 def qgis_databases():
     """The PostgreSQL connections of QGIS, as sources the user can tick; none when they cannot be read."""
     try:
@@ -2043,13 +2056,14 @@ class AgentChatController(QObject):
         """add_database_table: a table of a connection the user ticked, as a layer; the source is QGIS's own."""
         from ...adapters.public_api import database_tables
         from ...adapters.public_api.project_control import _summary
+        arranged = []
         try:
             layer = database_tables.add_table(self._database(databases, arguments), arguments["schema"],
                                               arguments["table"], arguments.get("name", ""),
-                                              arguments.get("geometry_column", ""))
+                                              arguments.get("geometry_column", ""), arranged)
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
-        return _summary(layer, count_features=False)
+        return {**_summary(layer, count_features=False), "arranged": arranged[0] if arranged else ""}
 
     @staticmethod
     def _view_map_tool(arguments):
@@ -3401,7 +3415,8 @@ class AgentChatController(QObject):
         prompt = chat_instructions(active, send_values=values.send_values,
                                    filtering=AgentChatController.local_filtering(values),
                                    configured_basemaps=configured_basemaps, offered=offered, available=available,
-                                   settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER)
+                                   settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER,
+                                   preferred_source=preferred_source())
         if designer:
             from ...core.agent.design_workspace import DESIGNER_NOTE
             prompt += DESIGNER_NOTE
