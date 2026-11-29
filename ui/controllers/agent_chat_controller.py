@@ -35,6 +35,7 @@ from ...core.agent.chat_setup import (
     BASEMAP_TOOL, COPY_TOOL, ELEVATION_TOOL, IMAGERY_TOOL, OPEN_DATA_TOOL, OSM_TOOL, PLACE_TOOL, POPULATION_TOOL,
     SERVICE_TOOL, VALUES_TOOLS, chat_instructions, stable_order,
 )
+from ...core.agent.call_words import SEPARATOR as WORDS_SEPARATOR, named_arguments, plain_number
 from ...core.agent.families import CORE
 from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_DONE, OUTCOME_FAILED, OUTCOME_STOPPED, ChatEngine, ChatOutcome
 from ...core.agent.connectors import PREFIX as CONNECTOR_PREFIX, ConnectorLoader, connector_entries, shown_title
@@ -4381,9 +4382,13 @@ class AgentChatController(QObject):
                 return None
             # The title of the question when it says more than the name of the agent (a recipe, a live recipe).
             heading = title if title and title != _tr("FilterMate agent") else _tr("The agent asks before it acts")
+            reversibility = self._reversibility_text(call) if call is not None else ""
+            # The card writes how reversible the call is on a line of its own: the question, written for a dialog
+            # too, ends with the same words (2026-11-29: the card read them twice).
+            shown = text[:-len(reversibility)].rstrip() if reversibility and text.endswith(reversibility) else text
             texts = {"chip": _tr("Permission"), "heading": heading,
                      "layers": self._confirm_layers(call) if call is not None else [],
-                     "reversibility": self._reversibility_text(call) if call is not None else "",
+                     "reversibility": reversibility,
                      "yes": _tr("Yes"), "no": _tr("No"), # The words of the dialog it replaces, already translated in its context.
                      "always": QCoreApplication.translate("AgentPanel", "Yes for this conversation"),
                      "always_tip": QCoreApplication.translate(
@@ -4391,7 +4396,7 @@ class AgentChatController(QObject):
                                        "open another project or change the level of autonomy."),
                      "allowed": _tr("Allowed"), "allowed_always": _tr("Allowed for this conversation"),
                      "refused": _tr("Refused")}
-            card = self.panel.add_confirm_card(texts, text, with_conversation)
+            card = self.panel.add_confirm_card(texts, shown, with_conversation)
         except RuntimeError:  # the panel is gone: the dialog asks
             return None
         loop = QEventLoop()
@@ -4425,6 +4430,91 @@ class AgentChatController(QObject):
         finally:
             forget()
         return outcome.get("answer", ANSWER_NO)
+
+    # The layers the title of a filter names (``_describe``), by tool: told there, so not again in the detail.
+    _TITLE_LAYERS = {"cross_filter": ("source_layer", "target_layers"), "geometry_filter": ("target_layers",),
+                     "apply_filter": ("layer_name",), "point_cloud_filter": ("layers",), "clear_filters": ("layers",)}
+    # The shortest cut of a title among the questions (confirm_many, confirm_each): a longer title loses its end.
+    _TITLE_SHOWN = 160
+    _OPERATORS = ("AND", "OR", "AND NOT")
+
+    def _call_detail(self, call: ToolCallPart) -> str:
+        """What a call does beyond its title, on one line, for the question that asks the user about it: what is
+        written for its tool (``_run_detail``), else its arguments in words (``_call_words``)."""
+        return one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+
+    def _call_words(self, call: ToolCallPart) -> str:
+        """The arguments of a call in words, never as JSON (2026-11-29: the card of a cross filter read
+        ``{"source_layer": "Urumea", "target_layers": [...], "predicates": ["Intersect"], "buffer": 500}``).
+
+        The user approves what the card shows: every argument the title does not say is written. A filter is told
+        in the words of the panel (its predicates, Buffer, Combine with the existing filter, the selected features
+        or the whole layer); anything else as its name and its value (``core/agent/call_words.py``). The layers of
+        a filter are left to its title only when the title shows them whole: a title cut short (many targets) loses
+        the source it ends with, and a title written from another argument does not name the layer filtered.
+        """
+        arguments = call.arguments if isinstance(call.arguments, dict) else {}
+        filter_tool = call.name in self._TITLE_LAYERS
+        told = set()
+        if filter_tool and len(one_line(self._describe(call), 10 ** 6)) <= self._TITLE_SHOWN and not (
+                call.name == "apply_filter" and arguments.get("layer")):  # its title reads "layer" before layer_name
+            told.update(self._TITLE_LAYERS[call.name])
+        if call.name == "apply_filter":
+            told.add("source")  # a tag of the log the chat does not pass on: the filter is the same whatever it says
+        parts: List[str] = []
+        operator = arguments.get("operator")
+        combined = ""
+        if filter_tool and isinstance(operator, str) and operator.strip().upper() in self._OPERATORS:
+            combined = "{} ({})".format(
+                QCoreApplication.translate("FilterMateDockWidget", "Combine with the existing filter"),
+                QCoreApplication.translate("FilterMateDockWidgetBase", operator.strip().upper()))
+            told.add("operator")
+        if call.name == "apply_filter" and isinstance(arguments.get("expression"), str):
+            # The operator first: an expression can be long enough to push it past the end of the line.
+            parts.extend(part for part in (combined, arguments["expression"].strip()) if part)
+            combined = ""
+            told.add("expression")
+        if call.name in ("cross_filter", "geometry_filter"):
+            predicates = arguments.get("predicates")
+            if predicates is None or (isinstance(predicates, list) and all(isinstance(p, str) for p in predicates)):
+                parts.append(", ".join(predicates) if predicates else "Intersect")  # the one the tool takes without any
+                told.add("predicates")
+            buffer = arguments.get("buffer")
+            if isinstance(buffer, (int, float)) and not isinstance(buffer, bool):
+                if buffer:
+                    parts.append("{} {}".format(QCoreApplication.translate("FilterMateDockWidgetBase", "Buffer"),
+                                                plain_number(buffer)))
+                told.add("buffer")
+            for name, nothing in (("coverage_min", 0), ("filter_source", False)):  # as the tool does without them
+                if name in arguments and arguments[name] == nothing and type(arguments[name]) in (int, float, bool):
+                    told.add(name)
+        if call.name == "cross_filter" and isinstance(arguments.get("selected_only", True), bool):
+            # What the tool reads of a vector source: its selected features (also without the argument), or all the
+            # layer shows. A raster or a point cloud has no selection: the argument changes nothing there.
+            if self._vector_source(arguments.get("source_layer")):
+                parts.append(_tr("(selected features)").strip("()（）") if arguments.get("selected_only", True)
+                             else QCoreApplication.translate("CoverageDockExtras", "whole layer"))
+            told.add("selected_only")
+        if combined:
+            parts.append(combined)
+        rest = dict(arguments)
+        if "source_layer" in rest:  # first of what is left: the area of the filter, never past the end of the line
+            rest = {"source_layer": rest.pop("source_layer"), **rest}
+        parts.extend(named_arguments(rest, told, _tr("Yes"), _tr("No")))
+        return WORDS_SEPARATOR.join(part for part in parts if part)
+
+    @staticmethod
+    def _vector_source(reference) -> bool:
+        """Whether the source of a cross filter is a vector layer (or cannot be told): its selection is what the
+        tool reads then."""
+        try:
+            from qgis.core import QgsVectorLayer
+
+            from ...adapters.public_api.operations import resolve_layer
+            layer = resolve_layer(str(reference or ""))
+            return layer is None or isinstance(layer, QgsVectorLayer)
+        except Exception:  # the question is asked all the same
+            return True
 
     @staticmethod
     def _run_detail(call: ToolCallPart) -> str:
@@ -4482,9 +4572,8 @@ class AgentChatController(QObject):
             return False
         lines = []
         for number, call in enumerate(calls, 1):
-            # As the single question: what is written for the tool, else its arguments as they are.
-            detail = one_line(self._run_detail(call), 300) or one_line(
-                json.dumps(call.arguments, ensure_ascii=False, default=str), 300)
+            # As the single question: what is written for the tool, else its arguments in words.
+            detail = self._call_detail(call)
             lines.append(f"{number}. {one_line(self._describe(call), 160)}" + (f" — {detail}" if detail else ""))
             if call.name in ("change_settings", "apply_settings_profile"):  # each setting before and after
                 lines.extend(f"    {line}" for line in self._settings_lines(call)[0])
@@ -4505,8 +4594,7 @@ class AgentChatController(QObject):
         allow = _tr("Allow")
         questions = []
         for number, call in enumerate(calls, 1):
-            detail = one_line(self._run_detail(call), 300) or one_line(
-                json.dumps(call.arguments, ensure_ascii=False, default=str), 300)
+            detail = self._call_detail(call)
             reversible = self._reversibility_text(call)
             description = " · ".join(part for part in (detail, reversible) if part)
             questions.append(Question(header=f"{number}/{len(calls)}",
@@ -4803,10 +4891,11 @@ class AgentChatController(QObject):
         elif call.name == "export_layers":
             text = _tr("The agent wants to export these layers to files:\n{}\n\nDo you agree?").format(layers)
         else:  # a change the level of autonomy shows first, or a tool added since these texts were written
-            detail = one_line(self._run_detail(call), 300) or one_line(
-                json.dumps(call.arguments, ensure_ascii=False, default=str), 300)
+            # The words of the question hold a line for the detail: none is left empty when the title says it all.
             text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
-                one_line(self._describe(call), 200), detail)
+                one_line(self._describe(call), 200), self._call_detail(call))
+            while "\n\n\n" in text:
+                text = text.replace("\n\n\n", "\n\n")
         if call.name != "delete_features":  # its own wording already says the edit buffer
             reversible = self._reversibility_text(call)
             if reversible:

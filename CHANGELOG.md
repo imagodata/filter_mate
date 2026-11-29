@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent permissions: the card that asks before an action tells the call in words instead of its JSON. A filter reads
+  as the panel says it (`Intersect · Buffer 500 · whole layer`, `selected features`, `Combine with the existing filter
+  (AND)`); any other argument is written as its name and its value, none left out. The layers of a filter are repeated
+  under its title when the title is too long to show them all, the source first. How reversible the action is appears
+  once, on the line the card has for it, and the question for several actions uses the same words. In the Propose
+  posture the line to ask reads `Propose · Ask the agent…` in place of `Describe what to plan…`. No new string to
+  translate. Tests: `tests/unit/agent/test_call_words.py`, `tests/unit/ui/controllers/test_agent_chat_lifecycle.py`,
+  `tests/qgis_headless/check_agent_chat.py`.
 - Agent zoom on a map without any layer: QGIS draws nothing there, and a moment after the first layer arrives it gives the map that layer's CRS and full extent (QGIS 3.22, 3.44 and 4.2). The agent reported a zoom that never showed, and a zoom right after a first basemap was undone or failed with an unexpected error. The chat now adds the default enabled worldwide basemap first (OpenStreetMap, then Esri; never CARTO, regional or custom sources) when adding it needs no confirmation; otherwise it zooms nothing and names the basemap to add or the Sources settings. Undoing the turn removes the basemap and restores the project CRS QGIS changed with it. REST, MCP and recipes get an explicit error instead of a false success; an interrupted zoom no longer fails through the API; closing a project after a redo no longer raises a GDAL error. Covered by unit tests and `tests/qgis_headless/check_agent_zoom_empty_map.py` (23/23 on QGIS 3.22, LTR and stable).
 - Undo / Redo: a filter of the agent can be undone from the action bar once AGENT is folded. With EXPLORING opened to look at the result, or FILTERING open below, Undo was off ("Nothing to undo.") because the dock's own history was empty; only reopening AGENT gave the turn back. Now, when the history the buttons walk has nothing to undo (redo) and the last turn of the agent is the newest change applied, Undo (Redo) takes that turn and names it in its tooltip; Ctrl+Z / Ctrl+Y and Compare follow the same rule. The dock's history keeps priority while it has something in scope; with EXPORTING or CONFIGURATION open below, or AGENT or FILTERING in its own panel, nothing changes. Tests: `tests/unit/ui/test_agent_turn_out_of_focus.py`, `agent_turns_next` in `test_history_timeline.py`; bench: `run_gui_smoke.py` `FM_ONLY=agent_undo` and `check_history_timeline.py`.
 - Agent cross filters: the FILTERING panel now shows the filter the agent made. The source layer becomes the current

@@ -1166,6 +1166,73 @@ def test_a_confirm_card_names_the_layers_and_how_reversible_they_are(ctrl_module
     assert "Undo" in controller._reversibility_text(filtered)
 
 
+def test_a_question_tells_a_filter_in_words_not_in_json(ctrl_module, controller):  # noqa: F811
+    """2026-11-29: the card of a cross filter read {"source_layer": "Urumea", "target_layers": [...], ...}."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    crossed = call("1", "cross_filter", {"source_layer": "Urumea", "target_layers": ["Bâtiments"],
+                                         "predicates": ["Intersect"], "buffer": 500, "selected_only": False})
+    assert controller._call_words(crossed) == "Intersect · Buffer 500 · whole layer"
+    text = controller._confirm_text(crossed)
+    assert "Intersect · Buffer 500 · whole layer" in text and "{" not in text and "source_layer" not in text
+    narrowed = call("2", "cross_filter", {"source_layer": "URA T100", "target_layers": ["Bâtiments"],
+                                          "operator": "AND", "selected_only": False})
+    assert controller._call_words(narrowed) == "Intersect · whole layer · Combine with the existing filter (AND)"
+    # Without selected_only the tool reads the selection of the source: the question says so.
+    selected = call("3", "cross_filter", {"source_layer": "Urumea", "target_layers": ["Bâtiments"]})
+    assert controller._call_words(selected) == "Intersect · selected features"
+    expression = call("4", "apply_filter", {"layer_name": "roads", "expression": '"kind" = 1', "operator": "OR"})
+    # The operator first: a long expression would push it past the end of the line.
+    assert controller._call_words(expression) == 'Combine with the existing filter (OR) · "kind" = 1'
+    long = call("5", "apply_filter", {"layer_name": "roads", "operator": "AND NOT",
+                                      "expression": '"id" IN (' + ", ".join(str(n) for n in range(200)) + ")"})
+    assert "Combine with the existing filter (AND NOT)" in controller._call_detail(long)
+
+
+def test_a_title_cut_short_does_not_hide_the_source_of_a_filter(ctrl_module, dock):
+    """The title ends with the source and is cut at 160 characters: with many targets the source was gone."""
+    asked = []
+    controller = ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock,
+                                                 ask_user=lambda title, text: asked.append(text) or True)
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    targets = [f"BDTOPO_V3_layer_{number:02d}" for number in range(9)]
+    many = call("1", "cross_filter", {"target_layers": targets, "source_layer": "zone_inondable",
+                                      "selected_only": False})
+    words = controller._call_words(many)
+    assert words.startswith("Intersect · whole layer · source layer zone_inondable · target layers ")
+    controller.confirm_many([many, call("2", "clear_filters", {"layers": ["roads"]})])
+    assert "source layer zone_inondable" in asked[0]
+    few = call("3", "cross_filter", {"target_layers": targets[:2], "source_layer": "zone_inondable",
+                                     "selected_only": False})
+    assert "source layer" not in controller._call_words(few)  # the title shows it whole
+
+
+def test_a_title_written_from_another_argument_does_not_hide_the_layer_filtered(ctrl_module, controller):  # noqa: F811
+    """apply_filter filters layer_name; its title reads "layer" first, a key the schema lets through."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    odd = call("1", "apply_filter", {"layer": "roads", "layer_name": "buildings", "expression": '"a" = 1'})
+    words = controller._call_words(odd)
+    assert "layer name buildings" in words and "layer roads" in words
+    plain = call("2", "apply_filter", {"layer_name": "buildings", "expression": '"a" = 1', "source": "mcp"})
+    assert controller._call_words(plain) == '"a" = 1'
+
+
+def test_a_question_leaves_no_argument_out(ctrl_module, controller):  # noqa: F811
+    """The user approves what the card shows: an argument without words of its own is written as it is."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    odd = call("1", "cross_filter", {"source_layer": "dem", "target_layers": ["parcels"], "selected_only": False,
+                                     "coverage_min": 30, "filter_source": True, "operator": "XOR",
+                                     "raster_selection": {"band": 1, "min": 10}, "predicates": "Touch"})
+    words = controller._call_words(odd)
+    for part in ("coverage min 30", "filter source Yes", "operator XOR", 'raster selection {"band": 1, "min": 10}',
+                 "predicates Touch"):
+        assert part in words
+    renamed = call("2", "rename_layer", {"layer": "roads", "name": "Routes"})
+    assert controller._call_words(renamed) == "layer roads · name Routes"
+    cleared = call("3", "clear_filters", {"layers": ["roads"]})
+    assert controller._call_words(cleared) == ""
+    assert "\n\n\n" not in controller._confirm_text(cleared)  # no empty line where the detail would be
+
+
 def test_no_card_asks_each_action_while_nothing_runs(ctrl_module, controller):  # noqa: F811
     call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
     assert controller.confirm_each([call("1", "remove_layers", {"layers": ["A"]})]) is None
@@ -1188,14 +1255,14 @@ def test_the_error_card_sends_the_last_request_again(ctrl_module, controller, mo
 
 
 def test_the_question_for_several_actions_shows_their_arguments(ctrl_module, dock):
-    """As the single question does for a tool without words of its own: the arguments as they are."""
+    """As the single question does for a tool without words of its own: its arguments, in words."""
     asked = []
     controller = ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock,
                                                  ask_user=lambda title, text: asked.append(text) or True)
     call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
     controller.confirm_many([call("1", "apply_filter", {"layer_name": "roads", "expression": '"kind" = 1'}),
                              call("2", "export_layers", {"layers": ["roads"], "format": "gpkg"})])
-    assert '\\"kind\\" = 1' in asked[0] and "gpkg" in asked[0]
+    assert '"kind" = 1' in asked[0] and "format gpkg" in asked[0] and "{" not in asked[0]
 
 
 # --- 10: the setup with the agent, offered once per version -----------------------------------------------------

@@ -203,7 +203,8 @@ def test_the_line_to_ask_says_the_mode():
     panel.set_mode(panel_module.ASK)
     assert panel.input.placeholderText() == "Ask a question about the project…"
     panel.set_mode(panel_module.PLAN)
-    assert panel.input.placeholderText() == "Describe what to plan…"
+    # Propose plans nothing first since the postures: it asks as Act does, and says its name.
+    assert panel.input.placeholderText() == "Propose · Ask the agent…"
     panel.set_ready(False)
     assert panel.input.placeholderText() == "Connect a provider to start"
 
