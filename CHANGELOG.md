@@ -19,7 +19,7 @@ All notable changes to FilterMate will be documented in this file.
   descriptions of both say it; the fixed part of a request stays at 21,322 characters). Bench, 313 cases, scripted model,
   `--families`: 893 requests to the model before, 728 after (-18 %), 22.10 M characters sent before, 19.71 M after (-11 %);
   the three `ref_*` cases 4 requests and 146-165 k characters each before, 3 and 91-107 k after; `--no-preoffer` plays the
-  cases as before. The ceilings of `scripts/agent_eval_budgets.json` are lowered for 161 cases. Tests:
+  cases as before (without the ceilings). The ceilings of `scripts/agent_eval_budgets.json` are lowered for 161 cases. Read adversarially before merging: the pools of held tools of an earlier conversation are forgotten by the next one (a stale pool could offer a tool the new settings left out), a skill is not joined when load_skill is set to ask, a request that starts with an interrogative offers only tools that read and joins no skill, "remove the filter from the features" offers nothing that deletes, a capitalized name of layer or field is no place, the id of a joined skill is 9 letters and digits (the form every provider takes). Tests:
   `tests/unit/agent/test_preoffer.py`, `tests/unit/ui/controllers/test_agent_preoffer.py`.
 - Agent menus redone, and the History in the chat (5.1.4). **Under the line**: one row, with the mode written out
   (`Act ▾`, `Auto`…) instead of an icon read as "play", the reasoning effort when the model has one, **History**,

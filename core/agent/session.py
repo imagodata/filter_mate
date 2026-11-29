@@ -7,6 +7,7 @@ drive it from signals. :func:`run_exchange` is the blocking way, for the evaluat
 from __future__ import annotations
 
 import json
+import uuid
 from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
@@ -273,7 +274,8 @@ class AgentSession:
                 content = None
             if content is None:
                 continue
-            call = ToolCallPart(f"preload_{self._requests}_{len(pairs)}", "load_skill", {"name": name})
+            # 9 letters and digits, the form every provider accepts (Mistral asks for it), and not one of an earlier request
+            call = ToolCallPart("pl" + uuid.uuid4().hex[:7], "load_skill", {"name": name})
             pairs.append((call, ToolResultPart(call.call_id, content)))
         if pairs:
             self._messages.append(Message(ROLE_ASSISTANT, tuple(call for call, _result in pairs)))

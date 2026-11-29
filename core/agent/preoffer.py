@@ -33,6 +33,7 @@ from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Sequenc
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
 MAX_SKILLS = 1  # instructions joined to one request
+MAX_TEXT = 4_000  # characters of the request the words are read in (the start says what is asked)
 MIN_WORDS = 3  # a request of fewer words (a greeting, "oui") brings nothing
 
 # The modes (core/agent/postures.py) in which a request may change the project.
@@ -103,7 +104,10 @@ _ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extr
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
-_ASKING = (r"\b(?:ne (?:change|modifie|touche|fais|fait|lance|charge|cree|remplace|supprime|calcule)\w* (?:rien|pas)|sans (?:rien )?(?:modifier|changer|"
+# A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").
+_QUESTION = re.compile(r"^\W*(?:quel(?:le)?s?|combien(?! d'habitants)|pourquoi|comment|est-ce|what|which|how many(?! (?:people|inhabitants))|how much|why|is there|are there)\b")
+_ASKING = (r"\?\s*$|"
+           r"\b(?:ne (?:change|modifie|touche|fais|fait|lance|charge|cree|remplace|supprime|calcule)\w* (?:rien|pas)|sans (?:rien )?(?:modifier|changer|"
            r"toucher|creer|charger|ajouter|telecharger|calculer|executer|lancer)|n'(?:ajoute|active|installe|execute|applique)\w* (?:rien|aucune?|pas)|"
            r"attends|wait\b|avant de l'appliquer|before (?:you )?appl\w+|don't (?:change|modify|add|apply|touch)|do not (?:change|modify|add|apply|touch)|"
            r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
@@ -227,10 +231,11 @@ RULES: Tuple[Rule, ...] = (
        not_words=r"\bfonds? |\bbasemap|\btuiles|\bcoupe|\bdesactiv|\bconnecteur|\bconnector"),
     _r("data_of_place", raw=r"(?i:\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch|get|affich\w*|show|voudrais|veux|want|would like|give me|donne(?:-moi)?|trouve\w*|find|need|besoin de)\s+)(?:\S+\s+){1,8}"
        r"(?i:(?:de|du|des|d'|of|in|for|autour de|around|near))\s*['\"]?[A-ZÉÈÀ]", tools="find_place add_osm_features",
-       skill="open-data", needs="source", not_words=r"https?://|\.gpkg|\bfichier|\bfile\b|\btable\b|\bsentinel|\bimage\b|\bmnt\b|\bdem\b|\bbase\b|\bgeoplateforme\b|\bwfs\b"),
+       skill="open-data", needs="source", not_words=r"https?://|\.gpkg|\bfichier|\bfile\b|\btable\b|\bsentinel|\bimage\b|\bmnt\b|\bdem\b|\bbase\b|\bgeoplateforme\b|\bwfs\b|"
+       r"\b(?:couche|layer|champ|field|valeurs?|values?|statistiques?|statistics|colonne|column|attribut\w*)\b"),
     _r("local_copy", r"\b(?:copie locale|local copy|copie en local|copy (?:it |them )?locally|copie-les en local|ne depend plus|no longer depend)", "local_copy"),
     _r("remove", r"\b(?:retir\w*|supprim\w*|enleve\w*|efface\w*|ferme\w*|remove|delete|close|drop)\b (?:\S+ ){0,2}(?:couches?|layers?)\b(?! (?:de|d'))",
-       "remove_layers", not_words=r"\bfiltre"),
+       "remove_layers", not_words=r"\bfiltr\w*|\bfilter\w*"),
     _r("database", r"\b(?:postgis|postgresql connection|base de donnees|database)\b|\btables? (?:de la |du |of the )?(?:base|database|schema)|"
        r"\b(?:base|database)\b .{0,30}\btables?\b|\btables? \w+ (?:de la base|du schema)|\btables? .{0,20}\b(?:base|database)\b", "list_database_tables add_database_table",
        not_words=r"\b(?:filtre\w*|lent|lente|slow)\b"),
@@ -253,7 +258,8 @@ RULES: Tuple[Rule, ...] = (
        r"(?:champ|field) \w+ (?:a|to)\s)", "update_features", skill="editing", needs="vector",
        not_words=r"\b(?:filtre|filter|style|couleur|color|etiquet|label|ajoute aux? \w+ un champ)\b"),
     _r("edit_delete", r"\b(?:supprim\w*|efface\w*|delete|erase|remove)\w* .{0,40}\b(?:donnees|data|entites?|features?|troncons?|lignes?|records?|rows?)\b|"
-       r"\bdisparaiss\w*|\bdoivent disparaitre|\befface\w* \w+ (?:des|du|de la|from)\b", "delete_features", skill="editing", needs="vector"),
+       r"\bdisparaiss\w*|\bdoivent disparaitre|\befface\w* \w+ (?:des|du|de la|from)\b", "delete_features", skill="editing", needs="vector",
+       not_words=r"\b(?:supprim|retir|efface|remove|delete|clear|erase)\w* (?:\w+ ){0,2}(?:filtres?|filters?|selections?|favoris?|favorites?|styles?|labels?|etiquettes?)\b"),
     _r("edit_add", r"\b(?:ajoute|add)\w* (?:un |une |a |an )?(?:point|puits|entite|feature|ligne|polygone|well)\b .{0,30}\b(?:nomme|named|en|at|a la couche|to the)",
        "add_features", skill="editing", needs="vector"),
     _r("model", r"\b(?:modeles? (?:processing|graphique|reutilisable)|processing models?|graphical model\w*|model builder|editeur de modeles|"
@@ -354,11 +360,13 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     reads, for the mode that only answers). ``skills``: the skills that may be joined, each with the characters of its
     instructions (a skill from elsewhere is never among them). ``loaded``: those the conversation has. ``weigh``: the
     characters a tool adds to a request (``session.tool_weight``), None for no limit on them."""
+    text = text[:MAX_TEXT]
     words = text.split()
     if len(words) < MIN_WORDS or text.lstrip().startswith("/"):
         return Offer()
     clean = plain(text)
     answers_only = facts.posture == RESPOND
+    reading = answers_only or _QUESTION.search(clean) is not None
     spoken: List[Tuple[int, Rule]] = []
     for rule in RULES:
         position = _hit(rule, clean, text, facts.section)
@@ -375,7 +383,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
         spec = held.get(name)
         if spec is None or name in tools:
             return False
-        return not (answers_only and not getattr(spec, "read_only", False))
+        return not (reading and not getattr(spec, "read_only", False))
 
     for _position, rule in spoken:
         if rule.needs == "point_cloud" and not _met(rule.needs, facts):

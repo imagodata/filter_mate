@@ -306,3 +306,51 @@ def test_a_skill_command_still_loads_the_skill_the_user_named_and_joins_nothing_
     engine.send("/layouts compare", "", preload=("cartography",))
     assert session.messages[1].tool_calls[0].arguments == {"name": "layouts"}
     assert len(session.messages[1].tool_calls) == 1
+
+
+# --- review of 2026-11-29: what the table must not do --------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "Supprime le filtre et affiche les entités", "Remove the filter from the features", "Delete the selection of features",
+    "Efface la sélection des entités", "Remove filters from layers", "Remove the filtered layers from the map",
+])
+def test_taking_a_filter_or_a_selection_away_offers_nothing_that_deletes(text):
+    offer = decide(text)
+    assert "delete_features" not in offer.tools and "remove_layers" not in offer.tools and "editing" not in offer.skills
+
+
+@pytest.mark.parametrize("text", ["Ajoute un champ surface à la couche de Parcelles", "Show me the values of Type",
+                                  "Get the statistics of Population field"])
+def test_a_name_with_a_capital_is_not_a_place_to_bring_data_from(text):
+    offer = decide(text)
+    assert "open-data" not in offer.skills and "add_osm_features" not in offer.tools and "find_place" not in offer.tools
+
+
+@pytest.mark.parametrize("text", ["Quelle couleur ont les routes ?", "Pourquoi les communes sont en rouge ?",
+                                  "Combien de bâtiments sont dans la zone rouge ?", "What colour are the roads?"])
+def test_a_question_offers_only_tools_that_read_and_joins_no_skill(text):
+    offer = decide(text)
+    assert not offer.skills and all(HELD[name].read_only for name in offer.tools)
+
+
+def test_a_question_that_asks_for_data_is_still_a_request():
+    assert "add_population" in decide("Combien d'habitants vivent à Abuja, au Nigeria ?", VECTOR_ALL).tools
+
+
+VECTOR_ALL = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"*"}), posture="act")
+
+
+def test_a_very_long_request_is_read_at_its_start_only():
+    long = "Colore les communes par population. " + "x " * 2_000_000
+    assert decide(long).tools == ("set_layer_style",)
+
+
+def test_the_id_of_a_joined_skill_is_nine_letters_and_digits_and_never_repeats():
+    session = _session()
+    seen = set()
+    for _ in range(50):
+        session.add_user_text("one two three", "")
+        for call, _result in session.preload_skills(("cartography",), lambda name: "{}"):
+            assert len(call.call_id) == 9 and call.call_id.isalnum() and call.call_id not in seen
+            seen.add(call.call_id)
+        session.accept_turn(TurnComplete(Message(ROLE_ASSISTANT, (TextPart("ok"),)), STOP_END))

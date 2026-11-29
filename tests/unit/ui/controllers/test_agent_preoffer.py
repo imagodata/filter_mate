@@ -25,11 +25,11 @@ def chat(ctrl_module, controller, monkeypatch):  # noqa: F811
     tools = {tool.name: tool for tool in tool_catalog.chat_tools()}
     held = {name: tool for name, tool in tools.items() if name not in families.CORE and name not in tool_catalog.DISABLED_TOOLS}
     offered = []
-    state = types.SimpleNamespace(offered=offered, turned_off=set())
+    state = types.SimpleNamespace(offered=offered, turned_off=set(), rules={})
     controller._engine = types.SimpleNamespace(offer_tools=lambda found: offered.extend(tool.name for tool in found),
                                                session=types.SimpleNamespace(messages=()))
     controller._later, controller._by_name = dict(held), tools
-    controller._policy = types.SimpleNamespace(turned_off=lambda name: name in state.turned_off)
+    controller._policy = types.SimpleNamespace(turned_off=lambda name: name in state.turned_off, rules=state.rules)
     facts = preoffer.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture="act")
     monkeypatch.setattr(controller, "_preoffer_facts", lambda values, posture: facts, raising=False)
     monkeypatch.setattr(module, "load_settings", lambda: types.SimpleNamespace(preset="anthropic"))
@@ -74,5 +74,23 @@ def test_a_failure_of_the_decision_leaves_the_request_as_it_was(chat, monkeypatc
     def broken(values, posture):
         raise RuntimeError("no project")
     monkeypatch.setattr(chat.controller, "_preoffer_facts", broken, raising=False)
+    assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
+    assert chat.state.offered == []
+
+
+def test_a_skill_the_user_set_to_ask_is_not_joined_without_the_question(chat):
+    chat.state.rules["load_skill"] = "ask"
+    assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
+    assert chat.state.offered == ["set_layer_style"]
+
+
+def test_the_pools_of_an_earlier_conversation_are_forgotten_by_the_families_of_the_next(chat):
+    """Review 2026-11-29: a conversation without families (a local model with the filtering tools) kept the held tools of
+    the one before it, and the words of a request offered what its settings had left out."""
+    import types as _types
+    values = _types.SimpleNamespace(tool_families=False, rules={}, preset="anthropic", local_filtering_only=False)
+    tools = [tool for tool in chat.controller._by_name.values() if tool.name in ("describe_layer", "load_skill")]
+    chat.controller._families(values, tools, {}, ())
+    assert chat.controller._later == {} and chat.controller._by_name == {}
     assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
     assert chat.state.offered == []

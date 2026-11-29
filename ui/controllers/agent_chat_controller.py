@@ -3328,6 +3328,7 @@ class AgentChatController(QObject):
         self._connectors = None
         self._index_tools = []
         self._known_tools = None
+        self._later, self._by_name = {}, {}  # of an earlier conversation, they would offer what these settings left out
         if LOAD_SKILL not in {tool.name for tool in tools}:
             return tools, handlers, set()
         entries = connector_entries(active)
@@ -3507,7 +3508,7 @@ class AgentChatController(QObject):
             facts = self._preoffer_facts(values, posture)
             joinable = {name: len(skill.body) for name, skill in skill_registry.all_skills().items()
                         if skill.trust == "builtin" and "chat" in skill.audience
-                        and set(skill.requires) <= set(self._by_name)} if not self._policy.turned_off(LOAD_SKILL) else {}
+                        and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else {}
             loaded = set(skill_registry.loaded_skills(engine.session.messages))
             held = {name: spec for name, spec in later.items() if not self._policy.turned_off(name)}
             offer = preoffer.decide(text, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight)
@@ -3522,6 +3523,11 @@ class AgentChatController(QObject):
         except Exception:  # the request goes as it did: the model asks for what it needs
             logger.debug("Agent: nothing offered beforehand", exc_info=True)
             return ()
+
+    def _skill_needs_a_question(self) -> bool:
+        """load_skill is turned off or set to ask the user: a skill is never joined to a request then (the model asks)."""
+        rule = getattr(self._policy, "rules", {}).get(LOAD_SKILL)
+        return self._policy.turned_off(LOAD_SKILL) or rule == "ask"
 
     def _preoffer_facts(self, values: AgentSettings, posture: str):
         """What the project and the dock say besides the words (``preoffer.Facts``)."""

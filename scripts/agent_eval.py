@@ -1274,14 +1274,17 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     if posture:
         handlers_of_case["load_skill"] = policy_bench.connector_loading(handlers_of_case["load_skill"])
     # A skill joined to the request counts as the load_skill the case expects: the model did not need to ask
-    joined_calls = [ToolCallPart(f"preload_{number}", "load_skill", {"name": name}) for number, name in enumerate(joined)]
+    # (the ones really loaded: a skill that could not be loaded is no load_skill the case may count)
+    joined_calls: List[Any] = []
     plain_load = handlers_of_case["load_skill"]  # as it answers, with no tool of the skill offered
 
     def skill_text(name: str) -> Optional[str]:
         try:
-            return bounded_json(plain_load({"name": name}), MAX_SKILL_RESULT_CHARS)
+            text = bounded_json(plain_load({"name": name}), MAX_SKILL_RESULT_CHARS)
         except ToolFailure:
             return None
+        joined_calls.append(ToolCallPart(f"preload_{len(joined_calls)}", "load_skill", {"name": name}))
+        return text
     if hidden:
         handlers_of_case["load_skill"] = skill_loader(
             handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)))
@@ -1327,7 +1330,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         reason = f"the first request does not say {missing}" if missing else ""
     if not reason and case.get("project_after") is not None:
         reason = project_problem(case["project_after"], project)
-    ceiling = ceiling_of(case, config_key(filtering, families, mode), ceilings)
+    # The ceilings are those of the chat as it is: played with --no-preoffer, the cases take the requests they took before
+    ceiling = ceiling_of(case, config_key(filtering, families, mode), ceilings) if beforehand or not families else None
     if not reason and ceiling is not None and counted.sent > ceiling + slack:
         reason = (f"{counted.sent} requests to the model, the ceiling is {ceiling}"
                   + (f" (+{slack} for a live model)" if slack else ""))
