@@ -333,6 +333,21 @@ Perché: {}
         <translation>Suggerimenti: nulla cambia finché non ne clicchi uno.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Suggerimenti</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Nulla cambia finché non ne clicchi uno.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Nascondi i suggerimenti</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Usa {} per la mappa</translation>

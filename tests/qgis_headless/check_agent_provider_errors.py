@@ -166,8 +166,8 @@ def main():
     title, detail, buttons = found[0]
     check("connection refused: names the address", title == "Nothing answers at 127.0.0.1:9.", title)
     check("connection refused: says to start Ollama", "Is Ollama running?" in detail, detail)
-    check("connection refused: Send it again, and the settings beside it", buttons == ["Send it again"]
-          and "Open the settings" in links(panel), (buttons, links(panel)))
+    check("connection refused: Send it again, and the settings in the card", buttons == ["Send it again", "Open the settings"]
+          and not links(panel), (buttons, links(panel)))
     check("connection refused: no raw text of Qt", "refused" not in (title + detail).lower().replace("nothing answers", ""),
           title + detail)
     panel.input.clear()
@@ -184,7 +184,7 @@ def main():
     check("Ollama 5xx: says it", title == "Ollama could not answer (error 500).", title)
     check("Ollama 5xx: quotes the server and offers a smaller model", "requires more system memory" in detail
           and "smaller model" in detail, detail)
-    check("Ollama 5xx: Send it again and the settings", buttons == ["Send it again"] and "Open the settings" in links(panel),
+    check("Ollama 5xx: Send it again and the settings in the card", buttons == ["Send it again", "Open the settings"] and not links(panel),
           (buttons, links(panel)))
     panel.input.clear()
 
@@ -193,7 +193,7 @@ def main():
     title, detail, buttons = found[0]
     check("5xx: not the user's fault", title == "The provider has a problem on its side (error 529)."
           and "Nothing is wrong on your side" in detail, (title, detail))
-    check("5xx: Send it again only", buttons == ["Send it again"] and "Open the settings" not in links(panel), buttons)
+    check("5xx: Send it again only", buttons == ["Send it again"] and not links(panel), buttons)
     panel.input.clear()
 
     found = error_after("error_model_unknown", (404, {}, b'{"type":"error","error":{"type":"not_found_error",'
@@ -226,7 +226,7 @@ def main():
     title, detail, buttons = found[0]
     check("silence of a local model: says it took too long", title == "The local model took too long to answer.", title)
     check("silence: how long, and a smaller model", "Nothing came back for 1 min" in detail and "smaller" in detail, detail)
-    check("silence: Send it again and the settings", buttons == ["Send it again"] and "Open the settings" in links(panel),
+    check("silence: Send it again and the settings", buttons == ["Send it again", "Open the settings"] and not links(panel),
           (buttons, links(panel)))
     check("no word of the options of QGIS", "network timeout" not in (title + detail), title + detail)
     panel.input.clear()
@@ -246,7 +246,7 @@ def main():
         found = error_after("error_refused_fr", url="http://127.0.0.1:9")
         title, detail, buttons = found[0]
         check("French: connection refused", title == "Rien ne répond à 127.0.0.1:9." and "Ollama est-il lancé ?" in detail
-              and buttons == ["Renvoyer"] and "Ouvrir les réglages" in links(panel), (title, detail, buttons, links(panel)))
+              and buttons == ["Renvoyer", "Ouvrir les réglages"] and not links(panel), (title, detail, buttons, links(panel)))
         panel.input.clear()
         controller_module.QtTransport = lambda parent=None: qt_transport.QtTransport(parent, idle_timeout_ms=400)
         try:

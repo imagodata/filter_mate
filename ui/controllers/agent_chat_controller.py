@@ -5597,12 +5597,13 @@ class AgentChatController(QObject):
                 self.panel.show_error(message, detail, False, _tr("Download the model…"),
                                       lambda: self.open_settings(tab="provider"))
             else:
+                # Sending again may work, and where to act is a click away: both in the card.
+                second = words.settings_too and can_retry
                 self.panel.show_error(message, detail, fix, action,
                                       (lambda: self._retry_failed(retry, posture, request, generation))
-                                      if can_retry else None)
-                if words.settings_too and can_retry:  # sending again may work, and where to act is a click away
-                    self.panel.add_link(QCoreApplication.translate("AgentPanel", "Open the settings"),
-                                        self.open_settings)
+                                      if can_retry else None,
+                                      QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
+                                      self.open_settings if second else None)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
             # 2026-11-24: after a provider error the queued request overwrote the returned one and went at
             # once): it waits for the user, as after Stop (the draft is kept behind it by the panel).
@@ -5678,7 +5679,7 @@ class AgentChatController(QObject):
             return
         if not found:
             return
-        self.panel.add_note(_tr("Suggestions: nothing changes until you click one."))
+        items = []
         for suggestion, label, request in words:
             self._suggested.add(suggestion.key)
             clicked = []
@@ -5692,7 +5693,9 @@ class AgentChatController(QObject):
                     return
                 if self._send_suggestion(text):
                     done.append(True)
-            self.panel.add_link(label, click)
+            items.append((label, click))
+        self.panel.add_proposals({"heading": _tr("Suggestions"), "note": _tr("Nothing changes until you click one."),
+                                  "dismiss": _tr("Hide the suggestions")}, items)
 
     def _map_proposals(self):
         """What a click on the activity mark may propose for the map now: ``(label, what a click does)``, up to three

@@ -333,6 +333,21 @@ Quý vị có đồng ý không?</translation>
         <translation>Gợi ý: không có gì thay đổi cho đến khi bạn nhấp vào một gợi ý.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Gợi ý</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Không có gì thay đổi cho đến khi bạn nhấp vào một gợi ý.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Ẩn các gợi ý</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Dùng {} cho bản đồ</translation>

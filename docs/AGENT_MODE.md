@@ -672,6 +672,11 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread) and
   **Recipes**. Each button carries its words, two to a row at 380 px; each line is read by a screen reader as one
   sentence (time, request, what it changed, applied or undone).
+- The look of every line of the thread follows one grammar (`docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`).
+  A change card keeps its title at the full width of the card: the count stays beside it, Compare and Undo sit under the
+  text, Undo on one card of the step, the last that is not undone (every card of a step took the same one), the expression is not said
+  twice when the title already says it. An error holds its action and its link to the settings in the one card. A
+  step's mark has a column of its own, so a long step wraps under its words.
 - The cards of a turn that was undone say so (`↶`, dimmed, no Undo or Compare), and the transcript keeps it
   (`undone` on its entries), so a thread restored when the project reopens does not show them as applied; Redo shows
   them applied again while the session lasts.
@@ -917,8 +922,9 @@ addition: no question of its own, in any mode that lets the tool run (the Answer
   tree then does not say what covers what), and a new order or style is told as a change since the last answer.
   `group_layers` takes `position` (1 is the first of the group; several layers go together; ignored when `above` is
   given, and the answer says so).
-- **Suggestions.** After a request that changed the map (`MAP_CHANGING_TOOLS` of the controller), up to three buttons
-  under the last answer, none applied: a better CRS for the view (`suggest_crs`, when the map's is degrees or Web
+- **Suggestions.** After a request that changed the map (`MAP_CHANGING_TOOLS` of the controller), one strip under the
+  last answer (`ProposalStrip`: a dashed frame, *Suggestions*, *Nothing changes until you click one.*, a ✕ that hides
+  it, one neutral button per suggestion, up to three; it folds to its heading when the next request starts, and arrives folded in a thread too short to hold it), none applied: a better CRS for the view (`suggest_crs`, when the map's is degrees or Web
   Mercator or leaves out part of the data), the layers in the order of their kinds, labels on a layer just added
   (a field of names, 300 features at most), two layers in one colour (`core/agent/map_advice.py`). A click sends the
   matching request, which runs in the mode picked, as any typed one; each suggestion is offered once per

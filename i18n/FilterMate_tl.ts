@@ -333,6 +333,21 @@ Sumasang-ayon po ba kayo?</translation>
         <translation>Mga mungkahi: walang magbabago hangga't hindi ka nagki-click ng isa.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Mga mungkahi</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Walang magbabago hangga't hindi ka nagki-click ng isa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Itago ang mga mungkahi</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Gamitin ang {} para sa mapa</translation>
