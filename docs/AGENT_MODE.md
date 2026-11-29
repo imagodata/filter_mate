@@ -486,14 +486,20 @@ handlers accept, and their kind):
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: FilterMate builds the
   filter of a widget from the field and values it holds, quoted by `QgsExpression`, and applies it through the public
   API of the plugin (`apply_filter`, source `FilterMate widget`), or `setSubsetString` when two layers share a name.
-- The widgets of a layer narrow it together: its filter is the filter it had when its first widget was made (`base`),
-  AND the condition of each widget. A bound left at its end, or every value ticked, adds nothing. One filtering
-  widget per field of a layer; 12 widgets at most.
+- The widgets of a layer narrow it together, with the filter the layer has: a widget replaces only the conditions it
+  wrote before (a bound at each end that is not the end of its field, the values ticked when not all are) in the
+  current filter, and keeps every other condition, whoever set it (`recomposed` in `core/agent/widgets.py`: the filter
+  is read as its conditions joined by AND, brackets and quotes respected). When the filter of the layer changes
+  otherwise and a condition of a widget is no longer in it, the widget lets go (`reflected`: the bound goes back to the
+  end of its field, every value is ticked again), unless the widget itself is writing it. One filtering widget per
+  field of a layer; 12 widgets at most. A backend that rewrites the text of a filter it is given would make a widget
+  let go at the next change of that filter: the text is compared as written.
 - What the user does with a widget is the user's own action: it is applied at once, whatever the mode of the chat,
   and is not a step of the agent's history. Making or removing a widget is (class *project*), undone with the turn
   (`("widgets", "", before, after)` in `adapters/agent/turn_effects.py`).
 - Kept in the project file (`FilterMateAgent/widgets`), with the state of each one, so they come back with it. A
-  widget whose layer went away says so. Removing a widget leaves the filter it set on its layer.
+  widget whose layer went away says so. Removing a widget (its cross, `remove_widget`, or the Undo of the request that made
+  it) takes its conditions out of the filter of its layer, and only them (5.1.4; it used to leave them).
 - The widgets go with each request, after the project summary, as data: kind, layer, title, field, bounds or the
   number of ticked values, never the values themselves.
 - The MCP servers do not offer these tools: the widgets live in the panel of the dock.
