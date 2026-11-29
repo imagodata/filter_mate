@@ -93,7 +93,6 @@ def main():
         if event['kind'] == 'mark':
             marks.setdefault(event['name'], event['t'])
     cursor_events = [(e['t'], e['x'], e['y'], e['kind'] == 'click') for e in events if e['kind'] in ('point', 'click')]
-    cards_r2 = sorted(t for name, t in marks.items() if name.startswith('card:r2:'))
     answers_r2 = sorted(t for name, t in marks.items() if name.startswith('answer:r2:'))
 
     # ------------------------------------------------------------------ the edit: (source from, source to, seconds)
