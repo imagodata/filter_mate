@@ -129,7 +129,7 @@ def _asset_folder(path: str) -> str:
 def discard(path: str) -> None:
     """Discard one managed asset and its sidecars; never remove a user's directory."""
     folder = _asset_folder(path)
-    if folder and folder != path.rstrip("/") + "/":
+    if folder:
         _remove_folder(folder)
 
 
