@@ -550,8 +550,8 @@ def check_elevation(project, work):
               and made["attribution"] == real.attribution and "surface model" in made["note"], made)
         kept = written() - already
         folder = os.path.dirname(layer.source())
-        check("elevation: one raster kept in memory", len(kept) == 1 and os.path.basename(folder) in kept
-              and data_store.is_memory(layer.source()) and data_store.exists(layer.source()) and layer.source().endswith("copernicus_dem_30m.tif"), layer.source())
+        check("elevation: one raster kept in the store, temporary for QGIS", layer.isTemporary() and len(kept) == 1 and os.path.basename(folder) in kept
+              and data_store.is_managed(layer.source()) and data_store.exists(layer.source()) and layer.source().endswith("copernicus_dem_30m.tif"), layer.source())
         ranges = [wanted for command, path, wanted in asked if command == "GET" and path == TILE]
         whole = [wanted for wanted in ranges if not wanted]
         check("elevation: the tile is read by parts, never whole", ranges and not whole, ranges[:5])

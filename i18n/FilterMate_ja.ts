@@ -1980,6 +1980,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>データはまだメモリ内にあります</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>データはまだ一時フォルダー内にあります</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>ダウンロードしたデータと結果はメモリ内にあります。QGIS を閉じた後も保持するには、プロジェクトとレイヤーを一緒に保存してください。</translation>
@@ -2035,6 +2040,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 「いいえ」を選ぶと、データはメモリ内に残り、プロジェクトを閉じると失われます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>ダウンロードしたデータと結果をこのプロジェクトの隣に保存しますか？
+{}
+
+「いいえ」を選ぶと、データは QGIS の一時フォルダー内に残り、プロジェクトを閉じると失われます。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14879,9 +14895,19 @@ Folder: {6}</source>
         <translation>メモリ内のコピー：{0} x {1} ピクセル、1 ピクセルあたり {2:.3g} {3}、{4} リクエスト、最大 {5:.0f} MB。保持するにはプロジェクトとレイヤーを保存してください。</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>QGIS の一時フォルダー内のコピー：{0} x {1} ピクセル、1 ピクセルあたり {2:.3g} {3}、{4} リクエスト、最大 {5:.0f} MB。保持するにはプロジェクトとレイヤーを保存してください。</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>表示中の地物のメモリ内コピー、最大 {0} 件。保持するにはプロジェクトとレイヤーを保存してください。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>QGIS の一時フォルダー内にある表示中の地物のコピー、最大 {0} 件。保持するにはプロジェクトとレイヤーを保存してください。</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

@@ -1,19 +1,20 @@
 # -*- coding: utf-8 -*-
-"""The filters of the plugin on a QGIS temporary (memory) layer, against the in-memory GeoPackage the agent makes today.
+"""The filters of the plugin on the GeoPackages of the agent: files of the temporary folder of QGIS, against /vsimem.
 
-Before the layers of the agent become QGIS temporary layers (2026-11-29, lot 1), the same buildings are held both ways:
-a GeoPackage on GDAL ``/vsimem`` opened by the ``ogr`` provider (what ``adapters/agent/data_store.py`` gives the tools)
-and a ``memory`` layer. On each, the agent filters as the model asks it, through its tool executor (``cross_filter``
-and ``apply_filter``): source and target of either kind, predicates, a buffer, AND / OR / AND NOT after a first filter,
-a previous attribute filter combined with a spatial one. Every expected count comes from GDAL (``ogr.Geometry``) and
-from Python on the attributes, not from QGIS nor the plugin. The times of adding, filtering and counting are printed
-raw (``TIME`` lines).
+2026-11-29: the agent's store moved from GDAL ``/vsimem`` to a folder of QGIS' temporary folder
+(``adapters/agent/data_store.py``); a ``memory`` layer was weighed first and set aside (key lists rescanned at each
+read, refused by the dock beyond 5,000 keys). The same buildings are held as a GeoPackage of the store and, as before,
+on ``/vsimem``, both opened by the ``ogr`` provider. On each, the agent filters as the model asks it, through its tool
+executor (``cross_filter`` and ``apply_filter``): source and target of either kind, predicates, a buffer, AND / OR /
+AND NOT after a first filter, a previous attribute filter combined with a spatial one. Every expected count comes from
+GDAL (``ogr.Geometry``) and from Python on the attributes, not from QGIS nor the plugin. The times of adding,
+filtering and counting are printed raw (``TIME`` lines). The filters of the dock on the same files:
+``run_gui_smoke.py`` with ``FM_ONLY=temporary`` and ``FM_ONLY=agent_temporary``.
 
     docker run --rm -v "$PWD:/src:ro" qgis/qgis:ltr python3 /src/tests/qgis_headless/check_agent_temporary_layers.py
 
 ``FM_SIZES`` (default ``3000,300000``): the numbers of buildings, a grid of 10 m squares 20 m apart. ``FM_BIG_ZONE``
-(default 1): the 300,000 case also keeps about 30,000 buildings (its memory layer reads may take minutes);
-``FM_BIG_DISJOINT=1`` runs Disjoint on the large memory target too (298,080 keys listed). Prints one
+(default 1): the 300,000 case also keeps about 30,000 buildings. Prints one
 ``PASS`` / ``FAIL`` line per check and ``N passed, M failed``; exits with 1 when one fails.
 """
 import os
@@ -116,10 +117,12 @@ def memory_layer(name, uri_fields, rows, wkb='Polygon'):
     return layer
 
 
-def gpkg_copy(layer, file_name):
-    """``layer`` written as a GeoPackage on /vsimem by the agent's data store, and the path."""
+def gpkg_copy(layer, file_name, vsimem=False):
+    """``layer`` written as a GeoPackage, and the path: a file of the agent's store (the temporary folder of QGIS,
+    since 2026-11-29), or on GDAL /vsimem, where the store was before."""
+    import uuid
     from filter_mate.adapters.agent import data_store
-    path = data_store.new_path(file_name)
+    path = f"/vsimem/fm-bench-{uuid.uuid4().hex}/{file_name}" if vsimem else data_store.new_path(file_name)
     options = QgsVectorFileWriter.SaveVectorOptions()
     options.driverName = 'GPKG'
     options.layerName = os.path.splitext(file_name)[0]
@@ -222,9 +225,7 @@ def scenarios(tool, size_label, rows, zones, source, target, flavour):
     run('are within A', ogr_ids(rows, zones['A'], 'within'), [spatial('A', ['Are within'])])
     run(f'intersects A buffered {BUFFER:g} m', ogr_ids(rows, zones['A'], 'buffer'),
         [spatial('A', ['Intersect'], buffer=BUFFER)])
-    if len(rows) <= 10000 or flavour.startswith('GeoPackage') or os.environ.get('FM_BIG_DISJOINT') == '1':
-        # On 300,000 buildings a memory target lists 298,080 keys: each read rescans them, for tens of minutes.
-        run('disjoint A', ogr_ids(rows, zones['A'], 'disjoint'), [spatial('A', ['Disjoint'])])
+    run('disjoint A', ogr_ids(rows, zones['A'], 'disjoint'), [spatial('A', ['Disjoint'])])
     for operator, wanted in (('OR', expected['A'] | expected['B']), ('AND', expected['A'] & expected['B']),
                              ('AND NOT', expected['A'] - expected['B'])):
         run(f'A then {operator} B', wanted, [spatial('A', ['Intersect']), spatial('B', ['Intersect'], operator)])
@@ -276,7 +277,8 @@ def main():
         zone_rows = [(name, wkt) for name, wkt in zones.items()]
         kept = {name: len(ogr_ids(rows, wkt, 'intersects')) for name, wkt in zone_rows}
         print(f"--- {size_label} ({cols} x {rows_count}); zones keep {kept}", flush=True)
-        # Adding: what the tools do today (a GeoPackage on /vsimem, opened by OGR) and a memory layer.
+        # Adding: the GeoPackage of the store (a file of the temporary folder of QGIS) and, as before 2026-11-29, on
+        # /vsimem, both written from the same memory layer.
         source_memory = QgsVectorLayer('Polygon?crs=EPSG:2154&field=zid:string(4)', 'zones memory', 'memory')
         features = []
         for name, wkt in zone_rows:
@@ -287,40 +289,28 @@ def main():
         source_memory.dataProvider().addFeatures(features)
         made, _ = timed(f"{size_label}: memory layer built (features from Python)",
                         lambda: memory_layer('buildings memory', fields, rows))
-        path, _ = timed(f"{size_label}: GeoPackage written on /vsimem", lambda: gpkg_copy(made, 'buildings.gpkg'))
-        gpkg, _ = timed(f"{size_label}: GeoPackage opened by OGR",
-                        lambda: QgsVectorLayer(f'{path}|layername=buildings', 'buildings gpkg', 'ogr'))
-
-        def from_gpkg():
-            copy = QgsVectorLayer(f'{path}|layername=buildings', 'copy', 'ogr')
-            layer = QgsVectorLayer(f'Polygon?crs=EPSG:2154&{fields}', 'buildings memory', 'memory')
-            request = QgsFeatureRequest().setSubsetOfAttributes(['bid', 'height', 'kind'], copy.fields())
-            features = []
-            for feature in copy.getFeatures(request):
-                copied = QgsFeature(layer.fields())
-                copied.setGeometry(feature.geometry())
-                copied.setAttributes([feature['bid'], feature['height'], feature['kind']])
-                features.append(copied)
-            layer.dataProvider().addFeatures(features)
-            return layer
-        memory, _ = timed(f"{size_label}: memory layer copied from the GeoPackage", from_gpkg)
-        source_path = gpkg_copy(source_memory, 'zones.gpkg')
-        source_gpkg = QgsVectorLayer(f'{source_path}|layername=zones', 'zones gpkg', 'ogr')
-        timed(f"{size_label}: memory layer added to the project", lambda: project.addMapLayer(memory))
-        timed(f"{size_label}: GeoPackage layer added to the project", lambda: project.addMapLayer(gpkg))
-        project.addMapLayers([source_memory, source_gpkg])
+        layers = {}
+        for flavour, vsimem in (('store', False), ('vsimem', True)):
+            path, _ = timed(f"{size_label}: GeoPackage written ({flavour})",
+                            lambda: gpkg_copy(made, 'buildings.gpkg', vsimem))
+            layers[flavour], _ = timed(f"{size_label}: GeoPackage opened by OGR ({flavour})", lambda: QgsVectorLayer(
+                f'{path}|layername=buildings', f'buildings {flavour}', 'ogr'))
+            zones_path = gpkg_copy(source_memory, 'zones.gpkg', vsimem)
+            layers['zones ' + flavour] = QgsVectorLayer(f'{zones_path}|layername=zones', f'zones {flavour}', 'ogr')
+            timed(f"{size_label}: GeoPackage added to the project ({flavour})",
+                  lambda: project.addMapLayer(layers[flavour]))
+            project.addMapLayer(layers['zones ' + flavour])
+        store, virtual = layers['store'], layers['vsimem']
         check(f"{size_label}: both layers hold every building", (len(rows), len(rows)),
-              (memory.featureCount(), gpkg.featureCount()))
-        check(f"{size_label}: the memory layer is temporary for QGIS, the GeoPackage is not", (True, False),
-              (memory.isTemporary(), gpkg.isTemporary()))
-        for target, source, flavour in ((gpkg, source_gpkg, 'GeoPackage target, GeoPackage source'),
-                                        (memory, source_memory, 'memory target, memory source'),
-                                        (memory, source_gpkg, 'memory target, GeoPackage source'),
-                                        (gpkg, source_memory, 'GeoPackage target, memory source')):
-            if len(rows) > 10000 and flavour.endswith(('GeoPackage source', 'memory source')) \
-                    and flavour not in ('GeoPackage target, GeoPackage source', 'memory target, memory source'):
-                continue  # the mixed pairs once, on the small grid
-            scenarios(tool, size_label, rows, zones, source, target, flavour)
+              (len(kept_bids(store)), len(kept_bids(virtual))))
+        check(f"{size_label}: the GeoPackage of the store is temporary for QGIS, the one on /vsimem is not",
+              (True, False), (store.isTemporary(), virtual.isTemporary()))
+        pairs = [('store', 'store'), ('vsimem', 'vsimem')]
+        if len(rows) <= 10000:
+            pairs += [('store', 'vsimem'), ('vsimem', 'store')]  # the mixed pairs once, on the small grid
+        for target, source in pairs:
+            scenarios(tool, size_label, rows, zones, layers['zones ' + source], layers[target],
+                      f"{target} GeoPackage target, {source} GeoPackage source")
         project.removeAllMapLayers()
     failed = RESULTS.count('FAIL')
     print(f"\n{RESULTS.count('PASS')} passed, {failed} failed (QGIS {Qgis.QGIS_VERSION})", flush=True)

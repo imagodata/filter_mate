@@ -209,7 +209,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
     allowed.
 
     ``resolution``: the size of a pixel in metres (default 100: the scale of a street; 1000 for a region); the finest
-    is the source's. Written in EPSG:4326, on the grid of the source, as one GeoTIFF in project memory; the layer
+    is the source's. Written in EPSG:4326, on the grid of the source, as one GeoTIFF of the project's store (the temporary folder of QGIS); the layer
     goes under the data, above the web basemaps.
 
     Raises:
@@ -248,7 +248,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
         _under_the_data(QgsProject.instance(), layer)
         kept = True
     except OSError:
-        raise ValueError("the population could not be held in memory") from None
+        raise ValueError("the population could not be written in the temporary folder of QGIS (is the disk full?)") from None
     finally:
         if path and not kept:
             data_store.discard(path)

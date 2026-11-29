@@ -2,9 +2,9 @@
 """OpenStreetMap features for the agent: what carries the tags asked in an area, brought in as layers.
 
 Main thread only, plain dicts out. The query is written by ``core/agent/osm.py`` from tags checked one by one, sent
-to an Overpass server the user allowed, and its answer (OpenStreetMap XML) is held in memory, bounded in
-size and in time and ended by Stop. GDAL reads it in a worker thread and the features that carry one of the
-tags are kept in a GeoPackage in project memory, one layer per kind of geometry. Each layer made is added to the
+to an Overpass server the user allowed, and its answer (OpenStreetMap XML) is written in the project's store (the temporary folder of
+QGIS), bounded in size and in time and ended by Stop. GDAL reads it in a worker thread and the features that carry one
+of the tags are kept in a GeoPackage of that store, one layer per kind of geometry. Each layer made is added to the
 project, so undoing the turn of the chat removes it (``adapters/agent/turn_effects.py``).
 """
 from __future__ import annotations
@@ -33,8 +33,8 @@ REQUEST_TIMEOUT_MS = 90_000  # the server may think for 60 s, then sends its ans
 CHECK_TIMEOUT_MS = 20_000
 _ORDER = ('polygons', 'lines', 'points')  # added in this order: the points end on top, the areas under the lines
 _FORM = {'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/osm3s+xml, application/xml'}
-_NOT_WRITTEN = "the features could not be held in memory"
-_TEMPORARY = "the answer could not be held in memory"
+_NOT_WRITTEN = "the features could not be written in the temporary folder of QGIS (is the disk full?)"
+_TEMPORARY = "the answer could not be written in the temporary folder of QGIS (is the disk full?)"
 
 
 def _server(platform: str, extra_domains: str) -> str:
@@ -60,7 +60,7 @@ def _ask(platform: str, url: str, query: str, path: str) -> None:
             the model did, never its address.
     """
     received = [0]
-    virtual = data_store.is_memory(path)
+    virtual = data_store.is_managed(path)
     with (data_store.store_for().writer(path) if virtual else open(path, 'wb')) as out:
         def keep(chunk: bytes) -> None:
             (out if virtual else out.write)(chunk)
@@ -122,10 +122,9 @@ def _convert(osm_path: str, config_path: str, gpkg_path: str, tags: Sequence[Tag
         ValueError: A file GDAL cannot read, or cannot read to its end (cut, or no XML): what was read before is
             a part of what was asked, never given as the whole. Or layers that cannot be written.
     """
-    # The OSM driver's node index and SQLite geometry index must never spill into an OS temp directory.
-    # Its temporary files use GDAL's virtual filesystem as well, in the private asset folder.
+    # The OSM driver's node index and SQLite geometry index go in the private asset folder, removed with it.
     options = {'CPL_TMPDIR': os.path.dirname(osm_path), 'OSM_MAX_TMPFILE_SIZE': '0'} \
-        if data_store.is_memory(osm_path) else {}
+        if data_store.is_managed(osm_path) else {}
     with _Gdal(options=options) as gdal:
         from osgeo import ogr, osr
         source = target = answer = feature = origin = definition = shape = row = out = made = None
@@ -282,7 +281,7 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
     ``geometry``: ``as_mapped`` makes a layer per kind of geometry OpenStreetMap holds them in (points, lines,
     polygons); ``points`` makes one layer of points (a point inside each area, the middle of each line): to count, to
     measure distances, for a heatmap; ``lines`` or ``polygons`` keeps that kind alone. The layers are kept in a
-    GeoPackage in project memory, in longitude and latitude, each with ``osm_id``, ``osm_type``, ``name``, a column
+    GeoPackage of the project's store (the temporary folder of QGIS), in longitude and latitude, each with ``osm_id``, ``osm_type``, ``name``, a column
     per key asked, and the other tags together.
 
     Raises:

@@ -1980,6 +1980,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>ข้อมูลยังอยู่ในหน่วยความจำ</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>ข้อมูลยังอยู่ในโฟลเดอร์ชั่วคราว</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>ข้อมูลที่ดาวน์โหลดและผลลัพธ์เก็บอยู่ในหน่วยความจำ บันทึกโครงการพร้อมชั้นข้อมูลเพื่อเก็บไว้หลังปิด QGIS</translation>
@@ -2035,6 +2040,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 หากเลือกไม่ ข้อมูลจะอยู่ในหน่วยความจำและสูญหายเมื่อปิดโครงการ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>บันทึกข้อมูลที่ดาวน์โหลดและผลลัพธ์ไว้ข้างโครงการนี้หรือไม่?
+{}
+
+หากเลือกไม่ ข้อมูลจะอยู่ในโฟลเดอร์ชั่วคราวของ QGIS และสูญหายเมื่อปิดโครงการ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14879,9 +14895,19 @@ Folder: {6}</source>
         <translation>สำเนาในหน่วยความจำ: {0} x {1} พิกเซล, {2:.3g} {3} ต่อพิกเซล, {4} คำขอ, ไม่เกิน {5:.0f} MB บันทึกโครงการและชั้นข้อมูลเพื่อเก็บสำเนาไว้</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>สำเนาในโฟลเดอร์ชั่วคราวของ QGIS: {0} x {1} พิกเซล, {2:.3g} {3} ต่อพิกเซล, {4} คำขอ, ไม่เกิน {5:.0f} MB บันทึกโครงการและชั้นข้อมูลเพื่อเก็บสำเนาไว้</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>สำเนาฟีเจอร์ที่มองเห็นในหน่วยความจำ ไม่เกิน {0} รายการ บันทึกโครงการและชั้นข้อมูลเพื่อเก็บสำเนาไว้</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>สำเนาฟีเจอร์ที่มองเห็นในโฟลเดอร์ชั่วคราวของ QGIS ไม่เกิน {0} รายการ บันทึกโครงการและชั้นข้อมูลเพื่อเก็บสำเนาไว้</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

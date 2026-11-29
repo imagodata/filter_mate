@@ -27,10 +27,9 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
 2. describe_algorithm for its parameters: never guess a parameter name or a value.
 3. run_algorithm with the layers by name or id and plain values; give names to the outputs the user will see.
 
-The layers it makes are added to the project and undone with the turn. describe_algorithm says requires_disk for
-file-only providers: ask the user to use Save project and layers to choose their storage folder first. Other
-outputs stay in memory until the project closes. The panel offers Save project and layers, where the user
-chooses a destination. export_layers also keeps a layer when explicitly requested. Distances are in the units of the layer's CRS
+The layers it makes are added to the project and undone with the turn. Every output, file-only providers included,
+is a file in QGIS' temporary folder, lost when the project closes: Save project and layers in the agent menu, where
+the user chooses a destination, keeps them. export_layers also keeps a layer when explicitly requested. Distances are in the units of the layer's CRS
 (describe_layer says it): a geographic CRS counts in degrees, so reproject or say so.
 
 For a reusable chain or the graphical model editor, load processing-models when offered.

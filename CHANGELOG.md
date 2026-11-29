@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent data in the temporary folder of QGIS (5.1.4): the layers the agent makes or brings in (OpenStreetMap,
+  elevation and contours, population, Processing outputs, objects, cartograms, copies of web services, downloads of
+  `add_layer`) are files of a folder of the project in the temporary folder of QGIS (Processing's, removed by QGIS when
+  it closes; the system's when the Processing options moved it elsewhere), no longer GDAL `/vsimem` in RAM. The dock
+  kept no feature of these layers: it wrote `ST_Intersects("geometry", …)` for a GeoPackage it could not open with
+  Python's `sqlite3` (`/vsimem`), or given without its table (a Processing output); the files, and the agent's
+  GeoPackages opened by their table, now filter in the dock as in the agent, on QGIS 3.22, LTR and stable. QGIS marks
+  them "Temporary layer only!" in the layer tree, vectors and rasters, and warns of them when the project closes.
+  File-only providers (GDAL, GRASS…) no longer wait for Save project and layers. A project keeps 20 GB at most and a
+  write that would leave less than 1 GB free is refused (the 1 GiB of RAM is gone). The card "Keep this work?" after
+  each request is removed; Save project and layers in the agent menu and the question of a native Save stay, worded
+  for the temporary folder. Closing the project empties its folder, a file still held (Windows) left for QGIS without
+  an error. Speed unchanged: 300,000 buildings filtered by the agent as fast as on `/vsimem`. Tests:
+  `tests/unit/adapters/test_agent_data_store.py`, `tests/qgis_headless/run_gui_smoke.py` (`FM_ONLY=agent_temporary`,
+  `FM_ONLY=temporary`), `check_agent_temporary_layers.py` and the benches of the producers.
 - QGIS crash a few seconds after the dock opens (5.1.3, QGIS 3.22 and 3.28 and any QGIS built with QtWebKit):
   QGIS died on signal 11. The cursor policy of 5.1.3 watched every event of the application from Python, so sip
   converted the receiver of each one, and the timers of QtWebKit (`WebCore::SharedTimerQt`, built without RTTI) made

@@ -1980,6 +1980,11 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
         <translation>Nasa memorya pa ang data</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Nasa pansamantalang folder pa ang data</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Nasa memorya ang na-download na data at mga resulta. I-save ang proyekto kasama ang mga layer nito upang mapanatili ang mga ito matapos isara ang QGIS.</translation>
@@ -2035,6 +2040,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Kung pipiliin ang Hindi, mananatili sa memorya ang data at mawawala kapag isinara ang proyekto.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>I-save ang na-download na data at mga resulta sa tabi ng proyektong ito?
+{}
+
+Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at mawawala kapag isinara ang proyekto.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14879,9 +14895,19 @@ Folder: {6}</translation>
         <translation>Kopya sa memorya: {0} x {1} pixel, {2:.3g} {3} bawat pixel, {4} kahilingan, hanggang {5:.0f} MB. I-save ang proyekto at mga layer nito upang mapanatili ito.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Kopya sa pansamantalang folder ng QGIS: {0} x {1} pixel, {2:.3g} {3} bawat pixel, {4} kahilingan, hanggang {5:.0f} MB. I-save ang proyekto at mga layer nito upang mapanatili ito.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Kopya ng mga nakikitang feature sa memorya, hanggang {0}. I-save ang proyekto at mga layer nito upang mapanatili ito.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Kopya ng mga nakikitang feature sa pansamantalang folder ng QGIS, hanggang {0}. I-save ang proyekto at mga layer nito upang mapanatili ito.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

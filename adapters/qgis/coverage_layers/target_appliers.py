@@ -221,9 +221,9 @@ class TargetJob:
         self.crs = QgsCoordinateReferenceSystem(layer.crs())
         self.operator = operator
         self.before: LayerSnapshot = take_snapshot(layer, self.kind)
-        from ...agent.data_store import memory_path, store_for
-        self._agent_store = store_for() if (memory_path(layer.source()) or
-                                             memory_path(self.before.pristine_source)) else None
+        from ...agent.data_store import managed_path, store_for
+        self._agent_store = store_for() if (managed_path(layer.source()) or
+                                             managed_path(self.before.pristine_source)) else None
         self.outcome = CrossFilterOutcome(self.layer_id, self.kind, False)
         self.outputs: List[str] = []  # cache files written, settled once applied
         self._started = 0.0

@@ -16,7 +16,8 @@ sys.dont_write_bytecode = True
 package = types.ModuleType('filter_mate')
 package.__path__ = [os.environ.get('FM_REPO', '/src')]
 sys.modules['filter_mate'] = package
-work = Path(tempfile.mkdtemp(prefix='fm-processing-check-'))
+# FM_DURABLE_DIR (outside TMPDIR): where a saved project is not in the temporary location QGIS knows.
+work = Path(tempfile.mkdtemp(prefix='fm-processing-check-', dir=os.environ.get('FM_DURABLE_DIR') or None))
 os.environ['FILTERMATE_LOG_DIR'] = str(work / 'logs')
 
 from qgis.core import (Qgis, QgsApplication, QgsFeature, QgsFeatureSink, QgsGeometry, QgsPointXY,
@@ -103,7 +104,8 @@ def main():
         def processAlgorithm(self, parameters, context, feedback):
             if self.provider().id() != 'fmram':
                 with tempfile.NamedTemporaryFile(prefix='provider-scratch-', delete=False) as scratch:
-                    assert Path(scratch.name).is_relative_to(context.temporaryFolder())
+                    if hasattr(context, 'temporaryFolder'):  # QGIS 3.32: the context has a folder of its own
+                        assert Path(scratch.name).is_relative_to(context.temporaryFolder())
             source = self.parameterAsSource(parameters, 'INPUT', context)
             sink, destination = self.parameterAsSink(parameters, 'OUTPUT', context, source.fields(),
                                                      source.wkbType(), source.sourceCrs())
@@ -132,7 +134,13 @@ def main():
     layer.dataProvider().addFeatures(features)
     project.addMapLayer(layer)
     temp = Path(QgsProcessingUtils.tempFolder())
-    before = set(temp.rglob('*'))
+    root = Path(data_store.store_for(project).root)
+
+    def outside_store():
+        """What is in the temporary folder of Processing besides the agent's store (2026-11-29: the store is in it)."""
+        return {path for path in temp.rglob('*') if root != path and root not in path.parents}
+    before = outside_store()
+
     class RamProvider(Models):
         def id(self):
             return 'fmram'
@@ -147,7 +155,8 @@ def main():
     result = tools.run_algorithm('fmram:copy_features', {'INPUT': layer.id()})
     ram_output = project.mapLayer(result['layers'][0]['layer_id'])
     check('a provider declaring vector memory support runs without choosing a disk folder',
-          result['layers'][0]['feature_count'] == 3 and data_store.is_memory(ram_output.source())
+          result['layers'][0]['feature_count'] == 3 and bool(data_store.managed_path(ram_output.source()))
+          and ram_output.isTemporary()
           and not tools.describe_algorithm('fmram:copy_features')['requires_disk'])
     recorder = EffectsRecorder()
     recorder.before_call(ToolCallPart('model', 'run_algorithm', {}))
@@ -155,8 +164,9 @@ def main():
     recorder.after_call()
     effect = recorder.finish()
     output = project.mapLayer(result['layers'][0]['layer_id'])
-    check('a native model and its intermediate outputs stay in memory', output.featureCount() == 3
-          and data_store.is_memory(output.source()) and set(temp.rglob('*')) == before)
+    check('a native model and its intermediate outputs stay in the store, a file temporary for QGIS',
+          output.featureCount() == 3 and bool(data_store.managed_path(output.source())) and output.isTemporary()
+          and outside_store() == before)
     output_id = output.id()
     apply_effects(effect, undo=True)
     check('model outputs participate in turn undo', project.mapLayer(output_id) is None)
@@ -170,7 +180,7 @@ def main():
     provider.addAlgorithm(nested)
     result = tools.run_algorithm('fmcheck:nested', {'INPUT': layer.id()})
     check('nested model dependencies and destinations work', len(result['layers']) == 1 and
-          result['layers'][0]['feature_count'] == 3 and set(temp.rglob('*')) == before)
+          result['layers'][0]['feature_count'] == 3 and outside_store() == before)
 
     # A model cannot hide a step which edits the project or runs code.
     from qgis.core import QgsProcessingModelChildAlgorithm
@@ -194,58 +204,53 @@ def main():
     chosen = work / 'chosen'
     chosen.mkdir()
     from qgis.core import QgsProcessingContext
-    if hasattr(QgsProcessingContext, 'setTemporaryFolder'):
-        gdal_row = tools.find_algorithms('gdal translate')['algorithms']
-        check('GDAL algorithms are discoverable and declare file-only storage',
-              any(row['id'] == 'gdal:translate' and row['requires_disk'] for row in gdal_row))
-        check('file-only algorithms ask for a chosen project folder before writing',
-              'Save project and layers' in refuses(tools.run_algorithm, 'gdal:translate', {'INPUT': layer.id()})
-              and set(temp.rglob('*')) == before)
-        raster_path = data_store.new_path('input.tif')
-        dataset = gdal.GetDriverByName('GTiff').Create(raster_path, 5, 5, 1, gdal.GDT_Float32)
-        dataset.SetGeoTransform([0, 1, 0, 5, 0, -1])
-        dataset.GetRasterBand(1).Fill(12)
-        dataset = None
-        raster = QgsRasterLayer(raster_path, 'Raster in RAM', 'gdal')
-        project.addMapLayer(raster)
-        data_store.persist(project, str(chosen / 'project.qgz'))
-        # Make a fresh memory raster after saving: an external process must get a durable input snapshot.
-        fresh = data_store.new_path('fresh.tif')
-        gdal.Translate(fresh, raster.source())
-        raster = QgsRasterLayer(fresh, 'Fresh raster in RAM', 'gdal')
-        project.addMapLayer(raster)
-        result = tools.run_algorithm('gdal:translate', {'INPUT': raster.id()})
-        output = project.mapLayer(result['layers'][0]['layer_id'])
-        check('the real GDAL executable reads a RAM raster through a controlled snapshot', output.isValid()
-              and output.dataProvider().identify(output.extent().center(), Qgis.RasterIdentifyFormat.Value).results()[1] == 12)
-        check('external output and working files use the chosen data folder',
-              Path(output.source()).is_relative_to(chosen) and set(temp.rglob('*')) == before
-              and raster.source() == fresh)
-        check('extra command-line options cannot be supplied', 'command-line' in refuses(
-            tools.run_algorithm, 'gdal:translate', {'INPUT': raster.id(), 'EXTRA': '-of evil'}))
-        layer.setSubsetString('"value" >= 1')
-        layer.selectByExpression('"value" = 2')
-        selected = layer.selectedFeatureIds()
-        previous_temp = tempfile.tempdir
-        result = tools.run_algorithm('fmcheck:copy_features', {'INPUT': {'layer': layer.id(), 'selected_only': True}})
-        check('another registered provider receives a snapshot of just the requested selection',
-              result['layers'][0]['feature_count'] == 1 and layer.featureCount() == 2
-              and layer.selectedFeatureIds() == selected)
-        check('provider Python scratch uses the chosen folder and process settings are restored',
-              list(chosen.rglob('provider-scratch-*')) and tempfile.tempdir == previous_temp
-              and set(temp.rglob('*')) == before)
-        mixed = dict(spec, name='mixed', steps=[spec['steps'][0], {'id': 'centroids',
-                     'algorithm_id': 'fmcheck:copy_features', 'parameters': {'INPUT': {'step': 'buffer', 'output': 'OUTPUT'}}}])
-        provider.addAlgorithm(models.build_model(mixed))
-        result = tools.run_algorithm('fmcheck:mixed', {'INPUT': {'layer': layer.id(), 'selected_only': True}})
-        check('models can combine providers with controlled intermediate storage',
-              result['layers'][0]['feature_count'] == 1
-              and tools.describe_algorithm('fmcheck:mixed')['requires_disk']
-              and set(temp.rglob('*')) == before)
-
-    else:
-        check('older QGIS refuses file-only providers without a per-context working folder',
-              '3.32' in refuses(tools.run_algorithm, 'gdal:translate', {'INPUT': layer.id()}))
+    # Before QGIS 3.32 the context has no folder of its own: a provider may write its scratch in QGIS' folder.
+    own_folder = hasattr(QgsProcessingContext, 'setTemporaryFolder')
+    from qgis.core import QgsRaster
+    VALUE_FORMAT = Qgis.RasterIdentifyFormat.Value if hasattr(Qgis, 'RasterIdentifyFormat') \
+        else QgsRaster.IdentifyFormatValue  # QGIS 3.22
+    gdal_row = tools.find_algorithms('gdal translate')['algorithms']
+    check('GDAL algorithms are discoverable and declare file-only storage',
+          any(row['id'] == 'gdal:translate' and row['requires_disk'] for row in gdal_row))
+    raster_path = data_store.new_path('input.tif')
+    dataset = gdal.GetDriverByName('GTiff').Create(raster_path, 5, 5, 1, gdal.GDT_Float32)
+    dataset.SetGeoTransform([0, 1, 0, 5, 0, -1])
+    dataset.GetRasterBand(1).Fill(12)
+    dataset = None
+    raster = QgsRasterLayer(raster_path, 'Raster of the store', 'gdal')
+    project.addMapLayer(raster)
+    # 2026-11-29: a file-only provider no longer waits for Save project and layers: its files go in the store.
+    result = tools.run_algorithm('gdal:translate', {'INPUT': raster.id()})
+    output = project.mapLayer(result['layers'][0]['layer_id'])
+    check('the real GDAL executable reads a raster of the store without a folder chosen first', output.isValid()
+          and output.dataProvider().identify(output.extent().center(), VALUE_FORMAT).results()[1] == 12)
+    check('external output and working files use the store, temporary for QGIS',
+          bool(data_store.managed_path(output.source())) and output.isTemporary()
+          and (outside_store() == before or not own_folder))
+    data_store.persist(project, str(chosen / 'project.qgz'))
+    check('saved, the output of the file-only provider is beside the project, no longer temporary',
+          Path(output.source()).parent == chosen and not output.isTemporary())
+    check('extra command-line options cannot be supplied', 'command-line' in refuses(
+        tools.run_algorithm, 'gdal:translate', {'INPUT': raster.id(), 'EXTRA': '-of evil'}))
+    layer.setSubsetString('"value" >= 1')
+    layer.selectByExpression('"value" = 2')
+    selected = layer.selectedFeatureIds()
+    previous_temp = tempfile.tempdir
+    result = tools.run_algorithm('fmcheck:copy_features', {'INPUT': {'layer': layer.id(), 'selected_only': True}})
+    check('another registered provider receives a snapshot of just the requested selection',
+          result['layers'][0]['feature_count'] == 1 and layer.featureCount() == 2
+          and layer.selectedFeatureIds() == selected)
+    check('provider Python scratch uses the store and process settings are restored',
+          list(root.rglob('provider-scratch-*')) and tempfile.tempdir == previous_temp
+          and outside_store() == before)
+    mixed = dict(spec, name='mixed', steps=[spec['steps'][0], {'id': 'centroids',
+                 'algorithm_id': 'fmcheck:copy_features', 'parameters': {'INPUT': {'step': 'buffer', 'output': 'OUTPUT'}}}])
+    provider.addAlgorithm(models.build_model(mixed))
+    result = tools.run_algorithm('fmcheck:mixed', {'INPUT': {'layer': layer.id(), 'selected_only': True}})
+    check('models can combine providers with controlled intermediate storage',
+          result['layers'][0]['feature_count'] == 1
+          and tools.describe_algorithm('fmcheck:mixed')['requires_disk']
+          and outside_store() == before)
 
     window = QMainWindow()
     face = SimpleNamespace(mainWindow=lambda: window)

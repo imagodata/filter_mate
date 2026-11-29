@@ -1980,6 +1980,11 @@ Sunteți de acord cu toate? Nu: nu se execută niciuna.</translation>
         <translation>Date încă în memorie</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Date încă în dosarul temporar</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Datele descărcate și rezultatele sunt în memorie. Salvează proiectul împreună cu straturile sale pentru a le păstra după închiderea QGIS.</translation>
@@ -2035,6 +2040,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Dacă alegi Nu, datele rămân în memorie și se pierd la închiderea proiectului.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Salvezi datele descărcate și rezultatele lângă acest proiect?
+{}
+
+Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la închiderea proiectului.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14879,9 +14895,19 @@ Dosar: {6}</translation>
         <translation>Copie în memorie: {0} x {1} pixeli, {2:.3g} {3} pe pixel, {4} cereri, cel mult {5:.0f} MB. Salvează proiectul și straturile sale pentru a o păstra.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Copie în dosarul temporar al QGIS: {0} x {1} pixeli, {2:.3g} {3} pe pixel, {4} cereri, cel mult {5:.0f} MB. Salvează proiectul și straturile sale pentru a o păstra.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Copie a obiectelor vizibile în memorie, cel mult {0}. Salvează proiectul și straturile sale pentru a o păstra.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Copie a obiectelor vizibile în dosarul temporar al QGIS, cel mult {0}. Salvează proiectul și straturile sale pentru a o păstra.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

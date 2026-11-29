@@ -478,7 +478,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
     """Add the elevation of an area as a raster layer, read from an elevation model the user allowed.
 
     Only the part of each tile the area needs is read, warped on a grid in metres and written as one GeoTIFF in the
-    project memory, until the user chooses to save it. The layer goes under the data, above the web basemaps. Tiles are
+    project's store (the temporary folder of QGIS), until the user chooses to save it. The layer goes under the data, above the web basemaps. Tiles are
     chosen for the grid written (the rectangle of the area in a CRS in metres, wider than the area in degrees), and
     what no tile reaches (open sea, a country the model leaves out) is no data (``NO_DATA``), said in the note and
     left out of minimum, maximum and mean.
@@ -522,7 +522,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
         _under_the_data(QgsProject.instance(), layer)
         kept = True
     except OSError:
-        raise ValueError("the elevation could not be held in memory") from None
+        raise ValueError("the elevation could not be written in the temporary folder of QGIS (is the disk full?)") from None
     finally:
         if path and not kept:
             data_store.discard(path)
@@ -664,7 +664,7 @@ def _contour_style(layer, with_index: bool) -> None:
 def _discard_gpkg(path: str) -> None:
     """Remove a GeoPackage a call did not keep, with the files SQLite writes beside it and the folder made for it when
     nothing else is in it."""
-    if data_store.is_memory(path):
+    if data_store.is_managed(path):
         data_store.discard(path)
         return
     for suffix in ('', '-wal', '-shm', '-journal'):
@@ -683,7 +683,7 @@ def contour_lines(layer: str, interval: float, index_interval: Optional[float] =
     """Draw the contour lines of a raster of the project (an elevation model) as a new line layer.
 
     Each line has ``elevation`` (the height of its level) and ``is_index`` (1 for an index contour, a whole number
-    of times ``index_interval``; 0 otherwise). The layer is a temporary GeoPackage added on top of the project,
+    of times ``index_interval``; 0 otherwise). The layer is a GeoPackage in the temporary folder of QGIS, added on top of the project,
     drawn in thin brown lines with the index contours thicker. Closed contours shorter than ``min_length`` (ten
     pixels of the raster by default; 0 keeps every line) are left out: the bumps of the size of a building.
     ``share_values`` False: neither the answer nor a refusal tells a height of the raster.

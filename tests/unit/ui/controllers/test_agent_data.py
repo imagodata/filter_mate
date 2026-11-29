@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .test_agent_chat_lifecycle import FakeQgsProject, _load, _module, ctrl_module
+from .test_agent_chat_lifecycle import _load, _module, ctrl_module
 
 pytestmark = pytest.mark.unit
 
@@ -23,35 +23,16 @@ def data_ui(ctrl_module, monkeypatch):
     return module, ui, host, store
 
 
-def test_memory_choice_does_not_write_or_open_a_location_dialog(data_ui, monkeypatch):
-    module, ui, host, store = data_ui
-    layer = SimpleNamespace(id=lambda: "l1", source=lambda: "/vsimem/layer", name=lambda: "Rivers")
-    store.pending_layers = lambda project: [layer]
-    save = MagicMock()
-    monkeypatch.setattr(ui, "save", save)
-    ui.offer()
-    ui.offer()
-    host.panel.add_confirm_card.assert_called_once()
-    callback = host.panel.add_confirm_card.return_value.answered.connect.call_args.args[0]
-    callback("no")
-    save.assert_not_called()
-    callback("once")
-    save.assert_called_once()
-
-
-def test_an_old_card_cannot_save_a_different_project(data_ui, monkeypatch):
+def test_no_card_is_put_in_the_thread_after_a_request(data_ui):
+    """2026-11-29: the data of the agent are files in the temporary folder of QGIS; the card "Keep this work?" is gone.
+    The agent menu still saves them, and a native QGIS Save still asks."""
     _, ui, host, store = data_ui
-    store.pending_layers = lambda project: [SimpleNamespace(id=lambda: "l1", source=lambda: "vsi", name=lambda: "Rivers")]
-    save = MagicMock()
-    monkeypatch.setattr(ui, "save", save)
-    ui.offer()
-    callback = host.panel.add_confirm_card.return_value.answered.connect.call_args.args[0]
-    FakeQgsProject.project.cleared.emit()
-    callback("once")
-    save.assert_not_called()
+    store.pending_layers = lambda project: [SimpleNamespace(id=lambda: "l1", source=lambda: "/tmp/a.gpkg", name=lambda: "R")]
+    assert not hasattr(ui, "offer")
+    host.panel.add_confirm_card.assert_not_called()
 
 
-def test_cancelled_destination_keeps_everything_in_memory(data_ui, monkeypatch):
+def test_cancelled_destination_keeps_everything_in_the_temporary_folder(data_ui, monkeypatch):
     module, ui, host, store = data_ui
     ui.project.fileName = lambda: "/chosen/map.qgz"
     import sys
@@ -63,15 +44,6 @@ def test_cancelled_destination_keeps_everything_in_memory(data_ui, monkeypatch):
     assert dialog.getSaveFileName.call_args.args[2] == "/chosen/Rivers.qgz"
     store.persist.assert_not_called()
     module.remember_project_folder.assert_not_called()
-
-
-def test_save_offer_shows_the_project_and_shared_layer_folder(data_ui):
-    _, ui, host, store = data_ui
-    store.pending_layers = lambda project: [SimpleNamespace(id=lambda: "r", source=lambda: "vsi", name=lambda: "Rivers")]
-    ui.offer()
-    text = host.panel.add_confirm_card.call_args.args[1]
-    assert "Suggested project: /chosen/Rivers.qgz" in text
-    assert "Project and layers folder: /chosen" in text
 
 
 @pytest.mark.parametrize("failure", [False, True])
@@ -116,20 +88,18 @@ def test_unloading_the_panel_leaves_project_data_alive(data_ui):
     assert not ui._connections
 
 
-def test_suppressing_save_offers_survives_dock_recreation_and_project_changes(data_ui):
+def test_suppressing_save_questions_survives_dock_recreation_and_project_changes(data_ui, monkeypatch):
     module, ui, host, store = data_ui
-    store.pending_layers = lambda project: [SimpleNamespace(id=lambda: 'l1', source=lambda: 'vsi', name=lambda: 'Layer')]
-    ui.offer()
-    texts, _description, third_choice = host.panel.add_confirm_card.call_args.args
-    assert third_choice and texts['always'] == 'Do not offer again this session'
-    host.panel.add_confirm_card.return_value.answered.connect.call_args.args[0]('conversation')
-    assert module.save_offers_suppressed()
+    store.pending_layers = lambda project: [object()]
+    module.suppress_save_offers()  # "Do not offer again this session", ticked in the question of a native Save
     ui.close()
     other = module.AgentDataController(host)
     other._reset()
-    host.panel.add_confirm_card.reset_mock()
-    other.offer()
-    host.panel.add_confirm_card.assert_not_called()
+    other.project.fileName = lambda: '/chosen/project.qgz'
+    question = MagicMock()
+    monkeypatch.setattr(other, '_ask_to_save', question)
+    other._before_write(object())
+    question.assert_not_called()
     store.persist.assert_not_called()
 
 

@@ -1980,6 +1980,11 @@ Adakah anda bersetuju dengan semuanya? Tidak bermaksud tiada yang dijalankan.</t
         <translation>Data masih dalam memori</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Data masih dalam folder sementara</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Data yang dimuat turun dan hasil disimpan dalam memori. Simpan projek bersama lapisannya untuk mengekalkannya selepas QGIS ditutup.</translation>
@@ -2035,6 +2040,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Jika memilih Tidak, data kekal dalam memori dan akan hilang apabila projek ditutup.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Simpan data yang dimuat turun dan hasil di sebelah projek ini?
+{}
+
+Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabila projek ditutup.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14879,9 +14895,19 @@ Folder: {6}</translation>
         <translation>Salinan dalam memori: {0} x {1} piksel, {2:.3g} {3} setiap piksel, {4} permintaan, paling banyak {5:.0f} MB. Simpan projek dan lapisannya untuk mengekalkannya.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Salinan dalam folder sementara QGIS: {0} x {1} piksel, {2:.3g} {3} setiap piksel, {4} permintaan, paling banyak {5:.0f} MB. Simpan projek dan lapisannya untuk mengekalkannya.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Salinan fitur yang kelihatan dalam memori, paling banyak {0}. Simpan projek dan lapisannya untuk mengekalkannya.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Salinan fitur yang kelihatan dalam folder sementara QGIS, paling banyak {0}. Simpan projek dan lapisannya untuk mengekalkannya.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

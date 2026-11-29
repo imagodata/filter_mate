@@ -3,7 +3,7 @@
 
 Main thread only, plain dicts out. The features are read in a projected CRS: the layer's own, or for a layer in
 degrees an equal-area projection made for its extent (``core/agent/projections.custom``), since a cartogram compares
-areas. The algorithms are ``core/agent/cartograms.py``. The result is a GeoPackage in project memory,
+areas. The algorithms are ``core/agent/cartograms.py``. The result is a GeoPackage of the project's store,
 added at the top of the layer tree with the fields of the layer and ``cartogram_value``; undoing the turn removes it.
 """
 from __future__ import annotations
@@ -141,7 +141,7 @@ def make_cartogram(layer: str, field: str, kind: str = "contiguous", iterations:
     """A new layer whose areas show ``field`` of ``layer``: contiguous (borders kept), noncontiguous (each polygon
     scaled), dorling (circles) or demers (squares).
 
-    The layer stays in project memory until the user saves the project and its layers.
+    The layer is a file of the temporary folder of QGIS until the user saves the project and its layers.
 
     Raises:
         ValueError: An unknown layer, field or kind, values that cannot be drawn, too many features.
@@ -219,5 +219,6 @@ def make_cartogram(layer: str, field: str, kind: str = "contiguous", iterations:
         answer["note"] = ("error: the mean ratio between the area of a feature and the area its value asks for; "
                           "1 is exact")
     # Saving the project together with its data makes this layer durable.
-    answer["temporary"] = ("a layer held in memory: save the project and its layers to keep it after closing QGIS")
+    answer["temporary"] = ("a file in the temporary folder of QGIS: save the project and its layers to keep it after "
+                           "closing QGIS")
     return answer

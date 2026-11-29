@@ -245,7 +245,8 @@ def segment_objects(raster: str, guide_layer: str, selected_only: bool = True, l
         logger.warning("segment_objects on %s: %s", image_name, " | ".join(feedback.errors))
     output = (results or {}).get(SegmentFromFeaturesAlgorithm.OUTPUT) if ok else None
     title = (name or '').strip()[:200] or f"{guide_name} (SAM)"
-    layer = QgsVectorLayer(output if isinstance(output, str) and output else path, title, 'ogr') if ok else None
+    layer = QgsVectorLayer(data_store.vector_source(output if isinstance(output, str) and output else path), title,
+                           'ogr') if ok else None
     if layer is not None and not layer.isValid():
         layer = None
     drawn = int(layer.featureCount()) if layer is not None else 0
@@ -584,7 +585,8 @@ def similar_objects(raster: str, example_layer: str = '', use_dock_object: bool 
         return answer
     path = data_store.new_path("similar_objects.gpkg")
     _write_objects(found, image.crs(), path, measure)
-    layer = QgsVectorLayer(path, (name or '').strip()[:200] or f"{image_name} (similar objects)", 'ogr')
+    layer = QgsVectorLayer(data_store.vector_source(path), (name or '').strip()[:200] or f"{image_name} (similar objects)",
+                           'ogr')
     if not layer.isValid():
         raise RuntimeError("the objects found could not be opened again")
     try:

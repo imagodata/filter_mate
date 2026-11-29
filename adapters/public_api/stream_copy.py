@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The local copy of a web service layer for the agent, the REST API and the MCP server (2026-11-22).
 
-``local_copy`` copies a WFS, WMS, WMTS or XYZ layer over the visible map (or an area) to project memory
+``local_copy`` copies a WFS, WMS, WMTS or XYZ layer over the visible map (or an area) to the project's store
 and makes the layer read it, or puts it back on its service. It goes through the copies of the dock
 (``ui/controllers/stream_copy_actions``), so that the button of the rail and the menu of the layers see the copy
 under way, and waits for its end while the event loop turns; Stop cancels it.

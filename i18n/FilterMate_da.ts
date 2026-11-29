@@ -1980,6 +1980,11 @@ Accepterer du dem alle? Nej udfører ingen af dem.</translation>
         <translation>Data stadig i hukommelsen</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Data stadig i den midlertidige mappe</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Downloadede data og resultater ligger i hukommelsen. Gem projektet sammen med dets lag for at beholde dem, når QGIS lukkes.</translation>
@@ -2035,6 +2040,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Hvis du vælger Nej, bliver dataene i hukommelsen og går tabt, når projektet lukkes.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Gem downloadede data og resultater ved siden af dette projekt?
+{}
+
+Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, når projektet lukkes.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14879,9 +14895,19 @@ Mappe: {6}</translation>
         <translation>Kopi i hukommelsen: {0} x {1} pixels, {2:.3g} {3} pr. pixel, {4} forespørgsler, højst {5:.0f} MB. Gem projektet og dets lag for at beholde den.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Kopi i QGIS' midlertidige mappe: {0} x {1} pixels, {2:.3g} {3} pr. pixel, {4} forespørgsler, højst {5:.0f} MB. Gem projektet og dets lag for at beholde den.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Kopi af de synlige objekter i hukommelsen, højst {0}. Gem projektet og dets lag for at beholde den.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Kopi af de synlige objekter i QGIS' midlertidige mappe, højst {0}. Gem projektet og dets lag for at beholde den.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>

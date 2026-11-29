@@ -25,9 +25,9 @@ metadata:
   the original file. Save asks for a location; Save in project embeds it in the current project.
 - run_algorithm runs a registered model like an ordinary algorithm. Inputs are project layers by name or id,
   and plain values. Outputs are added to the project and undone with the turn.
-- Native outputs and intermediate layers stay in memory. A file-only provider (also inside a model) requires the
-  user to choose Save project and layers in the agent menu first. Its outputs and working files then use that
-  chosen data folder; never choose a profile or operating-system temporary folder for the user.
+- Outputs and working files, file-only providers included (also inside a model), are files in QGIS' temporary
+  folder, lost when the project closes; Save project and layers in the agent menu keeps them. Never choose a
+  folder for the user.
 
 ## Build a reusable chain
 

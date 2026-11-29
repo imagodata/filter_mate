@@ -1980,6 +1980,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Данните още са в паметта</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_data.py" line="179"/>
+        <source>Data still in the temporary folder</source>
+        <translation>Данните още са във временната папка</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_data.py" line="59"/>
         <source>Downloaded data and results are held in memory. Save the project together with its layers to keep them after closing QGIS.</source>
         <translation>Изтеглените данни и резултатите се пазят в паметта. Запазете проекта със слоевете му, за да ги съхраните след затваряне на QGIS.</translation>
@@ -2035,6 +2040,17 @@ If you choose No, these data stay in memory and will be lost when the project cl
 {}
 
 Ако изберете „Не“, данните остават в паметта и ще се загубят при затваряне на проекта.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_data.py" line="86"/>
+        <source>Save the downloaded data and results beside this project?
+{}
+
+If you choose No, they stay in the temporary folder of QGIS and will be lost when the project closes.</source>
+        <translation>Да се запазят ли изтеглените данни и резултатите до този проект?
+{}
+
+Ако изберете „Не“, данните остават във временната папка на QGIS и ще се загубят при затваряне на проекта.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_data.py" line="57"/>
@@ -14879,9 +14895,19 @@ Folder: {6}</source>
         <translation>Копие в паметта: {0} x {1} пиксела, {2:.3g} {3} на пиксел, {4} заявки, най-много {5:.0f} MB. Запазете проекта и слоевете му, за да го съхраните.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="232"/>
+        <source>Copy in the temporary folder of QGIS: {0} x {1} pixels, {2:.3g} {3} per pixel, {4} requests, {5:.0f} MB at most. Save the project and its layers to keep it.</source>
+        <translation>Копие във временната папка на QGIS: {0} x {1} пиксела, {2:.3g} {3} на пиксел, {4} заявки, най-много {5:.0f} MB. Запазете проекта и слоевете му, за да го съхраните.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="243"/>
         <source>Copy of the visible features in memory, {0} at most. Save the project and its layers to keep it.</source>
         <translation>Копие на видимите обекти в паметта, най-много {0}. Запазете проекта и слоевете му, за да го съхраните.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="242"/>
+        <source>Copy of the visible features in the temporary folder of QGIS, {0} at most. Save the project and its layers to keep it.</source>
+        <translation>Копие на видимите обекти във временната папка на QGIS, най-много {0}. Запазете проекта и слоевете му, за да го съхраните.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/stream_copy.py" line="228"/>
