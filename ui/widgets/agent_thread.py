@@ -348,7 +348,7 @@ class ConfirmCard(QFrame):
         self.always_button = ElidedButton(texts["always"], self) if with_conversation else None  # a narrow dock elides it
         if self.always_button is not None:
             self.always_button.setObjectName("pushButton_agent_confirm_always")
-            self.always_button.setToolTip(texts["always_tip"])
+            self.always_button.setToolTip(plain_tooltip(texts["always_tip"]))  # a layer name may look like a tag
         for button, answer in ((self.no_button, "no"), (self.yes_button, "once"),
                                (self.always_button, "conversation")):
             if button is None:
@@ -358,6 +358,11 @@ class ConfirmCard(QFrame):
             buttons.addWidget(button)
         buttons.addStretch(1)
         column.addLayout(buttons)
+        # What the third button covers, in words (2026-11-29): this tool, this host, this layer.
+        self.scope = _plain_label(str(texts.get("scope") or ""), self)
+        self.scope.setObjectName("label_agent_confirm_scope")
+        self.scope.setVisible(bool(texts.get("scope")) and self.always_button is not None)
+        column.addWidget(self.scope)
         self.result = _plain_label("", self)
         self.result.setObjectName("label_agent_confirm_result")
         self.result.setVisible(False)
@@ -383,6 +388,7 @@ class ConfirmCard(QFrame):
             if button is not None:
                 button.setEnabled(False)
                 button.setVisible(False)
+        self.scope.setVisible(False)
         self.result.setText(self._texts.get({"once": "allowed", "conversation": "allowed_always"}.get(answer, "refused"),
                                             ""))
         self.result.setVisible(True)
@@ -401,6 +407,7 @@ class ConfirmCard(QFrame):
                                f" border: 1px solid {palette['fm_group_border']}; border-radius: 4px;"
                                " padding: 1px 6px; font-size: 11px; font-weight: 600;")
         _sheet(self.reversibility, f"font-size: 11px; color: {palette['fm_text_muted']};")
+        _sheet(self.scope, f"font-size: 11px; color: {palette['fm_text_muted']};")
         _sheet(self.result, f"font-size: 11px; color: {palette['fm_text_muted']};")
         _sheet(self.yes_button, f"QPushButton {{ font-size: 12px; font-weight: 600; padding: 4px 14px; border: none;"
                                 f" border-radius: 6px; background: {palette['fm_accent']}; color: white; }}")

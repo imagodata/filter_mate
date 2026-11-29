@@ -1398,6 +1398,423 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ጥያቄው ከታች ባለው መስመር ተመልሷል፦ ዝግጁ ሲሆኑ እንደገና ይላኩት።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the export of any layer to files, in any sub-folder and format</source>
+        <translation>ማንኛውንም ንብርብር በማንኛውም ንዑስ አቃፊና ቅርጸት ወደ ፋይሎች መላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="291"/>
+        <source>Its atlas pages are written in a new sub-folder of this folder.</source>
+        <translation>የአትላሱ ገጾች በዚህ አቃፊ ውስጥ በሚገኝ አዲስ ንዑስ አቃፊ ውስጥ ይጻፋሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Not removed, they have unsaved edits: {}</source>
+        <translation>አልተወገዱም፣ ያልተቀመጡ አርትዖቶች አሏቸው፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
+        <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>ወኪሉ ካነቋቸው ምንጮች የአንዱ ካልሆነ አድራሻ ይህን ንብርብር ወደ ፕሮጀክቱ ማከል ይፈልጋል፦
+{}
+
+QGIS ከዚያ አገልጋይ ያነበዋል፤ ንብርብሩ የያዘውም ለወኪሉ አቅራቢ ሊላክ ይችላል። ይስማማሉ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
+        <source>The agent wants to add this layer to the project, from the server of a source you enabled:
+{}
+
+QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+        <translation>ወኪሉ ካነቁት ምንጭ አገልጋይ ይህን ንብርብር ወደ ፕሮጀክቱ ማከል ይፈልጋል፦
+{}
+
+QGIS ከዚያ አገልጋይ ያነበዋል፤ ንብርብሩ የያዘውም ለወኪሉ አቅራቢ ሊላክ ይችላል። ይስማማሉ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <source>The agent wants to add this file of your computer to the project:
+{}
+
+The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+        <translation>ወኪሉ ከኮምፒውተርዎ ይህን ፋይል ወደ ፕሮጀክቱ ማከል ይፈልጋል፦
+{}
+
+ከዚያ ወኪሉ የያዘውን ማንበብ ይችላል፤ ያነበበውም ለወኪሉ አቅራቢ ሊላክ ይችላል። ይስማማሉ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
+        <source>every later call of the tool {}</source>
+        <translation>የመሣሪያው {} እያንዳንዱ ቀጣይ ጥሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="343"/>
+        <source>the export of any layout to files</source>
+        <translation>ማንኛውንም አቀማመጥ ወደ ፋይሎች መላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
+        <source>the removal of any layer from the project</source>
+        <translation>ማንኛውንም ንብርብር ከፕሮጀክቱ ማስወገድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="337"/>
+        <source>the deletion of features in the layer {}</source>
+        <translation>በንብርብር {} ውስጥ ያሉ ባህሪያትን መሰረዝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="335"/>
+        <source>every layer the agent adds from {}</source>
+        <translation>ወኪሉ ከ{} የሚያክለው እያንዳንዱ ንብርብር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="334"/>
+        <source>every file of this computer that the agent adds to the project</source>
+        <translation>ወኪሉ ወደ ፕሮጀክቱ የሚያክለው የዚህ ኮምፒውተር እያንዳንዱ ፋይል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
+        <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
+        <translation>«አዎ፣ ለዚህ ውይይት» {}ን ይሸፍናል፣ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ሁነታ እስኪኖር ድረስ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
+        <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
+        <translation>⚠ ከQGIS ውጭ ይሠራል፦ «ይህን ዙር ቀልብስ» አይደርስበትም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
+        <source>Matching features: {}</source>
+        <translation>የሚመለከቱ ባህሪያት፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
+        <source>⚠ Writes a file: Undo this turn does not delete it.</source>
+        <translation>⚠ ፋይል ይጽፋል፦ «ይህን ዙር ቀልብስ» አይሰርዘውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
+        <source>The agent wants to export the layout {} as a {} file, into:
+{}
+
+{}
+Do you agree?</source>
+        <translation>ወኪሉ አቀማመጡን {} እንደ {} ፋይል ወደዚህ መላክ ይፈልጋል፦
+{}
+
+{}
+ይስማማሉ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="290"/>
+        <source>A file already there is kept: the new one takes another name (…_2).</source>
+        <translation>አስቀድሞ ያለ ፋይል ይቀራል፦ አዲሱ ሌላ ስም ይይዛል (…_2)።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
+        <source>⚠ Writes files: Undo this turn does not delete them.</source>
+        <translation>⚠ ፋይሎችን ይጽፋል፦ «ይህን ዙር ቀልብስ» አይሰርዛቸውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
+        <source>A file of the same name already in this folder is replaced.</source>
+        <translation>በዚህ አቃፊ ውስጥ አስቀድሞ ያለ ተመሳሳይ ስም ያለው ፋይል ይተካል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="281"/>
+        <source>No file of this folder is replaced.</source>
+        <translation>በዚህ አቃፊ ውስጥ ምንም ፋይል አይተካም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
+        <source>These files are replaced: {}</source>
+        <translation>እነዚህ ፋይሎች ይተካሉ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
+        <source>The zip replaces nothing: a number is added to its name when it exists.</source>
+        <translation>ዚፑ ምንም አይተካም፦ ስሙ ካለ ቁጥር ይጨመርበታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="269"/>
+        <source>with a {} style file for each layer</source>
+        <translation>ለእያንዳንዱ ንብርብር የ{} የቅጥ ፋይል ጋር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="267"/>
+        <source>packed in {}.zip</source>
+        <translation>በ{}.zip ውስጥ የታሸጉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="265"/>
+        <source>all vector layers together in {}.gpkg</source>
+        <translation>ሁሉም የቬክተር ንብርብሮች በአንድ ላይ በ{}.gpkg ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="263"/>
+        <source>{} for point clouds</source>
+        <translation>{} ለነጥብ ደመናዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="261"/>
+        <source>{} for rasters</source>
+        <translation>{} ለራስተሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="259"/>
+        <source>{} for vector layers</source>
+        <translation>{} ለቬክተር ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="250"/>
+        <source>The agent wants to export these layers to files:
+{}
+
+Folder: {}
+Format: {}
+{}
+
+Do you agree?</source>
+        <translation>ወኪሉ እነዚህን ንብርብሮች ወደ ፋይሎች መላክ ይፈልጋል፦
+{}
+
+አቃፊ፦ {}
+ቅርጸት፦ {}
+{}
+
+ይስማማሉ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="246"/>
+        <source>{}, inside the export folder you choose next</source>
+        <translation>{}፣ በሚቀጥለው በሚመርጡት የመላኪያ አቃፊ ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
+        <translation>⚠ «ይህን ዙር ቀልብስ» ሌሎቹን ንብርብሮች ይመልሳል፣ {}ን አይደለም፦ ውሂባቸው በማህደረ ትውስታ ብቻ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
+        <translation>⚠ «ይህን ዙር ቀልብስ» ሊመልሳቸው አይችልም፦ ውሂባቸው በማህደረ ትውስታ ብቻ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
+        <translation>↩ መቀልበስ ይቻላል፦ «ይህን ዙር ቀልብስ» ከቅጣቸውና ከማጣሪያቸው ጋር ይመልሳቸዋል። የውሂብ ፋይሎቻቸው አይሰረዙም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
+        <source>Do you agree?</source>
+        <translation>ይስማማሉ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
+        <source>Held in memory only, lost for good: {}</source>
+        <translation>በማህደረ ትውስታ ብቻ የተያዙ፣ ለዘላለም የሚጠፉ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="221"/>
+        <source>The agent wants to remove these layers from the project:
+{}</source>
+        <translation>ወኪሉ እነዚህን ንብርብሮች ከፕሮጀክቱ ማስወገድ ይፈልጋል፦
+{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
+        <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
+        <translation>↩ «ይህን ዙር ቀልብስ» ንብርብሩን ያስወግዳል፤ ወደ አገልጋዩ የተላከው ጥያቄ ሊመለስ አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
+        <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
+        <translation>⚠ ከምንጮችዎ አንዱ አይደለም፦ ጥያቄው ወደዚያ አገልጋይ ይደርሳል፤ «ይህን ዙር ቀልብስ» ሊመልሰው አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
+        <source>the source is masked outside the selection</source>
+        <translation>ምንጩ ከምርጫው ውጭ ተሸፍኗል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="179"/>
+        <source>coverage</source>
+        <translation>ሽፋን</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="178"/>
+        <source>at least {} % of the area of the feature</source>
+        <translation>ከባህሪው ስፋት ቢያንስ {} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="170"/>
+        <source>Expression: {}</source>
+        <translation>አገላለጽ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="168"/>
+        <source>Return number {}</source>
+        <translation>የመመለሻ ቁጥር {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Intensity</source>
+        <translation>ጥንካሬ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="161"/>
+        <source>Elevation (Z)</source>
+        <translation>ከፍታ (Z)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="156"/>
+        <source>Classes {}</source>
+        <translation>ክፍሎች {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Road surface</source>
+        <translation>የመንገድ ገጽ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Rail</source>
+        <translation>የባቡር ሐዲድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>High noise</source>
+        <translation>ከፍተኛ ጫጫታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="140"/>
+        <source>Bridge deck</source>
+        <translation>የድልድይ ወለል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Water</source>
+        <translation>ውሃ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Low point (noise)</source>
+        <translation>ዝቅተኛ ነጥብ (ጫጫታ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>High vegetation</source>
+        <translation>ከፍተኛ እፅዋት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="139"/>
+        <source>Building</source>
+        <translation>ሕንፃ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Unclassified</source>
+        <translation>ያልተመደበ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Medium vegetation</source>
+        <translation>መካከለኛ እፅዋት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Low vegetation</source>
+        <translation>ዝቅተኛ እፅዋት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="138"/>
+        <source>Ground</source>
+        <translation>መሬት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="132"/>
+        <source>band {}</source>
+        <translation>ባንድ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="127"/>
+        <source>Selection mode {}</source>
+        <translation>የምርጫ ሁነታ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="123"/>
+        <source>Raster calculator: {}</source>
+        <translation>የራስተር ማስያ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes {}</source>
+        <translation>የፒክሰል ክፍሎች {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="119"/>
+        <source>Pixel classes (none given)</source>
+        <translation>የፒክሰል ክፍሎች (ምንም አልተሰጠም)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="109"/>
+        <source>{} (no bound given)</source>
+        <translation>{} (ምንም ወሰን አልተሰጠም)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="103"/>
+        <source>inside {} polygon(s)</source>
+        <translation>በ{} ፖሊጎን ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="101"/>
+        <source>the objects drawn in the dock</source>
+        <translation>በፓነሉ ውስጥ የተሳሉት ነገሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Roughness</source>
+        <translation>ሸካራነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
+        <source>Hillshade</source>
+        <translation>የኮረብታ ጥላ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
+        <source>Aspect</source>
+        <translation>የተዳፋት አቅጣጫ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Values</source>
+        <translation>እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
+        <source>Slope</source>
+        <translation>ቁልቁለት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
+        <source>{} ≤ {}</source>
+        <translation>{} ≤ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="64"/>
+        <source>{} ≥ {}</source>
+        <translation>{} ≥ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="62"/>
+        <source>{} from {} to {}</source>
+        <translation>{} ከ{} እስከ {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5174"/>
         <source>The request is back in the line below.</source>
         <translation>ጥያቄው ከታች ባለው ወረፋ ውስጥ ተመልሷል።</translation>

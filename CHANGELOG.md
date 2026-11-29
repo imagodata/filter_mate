@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, the cards that ask before an action (5.1.4): each says what is true of this call, not of its tool, in the 34
+  languages. A file of the computer added with `add_layer` is no longer "a remote source" with "⚠ Reaches outside QGIS";
+  an address on the host of a source you enabled and any other address are told apart, the second with a warning.
+  `remove_layers` no longer says "their files stay, their styles and filters are lost" and "Final": measured in QGIS,
+  Undo brings the layer back with its style and its filter (the card says so); a layer held in memory only cannot come
+  back (the card says so, by name), and a layer with unsaved edits is not removed at all (the tool refuses it; the card
+  says so). `export_layers` and `export_layout` name their folder and format and whether a file is replaced: an export
+  of layers overwrites a file of the same name (the files are named when they can be told exactly, the rule
+  otherwise: style files, zip, single GeoPackage), a layout export never does (`…_2`; the old card said it did). A
+  layer or a file added says that what it holds can be sent to the provider of the agent. A connector action shows its arguments in
+  words, `delete_features` the number of features that match, and "Yes for this conversation" the scope it covers
+  (this tool, this host, this layer) under the buttons. One vocabulary: Yes and No. The arguments of a `cross_filter`
+  on a raster or a point cloud, and of `point_cloud_filter`, are words, not JSON: `Slope ≤ 10 %`, `Aspect from 135° to
+  225°`, `Pixel classes 1, 3, 5`, `Classes 2 (Ground), 6 (Building)`, `at least 50 % of the area of the feature`, the
+  masked source. Tests: `tests/unit/ui/controllers/test_agent_card_words.py`, `tests/qgis_headless/check_agent_cards.py`.
 - `run_algorithm` no longer answers "Unexpected error in QGIS" after it did its work when the run measured
   (an area, a length, a distance): its answer carries `measures` and `warnings` since the measures in metres, and
   the type the accessor builds from it (`AlgorithmRun`) did not have them. The chat tool leaves both out when

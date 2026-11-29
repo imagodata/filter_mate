@@ -644,15 +644,18 @@ def ask_code(parent, title: str, text: str, code: str) -> bool:
 ANSWER_NO, ANSWER_ONCE, ANSWER_CONVERSATION = "no", "once", "conversation"
 
 
-def ask_with_conversation(parent, title: str, text: str) -> str:
-    """Like ``ask_plain``, with a third answer: yes, and do not ask again in this conversation."""
+def ask_with_conversation(parent, title: str, text: str, scope: str = "") -> str:
+    """Like ``ask_plain``, with a third answer: yes, and do not ask again in this conversation. ``scope``: what that
+    answer covers, in a sentence (the card of the thread writes it under its buttons too)."""
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
     box.setText(text)
+    if scope:
+        box.setInformativeText(scope)
     always = box.addButton(_tr("Yes for this conversation"), QMessageBox.ButtonRole.AcceptRole)
-    always.setToolTip(_tr("This action runs without asking again until you start a new conversation, open another "
-                          "project or change the mode."))
+    always.setToolTip(scope or _tr("This action runs without asking again until you start a new conversation, open "
+                                   "another project or change the mode."))
     box.addButton(QMessageBox.StandardButton.Yes)
     no = box.addButton(QMessageBox.StandardButton.No)
     box.setDefaultButton(no)
