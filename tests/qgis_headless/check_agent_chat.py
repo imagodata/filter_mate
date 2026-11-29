@@ -1110,6 +1110,10 @@ def check_chat(provider, layer, authcfg, work):
     chat._settings_dialog = lambda: False
     settings()
     chat._refresh_ready()
+    if os.environ.get("FM_ONLY") == "card_view":  # the one check, to run it alone
+        check_card_in_view(chat, provider, settings, ask, layer)
+        host.close()
+        return
     wait(lambda: False, 0.05)
     check("set up: examples, no set-up button", panel.example_buttons[0].isVisible() and not panel.configure_button.isVisible())
     check("set up: the line takes a request", panel.input.isEnabled() and panel.send_button.isEnabled())
@@ -1901,6 +1905,7 @@ def check_chat(provider, layer, authcfg, work):
     check_steps(chat, provider, settings, ask, layer)
     check_autonomy(chat, provider, settings, ask, answers, layer)
     check_permission_cards(chat, provider, settings, ask, layer)
+    check_card_in_view(chat, provider, settings, ask, layer)
     check_widgets(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
@@ -1908,6 +1913,137 @@ def check_chat(provider, layer, authcfg, work):
     check_recipes(chat, provider, settings, ask, layer)
     check_native_mcp(chat, settings, answers, layer)
     host.close()
+
+
+def _in_view(thread, widget):
+    """Where ``widget`` sits in the visible area of the thread: (top, bottom, height of the area)."""
+    top = widget.mapTo(thread.viewport(), QPoint(0, 0)).y()
+    return top, top + widget.height(), thread.viewport().height()
+
+
+def _shown(thread, widget):
+    """Whole in view, or its top in view when it is taller than the area."""
+    top, bottom, height = _in_view(thread, widget)
+    return top >= 0 and (bottom <= height or (widget.height() > height and top < height))
+
+
+def check_card_in_view(chat, provider, settings, ask, layer):
+    """A card that holds the turn is brought into view where the view is (2026-11-29): the permission card and the
+    questions of ask_user after a long thread, a request just sent; what does not hold the turn leaves the view."""
+    from qgis.PyQt.QtCore import QTimer
+
+    import filter_mate.ui.controllers.agent_chat_controller as controller_module
+    from filter_mate.ui.widgets.agent_thread import ConfirmCard, QuestionCard
+
+    panel = chat.panel
+    thread = panel.thread
+    saved = (controller_module.ask_plain, controller_module.ask_with_conversation, chat._ask_user, chat._ask_choice)
+    controller_module.ask_plain = lambda *args: False  # a dialog would hang the bench
+    controller_module.ask_with_conversation = lambda *args: "no"
+    chat._ask_user, chat._ask_choice = chat._ask_yes_no, chat._ask_three
+    seen = []
+
+    def when_card(kind, action, tries=300):
+        card = next((item.widget for item in reversed(thread._items)
+                     if isinstance(item.widget, kind) and not item.widget.done and item.widget.isVisible()), None)
+        if card is not None:
+            # 80 ms after it shows (before anything of the script could scroll), then settled.
+            wait(lambda: False, 0.08)  # the thread fits its height, then settles its view
+            first = _shown(thread, card)
+            wait(lambda: False, 0.5)
+            seen.append((kind.__name__, _in_view(thread, card), first and _shown(thread, card), first,
+                         thread.verticalScrollBar().value(), thread.verticalScrollBar().maximum()))
+            action(card)
+        elif tries:
+            QTimer.singleShot(20, lambda: when_card(kind, action, tries - 1))
+        else:
+            panel.stop_requested.emit()
+
+    host = panel.window()
+    size = host.size()
+    host.resize(520, 900)  # a dock of a screen, not the corner a QToolBox starts in
+    wait(lambda: False, 0.2)
+    longer = "\n".join(f"- ligne {index} de la réponse longue, avec de quoi remplir la vue du fil" for index in range(160))
+    call = {"layer_name": "communes", "expression": '"pop" > 3000'}
+    try:
+        settings()
+        panel._pick_mode("propose")
+        chat.new_conversation()
+        layer.setSubsetString("")
+        # A first request whose thread is long, a card last: the permission asked, then the change, then the answer.
+        provider.reset((200, {}, tool_turn("apply_filter", call)), (200, {}, text_turn(longer)))
+        when_card(ConfirmCard, lambda card: card.yes_button.click())
+        ask("filtre les communes")
+        wait(lambda: False, 0.4)
+        bar = thread.verticalScrollBar()
+        check("card in view: the thread is long", bar.maximum() > 2 * thread.viewport().height(),
+              (bar.maximum(), thread.viewport().height()))
+        check("card in view: the view follows the end of a first request", bar.value() >= bar.maximum() - 4,
+              (bar.value(), bar.maximum()))
+        # The second request: its bubble, then the card that holds the turn.
+        provider.reset((200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" > 4000'})),
+                       (200, {}, text_turn("ok")))
+        when_card(ConfirmCard, lambda card: card.no_button.click())
+        ask("encore")
+        wait(lambda: False, 0.6)  # the answer is drawn a moment after the turn: nothing of it pending at the next one
+        kind, where, shown, first, value, maximum = seen[-1]
+        check("card in view: the permission card of a second request is in view", kind == "ConfirmCard" and shown,
+              seen[-1])
+
+        # Once more, the user having gone up the thread to read before sending.
+        thread.verticalScrollBar().setValue(0)
+        wait(lambda: False, 0.1)
+        provider.reset((200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" > 5000'})),
+                       (200, {}, text_turn("ok")))
+        when_card(ConfirmCard, lambda card: card.no_button.click())
+        ask("et encore")
+        wait(lambda: False, 0.6)
+        check("card in view: in view too when the view was at the top when the request left", seen[-1][2], seen[-1])
+
+        # ask_user: the same.
+        provider.reset((200, {}, tool_turn("ask_user", {"questions": [
+            {"question": "Quelles routes ?", "header": "Routes",
+             "options": [{"label": "Principales"}, {"label": "Toutes"}]}]})), (200, {}, text_turn("Entendu.")))
+        thread.verticalScrollBar().setValue(0)
+        when_card(QuestionCard, lambda card: (card._groups[0][0][0][0].click(), card.answer_button.click()))
+        ask("demande-moi")
+        check("card in view: the question of ask_user is in view", seen[-1][0] == "QuestionCard" and seen[-1][2],
+              seen[-1])
+
+        # What does not hold the turn keeps the view where the user put it; the end is followed from the end.
+        panel.clear_thread()
+        panel.add_user("début")  # the welcome is back after a clear: this shows the thread, which is not scrolled out of sight
+        wait(lambda: thread.isVisible(), 2)
+        for index in range(30):
+            thread.add_text(f"paragraphe {index}\n\n")
+            thread.end_answer()
+        wait(lambda: False, 0.4)
+        bar = thread.verticalScrollBar()
+        check("card in view: text arriving at the end of the view follows it", bar.value() >= bar.maximum() - 4
+              and bar.maximum() > 0, (bar.value(), bar.maximum()))
+        bar.setValue(bar.maximum() // 2)
+        wait(lambda: False, 0.1)
+        kept = bar.value()
+        thread.add_text("encore du texte qui arrive\n\n")
+        thread.end_answer()
+        thread.add_step("une étape")
+        thread.add_note("une note")
+        wait(lambda: False, 0.4)
+        check("card in view: text, a step, a note arriving do not take the view from a user who went up",
+              bar.value() == kept, (kept, bar.value(), bar.maximum()))
+        thread.add_user("une demande qui vient d'être envoyée")
+        wait(lambda: False, 0.4)
+        check("card in view: a request just sent brings the thread to its end", bar.value() >= bar.maximum() - 4,
+              (bar.value(), bar.maximum()))
+    finally:
+        (controller_module.ask_plain, controller_module.ask_with_conversation, chat._ask_user,
+         chat._ask_choice) = saved
+        host.resize(size)
+        layer.setSubsetString("")
+        panel._pick_mode("act")
+        settings()
+        chat.new_conversation()
+        panel.clear_thread()
 
 
 def check_autonomy(chat, provider, settings, ask, answers, layer):
