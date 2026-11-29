@@ -15030,6 +15030,41 @@ Carpeta: {6}</translation>
         <translation>S'està editant aquesta capa: desa o descarta'n les edicions i després copia-la.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>La capa s'ha retallat per l'extensió d'un filtre per una altra capa: la còpia conserva aquesta extensió, i el retall ja no és un filtre de la capa.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>El filtre de {0} barreja un retall per extensió amb altres condicions que una còpia no pot conservar: la capa es queda al seu servei. Desfiltra-la i després copia-la de nou.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>La zona no coincideix amb l'extensió per la qual aquesta capa està retallada (un filtre per una altra capa): copia una altra zona, o desfiltra la capa.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>El filtre d'aquesta capa barreja un retall per extensió amb altres condicions d'una manera que una còpia no pot conservar: desfiltra la capa i després copia-la.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>La zona no té extensió en les coordenades d'aquesta capa: indica'n una de més gran.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>La zona no es pot expressar en les coordenades d'aquesta capa ({0}): és fora d'on aquest sistema està definit.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>La zona que cal copiar és buida o no és una extensió finita (un mapa sense res, una capa sense cap element): fes primer zoom al lloc, o indica la zona.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>S'està editant aquesta capa: desa o descarta'n les edicions i després torna al seu servei.</translation>

@@ -4,6 +4,29 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Cross filter between two web layers, and the refusals that blamed the wrong cause (5.1.4). A WFS layer cut by the
+  extent of a source (`intersects_bbox`, a filter for the server) that was then copied kept that filter on the
+  GeoPackage, where it is "no such function": the layer read **no feature, without an error** (statistics at 0, styles
+  "no value to make classes from"); the copy now holds the extent the layer was cut by (the area asked is reduced to it,
+  and when none is asked, it is that extent), takes the cut off the layer, and says so in its notes; a filter that mixes
+  the cut with other conditions in a way a copy cannot keep is refused with what to do. A cross filter whose every
+  target failed answered `error: null` with the cause only in `failed`: `error` now says it, target by target.
+  A copy of a WFS table with **no primary key** (a layer of the Géoplateforme in EPSG:2154: "the service gave no
+  feature over the visible map" while a direct request gave them) no longer comes back empty: GeoServer answers any
+  paged request (`STARTINDEX`, 0 too) by HTTP 400 "Cannot do natural order without a primary key"; a bounded read that
+  gave nothing is asked again in one request without paging (the answer a server cuts short is still said not
+  complete). Checked on the real service, bounded to 6 features: 4 reads out of 4 on QGIS 4.2.3 (3 out of 3 failed
+  before); QGIS 3.44 reads those answers, flags them and refuses the read as before, never with wrong data. The
+  coordinates were not the cause: the area is transformed to the CRS of the layer correctly, and the count
+  (`resultType=hits`) and the read take the same rectangle.
+  "The selection is empty" no longer accuses the user when a negative buffer erased the features read: it names the
+  buffer. `local_copy` over an empty or not finite area ("The visible map cannot be expressed in the coordinates of
+  this layer", three times in a row in one session) says what is wrong with the area, and names the CRS only when it
+  is the CRS. `apply_filter` on a raster, a WMTS or a point cloud says it is no vector layer instead of "Layer not
+  found." Tests: `tests/qgis_headless/check_stream_chain.py` (21 checks on LTR and stable: the chain WFS source, WFS
+  target, copy, read, compared to the points the server holds; 2 on 3.22, which refuses a service it cannot check),
+  `check_agent_tools.py`, unit tests of `split_extent_subset` and of the report of a cross filter.
+
 - Map coherence, 2 of 3 (5.1.4): the model knows what is on the map. The state of the project sent with a request lists
   the layers top of the map first (a line says so) and gives each one's style in a few words (`single #2a78d6`,
   `categorized by nature (6)`, labels, opacity); what changed since the last answer now includes a new order of the

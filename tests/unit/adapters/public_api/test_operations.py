@@ -1309,3 +1309,40 @@ class TestPointCloudAndNotWithoutFilter:
         assert cloud.subset == subset
         assert job.details["subset"] == subset
         assert job.selection == selection
+
+
+class TestFailuresAreSaidInError:
+    """Audit P1 (2026-11-29): a cross filter whose every target failed answered ``error: null``, the cause only in
+    ``failed``: read as a success by whoever looks at ``error``."""
+
+    def _report(self, **fields):
+        from core.domain.api_requests import OperationReport
+        return OperationReport(**fields)
+
+    def test_every_target_failed_says_it_in_error_with_the_reasons(self):
+        report = operations._say_failures(self._report(failed={"Cours d'eau": "subset rejected by the provider",
+                                                               "Bâtiments": "the service did not answer"}))
+        assert report.error.startswith("nothing was filtered, 2 target layer(s) failed")
+        assert "Cours d'eau: subset rejected by the provider" in report.error and "Bâtiments:" in report.error
+        assert not report.ok
+
+    def test_some_filtered_leaves_error_empty(self):
+        report = operations._say_failures(self._report(done={"a": "A"}, failed={"B": "refused"}))
+        assert report.error == "" and report.failed == {"B": "refused"}
+
+    def test_an_error_already_there_is_kept(self):
+        report = operations._say_failures(self._report(error="canceled", failed={"B": "x"}))
+        assert report.error == "canceled"
+
+    def test_many_failures_are_cut_to_three(self):
+        report = operations._say_failures(self._report(failed={f"L{n}": "no" for n in range(5)}))
+        assert "(and 2 more)" in report.error and "L3" not in report.error
+
+    def test_what_an_exception_said_stays_in_the_log(self):
+        """The text of an internal failure (a path, SQL, a module) is not sent to a REST client nor to the model."""
+        report = operations._say_failures(self._report(
+            failed={"A": "/home/u/.cache/x.gpkg: boom"}, details={"internal_failures": ["A"]}))
+        assert "boom" not in report.error and "/home/u" not in report.error and "internal error" in report.error
+
+    def test_nothing_failed_nothing_said(self):
+        assert operations._say_failures(self._report(done={"a": "A"})).error == ""

@@ -15030,6 +15030,41 @@ Dosar: {6}</translation>
         <translation>Acest strat este în curs de editare: salvează sau renunță la modificări, apoi copiază-l.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Stratul a fost decupat după extinderea unui filtru prin alt strat: copia păstrează acea extindere, iar decuparea nu mai este un filtru al stratului.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Filtrul stratului {0} amestecă o decupare după extindere cu alte condiții pe care o copie nu le poate păstra: stratul rămâne pe serviciul său. Elimină-i filtrul, apoi copiază-l din nou.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Zona nu intersectează extinderea după care este decupat acest strat (un filtru prin alt strat): copiază o altă zonă sau elimină filtrul stratului.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Filtrul acestui strat amestecă o decupare după extindere cu alte condiții într-un mod pe care o copie nu îl poate păstra: elimină filtrul stratului, apoi copiază-l.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Zona nu are extindere în coordonatele acestui strat: indică una mai mare.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Zona nu poate fi exprimată în coordonatele acestui strat ({0}): se află în afara locului unde acest sistem este definit.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Zona de copiat este goală sau nu este o extindere finită (o hartă fără nimic în ea, un strat fără entitate): fă mai întâi zoom pe locul respectiv sau indică zona.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Acest strat este în curs de editare: salvează sau renunță la modificări, apoi revino la serviciul său.</translation>

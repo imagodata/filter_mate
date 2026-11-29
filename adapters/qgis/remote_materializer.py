@@ -336,6 +336,9 @@ def _bbox_source(snapshot, limits, bbox=True, rect=None):
         uri.setParam("restrictToRequestBBOX", "1")
     uri.removeParam("maxNumFeatures")
     uri.setParam("maxNumFeatures", str(limits.max_features + 1))
+    if getattr(_UNPAGED, "on", False) and snapshot.provider == "wfs":
+        uri.removeParam("pagingEnabled")
+        uri.setParam("pagingEnabled", "disabled")
     provider = snapshot.provider.upper() if snapshot.provider in ("wfs", "oapif") else snapshot.provider
     clone = QgsVectorLayer(uri.uri(False), "filtermate_bounded_remote", provider)
     if not clone.isValid():
@@ -388,8 +391,38 @@ def _local_predicate(expression, fields):
     return matches
 
 
+_UNPAGED = threading.local()  # the read under way asks its WFS without paging (see read_bounded_features)
+
+
 def read_bounded_features(source, request, limits, feedback, consume, key, source_uri=None,
                           source_factory=None, provider_key=None):
+    """:func:`_read_once`, asked again without paging when a WFS gave nothing and may refuse paging.
+
+    2026-11-29 (a real session, IGN Géoplateforme): a layer of a table with no primary key
+    (``parcs_photovoltaiques``) answers every request with a STARTINDEX, whatever its value, by an HTTP 400 "Cannot do
+    natural order without a primary key", and the copy came back "no feature". The same request without STARTINDEX gives
+    its features. A WFS layer is opened with paging (a big table is read by pages); when it gave no feature at all, with a
+    reply that is an error or that nothing could verify, it is asked once more with a single request of at most
+    ``max_features + 1``: an answer cut short by the server is still said incomplete (``announced``).
+    """
+    outcome = _read_once(source, request, limits, feedback, consume, key, source_uri, source_factory, provider_key)
+    if (source_factory is None or provider_key != "wfs" or outcome.fetched
+            or outcome.reason not in ("read_error", "unverified_filter") or getattr(_UNPAGED, "on", False)):
+        return outcome
+    remaining = limits.timeout_seconds - 1.0
+    if remaining <= 1.0 or (feedback is not None and feedback.isCanceled()):
+        return outcome
+    _UNPAGED.on = True
+    try:
+        again = _read_once(source, request, replace(limits, timeout_seconds=remaining), feedback, consume, key,
+                           source_uri, source_factory, provider_key)
+    finally:
+        _UNPAGED.on = False
+    return again if again.fetched else outcome
+
+
+def _read_once(source, request, limits, feedback, consume, key, source_uri=None,
+               source_factory=None, provider_key=None):
     """Copy each provider feature before local evaluation, with cooperative I/O cancellation.
 
     A watchdog cancels the provider feedback during a blocking network read.
@@ -459,9 +492,14 @@ def read_bounded_features(source, request, limits, feedback, consume, key, sourc
             and (remote.path == endpoint.path or remote.path.startswith(endpoint.path.rstrip("/") + "/"))
         )
 
+    def paged_leftover(text):
+        """In the read asked again without paging: what still comes of the paged requests that were refused."""
+        return bool(getattr(_UNPAGED, "on", False)) and ("STARTINDEX" in text.upper() or "natural order" in text)
+
     def finished(reply):
         if (
             belongs(reply.request())
+            and not paged_leftover(reply.request().url().toString())
             and reply.error() != QNetworkReply.NetworkError.NoError
             and not (
                 reply.error() == QNetworkReply.NetworkError.OperationCanceledError
@@ -550,9 +588,8 @@ def read_bounded_features(source, request, limits, feedback, consume, key, sourc
                     return
                 prefix = tail[0] + prefix
                 tail[0] = prefix[-256:]
-                if re.search(rb"<(?:\w+:)?(?:ServiceExceptionReport|ExceptionReport)\b", prefix) or re.match(
-                    rb'\s*\{\s*"error"\s*:', prefix
-                ):
+                if (re.search(rb"<(?:\w+:)?(?:ServiceExceptionReport|ExceptionReport)\b", prefix) or re.match(
+                        rb'\s*\{\s*"error"\s*:', prefix)) and not paged_leftover(request.url().toString()):
                     network_failed.append(True)
                 # What the service says it holds (WFS numberMatched): fewer rows read means it cut the answer
                 # short, even on clean exhaustion (audit of 2026-11-24). Only the requests of this read announce
@@ -599,6 +636,8 @@ def read_bounded_features(source, request, limits, feedback, consume, key, sourc
     def provider_message(message, tag, level):
         if tag.lower() == "oapif" and "OPTIONS" in message:
             return  # an unsupported optional HTTP verb does not invalidate GET /items
+        if paged_leftover(message):
+            return
         if tag.lower() in ("wfs", "oapif", "arcgisfeatureserver") and level in (
             Qgis.MessageLevel.Warning,
             Qgis.MessageLevel.Critical,

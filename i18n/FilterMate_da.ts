@@ -15030,6 +15030,41 @@ Mappe: {6}</translation>
         <translation>Dette lag redigeres: gem eller kassér redigeringerne, og kopier det derefter.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Laget blev afskåret efter udstrækningen af et filter fra et andet lag: kopien indeholder den udstrækning, og afskæringen er ikke længere et filter på laget.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Filteret på {0} blander en afskæring efter udstrækning med andre betingelser, som en kopi ikke kan bevare: laget bliver på sin tjeneste. Fjern filteret, og kopier det derefter igen.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Området rammer ikke den udstrækning, som dette lag er afskåret efter (et filter fra et andet lag): kopier et andet område, eller fjern filteret på laget.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Filteret på dette lag blander en afskæring efter udstrækning med andre betingelser på en måde, som en kopi ikke kan bevare: fjern filteret på laget, og kopier det derefter.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Området har ingen udstrækning i dette lags koordinater: angiv et større.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Området kan ikke udtrykkes i dette lags koordinater ({0}): det ligger uden for det sted, hvor det system er defineret.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Området, der skal kopieres, er tomt eller ikke en endelig udstrækning (et kort uden indhold, et lag uden objekter): zoom først ind på stedet, eller angiv området.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Dette lag redigeres: gem eller kassér redigeringerne, og gå derefter tilbage til dets tjeneste.</translation>

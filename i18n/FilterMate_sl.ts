@@ -15030,6 +15030,41 @@ Mapa: {6}</translation>
         <translation>Ta plast se ureja: shranite ali zavrzite spremembe, nato jo kopirajte.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Plast je bila obrezana po obsegu filtra z drugo plastjo: kopija vsebuje ta obseg, obrez pa ni več filter plasti.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Filter plasti {0} meša obrez po obsegu z drugimi pogoji, ki jih kopija ne more ohraniti: plast ostane na svoji storitvi. Odstranite ji filter, nato jo znova kopirajte.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Območje ne seka obsega, po katerem je ta plast obrezana (filter z drugo plastjo): kopirajte drugo območje ali odstranite filter plasti.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Filter te plasti meša obrez po obsegu z drugimi pogoji na način, ki ga kopija ne more ohraniti: odstranite filter plasti, nato jo kopirajte.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Območje nima obsega v koordinatah te plasti: podajte večjega.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Območja ni mogoče izraziti v koordinatah te plasti ({0}): leži zunaj tam, kjer je ta sistem definiran.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Območje za kopiranje je prazno ali ni končen obseg (zemljevid brez vsebine, plast brez objekta): najprej povečajte prikaz na to mesto ali podajte območje.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Ta plast se ureja: shranite ali zavrzite spremembe, nato se vrnite na njeno storitev.</translation>

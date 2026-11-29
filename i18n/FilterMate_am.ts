@@ -15030,6 +15030,41 @@ Folder: {6}</source>
         <translation>ይህ ንብርብር እየተስተካከለ ነው፦ ማስተካከያዎቹን ያስቀምጡ ወይም ይጣሉ፣ ከዚያ ይቅዱት።</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>ንብርብሩ በሌላ ንብርብር ማጣሪያ ክልል ተቆርጦ ነበር፦ ቅጂው ያንን ክልል ይይዛል፣ መቁረጡም ከንብርብሩ ማጣሪያ አይደለም።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>የ{0} ማጣሪያ በክልል መቁረጥን ቅጂ ሊይዛቸው ከማይችሉ ሌሎች ሁኔታዎች ጋር ቀላቅሏል፦ ንብርብሩ በአገልግሎቱ ላይ ይቆያል። ማጣሪያውን አንሱ፣ ከዚያ እንደገና ይቅዱት።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>አካባቢው ይህ ንብርብር የተቆረጠበትን ክልል አያገኝም (በሌላ ንብርብር የተደረገ ማጣሪያ)፦ ሌላ አካባቢ ይቅዱ፣ ወይም የንብርብሩን ማጣሪያ ያንሱ።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>የዚህ ንብርብር ማጣሪያ በክልል መቁረጥን ከሌሎች ሁኔታዎች ጋር ቅጂ ሊይዘው በማይችል መንገድ ቀላቅሏል፦ የንብርብሩን ማጣሪያ አንሱ፣ ከዚያ ይቅዱት።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>አካባቢው በዚህ ንብርብር መጋጠሚያዎች ውስጥ ክልል የለውም፦ ትልቅ አካባቢ ይስጡ።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>አካባቢው በዚህ ንብርብር መጋጠሚያዎች ({0}) ሊገለጽ አይችልም፦ ያ ሥርዓት ከተተረጎመበት ክልል ውጭ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>ሊቀዳ የሚገባው አካባቢ ባዶ ነው ወይም ውሱን ክልል አይደለም (ምንም የሌለበት ካርታ፣ ምንም አካል የሌለው ንብርብር)፦ መጀመሪያ ወደ ቦታው ያጉሉ፣ ወይም አካባቢውን ይስጡ።</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>ይህ ንብርብር እየተስተካከለ ነው፦ ማስተካከያዎቹን ያስቀምጡ ወይም ይጣሉ፣ ከዚያ ወደ አገልግሎቱ ይመለሱ።</translation>

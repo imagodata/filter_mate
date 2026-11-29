@@ -15030,6 +15030,41 @@ Folder: {6}</source>
         <translation>Αυτό το επίπεδο τροποποιείται: αποθηκεύστε ή απορρίψτε τις αλλαγές και μετά αντιγράψτε το.</translation>
     </message>
     <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
+        <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
+        <translation>Το επίπεδο αποκόπηκε με την έκταση ενός φίλτρου από άλλο επίπεδο: το αντίγραφο διατηρεί αυτή την έκταση και η αποκοπή δεν είναι πλέον φίλτρο του επιπέδου.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
+        <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
+        <translation>Το φίλτρο του {0} συνδυάζει μια αποκοπή κατά έκταση με άλλες συνθήκες που ένα αντίγραφο δεν μπορεί να διατηρήσει: το επίπεδο παραμένει στην υπηρεσία του. Αφαιρέστε το φίλτρο του και μετά αντιγράψτε το ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="380"/>
+        <source>The area does not meet the extent this layer is cut by (a cross filter): copy another area, or unfilter the layer.</source>
+        <translation>Η περιοχή δεν τέμνει την έκταση με την οποία αποκόπηκε αυτό το επίπεδο (φίλτρο από άλλο επίπεδο): αντιγράψτε άλλη περιοχή ή αφαιρέστε το φίλτρο του επιπέδου.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="374"/>
+        <source>The filter of this layer mixes a cut by extent with other conditions in a way a copy cannot keep: unfilter the layer, then copy it.</source>
+        <translation>Το φίλτρο αυτού του επιπέδου συνδυάζει μια αποκοπή κατά έκταση με άλλες συνθήκες με τρόπο που ένα αντίγραφο δεν μπορεί να διατηρήσει: αφαιρέστε το φίλτρο του επιπέδου και μετά αντιγράψτε το.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="289"/>
+        <source>The area has no extent in the coordinates of this layer: give a larger one.</source>
+        <translation>Η περιοχή δεν έχει έκταση στις συντεταγμένες αυτού του επιπέδου: ορίστε μεγαλύτερη.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="286"/>
+        <source>The area cannot be expressed in the coordinates of this layer ({0}): it lies outside where that system is defined.</source>
+        <translation>Η περιοχή δεν μπορεί να εκφραστεί στις συντεταγμένες αυτού του επιπέδου ({0}): βρίσκεται εκτός του χώρου όπου ορίζεται αυτό το σύστημα.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/qgis/stream_copy.py" line="280"/>
+        <source>The area to copy is empty or not a finite extent (a map with nothing in it, a layer without a feature): zoom to the place first, or give the area.</source>
+        <translation>Η περιοχή προς αντιγραφή είναι κενή ή δεν είναι πεπερασμένη έκταση (χάρτης χωρίς περιεχόμενο, επίπεδο χωρίς οντότητα): κάντε πρώτα μεγέθυνση στο σημείο ή ορίστε την περιοχή.</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/stream_copy.py" line="601"/>
         <source>This layer is being edited: save or discard the edits, then go back to its service.</source>
         <translation>Αυτό το επίπεδο τροποποιείται: αποθηκεύστε ή απορρίψτε τις αλλαγές και μετά επιστρέψτε στην υπηρεσία του.</translation>
