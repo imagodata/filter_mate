@@ -263,7 +263,10 @@ def open_model(algorithm_id: str = '', definition: Optional[Dict[str, Any]] = No
 def _open_native_model(model, face, on_saved):
     from qgis.core import QgsProject
     from qgis.gui import QgsModelDesignerDialog
-    from qgis.PyQt.QtGui import QAction
+    try:
+        from qgis.PyQt.QtGui import QAction  # Qt6, and Qt5 from QGIS 3.34.2
+    except ImportError:
+        from qgis.PyQt.QtWidgets import QAction
     from qgis.PyQt.QtWidgets import QFileDialog
     if model is not None:
         model.setSourceFilePath('')
