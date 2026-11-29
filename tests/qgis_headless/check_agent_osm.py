@@ -523,10 +523,13 @@ def check_count(project, work):
         return osm_features.add_osm_features(platform, tags=HOSPITALS, extent_wkt=LYON, crs="EPSG:4326",
                                              extra_domains=domains)
 
+    def brought(answer):  # one count per layer: points, lines and polygons are no longer added into one total
+        return sum(row["feature_count"] for row in answer["layers"])
+
     made = ask()
     queries = [entry["query"] for entry in state["asked"]]
     check("count: the server is asked to count first, then for the features, in that order",
-          len(queries) == 2 and "out count;" in queries[0] and "out body;" in queries[1] and made["feature_count"] > 0,
+          len(queries) == 2 and "out count;" in queries[0] and "out body;" in queries[1] and brought(made) > 0,
           queries)
     check("count: the query that counts is the one that is sent, in JSON, with a short time limit",
           queries[0] == osm.overpass_count_query(osm.read_tags(HOSPITALS), [4.78, 45.70, 4.92, 45.80])
@@ -541,10 +544,10 @@ def check_count(project, work):
           and len(project.mapLayers()) == layers, (said, len(state["asked"])))
     state["count"] = osm.MAX_FEATURES
     del state["asked"][:]
-    check("count: exactly the limit is brought in", ask()["feature_count"] > 0 and len(state["asked"]) == 2)
+    check("count: exactly the limit is brought in", brought(ask()) > 0 and len(state["asked"]) == 2)
     # a server that does not say: the features are asked as before, bounded by the size and the time of the request
     state["count"] = -1
-    check("count: a server that does not say how many: the features are asked as before", ask()["feature_count"] > 0)
+    check("count: a server that does not say how many: the features are asked as before", brought(ask()) > 0)
     server.shutdown()
 
 
