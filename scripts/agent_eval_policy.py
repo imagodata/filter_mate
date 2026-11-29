@@ -364,7 +364,8 @@ class _Listener:
 
 
 def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transport: Any, prompt: str,
-         context: str, answers: Answers, calls: List[ToolCallPart], live: bool = False) -> Played:
+         context: str, answers: Answers, calls: List[ToolCallPart], live: bool = False,
+         preload: Sequence[str] = (), preloader: Any = None) -> Played:
     """Run one request through the real chat engine, noting every call, question and refusal.
 
     ``transport``: ``send(request, session) -> events``. ``calls``: the list ``record_calls`` fills for this session
@@ -380,8 +381,8 @@ def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transpo
     listener = _Listener(played, policy, executor, answers)
     engine = ChatEngine(session, executor, SyncTransport(transport, session), listener, _Checkpoint(),
                         policy=policy, delay=(lambda seconds, step: (time.sleep(seconds), step())) if live
-                        else (lambda seconds, step: step()))
-    engine.send(prompt, context)
+                        else (lambda seconds, step: step()), preloader=preloader)
+    engine.send(prompt, context, preload=preload)
     if played.outcome is None:
         played.problems.append("the request did not end")
     return played

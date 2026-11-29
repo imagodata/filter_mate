@@ -201,6 +201,10 @@ class AgentSession:
             total += self._weights[tool.name]
         return total
 
+    def weight(self) -> int:
+        """Characters a request weighs now: the instructions, the tools offered and the history."""
+        return len(self._system) + self._tools_weight() + sum(_size(message) for message in self._messages)
+
     def history_limit(self) -> int:
         """Characters of history before the compaction: ``max_history_chars``, less what the tools offered since the
         start add to the request when the limits say so (``shrinks_with_tools``), ``MIN_LOCAL_HISTORY`` at least."""
@@ -252,6 +256,29 @@ class AgentSession:
         call = ToolCallPart(f'user_skill_{self._requests}_{len(self._messages)}', 'load_skill', {'name': name})
         self._messages.append(Message(ROLE_ASSISTANT, (call,)))
         return call
+
+    def preload_skills(self, names: Sequence[str], load: Callable[[str], Optional[str]]) -> List[Tuple[ToolCallPart, ToolResultPart]]:
+        """The instructions of ``names`` put in the request the way ``load_skill`` puts them, with no turn of the model.
+
+        What ``core/agent/preoffer.py`` decided for the words of the request, after ``add_user_text`` and before the first
+        ``next_request``: one assistant message with the calls of load_skill, one message with their results, as if the
+        model had asked (the history, the compaction and the "already loaded" of a second load know them as such).
+        ``load(name)`` gives the text of the result, None for a skill that cannot be loaded now: it is left out, and nothing
+        is recorded when none is left. Returns the ``(call, result)`` pairs recorded."""
+        pairs = []
+        for name in names:
+            try:
+                content = load(name)
+            except Exception:  # the model loads it itself when it needs it
+                content = None
+            if content is None:
+                continue
+            call = ToolCallPart(f"preload_{self._requests}_{len(pairs)}", "load_skill", {"name": name})
+            pairs.append((call, ToolResultPart(call.call_id, content)))
+        if pairs:
+            self._messages.append(Message(ROLE_ASSISTANT, tuple(call for call, _result in pairs)))
+            self.add_tool_results([result for _call, result in pairs])
+        return pairs
 
     def add_followup_text(self, text: str) -> None:
         """A user correction within the active request, after every tool call has its result.
@@ -448,14 +475,18 @@ class ExchangeResult:
 
 def run_exchange(session: AgentSession, text: str, transport: Transport, executor: ToolExecutor,
                  confirm: Callable[[ToolCallPart], bool] = lambda call: False, context: str = "",
-                 auto_offer: Optional[Callable[[str], bool]] = None) -> ExchangeResult:
+                 auto_offer: Optional[Callable[[str], bool]] = None, preload: Sequence[str] = (),
+                 preloader: Optional[Callable[[str], Optional[str]]] = None) -> ExchangeResult:
     """Run one user request to its end, tools included, blocking; ``context`` goes with the request.
 
     ``auto_offer`` offers a tool the model called before it was offered (held for the token diet), True when
-    offered: the call runs in this turn instead of waiting for the model to load its tools first.
+    offered: the call runs in this turn instead of waiting for the model to load its tools first. ``preload``: skills
+    joined to the request before the first turn, loaded by ``preloader`` (``AgentSession.preload_skills``).
     """
     result = ExchangeResult()
     session.add_user_text(text, context)
+    if preload and preloader is not None:
+        session.preload_skills(preload, preloader)
     while True:
         turn = None
         for event in transport.send(session.next_request(), session):

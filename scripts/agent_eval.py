@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "core"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # agent_eval_policy.py, beside this file
 
-from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolResultPart  # noqa: E402
+from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402
 from agent.providers.base import ProviderConfig, error_from_response  # noqa: E402
 from agent.memory import SCOPE_SOURCE, Memory, added as memory_added, chosen as memory_chosen, memory_block  # noqa: E402
@@ -61,7 +61,9 @@ from agent.chat_setup import stable_order  # noqa: E402
 from agent.skills import SKILLS, load as load_skill  # noqa: E402
 from agent.system_prompt import SYSTEM_PROMPT  # noqa: E402
 from agent.tool_catalog import CHAT_ONLY, DISABLED_TOOLS, FILTERING_NOTE, FILTERING_TOOLS, SETTINGS_TOOLS, USE_TOOLS, chat_tools, load_catalog, with_skill_tool  # noqa: E402
-from agent.tool_executor import ToolExecutor, ToolFailure  # noqa: E402
+from agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json  # noqa: E402
+from agent import preoffer  # noqa: E402
+from agent.session import tool_weight  # noqa: E402
 import agent_eval_policy as policy_bench  # noqa: E402  (the modes and the permissions of the chat, played by real code)
 
 CASES_PATH = Path(__file__).with_name("agent_eval_cases.json")
@@ -976,10 +978,14 @@ class ScriptedTransport:
     def __init__(self, steps: Sequence[Dict[str, Any]]) -> None:
         self._steps = list(steps)
 
-    def use_first(self, held: Dict[str, Sequence[str]]) -> None:
+    def use_first(self, held: Dict[str, Sequence[str]], joined: Sequence[str] = ()) -> None:
         """One use_tools call before the calls, with the tools of the index they call (``held``: tool -> the skills
         that bring it), in their order: what a model does when a request carries the core of the tools and the index
-        of the others (token diet, lot 1). A tool that a load_skill of the case brings is left to it."""
+        of the others (token diet, lot 1). A tool that a load_skill of the case brings is left to it.
+
+        ``joined``: the skills the request carried already (core/agent/preoffer.py): the model does not ask for them."""
+        self._steps = [step for step in self._steps if step["tool"] != "load_skill"
+                       or (step.get("call_args") or step.get("args") or {}).get("name") not in joined]
         asked = [(step.get("call_args") or step.get("args") or {}).get("name") for step in self._steps
                  if step["tool"] == "load_skill"]
         brought = set()
@@ -1195,7 +1201,8 @@ def config_key(filtering: bool, families: bool, mode: str = "") -> str:
 
 def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
              prompt: str = "", families: bool = False, mode: str = "",
-             ceilings: Optional[Dict[str, Dict[str, int]]] = None, slack: int = 0) -> Dict[str, Any]:
+             ceilings: Optional[Dict[str, Dict[str, int]]] = None, slack: int = 0,
+             beforehand: bool = True) -> Dict[str, Any]:
     """Play one case; the outcome as a JSON-ready dict. ``filtering``: the tools a local model gets by default.
 
     A case with a ``mode`` (or a run with ``mode``) is played by the engine and the policy of the chat, with the sources
@@ -1225,6 +1232,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     if posture:
         tools = tuple(policy_bench.with_connectors(tools, offered, active))
     every_tool = tools
+    joined: tuple = ()
+    beforehand_offer = preoffer.Offer()
     hidden: Dict[str, Any] = {}
     held: Dict[str, Any] = {}
     available: Sequence[Any] = ()
@@ -1235,8 +1244,21 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         held = {tool.name: brought.get(tool.name, []) for tool in available}
         hidden = {tool.name: tool for tool in available}
         tools, index = tuple(start), index_block(available)
+        # What the words of the request and the project bring with it (core/agent/preoffer.py), as the chat does it
+        facts = preoffer.Facts(
+            kinds=frozenset(layer["kind"] for layer in project.layers.values()), layers=len(project.layers),
+            sources=frozenset(source.id for source in active) if posture else frozenset({"*"}), posture=posture or "act")
+        joinable = {name: len(skill.body) for name, skill in SKILLS.items()
+                    if skill.trust == "builtin" and "chat" in skill.audience and set(skill.requires) <= offered and not os.environ.get("FM_NOSKILL")}
+        beforehand_offer = (preoffer.decide(case["prompt"], facts, hidden, skills=joinable, weigh=tool_weight)
+                            if beforehand else preoffer.Offer())
+        early = [hidden.pop(name) for name in beforehand_offer.tools if name in hidden]
+        tools = tuple(tools) + tuple(early)
+        for name in beforehand_offer.tools:
+            held.pop(name, None)
+        joined = tuple(beforehand_offer.skills)
         if isinstance(transport, ScriptedTransport):
-            transport.use_first(held)
+            transport.use_first(held, joined)
     # The way of working, the index, then what a setting says, as core/agent/chat_setup.py orders them (lot 4)
     instructions = ((prompt or SYSTEM_PROMPT) + index + (FILTERING_NOTE if filtering else "") if not posture
                     else policy_bench.instructions_for(active, every_tool, available, filtering))
@@ -1251,6 +1273,15 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         handlers_of_case.setdefault(name, handler)
     if posture:
         handlers_of_case["load_skill"] = policy_bench.connector_loading(handlers_of_case["load_skill"])
+    # A skill joined to the request counts as the load_skill the case expects: the model did not need to ask
+    joined_calls = [ToolCallPart(f"preload_{number}", "load_skill", {"name": name}) for number, name in enumerate(joined)]
+    plain_load = handlers_of_case["load_skill"]  # as it answers, with no tool of the skill offered
+
+    def skill_text(name: str) -> Optional[str]:
+        try:
+            return bounded_json(plain_load({"name": name}), MAX_SKILL_RESULT_CHARS)
+        except ToolFailure:
+            return None
     if hidden:
         handlers_of_case["load_skill"] = skill_loader(
             handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)))
@@ -1271,8 +1302,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         policy = policy_bench.build_policy(posture, active, protection, case.get("rules"))
         played = policy_bench.play(session, executor, policy, counted, case["prompt"], context,
                                    policy_bench.Answers(case.get("answers")), calls_seen,
-                                   live=isinstance(transport, UrllibTransport))
-        calls, rows = played.calls, played.rows(executor)
+                                   live=isinstance(transport, UrllibTransport), preload=joined, preloader=skill_text)
+        calls, rows = played.calls + joined_calls, played.rows(executor)
         reason = policy_bench.outcome_problem(played) or score_case(case, calls, project.by_ref, write_tools)
         if not reason and case.get("permissions") is not None:
             reason = policy_bench.check_permissions(case["permissions"], rows, matches, project.by_ref)
@@ -1285,8 +1316,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
             reason = f"a call of the case failed: {failed_calls[0]}"
     else:
         exchange = run_exchange(session, case["prompt"], counted, executor, confirm=lambda call: True,
-                                context=context)
-        calls = exchange.calls
+                                context=context, preload=joined, preloader=skill_text)
+        calls = exchange.calls + joined_calls
         reason = exchange.error.message if exchange.error else score_case(case, calls, project.by_ref, write_tools)
         if not reason and exchange.decision is not None and exchange.decision.status not in ("done", STATUS_RUN_TOOLS):
             reason = f"stopped: {exchange.decision.reason}"
@@ -1306,7 +1337,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
               # simulated project: no data of a user).
               "calls": [{"tool": call.name, "arguments": call.arguments} for call in calls],
               "model_calls": counted.sent, "request_chars": counted.chars, "largest_request": counted.largest,
-              "max_model_calls": ceiling,
+              "max_model_calls": ceiling, "offered_beforehand": list(beforehand_offer.tools) if families and not filtering else [],
+              "joined": list(joined),
               "input_tokens": session.usage.input_tokens, "output_tokens": session.usage.output_tokens,
               "cache_read_tokens": session.usage.cache_read_tokens,
               "cache_write_tokens": session.usage.cache_write_tokens}
@@ -1382,6 +1414,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--live", action="store_true", help="call the provider (costs money)")
     parser.add_argument("--families", action="store_true",
                         help="the tools of a task offered once its skill is loaded (the option of the agent)")
+    parser.add_argument("--no-preoffer", action="store_true",
+                        help="the tools and skills of a task are not offered beforehand from the words of the request "
+                             "(core/agent/preoffer.py): the model adds them itself, as before 5.1.4 (the A/B of the change)")
     parser.add_argument("--prompt", choices=("current", "skills"), default="current",
                         help="skills: the system prompt with the domains taken out into skills (the A/B of the skills)")
     parser.add_argument("--provider", choices=sorted(PRESETS), default="anthropic")
@@ -1419,7 +1454,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.coverage:
         return print_coverage()
     options = {"live": args.live, "provider": args.provider, "model": args.model or "scripted", "families": args.families,
-               "tools": args.tools, "prompt": args.prompt, "repeat": args.repeat, "mode": args.mode or ""}
+               "tools": args.tools, "prompt": args.prompt, "repeat": args.repeat, "mode": args.mode or "",
+               "preoffer": not args.no_preoffer}
     ceilings: Dict[str, Dict[str, int]] = {}
     if not args.budget.exists() and not args.write_budget:
         parser.error(f"--budget {args.budget}: no such file (--write-budget makes it)")
@@ -1464,7 +1500,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             started = time.monotonic()
             provider = create_provider(config)  # one per run, as the chat makes one per conversation (lot 4)
             result = run_case(case, provider, transport, filtering, prompt=legacy_prompt, families=args.families,
-                              mode=args.mode or "", ceilings=ceilings, slack=slack)
+                              mode=args.mode or "", ceilings=ceilings, slack=slack, beforehand=not args.no_preoffer)
             result["seconds"] = round(time.monotonic() - started, 1)
             result["attempt"] = attempt
             results.append(result)

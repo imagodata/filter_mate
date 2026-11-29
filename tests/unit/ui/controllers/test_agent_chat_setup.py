@@ -47,10 +47,13 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # 2026-11-29 (5.1.4, web layers): the note on the sources not ticked names the tools only (-465); with
     # OpenStreetMap and the IGN ticked, the platforms note names the default source (+381 for every source).
     # 2026-11-29 (map coherence): the line about the layers the agent adds, placed and styled (+255).
-    "default": (3776, "f229d8eb5a29434b78aa9b3a795da6e677da28ea6a28413bb12b64b54a468c9e"),
-    "no_values_local": (4260, "5d8fa503eaebb85b74135db202ec584d236210a5e6dd277e1d647fcf6b4c384b"),
+    # 2026-11-29 (5.1.4, skills and context): one rule in place of two "first": a request may arrive with its tools and
+    # skill loaded (core/agent/preoffer.py), and a task of several steps goes to load_skill (+54 here; the index title
+    # and the descriptions of use_tools and load_skill lose as much: the fixed part stays at 21,322).
+    "default": (3830, "87aded2be280dd467a6e063041845bc8c43df20bf28907928cb7e486eb6860ef"),
+    "no_values_local": (4314, "6fb042a961a076bda2bdf8a5a8da9c0bb4868f6c03763f392e228746cd063147"),
     # 2026-11-27: the optional web-search source adds its explicit scope; default sources remain unchanged.
-    "every_source": (6656, "787113d31b398f07a5208bb7b55ae971542eb3c9221eedc0c7fb14ff2a89e29a"),
+    "every_source": (6710, "b4c10d3282690da940446790105c764d754ad0e3a3e66fc292d43f80c6372886"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {

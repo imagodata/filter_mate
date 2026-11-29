@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""The chat offers, before the first request, the tools and the skill the words of the request call for (2026-11-29).
+
+The decision is core/agent/preoffer.py (tests/unit/agent/test_preoffer.py); here, what the controller does with it: it
+takes the tools out of what is held back, offers them to the conversation, hands the skill to the engine, and leaves
+the request as it was when the families are off, a tool is turned off, or the words say nothing.
+"""
+import sys
+import types
+
+import pytest
+
+from .test_agent_chat_lifecycle import _PKG, controller, ctrl_module, dock  # noqa: F401 (fixtures)
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def chat(ctrl_module, controller, monkeypatch):  # noqa: F811
+    module = sys.modules[f"{_PKG}.ui.controllers.agent_chat_controller"]
+    from importlib import import_module
+    preoffer = import_module(f"{_PKG}.core.agent.preoffer")
+    tool_catalog = import_module(f"{_PKG}.core.agent.tool_catalog")
+    families = import_module(f"{_PKG}.core.agent.families")
+    tools = {tool.name: tool for tool in tool_catalog.chat_tools()}
+    held = {name: tool for name, tool in tools.items() if name not in families.CORE and name not in tool_catalog.DISABLED_TOOLS}
+    offered = []
+    state = types.SimpleNamespace(offered=offered, turned_off=set())
+    controller._engine = types.SimpleNamespace(offer_tools=lambda found: offered.extend(tool.name for tool in found),
+                                               session=types.SimpleNamespace(messages=()))
+    controller._later, controller._by_name = dict(held), tools
+    controller._policy = types.SimpleNamespace(turned_off=lambda name: name in state.turned_off)
+    facts = preoffer.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture="act")
+    monkeypatch.setattr(controller, "_preoffer_facts", lambda values, posture: facts, raising=False)
+    monkeypatch.setattr(module, "load_settings", lambda: types.SimpleNamespace(preset="anthropic"))
+    return types.SimpleNamespace(controller=controller, state=state, held=held)
+
+
+def test_the_tools_of_the_words_are_offered_and_the_skill_is_handed_to_the_engine(chat):
+    joined = chat.controller._preoffer("Colore les communes par population.", "act")
+    assert chat.state.offered == ["set_layer_style"] and joined == ("cartography",)
+    assert "set_layer_style" not in chat.controller._later  # use_tools will not offer it twice
+
+
+def test_a_request_the_words_say_nothing_of_goes_as_it_did(chat):
+    assert chat.controller._preoffer("Ne garde que les communes de Haute-Garonne (département 31).", "act") == ()
+    assert chat.state.offered == []
+
+
+def test_with_the_families_off_there_is_nothing_held_and_nothing_offered(chat):
+    chat.controller._later = {}
+    assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
+    assert chat.state.offered == []
+
+
+def test_a_tool_the_user_turned_off_is_not_offered(chat):
+    chat.state.turned_off = {"set_layer_style"}
+    chat.controller._preoffer("Colore les communes par population.", "act")
+    assert chat.state.offered == []
+
+
+def test_a_skill_the_user_turned_off_is_not_joined(chat):
+    chat.state.turned_off = {"load_skill"}
+    assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
+    assert chat.state.offered == ["set_layer_style"]
+
+
+def test_no_conversation_no_offer_and_no_error(chat):
+    chat.controller._engine = None
+    assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
+
+
+def test_a_failure_of_the_decision_leaves_the_request_as_it_was(chat, monkeypatch):
+    def broken(values, posture):
+        raise RuntimeError("no project")
+    monkeypatch.setattr(chat.controller, "_preoffer_facts", broken, raising=False)
+    assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
+    assert chat.state.offered == []

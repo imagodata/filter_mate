@@ -736,8 +736,8 @@ USE_TOOLS = "use_tools"
 MAX_USE_TOOLS = 20
 USE_TOOLS_TOOL = ToolSpec(
     USE_TOOLS,
-    "Add tools from the index of the instructions to this conversation, from the next turn on. Add in one "
-    "call every tool the request needs.",
+    "Add tools of the index, from the next turn on, all the request needs in one call. A task of several steps: "
+    "load_skill.",
     {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string", "maxLength": 100},
                                                 "minItems": 1, "maxItems": MAX_USE_TOOLS}},
      "required": ["names"], "additionalProperties": False},
@@ -758,8 +758,8 @@ def skill_tool(offered: Optional[set] = None, approved: Optional[Approved] = Non
     names = list(skill_names(offered, audience)) if with_skills else []
     listed = "; ".join(f"{name}: {line}" for name, line in connectors)
     if with_skills:
-        description = ("Load the instructions of a kind of task before doing it, once per conversation and task, "
-                       "and follow them. Skills: "
+        description = ("Load the instructions of a task of several steps, once per task, before doing it, and follow "
+                       "them; its tools come with it. Skills: "
                        + skill_list(offered, approved, audience, declined) + ".")
         if connectors:
             description += (" Connectors the user enabled, loaded the same way when the request needs their data (the "
