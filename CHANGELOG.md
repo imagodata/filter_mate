@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent tools (audit of 2026-11-30, the leftovers): the reprojection to metres of `run_algorithm` runs as the
+  algorithm does, in a task under the busy guard, and Stop ends it; it ran on the main thread and read a whole WFS
+  layer in degrees while QGIS froze. A distance left to its default is in metres too (a buffer without `DISTANCE` on
+  a layer in degrees used 10 degrees). A web service layer with virtual or joined fields is refused with their
+  names by `field_values`, `layer_statistics` and the other reads (it failed as "the service did not answer"). A
+  service read holds the busy guard, so a REST `remove_layers` queued meanwhile no longer removes the layer under
+  it. The read without paging of a WFS table with no primary key is known in the threads of QGIS (its late paged
+  errors were taken for failures now and then). A layer in a custom CRS is copied over its own area, in its own
+  CRS. The buffer of a raster or point cloud filter falls back to the plane when the centre of its source cannot be
+  projected. The native model designer opens when nothing was connected to its save actions.
+
 - Agent panel (audit of 2026-11-30): the panel no longer freezes when its state changes. The colour of Send (Stop
   while the agent works and the line is empty) and of the microphone was written in the style sheet of the whole
   panel: a first letter typed while the agent works, the start and the end of every request and of a dictation

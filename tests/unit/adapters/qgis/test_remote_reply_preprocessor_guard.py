@@ -525,3 +525,36 @@ def test_a_provider_wrapper_invalidated_by_pyqt_does_not_fail_the_read(monkeypat
     assert outcome.complete and not outcome.fetched, outcome
     fresh.raiseError.connect.assert_called_once()
     fresh.raiseError.disconnect.assert_called_once()
+
+
+def test_the_read_without_paging_is_known_in_the_threads_of_qgis(monkeypatch):
+    """Audit of 2026-11-30 (T8): the read asked again without paging was told by a thread-local flag, but the observers
+    run in the threads of QGIS (the downloader, the message log): there it was always False, and what still came of the
+    refused paged requests failed the read asked again."""
+    import threading
+    module = _load()
+    core = _qgis(monkeypatch, module, 33600, (3, 12, 3))
+    monkeypatch.setattr(module, "require_worker", lambda: None)
+    monkeypatch.setattr(module, "main_network_manager", lambda: None)
+
+    def features():
+        slot = core.QgsApplication.messageLog.return_value.messageReceived.connect.call_args[0][0]
+        told = threading.Thread(target=slot, args=("Download of features failed: STARTINDEX refused", "WFS",
+                                                   core.Qgis.MessageLevel.Warning))
+        told.start()
+        told.join()
+        yield MagicMock()
+
+    iterator = MagicMock()
+    iterator.isValid.return_value = True
+    iterator.__iter__.side_effect = features
+    source = MagicMock()
+    source.getFeatures.return_value = iterator
+    source.dataProvider.return_value.name.return_value = "memory"
+    module._UNPAGED.on = True
+    try:
+        outcome = module._read_once(source, MagicMock(), module.MaterializationLimits(), None, lambda feature: True,
+                                    lambda feature: 1, source_uri="memory?", provider_key="memory")
+    finally:
+        module._UNPAGED.on = False
+    assert outcome.complete and outcome.keys == (1,), outcome
