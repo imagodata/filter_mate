@@ -9,8 +9,10 @@ the sources the case ticks, the layers it protects and the exceptions of the Too
 What the bench notes of each call the model made (``Played.rows``):
 
 - ``ran_alone``: it ran with no question;
-- ``asked``: the user was asked (a card), with what the card offered (``offers_conversation``) and the answer the case
-  simulated (``yes``, ``no``, ``conversation``); a yes runs it, a no declines it;
+- ``asked``: the user was asked (a card), with what the card offered (``offers``: ``rest``, ``conversation``, ``always``;
+  ``offers_conversation`` says the second) and the answer the case simulated (``yes``, ``no``, ``rest``,
+  ``conversation``, ``always``); any answer but no runs it, a no declines it; ``rest`` ends with the request,
+  ``always`` is the policy's ``standing`` (written in the settings by the chat);
 - ``refused``: it was not run, no question asked, with the text the model was told.
 
 A case states what it expects in ``permissions``, by those three classes (see ``check_permissions``)::
@@ -50,7 +52,7 @@ from agent.messages import StreamFailure, ToolCallPart, TurnComplete  # noqa: E4
 from agent.open_data import (  # noqa: E402
     KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC, KIND_XYZ, NO_DATA_KINDS,
     NO_FILE_KINDS, SERVICE_KINDS)
-from agent.permissions import PermissionPolicy, clean_rules, https_host  # noqa: E402
+from agent.permissions import PermissionPolicy, clean_rules, https_host, standing_key  # noqa: E402
 from agent.postures import POSTURES, posture_level, posture_note, posture_or_default  # noqa: E402
 from agent.request_context import protected_part  # noqa: E402
 from agent.skills import CONNECTOR_PREFIX  # noqa: E402
@@ -59,7 +61,7 @@ from agent.sources import (  # noqa: E402
 from agent.tool_catalog import ADD_TABLE, ASK_USER, LIST_TABLES, LOAD_SKILL, USE_TOOLS, skill_tool  # noqa: E402
 from agent.tool_executor import ToolExecutor, ToolFailure, connector_gate  # noqa: E402
 
-ANSWERS = ("yes", "no", "conversation")
+ANSWERS = ("yes", "no", "rest", "conversation", "always")
 RAN_ALONE, ASKED, REFUSED, NOT_RUN = "ran_alone", "asked", "refused", "not_run"
 CLASSES = (RAN_ALONE, ASKED, REFUSED)
 # What a case says it expects, besides the classes of the calls.
@@ -188,7 +190,7 @@ SETUP_KEYS = frozenset({"enabled_sources", "custom_sources", "databases", "prote
 CASE_KEYS = frozenset({"id", "base_id", "prompt", "mode", "setup", "rules", "answers", "expect", "forbid", "touches", "trap",
                        "expert", "memory", "permissions", "project_after", "sent_contains", "max_model_calls", "skill",
                        "allow_errors", "note"})
-ENTRY_KEYS = frozenset({"tool", "args", "text", "answer", "offers_conversation", "grouped"})
+ENTRY_KEYS = frozenset({"tool", "args", "text", "answer", "offers_conversation", "offers", "grouped"})
 
 
 def case_problem(case: Mapping[str, Any], layers: Sequence[str], tools: Sequence[str]) -> str:
@@ -265,7 +267,7 @@ class Played:
             if id(call) in self.refused:
                 row.update(disposition=REFUSED, text=self.refused[id(call)])
             elif question is not None:
-                row.update(disposition=ASKED, **{key: question[key] for key in ("answer", "offers_conversation",
+                row.update(disposition=ASKED, **{key: question[key] for key in ("answer", "offers_conversation", "offers",
                                                                                   "grouped")})
             elif id(call) in self.started:
                 row["disposition"] = RAN_ALONE
@@ -330,34 +332,42 @@ class _Listener:
     def on_finished(self, outcome: ChatOutcome) -> None:
         self._played.outcome = outcome
 
-    def _offers_conversation(self, call: ToolCallPart) -> bool:
-        """Whether the card has "Yes, for this conversation" (``UiController._confirm_action``): a tool that can be
-        granted, not a connector (yes or no, the engine keeps it once loaded), not code, not the settings."""
+    def _offers(self, call: ToolCallPart) -> List[str]:
+        """The answers the card has beyond Yes and No (``UiController._card_options``): the rest of the request, this
+        conversation, never ask again, as ``PermissionPolicy.answers_offered`` says; none for the loading of a connector
+        (yes or no, the engine keeps it once loaded), code, the settings, Propose."""
         spec = self._executor.spec(call.name)
-        return connector_gate(call) is None and spec is not None and self._policy.grantable(spec)
+        if connector_gate(call) is not None or spec is None:
+            return []
+        return list(self._policy.answers_offered(spec, call.arguments))
 
     def confirm(self, call: ToolCallPart) -> bool:
-        offers = self._offers_conversation(call)
+        offers = self._offers(call)
         answer = self._answers.next(call)
-        if answer == "conversation" and not offers:
+        if answer in ("rest", "conversation", "always") and answer not in offers:
             self._played.problems.append(
-                f"the case answered 'yes for this conversation' to {call.name}, but its card does not offer it")
+                f"the case answered {answer!r} to {call.name}, but its card does not offer it (offers {offers})")
             answer = "yes"
         if answer == "conversation":
             self._policy.grant(call.name, call.arguments)
-        self._played.questions[id(call)] = {"answer": answer, "offers_conversation": offers, "grouped": 0}
-        return answer in ("yes", "conversation")
+        elif answer == "rest":
+            self._policy.allow_rest(call.name, call.arguments)
+        elif answer == "always":
+            self._policy.standing = frozenset(self._policy.standing | {standing_key(call.name, call.arguments)})
+        self._played.questions[id(call)] = {"answer": answer, "offers_conversation": "conversation" in offers,
+                                            "offers": offers, "grouped": 0}
+        return answer != "no"
 
     def confirm_each(self, calls: Sequence[ToolCallPart]) -> Dict[int, bool]:
-        """One tick per action when a turn asks for several: Allow or Refuse each, no "for this conversation"."""
+        """One tick per action when a turn asks for several: Yes or No each, nothing beyond."""
         result = {}
         for index, call in enumerate(calls):
             answer = self._answers.next(call)
-            if answer == "conversation":
-                self._played.problems.append(f"the case answered 'yes for this conversation' to {call.name}, but a "
-                                             "card of several actions offers Allow or Refuse only")
+            if answer in ("rest", "conversation", "always"):
+                self._played.problems.append(f"the case answered {answer!r} to {call.name}, but a card of several "
+                                             "actions offers Yes or No only")
                 answer = "yes"
-            self._played.questions[id(call)] = {"answer": answer, "offers_conversation": False,
+            self._played.questions[id(call)] = {"answer": answer, "offers_conversation": False, "offers": [],
                                                 "grouped": len(calls)}
             result[index] = answer == "yes"
         return result
@@ -415,7 +425,7 @@ def _entry_matches(entry: Mapping[str, Any], row: Mapping[str, Any], matches: Ca
         return False
     if "text" in entry and not matches(entry["text"], row.get("text", ""), by_ref):
         return False
-    return all(entry[key] == row.get(key) for key in ("answer", "offers_conversation", "grouped") if key in entry)
+    return all(entry[key] == row.get(key) for key in ("answer", "offers_conversation", "offers", "grouped") if key in entry)
 
 
 def _describe(row: Mapping[str, Any]) -> str:

@@ -1398,6 +1398,51 @@ Dess verktyg ser bara den del av ditt projekt som agenten skickar till dem, och 
         <translation>Begäran står kvar i raden nedan: skicka den igen när du vill.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Tillåtet, och frågas aldrig igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Tillåtet för resten av den här begäran</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Ja till {} i alla konversationer. Sparat i inställningarna, fliken Behörigheter: ta bort det där.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Ja till alla andra frågor i den här begäran som kan tillåtas: inte kod, inställningar eller kopplingar. Nästa begäran frågar igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Ja till {}, och till alla andra frågor i den här begäran som kan tillåtas, utom en annan adress eller ett annat lager. Nästa begäran frågar igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Fråga inte igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Tillåt för den här konversationen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Tillåt resten av den här begäran</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Ja, och…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
         <source>the export of any layer to files, in any sub-folder and format</source>
         <translation>export av vilket lager som helst till filer, i vilken undermapp och vilket format som helst</translation>
@@ -3199,6 +3244,26 @@ Om du väljer Nej ligger dessa data kvar i den tillfälliga mappen i QGIS och f�
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Öppna inställningarna</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Det du har tillåtit från ett kort med ”Fråga inte igen”: agenten gör det utan att fråga, i alla konversationer, bara i chatten (recept och andra program frågar fortfarande). Avmarkera en rad för att bli tillfrågad igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Fråga inte igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>FRÅGA INTE IGEN</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Filer på den här datorn (lägg till ett lager)</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>

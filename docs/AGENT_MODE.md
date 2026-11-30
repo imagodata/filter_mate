@@ -445,6 +445,20 @@ handlers accept, and their kind):
   test holds it.
 - The notes of the project and `undo_agent_step` run at every level: the user asks for them, and they change only
   what the agent keeps.
+- **The answers of a card** (2026-11-30; `PermissionPolicy.answers_offered`, `allow_rest`, `standing`; the card is
+  `ui/widgets/agent_thread.ConfirmCard`): No and Yes always, and behind "Yes, and…", each with its scope written under it,
+  *Allow the rest of this request* (`rest`: the other questions of the request under way, ended by its end or its Stop, the next request, a
+  new conversation or another mode, not by a Continue or a Send it again; for `add_layer` and `delete_features` only the
+  address or the layer of the card), *Allow for this conversation* (`conversation`, below) and *Never ask again*
+  (`always`: `AgentSettings.standing`, a list of `standing_key`: a tool, or `add_layer@local` for the files of this
+  computer, never an address: the tool follows the redirections of a server to any public address; the Permissions tab
+  lists it, ticked, to untick). Not offered, and never covered: code, the settings of FilterMate, the
+  tools of the connectors (a connector tool has "this conversation" only) and the loading of one, a tool turned to
+  Always ask, a protected layer (refused before any question), a tool turned to Never, the profile of the settings
+  (`export_settings_profile`: "this conversation" only); no `always` for
+  `delete_features`; nothing at all in Propose. Recipes and the MCP server read none of it (their policies are their own:
+  `tests/unit/agent/test_permission_answers.py` holds it). Several questions of one turn are asked together as ticks,
+  which have no such answers.
 - A question offers "Yes for this conversation": that tool then runs alone until a new conversation, another project or
   another mode. Never for code, asked at every run whatever the mode, nor for the settings of FilterMate. Two tools are allowed for what the
   call reaches, not as a whole (`permissions.grant_key`): `add_layer` for the host of its address (local files are
@@ -1466,7 +1480,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-319 cases in French and English (54 shared, 171 with the skills, 61 of the modes and permissions, 33 of coverage; 315
+325 cases in French and English (54 shared, 171 with the skills, 67 of the modes and permissions, 33 of coverage; 321
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

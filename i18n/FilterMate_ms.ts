@@ -1398,6 +1398,51 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <translation>Permintaan dikembalikan ke baris di bawah: hantar semula apabila anda bersedia.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Dibenarkan, dan tidak akan ditanya lagi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Dibenarkan untuk baki permintaan ini</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Ya kepada {} dalam setiap perbualan. Ditulis dalam tetapan, tab Kebenaran: alihkannya di sana.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Ya kepada setiap soalan lain dalam permintaan ini yang boleh dibenarkan: bukan kod, tetapan atau penyambung. Permintaan seterusnya akan bertanya semula.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Ya kepada {}, dan kepada setiap soalan lain dalam permintaan ini yang boleh dibenarkan, kecuali alamat atau lapisan lain. Permintaan seterusnya akan bertanya semula.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Jangan tanya lagi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Benarkan untuk perbualan ini</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Benarkan baki permintaan ini</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Ya, dan…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
         <source>the export of any layer to files, in any sub-folder and format</source>
         <translation>pengeksportan mana-mana lapisan ke dalam fail, dalam mana-mana subfolder dan format</translation>
@@ -3199,6 +3244,26 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Buka tetapan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Apa yang anda benarkan daripada kad dengan “Jangan tanya lagi”: ejen melakukannya tanpa bertanya, dalam setiap perbualan, dalam sembang sahaja (resipi dan aplikasi lain masih bertanya). Nyahtanda satu baris untuk ditanya semula.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Jangan tanya lagi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>JANGAN TANYA LAGI</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Fail komputer ini (tambah lapisan)</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>

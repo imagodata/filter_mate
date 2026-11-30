@@ -284,26 +284,44 @@ class SettingsCard(QFrame):
                                    f" color: {palette['fm_text']}; }}")
 
 
-class ConfirmCard(QFrame):
-    """A question of the permissions in the thread (2026-11-24; a dialog of the system until then, which stopped
-    QGIS, did not take the theme and hid the thread): what the agent wants to do, then Yes, Yes for this
-    conversation when the action can be allowed so, and No. The controller waits for ``answered`` ("once",
-    "conversation" or "no"); the card then freezes on the answer. No is the answer of a card taken away.
+# The answers of a card of the permissions, in the order they are offered. ``no`` and ``once`` are always there; the
+# others only when the call can be allowed that way (core/agent/permissions.py, ``PermissionPolicy.answers_offered``).
+ANSWER_NO, ANSWER_ONCE, ANSWER_REST, ANSWER_CONVERSATION, ANSWER_ALWAYS = "no", "once", "rest", "conversation", "always"
+CONFIRM_OPTIONS = (ANSWER_REST, ANSWER_CONVERSATION, ANSWER_ALWAYS)
 
-    Fixed layout (S3): the title, the layers it touches (``texts["layers"]``), what it says, how reversible
-    it is (``texts["reversibility"]``), then Refuse first, Allow, and "for this conversation" last.
-    Both entries are optional: a card without them reads as before.
+
+class ConfirmCard(QFrame):
+    """A question of the permissions in the thread: what the agent wants to do, then No, Yes and, when the call can be
+    allowed further, "Yes, and…" which opens the options: the rest of this request, this conversation, never ask again,
+    each with what it covers written under it. The controller waits for ``answered`` (one of the ``ANSWER_*`` above);
+    the card then freezes on the answer, and No is the answer of a card taken away.
+
+    The logic (the answers, the focus, the keyboard) is apart from the drawing (``restyle`` and the layout built in
+    ``__init__``). What the controller gives in ``texts``: ``chip``, ``heading``, ``layers`` (names), ``reversibility``,
+    ``no``, ``yes``, ``more`` ("Yes, and…"), ``options`` (a list of ``{"key", "title", "note"}``, ``key`` one of the
+    options above, in the order shown), and the words that freeze the card: ``allowed``, ``allowed_rest``,
+    ``allowed_always``, ``allowed_standing``, ``refused``.
+
+    Widgets: ``chip``, ``heading``, ``body``, ``reversibility``, ``no_button``, ``yes_button``, ``more_button`` (None
+    without options), ``options_frame``, ``option_buttons`` and ``option_notes`` (by key), ``result``.
     """
 
     answered = pyqtSignal(str)
     finished = pyqtSignal(str)  # answered, or closed by the controller (Stop): what the transcription keeps
+
+    _RESULT_WORDS = {ANSWER_ONCE: "allowed", ANSWER_REST: "allowed_rest", ANSWER_CONVERSATION: "allowed_always",
+                     ANSWER_ALWAYS: "allowed_standing"}
 
     def __init__(self, texts: dict, text: str, with_conversation: bool, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setObjectName("frame_agent_confirm")
         self._texts = texts
         self._done = False
+        self._previous_focus = None
         self.answer = ""
+        options = list(texts.get("options") or ())
+        if not options and with_conversation and texts.get("always"):  # a card written before the options
+            options = [{"key": ANSWER_CONVERSATION, "title": texts["always"], "note": texts.get("always_tip", "")}]
         column = QVBoxLayout(self)
         column.setContentsMargins(10, 10, 10, 10)
         column.setSpacing(6)
@@ -339,6 +357,7 @@ class ConfirmCard(QFrame):
         self.reversibility.setObjectName("label_agent_confirm_reversibility")
         self.reversibility.setVisible(bool(texts.get("reversibility")))
         column.addWidget(self.reversibility)
+        # No, Yes and, when there is more to say yes to, the button that opens it: one row at 380 px.
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 0, 0, 0)
         buttons.setSpacing(6)
@@ -346,31 +365,50 @@ class ConfirmCard(QFrame):
         self.no_button.setObjectName("pushButton_agent_confirm_no")
         self.yes_button = QPushButton(texts["yes"], self)
         self.yes_button.setObjectName("pushButton_agent_confirm_yes")
-        self.always_button = ElidedButton(texts["always"], self) if with_conversation else None  # a narrow dock elides it
-        if self.always_button is not None:
-            self.always_button.setObjectName("pushButton_agent_confirm_always")
-            self.always_button.setToolTip(plain_tooltip(texts["always_tip"]))  # a layer name may look like a tag
         # No is the answer of the card, whatever is pressed by accident: it has the focus and Enter on it says no; Esc
-        # says no, Ctrl+Enter says yes, and nothing answers the third (2026-11-29).
-        self._previous_focus = None
+        # says no, Ctrl+Enter says yes, and no letter answers (a key typed for the next request must allow nothing).
         self.no_button.setDefault(True)
         self.no_button.setToolTip(texts["no"] + " (Esc)")
         self.yes_button.setToolTip(texts["yes"] + " (Ctrl+Enter)")
-        for button, answer in ((self.no_button, "no"), (self.yes_button, "once"),
-                               (self.always_button, "conversation")):
-            if button is None:
-                continue
+        self.more_button = None
+        self.options_frame = None
+        self.option_buttons: dict = {}
+        self.option_notes: dict = {}
+        for button, answer in ((self.no_button, ANSWER_NO), (self.yes_button, ANSWER_ONCE)):
             button.setAutoDefault(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(lambda _checked=False, chosen=answer: self._choose(chosen))
             buttons.addWidget(button)
+        if options:
+            self._more_text = str(texts.get("more") or "")
+            self.more_button = QPushButton(self._more_text + " \u25be", self)
+            self.more_button.setObjectName("pushButton_agent_confirm_more")
+            self.more_button.setCheckable(True)
+            self.more_button.setAutoDefault(True)
+            self.more_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.more_button.toggled.connect(self._fold_options)
+            buttons.addWidget(self.more_button)
         buttons.addStretch(1)
         column.addLayout(buttons)
-        # What the third button covers, in words (2026-11-29): this tool, this host, this layer.
-        self.scope = _plain_label(str(texts.get("scope") or ""), self)
-        self.scope.setObjectName("label_agent_confirm_scope")
-        self.scope.setVisible(bool(texts.get("scope")) and self.always_button is not None)
-        column.addWidget(self.scope)
+        if options:  # each option says what it covers under its name: the choice is made on what is written
+            self.options_frame = QFrame(self)
+            self.options_frame.setObjectName("frame_agent_confirm_options")
+            rows = QVBoxLayout(self.options_frame)
+            rows.setContentsMargins(0, 2, 0, 0)
+            rows.setSpacing(6)
+            for option in options:
+                key = str(option["key"])
+                button = QPushButton(str(option["title"]), self.options_frame)
+                button.setObjectName(f"pushButton_agent_confirm_{key}")
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+                button.clicked.connect(lambda _checked=False, chosen=key: self._choose(chosen))
+                note = _plain_label(str(option.get("note") or ""), self.options_frame)
+                note.setObjectName(f"label_agent_confirm_note_{key}")
+                rows.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
+                rows.addWidget(note)
+                self.option_buttons[key], self.option_notes[key] = button, note
+            self.options_frame.setVisible(False)
+            column.addWidget(self.options_frame)
         self.result = _plain_label("", self)
         self.result.setObjectName("label_agent_confirm_result")
         self.result.setVisible(False)
@@ -379,6 +417,15 @@ class ConfirmCard(QFrame):
     @property
     def done(self) -> bool:
         return self._done
+
+    @property
+    def options(self) -> tuple:
+        """The keys of the answers offered beyond Yes and No, in the order shown."""
+        return tuple(self.option_buttons)
+
+    def _fold_options(self, opened: bool) -> None:
+        self.options_frame.setVisible(bool(opened))
+        self.more_button.setText(self._more_text + (" \u25b4" if opened else " \u25be"))
 
     def take_focus(self) -> None:
         """The focus goes to No when the card arrives, so that the keyboard answers it. Only from the agent: the empty
@@ -406,15 +453,15 @@ class ConfirmCard(QFrame):
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt name
         """Esc says No; Ctrl+Enter says Yes. No letter answers: a key typed for the next request, or in another field,
-        must never allow an action; the third answer has no key."""
+        must never allow an action; the options have no key."""
         if not self._done:
             modifiers = event.modifiers()
             chord = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
             if event.key() == Qt.Key.Key_Escape and not chord:
-                self._choose("no")
+                self._choose(ANSWER_NO)
                 return
             if chord and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-                self._choose("once")
+                self._choose(ANSWER_ONCE)
                 return
         super().keyPressEvent(event)
 
@@ -424,27 +471,31 @@ class ConfirmCard(QFrame):
         self.finish(answer)
         self.answered.emit(answer)
 
+    def _answer_widgets(self) -> list:
+        return [self.no_button, self.yes_button, self.more_button, *self.option_buttons.values()]
+
     def finish(self, answer: str) -> None:
         """Answered, refused or taken away: the buttons go, the answer stays written."""
         if self._done:
             return
         self._done = True
         self.answer = answer
-        had_focus = any(button is not None and button.hasFocus() for button in
-                        (self.yes_button, self.always_button, self.no_button))
-        for button in (self.yes_button, self.always_button, self.no_button):
-            if button is not None:
-                button.setEnabled(False)
-                button.setVisible(False)
+        widgets = [widget for widget in self._answer_widgets() if widget is not None]
+        had_focus = any(widget.hasFocus() for widget in widgets)
+        for widget in widgets:
+            widget.setEnabled(False)
+            widget.setVisible(False)
+        for note in self.option_notes.values():
+            note.setVisible(False)
+        if self.options_frame is not None:
+            self.options_frame.setVisible(False)
         if had_focus and self._previous_focus is not None:  # the line of the agent, where the user was
             try:
                 self._previous_focus.setFocus(Qt.FocusReason.OtherFocusReason)
             except RuntimeError:  # it went away meanwhile
                 pass
         self._previous_focus = None
-        self.scope.setVisible(False)
-        self.result.setText(self._texts.get({"once": "allowed", "conversation": "allowed_always"}.get(answer, "refused"),
-                                            ""))
+        self.result.setText(self._texts.get(self._RESULT_WORDS.get(answer, "refused"), ""))
         self.result.setVisible(True)
         self.finished.emit(answer)
 
@@ -461,16 +512,17 @@ class ConfirmCard(QFrame):
                                f" border: 1px solid {palette['fm_group_border']}; border-radius: 4px;"
                                " padding: 1px 6px; font-size: 11px; font-weight: 600;")
         _sheet(self.reversibility, f"font-size: 11px; color: {palette['fm_text_muted']};")
-        _sheet(self.scope, f"font-size: 11px; color: {palette['fm_text_muted']};")
         _sheet(self.result, f"font-size: 11px; color: {palette['fm_text_muted']};")
         _sheet(self.yes_button, f"QPushButton {{ font-size: 12px; font-weight: 600; padding: 4px 14px; border: none;"
                                 f" border-radius: 6px; background: {palette['fm_accent']}; color: white; }}")
         secondary = (f"QPushButton {{ font-size: 12px; padding: 4px 12px; border: 1px solid"
                      f" {palette['fm_group_border']}; border-radius: 6px; background: {palette['fm_list']};"
                      f" color: {palette['fm_text']}; }}")
-        for button in (self.always_button, self.no_button):
+        for button in (self.more_button, self.no_button, *self.option_buttons.values()):
             if button is not None:
                 _sheet(button, secondary)
+        for note in self.option_notes.values():
+            _sheet(note, f"font-size: 11px; color: {palette['fm_text_muted']};")
 
 
 class MemoryCard(QFrame):

@@ -3278,6 +3278,7 @@ class AgentSettingsDialog(QDialog):
         layout.addWidget(folder_title)
         layout.addLayout(folder_row)
         layout.addSpacing(10)
+        self._build_standing(page, layout, values)
         if self._tools:
             self._build_tool_rules(page, layout, values)
         layout.addStretch(1)
@@ -3288,6 +3289,47 @@ class AgentSettingsDialog(QDialog):
         if path is not None:
             self._export_folder = str(path)
             self.export_folder_label.set_full_text(self._export_folder)
+
+    def _standing_title(self, key: str) -> str:
+        """What an entry of "never ask again" reads as: the title of its tool, a file of this computer, an address."""
+        tool, _, _target = key.partition("@")
+        if tool == "add_layer":
+            return _tr("Files of this computer (add a layer)")
+        titles = {name: title for name, title, _risk in self._tools}
+        return titles.get(tool, tool)
+
+    def _build_standing(self, page, layout, values) -> None:
+        """What the user allowed from a card with "Never ask again": listed here, each one ticked, to untick (it is
+        asked again once saved). Nothing in the list: nothing shown. The chat only: recipes and the MCP server of the
+        plugin never read these."""
+        keys = list(getattr(values, "standing_keys", []) or [])
+        self._standing_title_label = QLabel(_tr("NEVER ASK AGAIN"), page)
+        self._standing_title_label.setObjectName("label_agent_settings_heading")
+        self.standing_list = QListWidget(page)
+        self.standing_list.setObjectName("listWidget_agent_standing")
+        self.standing_list.setMaximumHeight(110)
+        self.standing_list.setAccessibleName(_tr("Never ask again"))
+        for key in keys:
+            item = QListWidgetItem(self._standing_title(key), self.standing_list)
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            item.setToolTip(plain_tooltip(key))
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked)
+        self._standing_note = QLabel(_tr("What you allowed from a card with \u201cNever ask again\u201d: the agent does it "
+                                         "without asking, in every conversation, in the chat only (recipes and other "
+                                         "applications still ask). Untick one to be asked again."), page)
+        self._standing_note.setObjectName("label_agent_settings_sub")
+        self._standing_note.setWordWrap(True)
+        for widget in (self._standing_title_label, self.standing_list, self._standing_note):
+            widget.setVisible(bool(keys))
+            layout.addWidget(widget)
+        if keys:
+            layout.addSpacing(10)
+
+    def chosen_standing(self) -> list:
+        """The entries of "never ask again" still ticked."""
+        return [self.standing_list.item(row).data(Qt.ItemDataRole.UserRole) for row in range(self.standing_list.count())
+                if self.standing_list.item(row).checkState() == Qt.CheckState.Checked]
 
     def _build_tool_rules(self, page, layout, values) -> None:
         """Exceptions by tool: always ask, always allow or never, instead of what the mode says. Folded until asked

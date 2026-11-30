@@ -2249,7 +2249,7 @@ def check_permission_cards(chat, provider, settings, ask, layer):
         layer.setSubsetString("")
         provider.reset((200, {}, tool_turn("apply_filter", filter_call)), (200, {}, text_turn("ok")))
         seen, words = [], []
-        when_card(lambda card: (seen.append(card.always_button is not None),
+        when_card(lambda card: (seen.append(card.more_button is not None),
                                 words.append((card.body.text(), card.reversibility.text())), card.yes_button.click()))
         ask("filtre")
         # Propose shows each change and never offers "Yes for this conversation" (the careful level of 5.1.3 did).
