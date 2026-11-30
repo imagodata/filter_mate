@@ -163,3 +163,39 @@ def test_model_expressions_only_gain_their_declared_variables():
     assert not processing_expression_problem('@DISTANCE * 2', variables={'@DISTANCE'})
     assert processing_expression_problem("env('HOME')", variables={'@DISTANCE'})
     assert processing_expression_problem('@project_path', variables={'@DISTANCE'})
+
+
+# --- what reaches a program outside QGIS (audit of 2026-11-30) ---------------------------------------------------------
+
+@pytest.mark.parametrize("provider, outside", [
+    ("native", False), ("qgis", False), ("3d", False), ("model", False), ("project", False),
+    ("gdal", True), ("grass", True), ("grass7", True), ("saga", True), ("sagang", True), ("otb", True), ("pdal", True),
+    ("script", True), ("r", True), ("some_plugin", True), ("", True),
+])
+def test_only_the_algorithms_of_qgis_itself_run_inside_it(provider, outside):
+    from core.agent.processing_policy import runs_outside
+
+    assert runs_outside(provider) is outside
+
+
+@pytest.mark.parametrize("value", [
+    None, "", True, 0, 12, -3.5, "name", "field_1", "DN", "elev.tif", "2026-11-30T10:00:00", "#ff8800", "EPSG:2154",
+    ["a", "b_2"], [1, 2.5], [[0, 1, "x"], [2, 3, "y"]],
+])
+def test_a_number_a_flag_or_a_simple_name_may_go_outside(value):
+    from core.agent.processing_policy import outside_value_problem
+
+    assert outside_value_problem(value) == ""
+
+
+@pytest.mark.parametrize("value", [
+    "1=1$(touch /tmp/pwn)",            # grass:v.extract writes "where" into a /bin/sh script between double quotes
+    "a`id`", 'a" ; rm -rf ~ ; "', "a\\", "a\nb",
+    "ELEV --config GDAL_HTTP_PROXY x",  # gdal:contour splits FIELD_NAME into arguments
+    "--optfile", "-sql", "pop > 100", "a b", "%USERPROFILE%", "a&b", "a|b", "a;b", "a'b", "x" * 200,
+    ["ok", "not ok"], [["a", "$(x)"]], {"a": 1}, object(),
+])
+def test_what_a_command_line_would_read_stays_inside(value):
+    from core.agent.processing_policy import outside_value_problem
+
+    assert "outside QGIS" in outside_value_problem(value)

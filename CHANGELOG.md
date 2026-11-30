@@ -4,6 +4,26 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, security (audit of 2026-11-30, #732): a **No** on a permission card stays a No. "Allow the rest of this
+  request", answered afterwards on the card of another call of the same turn, made the refused calls run; the rest no
+  longer covers what was refused in the request, and the model that comes back to it is asked again. `remove_widget`
+  no longer takes the conditions of a widget out of the filter of a protected layer. Closing the dock stops a
+  dictation under way (the microphone kept recording, and the audio was sent at its limit). `/skill` works on
+  Mistral (the id of its call was refused). The address kept with a conversation carries no `user:password@` nor
+  query string.
+- Agent, security (audit of 2026-11-30): an algorithm that runs outside QGIS (GDAL, GRASS, SAGA, PDAL, a script,
+  the provider of another plugin) is given only numbers, flags and simple names besides its layers, extents and
+  CRS. A text went as it was to a command line or a shell script: `where` of `grass:v.extract` could run a command,
+  `FIELD_NAME` of `gdal:contour` add options. The same rule for a Processing model with such a step (its inputs,
+  its fixed values, no expression nor text computed by another step). `describe_algorithm` says it in
+  `outside_note`. An extent or a point given as a list is made of numbers.
+
+- Agent, the skills `configuration`, `workflows`, `charts`, `terrain`, `basemaps` and `datasets` shortened in depth, as
+  #713 did for the others: every rule, guard, limit and refusal kept; cut what the descriptions of their tools already
+  say, repeated prose, examples that said the same, and the references to other skills where the skill is enough
+  (terrain no longer sends to analysis and cartography, workflows no longer to open-data for the tags, configuration no
+  longer to panels). Bodies 42,904 → 35,141 characters (−18 %); versions raised; `skills/export/` regenerated.
+  `agent_eval.py --families` sends 20,597,315 → 20,566,920 characters, 325/325 as before.
 - Cross filter: a raster or point cloud target says what it keeps, in its own unit, in a new `measures` field of the answer (agent, REST, MCP): `{unit: pixels or points, kept, of, note}`, never added to the features of `kept`; the agent is warned when one keeps nothing. Points come from the header of the clipped cloud (not counted in the bbox clip mode); pixels are estimated from the area kept, NoData pixels included (audit P11).
 
 ## [5.1.4] - 2026-11-30
