@@ -40,6 +40,7 @@ TOTAL = 5000  # points, a row of 100 by 50, 10 m apart, from 0, 0 in Web Mercato
 BIG_COLUMNS, BIG_TOTAL = 200, 24_000
 RESULTS = []
 ASKED = []  # one entry per GetFeature of the WFS server
+SLOW_GETFEATURE = []  # seconds the WFS server waits before each of the next GetFeature (one per request, then none)
 REMOVED = set()  # numbers the WFS server no longer holds (a service that changes between two copies)
 REFUSED = []  # the status of every request a server refused: QGIS shows an empty layer for them, and says nothing
 TOO_LONG = []  # the length of every request the type ``strict`` refused on purpose
@@ -193,6 +194,8 @@ class WfsHandler(BaseHTTPRequestHandler):
         elif request == "describefeaturetype":
             body = schema(name, keyed)
         elif request == "getfeature":
+            if SLOW_GETFEATURE:
+                time.sleep(SLOW_GETFEATURE.pop(0))  # a service that answers late (2026-11-30)
             place = big_position if name == "big" else position
             kept = matching(query, BIG_TOTAL if name == "big" else TOTAL, place)
             first = int(query.get("startindex", 0))

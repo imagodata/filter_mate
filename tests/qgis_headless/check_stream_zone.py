@@ -439,7 +439,9 @@ def check_filter_at_the_add(control, port):
     check("a filter at the add: a delay spent once is asked a second time, and the layer is added",
           not refused and answer.get("filter") == '"num" < 3000' and len(delays) >= 2, (refused, delays, answer))
     clean(project)
-    # The delay spent twice: refused, with the same words as before, nothing added.
+    # The delay spent twice: refused, nothing added, and never more than two requests (not four delays).
+    inits = []
+    server_subset_job.ServerSubsetJob.__init__ = lambda self, *args, **kwargs: (inits.append(1), original(self, *args, **kwargs))[1]
     server_subset_job.configured_timeout_ms = lambda layer: 1
     count = len(project.mapLayers())
     try:
@@ -449,8 +451,70 @@ def check_filter_at_the_add(control, port):
         refused = str(exc)
     finally:
         server_subset_job.configured_timeout_ms = first
-    check("a filter at the add: a delay spent twice refuses the add, nothing is added",
-          "not added" in refused and len(project.mapLayers()) == count, (refused, len(project.mapLayers())))
+        server_subset_job.ServerSubsetJob.__init__ = original
+    check("a filter at the add: a delay spent twice refuses the add, nothing is added, two requests at most",
+          "not added" in refused and len(project.mapLayers()) == count and len(inits) == 2 and "too slow" in refused,
+          (refused, len(project.mapLayers()), len(inits)))
+    clean(project)
+    # The delay of the network of QGIS (the same 60 s as the filter's) spent first: a delay, not a refusal (F9).
+    from qgis.core import QgsNetworkAccessManager
+    manager = QgsNetworkAccessManager.instance()
+    if hasattr(manager, "setTimeout"):
+        raised, previous = [], manager.timeout() if hasattr(manager, "timeout") else 60000
+        wait = server_subset_job.apply_server_subset_wait
+
+        def noting_wait(*args, **kwargs):
+            try:
+                return wait(*args, **kwargs)
+            except Exception as exc:
+                raised.append(type(exc).__name__)
+                raise
+        import filter_mate.adapters.qgis.server_subset_job as job_module
+        job_module.apply_server_subset_wait = noting_wait
+        server_subset_job.configured_timeout_ms = lambda layer: 60000
+        manager.setTimeout(1000)
+        del fixture.SLOW_GETFEATURE[:]
+        fixture.SLOW_GETFEATURE.append(4.0)  # (a filter never asked before: QGIS keeps answers in its cache) the first GetFeature of the validation outlasts the 1 s of the network of QGIS
+        started = time.monotonic()
+        try:
+            answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Réseau lent", area=zone, filter='"num" < 2901')
+            refused = ""
+        except ValueError as exc:
+            answer, refused = {}, str(exc)
+        finally:
+            manager.setTimeout(previous)
+            job_module.apply_server_subset_wait = wait
+            server_subset_job.configured_timeout_ms = first
+            leftover = list(fixture.SLOW_GETFEATURE)
+            del fixture.SLOW_GETFEATURE[:]
+        check("a request that outlasts the network timeout of QGIS is read as a delay (asked again), not as a refusal",
+              raised[:1] == ["ServerFilterTimeout"] and not refused and answer.get("filter") == '"num" < 2901',
+              (raised, refused, round(time.monotonic() - started, 1), leftover, answer))
+        clean(project)
+    # Stop ends the wait of the filter at once, and nothing is asked after it (F7).
+    from filter_mate.adapters.agent import bounded_http
+    from qgis.PyQt.QtCore import QTimer
+    inits = []
+    server_subset_job.ServerSubsetJob.__init__ = lambda self, *args, **kwargs: (inits.append(1), original(self, *args, **kwargs))[1]
+    server_subset_job.configured_timeout_ms = lambda layer: 60000
+    del fixture.SLOW_GETFEATURE[:]
+    fixture.SLOW_GETFEATURE.append(8.0)
+    QTimer.singleShot(1500, bounded_http.abort_active)
+    started = time.monotonic()
+    try:
+        control.add_service_layer("ign_wfs", "fm:keyed", name="Arrêtée", area=zone, filter='"num" < 2902')
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    finally:
+        server_subset_job.configured_timeout_ms = first
+        server_subset_job.ServerSubsetJob.__init__ = original
+        del fixture.SLOW_GETFEATURE[:]
+    elapsed = time.monotonic() - started
+    check("Stop ends the wait of a filter at the add at once: stopped, one request, nothing added",
+          "stopped by the user" in refused and elapsed < 6.0 and len(inits) == 1 and not [
+              layer for layer in project.mapLayers().values() if layer.name() == "Arrêtée"],
+          (refused, round(elapsed, 1), len(inits)))
     clean(project)
 
 

@@ -1027,36 +1027,60 @@ def _filter_service_layer(layer, expression: str, cut: str = '') -> None:
     """``expression`` as the filter of a service layer not yet in the project, which the server applies.
 
     ``cut``: the cut by extent of the work area (:func:`_zone_cut`), set with the filter so that the server validates
-    both over the area, not the filter over the whole service; the cut alone refused, the filter is tried without it.
-    A server that does not answer in time is asked a second time (the first request of a service that wakes up).
+    both over the area, not the filter over the whole service. At most TWO requests are made, whatever happens: the first
+    with the cut; if it outlasted the delay, the same one again (the first request of a service that wakes up); if the
+    server refused it, the filter alone (the cut may be what it refuses). A Stop of the user ends the wait and nothing is
+    asked after it.
 
     Raises:
-        ValueError: The filter is not a plain filter, or the server cannot apply it entirely: nothing is added.
+        ValueError: The filter is not a plain filter, or the server cannot apply it entirely, or did not answer in time,
+            or the user stopped: nothing is added.
     """
     from ...core.agent.sql_guard import filter_problem
     from ...infrastructure.database.sql_utils import safe_set_subset_string
-    from ..qgis.server_filter_translation import last_server_filter_timed_out
+    from ..agent.bounded_http import on_abort
+    from ..qgis.server_filter_translation import last_server_filter_error, last_server_filter_kind
     problem = filter_problem(expression)
-    ok = False
+    ok, kind = False, ''
+    stopped: List[bool] = []
+
+    def ask(text: str) -> None:
+        nonlocal ok, kind
+        try:
+            ok = bool(safe_set_subset_string(layer, text))
+        except Exception:  # a provider that refuses: nothing is added
+            ok = False
+        kind = '' if ok else last_server_filter_kind(layer)
+
     if not problem:
-        for attempt in ((f"({expression}) AND {cut}", expression) if cut else (expression,)):
-            for _again in range(2):  # a second request when the first one outlasted the delay of the server
-                try:
-                    ok = bool(safe_set_subset_string(layer, attempt))
-                except Exception:  # a provider that refuses: nothing is added
-                    ok = False
-                if ok or not last_server_filter_timed_out(layer):
-                    break
-            if ok or last_server_filter_timed_out(layer):
-                break  # without the cut it would be slower: a delay is not a refusal of the cut
+        forget = on_abort(lambda: stopped.append(True))  # the Stop of the agent: the wait ends, nothing is asked after it
+        try:
+            first = f"({expression}) AND {cut}" if cut else expression
+            ask(first)
+            if not ok and not stopped:
+                if kind == 'timeout':
+                    ask(first)  # the same request: a delay is not a refusal of the cut, and without it would be slower
+                elif cut:
+                    ask(expression)  # refused, for no delay: the cut may be what the server refuses
+        finally:
+            forget()
     if not ok:
         reason = problem
-        if not reason:
-            from ..qgis.server_filter_translation import last_server_filter_error
+        if not reason and stopped:
+            reason = "stopped by the user"
+        elif not reason:
             reason = last_server_filter_error(layer) or "the server cannot apply it"
         reason = reason.rstrip(' .')
-        advice = ("" if "QGIS" in reason else ". Write it with the fields of the layer in double quotes, comparisons, "
-                  "AND / OR, IN, LIKE")  # a QGIS too old to ask a server for a filter is not a filter badly written
+        if stopped:
+            advice = ""
+        elif kind in ('timeout', 'unreached'):
+            # A slow service is a likely cause (the delay of the network of QGIS is the one of the filter): not a filter
+            # badly written.
+            advice = (". The service may be too slow for this filter: ask a smaller area, or add the layer without the "
+                      "filter, copy it (local_copy), then filter the copy (apply_filter)")
+        else:
+            advice = ("" if "QGIS" in reason else ". Write it with the fields of the layer in double quotes, comparisons, "
+                      "AND / OR, IN, LIKE")  # a QGIS too old to ask a server for a filter is not a filter badly written
         raise ValueError(f"the filter was not applied and the layer was not added: {reason}{advice}")
 
 

@@ -49,18 +49,22 @@ project_control = _load()
 class _Server:
     """What ``safe_set_subset_string`` and the memory of the failures say: ``answers`` one per request, in order."""
 
+    MESSAGES = {"ok": "", "timeout": "Server filter canceled or timed out.", "unreached": "The server rejected the filter or "
+                "could not be reached.", "refused": "the server rejected it", "stop": "Server filter canceled or timed out."}
+
     def __init__(self, answers):
-        self.answers = list(answers)  # "ok", "timeout" or "refused"
+        self.answers = list(answers)  # "ok", "timeout", "unreached", "refused" or "stop" (Stop pressed during the wait)
         self.asked = []
-        self.timed_out = False
+        self.kind = ""
         self.error = ""
 
     def set_subset(self, layer, expression):
         self.asked.append(expression)
         answer = self.answers.pop(0) if self.answers else "ok"
-        self.timed_out = answer == "timeout"
-        self.error = {"ok": "", "timeout": "Server filter canceled or timed out.",
-                      "refused": "the server rejected it"}[answer]
+        self.kind = answer if answer in ("timeout", "unreached") else ""
+        self.error = self.MESSAGES[answer]
+        if answer == "stop":
+            sys.modules[f"{_PKG}.adapters.agent.bounded_http"].abort_active()  # the user presses Stop during the wait
         return answer == "ok"
 
 
@@ -87,7 +91,7 @@ def server(monkeypatch):
     stub("infrastructure.database.sql_utils",
          safe_set_subset_string=lambda layer, expression: holder["server"].set_subset(layer, expression))
     stub("adapters.qgis.server_filter_translation",
-         last_server_filter_timed_out=lambda layer: holder["server"].timed_out,
+         last_server_filter_kind=lambda layer: holder["server"].kind,
          last_server_filter_error=lambda layer: holder["server"].error)
     return install
 
@@ -135,13 +139,14 @@ def test_a_delay_spent_is_asked_a_second_time(server):
     assert answered.asked == [f"({FILTER}) AND {cut}"] * 2
 
 
-def test_a_delay_spent_twice_refuses_the_add_and_says_why(server):
+def test_a_delay_spent_twice_refuses_the_add_and_says_a_slow_service_may_be_the_cause(server):
     answered = server(["timeout", "timeout"])
     cut = project_control._zone_cut(_layer(), _zone())
     with pytest.raises(ValueError) as refused:
         project_control._filter_service_layer(_layer(), FILTER, cut)
     assert "the layer was not added" in str(refused.value) and "timed out" in str(refused.value)
-    assert len(answered.asked) == 2  # not a third, nor without the cut (slower)
+    assert "too slow" in str(refused.value) and "local_copy" in str(refused.value)
+    assert len(answered.asked) == 2  # never a third, nor without the cut (slower)
 
 
 def test_a_cut_the_server_refuses_leaves_the_filter_asked_alone(server):
@@ -151,13 +156,64 @@ def test_a_cut_the_server_refuses_leaves_the_filter_asked_alone(server):
     assert answered.asked == [f"({FILTER}) AND {cut}", FILTER]
 
 
-def test_a_filter_the_server_refuses_is_not_added(server):
-    answered = server(["refused", "refused"])
+def test_a_filter_the_server_refuses_is_not_added_after_two_requests_at_most(server):
+    answered = server(["refused", "refused", "ok"])
     cut = project_control._zone_cut(_layer(), _zone())
     with pytest.raises(ValueError) as refused:
         project_control._filter_service_layer(_layer(), FILTER, cut)
-    assert "the server rejected it" in str(refused.value)
+    assert "the server rejected it" in str(refused.value) and "double quotes" in str(refused.value)
     assert answered.asked == [f"({FILTER}) AND {cut}", FILTER]
+
+
+def test_a_delay_then_a_refusal_never_says_the_cut_was_refused(server):
+    """Two requests at most: the delay asks the same one again; the refusal that follows ends there."""
+    answered = server(["timeout", "refused", "ok"])
+    cut = project_control._zone_cut(_layer(), _zone())
+    with pytest.raises(ValueError) as refused:
+        project_control._filter_service_layer(_layer(), FILTER, cut)
+    assert answered.asked == [f"({FILTER}) AND {cut}"] * 2
+    assert "cut" not in str(refused.value).lower()
+
+
+def test_a_server_that_cannot_be_reached_says_a_slow_service_may_be_the_cause(server):
+    """The network of QGIS gives up at the same 60 s as the filter, and no timeout is recognised: the message says so."""
+    answered = server(["unreached", "refused"])
+    cut = project_control._zone_cut(_layer(), _zone())
+    with pytest.raises(ValueError) as refused:
+        project_control._filter_service_layer(_layer(), FILTER, cut)
+    assert "too slow" in str(refused.value) or "double quotes" in str(refused.value)
+    assert len(answered.asked) == 2
+
+
+def test_an_unreached_server_alone_says_a_slow_service_may_be_the_cause(server):
+    server(["unreached"])
+    with pytest.raises(ValueError) as refused:
+        project_control._filter_service_layer(_layer(), FILTER)  # no cut: one request, nothing else to try
+    assert "too slow" in str(refused.value) and "smaller area" in str(refused.value)
+
+
+def test_stop_ends_the_wait_and_nothing_is_asked_after_it(server):
+    answered = server(["stop", "ok"])
+    cut = project_control._zone_cut(_layer(), _zone())
+    with pytest.raises(ValueError) as refused:
+        project_control._filter_service_layer(_layer(), FILTER, cut)
+    assert "stopped by the user" in str(refused.value) and "too slow" not in str(refused.value)
+    assert len(answered.asked) == 1  # not again, with the cut or without it
+
+
+def test_stop_is_never_asked_again_even_when_the_first_request_was_a_delay(server):
+    answered = server(["stop", "ok"])
+    with pytest.raises(ValueError):
+        project_control._filter_service_layer(_layer(), FILTER)
+    assert len(answered.asked) == 1
+
+
+def test_the_stop_of_the_agent_is_forgotten_once_the_filter_was_asked(server):
+    bounded_http = sys.modules[f"{_PKG}.adapters.agent.bounded_http"]
+    before = list(bounded_http._ACTIVE)
+    server(["ok"])
+    project_control._filter_service_layer(_layer(), FILTER)
+    assert list(bounded_http._ACTIVE) == before
 
 
 def test_a_filter_that_is_not_plain_is_refused_before_any_request(server):
