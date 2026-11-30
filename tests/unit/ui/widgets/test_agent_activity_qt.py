@@ -193,6 +193,9 @@ def test_the_speed_shortens_or_lengthens_the_durations_of_an_animated_document(a
 
 def test_the_still_document_of_the_widget_leaves_the_points_to_the_painter(activity):
     _app, _parent, _widget, module = activity
+    moving = [phase for phase, style in module.AGENT_ACTIVITY_STYLES.items() if style[0]]
+    assert moving and all(module.AGENT_ACTIVITY_STYLES[phase][2] == 3 for phase in moving)  # three points, each state
+    assert all(color for color in module.agent_activity_motion('retry')['points'])  # retry: three, in amber
     with_points = module.agent_activity_svg('#2e2e2e', False, 'working')
     without = module.agent_activity_svg('#2e2e2e', False, 'working', orbit_points=False)
     assert with_points.count('<circle') == without.count('<circle') + 3 and 'animate' not in without
@@ -242,7 +245,7 @@ def test_the_motion_carries_on_across_phases_and_eases_every_change(activity):
     for _ in range(300):
         motion.step(0.016)
     assert motion.spin == pytest.approx(module.agent_activity_motion('searching')['spin'], rel=0.01)
-    assert [round(slot['alpha'], 2) for slot in motion.slots] == [1.0, 1.0, 0.0]  # the third point faded out
+    assert [round(slot['alpha'], 2) for slot in motion.slots] == [1.0, 1.0, 1.0]  # every moving state has three points
     motion.aim('complete', False, 1.0, '#2e2e2e')
     assert not motion.settled
     for _ in range(400):

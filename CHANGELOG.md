@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent mark: every state whose points turn shows three of them, as thinking and working do (reading the map after a
+  click on the mark, searching, exporting, transcribing had two; responding, editing, navigating and retry one);
+  a retry turns its three points in amber.
+
 - Agent, work area (audit of 2026-11-30): the extent of a place given as an area is read in degrees. `find_place`
   answers a WKT in degrees with no SRID; given as `area` to `add_service_layer` or `local_copy` on a map in Lambert 93
   or in Web Mercator, it was read in the metres of the map: an empty copy, or the layer left on a wrong area. A WKT

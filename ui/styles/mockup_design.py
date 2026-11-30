@@ -414,27 +414,27 @@ def svg_document(key: str, color: str) -> str:
 AGENT_ACTIVITY_STYLES = {
     # orbit seconds, pulse seconds, moving points, point radius (on the 24-unit grid)
     'thinking': (5.4, 2.4, 3, 1.8),
-    'reading': (3.6, 1.9, 2, 2.0),
+    'reading': (3.6, 1.9, 3, 2.0),
     'working': (2.1, 1.2, 3, 2.1),
     'fetching': (2.8, 1.6, 3, 2.0),
-    'responding': (4.2, 2.0, 1, 1.9),
+    'responding': (4.2, 2.0, 3, 1.9),
     'waiting': (0, 3.8, 0, 0),
-    'retry': (6.4, 3.0, 1, 1.8),
+    'retry': (6.4, 3.0, 3, 1.8),
     'stopping': (0, 2.6, 0, 0),
     'idle': (0, 0, 0, 0),
     'complete': (0, 0, 0, 0),
     'drafting': (0, 0, 0, 0),
     'queued': (0, 0, 0, 0),
     'error': (0, 0, 0, 0),
-    'searching': (3.0, 1.6, 2, 1.9),
+    'searching': (3.0, 1.6, 3, 1.9),
     'processing': (1.6, 1.1, 3, 2.1),
-    'editing': (3.2, 1.7, 1, 2.0),
-    'exporting': (2.6, 1.5, 2, 2.0),
+    'editing': (3.2, 1.7, 3, 2.0),
+    'exporting': (2.6, 1.5, 3, 2.0),
     'designing': (4.5, 2.0, 3, 1.9),
-    'navigating': (2.4, 1.8, 1, 2.0),
+    'navigating': (2.4, 1.8, 3, 2.0),
     'confirming': (0, 3.8, 0, 0),
     'listening': (0, 1.2, 0, 0),
-    'transcribing': (2.9, 1.6, 2, 1.8),
+    'transcribing': (2.9, 1.6, 3, 1.8),
 }
 
 STATIC_AGENT_PHASES = frozenset({'idle', 'complete', 'drafting', 'queued', 'error'})
@@ -491,7 +491,7 @@ def agent_activity_motion(phase: str, speed: float = 1.0) -> dict:
     orbit, duration, count, radius = AGENT_ACTIVITY_STYLES[phase]
     speed = speed if speed and speed > 0 else 1.0
     direction = -1.0 if phase in ('searching', 'transcribing') else 1.0
-    colors = ['#ba7b1e'] if phase == 'retry' else [color for _angle, color in AGENT_ORBIT_SLOTS]
+    colors = ['#ba7b1e'] * len(AGENT_ORBIT_SLOTS) if phase == 'retry' else [color for _angle, color in AGENT_ORBIT_SLOTS]
     return {
         'spin': direction * 360.0 * speed / orbit if orbit else 0.0,
         'pulse': speed / duration if duration else 0.0,
@@ -544,8 +544,8 @@ def agent_activity_svg(color: str, animated: bool = False, phase: str = 'thinkin
             pulse += ('<animateTransform attributeName="transform" type="rotate" from="0 12 12" '
                       f'to="{direction} 12 12" dur="{orbit}s" repeatCount="indefinite"/>')
         points = ((18.6, 12, '#3884d4'), (8.7, 17.72, '#d95d65'), (8.7, 6.28, '#ba7b1e'))
-        if phase == 'retry':
-            points = ((18.6, 12, '#ba7b1e'),)
+        if phase == 'retry':  # the three points in amber: a retry, not the usual work
+            points = tuple((x, y, '#ba7b1e') for x, y, _fill in points)
         for x, y, fill in points[:count]:
             pulse += f'<circle cx="{x}" cy="{y}" r="{radius}" fill="{fill}" stroke="none"/>'
         pulse += '</g>'
