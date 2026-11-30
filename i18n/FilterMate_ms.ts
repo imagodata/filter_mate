@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>lapisan '{0}'</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>Tiada lapisan yang mempunyai ekstent di sini</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>Satu lapisan projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>Peta yang kelihatan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>Data projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>Automatik (projek, jika tidak peta)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>Kawasan kerja ejen: {0}.
+Di sinilah ejen menambah atau menyalin data apabila permintaan tidak menyebut sebarang tempat. Klik untuk mengubahnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (automatik)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (dipilih)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>Kawasan: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>belum ada: projek tidak mengandungi data dan peta tidak memaparkan apa-apa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>Tiada</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>peta yang kelihatan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>Peta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>data projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>Projek</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -15904,6 +15989,11 @@ Folder: {6}</translation>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>Lapisan dipotong mengikut liputan penapis oleh lapisan lain: salinan menyimpan liputan itu, dan pemotongan tersebut bukan lagi penapis lapisan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Salinan hanya menyimpan apa yang dikekalkan oleh penapis lapisan: mengalih keluar penapis tidak mengembalikan selebihnya, kembali ke perkhidmatan mengembalikannya.</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

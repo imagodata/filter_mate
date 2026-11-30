@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>plast »{0}«</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>Nobena plast tu nima obsega</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>Plast projekta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>Vidni zemljevid</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>Podatki projekta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>Samodejno (projekt, sicer zemljevid)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>Delovno območje agenta: {0}.
+Tja agent doda ali kopira podatke, kadar zahteva ne navaja nobenega mesta. Kliknite za spremembo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (samodejno)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (izbrano)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>Območje: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>še nobena: projekt ne vsebuje podatkov in zemljevid ne kaže ničesar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>Nobena</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>vidni zemljevid</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>Zemljevid</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>podatki projekta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -15904,6 +15989,11 @@ Mapa: {6}</translation>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>Plast je bila obrezana po obsegu filtra z drugo plastjo: kopija vsebuje ta obseg, obrez pa ni več filter plasti.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopija vsebuje samo tisto, kar je filter plasti obdržal: odstranitev filtra preostalega ne vrne, vrnitev k storitvi pa ga vrne.</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

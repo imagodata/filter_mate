@@ -742,10 +742,11 @@ class QGISFilterMateAccessor:
                                               collections=collections, limit=limit, platform=platform, extra_domains=extra))
 
     def add_service_layer(self, platform: str, typename: str, name: str = "", extra_domains: Optional[str] = None,
-                          area: Optional[str] = None) -> AddedServiceLayer:
+                          area: Optional[str] = None, filter: str = "") -> AddedServiceLayer:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return AddedServiceLayer(**self._control("add_service_layer", platform, typename, name=name,
-                                                 extra_domains=extra, **({"area": area} if area else {})))
+                                                 extra_domains=extra, **({"area": area} if area else {}),
+                                                 **({"filter": filter} if filter else {})))
 
     def add_basemap(self, platform: str, name: str = "", extra_domains: Optional[str] = None) -> LayerSummary:
         extra = self.configured_domains() if extra_domains is None else extra_domains

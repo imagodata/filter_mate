@@ -90,6 +90,7 @@ SOURCES = \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_activity.py \
+    ../ui/widgets/agent_area_chip.py \
     ../ui/widgets/agent_speech.py \
     ../ui/widgets/agent_thread.py \
     ../ui/widgets/agent_widgets_strip.py \

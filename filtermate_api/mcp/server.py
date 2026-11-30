@@ -1247,6 +1247,9 @@ def build_server(client: FilterMateClient) -> Any:
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
             "WFS: bounds the request to the server: a layer of the project (its name), a box "
             "[west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map"))] = None,
+        filter: Annotated[str, Field(max_length=10_000, description=(
+            "WFS only: a plain filter the server applies, with the fields in double quotes (\"commune\" = '31555' AND "
+            "\"contenance\" > 500). Few features: the copy holds only what it keeps"))] = "",
     ) -> Dict[str, Any]:
         """Add a layer of a WFS, WMS or WMTS service.
 
@@ -1259,7 +1262,7 @@ def build_server(client: FilterMateClient) -> Any:
         feature_count and note.
         """
         return await call("POST", "/layers/add-service", _body(platform=platform, typename=typename, name=name,
-                                                               area=area), timeout=LOCAL_COPY_TIMEOUT)
+                                                               area=area, filter=filter), timeout=LOCAL_COPY_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add a web basemap", readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=False, openWorldHint=True))

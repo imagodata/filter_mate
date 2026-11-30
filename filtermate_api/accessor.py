@@ -106,12 +106,14 @@ class AddedServiceLayer(LayerSummary):
 
     ``mode`` is what a WFS layer became over its ``area``: ``copy`` (few features: a layer of the temporary files),
     ``stream`` (many: on its service, cut to the area) or ``unknown`` (not counted: on its service, cut to the area);
-    ``complete`` False for a copy that is not."""
+    ``complete`` False for a copy that is not.
+    ``filter`` is the filter the server applies to it, when one was asked at the add."""
     note: str = ""
     existing: bool = False
     mode: str = ""
     area: str = ""
     complete: Optional[bool] = None
+    filter: str = ""
 
 
 @dataclass(frozen=True)
@@ -970,7 +972,8 @@ class FilterMateAccessor(Protocol):
         ...
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
-                          extra_domains: Optional[str] = None, area: Optional[str] = None) -> AddedServiceLayer:
+                          extra_domains: Optional[str] = None, area: Optional[str] = None,
+                          filter: str = "") -> AddedServiceLayer:
         """Add a layer of a WFS platform; raises FilterRejected when it does not offer it."""
         ...
 
@@ -1599,7 +1602,8 @@ class InMemoryAccessor:
         return OpenDataResult(platform, "imagery", [], 0)
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
-                          extra_domains: Optional[str] = None, area: Optional[str] = None) -> AddedServiceLayer:
+                          extra_domains: Optional[str] = None, area: Optional[str] = None,
+                          filter: str = "") -> AddedServiceLayer:
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or typename, provider_type="WFS")
         self.layers.append(summary)
         return AddedServiceLayer(**asdict(summary))

@@ -71,7 +71,7 @@ def _answer(layer, record, notes=(), area: str = '') -> Dict[str, Any]:
     return answer
 
 
-def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None):
+def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None, server_filter: bool = False):
     """The plan of the copy of ``layer`` (a project layer) over the work area, what the question of the chat shows
     before the copy. Nothing is read from the service. The area is what ``area`` (a layer, a box, a WKT) or
     ``extent_wkt`` + ``crs`` says, else the extent a cross filter cut the layer by, else the cascade of the work area
@@ -100,15 +100,20 @@ def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None):
             screen = 0
         else:
             extent, extent_crs, screen = found.rect, found.crs, 1000  # a WMS: at most twice the detail of 1000 pixels
-    plan = stream_copy.plan_copy(layer, extent, extent_crs, screen, in_memory=True)
+    plan = stream_copy.plan_copy(layer, extent, extent_crs, screen, in_memory=True, server_filter=server_filter)
     plan.area_words = words
     return plan
 
 
-def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str = '', area: Any = None) -> Dict[str, Any]:
+def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str = '', area: Any = None,
+               server_filter: bool = False, counted: bool = False) -> Dict[str, Any]:
     """Copy ``layer`` (a web service) over the visible map, or ``extent_wkt``, and make it read the copy; with
     ``action`` back, make it read its service again (the file stays); with ``action`` again, copy the area of its
     copy anew at the same detail (the previous file replaced; read again when the new copy is not made).
+
+    For the code of the plugin only (not the tools): ``server_filter`` copies what the filter of the layer keeps, asked
+    of the server, instead of the whole area with the filter put back on the copy; ``counted`` says the caller counted
+    the area already, under that filter: it is not counted a second time.
 
     Raises:
         ValueError: An unknown layer, a layer that is no web service, a copy refused (terms of the server, nothing
@@ -151,8 +156,8 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         raise ValueError(f"'{found.name()}' already reads its local copy: call local_copy with action again to copy "
                          "the same area anew, or back to read its service")
     else:
-        plan = plan_for(found, extent_wkt, crs, area)
-        if not plan.refusal:
+        plan = plan_for(found, extent_wkt, crs, area, server_filter)
+        if not plan.refusal and not counted:
             try:
                 _count_before_copying(found, plan)  # the area of a copy again was counted when it was first copied
             except ValueError:

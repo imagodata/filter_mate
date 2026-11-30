@@ -32,6 +32,7 @@ from qgis.PyQt.QtWidgets import (
 
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_activity import AgentActivityIcon
+from .agent_area_chip import install as install_area_chip
 from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
@@ -1046,6 +1047,7 @@ class AgentPanel(QFrame):
         settings_buttons.setSpacing(6)
         settings_buttons.addWidget(self.mode_button)
         settings_buttons.addWidget(self.effort_button)
+        install_area_chip(self, settings_buttons)  # the work area in force, with the menu to change it
         under = QHBoxLayout()
         under.setContentsMargins(0, 0, 0, 0)
         under.setSpacing(6)

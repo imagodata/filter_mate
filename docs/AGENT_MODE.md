@@ -838,6 +838,17 @@ provider, file-only ones included, can write them.
   reads its service again, the answer says to give a smaller area and never to add the layer again.
 - One layer per service: `add_service_layer` of a layer of a service the project already holds answers that layer
   (`existing`), also when it reads its local copy.
+- The area the user chose (2026-11-30, `ui/widgets/agent_area_chip.py`): a chip on the row under the line, after the mode
+  and the effort, says the area in force and offers automatic, the data of the project, the visible map, or one layer.
+  The choice is kept in the project file (`FilterMate/agent_work_area`: `project`, `view` or `layer:<id>`) and read by
+  `work_area.resolve` after what the request names and before the cascade; a choice that cannot be taken now (a layer
+  gone, no data, no map) gives the cascade, and the words of the tool say "chosen in the panel" when it was taken.
+- A filter at the add (`add_service_layer` `filter`, WFS only, 2026-11-30): set with `safe_set_subset_string` on the layer
+  before it is in the project (a filter the server cannot apply entirely adds nothing), the count and the cut are under
+  it, and a copy reads only what it keeps (`local_copy(..., server_filter=True, counted=True)`, internal: the area was
+  counted already). The cadastre of Etalab (`cadastre-{code}-parcelles.json.gz`) is read through `/vsigzip/` by
+  `add_layer`: `remote_file` keeps both extensions, `_gzip_source` counts what it unpacks to (`MAX_UNZIPPED`) before GDAL
+  reads it.
 
 ### Terrain (2026-11-15)
 
@@ -1533,7 +1544,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-327 cases in French and English (54 shared, 173 with the skills, 67 of the modes and permissions, 33 of coverage; 323
+329 cases in French and English (54 shared, 175 with the skills, 67 of the modes and permissions, 33 of coverage; 325
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

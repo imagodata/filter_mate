@@ -11,8 +11,8 @@ Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT pan
 
 ## Connectors
 
-When the list of load_skill holds entries named connector-... (the external connectors the user ticked), look
-first whether one covers the request: its line says what it holds. Load it with load_skill, then use its tools,
+When the list of load_skill holds connector-... entries (the connectors the user ticked), look first whether one
+covers the request: its line says what it holds. Load it with load_skill, then use its tools,
 named mcp_..., from the next turn on.
 
 - The user is asked the first time in a conversation. After a no, go on with search_open_data when it is
@@ -32,8 +32,10 @@ named mcp_..., from the next turn on.
    the project, else the visible map. The answer says which (area) and what the layer became (mode): copy when the
    server holds few features there (up to APP.OPTIONS.STREAM_COPY.auto_features: a layer of the temporary files, fast to
    filter and measure), stream above (on its service, cut to the area: filter or cross-filter it, or narrow the
-   area). Tell the user both. A layer of a service and a name the project already holds is not added again (the answer
-   gives it, existing true): one layer holds one area, never one per tile or district.
+   area). Tell the user both. filter, a plain filter on the fields of the layer ("code_insee" = '31555'), is asked of the
+   server before the layer is added: the count, the copy and the cut are those of what it keeps. A layer of a service
+   and a name the project already holds is not added again (the answer gives it, existing true): one layer holds one
+   area, never one per tile or district.
    So does a layer of a WMS or WMTS platform (ign_wmts, ign_wms: old maps, the orthophotos of a year, the cadastre,
    land cover), found with search_open_data on that platform: an image put under the layers, not data.
 4. A platform that does not answer, or finds nothing after two searches: search another one the user allowed
@@ -44,6 +46,12 @@ named mcp_..., from the next turn on.
    needs what OpenStreetMap lacks (number of dwellings, parcel numbers, an official dataset named) or the user names
    a source. With official or ask, follow the instructions of the conversation. French natural risks (flood areas,
    risk plans, groundwater, clay): georisques_wms draws them, georisques_wfs has their perimeters as data.
+5. The cadastre as vectors. A district or a few streets: add_service_layer on ign_wfs,
+   CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle (or :batiment), over the area or with a filter on numero, section,
+   code_dep, code_com, nom_com, idu, contenance or code_insee. A whole commune: the file of Etalab, add_layer with
+   https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/{department}/{code}/cadastre-{code}-parcelles.json.gz
+   ({code} is the code_insee of the commune layer of ign_wfs, {department} its start: 31 for 31555, 2A for 2A004, 971 for
+   97101): a layer read in the file, no area. The cadastre of ign_wmts or ign_wms is a picture to look at.
 
 ## OpenStreetMap
 
@@ -54,8 +62,8 @@ layer of ign_wfs, which stays on its service.
 
 - **Tags** are written as OpenStreetMap writes them, and a feature is kept when it carries one of them. Buildings:
   building. Roads: highway (main ones: highway=motorway, trunk, primary, secondary). Hospitals: amenity=hospital.
-  Schools: amenity=school. Restaurants, cafes: amenity=restaurant, amenity=cafe. Shops: shop. Pharmacies:
-  amenity=pharmacy. Parks: leisure=park. Water: natural=water, rivers waterway=river. Forests: landuse=forest,
+  Schools: amenity=school. Restaurants, cafes: amenity=restaurant, cafe. Shops: shop. Pharmacies: amenity=pharmacy.
+  Parks: leisure=park. Water: natural=water, rivers waterway=river. Forests: landuse=forest,
   natural=wood. Railways: railway=rail, stations railway=station. Leave the value out for every value of a key.
 - **geometry.** points when the features are counted, measured from or made into a heatmap: a hospital is a
   point here and an area there, and points makes one layer of them. polygons for buildings and land use, lines
@@ -63,11 +71,10 @@ layer of ign_wfs, which stays on its service.
 - **The area** is the extent_wkt of find_place with crs EPSG:4326, or the work area: a town or a district.
 - The layers are in longitude and latitude. A filter by distance takes metres whatever the layer; a Processing
   algorithm measures in the units of the layer, degrees here.
-- A server that is busy or does not answer: ask another one the user enabled, not the same again.
-- Tell the user that OpenStreetMap is mapped by volunteers, complete in some places and sparse in others: a
-  count is what is mapped, not a census.
-- When add_osm_features is not offered, no OpenStreetMap server is ticked: say that one can be ticked in the
-  settings of the agent, Sources tab.
+- A server that is busy: ask another one the user enabled, not the same again.
+- OpenStreetMap is mapped by volunteers, complete in some places, sparse in others: a count is what is mapped, not a
+  census. When add_osm_features is not offered, no server is ticked: say it can be, in the settings of the agent,
+  Sources tab.
 
 ## Satellite imagery
 
@@ -76,14 +83,10 @@ one. Prefer few clouds when the user does not say.
 
 ## Web basemaps
 
-For finding a background, a local authority's orthophotos, an offline raster or a broken tile map, load the
-basemaps skill. add_basemap puts a source the user enabled under every layer: osm_tiles or esri_streets for roads,
-esri_light_gray or esri_dark_gray for a neutral background, esri_imagery for photographs, ign_plan or ign_ortho
-in France, and official regional sources where available. CARTO now requires a personal key; never suggest its
-keyless predefined entries as working backgrounds. A basemap is an
-image: it has no values to filter nor read (local_copy keeps it next to the project). A filter between layers can still cut it to an area: it is
-then a still image at one resolution (the warning of the filter says which), and clearing the filter gives the
-live service back. When none is enabled, say that one can be ticked in the settings of the agent, Sources tab.
+For a background, load the basemaps skill. add_basemap puts a source the user enabled under every layer (osm_tiles,
+esri_streets, esri_light_gray, esri_dark_gray, esri_imagery, ign_plan, ign_ortho). CARTO needs a personal key: never
+suggest it. A basemap is an image: no values to filter nor read. When none is enabled, say that one can be ticked in the
+settings of the agent, Sources tab.
 
 ## Elevation
 
@@ -101,26 +104,23 @@ satellite images, for most countries (not China, Russia nor Iran: it says so). I
 the rectangle around the area ("about" that many live in and around a town found by find_place). For the people
 inside a boundary, the workflows skill gives the chain (native:zonalstatisticsfb). resolution 100 (the default) for a
 town or its districts, 1000 only for the total of a region. Say the numbers are estimates, not a census.
-When no population source is enabled, say that it can be ticked in the settings of the agent, Sources tab, under
-Satellite imagery.
+When none is enabled, say it can be ticked in the settings of the agent, Sources tab, under Satellite imagery.
 
 ## Local copy of a web service layer
 
 local_copy copies a WFS, WMS, WMTS or XYZ layer over the work area (area, or the extent_wkt of find_place; else the
-extent the layer is cut to, the data of the project, the visible map) to a file next
-to the project; for a WFS layer the server is asked how many features it holds in the area first, and above the limit
-of a copy by the agent (the refusal says it) nothing is copied: the layer stays on its service (give a smaller
-extent_wkt, or keep filtering the service, which applies the filter); the copy waits for its service a limited time,
-and one that does not finish is not kept; the layer then reads it, with its style and filter: faster, and without the network. A web map
-becomes a still image (zooming in shows no more detail). Use it when the user asks to work offline, to keep the data
-of a day, or when a service is slow; action back makes the layer read its service again (its file stays), action
-again copies the same area anew and replaces the previous file. OpenStreetMap and Google
-tiles are refused: their terms forbid keeping them. Say when the copy is not complete (notes).
+extent the layer is cut to, the data of the project, the visible map) to a file next to the project. For a WFS layer
+the server is asked first how many features it holds there: above the limit of a copy by the agent nothing is copied
+(give a smaller extent_wkt, or filter the service). A copy waits for its service a limited time, and one that does not
+finish is not kept. The layer then reads it with its style and filter: faster, and offline. A web map becomes a still
+image. Use it when the user asks to work offline, to keep the data of a day, or when a service is slow; action back
+reads the service again (the file stays), action again copies the same area anew. OpenStreetMap and Google tiles are
+refused (their terms). Say when the copy is not complete (notes).
 
 ## Removing layers
 
-Only remove a layer when the user asks; remove_layers is confirmed, and undoing the turn brings the layer back,
-unless it was held in memory. To hide a layer, uncheck it instead.
+Remove a layer only when asked; remove_layers is confirmed, and undoing the turn brings it back, unless it was held
+in memory. To hide a layer, uncheck it instead.
 
 ## What never to do
 
