@@ -165,6 +165,7 @@ class ElidedButton(QPushButton):
 
 TYPING_GRACE_S = 1.5  # a key in the line of the agent this recently: the user is writing, a card does not interrupt
 
+
 class ElidedLabel(QLabel):
     """One line, cut with … to the width it gets; the whole text in its tooltip."""
 
