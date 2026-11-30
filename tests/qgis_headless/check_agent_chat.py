@@ -1738,7 +1738,9 @@ def check_chat(provider, layer, authcfg, work):
     panel.back_button.click()
     layer.setSubsetString("")
 
-    # Transcript: the project is saved, so what was shown comes back; the model starts afresh.
+    # Transcript: the project is saved, so what was shown comes back, and the model takes the conversation up again
+    # (kept per project since 2026-11-26): no note "starts afresh" under it. The details go on one line: a run read
+    # through grep '^FAIL' showed only the first line of the thread.
     project_path = os.path.join(work, "p.qgz")
     QgsProject.instance().setFileName(project_path)
     chat._restore_transcript()
@@ -1750,12 +1752,16 @@ def check_chat(provider, layer, authcfg, work):
         "filter_mate/agent/transcripts/" + project_key(), "")))
     chat._restore_transcript()
     after = panel.thread.toPlainText()
-    check("transcript: shown again", "bonjour" in after and "bonjour à toi" in after and "afresh" in after, after)
-    check("transcript: no answer written twice", after.count("bonjour à toi") == 1, after)
+    check("transcript: shown again, the conversation of the unsaved project and its last exchange",
+          "plus de 2000" in after and "encore" in after and "bonjour" in after and "bonjour à toi" in after
+          and after.index("plus de 2000") < after.index("bonjour à toi") and "afresh" not in after, after.splitlines())
+    check("transcript: no answer written twice", after.count("bonjour à toi") == 1, after.splitlines())
     provider.reset((200, {}, text_turn("x")))
     ask("suite")
-    check("transcript: the model does not get it back", len(provider.requests[0]["body"]["messages"]) == 1,
-          provider.requests[0]["body"]["messages"])
+    sent = provider.requests[0]["body"]["messages"] if provider.requests else []
+    said = [block.get("text") for message in sent for block in message["content"] if block.get("type") == "text"]
+    check("transcript: the model takes the conversation up again", len(sent) > 1 and "plus de 2000" in said
+          and "bonjour" in said and "bonjour à toi" in said and sent[-1]["content"][0].get("text") == "suite", said)
 
     provider.reset((401, {}, b'{"error":{"message":"invalid x-api-key"}}'))
     ask("sans réponse")
