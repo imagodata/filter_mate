@@ -304,7 +304,7 @@ RULES: Tuple[Rule, ...] = (
     _r("panel_filtering_open", r"\b(?:option|suivi|tracking|lien|link)\w*", "layer_options set_layer_options", section="filtering"),
     _r("note_add", r"\b(?:retiens|souviens|remember|keep in mind|note (?:du projet|that)|project note)", "add_project_note"),
     _r("note_remove", r"\b(?:retire|supprime|remove|delete|oublie|forget)\w* (?:la |the )?note", "remove_project_note"),
-    _r("recipe", r"\b(?:recettes?|recipes?)\b", "save_recipe remove_recipe"),
+    _r("recipe", r"\b(?:recettes?|recipes?)\b", "save_recipe remove_recipe run_recipe"),
     _r("qgis_ui", r"\b(?:table attributaire|attribute table|proprietes de la couche|layer properties|symbologie native|native symbology|"
        r"(?:ouvr\w*|open|affiche\w*|show)\b .{0,12}\b(?:panneau|panel|boite|dialog|editeur de symbologie|symbology editor|toolbox|boite a outils)|"
        r"quels panneaux|which panels|what panels|themes? qgis|qgis themes?)", "qgis_capabilities control_qgis"),

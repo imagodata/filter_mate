@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
 from typing import Dict, List, Optional, Sequence, Tuple
 from urllib.parse import urlsplit
@@ -69,6 +69,7 @@ from ...core.agent.permissions import (
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
 from ...core.agent.recipes import (
     MAX_LABEL as RECIPE_MAX_LABEL, MAX_NAME as RECIPE_MAX_NAME, RecipeError, find as find_recipe, followed_sources, live_problem, made_layers,
+    missing_layer,
     pair_made, plain as recipe_plain, recipes_block, remap as recipe_remap, saved as recipe_saved,
     stale_reference, steps_of as recipe_steps, summary as recipe_summary, with_live, without as recipe_without,
 )
@@ -98,7 +99,7 @@ from ...core.agent.project_notes import added as note_added, notes_block, remove
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
 from ...core.agent.tool_catalog import (
     ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, RUN_CHART_CODE, SHOW_CHART,
-    LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, SAVE_RECIPE, UNDO_AGENT_STEP,
+    LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, UNDO_AGENT_STEP,
     LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool, AGENT_OPTIONS,
     TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
@@ -250,6 +251,10 @@ class AgentChatController(QObject):
         self._last_steps, self._last_steps_request = [], ""
         self._replaying = False
         self._replay_stop = False
+        # The recipe a request asked the agent to run (run_recipe): (generation of the conversation, recipe id), run
+        # as a turn of its own once that request ended well; forgotten when it fails or stops, or the conversation or
+        # the project changes first.
+        self._recipe_after = None
         # Live recipes: the source layers followed (layer id -> (layer, slot)), the ones saved since the last run, and
         # a timer that lets a burst of saves end, and waits while something else works.
         self._live_sources = {}
@@ -619,6 +624,7 @@ class AgentChatController(QObject):
         self._look.cancel()
         abort_active(CHAT_WAITS)  # not the call of another application the MCP server is answering
         self._replay_stop = True
+        self._recipe_after = None  # a recipe the agent was asked to run does not start either
         try:
             self.panel.pause_queued()  # the dock closes: a request waiting does not go by itself
         except RuntimeError:  # the panel is gone
@@ -1148,6 +1154,7 @@ class AgentChatController(QObject):
         self._pending_options = [change for change in self._pending_options if not change.by_agent]
         self._mcp.forget_change()
         self._replay_stop = True  # a recipe stops before its next step
+        self._recipe_after = None  # one the agent was asked to run was of the project closed
         if self._replaying:
             self._abandoned = True
         self._last_request = ""
@@ -2032,6 +2039,7 @@ class AgentChatController(QObject):
         handlers["export_infographic"] = lambda arguments: self._charts.export_infographic(arguments, self._agent_export_root)
         handlers[SAVE_RECIPE] = self._save_recipe_tool
         handlers[REMOVE_RECIPE] = self._remove_recipe_tool
+        handlers[RUN_RECIPE] = self._run_recipe_tool
         handlers[ASK_USER] = self._ask_user_tool
         handlers["show_settings_link"] = self._settings_link_tool
         handlers['search_data_sources'] = self._search_data_sources_tool
@@ -2732,6 +2740,46 @@ class AgentChatController(QObject):
         self._refresh_recipes()
         return {"recipes": recipe_summary(recipes)}
 
+    def _run_recipe_tool(self, arguments) -> dict:
+        """run_recipe: a recipe of this project, run as the panel runs it once this request ended (``_finish_turn_view``).
+
+        Not now: the steps would be calls of this request, under its permissions, and the run cannot start while the
+        chat works (``run_recipe``). Its own turn asks what a recipe asks and is undone as one.
+        """
+        recipe_id = str(arguments.get("recipe_id", ""))
+        recipes = read_recipes()
+        recipe = find_recipe(recipes, recipe_id)
+        if recipe is None:
+            raise ToolFailure(f"there is no recipe {recipe_id!r} in this project. Its recipes: "
+                              f"{json.dumps(recipe_summary(recipes), ensure_ascii=False)}")
+        if self._recipe_after is not None and self._recipe_after[1] != recipe_id:
+            raise ToolFailure("one recipe runs per request, and another one already runs once this request ends: "
+                              "the user asks for the next one afterwards")
+        self._recipe_after = (self._memory_generation, recipe_id)
+        return {"scheduled": True, "recipe": recipe["name"], "steps": len(recipe["steps"]),
+                "note": "It runs as a turn of its own once this request ends, without you; its steps ask the user as a "
+                        "run from the panel does. Do not call them yourself."}
+
+    def _run_recipe_after(self, pending, hold: ExitStack) -> None:
+        """The recipe ``pending`` of the request that just ended, unless something came first: another project or
+        conversation, Stop, the dock closed, another request. The requests waiting go after it (``hold``)."""
+        try:
+            if self._recipe_after is not pending:
+                return
+            self._recipe_after = None
+            if pending[0] == self._memory_generation:
+                self.run_recipe(pending[1])
+        finally:
+            hold.close()
+
+    def _recipe_name(self, recipe_id: str) -> str:
+        """The name of a recipe for a card, its id when it is not found."""
+        try:
+            recipe = find_recipe(read_recipes(), recipe_id)
+        except Exception:  # a card is never worth a failure
+            recipe = None
+        return recipe["name"] if recipe is not None else recipe_id
+
     def _refresh_recipes(self) -> None:
         try:
             recipes = read_recipes()
@@ -3120,7 +3168,11 @@ class AgentChatController(QObject):
                 self.panel.finish_steps(not result.is_error)
                 self._log_action(call, result, self._describe(call))
                 if result.is_error:
-                    stop = _tr("Step {} failed: {}").format(number, one_line(result.content, MAX_DETAIL_CHARS))
+                    # A layer the step names by a name or an id the project no longer has (renamed, added again): the
+                    # tool only says "Layer not found", the run says which one.
+                    gone = missing_layer(call.name, arguments, self._project_layers())
+                    stop = _tr("Step {} failed: {}").format(number, _tr("The layer {} is no longer in the project.").format(
+                        recipe_plain(gone, RECIPE_MAX_LABEL)) if gone else one_line(result.content, MAX_DETAIL_CHARS))
                     break
                 done += 1
         except Exception:  # the run ends there and says so; why is in the log, as for a tool that fails
@@ -3858,6 +3910,7 @@ class AgentChatController(QObject):
         self._leave_memory_cards()
         self._memory_generation += 1
         self._interface_handoffs = []
+        self._recipe_after = None
         self._restart_engine()
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
         store = getattr(self, '_conversations', None)
@@ -4240,6 +4293,7 @@ class AgentChatController(QObject):
         abort_active(CHAT_WAITS)  # a connector or a platform the chat waits for, not a call of another application
         if self._replaying:  # a recipe stops before its next step
             self._replay_stop = True
+        self._recipe_after = None  # and one the agent was asked to run does not start
         if self._engine is not None:
             self._engine.cancel()
 
@@ -4437,6 +4491,7 @@ class AgentChatController(QObject):
             REMOVE_WIDGET: lambda: _tr("Widget {} removed").format(args.get("widget_id", "")),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
+            RUN_RECIPE: lambda: _tr("Recipe: {}").format(self._recipe_name(str(args.get("recipe_id", "")))),
             "preview_filter": lambda: _tr("Trying a filter on {}").format(layer),
             "map_context": lambda: _tr("Reading the map"),
             "filter_state": lambda: _tr("Reading the active filters"),
@@ -5595,6 +5650,8 @@ class AgentChatController(QObject):
         # What the request carried is known to the model, unless it failed before reaching it or was taken out of
         # the conversation with its context (lot 3).
         dropped = self._request_dropped(outcome)
+        # A recipe the agent was asked to run starts only after a request that ended well (run_recipe).
+        recipe_after, self._recipe_after = self._recipe_after, None
         if outcome.status in (OUTCOME_DONE, OUTCOME_CANCELLED):
             self._policy.end_rest()  # "the rest of this request" ends with it; a failure or a pause keeps it for Continue
         if self._abandoned:
@@ -5710,6 +5767,13 @@ class AgentChatController(QObject):
         # The cards of the turn say what changed (mockup); under them how long it took, what it weighed in the tooltip.
         self.panel.set_status(self._usage_words(), tooltip=self._usage_details())
         self._run_interface_handoffs()
+        if recipe_after is not None and outcome.status == OUTCOME_DONE and not dropped \
+                and recipe_after[0] == self._memory_generation:
+            # Out of the callback of the engine, as a turn of its own; the requests waiting go after it.
+            hold = ExitStack()
+            hold.enter_context(self.panel.hold_queued())
+            self._recipe_after = recipe_after
+            QTimer.singleShot(0, lambda: self._run_recipe_after(recipe_after, hold))
 
     def _schedule_interface_handoff(self, callback) -> None:
         self._interface_handoffs.append((self._memory_generation, callback))

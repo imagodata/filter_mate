@@ -147,6 +147,7 @@ EXPORT_INFOGRAPHIC = "export_infographic"
 INFOGRAPHIC_TOOLS = (SHOW_INFOGRAPHIC, EXPORT_INFOGRAPHIC)
 SAVE_RECIPE = "save_recipe"
 REMOVE_RECIPE = "remove_recipe"
+RUN_RECIPE = "run_recipe"
 SHOW_SETTINGS_LINK = "show_settings_link"
 AGENT_OPTIONS = "agent_options"
 TURN_OFF_OPTIONS = "turn_off_agent_options"
@@ -526,9 +527,9 @@ CHAT_ONLY = (
     ToolSpec(
         name=SAVE_RECIPE, title="Keep what was just done as a recipe",
         description=("Keep the changes of a request as a recipe of this project, under a name: the user runs it again "
-                     "from the panel (History > Recipes), step by step, without you and without sending anything. Only "
-                     "when the user asks to keep, save or reuse what was done (a recipe, a routine, a chain to run "
-                     "again). It keeps the changes made so far in this request, or, when this request changed nothing "
+                     "from the panel (History > Recipes), or asks you to (run_recipe), step by step, without you and "
+                     "without sending anything. Only when the user asks to keep, save or reuse what was done (a "
+                     "recipe, a routine, a chain to run again). It keeps the changes made so far in this request, or, when this request changed nothing "
                      "yet, those of the last request that did; reads, notes, widgets, code and connectors are not "
                      "kept. The same name replaces the recipe; never run its steps yourself. Returns recipe (its name "
                      "and steps) and recipes."),
@@ -541,6 +542,18 @@ CHAT_ONLY = (
         name=REMOVE_RECIPE, title="Forget a recipe",
         description=("Forget a recipe of this project by its recipe_id (listed with each request), when the user "
                      "asks. Returns recipes."),
+        input_schema={"type": "object", "properties": {
+            "recipe_id": {"type": "string", "minLength": 1, "maxLength": 20}},
+            "required": ["recipe_id"], "additionalProperties": False},
+        chat_only=True),
+    ToolSpec(
+        name=RUN_RECIPE, title="Run a recipe again",
+        description=("Run a recipe of this project again by its recipe_id (listed with each request), when the user "
+                     "asks to run, replay or apply it. It does not run now: once this request ends, the recipe runs as "
+                     "a turn of its own, step by step, without you, and asks the user what a run from the panel asks "
+                     "(exports, removals, deletions, what reaches outside); a step declined or failed stops it. Never "
+                     "call its steps yourself, before or after: say that it will run when you have answered. One "
+                     "recipe per request. Returns scheduled, recipe (its name) and steps (how many)."),
         input_schema={"type": "object", "properties": {
             "recipe_id": {"type": "string", "minLength": 1, "maxLength": 20}},
             "required": ["recipe_id"], "additionalProperties": False},
@@ -858,7 +871,7 @@ for _name in ("update_features", "delete_features", "add_features", "add_field",
               "run_algorithm", "open_model", "contour_lines", "segment_objects", "similar_objects", "add_layer",
               "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
               "add_database_table", "export_layers", "add_project_note", "remove_project_note", "save_recipe",
-              "remove_recipe", "bookmark", "map_theme", "set_project_crs", "flash_features", "set_active_layer",
+              "remove_recipe", "run_recipe", "bookmark", "map_theme", "set_project_crs", "flash_features", "set_active_layer",
               "show_message", "set_export_options", 'control_qgis'):
     _FAMILY_OF[_name] = FAMILY_DATA
 for _name in ("create_layout", "export_layout", "edit_layout", "set_atlas", "open_layout", "preview_atlas",

@@ -186,7 +186,7 @@ def context_parts(posture: str, protected: Sequence[str]) -> Dict[str, str]:
 
 
 SETUP_KEYS = frozenset({"enabled_sources", "custom_sources", "databases", "protected", "web_layers", "layers", "filters",
-                        "selected", "drawn", "empty"})
+                        "selected", "drawn", "empty", "recipes"})
 CASE_KEYS = frozenset({"id", "base_id", "prompt", "mode", "setup", "rules", "answers", "expect", "forbid", "touches", "trap",
                        "expert", "memory", "permissions", "project_after", "sent_contains", "max_model_calls", "skill",
                        "allow_errors", "note"})
@@ -508,6 +508,16 @@ def extra_handlers(project: Any, calls: Sequence[ToolCallPart], tools: Sequence[
             raise ToolFailure(str(exc)) from None
         return {"recipes": recipe_book.summary(project.recipes)}
 
+    def run_recipe(args):
+        # As the chat answers: the recipe runs as a turn of its own once the request ends, never in the request.
+        found = recipe_book.find(project.recipes, str(args.get("recipe_id", "")))
+        if found is None:
+            raise ToolFailure(f"there is no recipe {args.get('recipe_id', '')!r} in this project. Its recipes: "
+                              f"{json.dumps(recipe_book.summary(project.recipes), ensure_ascii=False)}")
+        return {"scheduled": True, "recipe": found["name"], "steps": len(found["steps"]),
+                "note": "It runs as a turn of its own once this request ends, without you; its steps ask the user as a "
+                        "run from the panel does. Do not call them yourself."}
+
     def flash_features(args):
         name, _layer = project._layer(args["layer"])
         return {"layer": name, "flashed": 3, "expression": args["expression"]}
@@ -542,7 +552,8 @@ def extra_handlers(project: Any, calls: Sequence[ToolCallPart], tools: Sequence[
                 "crs_authid": "EPSG:2154", "feature_count": 586, "geometry_type": "MultiPolygon"}
 
     return {"open_layout": open_layout, "preview_atlas": preview_atlas, "list_database_tables": list_database_tables, "add_database_table": add_database_table,
-            "save_recipe": save_recipe, "remove_recipe": remove_recipe, "flash_features": flash_features,
+            "save_recipe": save_recipe, "remove_recipe": remove_recipe, "run_recipe": run_recipe,
+            "flash_features": flash_features,
             "set_active_layer": set_active_layer, "show_message": show_message, "local_copy": local_copy}
 
 

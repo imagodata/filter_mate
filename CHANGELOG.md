@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, a recipe can be run from the chat (audit of 2026-11-29, P13): "rejoue la recette communes denses" calls
+  `run_recipe` (by `recipe_id`, a tool of the chat alone). It runs nothing in the request: it checks the recipe is one
+  of the project (otherwise its answer lists them), and the recipe starts once the request ended well, as a turn of
+  its own, exactly as **Run without the model** of the History runs it (same questions, a step declined or failed
+  stops it, Stop, Undo as one turn). A request that fails or is stopped, Stop, the dock closed, another conversation
+  or another project before it starts: it does not start; the requests waiting go after it. One of the agent's own
+  tools (`AGENT_OWN`): refused in Answer, asked in Propose, run in Act and Auto, the steps being asked by the run
+  itself. A step that names a layer the project no longer has (renamed since, or added again under another id) now
+  says which one ("The layer … is no longer in the project", `missing_layer`) instead of the tool's "Layer not
+  found". Bench: `cov_run_recipe` and `run_recipe_by_mode` (four modes); `check_recipe_from_the_chat` in
+  `check_agent_chat.py`.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.

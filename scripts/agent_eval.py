@@ -45,6 +45,7 @@ from agent.providers.base import ProviderConfig, error_from_response  # noqa: E4
 from agent.memory import SCOPE_SOURCE, Memory, added as memory_added, chosen as memory_chosen, memory_block  # noqa: E402
 from agent.project_summary import project_state, project_summary, project_update  # noqa: E402
 from agent.request_context import ContextParts, compose  # noqa: E402
+from agent.recipes import recipes_block  # noqa: E402
 from agent.sql_guard import filter_problem  # noqa: E402
 
 # As filtermate_api/agent_tools.py words it (not imported: it needs QGIS).
@@ -112,7 +113,8 @@ class SimulatedProject:
 
     It keeps what a change did, as QGIS would: a model that reads ``filter_state`` after a filter must see it,
     or it rightly believes the filter failed and tries again. ``setup`` is what the request takes for granted:
-    ``{"filters": {layer: description}, "selected": [layer, ...], "drawn": {raster: number of objects}}``.
+    ``{"filters": {layer: description}, "selected": [layer, ...], "drawn": {raster: number of objects}, "recipes":
+    [recipe as stored, ...]}``.
     """
 
     def __init__(self, setup: Optional[Dict[str, Any]] = None) -> None:
@@ -136,6 +138,8 @@ class SimulatedProject:
         self.panels: Dict[str, Dict[str, Dict[str, Any]]] = {}
         self.export_panel: Dict[str, Any] = {"datatype_to_export": "GPKG", "layers_to_export": []}
         self.relations: List[Dict[str, Any]] = []  # the relations of the project the model adds
+        # The recipes kept in the project, as the chat stores them (core/agent/recipes.py), listed with the request
+        self.recipes: List[Dict[str, Any]] = copy.deepcopy(setup.get("recipes", []))
 
     def _get_setting(self, args):
         try:
@@ -1308,7 +1312,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     counted = CountedTransport(transport)
     protected = list(setup.get("protected", ())) if posture else []
     context = compose(ContextParts(
-        summary=project_context(project), memory=case_memory(case, project),
+        summary=project_context(project), memory=case_memory(case, project), recipes=recipes_block(project.recipes),
         **(policy_bench.context_parts(posture, protected) if posture else {})))
     write_tools = [tool.name for tool in load_catalog() + SETTINGS_TOOLS + CHAT_ONLY if not tool.read_only]
     rows: List[Dict[str, Any]] = []

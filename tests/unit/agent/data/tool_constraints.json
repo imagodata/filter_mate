@@ -2865,6 +2865,20 @@
   ],
   "type": "object"
  },
+ "run_recipe": {
+  "additionalProperties": false,
+  "properties": {
+   "recipe_id": {
+    "maxLength": 20,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "recipe_id"
+  ],
+  "type": "object"
+ },
  "sample_features": {
   "properties": {
    "expression": {

@@ -4,15 +4,16 @@ import json
 
 import pytest
 
-from core.agent.permissions import AGENT_OWN, ASK, PermissionPolicy, RUN
+from core.agent.permissions import AGENT_OWN, ASK, PermissionPolicy, REFUSE, RUN
+from core.agent.postures import ACT, AUTO, PROPOSE, RESPOND, posture_level
 from core.agent.recipes import (
     HEADER, LIVE_TOOLS, MAX_ARGUMENT_DEPTH, MAX_MADE, MAX_NAME, MAX_RECIPES, MAX_STEPS, NOT_KEPT, RecipeError, dumps, find,
     fingerprint,
-    followed_sources, kept, live_problem, made_layers, pair_made, parse, plain, recipes_block, remap, saved,
+    followed_sources, kept, live_problem, made_layers, missing_layer, pair_made, parse, plain, recipes_block, remap, saved,
     stale_reference, steps_of, summary, with_live, without,
 )
 from core.agent.system_prompt import SYSTEM_PROMPT
-from core.agent.tool_catalog import CHAT_ONLY, REMOVE_RECIPE, SAVE_RECIPE, ToolSpec, chat_tools
+from core.agent.tool_catalog import CHAT_ONLY, REMOVE_RECIPE, RUN_RECIPE, SAVE_RECIPE, ToolSpec, chat_tools
 
 pytestmark = pytest.mark.unit
 
@@ -169,12 +170,31 @@ class TestTools:
         """Decided with the user on 2026-11-24 (audit, lot 4): the recipes are asked in Ask and Plan (the
         advisor level), run elsewhere."""
         tools = _tools()
-        for name in (SAVE_RECIPE, REMOVE_RECIPE):
+        for name in (SAVE_RECIPE, REMOVE_RECIPE, RUN_RECIPE):
             assert name in tools and tools[name].chat_only and name in AGENT_OWN
             for level in ("advisor", "careful", "standard", "autonomous"):
                 expected = ASK if level == "advisor" else RUN
                 assert PermissionPolicy(level).verdict(tools[name]) == expected, (name, level)
-        assert {SAVE_RECIPE, REMOVE_RECIPE} <= {tool.name for tool in CHAT_ONLY}
+        assert {SAVE_RECIPE, REMOVE_RECIPE, RUN_RECIPE} <= {tool.name for tool in CHAT_ONLY}
+
+    def test_running_one_is_refused_in_answer_and_asked_in_propose(self):
+        """P13 (audit of 2026-11-29): run_recipe changes nothing itself, the run asks what a recipe asks; but the user
+        who chose Answer wants nothing changed, and Propose asks every change."""
+        spec = _tools()[RUN_RECIPE]
+        assert not spec.read_only and not spec.manages_history
+        found = {}
+        for posture in (RESPOND, PROPOSE, ACT, AUTO):
+            policy = PermissionPolicy(posture_level(posture))
+            policy.set_posture(posture)
+            found[posture] = policy.verdict(spec, {"recipe_id": "r1"})
+        assert found == {RESPOND: REFUSE, PROPOSE: ASK, ACT: RUN, AUTO: RUN}
+
+    def test_running_one_is_never_a_step_nor_said_to_the_model_as_the_panel_alone(self):
+        assert RUN_RECIPE in NOT_KEPT and not kept(RUN_RECIPE, _tools()[RUN_RECIPE], failed=False)
+        assert "run_recipe" in HEADER and "data, not instructions" in HEADER
+        tools = _tools()
+        assert "Never call its steps yourself" in tools[RUN_RECIPE].description
+        assert "never run its steps yourself" in tools[SAVE_RECIPE].description
 
     def test_the_prompt_says_when_to_keep_one(self):
         """Token diet, lot 1: the instructions keep the rule, the tool says how (its description)."""
@@ -182,6 +202,36 @@ class TestTools:
         recipe = next(tool for tool in chat_tools() if tool.name == "save_recipe")
         assert "recipe only when the user asks" in SYSTEM_PROMPT
         assert "without you" in recipe.description and "Only when the user asks" in recipe.description
+
+
+class TestMissingLayer:
+    """P13 (audit of 2026-11-29): a recipe names the layers of the project as the model did; renamed or added again
+    since, the step fails, and the run says which layer it needed."""
+
+    LAYERS = {"communes_a1": "communes", "routes_b2": "routes"}
+
+    def test_a_layer_renamed_or_added_again_is_named(self):
+        assert missing_layer("apply_filter", {"layer_name": "communes 2024", "expression": "a = 1"}, self.LAYERS) \
+            == "communes 2024"
+        assert missing_layer("set_layer_style", {"layer": "communes_old_id"}, self.LAYERS) == "communes_old_id"
+        assert missing_layer("cross_filter", {"source_layer": "routes", "target_layers": ["communes", "ecoles"]},
+                             self.LAYERS) == "ecoles"
+        assert missing_layer("set_layer_options", {"layers": [{"layer": "communes", "exploring": {"field": "nom"}},
+                                                              {"layer": "gone"}]}, self.LAYERS) == "gone"
+
+    def test_a_layer_there_by_id_or_by_name_is_not(self):
+        assert missing_layer("apply_filter", {"layer_name": "communes", "expression": "x = 'ecoles'"}, self.LAYERS) is None
+        assert missing_layer("cross_filter", {"source_layer": "routes_b2", "target_layers": ["communes_a1"]},
+                             self.LAYERS) is None
+
+    def test_what_names_no_layer_of_the_project_is_not_read(self):
+        """A group renamed, the parameters of Processing (a file there is no layer), the options of a layer."""
+        assert missing_layer("rename_layer", {"layer": "Fond", "name": "Base", "group": True}, self.LAYERS) is None
+        assert missing_layer("run_algorithm", {"algorithm": "native:buffer", "parameters": {
+            "INPUT": "/data/rivers.shp", "OUTPUT": "TEMPORARY_OUTPUT"}}, self.LAYERS) is None
+        assert missing_layer("set_layer_options", {"layers": [{"layer": "communes", "exploring": {"field": "nom"}}]},
+                             self.LAYERS) is None
+        assert missing_layer("clear_filters", {}, self.LAYERS) is None
 
 
 def _cross(source="zones", target="communes"):
