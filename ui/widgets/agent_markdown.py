@@ -420,6 +420,7 @@ class _Blocks:
         cell_width = (self.width or MIN_COLUMN_WIDTH * columns) // (2 if stacked else columns)
         chunk = max(4, min(18, cell_width // 10 - 1)) if self.width is not None else 24
         # A long path must wrap inside its cell, rather than setting the minimum width of the whole table.
+
         def wrap(text):
             return re.sub(r'[^\s\u200b]{' + str(chunk + 1) + r',}',
                           lambda match: '\u200b'.join(match[0][at:at + chunk]
