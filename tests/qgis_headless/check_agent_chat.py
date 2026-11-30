@@ -2963,6 +2963,8 @@ def check_recipes(chat, provider, settings, ask, layer):
     chat._refresh_recipes()
     check("recipes: a failed step stops the recipe", chat.run_recipe("r9") is False and layer.subsetString() == "",
           layer.subsetString())
+    check("recipes: the stop names the layer the step needed", "absente" in chat._transcript[-1]["text"]
+          and "no longer in the project" in chat._transcript[-1]["text"], chat._transcript[-1:])
 
     write_recipes(read_recipes() + [{"id": "r10", "name": "Deux pas", "request": "", "steps": [
         {"tool": "apply_filter", "arguments": big, "label": "filtre"},
@@ -2979,6 +2981,7 @@ def check_recipes(chat, provider, settings, ask, layer):
     settings()
     layer.setSubsetString("")
 
+    check_recipe_from_the_chat(chat, provider, settings, ask, layer)
     check_recipe_made_layers(chat, provider, ask, layer)
     check_live_recipes(chat, panel, layer)
     write_recipes([])
@@ -3255,6 +3258,65 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
           and "Nothing changes until you click one." not in panel.thread.toPlainText(), (busy, two, len(links())))
     chat.new_conversation()
     settings()
+
+
+def check_recipe_from_the_chat(chat, provider, settings, ask, layer):
+    """run_recipe (P13 of the audit of 2026-11-29): the agent asked to run a recipe runs nothing in the request; the
+    recipe starts once the request ended, as a turn of its own, as the button of the History runs it. Recipe r1
+    (Grandes communes: the filter ``big`` on communes) is kept by check_recipes."""
+    from filter_mate.adapters.agent.turn_checkpoint import TurnCheckpoint
+
+    big = '"pop" > 1000'
+
+    def answered(index=1):
+        """What the request ``index`` sent back to the model: the result of the tool."""
+        return json.dumps(provider.requests[index]["body"]["messages"][-1], ensure_ascii=False)
+
+    settings()
+    layer.setSubsetString("")
+    provider.reset((200, {}, tool_turn("run_recipe", {"recipe_id": "r1"})), (200, {}, text_turn("ok")))
+    ask("rejoue la recette Grandes communes")
+    try:  # the tool result is JSON inside the message: read it, not its escaped text
+        said = json.loads(provider.requests[1]["body"]["messages"][-1]["content"][0]["content"])
+    except (IndexError, KeyError, TypeError, ValueError):
+        said = {}
+    check("recipes from the chat: run_recipe answers that it is scheduled", said.get("scheduled") is True
+          and said.get("recipe") == "Grandes communes", answered()[-300:])
+    ran = wait(lambda: layer.subsetString() == big and not chat.chat_busy(), 10)
+    applied = [turn for turn in TurnCheckpoint.turns() if turn.get("applied")]
+    check("recipes from the chat: it runs once the request ended, without another request to the model", ran
+          and len(provider.requests) == 2, (layer.subsetString(), len(provider.requests)))
+    check("recipes from the chat: a turn of its own in the history", applied and applied[-1]["request"] == "Recipe: Grandes communes",
+          applied[-1:] if applied else None)
+    chat._on_undo()
+    check("recipes from the chat: Undo takes the run back as one turn", layer.subsetString() == "", layer.subsetString())
+
+    provider.reset((200, {}, tool_turn("run_recipe", {"recipe_id": "r99"})), (200, {}, text_turn("ok")))
+    ask("rejoue la recette 99")
+    wait(lambda: False, 0.5)
+    check("recipes from the chat: an unknown recipe is refused, the recipes listed, nothing runs", "no recipe" in answered()
+          and "Grandes communes" in answered() and layer.subsetString() == "", answered()[-300:])
+
+    settings(posture="respond")
+    provider.reset((200, {}, tool_turn("run_recipe", {"recipe_id": "r1"})), (200, {}, text_turn("ok")))
+    ask("rejoue la recette Grandes communes")
+    wait(lambda: False, 0.5)
+    check("recipes from the chat: refused in Answer, nothing runs", "Answer mode" in answered() and layer.subsetString() == "",
+          (answered()[-300:], layer.subsetString()))
+    settings()
+
+    # A layer renamed since the recipe was kept: the run stops and says which layer it needed.
+    name = layer.name()
+    layer.setName("communes renommées")
+    try:
+        check("recipes from the chat: a layer renamed since stops the run", chat.run_recipe("r1") is False
+              and layer.subsetString() == "", layer.subsetString())
+        check("recipes from the chat: the stop names the layer the step needed", "communes" in chat._transcript[-1]["text"]
+              and "no longer in the project" in chat._transcript[-1]["text"], chat._transcript[-1:])
+    finally:
+        layer.setName(name)
+    layer.setSubsetString("")
+    chat.new_conversation()
 
 
 def check_recipe_made_layers(chat, provider, ask, layer):

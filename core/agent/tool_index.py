@@ -113,6 +113,7 @@ SUMMARIES = {
     "remove_project_note": "Forget a note of this project",
     "save_recipe": "Keep a request's changes as a recipe",
     "remove_recipe": "Forget a recipe",
+    "run_recipe": "Run a recipe again once this request ends",
     "create_widget": "AGENT control to explore a layer",
     "remove_widget": "Remove a widget",
     "show_chart": "A Python chart in the chat",

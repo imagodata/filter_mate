@@ -770,6 +770,137 @@ def test_closing_the_dock_stops_a_recipe(ctrl_module, controller, monkeypatch):
     assert ran == [1] and controller._checkpoint.committed == 1  # the step that ran stays, undoable
 
 
+# --- run_recipe: the agent asked to run a recipe (P13 of the audit of 2026-11-29) ----------------------------------
+
+
+def _paint_recipe(ctrl_module, controller, monkeypatch, painted, handler=None):
+    """A recipe r1 of two steps of a tool "paint", and the timers of Qt held until the test fires them."""
+    catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
+    paint = catalog.ToolSpec("paint", "Change something here.", {"type": "object", "properties": {}})
+    monkeypatch.setattr(controller, "tools_and_handlers", lambda values, for_chat=True: (
+        [paint], {"paint": handler or (lambda arguments: painted.append(arguments["n"]) or {"ok": True})}, []))
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "Dense", "request": "", "steps": [
+        {"tool": "paint", "arguments": {"n": 1}, "label": "one"}, {"tool": "paint", "arguments": {"n": 2}, "label": "two"}]}]
+    later = []
+    monkeypatch.setattr(ctrl_module.QTimer, "singleShot", lambda delay, callback: later.append(callback))
+    return later
+
+
+def _ask_for_the_recipe(ctrl_module, controller, answers, recipe_id="r1"):
+    """A request whose one tool is run_recipe, its answer in ``answers``; the engine and its transport."""
+    def tool(arguments):
+        try:
+            answers.append(controller._run_recipe_tool({"recipe_id": recipe_id}))
+        except ctrl_module.ToolFailure as exc:
+            answers.append(str(exc))
+        return {"ok": True}
+    engine, transport = _engine(ctrl_module, controller, tool)
+    controller._on_send("rejoue la recette Dense")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    return engine, transport
+
+
+def test_run_recipe_starts_the_recipe_once_the_request_ended(ctrl_module, controller, monkeypatch):
+    painted, answers = [], []
+    later = _paint_recipe(ctrl_module, controller, monkeypatch, painted)
+    _engine_, transport = _ask_for_the_recipe(ctrl_module, controller, answers)
+    assert answers == [{"scheduled": True, "recipe": "Dense", "steps": 2, "note": answers[0]["note"]}]
+    assert "turn of its own" in answers[0]["note"]
+    assert painted == [] and later == []  # nothing during the request
+    controller.panel.reset_mock()
+    transport.starts[-1](_end_turn(ctrl_module))
+    assert painted == [] and len(later) == 1  # out of the callback of the engine
+    controller.panel.hold_queued.assert_called_once()  # the requests waiting go after the recipe
+    hold = controller.panel.hold_queued.return_value
+    hold.__exit__.assert_not_called()
+    later.pop()()
+    assert painted == [1, 2]
+    controller.panel.add_user.assert_called_with("Recipe: Dense")  # its own turn, as from the panel
+    hold.__exit__.assert_called_once()
+    assert controller._recipe_after is None and not controller.chat_busy()
+
+
+def test_run_recipe_of_an_unknown_id_lists_the_recipes_and_schedules_nothing(ctrl_module, controller, monkeypatch):
+    painted, answers = [], []
+    later = _paint_recipe(ctrl_module, controller, monkeypatch, painted)
+    _engine_, transport = _ask_for_the_recipe(ctrl_module, controller, answers, recipe_id="r9")
+    assert "no recipe 'r9'" in answers[0] and '"recipe_id": "r1"' in answers[0] and '"name": "Dense"' in answers[0]
+    assert controller._recipe_after is None
+    transport.starts[-1](_end_turn(ctrl_module))
+    assert later == [] and painted == []
+
+
+def test_run_recipe_runs_one_recipe_per_request(ctrl_module, controller, monkeypatch):
+    painted = []
+    _paint_recipe(ctrl_module, controller, monkeypatch, painted)
+    ctrl_module._test_recipes.recipes.append({"id": "r2", "name": "Other", "request": "", "steps": [
+        {"tool": "paint", "arguments": {"n": 3}, "label": "three"}]})
+    assert controller._run_recipe_tool({"recipe_id": "r1"})["scheduled"] is True
+    assert controller._run_recipe_tool({"recipe_id": "r1"})["scheduled"] is True  # the same one again
+    with pytest.raises(ctrl_module.ToolFailure, match="one recipe runs per request"):
+        controller._run_recipe_tool({"recipe_id": "r2"})
+
+
+@pytest.mark.parametrize("ending", ["failed", "stopped", "project", "conversation"])
+def test_run_recipe_does_not_start_after_a_request_that_did_not_end_well(ctrl_module, controller, monkeypatch, ending):
+    painted, answers = [], []
+    later = _paint_recipe(ctrl_module, controller, monkeypatch, painted)
+    engine, transport = _ask_for_the_recipe(ctrl_module, controller, answers)
+    assert answers[0]["scheduled"] is True
+    if ending == "failed":
+        transport.starts[-1](_failure(ctrl_module))
+    elif ending == "stopped":
+        controller._on_stop()
+    elif ending == "project":
+        FakeQgsProject.project.cleared.emit()
+    else:
+        controller.new_conversation()
+    for callback in later:
+        callback()
+    assert painted == [] and controller._recipe_after is None
+    assert ("Recipe: Dense",) not in [call.args for call in controller.panel.add_user.call_args_list]
+
+
+@pytest.mark.parametrize("meanwhile", ["project", "project_read", "conversation", "dock_closed"])
+def test_run_recipe_does_not_start_when_something_comes_before_it(ctrl_module, controller, monkeypatch, meanwhile):
+    """Between the end of the request and the start of the recipe (the next turn of the event loop)."""
+    painted, answers = [], []
+    later = _paint_recipe(ctrl_module, controller, monkeypatch, painted)
+    _engine_, transport = _ask_for_the_recipe(ctrl_module, controller, answers)
+    transport.starts[-1](_end_turn(ctrl_module))
+    assert len(later) == 1
+    if meanwhile == "project":
+        FakeQgsProject.project.cleared.emit()
+    elif meanwhile == "project_read":
+        FakeQgsProject.project.readProject.emit()
+    elif meanwhile == "conversation":
+        controller.new_conversation()
+    else:
+        controller.stop()
+    controller.panel.reset_mock()
+    hold = controller.panel.hold_queued.return_value
+    later.pop()()
+    assert painted == [] and controller._recipe_after is None
+    controller.panel.add_user.assert_not_called()
+    hold.__exit__.assert_called_once()  # the requests waiting are free to go
+
+
+def test_a_recipe_step_on_a_layer_gone_says_which_layer(ctrl_module, controller, monkeypatch):
+    """P13: a recipe names the layers of the project as the model did; renamed since, the tool only says "Layer not
+    found", the run says which layer the step needed."""
+    def paint(arguments):
+        raise ctrl_module.ToolFailure("Layer not found.")
+    _paint_recipe(ctrl_module, controller, monkeypatch, [], handler=paint)
+    ctrl_module._test_recipes.recipes[0]["steps"][0]["arguments"] = {"layer": "communes 2024"}
+    FakeQgsProject.project.layers = {"communes_a1": types.SimpleNamespace(name=lambda: "communes")}
+    assert controller.run_recipe("r1") is False
+    note = controller.panel.add_note.call_args[0][0]
+    assert note == "Step 1 failed: The layer communes 2024 is no longer in the project."
+    ctrl_module._test_recipes.recipes[0]["steps"][0]["arguments"] = {"layer": "communes"}
+    assert controller.run_recipe("r1") is False  # the layer is there: the words of the tool
+    assert controller.panel.add_note.call_args[0][0].startswith("Step 1 failed: Layer not found.")
+
+
 # --- 6: Undo of the action bar during a turn --------------------------------------------------------------------
 
 

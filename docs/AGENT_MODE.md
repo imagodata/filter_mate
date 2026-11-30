@@ -640,9 +640,19 @@ nothing is sent, nothing is paid, and it works with no provider set up. `core/ag
   only, never "for this conversation". The first step declined or failed stops the recipe, and **Stop** stops it
   before its next step; the steps before stay. A run is one turn of the history, undone as one. It is the user's own
   action: the next request tells the model what changed, as for a filter set by hand.
+- Or by asking the agent ("rejoue la recette communes denses"): `run_recipe` (a tool of the chat alone, by
+  `recipe_id`) runs nothing in the request. It checks the recipe is one of this project (else its answer lists them),
+  and the recipe starts once the request ended well, as a turn of its own, exactly as **Run without the model** runs it:
+  same questions, same stop on a step declined or failed, same Stop. A request that fails or is stopped, Stop, the dock
+  closed, another conversation or another project before it starts: it does not start. The requests waiting in the line
+  go after it. One recipe per request. The tool is one of the agent's own (`AGENT_OWN`): refused in Answer, asked in
+  Propose, run in Act and Auto; what the steps do is asked by the run itself, so the tool adds no permission. The model
+  never calls the steps itself (its description and that of `save_recipe` say so).
 - What a step reads is read again at each run: a cross filter from the selection filters from the selection of the
   moment, and a layer is found by its name. A step that needs a tool the settings now leave out (attribute values not
-  shared, a source unticked) stops the recipe and says so.
+  shared, a source unticked) stops the recipe and says so. A layer of the project is not followed: renamed since, or
+  removed and added again (a new id, for a step that named it by id), the step fails and the run says which layer it
+  needed ("The layer … is no longer in the project", `missing_layer`), not only the "Layer not found" of the tool.
 - A layer made by a step (the output of `run_algorithm`, `segment_objects`, `add_layer`…) is a new layer at each run,
   with a new id. Each step keeps the layers it made (`made`: their ids and names, the layers new in the project after
   the call). At a run, the layers the step makes again are paired with those by name; when exactly one is left on each
@@ -660,7 +670,7 @@ nothing is sent, nothing is paid, and it works with no provider set up. `core/ag
   as made by it; a layer made by code or a connector, which are not kept, is not followed; an id inside a longer text
   (an expression, `aggregate('id', …)`) is not replaced.
 - The recipes go with each request as data: the name and the tools of each one, never their arguments nor the words
-  of the file, so the model can name them or forget one (`remove_recipe`). Keeping or forgetting a recipe through the
+  of the file, so the model can name them, run one (`run_recipe`) or forget one (`remove_recipe`). Keeping or forgetting a recipe through the
   agent is undone with the turn (`("recipes", "", before, after)` in `adapters/agent/turn_effects.py`), unless the
   recipes were changed from the History since: those are left as they are. From the History, removing asks first and is not
   a step of the history.
@@ -1579,7 +1589,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-329 cases in French and English (54 shared, 175 with the skills, 67 of the modes and permissions, 33 of coverage; 325
+334 cases in French and English (54 shared, 175 with the skills, 71 of the modes and permissions, 34 of coverage; 330
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

@@ -113,8 +113,13 @@ BUFFER_TOOLS = frozenset({"update_features", "add_features", "add_field"})
 CODE_TOOLS = frozenset({"run_pyqgis", "run_chart_code"})
 # What the user asks of the agent about its own work: its history, its notes and its recipes. And the questions it
 # asks them (ask_user): an answer changes nothing and authorizes nothing. They run at every level.
+# run_recipe (2026-11-30, audit P13) changes nothing itself: it starts the recipe once the request ended, as the button
+# of the panel does, and each step is then asked under the policy of a recipe run (never less than Act, exports,
+# removals and deletions asked even in Auto). So it is one of them, not a class of its own: refused in Answer, asked in
+# Propose (as every tool that is not a read, by the mode), run in Act and Auto; no rule of the Tools tab, no "never ask
+# again" (those of the steps apply to the run).
 AGENT_OWN = frozenset({"undo_agent_step", "add_project_note", "remove_project_note", "save_recipe", "remove_recipe",
-                       "ask_user"})
+                       "run_recipe", "ask_user"})
 # The settings of FilterMate itself (config.json, a file of this machine, kept beyond the project): always shown to
 # the user before and after, at every level, advisor included (2026-11-12, decided with the user); at the autonomous
 # level, how the panel looks changes without a question. The settings of the agent are refused by the tool itself.
