@@ -418,6 +418,11 @@ Sumasang-ayon po ba kayo?</translation>
         <translation>Mga mungkahi: walang magbabago hangga't hindi ka nagki-click ng isa.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Wala pang mungkahi sa ngayon.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Mga mungkahi</translation>
@@ -1512,6 +1517,51 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Nasa linya sa ibaba muli ang kahilingan: ipadala itong muli kapag handa ka na.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Pinayagan, at hindi na itatanong</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Pinayagan para sa natitira sa kahilingang ito</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Oo sa {} sa bawat pag-uusap. Nakasulat sa mga setting, tab na Mga Pahintulot: alisin ito roon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Oo sa bawat iba pang tanong ng kahilingang ito na maaaring payagan: hindi ang code, mga setting o connector. Magtatanong ulit ang susunod na kahilingan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Oo sa {}, at sa bawat iba pang tanong ng kahilingang ito na maaaring payagan, maliban sa ibang address o layer. Magtatanong ulit ang susunod na kahilingan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Huwag nang magtanong</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Payagan para sa pag-uusap na ito</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Payagan ang natitira sa kahilingang ito</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Oo, at…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3317,6 +3367,26 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
         <translation>Buksan ang mga setting</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Ang pinayagan mo mula sa isang card gamit ang “Huwag nang magtanong”: ginagawa ito ng agent nang hindi nagtatanong, sa bawat pag-uusap, sa chat lang (nagtatanong pa rin ang mga recipe at iba pang application). I-untick ang isang linya para tanungin ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Huwag nang magtanong</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>HUWAG NANG MAGTANONG</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Mga file ng computer na ito (magdagdag ng layer)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3548,6 +3618,11 @@ I-on ang MCP server?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Aktibidad ng agent: mga iminumungkahing pagkilos</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Ang isang click ay magpapatingin sa agent sa mapa at magmumungkahi ng mga pagkilos: ilang kahilingan ang ipapadala sa model, kasama ang larawan ng mapa kung nakakabasa ng larawan ang model. I-right-click para sa iba pang pagkilos.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

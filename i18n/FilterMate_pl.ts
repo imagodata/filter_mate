@@ -418,6 +418,11 @@ Czy wyraża Pan/Pani zgodę?</translation>
         <translation>Propozycje: nic się nie zmieni, dopóki nie klikniesz jednej z nich.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Na razie brak propozycji.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Propozycje</translation>
@@ -1512,6 +1517,51 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Żądanie wraca do wiersza poniżej: wyślij je ponownie, gdy zechcesz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Zezwolono, bez ponownego pytania</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Zezwolono na resztę tego żądania</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Tak dla {} w każdej rozmowie. Zapisane w ustawieniach, na karcie Uprawnienia: usuń to tam.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Tak dla każdego innego pytania z tego żądania, na które można zezwolić: nie dla kodu, ustawień ani łączników. Następne żądanie zapyta ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Tak dla {} oraz dla każdego innego pytania z tego żądania, na które można zezwolić, z wyjątkiem innego adresu lub innej warstwy. Następne żądanie zapyta ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Nie pytaj ponownie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Zezwól dla tej rozmowy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Zezwól na resztę tego żądania</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Tak, i…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3317,6 +3367,26 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
         <translation>Otwórz ustawienia</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>To, na co zezwolono z karty przyciskiem „Nie pytaj ponownie”: agent robi to bez pytania, w każdej rozmowie, tylko w czacie (przepisy i inne aplikacje nadal pytają). Odznacz wiersz, aby znów być pytanym.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Nie pytaj ponownie</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>NIE PYTAJ PONOWNIE</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Pliki tego komputera (dodanie warstwy)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3548,6 +3618,11 @@ Włączyć serwer MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Aktywność agenta: proponowane działania</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Kliknięcie sprawia, że agent ogląda mapę i proponuje działania: do modelu trafia kilka żądań, z obrazem mapy, jeśli model potrafi czytać obrazy. Kliknij prawym przyciskiem myszy, aby zobaczyć pozostałe działania.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -418,6 +418,11 @@ Do you agree?</source>
         <translation>सुझाव: जब तक आप किसी एक पर क्लिक नहीं करते, कुछ नहीं बदलता।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>अभी कोई सुझाव नहीं है।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>सुझाव</translation>
@@ -1512,6 +1517,51 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>अनुरोध नीचे की पंक्ति में वापस है: जब चाहें उसे दोबारा भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>अनुमति दी गई, और फिर नहीं पूछा जाएगा</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>इस अनुरोध के बाक़ी हिस्से के लिए अनुमति दी गई</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>सभी बातचीतों में {} के लिए हाँ। सेटिंग्स के अनुमतियाँ टैब में लिखा जाता है: इसे वहीं से हटाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>इस अनुरोध के उन सभी अन्य प्रश्नों के लिए हाँ जिनकी अनुमति दी जा सकती है: कोड, सेटिंग्स या कनेक्टर नहीं। अगला अनुरोध फिर पूछेगा।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>{} के लिए हाँ, और इस अनुरोध के उन सभी अन्य प्रश्नों के लिए भी हाँ जिनकी अनुमति दी जा सकती है, किसी दूसरे पते या परत को छोड़कर। अगला अनुरोध फिर पूछेगा।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>फिर न पूछें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>इस बातचीत के लिए अनुमति दें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>इस अनुरोध के बाक़ी हिस्से की अनुमति दें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>हाँ, और…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3317,6 +3367,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>सेटिंग्स खोलें</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>“फिर न पूछें” वाले कार्ड से आपने जो अनुमति दी: एजेंट उसे बिना पूछे करता है, सभी बातचीतों में, केवल चैट में (रेसिपी और अन्य एप्लिकेशन अब भी पूछते हैं)। दोबारा पूछे जाने के लिए किसी पंक्ति का चयन हटाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>फिर न पूछें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>फिर न पूछें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>इस कंप्यूटर की फ़ाइलें (परत जोड़ना)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3548,6 +3618,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>एजेंट की गतिविधि: सुझाई गई कार्रवाइयाँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>एक क्लिक से एजेंट मानचित्र देखता है और कार्रवाइयाँ सुझाता है: मॉडल को कुछ अनुरोध भेजे जाते हैं, और यदि मॉडल छवि पढ़ सकता है तो मानचित्र की छवि भी साथ जाती है। अन्य कार्रवाइयों के लिए राइट-क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

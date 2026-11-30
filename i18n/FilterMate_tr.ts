@@ -418,6 +418,11 @@ Onaylıyor musunuz?</translation>
         <translation>Öneriler: birine tıklayana kadar hiçbir şey değişmez.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Şimdilik öneri yok.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Öneriler</translation>
@@ -1512,6 +1517,51 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>İstek aşağıdaki satıra geri kondu: hazır olduğunuzda yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>İzin verildi, bir daha sorulmayacak</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Bu isteğin geri kalanı için izin verildi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>{} için tüm konuşmalarda evet. Ayarlarda, İzinler sekmesine yazılır: oradan kaldırın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Bu isteğin izin verilebilecek diğer tüm soruları için evet: kod, ayarlar veya bağlayıcılar hariç. Sonraki istek yeniden sorar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>{} için ve bu isteğin izin verilebilecek diğer tüm soruları için evet; başka bir adres veya katman hariç. Sonraki istek yeniden sorar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Bir daha sorma</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Bu konuşma için izin ver</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Bu isteğin geri kalanına izin ver</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Evet ve…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3317,6 +3367,26 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <translation>Ayarları aç</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>“Bir daha sorma” içeren bir karttan izin verdikleriniz: aracı bunları sormadan, tüm konuşmalarda, yalnızca sohbette yapar (tarifler ve diğer uygulamalar yine de sorar). Yeniden sorulmasını istediğiniz satırın işaretini kaldırın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Bir daha sorma</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>BİR DAHA SORMA</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Bu bilgisayarın dosyaları (katman ekleme)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3548,6 +3618,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Aracı etkinliği: önerilen işlemler</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Bir tıklama aracının haritaya bakmasını ve işlemler önermesini sağlar: modele birkaç istek gönderilir, model görüntü okuyabiliyorsa haritanın görüntüsü de eklenir. Diğer işlemler için sağ tıklayın.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

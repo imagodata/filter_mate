@@ -74,6 +74,7 @@ SOURCES = \
     ../adapters/qgis/coverage_layers/point_cloud_footprint.py \
     ../ui/controllers/agent_chat_controller.py \
     ../ui/controllers/agent_error_texts.py \
+    ../ui/controllers/agent_look.py \
     ../ui/controllers/agent_card_texts.py \
     ../ui/controllers/agent_data.py \
     ../ui/controllers/agent_outputs.py \

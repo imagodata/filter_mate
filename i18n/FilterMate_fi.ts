@@ -418,6 +418,11 @@ Oletteko samaa mieltä?</translation>
         <translation>Ehdotukset: mikään ei muutu, ennen kuin napsautat jotakin.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Ei ehdotusta toistaiseksi.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Ehdotukset</translation>
@@ -1512,6 +1517,51 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Pyyntö on taas alla olevalla rivillä: lähetä se uudelleen, kun olet valmis.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Sallittu, eikä kysytä enää</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Sallittu tämän pyynnön loppuosalle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Kyllä kohteelle {} kaikissa keskusteluissa. Kirjoitetaan asetuksiin, Käyttöoikeudet-välilehdelle: poista se sieltä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Kyllä kaikille muille tämän pyynnön kysymyksille, jotka voidaan sallia: ei koodille, asetuksille eikä liittimille. Seuraava pyyntö kysyy uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Kyllä kohteelle {} ja kaikille muille tämän pyynnön kysymyksille, jotka voidaan sallia, paitsi toiselle osoitteelle tai tasolle. Seuraava pyyntö kysyy uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Älä kysy enää</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Salli tälle keskustelulle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Salli loput tästä pyynnöstä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Kyllä, ja…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3317,6 +3367,26 @@ Jos valitset Ei, tiedot säilyvät QGISin väliaikaisessa kansiossa ja häviäv�
         <translation>Avaa asetukset</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Mitä olet sallinut kortista, jossa lukee “Älä kysy enää”: agentti tekee sen kysymättä, kaikissa keskusteluissa, vain chatissa (reseptit ja muut sovellukset kysyvät edelleen). Poista rivin valinta, jos haluat, että sinulta kysytään uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Älä kysy enää</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>ÄLÄ KYSY ENÄÄ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Tämän tietokoneen tiedostot (tason lisäys)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3548,6 +3618,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Agentin toiminta: ehdotetut toiminnot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Napsautus saa agentin katsomaan karttaa ja ehdottamaan toimintoja: malliin lähetetään muutama pyyntö, ja mukana on kuva kartasta, jos malli osaa lukea kuvia. Napsauta hiiren kakkospainikkeella nähdäksesi muut toiminnot.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

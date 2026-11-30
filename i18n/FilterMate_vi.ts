@@ -418,6 +418,11 @@ Quý vị có đồng ý không?</translation>
         <translation>Gợi ý: không có gì thay đổi cho đến khi bạn nhấp vào một gợi ý.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Hiện chưa có gợi ý nào.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Gợi ý</translation>
@@ -1512,6 +1517,51 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Yêu cầu đã được đặt lại vào dòng bên dưới: gửi lại khi bạn sẵn sàng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Đã cho phép, và sẽ không hỏi lại nữa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Đã cho phép cho phần còn lại của yêu cầu này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Có cho {} trong mọi cuộc trò chuyện. Được ghi trong cài đặt, thẻ Quyền: hãy gỡ bỏ ở đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Có cho mọi câu hỏi khác của yêu cầu này có thể được cho phép: không gồm mã, cài đặt hoặc trình kết nối. Yêu cầu tiếp theo sẽ hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Có cho {} và cho mọi câu hỏi khác của yêu cầu này có thể được cho phép, trừ địa chỉ hoặc lớp khác. Yêu cầu tiếp theo sẽ hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Không hỏi lại nữa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Cho phép cho cuộc trò chuyện này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Cho phép phần còn lại của yêu cầu này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Có, và…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3317,6 +3367,26 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Mở cài đặt</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Những gì bạn đã cho phép từ một thẻ bằng “Không hỏi lại nữa”: tác tử thực hiện mà không hỏi, trong mọi cuộc trò chuyện, chỉ trong khung chat (công thức và các ứng dụng khác vẫn hỏi). Bỏ chọn một dòng để được hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Không hỏi lại nữa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>KHÔNG HỎI LẠI NỮA</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Tệp của máy tính này (thêm lớp)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3548,6 +3618,11 @@ Bật máy chủ MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Hoạt động của tác tử: các thao tác được đề xuất</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Một lần nhấp khiến tác tử xem bản đồ và đề xuất các thao tác: một vài yêu cầu được gửi đến mô hình, kèm ảnh bản đồ nếu mô hình đọc được ảnh. Nhấp chuột phải để xem các thao tác khác.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

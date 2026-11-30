@@ -228,6 +228,8 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.controllers.agent_mcp_bridge", AgentMcpBridge=FakeBridge)
     _module(monkeypatch, ".ui.controllers.agent_charts", AgentCharts=FakeCharts, file_stem=str)
     _module(monkeypatch, ".ui.controllers.agent_data", AgentDataController=MagicMock())
+    _module(monkeypatch, ".ui.controllers.agent_look", LookTurn=lambda host: types.SimpleNamespace(
+        busy=False, cancel=lambda: None, start=lambda values, language="": False))
     _module(monkeypatch, ".ui.controllers.agent_outputs", AgentOutputsController=MagicMock())
     _module(monkeypatch, ".ui.widgets.agent_panel", ANSWER_CONVERSATION="conversation", ANSWER_NO="no",
             ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str, preset_label=str)
@@ -1253,11 +1255,12 @@ def test_no_card_asks_each_action_while_nothing_runs(ctrl_module, controller):  
 
 def test_the_error_card_sends_the_last_request_again(ctrl_module, controller, monkeypatch):  # noqa: F811
     sent = []
-    monkeypatch.setattr(controller, "_on_send", lambda text, mode="", queued=False: sent.append((text, mode, queued)))
+    monkeypatch.setattr(controller, "_on_send", lambda text, mode="", queued=False, continues=False: sent.append(
+        (text, mode, queued, continues)))
     controller.panel.input.text.return_value = "unfinished draft"
     request, generation = controller._memory_request, controller._memory_generation
     controller._retry_failed("filter the parcels", "propose", request, generation)
-    assert sent == [("filter the parcels", "propose", True)]
+    assert sent == [("filter the parcels", "propose", True, True)]  # the same request: it keeps its "rest"
     controller._memory_request += 1
     controller._retry_failed("filter the parcels", "act", request, generation)
     assert len(sent) == 1

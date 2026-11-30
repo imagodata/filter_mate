@@ -35,12 +35,13 @@ def test_the_limit_of_steps_is_a_pause_with_a_button_to_go_on(ctrl_module, contr
     label, go_on = controller.panel.add_link.call_args[0]
     assert label == "Continue"
     sent = []
-    controller._on_send = lambda text, mode="": sent.append((text, mode))
+    controller._on_send = lambda text, mode="", continues=False: sent.append((text, mode, continues))
     go_on()
     go_on()  # a second click sends nothing more
     # Audit of 2026-11-24: Continue goes on in the mode of the paused request, not the picked one (after the Go
     # of a plan that is Act; going on in Plan would write more plan instead of carrying it out).
-    assert sent == [("Go on with what is left of the request.", controller._request_mode)]
+    # It goes on with the same request: what was allowed for the rest of it stays (continues).
+    assert sent == [("Go on with what is left of the request.", controller._request_mode, True)]
 
 
 def test_the_button_does_nothing_while_a_request_runs(ctrl_module, controller):  # noqa: F811
@@ -73,3 +74,16 @@ def test_a_layer_named_by_its_name_or_unknown_stays_as_written(ctrl_module, cont
     assert controller._describe(call) == "Style of Milieux naturels"
     many = _messages().ToolCallPart("c2", "set_layer_options", {"layers": [{"layer": "a"}, "b"]})
     assert controller._layer_names(many) == ("a", "b")
+
+
+def test_a_link_of_an_earlier_request_goes_nowhere(ctrl_module, controller):  # noqa: F811
+    """What was allowed for "the rest" of a request is not for the next one: the Continue of a request that was
+    followed by another sends nothing (review of 2026-11-30)."""
+    _engine(ctrl_module, controller, lambda arguments: {})
+    controller._offer_to_go_on()
+    _label, go_on = controller.panel.add_link.call_args[0]
+    sent = []
+    controller._on_send = lambda *args, **kwargs: sent.append(args)
+    controller._memory_request += 1  # another request was sent since
+    go_on()
+    assert sent == []

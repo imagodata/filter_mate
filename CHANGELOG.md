@@ -23,6 +23,42 @@ All notable changes to FilterMate will be documented in this file.
   cut to an area, as the tool of the agent does. Tests: `check_stream_zone.py` (filter, gzip), `check_agent_area_chip.py`,
   unit tests of the words and of the choice, two cases of the evaluation bench.
 
+- Agent, two more answers on a permission card, in the chat only (5.1.4): **Allow the rest of this request** and **Never
+  ask again**, behind a "Yes, and…" button beside No and Yes, each with what it covers written under it, with "Allow for
+  this conversation". *The rest*: yes to this question and to every other question of the request under way that can be
+  allowed, without changing the mode; the next request asks again, a Continue or a Send it again of the same request
+  does not; it also ends when the request is done or stopped (an address or a layer is covered only as far as its
+  card showed it). *Never ask again*: yes in every conversation, written in the settings (`standing`) and listed, ticked,
+  in the Permissions tab under NEVER ASK AGAIN, where unticking it asks again: a tool as a whole, or the files of this
+  computer for `add_layer`; not an address (a server answers with a redirection to any public address: tick the source of
+  data in the Sources tab instead). Never covered, whatever the answer: a protected layer, a tool turned to Never or
+  Always ask, code, the settings of FilterMate (their profile too), the tools of the connectors and the loading of one;
+  `delete_features` has no "never ask again" (features lost for good once saved). Propose offers neither: it shows
+  everything. Recipes and the MCP server of the plugin never receive them: their policy reads the exceptions by tool and
+  nothing of these. Tests: `tests/unit/agent/test_permission_answers.py` (the matrix mode x answer x class of tool),
+  six cases of `scripts/agent_eval_modes.json` (the bench plays the answers `rest` and `always`),
+  `tests/qgis_headless/check_agent_cards.py`. Found on the way and fixed: the MCP server of the plugin built its policy
+  with the exceptions of the Tools tab as its *granted* parameter, so a tool set to "Always ask" ran without a question
+  for another application (`tests/unit/ui/controllers/test_agent_mcp_change_step.py`).
+- **A click on the network mark makes the agent look at the map, then propose** (5.1.4). At rest, with a provider set up
+  and something on the map, the click starts a small turn of its own: the agent looks at the map (an image through
+  `view_map` when the model is known to read images and the settings share what an image shows, else the text of the
+  map: `map_context` and the state of the project), then calls a tool only this turn is offered, `propose_actions`, with two
+  to four actions. **Nothing is changed**, whatever the mode picked (the rules of the Answer mode for this turn, the mode
+  of the user untouched, no card of permission; a call to a tool that changes the project is refused). The proposals come
+  out as the buttons the thread already has for the map's (the note *Suggestions: nothing changes until you click one.*
+  and a button each); a click sends its request as a message of the user, in the mode picked, with the usual permissions,
+  and the tooltip of a button is the request it sends. The proposals of the plugin itself (a better CRS, the order of the
+  layers, labels: `core/agent/map_advice.py`) come first, two at most, the model's after, none twice, four in all. What
+  the model writes is cleaned before it becomes a message of the user: one printable line, a label of 60 characters at
+  most, a request of 240, none that begins with `/` or `@`, none twice. **The cost is said**: the tooltip of the mark
+  tells the click sends one request to the model (with an image of the map when it can read one); the thread shows the turn
+  as the others (*Looking at the map…*), Stop ends it and shows nothing of it, and no second turn starts while it runs
+  (a second click opens the small menu, whose first entry is Stop). Without a provider, with nothing on the map, or while a
+  request runs, a click opens the small menu of the mark as before. The turn has its own instructions (a few sentences),
+  its own reads (`map_context`, `list_layers`, `describe_layer`, `filter_state`) and sends nothing of the chat's:
+  the instructions and the tools of an ordinary request are as they were. Tests: `tests/unit/agent/test_look_turn.py`,
+  `tests/unit/ui/widgets/test_agent_panel_ux_qt.py`, `tests/qgis_headless/check_agent_chat.py` (`check_look_at_the_map`).
 - Work area, copy or stream by size, and tools that answer on a web layer (5.1.4). **One cascade for every tool that takes
   an area**: what the request names (a layer of the project, a box `[west, south, east, north]` in degrees, a WKT, a
   place looked up with `find_place` first), else the extent of the data of the project (what its layers hold, never the

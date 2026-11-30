@@ -418,6 +418,11 @@ Do you agree?</source>
         <translation>ጥቆማዎች፦ አንዱን እስክትጫን ድረስ ምንም አይለወጥም።</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>ለአሁን ምንም ጥቆማ የለም።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>ጥቆማዎች</translation>
@@ -1512,6 +1517,51 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>ጥያቄው ከታች ባለው መስመር ተመልሷል፦ ዝግጁ ሲሆኑ እንደገና ይላኩት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>ተፈቅዷል፣ ከእንግዲህ አይጠየቅም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>ለዚህ ጥያቄ ቀሪ ክፍል ተፈቅዷል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>አዎ ለ{} በሁሉም ውይይቶች። በቅንብሮች፣ በፈቃዶች ትር ውስጥ ተጽፏል፦ ከዚያ ያስወግዱት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>አዎ፣ ሊፈቀዱ ለሚችሉ የዚህ ጥያቄ ሌሎች የፈቃድ ጥያቄዎች ሁሉ፦ ኮድ፣ ቅንብሮች ወይም አገናኞች አይካተቱም። ቀጣዩ ጥያቄ እንደገና ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>አዎ ለ{}፣ እና ሊፈቀዱ ለሚችሉ የዚህ ጥያቄ ሌሎች የፈቃድ ጥያቄዎች ሁሉ፣ ከሌላ አድራሻ ወይም ንብርብር በስተቀር። ቀጣዩ ጥያቄ እንደገና ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>ዳግመኛ አትጠይቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>ለዚህ ውይይት ፍቀድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>የዚህን ጥያቄ ቀሪ ክፍል ፍቀድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>አዎ፣ እና…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3317,6 +3367,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ቅንብሮችን ክፈት</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>“ዳግመኛ አትጠይቅ” ካለው ካርድ የፈቀዱት፦ ወኪሉ ያለ ጥያቄ ያደርገዋል፣ በሁሉም ውይይቶች፣ በውይይት መስኮቱ ብቻ (ሬሲፒዎች እና ሌሎች መተግበሪያዎች አሁንም ይጠይቃሉ)። እንደገና እንዲጠየቁ አንዱን ምልክት ያንሱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>ዳግመኛ አትጠይቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>ዳግመኛ አትጠይቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>የዚህ ኮምፒውተር ፋይሎች (ንብርብር መጨመር)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3548,6 +3618,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>የወኪሉ እንቅስቃሴ: የተጠቆሙ እርምጃዎች</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>ጠቅታ ወኪሉ ካርታውን እንዲመለከት እና እርምጃዎችን እንዲጠቁም ያደርገዋል፦ ጥቂት ጥያቄዎች ወደ ሞዴሉ ይላካሉ፣ ሞዴሉ ምስል ማንበብ ከቻለ የካርታው ምስልም አብሮ ይላካል። ለሌሎች እርምጃዎች በቀኝ ጠቅ ያድርጉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

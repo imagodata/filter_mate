@@ -445,6 +445,20 @@ handlers accept, and their kind):
   test holds it.
 - The notes of the project and `undo_agent_step` run at every level: the user asks for them, and they change only
   what the agent keeps.
+- **The answers of a card** (2026-11-30; `PermissionPolicy.answers_offered`, `allow_rest`, `standing`; the card is
+  `ui/widgets/agent_thread.ConfirmCard`): No and Yes always, and behind "Yes, and…", each with its scope written under it,
+  *Allow the rest of this request* (`rest`: the other questions of the request under way, ended by its end or its Stop, the next request, a
+  new conversation or another mode, not by a Continue or a Send it again; for `add_layer` and `delete_features` only the
+  address or the layer of the card), *Allow for this conversation* (`conversation`, below) and *Never ask again*
+  (`always`: `AgentSettings.standing`, a list of `standing_key`: a tool, or `add_layer@local` for the files of this
+  computer, never an address: the tool follows the redirections of a server to any public address; the Permissions tab
+  lists it, ticked, to untick). Not offered, and never covered: code, the settings of FilterMate, the
+  tools of the connectors (a connector tool has "this conversation" only) and the loading of one, a tool turned to
+  Always ask, a protected layer (refused before any question), a tool turned to Never, the profile of the settings
+  (`export_settings_profile`: "this conversation" only); no `always` for
+  `delete_features`; nothing at all in Propose. Recipes and the MCP server read none of it (their policies are their own:
+  `tests/unit/agent/test_permission_answers.py` holds it). Several questions of one turn are asked together as ticks,
+  which have no such answers.
 - A question offers "Yes for this conversation": that tool then runs alone until a new conversation, another project or
   another mode. Never for code, asked at every run whatever the mode, nor for the settings of FilterMate. Two tools are allowed for what the
   call reaches, not as a whole (`permissions.grant_key`): `add_layer` for the host of its address (local files are
@@ -566,10 +580,22 @@ handlers accept, and their kind):
   `max`, and `effort_auto` for the default of the model), the same in the menu of the chip and in Model > Reasoning
   effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
   model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
-  begins (`set_working(True)`). A click on the mark opens `activity_menu`, filled by `activity_entries()` when it
-  opens: a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
+  begins (`set_working(True)`). A click on the mark opens `activity_menu` (by hand: `activity_icon.menu()` is `None`), filled by
+  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
   works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
   (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
+- **Look at the map, then propose** (a click on the mark at rest, `core/agent/look_turn.py`, `ui/controllers/agent_look.py`):
+  a second `ChatEngine` beside the one of the chat, with its own session. Instructions of a few sentences
+  (`look_prompt`), reads `map_context`, `list_layers`, `describe_layer`, `filter_state`, `view_map` only when
+  `reads_images(preset, model)` (anthropic `claude-*`, the vision models of openai, mistral and ollama listed there) and
+  `send_values` is on, and `propose_actions`, which is not in the catalog and is offered to this turn only. The policy is
+  the Answer mode's (`PermissionPolicy(posture_level(RESPOND))`), `confirm` answers no: nothing changes and no card is
+  asked, and the mode picked is not touched. Its messages are not in the conversation of the chat, nor in its
+  transcript, nor sent to the model of the chat. What `propose_actions` returns goes through `clean_actions` (one
+  printable line, 60 and 240 characters, no `/` or `@` at the start, no repeat) and `merge` with the map advice of the
+  plugin (two first), then `panel.add_note` and `panel.add_link` (with the request as the tooltip). `chat_busy()` is true
+  during the turn, Stop (`_on_stop`), a project closing and the dock closing cancel it. Without a provider, with no layer
+  or during a request a click opens the menu of the mark (`open_activity_menu`, `activity_entries`).
 - For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
   `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
   `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),
@@ -1518,7 +1544,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-323 cases in French and English (54 shared, 175 with the skills, 61 of the modes and permissions, 33 of coverage; 319
+329 cases in French and English (54 shared, 175 with the skills, 67 of the modes and permissions, 33 of coverage; 325
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
