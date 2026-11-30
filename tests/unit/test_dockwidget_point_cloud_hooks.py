@@ -90,7 +90,7 @@ class TestDockwidgetHooks:
             agent_only = all(
                 (isinstance(node, ast.Assign)
                  and any(name in ast.unparse(node) for name in ("_agent_chat", "undo_walks_agent")))
-                or (isinstance(node, ast.If) and "chat._on_undo" in ast.unparse(node))
+                or (isinstance(node, ast.If) and any(name in ast.unparse(node) for name in ("chat._on_undo", "_step_agent_from_dock")))
                 for node in before)
             assert before and agent_only, \
                 "the point cloud delegation must come first, after the undo of the agent only"

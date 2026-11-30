@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Tests and release (audit of 2026-11-30): `scripts/full_suite.sh` goes to its end again. One Qt binding and one
+  QApplication per run (`tests/conftest.py`, `FILTERMATE_TEST_QT_BINDING`): with PyQt5 and PyQt6 both installed, the
+  two loaded in one process aborted the interpreter. Two tests that broke depending on the order of the files are
+  fixed (a panel whose timer fired during a later test, an API class declared with a QObject left mocked by another
+  module), and a structural test follows the undo of the agent from the dock (#743).
+
 - Dock (audit of 2026-11-30, the leftovers): Undo no longer takes a turn of the agent older than a filter of the dock
   still applied, when that filter was made while a turn since undone ran. A turn of the agent undone or redone from
   the buttons of the dock says what it did in the message bar of QGIS when the AGENT panel is folded. The wait
