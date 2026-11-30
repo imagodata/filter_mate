@@ -358,6 +358,27 @@ def test_once_only_and_only_when_the_undo_kept_it(dock, project, follow):
     dock.settingLayerVariable.emit.assert_not_called()
 
 
+def test_an_expression_being_typed_is_applied_before_the_widgets_are_set_from_the_options(dock, project, follow):
+    """The sync sets the expression widgets from the options of the layer: the text typed and not yet applied (the
+    debounce of the dock) would be replaced by the stored one, and its echo would replace the change that waited."""
+    dock.current_layer = COMMUNES
+    order = []
+    dock._pending_expression_change = ("custom_selection", "\"nom\" = 'x'")
+    dock._expression_debounce_timer = SimpleNamespace(stop=lambda: order.append("stop"))
+    dock._execute_debounced_expression_change = lambda: order.append("apply")
+    dock._synchronize_layer_widgets.side_effect = lambda *args, **kwargs: order.append("sync")
+    assert panel_options.follow_cross_filter(dock, "communes", ["routes"], ["Intersect"], project=project) is True
+    assert order == ["stop", "apply", "sync"]
+
+
+def test_nothing_is_applied_early_without_an_expression_being_typed(dock, project, follow):
+    dock.current_layer = COMMUNES
+    dock._pending_expression_change = None
+    dock._execute_debounced_expression_change = MagicMock()
+    assert panel_options.follow_cross_filter(dock, "communes", ["routes"], ["Intersect"], project=project) is True
+    dock._execute_debounced_expression_change.assert_not_called()
+
+
 def test_a_source_already_shown_gets_its_widgets_only(dock, project, follow):
     """Not a change of layer: that one selects on the map when the selection sync is on."""
     dock.current_layer = COMMUNES

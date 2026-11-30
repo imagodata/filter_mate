@@ -14,16 +14,22 @@ _ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 def _dock_functions():
-    """``agent_has_focus`` and ``launchTaskEvent`` of the dock, compiled alone with the ``_apart`` they read."""
+    """``agent_has_focus`` and ``launchTaskEvent`` of the dock (and the step it calls), with the ``_apart``
+    they read."""
     tree = ast.parse((_ROOT / "filter_mate_dockwidget.py").read_text(encoding="utf-8"))
     apart = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_apart")
     owner = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateDockWidget")
     wanted = [node for node in owner.body if isinstance(node, ast.FunctionDef)
-              and node.name in ("agent_has_focus", "launchTaskEvent")]
+              and node.name in ("agent_has_focus", "launchTaskEvent", "_step_agent_from_dock")]
     namespace = {"logger": MagicMock()}
     module = ast.Module(body=[apart] + wanted, type_ignores=[])
     exec(compile(ast.fix_missing_locations(module), "filter_mate_dockwidget.py", "exec"), namespace)
-    return namespace["agent_has_focus"], namespace["launchTaskEvent"]
+    step = namespace["_step_agent_from_dock"]
+
+    def launch(dock, state, task):
+        dock._step_agent_from_dock = types.MethodType(step, dock)
+        return namespace["launchTaskEvent"](dock, state, task)
+    return namespace["agent_has_focus"], launch
 
 
 def _dock(open_above="agent", below=None, apart=(), chat=True):

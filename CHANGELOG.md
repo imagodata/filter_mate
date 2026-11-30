@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Dock (audit of 2026-11-30, the leftovers): Undo no longer takes a turn of the agent older than a filter of the dock
+  still applied, when that filter was made while a turn since undone ran. A turn of the agent undone or redone from
+  the buttons of the dock says what it did in the message bar of QGIS when the AGENT panel is folded. The wait
+  cursor shows over the map during the reads a click on the canvas starts (object detection in a point cloud) and
+  during a publication of favorites. Field expression, projection and number widgets get their cursor back once
+  enabled again. The menus "Object detector" and "Zone shape" are bubbles, and the menus of the "…" buttons are
+  deleted once closed. A card of the agent no longer takes the focus from an answer with selected text (the next
+  Ctrl+C failed), and the clipboard is read only when something of the thread is selected. The header of the bubble
+  of the mark follows a right-to-left layout. The timeline is read once per change of the stacks, not at every
+  refresh of the Undo and Redo buttons. A custom expression being typed is applied before the agent brings its
+  layer to the FILTERING panel. The cursor policy looks at the window that takes the focus only, and the state of
+  the animated zoom is found by name on the canvas.
+
 - Agent panel (audit of 2026-11-30): the panel no longer freezes when its state changes. The colour of Send (Stop
   while the agent works and the line is empty) and of the microphone was written in the style sheet of the whole
   panel: a first letter typed while the agent works, the start and the end of every request and of a dictation

@@ -99,6 +99,18 @@ def _identity(text: str) -> str:
     return text
 
 
+def delete_when_closed(menu: Any) -> None:
+    """Delete ``menu`` once it has closed: it is a child of its button, and one made per click would pile up on it.
+    Deleted one turn of the event loop after ``aboutToHide`` (never in it): the action chosen is emitted after the menu
+    hides, and a native menu may deliver it later still."""
+    def delete() -> None:
+        try:
+            menu.deleteLater()
+        except RuntimeError:  # already deleted with its parent
+            pass
+    menu.aboutToHide.connect(lambda: QTimer.singleShot(0, delete))
+
+
 # ---------------------------------------------------------------------------
 # Pure helpers (no Qt)
 # ---------------------------------------------------------------------------
@@ -1274,6 +1286,9 @@ class CoverageDockExtras(QObject):
         if button is None:
             return
         menu = self._object_target_menu(button)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate, opened at the pointer
+        delete_when_closed(menu)
         menu.exec(button.mapToGlobal(position))
 
     def zone_tool_on(self) -> bool:
@@ -1395,6 +1410,9 @@ class CoverageDockExtras(QObject):
         if button is None:
             return
         menu = self._zone_shape_menu(button)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate, opened at the pointer
+        delete_when_closed(menu)
         menu.exec(button.mapToGlobal(position))
 
     def _sync_zone_buttons(self, checked: bool) -> None:
@@ -1539,6 +1557,7 @@ class CoverageDockExtras(QObject):
     def _popup(self, button: Any, menu: Any) -> None:
         from ..widgets.bubble_menu import bubble
         bubble(menu, button)  # the bubble of the menus of FilterMate, its tail toward the button
+        delete_when_closed(menu)
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))  # PyQt5 and PyQt6 both spell it exec
 
     def _show_raster_more_menu(self, *_args) -> None:

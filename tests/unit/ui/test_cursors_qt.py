@@ -177,3 +177,74 @@ def test_unload_restores_owned_cursors_and_completion_after_widget_deletion_is_s
     orphan.deleteLater()
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     lease.close()
+
+
+@pytest.mark.parametrize('name, enabled_shape', [('QgsFieldExpressionWidget', Qt.CursorShape.PointingHandCursor),
+                                                 ('QgsProjectionSelectionWidget', Qt.CursorShape.PointingHandCursor),
+                                                 ('QgsDoubleSpinBox', Qt.CursorShape.IBeamCursor)])
+def test_qgis_widgets_set_disabled_get_their_cursor_back_once_enabled(controls, name, enabled_shape):
+    """The dock sets their cursor at set-up (``configure_other_widgets``), forcing the arrow on a disabled one; the
+    policy did not follow them, so they kept the arrow once enabled."""
+    root, *_ = controls
+    base = QtWidgets.QDoubleSpinBox if name == 'QgsDoubleSpinBox' else QtWidgets.QWidget
+    widget = type(name, (base,), {})(root)
+    widget.setEnabled(False)
+    widget.show()
+    _APP.processEvents()
+    cursors.set_cursor_intent(widget, enabled_shape)
+    assert widget.cursor().shape() == Qt.CursorShape.ArrowCursor
+    widget.setEnabled(True)
+    _APP.processEvents()
+    assert widget.cursor().shape() == enabled_shape
+
+
+def test_only_the_window_taking_the_focus_is_looked_at(controls, monkeypatch):
+    root, policy, *_ = controls
+    asked = []
+    monkeypatch.setattr(QtWidgets.QApplication, 'topLevelWidgets', staticmethod(lambda: asked.append(1) or []))
+    policy.adopt_windows()
+    assert asked == []  # the walk over every top-level widget is gone
+    dialog_class = type('PluginDialog', (QtWidgets.QDialog,), {'__module__': _PKG + '.ui.dialogs.example'})
+    dialog = dialog_class()
+    button = QtWidgets.QPushButton('Apply', dialog)
+    dialog.show()
+    dialog.activateWindow()
+    _APP.processEvents()
+    policy.adopt_windows()
+    assert button.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    dialog.close()
+    dialog.deleteLater()
+
+
+def test_the_busy_cursor_of_a_read_after_a_click_on_the_map_shows_over_the_canvas(controls, monkeypatch):
+    """A synchronous read started by a click on the canvas (a point cloud object, a quick publish): the lease covers
+    the viewport of the canvas, taken from ``iface``, and gives its cursor back."""
+    import ast
+    import contextlib
+    import pathlib
+    import sys
+    import types
+    root, *_ = controls
+    viewport = QtWidgets.QWidget(root)
+    canvas = types.SimpleNamespace(viewport=lambda: viewport)
+    monkeypatch.setitem(sys.modules, 'qgis.utils', types.SimpleNamespace(
+        iface=types.SimpleNamespace(mapCanvas=lambda: canvas)))
+    assert cursors.canvas_viewport() is viewport
+    source = pathlib.Path(cursors.__file__).parents[1].joinpath('ui', 'controllers', 'coverage_mode_controller.py')
+    tree = ast.parse(source.read_text(encoding='utf-8'))
+    function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_wait_cursor')
+    function.decorator_list = []  # contextlib is applied below, the relative import is pointed at the private package
+    namespace = {'__package__': _PKG + '.ui.controllers'}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[])), 'wait', 'exec'), namespace)
+    wait_cursor = contextlib.contextmanager(namespace['_wait_cursor'])
+    with wait_cursor(root):
+        assert viewport.cursor().shape() == Qt.CursorShape.BusyCursor
+        assert root.cursor().shape() == Qt.CursorShape.BusyCursor
+    assert not viewport.testAttribute(Qt.WidgetAttribute.WA_SetCursor)
+
+
+def test_without_iface_there_is_no_canvas_viewport(monkeypatch):
+    import sys
+    import types
+    monkeypatch.setitem(sys.modules, 'qgis.utils', types.SimpleNamespace(iface=None))
+    assert cursors.canvas_viewport() is None

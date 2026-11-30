@@ -304,15 +304,35 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
     return task
 
 
+NAVIGATION_WATCHER = 'filtermate_navigation_watcher'
+
+
+def _navigation_watcher(canvas):
+    """The watcher of the navigation of ``canvas``, found among its children, None when there is none yet.
+
+    Not an attribute of ``canvas``: the sip wrapper of the canvas QGIS made is dropped when nothing in Python holds
+    it, and the attributes go with it. Each call then made a watcher of its own, all kept by the canvas (their
+    parent) and all connected to its signals for as long as QGIS runs."""
+    from qgis.PyQt.QtCore import QObject
+    try:
+        watch = canvas.findChild(QObject, NAVIGATION_WATCHER)
+    except (AttributeError, RuntimeError, TypeError):
+        return None
+    return watch if isinstance(getattr(watch, 'revision', None), list) else None
+
+
 def navigation_stamp(canvas):
     """Revision and view of a canvas, including a manual move away and back during an async read."""
-    revision = getattr(canvas, '_filtermate_navigation_revision', None)
+    watch = _navigation_watcher(canvas)
+    revision = watch.revision if watch is not None else None
     if not isinstance(revision, list):
         revision = [0]
         try:
             def changed():
                 revision[0] += 1
             watch = _watcher(changed)
+            watch.setObjectName(NAVIGATION_WATCHER)
+            watch.revision = revision
             watch.setParent(canvas)
             canvas.extentsChanged.connect(watch.changed)
             rotation = getattr(canvas, 'rotationChanged', None)

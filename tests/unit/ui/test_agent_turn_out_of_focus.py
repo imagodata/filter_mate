@@ -14,6 +14,7 @@ import pathlib
 import sys
 import types
 from datetime import datetime
+from typing import Optional
 from unittest.mock import MagicMock
 
 import pytest
@@ -27,8 +28,8 @@ _ROOT = pathlib.Path(__file__).resolve().parents[3]
 _PKG = "fm_agent_turn_out_of_focus_test"
 KEY = "agent-key"
 _DOCK = ("agent_has_focus", "agent_turn_may_follow", "undo_walks_agent", "_agent_turn_walk", "show_agent_turn_state",
-         "launchTaskEvent")
-_HISTORY = ("focus", "agent_walk", "_with_agent_turns", "_agent_focus")
+         "launchTaskEvent", "_step_agent_from_dock")
+_HISTORY = ("focus", "agent_walk", "_with_agent_turns", "_agent_focus", "agent_turns_left")
 
 
 def _functions(file_name, class_name, names, extra=(), **globals_):
@@ -41,6 +42,10 @@ def _functions(file_name, class_name, names, extra=(), **globals_):
     exec(compile(ast.fix_missing_locations(ast.Module(body=module_level + wanted, type_ignores=[])), file_name,
                  "exec"), namespace)
     return namespace
+
+
+same_revision = _functions("ui/controllers/history_controller.py", "HistoryController", ("focus",),
+                           extra=("same_revision",), Optional=Optional, UndoFocus=UndoFocus)["same_revision"]
 
 
 @pytest.fixture
@@ -75,10 +80,13 @@ class World:
 
     def __init__(self, api, open_above="exploring", tab=-1, apart=(), own=None, vector=(), busy=False):
         self.api = api
-        dock_ns = _functions("filter_mate_dockwidget.py", "FilterMateDockWidget", _DOCK, extra=("_apart",))
+        self.messages = []
+        dock_ns = _functions("filter_mate_dockwidget.py", "FilterMateDockWidget", _DOCK, extra=("_apart",),
+                             show_info=lambda text: self.messages.append(("info", text)),
+                             show_warning=lambda text: self.messages.append(("warning", text)))
         history_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _HISTORY,
                                 UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, agent_turns_next=agent_turns_next,
-                                __package__=f"{_PKG}.ui.controllers")
+                                same_revision=same_revision, __package__=f"{_PKG}.ui.controllers")
         sections = types.SimpleNamespace(detached=set(apart), is_open=lambda key: key == open_above,
                                          bottom_key=lambda: {0: "filtering", 1: "exporting"}.get(tab))
         self.chat = types.SimpleNamespace(_on_undo=MagicMock(), _on_redo=MagicMock(), undo_state=lambda: {
@@ -88,8 +96,15 @@ class World:
         self.vector = list(vector)
         self.history = history = types.SimpleNamespace(_dock=dock, _chat=lambda: self.chat)
         history._own_focus = lambda: own if own is not None else UndoFocus(KIND_VECTOR if tab == 0 else "")
-        history.read = lambda: timeline(vector_items(self.vector, [], lambda layer_id: layer_id),
-                                        cross_items(KEY, api.undo, api.redo, lambda layer_id: layer_id, agent=True))
+        self.reads = 0
+
+        def read():
+            self.reads += 1
+            return timeline(vector_items(self.vector, [], lambda layer_id: layer_id),
+                            cross_items(KEY, api.undo, api.redo, lambda layer_id: layer_id, agent=True))
+        history.read = read
+        history.stacks_revision = lambda: (("vector", *self.vector), (KEY, *api.undo), (KEY, *api.redo))
+        history._turns_cache = None
         for name in _HISTORY:
             setattr(history, name, types.MethodType(history_ns[name], history))
         for name in _DOCK:
@@ -270,3 +285,95 @@ def test_the_app_turns_undo_on_for_the_turn_after_the_history_of_the_dock(api, t
     assert dock.pushButton_action_undo_filter.enabled is expected
     assert dock.pushButton_action_redo_filter.enabled is False
     assert world.click("undo") is expected
+
+
+def test_the_timeline_is_read_again_only_when_a_stack_changed(api):
+    """update_undo_redo_buttons asks twice per click and Compare at every ``last_operation``: the three histories were
+    rebuilt each time. The answer is kept until a stack of any history changes."""
+    api.undo, api.redo = [turn(100, "turn")], []
+    world = World(api, tab=-1)
+    for _ in range(5):
+        assert world.buttons() == (True, False)
+    assert world.reads == 1
+    world.vector.append(entry(200, "manual"))  # a filter of the dock, newer than the turn
+    assert world.buttons() == (False, False) and world.reads == 2
+    world.buttons()
+    assert world.reads == 2
+    api.redo, api.undo = api.undo, []  # Undo took the turn
+    world.vector.clear()
+    assert world.buttons() == (False, True) and world.reads == 3
+
+
+def test_a_revision_follows_the_stacks_of_every_history(monkeypatch):
+    """``stacks_revision`` of the real controller: the entries by identity, the keys and the linked runs by value."""
+    first, second = turn(100, "one"), turn(200, "two")
+    state = types.SimpleNamespace(vector_undo=[], vector_redo=[], cross_undo=[], agent_undo=[], runs={})
+    cross = types.SimpleNamespace(sources=lambda: ["dem"], undo_stack=lambda key: list(state.cross_undo),
+                                  redo_stack=lambda key: [])
+    agent = types.SimpleNamespace(undo_stack=lambda key: list(state.agent_undo), redo_stack=lambda key: [])
+    modules = {"": {}, ".core": {}, ".core.services": {},
+               ".core.services.cross_filter_service": {"get_cross_filter_service": lambda: types.SimpleNamespace(
+                   history=cross)},
+               ".adapters": {}, ".adapters.agent": {}, ".adapters.public_api": {},
+               ".adapters.agent.turn_checkpoint": {"HISTORY_KEY": KEY},
+               ".adapters.public_api.operations": {"_api_service": lambda: types.SimpleNamespace(history=agent)}}
+    for suffix, names in modules.items():
+        module = types.ModuleType(_PKG + suffix)
+        module.__path__ = []
+        module.__dict__.update(names)
+        monkeypatch.setitem(sys.modules, _PKG + suffix, module)
+    namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("stacks_revision",),
+                           __package__=f"{_PKG}.ui.controllers")
+    manager = types.SimpleNamespace(get_undo_stack=lambda: list(state.vector_undo),
+                                    get_redo_stack=lambda: list(state.vector_redo))
+    controller = types.SimpleNamespace(
+        _app=lambda: types.SimpleNamespace(history_manager=manager),
+        _coverage=lambda: types.SimpleNamespace(_linked_runs=state.runs, _linked_redo={}))
+    revision = types.MethodType(namespace["stacks_revision"], controller)
+    start = revision()
+    assert same_revision(start, revision())
+    for change in (lambda: state.agent_undo.append(first), lambda: state.cross_undo.append(second),
+                   lambda: state.vector_redo.append(entry(300, "v")),
+                   lambda: state.runs.update(roads=[types.SimpleNamespace(op_id=7)])):
+        before = revision()
+        change()
+        assert not same_revision(before, revision())
+    # Another object with the same content is another entry (identity), the same one is the same revision.
+    replaced = revision()
+    state.agent_undo[:] = [turn(100, "one")]
+    assert not same_revision(replaced, revision())
+
+
+def test_a_turn_undone_from_the_dock_says_so_in_the_message_bar_of_qgis(api):
+    """AGENT folded: the chat says "Restored: ..." in the status line of its panel, which nobody sees. The same words
+    go to the message bar, after the turn; the status line keeps them for when AGENT opens."""
+    api.undo = [turn(100, "filter the buildings")]
+    world = World(api, tab=-1)
+    status = []
+    panel = types.SimpleNamespace(set_status=lambda text, error=False, offer=False: status.append(text))
+    own = panel.set_status
+    world.chat.panel = panel
+    world.chat._on_undo = lambda: panel.set_status("Restored: buildings.", False, False)
+    world.history.focus = lambda: UndoFocus(KIND_AGENT, undo=tuple(api.undo))
+    world.dock.launchTaskEvent(None, "undo")
+    assert world.messages == [("info", "filter the buildings: Restored: buildings.")]
+    assert status == ["Restored: buildings."] and panel.set_status is own  # watched for the call only
+    # A refusal (error) is a warning; with nothing said, nothing is shown.
+    world.chat._on_undo = lambda: panel.set_status("Busy.", True)
+    world.messages.clear()
+    world.dock.launchTaskEvent(None, "undo")
+    assert world.messages == [("warning", "filter the buildings: Busy.")]
+    world.chat._on_undo = lambda: None
+    world.messages.clear()
+    world.dock.launchTaskEvent(None, "undo")
+    assert world.messages == []
+
+
+def test_with_agent_open_its_own_status_line_is_enough(api):
+    api.undo = [turn(100, "turn")]
+    world = World(api, open_above="agent", tab=-1)
+    panel = types.SimpleNamespace(set_status=lambda *args: None)
+    world.chat.panel = panel
+    world.chat._on_undo = lambda: panel.set_status("Restored: x.")
+    world.dock.launchTaskEvent(None, "undo")
+    assert world.messages == []

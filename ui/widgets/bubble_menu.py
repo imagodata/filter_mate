@@ -24,7 +24,7 @@ from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QS
 from qgis.PyQt.QtGui import (
     QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QPainter, QPainterPath, QPen, QPolygonF,
 )
-from qgis.PyQt.QtWidgets import QMenu, QWidget
+from qgis.PyQt.QtWidgets import QMenu, QStyle, QWidget
 
 from ..styles.mockup_design import plugin_is_dark, tokens
 
@@ -271,15 +271,21 @@ class _Look(QObject):
         left = SHADOW + INSET + 14
         height = self.header_height()
         font = self.header_font()
+        direction = self.menu.layoutDirection()
+        # The rows start on the right in a right-to-left language: the dot and the text do too, as they lead them.
+        painter.setLayoutDirection(direction)
         painter.setFont(font)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(self.header_color or palette['fm_accent']))
-        painter.drawEllipse(QPointF(left + 3, top + height / 2.0 - 1), 3.5, 3.5)
+        dot = left + 3.0
+        painter.drawEllipse(QPointF(self.menu.width() - dot if direction == Qt.LayoutDirection.RightToLeft else dot,
+                                    top + height / 2.0 - 1), 3.5, 3.5)
         painter.setPen(QColor(palette['fm_text_muted']))
         width = self.menu.width() - left - 12 - SHADOW - INSET
         text = QFontMetrics(font).elidedText(self.header, Qt.TextElideMode.ElideRight, int(width))
-        painter.drawText(QRectF(left + 12, top, width, height - 2),
-                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
+        logical = QRect(int(left + 12), int(top), int(width), int(height - 2))
+        visual = QStyle.visualRect(direction, self.menu.rect(), logical)
+        painter.drawText(QRectF(visual), int(Qt.AlignmentFlag.AlignLeading | Qt.AlignmentFlag.AlignVCenter), text)
         painter.setPen(QPen(QColor(palette['fm_group_border']), 1))
         painter.drawLine(QPointF(SHADOW + INSET + 8, top + height - 1.5),
                          QPointF(self.menu.width() - SHADOW - INSET - 8, top + height - 1.5))

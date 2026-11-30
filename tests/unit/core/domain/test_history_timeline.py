@@ -438,3 +438,16 @@ def test_undo_and_redo_may_walk_two_histories():
     assert focus.history_of(True) == KIND_AGENT and focus.history_of(False) == KIND_VECTOR
     assert UndoFocus(KIND_COVERAGE).history_of(False) == KIND_COVERAGE  # one history for both, as before
     assert UndoFocus(KIND_AGENT, redo_kind="").history_of(False) == ""  # Redo walks none (no section open below)
+
+
+def test_a_filter_of_the_dock_made_while_an_undone_turn_ran_still_stops_older_turns():
+    """T1 applied (ran 10..20), T2 undone (ran 30..40); the dock filtered E at 35, out of the scope of the current
+    layer. E is still applied and newer than T1: Undo must not take T1 over it. Redo puts T2 back (newer than E)."""
+    from core.domain.history_timeline import TimelineItem, agent_turns_next
+    first = TimelineItem(KIND_AGENT, 20.0, "t1", applied=True, key="agent", position=0, started=10.0)
+    second = TimelineItem(KIND_AGENT, 40.0, "t2", applied=False, key="agent", position=0, started=30.0)
+    dock = TimelineItem(KIND_VECTOR, 35.0, "E", applied=True, key="", position=0)
+    assert agent_turns_next([first, second, dock], "agent") == (0, 1)
+    # Applied, T2 owns what was done while it ran: both turns are taken, as before.
+    second_applied = TimelineItem(KIND_AGENT, 40.0, "t2", applied=True, key="agent", position=1, started=30.0)
+    assert agent_turns_next([first, second_applied, dock], "agent") == (2, 0)
