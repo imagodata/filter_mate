@@ -73,7 +73,7 @@ exports from a typed or dictated request, with the model you choose.
 - **A clearer conversation.** One look for suggestions, change cards, questions, settings, memory and chart cards,
   with buttons readable in the dark theme. The line after a request reads *Took 14 s · 12,740 tokens*. The accent follows
   QGIS's theme or the system's by default, or FilterMate's or your own color (**Settings → Provider**), adjusted to stay
-  readable. The activity mark moves smoothly between states and opens its menu in a bubble; the reasoning-effort chip
+  readable. The activity mark moves smoothly between states, and the menus of the dock open as bubbles; the reasoning-effort chip
   shows its level.
 - **Lighter requests.** FilterMate offers the tools and skills a request needs from its words, the project and the
   mode before the model asks for them, and the skill list is shorter: fewer round trips and smaller requests. A slow
