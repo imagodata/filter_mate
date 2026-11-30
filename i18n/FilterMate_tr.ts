@@ -47,84 +47,84 @@
 <context>
     <name>AgentAreaChip</name>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
         <source>the layer '{0}'</source>
         <translation>'{0}' katmanı</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="128"/>
         <source>No layer has an extent here</source>
         <translation>Hiçbir katmanın burada kapsamı yok</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="126"/>
         <source>A layer of the project</source>
         <translation>Projenin bir katmanı</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="124"/>
         <source>Visible map</source>
         <translation>Görünen harita</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="123"/>
         <source>Data of the project</source>
         <translation>Projenin verileri</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="122"/>
         <source>Automatic (the project, else the map)</source>
         <translation>Otomatik (proje, yoksa harita)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="101"/>
         <source>Work area of the agent: {0}.
 It is where the agent adds or copies data when the request names no place. Click to change it.</source>
         <translation>Aracının çalışma alanı: {0}.
 İstek bir yer belirtmediğinde aracının veri eklediği veya kopyaladığı yerdir. Değiştirmek için tıklayın.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (automatic)</source>
         <translation>{0} (otomatik)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (chosen)</source>
         <translation>{0} (seçilen)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="91"/>
         <source>Area: {0}</source>
         <translation>Alan: {0}</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>none yet: the project holds no data and the map shows nothing</source>
         <translation>henüz yok: projede veri yok ve harita hiçbir şey göstermiyor</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>None</source>
         <translation>Yok</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>the visible map</source>
         <translation>görünen harita</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>Map</source>
         <translation>Harita</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>the data of the project</source>
         <translation>projenin verileri</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>Project</source>
         <translation>Proje</translation>
     </message>
@@ -5138,6 +5138,46 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>FilterMate color</source>
         <translation>FilterMate rengi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Automatic (QGIS, then your system)</source>
+        <translation>Otomatik (QGIS, sonra sisteminiz)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Custom color</source>
+        <translation>Özel renk</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the custom accent color</source>
+        <translation>Özel vurgu rengini seçin</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the accent color: {}</source>
+        <translation>Vurgu rengini seçin: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from the theme of QGIS</source>
+        <translation>QGIS temasından</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from your system</source>
+        <translation>sisteminizden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color followed now: {} ({})</source>
+        <translation>Şu anda izlenen renk: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of QGIS or of your system is available here: the color of FilterMate is used.</source>
+        <translation>Burada QGIS'in veya sisteminizin rengi kullanılamıyor: FilterMate rengi kullanılır.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>

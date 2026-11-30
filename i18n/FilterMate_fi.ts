@@ -47,84 +47,84 @@
 <context>
     <name>AgentAreaChip</name>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
         <source>the layer '{0}'</source>
         <translation>taso ”{0}”</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="128"/>
         <source>No layer has an extent here</source>
         <translation>Millään tasolla ei ole laajuutta täällä</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="126"/>
         <source>A layer of the project</source>
         <translation>Projektin taso</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="124"/>
         <source>Visible map</source>
         <translation>Näkyvä kartta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="123"/>
         <source>Data of the project</source>
         <translation>Projektin tiedot</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="122"/>
         <source>Automatic (the project, else the map)</source>
         <translation>Automaattinen (projekti, muuten kartta)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="101"/>
         <source>Work area of the agent: {0}.
 It is where the agent adds or copies data when the request names no place. Click to change it.</source>
         <translation>Agentin työalue: {0}.
 Siihen agentti lisää tai kopioi tietoja, kun pyyntö ei mainitse paikkaa. Vaihda napsauttamalla.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (automatic)</source>
         <translation>{0} (automaattinen)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (chosen)</source>
         <translation>{0} (valittu)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="91"/>
         <source>Area: {0}</source>
         <translation>Alue: {0}</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>none yet: the project holds no data and the map shows nothing</source>
         <translation>ei vielä mitään: projektissa ei ole tietoja eikä kartta näytä mitään</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>None</source>
         <translation>Ei mitään</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>the visible map</source>
         <translation>näkyvä kartta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>Map</source>
         <translation>Kartta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>the data of the project</source>
         <translation>projektin tiedot</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>Project</source>
         <translation>Projekti</translation>
     </message>
@@ -5138,6 +5138,46 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>FilterMate color</source>
         <translation>FilterMaten väri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Automatic (QGIS, then your system)</source>
+        <translation>Automaattinen (QGIS, sitten järjestelmäsi)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Custom color</source>
+        <translation>Oma väri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the custom accent color</source>
+        <translation>Valitse oma korostusväri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the accent color: {}</source>
+        <translation>Valitse korostusväri: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from the theme of QGIS</source>
+        <translation>QGIS:n teemasta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from your system</source>
+        <translation>järjestelmästäsi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color followed now: {} ({})</source>
+        <translation>Nyt seurattava väri: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of QGIS or of your system is available here: the color of FilterMate is used.</source>
+        <translation>QGIS:n tai järjestelmäsi väriä ei ole saatavilla täällä: käytetään FilterMaten väriä.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>

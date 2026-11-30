@@ -1543,7 +1543,8 @@ class AgentChatController(QObject):
                                      memory=memory, memory_error=memory_error, memory_sources=memory_sources,
                                      memory_active=memory_active, memory_file=str(memory_path() or ""),
                                      designer=self._designer_mode, followup=self.panel.followup_mode,
-                                     accent=accent_color.source(), system_accent=accent_color.system_accent(),
+                                     accent=accent_color.mode(), auto_accent=accent_color.auto_accent(),
+                                     custom_accent=accent_color.custom_color(),
                                      export_folder=str(self._configured_export_folder() or ""),
                                      folder_chooser=self._choose_export_folder,
                                      microphone_setup=lambda: self._speech_controller().settings(),
@@ -1611,7 +1612,7 @@ class AgentChatController(QObject):
             if project_layers:
                 write_protected(dialog.chosen_protected())
             self.panel.set_followup_mode(dialog.chosen_followup(), persist=True)
-            accent_color.set_source(dialog.chosen_accent())
+            accent_color.set_mode(dialog.chosen_accent(), dialog.chosen_custom_accent())
             self.panel.refresh_accent()  # at once, in the thread that is open
             designer = dialog.chosen_designer()
         finally:

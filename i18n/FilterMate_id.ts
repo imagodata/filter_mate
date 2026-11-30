@@ -47,84 +47,84 @@
 <context>
     <name>AgentAreaChip</name>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
         <source>the layer '{0}'</source>
         <translation>lapisan '{0}'</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="128"/>
         <source>No layer has an extent here</source>
         <translation>Tidak ada lapisan yang memiliki cakupan di sini</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="126"/>
         <source>A layer of the project</source>
         <translation>Satu lapisan proyek</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="124"/>
         <source>Visible map</source>
         <translation>Peta yang terlihat</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="123"/>
         <source>Data of the project</source>
         <translation>Data proyek</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="122"/>
         <source>Automatic (the project, else the map)</source>
         <translation>Otomatis (proyek, jika tidak peta)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="101"/>
         <source>Work area of the agent: {0}.
 It is where the agent adds or copies data when the request names no place. Click to change it.</source>
         <translation>Area kerja agen: {0}.
 Di sinilah agen menambahkan atau menyalin data saat permintaan tidak menyebut tempat. Klik untuk mengubahnya.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (automatic)</source>
         <translation>{0} (otomatis)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (chosen)</source>
         <translation>{0} (dipilih)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="91"/>
         <source>Area: {0}</source>
         <translation>Area: {0}</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>none yet: the project holds no data and the map shows nothing</source>
         <translation>belum ada: proyek tidak berisi data dan peta tidak menampilkan apa pun</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>None</source>
         <translation>Tidak ada</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>the visible map</source>
         <translation>peta yang terlihat</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>Map</source>
         <translation>Peta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>the data of the project</source>
         <translation>data proyek</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>Project</source>
         <translation>Proyek</translation>
     </message>
@@ -5138,6 +5138,46 @@ Aktifkan server MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>FilterMate color</source>
         <translation>Warna FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Automatic (QGIS, then your system)</source>
+        <translation>Otomatis (QGIS, lalu sistem Anda)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Custom color</source>
+        <translation>Warna kustom</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the custom accent color</source>
+        <translation>Pilih warna aksen kustom</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the accent color: {}</source>
+        <translation>Pilih warna aksen: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from the theme of QGIS</source>
+        <translation>dari tema QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from your system</source>
+        <translation>dari sistem Anda</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color followed now: {} ({})</source>
+        <translation>Warna yang diikuti saat ini: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of QGIS or of your system is available here: the color of FilterMate is used.</source>
+        <translation>Tidak ada warna QGIS atau sistem Anda yang tersedia di sini: warna FilterMate digunakan.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>

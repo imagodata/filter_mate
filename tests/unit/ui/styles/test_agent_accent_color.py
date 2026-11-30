@@ -73,29 +73,151 @@ def test_a_color_is_read_only_as_rrggbb():
     assert accent.valid(None) is None
 
 
-def test_nothing_is_read_for_the_default_option(monkeypatch):
+class _Settings:
+    """A QSettings of a dict: what the module stores and reads, without a Qt application."""
+    store: dict = {}
+
+    def value(self, key, default=None):
+        return self.store.get(key, default)
+
+    def setValue(self, key, value):
+        self.store[key] = value
+
+
+@pytest.fixture
+def stored(monkeypatch):
+    """The stored settings (a dict), the module's reads of them, and a clean state."""
+    values: dict = {}
+    monkeypatch.setattr(accent, "_stored", lambda key, default="": str(values.get(key, default) or default))
+    accent.refresh()
+    yield values
+    accent.refresh()
+
+
+def test_nothing_stored_is_the_automatic_mode(stored):
+    assert accent.mode() == accent.AUTO
+
+
+def test_the_former_option_is_not_read_so_a_plugin_written_by_a_save_does_not_stick(stored):
+    # The settings dialog wrote accent_source at every save: "plugin" is what a user who never touched the combo has.
+    stored[accent.LEGACY_KEY] = "plugin"
+    assert accent.mode() == accent.AUTO
+    accent.refresh()
+    stored[accent.LEGACY_KEY] = "system"  # what it meant: the system accent, which auto follows
+    assert accent.mode() == accent.AUTO
+
+
+@pytest.mark.parametrize("value, expected", [("auto", "auto"), ("plugin", "plugin"), ("custom", "custom"),
+                                             ("CUSTOM", "custom"), ("system", "auto"), ("nonsense", "auto"), ("", "auto")])
+def test_the_stored_mode(stored, value, expected):
+    stored[accent.SETTINGS_KEY] = value
+    assert accent.mode() == expected
+
+
+def test_the_mode_is_stored_with_the_custom_color_kept_across_modes(monkeypatch):
+    _Settings.store = {}
+    monkeypatch.setattr(accent, "_settings", _Settings)
+    accent.refresh()
+    accent.set_mode(accent.CUSTOM, "#E3008C")
+    assert _Settings.store == {accent.SETTINGS_KEY: "custom", accent.CUSTOM_KEY: "#e3008c"}
+    assert accent.mode() == accent.CUSTOM
+    accent.set_mode(accent.PLUGIN)  # coming back to the custom mode finds the color
+    accent.set_mode("nonsense", "not a color")
+    assert _Settings.store == {accent.SETTINGS_KEY: "auto", accent.CUSTOM_KEY: "#e3008c"}
+    accent.refresh()
+
+
+def test_qgis_comes_first_in_the_automatic_mode_then_the_system(monkeypatch):
+    monkeypatch.setattr(accent, "_qgis", lambda: "#112233")
+    monkeypatch.setattr(accent, "_windows", lambda: "#0078d4")
+    monkeypatch.setattr(accent, "_palette", lambda *roles: "#445566")
+    assert accent.auto_accent() == ("#112233", "qgis")
+    monkeypatch.setattr(accent, "_qgis", lambda: None)  # the default theme of QGIS: the system speaks
+    assert accent.auto_accent() == ("#0078d4", "system")  # Windows: the registry before the palette
+    monkeypatch.setattr(accent, "_windows", lambda: None)  # macOS, Linux: the palette
+    assert accent.auto_accent() == ("#445566", "system")
+    monkeypatch.setattr(accent, "_palette", lambda *roles: None)
+    assert accent.auto_accent() is None
+
+
+def test_a_reader_of_qgis_that_fails_leaves_the_system(monkeypatch):
+    def broken():
+        raise RuntimeError("qgis")
+    monkeypatch.setattr(accent, "_qgis", broken)
+    monkeypatch.setattr(accent, "_windows", lambda: None)
+    monkeypatch.setattr(accent, "_palette", lambda *roles: "#445566")
+    assert accent.qgis_accent() is None
+    assert accent.auto_accent() == ("#445566", "system")
+
+
+def test_the_theme_of_qgis_decides_whether_its_palette_is_read(monkeypatch):
+    asked = []
+    monkeypatch.setattr(accent, "_palette", lambda roles=("Accent", "Highlight"): asked.append(roles) or "#aa5500")
+    monkeypatch.setattr(accent, "qgis_theme", lambda: "default")
+    assert accent._qgis() is None and asked == []  # the palette is the system's, not QGIS's
+    monkeypatch.setattr(accent, "qgis_theme", lambda: "Night Mapping")
+    assert accent._qgis() == "#aa5500" and asked == [("Highlight", "Accent")]  # what the theme sets, first
+
+
+def test_nothing_is_read_for_the_plugin_mode(monkeypatch):
     reads = []
-    monkeypatch.setattr(accent, "system_accent", lambda: reads.append(1) or "#e3008c")
+    monkeypatch.setattr(accent, "auto_accent", lambda: reads.append(1) or ("#e3008c", "system"))
+    monkeypatch.setattr(accent, "custom_color", lambda: reads.append(2) or "#e3008c")
     accent.refresh()
-    monkeypatch.setitem(accent._state, "source", accent.PLUGIN)
+    monkeypatch.setitem(accent._state, "mode", accent.PLUGIN)
     accent.agent_tokens(False)
-    accent.refresh()
     assert reads == []
-    monkeypatch.setattr(accent, "source", lambda: accent.SYSTEM)
+    accent.refresh()
+    monkeypatch.setattr(accent, "mode", lambda: accent.AUTO)
     accent.agent_tokens(False)
     accent.agent_tokens(True)
     assert reads == [1]  # read once, whatever the number of calls
+    accent.refresh()
+    monkeypatch.setattr(accent, "mode", lambda: accent.CUSTOM)
+    accent.agent_tokens(False)
+    assert reads == [1, 2]
 
 
-def test_the_color_of_the_plugin_by_default_and_whenever_nothing_can_be_read(monkeypatch):
+def test_the_plugin_color_when_chosen_and_whenever_nothing_can_be_read(monkeypatch):
     plugin = design.tokens(False)
-    monkeypatch.setitem(accent._state, "source", accent.PLUGIN)
-    monkeypatch.setattr(accent, "current_system", lambda: "#e3008c")
-    assert accent.agent_tokens(False) == plugin  # the default: nobody's look changes
-    monkeypatch.setitem(accent._state, "source", accent.SYSTEM)
+    monkeypatch.setattr(accent, "current_color", lambda: "#e3008c")
+    monkeypatch.setattr(accent, "mode", lambda: accent.PLUGIN)
+    assert accent.agent_tokens(False) == plugin  # explicit: whatever the system gives
+    monkeypatch.setattr(accent, "mode", lambda: accent.AUTO)
     assert accent.agent_tokens(False)["fm_accent"] != plugin["fm_accent"]
-    monkeypatch.setattr(accent, "current_system", lambda: None)  # no color to read
+    monkeypatch.setattr(accent, "current_color", lambda: None)  # no color to read
     assert accent.agent_tokens(False) == plugin
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_custom_color_goes_through_the_same_contrast_rules(monkeypatch, dark):
+    monkeypatch.setattr(accent, "mode", lambda: accent.CUSTOM)
+    monkeypatch.setattr(accent, "current_color", lambda: "#ffff00")  # a yellow no light surface carries
+    tokens = accent.agent_tokens(dark)
+    assert tokens == {**design.tokens(dark), **accent.derive("#ffff00", design.tokens(dark), dark)}
+    for surface in ("fm_list", "fm_group", "fm_bg"):
+        assert accent.contrast(tokens["fm_accent"], tokens[surface]) >= accent.MIN_TEXT
+
+
+def test_the_custom_mode_reads_its_color_and_falls_back_on_the_plugin_when_there_is_none(stored):
+    stored[accent.SETTINGS_KEY] = "custom"
+    assert accent.current_color() is None  # no color picked yet
+    assert accent.agent_tokens(False) == design.tokens(False)
+    accent.refresh()
+    stored[accent.CUSTOM_KEY] = "#E3008C"
+    assert accent.current_color() == "#e3008c"
+    accent.refresh()
+    stored[accent.CUSTOM_KEY] = "pink"  # unreadable: FilterMate's blue, silently
+    assert accent.current_color() is None and accent.agent_tokens(True) == design.tokens(True)
+
+
+def test_a_change_of_palette_or_theme_is_seen_after_a_refresh(monkeypatch, stored):
+    colors = iter(["#112233", "#445566"])
+    monkeypatch.setattr(accent, "auto_accent", lambda: (next(colors), "qgis"))
+    assert accent.current_color() == "#112233"
+    assert accent.current_color() == "#112233"  # not read again until the next refresh
+    accent.refresh()
+    assert accent.current_color() == "#445566"
 
 
 def test_a_reader_that_fails_gives_none_not_an_error(monkeypatch):
@@ -109,8 +231,8 @@ def test_a_reader_that_fails_gives_none_not_an_error(monkeypatch):
 
 
 def test_a_derivation_that_fails_falls_back_on_the_plugin(monkeypatch):
-    monkeypatch.setitem(accent._state, "source", accent.SYSTEM)
-    monkeypatch.setattr(accent, "current_system", lambda: "#e3008c")
+    monkeypatch.setattr(accent, "mode", lambda: accent.AUTO)
+    monkeypatch.setattr(accent, "current_color", lambda: "#e3008c")
     monkeypatch.setattr(accent, "_derived", {})
     monkeypatch.setattr(accent, "derive", lambda *args: 1 / 0)
     assert accent.agent_tokens(True) == design.tokens(True)

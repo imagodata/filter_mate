@@ -63,10 +63,10 @@ def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
     from filter_mate.ui.styles import accent_color as accents
     from filter_mate.adapters.agent.settings import load_settings, target_of
     from filter_mate.ui.widgets import agent_panel as module
-    accents.set_source(accents.SYSTEM)
+    accents.set_mode(accents.AUTO)
     wanted = [name for name in ("turn", "confirm", "question", "cards") if name in build_scenes]
     for label, color in ACCENTS.items():
-        accents.current_system = lambda color=color: color
+        accents.current_color = lambda color=color: color
         for theme in THEMES:
             dark["on"] = theme == "dark"
             host.resize(380, HEIGHT)
@@ -84,11 +84,11 @@ def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
                 panel.grab().save(path)
                 print("CAP", path, flush=True)
     # the option, in the Provider tab of the settings (Advanced)
-    accents.current_system = lambda: "#e3008c"
+    accents.current_color = lambda: "#e3008c"
     for theme in THEMES:
         dark["on"] = theme == "dark"
         values = load_settings()
-        dialog = module.AgentSettingsDialog(values, target_of, None, accent="system", system_accent="#e3008c")
+        dialog = module.AgentSettingsDialog(values, target_of, None, accent="auto", auto_accent=("#e3008c", "system"))
         dialog.resize(520, 700)
         dialog.show()
         wait(lambda: False, 0.5)
