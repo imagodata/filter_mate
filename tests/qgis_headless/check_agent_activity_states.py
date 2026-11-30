@@ -32,7 +32,7 @@ parent = QWidget()
 widget = AgentActivityIcon(parent)
 parent.show()
 app.processEvents()
-assert widget.isVisible() and widget.display_phase == 'idle' and not widget._renderer.animated()
+assert widget.isVisible() and widget.display_phase == 'idle' and not widget.animated
 for dark in (False, True):
     widget.refresh_look(dark)
     pictures = []
@@ -48,7 +48,7 @@ for dark in (False, True):
         pictures.append(picture)
         widget.set_working(True)
         widget.set_phase(phase)
-        assert widget._renderer.animated() == (phase not in STATIC_AGENT_PHASES), phase
+        assert widget.animated == (phase not in STATIC_AGENT_PHASES), phase
     print(f'PASS {len(pictures)} distinct valid states, theme {"dark" if dark else "light"}', flush=True)
 
 for phase in ('processing', 'searching', 'exporting', 'confirming'):
@@ -62,20 +62,25 @@ for phase in ('processing', 'searching', 'exporting', 'confirming'):
             break
     assert changed, phase
 widget.set_working(False)
-assert widget.display_phase == 'complete' and widget.isVisible() and not widget._renderer.animated()
+assert widget.display_phase == 'complete' and widget.isVisible() and not widget.animated
+for _ in range(60):  # it slows down and fades, then the frames stop
+    if not widget.moving:
+        break
+    wait(100)
+assert not widget.moving
 before = widget.grab().toImage()
 wait()
 assert widget.grab().toImage() == before
 widget.set_interaction('drafting')
-assert not widget._renderer.animated() and widget.display_phase == 'drafting'
+assert not widget.animated and widget.display_phase == 'drafting'
 widget.set_interaction('listening')
-assert widget._renderer.animated() and widget.display_phase == 'listening'
+assert widget.animated and widget.display_phase == 'listening'
 parent.hide()
-assert not widget._renderer.animated()
+assert not widget.animated
 parent.show()
-assert widget._renderer.animated()
+assert widget.animated
 widget.set_interaction('')
-assert widget.display_phase == 'complete' and not widget._renderer.animated()
+assert widget.display_phase == 'complete' and not widget.animated
 print('PASS task motion, persistent static completion, typing, voice and visibility lifetime', flush=True)
 
 board = QSvgRenderer(str(root / 'docs/design/agent-identity/agent-states-static.svg'))

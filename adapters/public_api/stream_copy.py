@@ -25,6 +25,8 @@ _GRACE_SECONDS = 1.5
 NOT_COMPLETE = ("This copy is not complete: use it only if the part copied is enough (its notes say how much). To copy "
                 "more, call local_copy with action back, then action copy over a smaller extent_wkt. Never add the "
                 "layer again to copy it by pieces.")
+
+
 def _too_many(name: str, count: int, limit: int) -> str:
     return (f"'{name}' holds {count:,} features in this area: a copy made by the agent takes {limit:,} at most (more would "
             "read for minutes). Nothing was copied and the layer stays on its service. Give a smaller extent_wkt (a "
