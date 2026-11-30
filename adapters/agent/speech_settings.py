@@ -59,7 +59,8 @@ def save_speech_settings(values, key='', *, forget_key=False):
     if values.use_provider_key:
         authcfg, key_target = '', ''
     wanted = replace(values, authcfg=authcfg, key_target=key_target)
-    if forget_key and old.authcfg and old.authcfg != authcfg:
+    if old.authcfg and old.authcfg != authcfg:
+        # Forgotten, given up for the chat key, or left with its address: nothing refers to it any more (L15).
         delete_own_key(old.authcfg)
     QgsSettings().setValue(KEY, json.dumps(asdict(wanted), ensure_ascii=False))
     return wanted

@@ -86,6 +86,7 @@ def qgis(monkeypatch):
                            settingLayerVariable=MagicMock(), resettingLayerVariable=MagicMock(),
                            _synchronize_layer_widgets=MagicMock())
     monkeypatch.setattr(turn_effects, "QgsProject", SimpleNamespace(instance=lambda: project))
+    monkeypatch.setattr(turn_effects, "_widgets_text", lambda project: "[]")  # read, or the call is refused
     monkeypatch.setattr(project_control, "map_has_layer", lambda: True)
     monkeypatch.setattr(panel_options, "_project", lambda value=None: project)
     monkeypatch.setattr(drive, "_project", lambda value=None: project)

@@ -428,22 +428,21 @@ class ChatEngine:
                 logger.exception("Agent undo point failed")
                 return ToolResultPart(call.call_id, _NO_UNDO_POINT, is_error=True)
         self._notify(self._listener.on_tool_start, call)
-        if self._cancelled or generation != self._generation:
-            return ToolResultPart(call.call_id, NOT_RUN, is_error=True)
-        if self._pushed:
-            return ToolResultPart(call.call_id, PUSH_NOT_RUN, is_error=True)
+        stale = self._cancelled or generation != self._generation
+        if stale or self._pushed:
+            # Stopped or steered while the card appeared: the undo point begun is closed all the same, or the layers
+            # loaded from now on (the user's) would be taken as the turn's and removed by its undo (audit L13).
+            result = ToolResultPart(call.call_id, NOT_RUN if stale else PUSH_NOT_RUN, is_error=True)
+            if began:
+                self._end_call(call, result)
+            return result
         started = time.monotonic()
         result = self._executor.execute(call)
         spent = (time.monotonic() - started) * 1000
         if spent >= SLOW_TOOL_MS:
             logger.info(f"⏱ agent {call.name}: {spent:.0f} ms" + (" (failed)" if result.is_error else ""))
-        end = getattr(self._checkpoint, "end", None)  # optional: what the user does next is not the turn's
-        end_call = getattr(self._checkpoint, 'end_call', None)
-        if began and (end_call is not None or end is not None):
-            try:
-                end_call(call, result) if end_call is not None else end()
-            except Exception:
-                logger.exception("Agent undo point could not close its step")
+        if began:
+            self._end_call(call, result)
         gate = connector_gate(call) if verdict == ASK else None
         if gate is not None and not result.is_error and generation == self._generation and not self._cancelled:
             # Granted once loaded only: a connector that did not answer keeps nothing, and is asked again. Nor when
@@ -451,6 +450,17 @@ class ChatEngine:
             self._policy.grant(gate.name)
         self._notify(self._listener.on_tool_end, call, result)
         return result
+
+    def _end_call(self, call: ToolCallPart, result: ToolResultPart) -> None:
+        """Close the step ``begin`` opened for ``call``: what the user does next is not the turn's."""
+        end = getattr(self._checkpoint, "end", None)  # optional
+        end_call = getattr(self._checkpoint, 'end_call', None)
+        if end_call is None and end is None:
+            return
+        try:
+            end_call(call, result) if end_call is not None else end()
+        except Exception:
+            logger.exception("Agent undo point could not close its step")
 
     def _confirmed(self, call: ToolCallPart) -> bool:
         try:

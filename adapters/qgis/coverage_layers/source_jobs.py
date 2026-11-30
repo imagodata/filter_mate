@@ -16,8 +16,8 @@ import logging
 import time
 from typing import Iterable, List, Optional
 
-from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCoordinateTransformContext, QgsGeometry,
-                       QgsRectangle)
+from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCoordinateTransformContext, QgsCsException,
+                       QgsGeometry, QgsRectangle)
 
 from ....core.domain.filter_state import LayerSnapshot
 from ....core.domain.layer_kind import LayerKind
@@ -69,8 +69,15 @@ class SourceJob:
             return buffer_geometry(raw, request.buffer_value, request.buffer_segments, request.buffer_type)
         center = (around if around is not None and not around.isEmpty() else raw).centroid().asPoint()
         if not self.crs.isGeographic():  # the centre is in the units of the CRS: take it in degrees for the zone
-            center = QgsCoordinateTransform(self.crs, QgsCoordinateReferenceSystem('EPSG:4326'),
-                                            QgsCoordinateTransformContext()).transform(center)
+            try:
+                center = QgsCoordinateTransform(self.crs, QgsCoordinateReferenceSystem('EPSG:4326'),
+                                                QgsCoordinateTransformContext()).transform(center)
+            except QgsCsException:
+                # Out of the domain of its CRS: no zone to take. The plane of the CRS (metres of Web Mercator, feet)
+                # rather than a failed cross filter.
+                logger.warning("FilterMate: the buffer of '%s' is taken in its own CRS: its centre has no position in "
+                               "degrees", self.layer_name)
+                return buffer_geometry(raw, request.buffer_value, request.buffer_segments, request.buffer_type)
         zone = min(60, max(1, int((center.x() + 180.0) / 6.0) + 1))
         metric = QgsCoordinateReferenceSystem(f"EPSG:{(32600 if center.y() >= 0 else 32700) + zone}")
         context = QgsCoordinateTransformContext()

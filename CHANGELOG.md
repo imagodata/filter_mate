@@ -17,6 +17,28 @@ All notable changes to FilterMate will be documented in this file.
   layer to the FILTERING panel. The cursor policy looks at the window that takes the focus only, and the state of
   the animated zoom is found by name on the canvas.
 
+- Agent tools (audit of 2026-11-30, the leftovers): the reprojection to metres of `run_algorithm` runs as the
+  algorithm does, in a task under the busy guard, and Stop ends it; it ran on the main thread and read a whole WFS
+  layer in degrees while QGIS froze. A distance left to its default is in metres too (a buffer without `DISTANCE` on
+  a layer in degrees used 10 degrees). A web service layer with virtual or joined fields is refused with their
+  names by `field_values`, `layer_statistics` and the other reads (it failed as "the service did not answer"). A
+  service read holds the busy guard, so a REST `remove_layers` queued meanwhile no longer removes the layer under
+  it. The read without paging of a WFS table with no primary key is known in the threads of QGIS (its late paged
+  errors were taken for failures now and then). A layer in a custom CRS is copied over its own area, in its own
+  CRS. The buffer of a raster or point cloud filter falls back to the plane when the centre of its source cannot be
+  projected. The native model designer opens when nothing was connected to its save actions.
+
+- Agent, undo and permissions (audit of 2026-11-30, the leftovers): an undo point begun for a call that Stop or a
+  pushed message kept from running is closed (the undo of the turn could take layers the user added since). The
+  widgets and the favorites are read before the first call that may change them, or the call is refused: read
+  later, they were what the call had already made of them, and its change was never undone; a favorite about to be
+  saved binds the project on screen first. Tools are no longer offered ahead of a request when `use_tools` is set
+  to "Always ask" or "Never". A new conversation, another provider or another project stops the look at the map
+  under way (its proposals came into the new thread). A dictation key of its own that is no longer used is deleted
+  from the authentication database of QGIS; a key typed in the microphone settings is no longer cleared when the
+  address is edited. The menu of the print layouts of a chart shows an `&` of a layout name and is deleted once
+  closed.
+
 - Agent panel (audit of 2026-11-30): the panel no longer freezes when its state changes. The colour of Send (Stop
   while the agent works and the line is empty) and of the microphone was written in the style sheet of the whole
   panel: a first letter typed while the agent works, the start and the end of every request and of a dictation
@@ -28,6 +50,9 @@ All notable changes to FilterMate will be documented in this file.
   typed with AltGr (`@`, `{`, `[`, `€`) on a card that took the focus goes back to the line of the agent like any
   letter. The effort gauge follows the accent colour of the section. The activity mark paints no frame in a
   minimised window.
+- Agent mark: every state whose points turn shows three of them, as thinking and working do (reading the map after a
+  click on the mark, searching, exporting, transcribing had two; responding, editing, navigating and retry one);
+  a retry turns its three points in amber.
 
 - Agent, work area (audit of 2026-11-30): the extent of a place given as an area is read in degrees. `find_place`
   answers a WKT in degrees with no SRID; given as `area` to `add_service_layer` or `local_copy` on a map in Lambert 93

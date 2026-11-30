@@ -89,6 +89,7 @@ def recorder(monkeypatch):
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
     monkeypatch.setattr(module, "_place", lambda project, layer_id: ((), 0))
+    monkeypatch.setattr(module, "_widgets_text", lambda project: "[]")  # read, or the call is refused
     return types.SimpleNamespace(new=lambda: module.EffectsRecorder(settings=False), project=project)
 
 

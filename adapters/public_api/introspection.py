@@ -14,7 +14,7 @@ from ...core.agent.field_rows import field_row
 from ...core.agent.sql_guard import expression_problem, filter_problem, quoted_identifiers
 from ...core.domain.layer_kind import LayerKind
 from ..qgis.feature_count import exact_feature_count, features_to_read, note_trial
-from .operations import layer_kind, resolve_layer
+from .operations import _RUNNING, layer_kind, resolve_layer, running
 
 logger = logging.getLogger('FilterMate.Introspection')
 
@@ -128,24 +128,37 @@ def _service_read(layer, expression: str = '', cap: Optional[int] = None, second
     layer of a service ("local_copy makes a copy"): impossible to check a value or count before copying. They answer
     in the area, read bounded in a worker (``service_area.read``), and say when the area holds more than they read.
 
+    The read waits in an event loop: it holds the busy guard meanwhile (``operations.running``), so that a call queued
+    then (a REST ``remove_layers``) is refused instead of running nested and removing the layer under it.
+
     Raises:
-        ValueError: A service this QGIS cannot read within bounds, one that did not answer, no area to take.
+        ValueError: A layer with virtual or joined fields, FilterMate busy with another operation, a service this QGIS
+            cannot read within bounds, one that did not answer, no area to take.
     """
     from ..qgis import service_area
     from ..qgis.remote_materializer import materialization_limits
     from ...config.config import ENV_VARS
+    # The service is read through a copy that has the fields of its server only (remote_materializer._bbox_source
+    # refuses any other schema, which read as "the service did not answer").
+    added = [name for name in layer.fields().names() if name.lower() not in _provider_field_names(layer)]
+    if added:
+        raise ValueError(f"'{layer.name()}' is a web service with virtual or joined fields ({', '.join(added[:10])}): "
+                         "its server knows none of them, and it is read only with the fields of its server")
+    if _RUNNING:  # called from the event loop another operation waits in
+        raise ValueError(f"FilterMate is already running {_RUNNING[0]}: try again when it ends")
     limits = materialization_limits({'CONFIG_DATA': ENV_VARS.get('CONFIG_DATA', {})})  # APP.OPTIONS.REMOTE_MATERIALIZATION
     cap = int(cap or limits.max_features)
     rect, words = _service_zone(layer)
-    found = service_area.read(layer, rect, cap, float(seconds or limits.timeout_seconds), expression=expression,
-                              own_filter=own_filter)
-    if found.reason == 'unverified_filter':
-        # Nothing came, and a read cannot tell no feature from an answer it could not check: the server counts.
-        counted = service_area.count(layer, rect, filtered=own_filter)
-        if counted.count != 0:
-            raise ValueError(f"the service gave no feature in {words}, and could not confirm that it holds none: ask a "
-                             "smaller area, or check the layer on the map")
-        found = service_area.AreaRead([], True, '', 0)
+    with running('a service read'):
+        found = service_area.read(layer, rect, cap, float(seconds or limits.timeout_seconds), expression=expression,
+                                  own_filter=own_filter)
+        if found.reason == 'unverified_filter':
+            # Nothing came, and a read cannot tell no feature from an answer it could not check: the server counts.
+            counted = service_area.count(layer, rect, filtered=own_filter)
+            if counted.count != 0:
+                raise ValueError(f"the service gave no feature in {words}, and could not confirm that it holds none: "
+                                 "ask a smaller area, or check the layer on the map")
+            found = service_area.AreaRead([], True, '', 0)
     return found, words, cap
 
 

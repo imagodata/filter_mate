@@ -905,15 +905,31 @@ def _reprojected(value, layer, crs, context, feedback) -> str:
     """A copy of ``value`` (the layer, or its selected features) in ``crs``: a file of the store, its path.
 
     A file, not a memory layer: the run goes on in a task, which cannot read the temporary layers of the context.
+    It runs as the algorithm does (``_run``): in a task while the event loop turns, under the busy guard, Stop ends it.
+    Run here on the main thread (until 2026-11-30), a layer of a WFS in degrees was read whole: QGIS froze, Stop did
+    nothing.
+
+    Raises:
+        ValueError: Stopped, or the copy could not be made.
     """
     from ..agent.data_store import store_for
     algorithm = _registry().createAlgorithmById('native:reprojectlayer')
     path = store_for().new_path('metres.gpkg')
-    results, ok = algorithm.run({'INPUT': value, 'TARGET_CRS': crs, 'OUTPUT': path}, context, feedback)
+    ok, results = _run(algorithm, {'INPUT': value, 'TARGET_CRS': crs, 'OUTPUT': path}, context, feedback)
+    if feedback.isCanceled():
+        raise ValueError('stopped')
     produced = results.get('OUTPUT') if ok else None
     if not isinstance(produced, str) or not os.path.isfile(produced.split('|', 1)[0]):
         raise ValueError(f"'{layer.name()}' could not be reprojected to {measures.crs_label(crs)} to measure it in metres")
     return produced
+
+
+def _measures_by_default(definition) -> bool:
+    """Whether a distance left out still measures: a default that is a number other than zero."""
+    try:
+        return float(definition.defaultValue()) != 0.0
+    except (TypeError, ValueError):
+        return False
 
 
 def _measure_in_metres(algorithm, values, context, feedback) -> Tuple[Optional[Dict[str, Any]], set]:
@@ -936,8 +952,11 @@ def _measure_in_metres(algorithm, values, context, feedback) -> Tuple[Optional[D
     planar_functions = set().union(*(_planar_functions(text) for text in texts)) if texts else set()
     planar = bool(planar_functions)
     ellipsoidal = any(_ELLIPSOIDAL.search(text) for text in texts)
+    # A distance left out is its default, in the units of the layer too (native:buffer: 10, in degrees on EPSG:4326).
+    # A default of zero measures nothing (the offsets of native:pointsalonglines): no reprojection for it alone.
     distances = [item for item in algorithm.parameterDefinitions()
-                 if item.type() == 'distance' and values.get(item.name()) is not None]
+                 if item.type() == 'distance' and (values.get(item.name()) is not None
+                                                   or _measures_by_default(item))]
     inputs = _vector_inputs(algorithm, values, context)
     answer: Dict[str, Any] = {}
     changed: List[Dict[str, str]] = []
@@ -1025,26 +1044,28 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
     if _is_model(algorithm):
         output_paths.extend(_prepare_model_outputs(algorithm, disk))
     feedback = _feedback_class()()
-    measured, reprojected = _measure_in_metres(algorithm, values, context, feedback)
-    if disk:
-        _disk_inputs(algorithm, values, context, reprojected)
-    from ..agent.data_store import store_for
-    with store_for().native_outputs(output_paths, feedback):
-        ok, message = algorithm.checkParameterValues(values, context)
-        if not ok:
-            raise ValueError(f"invalid parameters: {message}")
-        _RUNNING.append(RUNNING_LABEL)
-        try:
+    # Held from the reprojection to metres on: it waits in the event loop as the run does, where a call queued
+    # meanwhile (a REST request) would otherwise run nested.
+    _RUNNING.append(RUNNING_LABEL)
+    try:
+        measured, reprojected = _measure_in_metres(algorithm, values, context, feedback)
+        if disk:
+            _disk_inputs(algorithm, values, context, reprojected)
+        from ..agent.data_store import store_for
+        with store_for().native_outputs(output_paths, feedback):
+            ok, message = algorithm.checkParameterValues(values, context)
+            if not ok:
+                raise ValueError(f"invalid parameters: {message}")
             with _working_folder(folder):
                 ok, results = _run(algorithm, values, context, feedback)
-        finally:
-            if RUNNING_LABEL in _RUNNING:
-                _RUNNING.remove(RUNNING_LABEL)
-        if feedback.isCanceled():
-            raise ValueError('stopped')
-        if not ok:
-            said = '; '.join(feedback.messages[-3:])
-            raise ValueError(f"the algorithm failed{': ' + said if said else ''}")
+            if feedback.isCanceled():
+                raise ValueError('stopped')
+            if not ok:
+                said = '; '.join(feedback.messages[-3:])
+                raise ValueError(f"the algorithm failed{': ' + said if said else ''}")
+    finally:
+        if RUNNING_LABEL in _RUNNING:
+            _RUNNING.remove(RUNNING_LABEL)
     names = names or {}
     layers, skipped = [], []
     single = len(made) == 1

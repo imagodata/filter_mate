@@ -149,3 +149,24 @@ def test_the_joined_skills_are_forgotten_by_the_next_conversation(chat):
     ctrl._joined_skills.add("cartography")
     _loader(chat)  # _families again, as a new conversation does
     assert ctrl._joined_skills == set()
+
+
+def test_tools_are_not_offered_beforehand_when_use_tools_is_set_to_ask(chat):
+    """Audit of 2026-11-30 (L11): "Always ask" on use_tools held only for "Never"; the words offered without a question."""
+    chat.state.rules["use_tools"] = "ask"
+    assert chat.controller._preoffer("Colore les communes par population.", "act") == ()
+    assert chat.state.offered == [] and "set_layer_style" in chat.controller._later
+
+
+@pytest.mark.parametrize("rule", ["ask", "never"])
+def test_a_held_tool_called_is_not_offered_without_use_tools(chat, rule):
+    """The model calling a held tool offers its family as use_tools would: never past the rule of use_tools."""
+    chat.state.rules["use_tools"] = rule
+    chat.state.turned_off = {"use_tools"} if rule == "never" else set()
+    assert chat.controller._auto_offer_held("set_layer_style") is False
+    assert chat.state.offered == [] and "set_layer_style" in chat.controller._later
+
+
+def test_a_held_tool_called_is_offered_when_use_tools_runs_alone(chat):
+    assert chat.controller._auto_offer_held("set_layer_style") is True
+    assert chat.state.offered == ["set_layer_style"]

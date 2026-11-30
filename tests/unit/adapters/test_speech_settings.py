@@ -86,3 +86,24 @@ def test_corrupt_preferences_and_remote_local_services_do_not_become_configured(
     for raw in ('not json', '[]', '{"service":"local","base_url":"http://remote.example/v1"}'):
         data[module.KEY] = raw
         assert not module.load_speech_settings().configured
+
+
+def test_switching_to_the_chat_key_deletes_the_own_key(settings, monkeypatch):
+    """Audit of 2026-11-30 (L15): the own key stayed in the authentication database of QGIS, referenced by nothing."""
+    module, _data = settings
+    values = replace(module.SpeechSettings(service='openai'), accepted_target=module.SpeechSettings().target)
+    module.save_speech_settings(values, 'private-secret-key')
+    current = SimpleNamespace(preset='openai', target=values.target, has_key=True, authcfg='chat-authcfg')
+    monkeypatch.setattr(module, 'load_settings', lambda: current)
+    saved = module.save_speech_settings(replace(values, use_provider_key=True))
+    assert saved.authcfg == ''
+    module.delete_own_key.assert_called_once_with('speech-authcfg')
+
+
+def test_a_key_kept_is_never_deleted(settings):
+    module, _data = settings
+    values = replace(module.SpeechSettings(service='openai'), accepted_target=module.SpeechSettings().target)
+    module.save_speech_settings(values, 'private-secret-key')
+    module.save_speech_settings(replace(values, language='fr'))  # the same address: the key stays
+    module.save_speech_settings(values, 'another-key')  # replaced in place (store_key keeps its id)
+    module.delete_own_key.assert_not_called()
