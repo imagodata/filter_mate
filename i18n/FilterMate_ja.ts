@@ -438,6 +438,31 @@ Do you agree?</source>
         <translation>候補を非表示にする</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Took {}</source>
+        <translation>所要時間：{}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} s</source>
+        <translation>{} 秒</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} min {} s</source>
+        <translation>{} 分 {} 秒</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} tokens</source>
+        <translation>{} トークン</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Skill: {}</source>
+        <translation>スキル：{}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>{} を地図に使う</translation>
@@ -5105,6 +5130,31 @@ MCP サーバーをオンにしますか?</translation>
         <translation>エージェントが働いている間に送られたメッセージ</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Accent color of the conversation</source>
+        <translation>会話のアクセントカラー</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>FilterMate color</source>
+        <translation>FilterMateのカラー</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>System accent color</source>
+        <translation>システムのアクセントカラー</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color of your system: {}</source>
+        <translation>お使いのシステムの色: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of your system is available here: the color of FilterMate is used.</source>
+        <translation>お使いのシステムの色はここでは利用できません。FilterMateの色を使用します。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="914"/>
         <location filename="../ui/widgets/agent_panel.py" line="2209"/>
         <source>Push: guide the running request</source>
@@ -5130,6 +5180,21 @@ MCP サーバーをオンにしますか?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2222"/>
         <source>Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.</source>
         <translation>実行リクエストを入力します Ctrl+Shift+Enterはフォローアップ列です.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.</source>
+        <translation>Enter：今すぐエージェントに伝える。Ctrl+Shift+Enter：完了後に送信。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: send when the agent is done. Ctrl+Shift+Enter: tell it now.</source>
+        <translation>Enter：エージェントの完了後に送信。Ctrl+Shift+Enter：今すぐ伝える。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Save as</source>
+        <translation>保存形式</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2224"/>

@@ -438,6 +438,31 @@ Do you agree?</source>
         <translation>ซ่อนคำแนะนำ</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Took {}</source>
+        <translation>ใช้เวลา {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} s</source>
+        <translation>{} วิ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} min {} s</source>
+        <translation>{} นาที {} วิ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} tokens</source>
+        <translation>{} โทเค็น</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Skill: {}</source>
+        <translation>สกิล: {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>ใช้ {} สำหรับแผนที่</translation>
@@ -5105,6 +5130,31 @@ Turn the MCP server on?</source>
         <translation>ข้อความที่ส่งเมื่อเจ้าหน้าที่ทํางาน</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Accent color of the conversation</source>
+        <translation>สีเน้นของการสนทนา</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>FilterMate color</source>
+        <translation>สีของ FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>System accent color</source>
+        <translation>สีเน้นของระบบ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color of your system: {}</source>
+        <translation>สีของระบบของคุณ: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of your system is available here: the color of FilterMate is used.</source>
+        <translation>ไม่มีสีของระบบของคุณให้ใช้ที่นี่: ใช้สีของ FilterMate</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="914"/>
         <location filename="../ui/widgets/agent_panel.py" line="2209"/>
         <source>Push: guide the running request</source>
@@ -5130,6 +5180,21 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="2222"/>
         <source>Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.</source>
         <translation>กํากับการใส่คําขอที่กําลังทํางาน Ctrl+Shift+Enter ติดต่อ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.</source>
+        <translation>Enter: บอกเอเจนต์ทันที Ctrl+Shift+Enter: ส่งเมื่อเสร็จ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: send when the agent is done. Ctrl+Shift+Enter: tell it now.</source>
+        <translation>Enter: ส่งเมื่อเอเจนต์ทำงานเสร็จ Ctrl+Shift+Enter: บอกเอเจนต์ทันที</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Save as</source>
+        <translation>บันทึกเป็น</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2224"/>

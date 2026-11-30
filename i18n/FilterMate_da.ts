@@ -438,6 +438,31 @@ Er du enig?</translation>
         <translation>Skjul forslagene</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Took {}</source>
+        <translation>Tog {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} s</source>
+        <translation>{} s</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} min {} s</source>
+        <translation>{} min {} s</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>{} tokens</source>
+        <translation>{} tokens</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Skill: {}</source>
+        <translation>Skill: {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Brug {} til kortet</translation>
@@ -5105,6 +5130,31 @@ Slå MCP-serveren til?</translation>
         <translation>Beskeder sendt mens agent arbejder</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Accent color of the conversation</source>
+        <translation>Accentfarve for samtalen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>FilterMate color</source>
+        <translation>FilterMate-farve</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>System accent color</source>
+        <translation>Systemets accentfarve</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color of your system: {}</source>
+        <translation>Dit systems farve: {}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of your system is available here: the color of FilterMate is used.</source>
+        <translation>Ingen farve fra dit system er tilgængelig her: FilterMates farve bruges.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="914"/>
         <location filename="../ui/widgets/agent_panel.py" line="2209"/>
         <source>Push: guide the running request</source>
@@ -5130,6 +5180,21 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2222"/>
         <source>Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.</source>
         <translation>Indtast vejledningen for den løbende anmodning. Ctrl+Shift+Enter køer en opfølgning.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.</source>
+        <translation>Enter: sig det til agenten nu. Ctrl+Shift+Enter: send, når den er færdig.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Enter: send when the agent is done. Ctrl+Shift+Enter: tell it now.</source>
+        <translation>Enter: send, når agenten er færdig. Ctrl+Shift+Enter: sig det til den nu.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
+        <source>Save as</source>
+        <translation>Gem som</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2224"/>

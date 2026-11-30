@@ -62,7 +62,7 @@ class FakePanel:
         self.said.append(("link", label))
         self.links[label] = on_click
 
-    def add_settings_card(self, texts, lines, reason):
+    def add_settings_card(self, texts, lines, reason, offer=False):
         self.cards.append(FakeCard(lines))
         return self.cards[-1]
 

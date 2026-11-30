@@ -100,7 +100,7 @@ def test_the_card_takes_the_theme_and_says_itself_in_the_transcription():
     card, _chosen, _undone = _card()
     palette = {key: "#123456" for key in ("fm_list", "fm_accent", "fm_text", "fm_text_muted", "fm_group_border")}
     card.restyle(palette, False)
-    assert "#123456" in card.styleSheet()
+    assert "#123456" in card.heading.styleSheet() and "dashed" in card.styleSheet()  # an offer, in the colors given
     assert card.text.maxLength() == 300
 
 

@@ -43,6 +43,61 @@ HEIGHT = int(os.environ.get("FM_HEIGHT", "900"))
 REQUEST = "Keep the communes of more than 10,000 people, then the buildings inside them"
 
 
+ACCENTS = {"windows-blue": "#0078d4", "pink": "#e3008c", "yellow": "#ffb900", "gray": "#767676", "mac-purple": "#9a57a3"}
+
+
+def paint_panel(panel, palette):
+    """The dock gives the panel its background and its text color; here the panel gets them itself, so the line under the
+    thread (a plain label) is read in the theme as it is in the dock."""
+    from qgis.PyQt.QtGui import QColor, QPalette
+    colors = QPalette(panel.palette())
+    colors.setColor(QPalette.ColorRole.Window, QColor(palette["fm_bg"]))
+    colors.setColor(QPalette.ColorRole.WindowText, QColor(palette["fm_text"]))
+    colors.setColor(QPalette.ColorRole.Text, QColor(palette["fm_text"]))
+    panel.setAutoFillBackground(True)
+    panel.setPalette(colors)
+
+
+def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
+    """The thread in several accent colors of the system, both themes, and the option in the settings dialog."""
+    from filter_mate.ui.styles import accent_color as accents
+    from filter_mate.adapters.agent.settings import load_settings, target_of
+    from filter_mate.ui.widgets import agent_panel as module
+    accents.set_source(accents.SYSTEM)
+    wanted = [name for name in ("turn", "confirm", "question", "cards") if name in build_scenes]
+    for label, color in ACCENTS.items():
+        accents.current_system = lambda color=color: color
+        for theme in THEMES:
+            dark["on"] = theme == "dark"
+            host.resize(380, HEIGHT)
+            for name in wanted:
+                reset()
+                host.setStyleSheet(f"QToolBox {{ background: {tokens(dark['on'])['fm_bg']}; }}")
+                paint_panel(panel, tokens(dark["on"]))
+                panel._refresh_look()
+                build_scenes[name]()
+                panel._refresh_look()
+                wait(lambda: False, 0.5)
+                panel.thread._fit_height()
+                wait(lambda: False, 0.3)
+                path = os.path.join(SHOTS, f"accent_{label}_{name}_380_{theme}{TAG}.png")
+                panel.grab().save(path)
+                print("CAP", path, flush=True)
+    # the option, in the Provider tab of the settings (Advanced)
+    accents.current_system = lambda: "#e3008c"
+    for theme in THEMES:
+        dark["on"] = theme == "dark"
+        values = load_settings()
+        dialog = module.AgentSettingsDialog(values, target_of, None, accent="system", system_accent="#e3008c")
+        dialog.resize(520, 700)
+        dialog.show()
+        wait(lambda: False, 0.5)
+        dialog.select_tab("provider")
+        wait(lambda: False, 0.4)
+        dialog.grab().save(os.path.join(SHOTS, f"accent_option_{theme}{TAG}.png"))
+        dialog.close()
+
+
 def main():
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, target_of
     from filter_mate.core.agent.messages import ERROR_NETWORK, REASON_REFUSED, ProviderError, ToolCallPart
@@ -170,7 +225,9 @@ def main():
     def scene_turn():
         """A request that changed the map: folded steps, two cards (Undo, Compare), the answer, the suggestions."""
         panel.add_user(REQUEST)
-        steps(["Read the layers of the project", "Filter on communes", "Filter on batiments by communes"], fold=True)
+        skill = chat._describe(ToolCallPart("c0", "load_skill", {"name": "filtering"}))  # a skill joined at once (5.1.4)
+        steps([skill, "Read the layers of the project", "Filter on communes", "Filter on batiments by communes"],
+              fold=True)
         change("Filter on communes: population > 10000", "\"population\" > 10000", "9 / 12", ("communes",))
         change("Filter on batiments by communes", "intersects", "40 / 60", ("batiments",))
         answer(ANSWER)
@@ -180,7 +237,13 @@ def main():
         chat._layers_before_request = set()
         chat._suggested = set()
         chat._offer_map_suggestions()
-        chat._say(chat._usage_words() or "This request: 12,430 tokens read (9,800 from the cache), 310 written")
+        if hasattr(chat, "_usage_details"):  # the line says how long, the tooltip what it weighed (5.1.4)
+            import time
+            chat._request_started = time.monotonic() - 14
+            chat._usage_spent = lambda: (12430, 9800, 310)
+            panel.set_status(chat._usage_words(), tooltip=chat._usage_details())
+        else:
+            chat._say("This request: 12,430 tokens read (9,800 from the cache), 310 written")
 
     def scene_working():
         """Mid-request: the steps open, the one running, the help line under the thread."""
@@ -292,6 +355,10 @@ def main():
     scenes = [("turn", scene_turn), ("working", scene_working), ("confirm", scene_confirm), ("error", scene_error),
               ("question", scene_question), ("cards", scene_cards), ("undone", scene_undone), ("full", scene_full)]
     os.makedirs(SHOTS, exist_ok=True)
+    if os.environ.get("FM_ACCENTS"):
+        shoot_accents(panel, host, dark, tokens, dict(scenes), reset)
+        host.close()
+        return
     for theme in THEMES:
         dark["on"] = theme == "dark"
         for width in WIDTHS:
@@ -301,6 +368,7 @@ def main():
                     continue
                 reset()
                 host.setStyleSheet(f"QToolBox {{ background: {tokens(dark['on'])['fm_bg']}; }}")
+                paint_panel(panel, tokens(dark["on"]))
                 panel._refresh_look()
                 build()
                 panel._refresh_look()

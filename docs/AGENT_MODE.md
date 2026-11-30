@@ -328,9 +328,22 @@ Rules worth keeping:
   - on demand, `describe_layer`: place in the tree, extent, style (renderer, its field, how many classes, labels,
     opacity, scale range), joins and relations. No attribute value is in the style: class values and labels stay out,
     as `field_values` does when values are not shared. The extent of a web service is not read.
-- **What a request weighed** shows under the thread when it ends: the tokens read (the cache among them) and
-  written, as the provider counted them (`messages.request_usage`); nothing when it counted none. No price: prices
-  change, and a local model has none.
+- **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
+  as the provider counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
+  detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and a local model
+  has none. While a request runs, the line at the foot of the thread says what Enter and Ctrl+Shift+Enter do
+  (*Enter: tell the agent now…*); the longer sentence is its tooltip.
+- **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Provider tab,
+  under the choice of what Enter does): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
+  panel and of the thread (`AgentPanel._tokens`) then take the accent of the system: on Windows the one the user picked in
+  the Windows settings, read in the registry (`DWM\AccentColor`, then `Explorer\Accent\AccentColorMenu`, then
+  `DWM\ColorizationColor`: the palette of Qt 5 only gives the classic selection blue); elsewhere the `Accent` role of the
+  palette (Qt 6.6 and later), else its `Highlight`. Whatever the color (yellow, gray, pink), `derive` keeps its
+  lightness only as far as needed for 4.5:1 against the surfaces of the theme, picks black or white for the text of a
+  primary button, tints the bubble so that the text keeps 7:1; a reader that fails gives the color of FilterMate,
+  silently. It applies at once to the open thread, and again when the panel is shown or Qt reports a change of palette. The setting says which color the system gives. Scope: this section (bubbles, cards that hold the turn,
+  primary buttons, links, the send button); the rest of the dock keeps its colors.
+- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*).
 - **A source that is not ticked**: the notes of the prompt tell the model to say so and to call `show_settings_link`
   with `sources`, a button to the tab, instead of answering that it cannot.
   The `datasets` skill stays available with all external sources off, when source inspection and settings links
@@ -347,7 +360,7 @@ Rules worth keeping:
   asks only missing questions that change the choice, preserves prior decisions and refines a concrete proposal.
   Selecting an option does not apply it. An existing explicit implementation request still follows its normal
   permissions without another redundant approval loop. The skill works with only `ask_user` available.
-  The setting **Advanced Designer workspace** (Settings > Provider > Advanced) remembers an independent preference.
+  The setting **Advanced Designer workspace** (Settings > Provider tab) remembers an independent preference.
   The commands of the line, `/ideas`, `/styles`, `/layout` and `/themes` (type `/` in the line: they are listed with
   the skills), write an editable request in place of what was typed, without sending it or changing
   Answer/Propose/Act; `/brainstorm` loads the skill. The switch is applied when the settings are saved, which is not
@@ -570,7 +583,7 @@ handlers accept, and their kind):
   in the temporary folder), **Settings…**, **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
 - **Settings, five tabs**: **Provider** (provider, model, key, what leaves the machine; *Advanced*: the tools sent, the
   Designer workspace, what Enter does while the agent works: guide the running request (Push, the default) or queue
-  it; Ctrl+Shift+Enter does the other), **Sources** (the catalog, with a search), **Permissions** (expert mode,
+  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Sources** (the catalog, with a search), **Permissions** (expert mode,
   protected layers, the folder of the exports, the exceptions by tool, folded), **Memory & history**, **Integrations**
   (the MCP server, the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and

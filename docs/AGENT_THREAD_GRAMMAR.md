@@ -25,6 +25,8 @@ Top to bottom, each part optional except the title:
 
 A user must tell the level at a glance without reading: accent solid = answer me; grey solid = it happened; dashed = if you want. Do not give an offer the accent border.
 
+Which level a card takes is the card's *role*, not its class: `SettingsCard` is `HOLD` when the agent asks for a change of the settings (the turn waits) and `OFFER` when the panel offers sources to start with (`offer=True`); `MemoryCard` is an offer; `QuestionCard` holds; `ChartCard` is `DONE`.
+
 ## 3. Roles of a button
 
 | Role | Looks | Use |
@@ -37,6 +39,8 @@ A user must tell the level at a glance without reading: accent solid = answer me
 A role keeps its look in every card. Never put white on `fm_accent`: it is light blue in the dark theme (use `fm_accent_text`).
 Keep objectNames (`pushButton_agent_…`) and accessible names: a button that says only "Undo" says which card (`Undo: <title>`).
 
+The text of the conversation itself (the bubble of the user, the answer) is 13 px (`FONT_CONVERSATION`); everything a card or a line says is 12 px (title, body, button) or 11 px (kind, consequence, hint, foot line). The line at the foot of the thread says only what serves (how long the request took, what Enter does), the detail goes in its tooltip.
+
 ## 4. Spacing
 
 Only the scale of the dock (`SPACING` of `ui/styles/mockup_design.py`, via `thread_style.GAP / INSET / BLOCK`):
@@ -45,6 +49,11 @@ frame to content `INSET` (8), between widgets of a card `GAP` (6), between two l
 ## 5. Colors
 
 Only the tokens of the theme (and `thread_style.edge` for a line that must keep 3:1) (`palette[...]`, passed to `restyle(palette, dark)`); derived colors by `thread_style.mix`. No hex in a card. Every item restyles on a theme change (`_Item.look`): a color set once at construction goes stale when the user switches theme. `tests/unit/ui/widgets/test_agent_widgets_qt.py::TestGrammar` checks the contrast (4.5:1 for small text) of every pair, both themes.
+
+The accent may be the system's (setting *Accent color of the conversation*): `AgentPanel._tokens()` gives the thread the
+tokens with `fm_accent`, `fm_accent_text`, `fm_active` and `fm_active_border` derived from any color so that the contrasts
+above hold (`ui/styles/accent_color.py`). So a card never assumes the accent is blue or light/dark: text on an accent
+fill is `fm_accent_text`, never white.
 
 ## 6. Behaviour of the thread
 
