@@ -580,10 +580,22 @@ handlers accept, and their kind):
   `max`, and `effort_auto` for the default of the model), the same in the menu of the chip and in Model > Reasoning
   effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
   model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
-  begins (`set_working(True)`). A click on the mark opens `activity_menu`, filled by `activity_entries()` when it
-  opens: a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
+  begins (`set_working(True)`). A click on the mark opens `activity_menu` (by hand: `activity_icon.menu()` is `None`), filled by
+  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
   works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
   (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
+- **Look at the map, then propose** (a click on the mark at rest, `core/agent/look_turn.py`, `ui/controllers/agent_look.py`):
+  a second `ChatEngine` beside the one of the chat, with its own session. Instructions of a few sentences
+  (`look_prompt`), reads `map_context`, `list_layers`, `describe_layer`, `filter_state`, `view_map` only when
+  `reads_images(preset, model)` (anthropic `claude-*`, the vision models of openai, mistral and ollama listed there) and
+  `send_values` is on, and `propose_actions`, which is not in the catalog and is offered to this turn only. The policy is
+  the Answer mode's (`PermissionPolicy(posture_level(RESPOND))`), `confirm` answers no: nothing changes and no card is
+  asked, and the mode picked is not touched. Its messages are not in the conversation of the chat, nor in its
+  transcript, nor sent to the model of the chat. What `propose_actions` returns goes through `clean_actions` (one
+  printable line, 60 and 240 characters, no `/` or `@` at the start, no repeat) and `merge` with the map advice of the
+  plugin (two first), then `panel.add_note` and `panel.add_link` (with the request as the tooltip). `chat_busy()` is true
+  during the turn, Stop (`_on_stop`), a project closing and the dock closing cancel it. Without a provider, with no layer
+  or during a request a click opens the menu of the mark (`open_activity_menu`, `activity_entries`).
 - For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
   `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
   `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),
@@ -686,6 +698,11 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread) and
   **Recipes**. Each button carries its words, two to a row at 380 px; each line is read by a screen reader as one
   sentence (time, request, what it changed, applied or undone).
+- The look of every line of the thread follows one grammar (`docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`).
+  A change card keeps its title at the full width of the card: the count stays beside it, Compare and Undo sit under the
+  text, Undo on one card of the step, the last that is not undone (every card of a step took the same one), the expression is not said
+  twice when the title already says it. An error holds its action and its link to the settings in the one card. A
+  step's mark has a column of its own, so a long step wraps under its words.
 - The cards of a turn that was undone say so (`↶`, dimmed, no Undo or Compare), and the transcript keeps it
   (`undone` on its entries), so a thread restored when the project reopens does not show them as applied; Redo shows
   them applied again while the session lasts.
@@ -802,6 +819,15 @@ provider, file-only ones included, can write them.
   system, as it leaves its own temporary outputs.
 - Copies requested directly from the dock keep their existing destination policy; agent `local_copy` requests
   use the store.
+- Work area (2026-11-29, `core/agent/work_area.py`, `adapters/public_api/work_area.py`): one cascade for the tools that take
+  an area: what the request names (`area`: a layer of the project, a box in degrees, a WKT with its `SRID=n;`; the older
+  `extent_wkt` + `crs`, `bbox`), else `project_extent` (the extent of the layers that hold their data here: a file, a copy,
+  a layer cut to an area; not a service on its service, not a basemap), else the visible map; the tool answers `area`.
+  `add_service_layer` of a WFS layer counts the area (`service_area.count`), then `decide`: up to `auto_features` a copy
+  (`local_copy` inside the same call, no question of its own: Act and Auto already run `add_service_layer` of a source
+  ticked alone, a platform not ticked is asked, the explicit `local_copy` stays asked), above a layer cut to the area by
+  `intersects_bbox` (the filter the server applies; `apply_filter` keeps it, `clear_filters` takes it off). The tools of
+  introspection read a service layer in its area (`service_area.read`, `REMOTE_MATERIALIZATION` bounds) instead of refusing.
 - Count before copying (2026-11-29): `local_copy` of a layer of features asks the server how many it holds in the area
   (`adapters/qgis/service_area.count`: the layer is cloned in a worker with `restrictToRequestBBOX` and the area as a
   filter, QGIS sends `resultType=hits`; nothing is read). Over `APP.OPTIONS.STREAM_COPY.auto_features` (10,000, at most
@@ -922,8 +948,9 @@ addition: no question of its own, in any mode that lets the tool run (the Answer
   tree then does not say what covers what), and a new order or style is told as a change since the last answer.
   `group_layers` takes `position` (1 is the first of the group; several layers go together; ignored when `above` is
   given, and the answer says so).
-- **Suggestions.** After a request that changed the map (`MAP_CHANGING_TOOLS` of the controller), up to three buttons
-  under the last answer, none applied: a better CRS for the view (`suggest_crs`, when the map's is degrees or Web
+- **Suggestions.** After a request that changed the map (`MAP_CHANGING_TOOLS` of the controller), one strip under the
+  last answer (`ProposalStrip`: a dashed frame, *Suggestions*, *Nothing changes until you click one.*, a ✕ that hides
+  it, one neutral button per suggestion, up to three; it folds to its heading when the next request starts, and arrives folded in a thread too short to hold it), none applied: a better CRS for the view (`suggest_crs`, when the map's is degrees or Web
   Mercator or leaves out part of the data), the layers in the order of their kinds, labels on a layer just added
   (a field of names, 300 features at most), two layers in one colour (`core/agent/map_advice.py`). A click sends the
   matching request, which runs in the mode picked, as any typed one; each suggestion is offered once per
@@ -1185,6 +1212,32 @@ anyway), and use_tools may add it again. The option off offers every tool, witho
 tools of a local model stay as they are. The core was chosen on the conversation of
 `scripts/agent_request_weight.py --conversation`: 9 tools only cost more (each added tool rewrites the cache of
 Anthropic), these 14 cost 36 % less than the 25 offered before, with a largest request 39 % smaller.
+
+#### What a request arrives with (5.1.4, 2026-11-29)
+
+Asking for its tools cost the model a request in 54 % of the cases of the bench ("Ajoute les bâtiments de Toulouse",
+"Colore les communes par population" and "Mise en page A3 et export PDF" took 4 requests, 2 or 3 with the tools offered at
+once), and every tool added in the course of a conversation rewrites the cache of the provider from the tools on. So the
+plugin reads the words of the request (French and English), the state of the project and the mode, **before the first
+request to the model**, and puts in it what they call for (`core/agent/preoffer.py`, plain Python, no model, no network):
+
+- the **tools** of the words, taken out of what use_tools holds back: "colore" brings `set_layer_style`, "range ... dans un
+  groupe" `group_layers`, "make a print layout and export it" `create_layout` and `export_layout`;
+- for a **task of several steps** (adding data, a print layout, a style, a chart, a terrain map, a form, an edit...) its
+  **skill**, as a `load_skill` the model made (`AgentSession.preload_skills`: an assistant message and its result, the
+  history, the compaction and "already loaded" know it as such; the panel shows the load as it shows the model's). A skill
+  brings the tools of the words, not every tool it names: `cartography` names 18,000 characters of tools, a color needs one.
+
+Sober on purpose: a request the words say nothing of, or that only asks, compares or advises ("sans rien modifier",
+"propose"), joins no skill; the mode that only answers gets no tool that changes the project and no skill; nothing is offered
+that the settings left out (a source not ticked has no tool, nor a tool the user turned off); never more than 7 tools or 8,000
+characters of tools, a skill only if the 16k step of a local model has room for it (`Facts.room`), and never one already in
+the conversation. What is offered stays offered, so the next request starts like this one. The rule the model reads is the
+same: one more tool, `use_tools`; a task of several steps, `load_skill`, once; and what the request arrives with is used.
+The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phrase of each in both languages, the
+ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
+`scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 315 cases of `--families`
+(scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
 
 The catalog is JSON because that server needs pydantic and the MCP SDK, which QGIS does not have. A test fails when the
 two disagree. The chat leaves out `undo_filter`, `redo_filter` and `filter_status`: the first two only walk the dock's
@@ -1480,7 +1533,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-325 cases in French and English (54 shared, 171 with the skills, 67 of the modes and permissions, 33 of coverage; 321
+327 cases in French and English (54 shared, 173 with the skills, 67 of the modes and permissions, 33 of coverage; 323
 run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

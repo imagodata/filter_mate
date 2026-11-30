@@ -222,13 +222,16 @@ class AddServiceLayerBody(BaseModel):
     platform: str = Field(..., min_length=1, max_length=200, description="WFS, WMS or WMTS platform, e.g. ign_wfs")
     typename: str = Field(..., min_length=1, max_length=300, description="Layer id given by the search")
     name: str = Field(default="", max_length=200)
+    area: Optional[str] = Field(default=None, max_length=100_000, description=(
+        "Layer name, WKT or box [west, south, east, north] bounding what is asked of the service"))
 
 
 @router.post("/layers/add-service", response_model=AddedServiceLayer)
 def add_service_layer(payload: AddServiceLayerBody, request: Request) -> AddedServiceLayer:
     """Add a layer of a WFS platform the user allowed."""
     try:
-        return _accessor(request).add_service_layer(payload.platform, payload.typename, name=payload.name)
+        return _accessor(request).add_service_layer(payload.platform, payload.typename, name=payload.name,
+                                                      area=payload.area)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -369,8 +372,11 @@ class LocalCopyBody(BaseModel):
 
     layer: LayerName
     action: Literal["copy", "back", "again"] = "copy"
-    extent_wkt: str = Field(default="", max_length=100_000, description="Area as WKT; empty: the visible map")
+    extent_wkt: str = Field(default="", max_length=100_000, description="Area as WKT; empty: the work area")
     crs: str = Field(default="", max_length=64, description="CRS of extent_wkt; empty: the CRS of the map")
+    area: Optional[str] = Field(default=None, max_length=100_000, description=(
+        "A layer name, a WKT or a box [west, south, east, north]; empty: the extent the layer is cut to, else the data "
+        "of the project, else the visible map"))
 
 
 @router.post("/layers/local-copy", response_model=LocalCopyResult)
@@ -379,7 +385,7 @@ def local_copy(payload: LocalCopyBody, request: Request) -> LocalCopyResult:
     its service again (action back); copy the area of its copy anew (action again)."""
     try:
         return _accessor(request).local_copy(payload.layer, action=payload.action, extent_wkt=payload.extent_wkt,
-                                             crs=payload.crs)
+                                             crs=payload.crs, area=payload.area)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 

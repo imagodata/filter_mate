@@ -8,17 +8,42 @@ from __future__ import annotations
 
 from typing import Optional, Tuple
 
+try:
+    from ..core.domain.source_capability import extent_expression, split_extent_subset
+except ImportError:
+    try:
+        from filtermate_core.domain.source_capability import extent_expression, split_extent_subset
+    except ImportError:  # the API on its own, without the core: no cut by extent to keep
+
+        def split_extent_subset(subset):
+            return (subset or "").strip(), None, True
+
+        def extent_expression(*_bounds):
+            return None
+
 OPERATORS = ("AND", "OR", "AND NOT")
 
 
 def combined(previous: Optional[str], new: str, operator: Optional[str]) -> Tuple[str, str]:
     """The expression to apply, and the filter it replaces (empty when it keeps or extends it).
 
+    The cut by extent of a web service layer (``intersects_bbox``, the work area the agent added it over, or a cross
+    filter) is not a filter of the user: it stays whatever the operator, and is not told as replaced.
+
     ``operator`` None replaces the previous filter; AND narrows it, OR widens it, AND NOT takes the new
     condition out of it. Without a previous filter the new condition applies alone, and AND NOT takes it
     out of the whole layer: ``NOT (new)`` (2026-11-12: it applied the condition, the opposite). An empty
     new condition leaves the previous filter as it is under an operator (it gave ``(previous) AND ()``).
     """
+    rest, bounds, clean = split_extent_subset(previous)
+    clip = extent_expression(*bounds) if bounds is not None and clean else None
+    if clip:
+        applied, replaced = _combined(rest, new, operator)
+        return (f"({applied}) AND {clip}" if applied else clip), replaced
+    return _combined(previous, new, operator)
+
+
+def _combined(previous: Optional[str], new: str, operator: Optional[str]) -> Tuple[str, str]:
     previous = (previous or "").strip()
     new = (new or "").strip()
     if not operator:

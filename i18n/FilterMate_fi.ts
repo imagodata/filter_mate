@@ -333,6 +333,26 @@ Oletteko samaa mieltä?</translation>
         <translation>Ehdotukset: mikään ei muutu, ennen kuin napsautat jotakin.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Ei ehdotusta toistaiseksi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Ehdotukset</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Mikään ei muutu, ennen kuin napsautat jotakin.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Piilota ehdotukset</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Käytä {} kartalle</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Palvelua luetaan taustalla: kopioinnin voi peruuttaa. Hyväksytkö?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Alue: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Hyväksytkö?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Agentti haluaa lisätä projektiin tämän verkkopalvelun tason:
+{} · {}
+
+Työalueella: taso kopioidaan väliaikaisiin tiedostoihin, kun palvelimella on siellä vain vähän kohteita, muuten se pysyy palvelussa rajattuna alueelle. Hyväksytkö?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Agentin toiminta: ehdotetut toiminnot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Napsautus saa agentin katsomaan karttaa ja ehdottamaan toimintoja: malliin lähetetään muutama pyyntö, ja mukana on kuva kartasta, jos malli osaa lukea kuvia. Napsauta hiiren kakkospainikkeella nähdäksesi muut toiminnot.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

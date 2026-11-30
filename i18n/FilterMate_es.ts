@@ -333,6 +333,26 @@ Por qué: {}
         <translation>Sugerencias: nada cambia hasta que hagas clic en una.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Ninguna sugerencia por ahora.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Sugerencias</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Nada cambia hasta que hagas clic en una.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Ocultar las sugerencias</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Usar {} para el mapa</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 El servicio se lee en segundo plano: la copia se puede cancelar. ¿Está de acuerdo?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zona: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 ¿Está de acuerdo?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>El agente quiere añadir esta capa de un servicio web al proyecto:
+{} · {}
+
+Sobre la zona de trabajo: la capa se copia en los archivos temporales cuando el servidor tiene pocas entidades allí; si no, se queda en el servicio, recortada a la zona. ¿Está de acuerdo?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Actividad del agente: acciones sugeridas</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Un clic hace que el agente mire el mapa y proponga acciones: se envían algunas solicitudes al modelo, con una imagen del mapa si el modelo sabe leer imágenes. Clic derecho para las demás acciones.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

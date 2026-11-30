@@ -416,6 +416,66 @@
         "ask_user",
         "remove_layers"
       ]
+    },
+    {
+      "id": "service_over_a_named_layer",
+      "prompt": "Ajoute les parcelles du cadastre sur l'emprise de la couche communes.",
+      "expect": [
+        [
+          {
+            "tool": "add_service_layer",
+            "args": {
+              "platform": "ign_wfs",
+              "typename": {
+                "contains": [
+                  "parcelle"
+                ]
+              },
+              "area": "communes"
+            },
+            "call_args": {
+              "platform": "ign_wfs",
+              "typename": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle",
+              "name": "Parcelles",
+              "area": "communes"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_osm_features",
+        "add_layer",
+        "ask_user",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "service_without_area_takes_the_work_area",
+      "prompt": "Ajoute les communes de la Géoplateforme IGN.",
+      "expect": [
+        [
+          {
+            "tool": "add_service_layer",
+            "args": {
+              "platform": "ign_wfs",
+              "typename": {
+                "contains": [
+                  "commune"
+                ]
+              }
+            },
+            "call_args": {
+              "platform": "ign_wfs",
+              "typename": "ADMINEXPRESS-COG-CARTO.LATEST:commune"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "local_copy",
+        "find_place",
+        "remove_layers"
+      ]
     }
   ]
 }

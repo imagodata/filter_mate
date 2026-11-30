@@ -333,6 +333,26 @@ Do you agree?</source>
         <translation>Пропозиції: нічого не зміниться, доки ти не натиснеш одну з них.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Наразі пропозицій немає.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Пропозиції</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Нічого не зміниться, доки ти не натиснеш одну з них.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Приховати пропозиції</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Використати {} для карти</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Сервіс читається у фоновому режимі: копіювання можна скасувати. Ви погоджуєтеся?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Зона: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Ви погоджуєтеся?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Агент хоче додати до проєкту цей шар вебсервісу:
+{} · {}
+
+У робочій зоні: шар копіюється у тимчасові файли, якщо на сервері там мало об'єктів, інакше він залишається на сервісі, обрізаний за зоною. Ви погоджуєтеся?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Активність агента: запропоновані дії</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Клацання змушує агента подивитися на карту й запропонувати дії: моделі надсилається кілька запитів, із зображенням карти, якщо модель уміє читати зображення. Клацніть правою кнопкою для інших дій.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

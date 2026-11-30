@@ -333,6 +333,26 @@ Quý vị có đồng ý không?</translation>
         <translation>Gợi ý: không có gì thay đổi cho đến khi bạn nhấp vào một gợi ý.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Hiện chưa có gợi ý nào.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Gợi ý</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Không có gì thay đổi cho đến khi bạn nhấp vào một gợi ý.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Ẩn các gợi ý</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Dùng {} cho bản đồ</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Dịch vụ được đọc ở chế độ nền: có thể hủy việc sao chép. Bạn có đồng ý không?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Vùng: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Bạn có đồng ý không?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Tác tử muốn thêm lớp này của một dịch vụ web vào dự án:
+{} · {}
+
+Trên vùng làm việc: lớp được sao chép vào các tệp tạm khi máy chủ có ít đối tượng ở đó, nếu không lớp vẫn nằm trên dịch vụ, được cắt theo vùng. Bạn có đồng ý không?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ Bật máy chủ MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Hoạt động của tác tử: các thao tác được đề xuất</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Một lần nhấp khiến tác tử xem bản đồ và đề xuất các thao tác: một vài yêu cầu được gửi đến mô hình, kèm ảnh bản đồ nếu mô hình đọc được ảnh. Nhấp chuột phải để xem các thao tác khác.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

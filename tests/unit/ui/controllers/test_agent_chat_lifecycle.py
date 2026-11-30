@@ -228,6 +228,8 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.controllers.agent_mcp_bridge", AgentMcpBridge=FakeBridge)
     _module(monkeypatch, ".ui.controllers.agent_charts", AgentCharts=FakeCharts, file_stem=str)
     _module(monkeypatch, ".ui.controllers.agent_data", AgentDataController=MagicMock())
+    _module(monkeypatch, ".ui.controllers.agent_look", LookTurn=lambda host: types.SimpleNamespace(
+        busy=False, cancel=lambda: None, start=lambda values, language="": False))
     _module(monkeypatch, ".ui.controllers.agent_outputs", AgentOutputsController=MagicMock())
     _module(monkeypatch, ".ui.widgets.agent_panel", ANSWER_CONVERSATION="conversation", ANSWER_NO="no",
             ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str, preset_label=str)
@@ -1916,49 +1918,57 @@ def _suggesting(ctrl_module, controller, monkeypatch, posture="act"):
     controller.panel.reset_mock()
 
 
+def _proposed(controller):
+    """``(texts, [(label, click)])`` of every strip of proposals the panel was given, in order."""
+    return [(call.args[0], list(call.args[1])) for call in controller.panel.add_proposals.call_args_list]
+
+
 def test_a_request_that_changed_the_map_is_followed_by_suggestions_that_apply_nothing(ctrl_module, controller, monkeypatch):
     _suggesting(ctrl_module, controller, monkeypatch)
     sent = []
     monkeypatch.setattr(controller, "_on_send", lambda text, *args, **kwargs: sent.append(text) or True)
     controller._offer_map_suggestions()
-    labels = [call.args[0] for call in controller.panel.add_link.call_args_list]
-    assert labels == ["Use RGF93 / Lambert-93 for the map", "Put the layers in order", "Label Hospitals"]
-    assert controller.panel.add_note.call_count == 1
+    (texts, items), = _proposed(controller)  # one strip, not a note and a button each
+    assert [label for label, _click in items] == ["Use RGF93 / Lambert-93 for the map", "Put the layers in order",
+                                                   "Label Hospitals"]
+    assert texts["heading"] and texts["note"] and texts["dismiss"]
+    controller.panel.add_note.assert_not_called()
+    controller.panel.add_link.assert_not_called()
     assert sent == []  # offered, never sent by itself
-    controller.panel.add_link.call_args_list[0].args[1](False)  # Qt gives a click its `checked`: not the request
+    items[0][1](False)  # Qt gives a click its `checked`: not the request
     assert len(sent) == 1 and "Lambert-93 (EPSG:2154)" in sent[0] and "project CRS" in sent[0]
-    controller.panel.add_link.call_args_list[0].args[1](False)  # once: the second click is the same request twice
+    items[0][1](False)  # once: the second click is the same request twice
     assert len(sent) == 1
 
 
 def test_a_suggestion_is_offered_once_per_conversation(ctrl_module, controller, monkeypatch):
     _suggesting(ctrl_module, controller, monkeypatch)
     controller._offer_map_suggestions()
-    first = controller.panel.add_link.call_count
+    first = len(_proposed(controller)[0][1])
     controller.panel.reset_mock()
     controller._offer_map_suggestions()
-    assert first >= 1 and controller.panel.add_link.call_count < first
+    again = _proposed(controller)
+    assert first >= 1 and (not again or len(again[0][1]) < first)
     controller._suggested = set()  # a new conversation
     controller.panel.reset_mock()
     controller._offer_map_suggestions()
-    assert controller.panel.add_link.call_count == first
+    assert len(_proposed(controller)[0][1]) == first
 
 
 def test_the_answer_mode_offers_nothing_to_click(ctrl_module, controller, monkeypatch):
     _suggesting(ctrl_module, controller, monkeypatch, posture="respond")
     controller._offer_map_suggestions()
-    controller.panel.add_link.assert_not_called()
-    controller.panel.add_note.assert_not_called()
+    controller.panel.add_proposals.assert_not_called()
 
 
 def test_no_suggestion_while_the_history_is_in_place_of_the_thread(ctrl_module, controller, monkeypatch):
     _suggesting(ctrl_module, controller, monkeypatch)
     controller.panel.history_shown = True
     controller._offer_map_suggestions()
-    controller.panel.add_link.assert_not_called()
+    controller.panel.add_proposals.assert_not_called()
     controller.panel.history_shown = False
     controller._offer_map_suggestions()
-    assert controller.panel.add_link.call_count >= 1
+    assert controller.panel.add_proposals.call_count == 1
 
 
 def test_a_click_while_a_request_runs_waits(ctrl_module, controller, monkeypatch):
@@ -1982,7 +1992,7 @@ def test_a_suggestion_about_a_layer_that_went_is_not_sent(ctrl_module, controlle
     sent = []
     monkeypatch.setattr(controller, "_on_send", lambda text, *args, **kwargs: sent.append(text) or True)
     controller._offer_map_suggestions()
-    labels = {call.args[0]: call.args[1] for call in controller.panel.add_link.call_args_list}
+    labels = dict(_proposed(controller)[0][1])
     FakeQgsProject.project.layers = {"areas": object()}  # the hospitals were undone
     labels["Label Hospitals"](False)
     assert sent == [] and controller.panel.set_status.called

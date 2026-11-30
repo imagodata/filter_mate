@@ -333,6 +333,26 @@ Do you agree?</source>
         <translation>建议：点击其中一项之前，不会有任何更改。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>暂时没有建议。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>建议</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>点击其中一项之前，不会有任何更改。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>隐藏建议</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>将 {} 用于地图</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 服务将在后台读取，复制可以取消。是否同意？</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>区域：{}。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 是否同意？</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>智能体想将此网络服务的图层添加到项目：
+{} · {}
+
+在工作区域上：当服务器在该区域内的要素较少时，图层会被复制到临时文件；否则图层保留在服务上，并裁剪到该区域。是否同意？</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>智能体活动：建议的操作</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>点击一下，智能体会查看地图并建议操作：向模型发送几次请求；如果模型能读取图像，还会附上地图图像。右键单击可使用其他操作。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

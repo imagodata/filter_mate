@@ -1,0 +1,417 @@
+# -*- coding: utf-8 -*-
+"""What a request already brings with it: the tools and the instructions its words and the project call for.
+
+Plain Python, no QGIS, no model. With the families on (core/agent/families.py) a request carries the core of the tools
+and the model adds the others by use_tools or load_skill: one more request to the model, and the tools it adds
+rewrite the cache of the provider from the tools on. 2026-11-29, measured on the cases of scripts/agent_eval.py: 54 %
+of them paid that turn ("Ajoute les bâtiments de Toulouse", "Colore les communes par population" and "Mise en page A3
+et export PDF" took 4 requests, 2 or 3 with the tools offered at once).
+
+``decide`` reads the words of the request (French and English), the state of the project and the mode, and says which
+tools to offer and which skill to join (its instructions, as a ``load_skill`` already answered) before the first request
+of the model. The rule, which the instructions of the chat say to the model in other words:
+
+- **one tool**: the words of a single action offer its tool (``set_layer_style`` for "colore", ``group_layers`` for "range
+  dans un groupe"); the model keeps use_tools for what the words did not tell;
+- **a task of several steps** (adding data, a print layout, a chart, a terrain map, a form...): its skill is joined too,
+  and the tools its words name. A skill brings the tools of its words, not all the tools it mentions: ``cartography`` names
+  18,000 characters of tools, a request for a color needs one of them.
+
+Sober on purpose. An ambiguous request, or one in a language the table does not know, offers and joins nothing: the
+request goes as it did. Never more than ``MAX_TOOLS`` tools and ``MAX_CHARS`` characters of tools, nor a skill in the
+mode that only answers, for a model whose context has no room, or for one already in the conversation. A tool offered
+stays offered (the next request starts like this one: the cache of the provider), and what is offered is never
+something the settings left out: ``decide`` chooses among the tools still held back.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
+
+MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
+MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
+MAX_SKILLS = 1  # instructions joined to one request
+MAX_TEXT = 4_000  # characters of the request the words are read in (the start says what is asked)
+MIN_WORDS = 3  # a request of fewer words (a greeting, "oui") brings nothing
+
+# The modes (core/agent/postures.py) in which a request may change the project.
+RESPOND = "respond"
+
+
+def plain(text: str) -> str:
+    """``text`` as the table reads it: lower case, no accent, a plain apostrophe."""
+    text = unicodedata.normalize("NFKD", text.replace("’", "'").replace("œ", "oe"))
+    return "".join(char for char in text if not unicodedata.combining(char)).lower()
+
+
+@dataclass(frozen=True)
+class Facts:
+    """What the project and the dock say besides the words."""
+
+    kinds: FrozenSet[str] = frozenset()  # kinds of the layers of the project: vector, raster, point_cloud, ...
+    layers: int = 0
+    sources: FrozenSet[str] = frozenset()  # the ids of the data sources the user ticked
+    posture: str = ""  # respond, propose, act, auto
+    section: str = ""  # the section of the dock open under the agent: filtering, exporting, configuration, or ""
+    prefers_osm: bool = True  # APP.OPTIONS.SOURCES.preferred_source is osm
+    # Characters the context of the model still has for what is joined (None: no limit worth saying).
+    room: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class Offer:
+    """What to put in the first request: ``tools`` to offer, ``skills`` to join."""
+
+    tools: Tuple[str, ...] = ()
+    skills: Tuple[str, ...] = ()
+    why: Tuple[str, ...] = ()  # the rules that spoke, for the log and the tests
+
+    def __bool__(self) -> bool:
+        return bool(self.tools or self.skills)
+
+
+@dataclass(frozen=True)
+class Rule:
+    """The words of one action or one task, and what they bring.
+
+    ``words``: a regular expression over the request as ``plain`` writes it; ``raw``: one over the request as written
+    (a capital letter says a place). ``also``: it must match too. ``not_words``: it must not. ``tools``: what to offer.
+    ``skill``: what to join (only when ``needs`` is met). ``needs``: what the project must hold for the skill to be
+    joined: a layer (``layer``), a kind of layer (``vector``, ``raster``, ``point_cloud``) or a data source ticked
+    (``source``); the tools of a point cloud filter are offered only with a point cloud. ``section``: a section of the
+    dock; the words count only while it is open."""
+
+    key: str
+    words: str = ""
+    tools: Tuple[str, ...] = ()
+    skill: str = ""
+    needs: str = ""
+    raw: str = ""
+    also: str = ""
+    not_words: str = ""
+    section: str = ""
+
+
+def _r(key: str, words: str = "", tools: str = "", skill: str = "", needs: str = "", raw: str = "", also: str = "",
+       not_words: str = "", section: str = "") -> Rule:
+    return Rule(key, words, tuple(tools.split()), skill, needs, raw, also, not_words, section)
+
+
+# A verb that adds data, and a layout noun, as the rules below use them.
+_ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extrai\w*|montre\w*|mets|met|add|load|download|import|fetch|get|pull|show|bring|display|put)\b"
+_LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
+# What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
+# for doing the task), except the skills that advise.
+# A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").
+_QUESTION = re.compile(r"^\W*(?:quel(?:le)?s?|combien(?! d'habitants)|pourquoi|comment|est-ce|what|which|how many(?! (?:people|inhabitants))|how much|why|is there|are there)\b")
+_ASKING = (r"\?\s*$|"
+           r"\b(?:ne (?:change|modifie|touche|fais|fait|lance|charge|cree|remplace|supprime|calcule)\w* (?:rien|pas)|sans (?:rien )?(?:modifier|changer|"
+           r"toucher|creer|charger|ajouter|telecharger|calculer|executer|lancer)|n'(?:ajoute|active|installe|execute|applique)\w* (?:rien|aucune?|pas)|"
+           r"attends|wait\b|avant de l'appliquer|before (?:you )?appl\w+|don't (?:change|modify|add|apply|touch)|do not (?:change|modify|add|apply|touch)|"
+           r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
+           r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
+ADVISING = frozenset({"projections", "brainstorm", "deliver"})
+
+# Tools by words. A rule that speaks offers its tools; the order of the words in the request is the order of the tools.
+RULES: Tuple[Rule, ...] = (
+    # --- reading the project
+    _r("layers", r"\b(?:quelles?|liste\w*|which|what|list)\b.{0,25}\b(?:couches?|layers?)\b", "list_layers"),
+    _r("filters_now", r"\b(?:quels? filtres?|filtres? (?:actifs?|en cours|appliques?)|(?:which|what) filters|"
+       r"(?:active|current) filters)\b", "filter_state"),
+    _r("favorites_list", r"\b(?:favori|favorite)", "list_favorites", also=r"\b(?:quel|quels|quelle|liste|mes|my|which|list|show|montre)\b"),
+    _r("favorites_apply", r"\b(?:favori|favorite)", "apply_favorite", also=r"\b(?:applique|apply|utilise|use|reprends|recharge|load|mets|active)\w*\b"),
+    _r("favorites_save", r"\b(?:favori|favorite)", "save_favorite", also=r"\b(?:garde|enregistr\w*|sauvegard\w*|memoris\w*|save|keep|store|ajoute|add)\b"),
+    _r("sample", r"\b(?:echantillon|sample (?:of )?(?:features|rows|records)|quelques (?:entites|batiments|lignes|exemples)|"
+       r"(?:montre|affiche|donne|show|give)\w*(?: moi| me)? (?:\d+|deux|trois|quatre|cinq|two|three|four|five|a few|some)"
+       r" \w+|quels champs)", "sample_features"),
+    _r("identify", r"\b(?:identif\w*|au point|at (?:the )?point|pixel|x ?= ?-?\d)", "identify_at"),
+    _r("map_context", r"\b(?:echelle|scale|que vois-je|what (?:do i|can i) see|etendue|extent|emprise (?:actuelle|de la carte|visible)|"
+       r"niveau de zoom|zoom level)\b", "map_context", not_words=r"\b(?:filtre|filter|garde|keep|mets|met|set|passe|regle)\b"),
+    _r("view_map", r"\b(?:regarde (?:la )?carte|look at the map|view the map|image de la carte|map image|"
+       r"capture (?:d'ecran )?de la carte|screenshot of the map)", "view_map"),
+    # --- filtering beyond the core
+    _r("geometry", r"\b(?:emprise (?:actuelle|visible|de la carte)|(?:current|visible|map|screen) extent|wkt|"
+       r"(?:dans|in|within|inside) (?:ce|cette|le|la|the|this) (?:polygone|polygon|rectangle|zone dessinee|drawn area))",
+       "geometry_filter"),
+    _r("point_cloud", r"\b(?:lidar|nuage de points|point cloud|points? (?:sol|ground|de la classe)|classe (?:sol|bati\w*|vegetation)|"
+       r"ground points|intensite|intensity)", "point_cloud_filter", needs="point_cloud"),
+    _r("select", r"\b(?:selectionn(?:e|er|ez)|select|surligne|highlight)\b", "select_features"),
+    # --- the map and the layer tree
+    _r("tree", r"\b(?:group(?:e|er|ez|ement)?|range\w*|ordre des couches|layer order|reorder|reordonn\w*|au[- ]dessus|au[- ]dessous|"
+       r"en dessous|(?:sous|under|dessous|devant|derriere|behind|in front of) (?:celle|ceux|la couche|les couches|the layer|those|that)|first position|premiere position|(?:above|below|on top of|underneath) the|arbre des couches|layer tree|"
+       r"deplace\w* .{0,30}couche|move .{0,30}layer)\b", "group_layers",
+       not_words=r"\b(?:au[- ]dessus|au[- ]dessous|en dessous|above|below|over|under) (?:de |d'|of )?\d|\bne change rien\b"),
+    _r("rename", r"\b(?:renomm\w*|rename)\b", "rename_layer"),
+    _r("bookmark", r"\b(?:signets?|bookmarks?)\b", "bookmark"),
+    _r("theme", r"\b(?:themes? (?:de (?:la )?carte|d'affichage)|map themes?|(?:garde|enregistre|sauvegarde|save|keep) (?:la |cette |this |the )?(?:vue|view)\b)",
+       "map_theme"),
+    _r("crs_set", r"\b(?:lambert|epsg|reprojet\w*|projection|scr\b|crs\b|utm\b|web mercator|rgf ?93|wgs ?84|mercator|systeme de coordonnees|coordinate system)",
+       "set_project_crs", not_words=r"\b(?:au point|at (?:the )?point|x ?= ?-?\d)"),
+    _r("crs_advice", r"\b(?:quel(?:le)? (?:projection|scr|crs)|(?:which|what|best) (?:projection|crs)|projection (?:adaptee|adequate|suited)|"
+       r"conseill\w* .{0,25}(?:projection|scr|crs)|advise .{0,25}(?:projection|crs)|(?:projection|crs) (?:for|pour))", "suggest_crs set_project_crs",
+       skill="projections", needs="layer"),
+    _r("place", raw=r"(?i:\b(?:zoom\w*|va|aller|go|fly|pan)\s+(?:sur|a|à|on|to|in)\s+)(?!(?i:la |le |les |l'|the |this |ce |cette |mes |my ))[A-ZÉÈÀ]",
+       tools="find_place"),
+    _r("address", r"\b(?:adresse|address|geocod\w*|ou (?:se trouve|est)|where is)\b", "find_place"),
+    # --- styles and labels
+    _r("style", r"\b(?:colo[ru]\w*|colour\w*|couleur\w*|colorie\w*|symbolog\w*|style\w*|gradu\w*|categoris\w*|degrade\w*|choropleth\w*|"
+       r"opacit\w*|transparen\w*|heat ?map|carte de chaleur|proportionn?\w*|semis de points|dot ?(?:density|map)|2\.5 ?d|repartition|"
+       r"un point pour|one dot|carte (?:thematique|de la population|de population|de densite)|thematic map|"
+       r"(?:en|in) \d+ classes?|classes? (?:de|d')|epais\w*|thick\w*|thinner|plus fin\w*|dark (?:blue|red|green|grey|gray)|\b3d\b|"
+       r"\b(?:bleu|rouge|vert|jaune|violet|rose|blue|red|green|yellow|purple|pink)\b|mets? en (?:rouge|vert|bleu|gris|jaune|orange|noir|blanc)|"
+       r"(?:red|green|blue|grey|gray|yellow|orange|black|white) (?:and|et|for|pour))", "set_layer_style",
+       skill="cartography", needs="layer", not_words=r"\b(?:joli|beau|belle|moderne|modern|palette|daltoni\w*|colou?r ?blind|"
+       r"lisible|casing|svg|elegan\w*|harmoni\w*|bien differentes|palettes?)\b|\b(?:filtre|filter)\w* .{0,30}\bcolor|^[^.]*\bexport\w* "
+       r"le graphique"),
+    _r("style_map_by", r"\b(?:carte|map)\b .{0,40}\b(?:selon|par|by|according to)\b", "set_layer_style", skill="cartography", needs="layer",
+       not_words=r"\b(?:filtre|filter|joli|beau|moderne|palette|daltoni\w*|lisible|casing|svg|chart|graphique|propose\w*|suggest\w*|conseill\w*)\b"),
+    _r("style_design", r"\b(?:joli|jolie|beau|belle|moderne|modern|palette\w*|daltoni\w*|colou?r ?blind|lisible\w*|readable|casing|svg|"
+       r"elegan\w*|harmoni\w*|bien differentes|clearly different|style de carte routiere|road ?map style)\b",
+       "design_style list_palettes", skill="styles", needs="layer",
+       also=r"\b(?:style|couleur|color|colour|colore|palette|symbol)"),
+    _r("labels", r"\b(?:etiquet\w*|label\w*|annot\w*|(?:nom|noms|name|names) (?:des|du|de la|of the) .{0,40}(?:sur|on) (?:la|the) carte|"
+       r"show the names|affiche\w* les noms|write the name|ecris le nom|toponym\w*|noms? .{0,40}(?:se lisent mal|illisibles?|hard to read)|avec (?:leurs|leur|les) noms|with (?:their |the )?names|"
+       r"fond blanc|white (?:box|background|halo)|halo)", "set_labels"),
+    _r("presets", r"\b(?:style officiel|official style|comme l'ign|like the ign|(?:ign|osm) style|bd ?topo.{0,20}style|style.{0,20}bd ?topo|"
+       r"preset)", "list_style_presets apply_style_preset"),
+    _r("cartogram", r"\b(?:anamorphos\w*|cartogram\w*|dorling|cercles? qui ne se chevauchent|non-?overlapping circles|hexagon\w*|grille hexagonale|"
+       r"tile map)", "make_cartogram", skill="cartograms", needs="vector"),
+    _r("contours", r"\b(?:courbes? de niveau|contour lines?|isolignes?|isohypses?|contours? (?:every|tous les))", "contour_lines",
+       skill="terrain", needs="raster"),
+    _r("relief", r"\b(?:ombrage|hillshade|shaded relief|relief (?:map|ombre)|carte (?:du terrain|de relief)|terrain map)",
+       "set_layer_style duplicate_layer", also=r"\b(?:mnt|dem|terrain|relief|altitude|elevation|hillshade|ombrage)\b",
+       skill="terrain", needs="raster", not_words=r"\b(?:nouvelle couche|new layer|calcule|compute|calculate)\b"),
+    # --- print layouts
+    _r("layout_make", _LAYOUT, "create_layout", skill="layouts", needs="layer", also=r"\b(?:fai\w*|fais|prepar\w*|cree\w*|genere\w*|"
+       r"make|create|build|generate|prepare)\b|\b(?:une|a|an) (?:mise en page|layout|atlas)"),
+    _r("print_ready", r"\b(?:pret\w* a imprimer|ready to print|print-ready|prete? pour l'impression|en a[0-4]\b|pdf a[0-4]|a[0-4] pdf|"
+       r"pdf (?:de|of) (?:ma|la|my|the) carte|carte (?:en|au format) pdf)", "create_layout", skill="layouts", needs="layer"),
+    _r("layout_export", r"\b(?:export\w*|imprim\w*|print\w*|pdf|png|jpe?g|svg|dpi)", "export_layout", also=_LAYOUT),
+    _r("layout_edit", r"\b(?:ajout\w*|mets|met|place\w*|deplace\w*|retir\w*|supprim\w*|change\w*|modifi\w*|add|put|move|remove|edit|resize|update)\b",
+       "edit_layout", also=_LAYOUT, not_words=r"\b(?:fai\w*|cree\w*|genere\w*|make|create|build|generate|prepar\w*)\b"),
+    _r("layout_read", r"\b(?:que contient|what(?:'s| is) in|contenu de la mise en page|describe the layout|lis la mise en page|read the layout)",
+       "describe_layout", also=_LAYOUT),
+    _r("layout_open", r"\b(?:ouvr\w*|open)\b", "open_layout", also=_LAYOUT),
+    _r("atlas", r"\b(?:atlas|une page par|one page per)", "create_layout set_atlas", skill="layouts", needs="vector"),
+    _r("atlas_preview", r"\b(?:page suivante|next page|apercu de l'atlas|preview the atlas)", "preview_atlas", also=r"\batlas"),
+    # --- charts and widgets
+    _r("chart", r"\b(?:graphique|chart|histogramm\w*|histogram|camembert|pie chart|treemap|diagramme|boxplot|boite a moustaches|"
+       r"grands chiffres|big numbers|kpi\b|sunburst|sankey|radar chart|scatter ?plot|(?:line|area|bar) (?:chart|plot)|"
+       r"en barres?|distribution des|trace une (?:aire|courbe|barre)|plot (?:the|a))", "show_chart"),
+    _r("chart_in_layout", r"\b(?:graphique|chart|diagramme|infographi\w*)\b .{0,40}\b(?:dans|in|into|sur|on)\b .{0,12}(?:mise en page|layout|atlas)",
+       "add_chart_to_layout"),
+    _r("chart_export", r"\b(?:export\w*|enregistr\w*|sauvegard\w*|save|png|jpe?g|svg|pdf)", "export_chart",
+       also=r"\b(?:graphique|chart|histogram\w*|camembert|diagramme)"),
+    _r("infographic", r"\b(?:infograph\w*)", "show_chart show_infographic export_infographic", skill="charts", needs="vector"),
+    _r("widget", r"\b(?:widgets?|curseurs?|sliders?|tableau de bord|dashboard|bouton par|button for each|fenetre qt|"
+       r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="dashboards", needs="vector"),
+    _r("widget_remove", r"\b(?:retire|supprime|remove|delete)\w* (?:le |the )?widget", "remove_widget"),
+    # --- bringing data in
+    _r("add_file", r"(?:https?://|\.(?:gpkg|shp|geojson|tiff?|csv|kml|gml|zip|parquet|fgb)\b|\b(?:mon|ma|my) (?:fichier|file)\b|"
+       r"\b(?:fichier|file) (?:local|de mon)\b|/home/|[a-z]:\\)", "add_layer", not_words=r"\b(?:wfs|getcapabilities)\b"),
+    _r("open_data", r"\b(?:data\.gouv|open ?data|donnees ouvertes|portail|portal|jeux? de donnees|datasets?|opendatasoft|ckan|catalogue)",
+       "search_open_data", skill="open-data", needs="source", also=r"\b(?:cherch\w*|trouv\w*|search|find|look for|ajout\w*|add|charg\w*|load|telecharg\w*|download)\b",
+       not_words=r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"),
+    _r("service", r"\b(?:wfs|wms|wmts|geoplateforme|geoportail|georisques|zones? inondables?|flood (?:zones?|areas?)|bd ?topo|bd ?ortho|"
+       r"cadastre|parcellaire|corine|inspire|de l'ign|from the ign|ign (?:data|layers?))", "add_service_layer", skill="open-data",
+       needs="source", also=_ADD, not_words=r"\b(?:style|formulaire|form)\b|https?://"),
+    _r("imagery", r"\b(?:sentinel|landsat|imagerie|imagery|image satellite|satellite (?:image|scene)|scenes? satellite)", "search_imagery add_layer",
+       skill="open-data", needs="source"),
+    _r("basemap", r"\b(?:fonds? de carte|fonds? (?:neutre|sombre|clair|satellite|osm|carto|esri|ign)|basemaps?|base maps?|background map|"
+       r"tuiles|xyz|google (?:maps|satellite)|esri|carto positron|opentopomap|orthophoto)", "add_basemap",
+       not_words=r"\bstyle\b|\b(?:mon|ma|my) orthophoto|\bsur l'orthophoto|\bon the orthophoto"),
+    _r("elevation", r"\b(?:mnt|dem|modele numerique|elevation|copernicus)", "add_elevation", skill="terrain", needs="source",
+       also=r"\b(?:telecharg\w*|ajout\w*|download|add|get|fetch|recuper\w*|couvrant|covering)", not_words=r"\b(?:depuis|a partir du|from the) (?:mnt|dem)\b"),
+    _r("population", r"\b(?:habitants? vivent|combien d'habitants|how many (?:people|inhabitants)|people live|inhabitants (?:of|in|living)|"
+       r"population (?:de chaque|of each)|worldpop|ghsl)", "add_population"),
+    _r("population_place", raw=r"\b(?:vivent|live|living|habitants|inhabitants|people)\b.{0,15}\b(?i:a|à|in|de|of)\s+[A-ZÉÈÀ]", tools="find_place"),
+    _r("osm", r"\b(?:openstreetmap|osm\b|overpass)", "add_osm_features", skill="open-data", needs="source", also=_ADD,
+       not_words=r"\bfonds? |\bbasemap|\btuiles|\bcoupe|\bdesactiv|\bconnecteur|\bconnector"),
+    _r("data_of_place", raw=r"(?i:\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch|get|affich\w*|show|voudrais|veux|want|would like|give me|donne(?:-moi)?|trouve\w*|find|need|besoin de)\s+)(?:\S+\s+){1,8}"
+       r"(?i:(?:de|du|des|d'|of|in|for|autour de|around|near))\s*['\"]?[A-ZÉÈÀ]", tools="find_place add_osm_features",
+       skill="open-data", needs="source", not_words=r"https?://|\.gpkg|\bfichier|\bfile\b|\btable\b|\bsentinel|\bimage\b|\bmnt\b|\bdem\b|\bbase\b|\bgeoplateforme\b|\bwfs\b|"
+       r"\b(?:couche|layer|champ|field|valeurs?|values?|statistiques?|statistics|colonne|column|attribut\w*)\b"),
+    _r("local_copy", r"\b(?:copie locale|local copy|copie en local|copy (?:it |them )?locally|copie-les en local|ne depend plus|no longer depend)", "local_copy"),
+    _r("remove", r"\b(?:retir\w*|supprim\w*|enleve\w*|efface\w*|ferme\w*|remove|delete|close|drop)\b (?:\S+ ){0,2}(?:couches?|layers?)\b(?! (?:de|d'))",
+       "remove_layers", not_words=r"\bfiltr\w*|\bfilter\w*"),
+    _r("database", r"\b(?:postgis|postgresql connection|base de donnees|database)\b|\btables? (?:de la |du |of the )?(?:base|database|schema)|"
+       r"\b(?:base|database)\b .{0,30}\btables?\b|\btables? \w+ (?:de la base|du schema)|\btables? .{0,20}\b(?:base|database)\b", "list_database_tables add_database_table",
+       not_words=r"\b(?:filtre\w*|lent|lente|slow)\b"),
+    # --- analysis and editing
+    _r("processing", r"\b(?:zone tampon|tampon|buffer\w*|centroi\w*|dissolv\w*|dissolution|fusion de couches|union des|clip\w*|decoupe\w* (?:la |le |les )?couche|"
+       r"nouvelle couche|new layer|processing|algorithm\w*|algorithme|statistiques? zonales?|zonal|voronoi|convex hull|enveloppe convexe|"
+       r"jointure spatiale|join by location|plus court chemin|shortest path|moyenne de chaque|mean of each|(?:calcule|compute|calculate)\w* .{0,25}(?:pente|slope))",
+       "describe_algorithm run_algorithm", skill="analysis", needs="layer",
+       not_words=r"\b(?:filtre\w*|filter|garde|keep|selectionn\w*|panneau|panel)\b"),
+    _r("algorithms_find", r"\b(?:quel(?:s|le|les)? algorithmes?|which algorithms?|find (?:an )?algorithm|algorithme (?:propose|disponible)|"
+       r"est propose par processing)", "find_algorithms"),
+    _r("field_calc", r"\b(?:(?:ajoute|add|cree|create)\w* (?:aux? \w+ )?(?:un |a |le |the )?(?:nouveau |new )?champ|nouveau champ|new field|"
+       r"champ calcule|calculated field|field calculator|calculatrice de champ|divisee? par|divided by)", "add_field", skill="analysis",
+       needs="vector"),
+    _r("join", r"\b(?:joins?|jointure|join\b|rattach\w*)\b", "join_layers"),
+    _r("form", r"\b(?:formulaires?|forms?\b|liste deroulante|dropdown|obligatoire|required field|contrainte|constraint|libelle|valeur par defaut|"
+       r"default value|relations?\b|dependent des|depend on|(?:relie|rattache|link)\w* .{0,30}(?:par|by) le code)", "set_form relations", skill="forms",
+       needs="vector", not_words=r"\bformulaire a verifier|\bform to (?:check|review)"),
+    _r("edit_values", r"\b(?:(?:mets|met|change|modifie|corrige|set|update|edit|fix)\w* .{0,40}(?:champ|field|valeur|value|attribut)|"
+       r"(?:champ|field) \w+ (?:a|to)\s)", "update_features", skill="editing", needs="vector",
+       not_words=r"\b(?:filtre|filter|style|couleur|color|etiquet|label|ajoute aux? \w+ un champ)\b"),
+    _r("edit_delete", r"\b(?:supprim\w*|efface\w*|delete|erase|remove)\w* .{0,40}\b(?:donnees|data|entites?|features?|troncons?|lignes?|records?|rows?)\b|"
+       r"\bdisparaiss\w*|\bdoivent disparaitre|\befface\w* \w+ (?:des|du|de la|from)\b", "delete_features", skill="editing", needs="vector",
+       not_words=r"\b(?:supprim|retir|efface|remove|delete|clear|erase)\w* (?:\w+ ){0,2}(?:filtres?|filters?|selections?|favoris?|favorites?|styles?|labels?|etiquettes?)\b"),
+    _r("edit_add", r"\b(?:ajoute|add)\w* (?:un |une |a |an )?(?:point|puits|entite|feature|ligne|polygone|well)\b .{0,30}\b(?:nomme|named|en|at|a la couche|to the)",
+       "add_features", skill="editing", needs="vector"),
+    _r("model", r"\b(?:modeles? (?:processing|graphique|reutilisable)|processing models?|graphical model\w*|model builder|editeur de modeles|"
+       r"model editor|reusable model|modele (?:vide|reutilisable)|editeur graphique de modeles)", "open_model", skill="processing-models", needs="layer",
+       not_words=r"\bfiltres?\b"),
+    _r("objects", r"\b(?:sam\b|segment\w*|ressemblent|look like|similar|similaire\w*|redessine\w*|toits? qui)", "segment_objects similar_objects",
+       skill="raster-objects", needs="raster"),
+    # --- FilterMate itself and QGIS
+    _r("settings", r"\b(?:reglages?|parametres?|settings?|preferences?|theme sombre|dark theme|langue de l'interface|interface language|"
+       r"cache des requetes|query cache|timeout|l'interface de filtermate|filtermate'?s? interface)\b|\bfiltermate\b.{0,40}\b(?:theme|langue|language|cache|timeout)|"
+       r"\bs'arretent au bout|laisse-leur|times? out",
+       "get_setting change_settings", not_words=r"\b(?:set ?up|configure|configurer|configuration)\b"),
+    _r("settings_find", r"\b(?:quels? (?:reglages?|parametres?)|which settings|what settings|a quoi sert)", "describe_settings"),
+    _r("slow", r"\b(?:lent|lente|lenteur|slow\w*|trop long|too long|se fige|freez\w*|performance)\b", "diagnose_performance"),
+    _r("profile_export", r"\b(?:profils?|profiles?)\b|\bsous le nom\b", "export_settings_profile", also=r"\b(?:reglages?|settings?|parametres?)\b",
+       not_words=r"\b(?:applique|apply|charge|load)\b"),
+    _r("profile_apply", r"\b(?:profils?|profiles?)\b", "apply_settings_profile", also=r"\b(?:applique|apply|charge|load)\w*\b"),
+    _r("sources_switch", r"\b(?:active|desactive|coupe|enable|disable|turn (?:on|off)|tick|untick|coche|decoche)\b", "agent_options turn_on_agent_options turn_off_agent_options",
+       also=r"\b(?:sources?|connect\w+|plateformes?|platforms?|data\.gouv|osm|mcp|recherche web|web search|pour l'agent|for the agent)\b",
+       not_words=r"\b(?:j'ai|i have|i've|deja|already|est active|is (?:enabled|on)|ne l'active pas|don't (?:enable|activate)|n'active rien)\b"),
+    _r("sources_read", r"\b(?:quelles? sources?|which sources|what sources)\b", "agent_options"),
+    _r("settings_link", r"\b(?:ouvre|open|lien vers|link to|montre|show|ou (?:l'active|activer)|where to (?:enable|activate))\b .{0,25}\b(?:reglages|parametres|settings|configuration|activer|enable)\b",
+       "show_settings_link"),
+    _r("panel_options", r"\b(?:exploring|pipette|eyedropper|tracking|linking|panneau (?:exploring|filtering|exporting)|(?:options?|reglages?) (?:de la couche|d'export|exploring|filtering)|"
+       r"champ d'affichage|display (?:name|field)|au lieu de l'identifiant|instead of the id|bouton de suivi|(?:l')?exploration des|options? (?:de )?filtermate|filtermate options?|options? .{0,25}(?:suivi|lien|tracking|linking))", "layer_options set_layer_options set_exploring",
+       skill="panels", needs="layer"),
+    _r("panel_export", r"\b(?:prepare l'export|prepare the export|options? d'export|export options?|format d'export|export format)\b", "export_options set_export_options",
+       skill="panels", needs="layer"),
+    _r("panel_pick", r"\b(?:choisir moi-meme|pick .{0,20}myself|dessin\w* une zone|draw(?:ing)? an area|arme la pipette|clique pour moi|click for me)", "set_exploring"),
+    _r("panel_export_open", r"\b(?:format|dossier|folder|zip|geopackage|gpkg|csv|shapefile)\b", "export_options set_export_options", section="exporting"),
+    _r("panel_filtering_open", r"\b(?:option|suivi|tracking|lien|link)\w*", "layer_options set_layer_options", section="filtering"),
+    _r("note_add", r"\b(?:retiens|souviens|remember|keep in mind|note (?:du projet|that)|project note)", "add_project_note"),
+    _r("note_remove", r"\b(?:retire|supprime|remove|delete|oublie|forget)\w* (?:la |the )?note", "remove_project_note"),
+    _r("recipe", r"\b(?:recettes?|recipes?)\b", "save_recipe remove_recipe"),
+    _r("qgis_ui", r"\b(?:table attributaire|attribute table|proprietes de la couche|layer properties|symbologie native|native symbology|"
+       r"(?:ouvr\w*|open|affiche\w*|show)\b .{0,12}\b(?:panneau|panel|boite|dialog|editeur de symbologie|symbology editor|toolbox|boite a outils)|"
+       r"quels panneaux|which panels|what panels|themes? qgis|qgis themes?)", "qgis_capabilities control_qgis"),
+    _r("highlight", r"\b(?:clignot\w*|flash\w*)\b", "flash_features"),
+    _r("active_layer", r"\b(?:rends .{0,25}active|make .{0,25}active|couche active|active layer)\b", "set_active_layer"),
+    _r("message", r"\b(?:affiche\w* un message|show a message|message de (?:reussite|succes|erreur)|barre de qgis|qgis (?:message )?bar)\b", "show_message"),
+    # --- tasks of a domain: their own words, specific enough to join the instructions
+    _r("deliver", r"\b(?:zip|excel|google earth|collegue|colleague|bureau d'etudes|consultan\w*|prestataire|pour un client|for a client|"
+       r"(?:quel|which|what) format|format .{0,15}(?:conseill|recommend))", "", skill="deliver", needs="layer",
+       also=r"\b(?:export\w*|envo\w*|send|partag\w*|share|fichier|file|format|mets|put)"),
+    _r("electric", r"\b(?:hta\b|\bbt\b|poste source|reseau electrique|electric(?:al)? (?:network|grid)|substations?|feeders?|depart hta|mv/lv|mt/bt|"
+       r"interrupteurs?)", "", skill="electric-networks", needs="layer"),
+    _r("fibre", r"\b(?:ftth|fibre optique|optical fi\w+|point de mutualisation|\bnro\b|\bsro\b|\bpm_id|cables? ftth)", "", skill="telecom-fiber",
+       needs="layer"),
+    _r("water", r"\b(?:reseau d'eau|water network|canalisations?|vannes?|reservoirs?|adduction|isolement|water mains?)\b", "", skill="water-networks",
+       needs="layer"),
+    _r("assets", r"\b(?:ouvrages?|renouvellement|inspection\w*|asset (?:management|inventory)|priorite d'intervention|maintenance)\b", "",
+       skill="asset-maintenance", needs="layer"),
+    _r("brainstorm", r"\b(?:brainstorm\w*|aide-moi a (?:comparer|choisir)|help me (?:compare|choose|decide)|compare\w* les possibilites|compare the options|"
+       r"propose\w* (?:deux|trois|plusieurs|two|three|some) (?:pistes|options|ideas|directions))", "", skill="brainstorm"),
+)
+
+_ASKING_RE = re.compile(_ASKING)
+_COMPILED: Dict[str, Tuple[Optional[re.Pattern], ...]] = {}
+
+
+def _compiled(rule: Rule) -> Tuple[Optional[re.Pattern], ...]:
+    got = _COMPILED.get(rule.key)
+    if got is None:
+        got = tuple(re.compile(text) if text else None for text in (rule.words, rule.raw, rule.also, rule.not_words))
+        _COMPILED[rule.key] = got
+    return got
+
+
+def _hit(rule: Rule, text: str, raw: str, section: str) -> int:
+    """Where in the request the rule speaks first (its place, to order the rules), -1 when it does not speak."""
+    if rule.section and section != rule.section:
+        return -1
+    words, raw_words, also, not_words = _compiled(rule)
+    found = -1
+    for pattern, source in ((words, text), (raw_words, raw)):
+        match = pattern.search(source) if pattern is not None else None
+        if match is not None and (found < 0 or match.start() < found):
+            found = match.start()
+    if found < 0 or (also is not None and not also.search(text)) or (not_words is not None and not_words.search(text)):
+        return -1
+    return found
+
+
+def _met(need: str, facts: Facts) -> bool:
+    """The project holds what a skill needs to be of use."""
+    if need == "layer":
+        return facts.layers > 0
+    if need == "source":
+        return bool(facts.sources)
+    return not need or need in facts.kinds
+
+
+def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optional[Mapping[str, int]] = None,
+           loaded: Collection[str] = (), weigh=None) -> Offer:
+    """What the request ``text`` brings: the tools to offer among those ``held`` back, the skills to join.
+
+    ``held``: the names of the tools the conversation holds back (mapped to their ``ToolSpec``, which says whether it only
+    reads, for the mode that only answers). ``skills``: the skills that may be joined, each with the characters of its
+    instructions (a skill from elsewhere is never among them). ``loaded``: those the conversation has. ``weigh``: the
+    characters a tool adds to a request (``session.tool_weight``), None for no limit on them."""
+    text = text[:MAX_TEXT]
+    words = text.split()
+    if len(words) < MIN_WORDS or text.lstrip().startswith("/"):
+        return Offer()
+    clean = plain(text)
+    answers_only = facts.posture == RESPOND
+    reading = answers_only or _QUESTION.search(clean) is not None
+    spoken: List[Tuple[int, Rule]] = []
+    for rule in RULES:
+        position = _hit(rule, clean, text, facts.section)
+        if position >= 0:
+            spoken.append((position, rule))
+    if not spoken:
+        return Offer()
+    spoken.sort(key=lambda item: item[0])
+    tools: List[str] = []
+    why: List[str] = []
+    weight = 0
+
+    def wanted(name: str) -> bool:
+        spec = held.get(name)
+        if spec is None or name in tools:
+            return False
+        return not (reading and not getattr(spec, "read_only", False))
+
+    for _position, rule in spoken:
+        if rule.needs == "point_cloud" and not _met(rule.needs, facts):
+            continue
+        names = [name for name in rule.tools if wanted(name)]
+        if rule.key == "data_of_place" and not facts.prefers_osm:
+            names = [name for name in ("add_service_layer", "search_open_data") if wanted(name)]
+        if not names:
+            continue
+        cost = sum(weigh(held[name]) for name in names) if weigh is not None else 0
+        if len(tools) + len(names) > MAX_TOOLS or (weigh is not None and weight + cost > MAX_CHARS):
+            continue
+        tools.extend(names)
+        weight += cost
+        why.append(rule.key)
+    joined: List[str] = []
+    room = facts.room
+    asking = _ASKING_RE.search(clean) is not None
+    if skills and not answers_only:
+        for _position, rule in spoken:
+            skill = rule.skill
+            if asking and skill not in ADVISING:
+                continue
+            if (not skill or skill in joined or skill in loaded or skill not in skills or len(joined) >= MAX_SKILLS
+                    or not _met(rule.needs, facts)):
+                continue
+            if room is not None and skills[skill] + weight > room:
+                continue
+            joined.append(skill)
+            why.append("skill:" + skill)
+    return Offer(tuple(tools), tuple(joined), tuple(why))

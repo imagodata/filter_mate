@@ -108,7 +108,7 @@ from ...core.agent.widgets import (
 )
 from ...core.domain.layer_kind import LayerKind
 from ...adapters.agent import agent_widgets
-from ...core.agent.tool_executor import ToolExecutor, ToolFailure, connector_gate
+from ...core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json, connector_gate
 from ...core.agent.transcript import entry as transcript_entry, recap as transcript_recap
 from ...core.agent.session_io import dump as session_dump, parse as session_parse, resumable as session_resumable
 from ...filtermate_api.agent_tools import build_handlers
@@ -122,6 +122,7 @@ from . import agent_card_texts as card_texts
 from ...adapters.agent import card_facts
 from ...adapters.agent.call_checks import CallChecks
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
+from .agent_look import LookTurn
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
@@ -304,6 +305,7 @@ class AgentChatController(QObject):
         self._turn_cards = []  # (card, step of the turn under way): Compare on them once the turn is recorded
         self._action_cards = []  # (card, its line of the transcript): both say when its turn is undone
         self._starter_card = None  # the offer of three sources to start with, while it waits for an answer
+        self._look = LookTurn(self)  # "look at the map, then propose": a click on the network mark (agent_look.py)
         self._last_request = ""
         self._tools = {tool.name: tool for tool in chat_tools()}
         self._connector_labels = {}
@@ -335,6 +337,7 @@ class AgentChatController(QObject):
         self.panel.layer_link_clicked.connect(self._on_layer_link)
         self.panel.refresh_examples()  # drawn for an unknown state in the panel: now for the project
         self.panel.activity_proposals = self._map_proposals  # the improvements of the map, in the menu of the mark
+        self.panel.look_starter = self._start_look  # and a click on it, at rest, makes the agent look at the map
         self.panel.send_requested.connect(self._on_send)
         self.panel.queued_send_requested.connect(self._on_queued_send)
         self.panel.queued_push_requested.connect(self._on_queued_push)
@@ -612,6 +615,7 @@ class AgentChatController(QObject):
 
     def stop(self) -> None:
         """The dock closes: it can reopen on this same conversation. A recipe stops before its next step."""
+        self._look.cancel()
         abort_active(CHAT_WAITS)  # not the call of another application the MCP server is answering
         self._replay_stop = True
         try:
@@ -1096,7 +1100,9 @@ class AgentChatController(QObject):
         return f"{item['kind']}: {item['text']}" + (f"\n{item['detail']}" if item.get('detail') else '')
 
     def chat_busy(self) -> bool:
-        return self._building or self._replaying or (self._engine is not None and self._engine.busy)
+        look = getattr(self, "_look", None)
+        return (self._building or self._replaying or (self._engine is not None and self._engine.busy)
+                or (look is not None and look.busy))  # the look at the map is a request: no other runs beside it
 
     def _on_redo(self) -> None:
         if self.chat_busy() or self._mcp.busy:
@@ -1125,6 +1131,7 @@ class AgentChatController(QObject):
 
     def _on_project_cleared(self) -> None:
         """What was said is about the layers of the project that just went away. What is stored stays."""
+        self._look.cancel()  # a look at the map of the project that went: nothing is shown of it
         self._save_session()
         self._archive_conversation()
         self._conversation_project, self._conversation_id, self._conversation_path = '', '', ''
@@ -3352,6 +3359,7 @@ class AgentChatController(QObject):
         self._connectors = None
         self._index_tools = []
         self._known_tools = None
+        self._later, self._by_name = {}, {}  # of an earlier conversation, they would offer what these settings left out
         if LOAD_SKILL not in {tool.name for tool in tools}:
             return tools, handlers, set()
         entries = connector_entries(active)
@@ -3457,11 +3465,13 @@ class AgentChatController(QObject):
         except (KeyStoreError, ValueError) as exc:
             self._say(str(exc), error=True, offer_settings=True)
             return None
+        self._chat_provider = provider  # the look at the map asks Ollama for the context this one holds (agent_look.py)
         tools, handlers, active = self.tools_and_handlers(values)
         self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)
         offered = [tool.name for tool in tools]  # before the families: a tool a skill brings later is offered too
         # Nothing connects here: a connector the user ticked is an entry of load_skill, connected when the model
         # loads it (2026-11-14: each conversation waited for every connector, one that stalled among them).
+        plain_handlers = handlers  # load_skill as it answers, before the families wrap it to offer the tools of a skill
         tools, handlers, held = self._families(values, tools, handlers, active)
         configured = parse_extra_domains(self._accessor().configured_domains())
         index = getattr(self, "_index_tools", [])
@@ -3498,7 +3508,91 @@ class AgentChatController(QObject):
         return ChatEngine(session, executor, QtTransport(self), self,
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
                           delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), self._again(step)),
-                          released=self._release_tools, auto_offer=auto_offer_held)
+                          released=self._release_tools, auto_offer=auto_offer_held,
+                          preloader=self._skill_text(plain_handlers))
+
+    @staticmethod
+    def _skill_text(handlers):
+        """What load_skill answers for a skill joined to a request by its words (``core/agent/preoffer.py``): the
+        handler of the skills alone, which brings none of the tools the skill names (the tools of the words were
+        offered). None when it cannot be loaded now."""
+        load = handlers.get(LOAD_SKILL)
+
+        def text(name: str):
+            if load is None:
+                return None
+            try:
+                return bounded_json(load({"name": name}), MAX_SKILL_RESULT_CHARS)
+            except ToolFailure:
+                return None
+        return text
+
+    def _preoffer(self, text: str, posture: str) -> Tuple[str, ...]:
+        """The tools and the skill the words of ``text`` and the project call for, offered before the first request of
+        the model (``core/agent/preoffer.py``): the tools now, the skill returned to be joined by the engine. ()
+        when the families are off, a local model has the filtering tools only, or the words say nothing."""
+        later = getattr(self, "_later", None)
+        engine = self._engine
+        if not later or engine is None or self._policy.turned_off(USE_TOOLS):
+            return ()
+        try:
+            from ...core.agent import preoffer
+            from ...core.agent import skills as skill_registry
+            from ...core.agent.session import tool_weight
+            values = load_settings()
+            facts = self._preoffer_facts(values, posture)
+            joinable = {name: len(skill.body) for name, skill in skill_registry.all_skills().items()
+                        if skill.trust == "builtin" and "chat" in skill.audience
+                        and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else {}
+            loaded = set(skill_registry.loaded_skills(engine.session.messages))
+            held = {name: spec for name, spec in later.items() if not self._policy.turned_off(name)}
+            offer = preoffer.decide(text, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight)
+            if not offer:
+                return ()
+            now = [later.pop(name) for name in offer.tools if name in later]
+            if now:
+                engine.offer_tools(now)
+            logger.info("Agent: offered beforehand %s, joined %s (%s)", [tool.name for tool in now], list(offer.skills),
+                        ", ".join(offer.why))
+            return offer.skills
+        except Exception:  # the request goes as it did: the model asks for what it needs
+            logger.debug("Agent: nothing offered beforehand", exc_info=True)
+            return ()
+
+    def _skill_needs_a_question(self) -> bool:
+        """load_skill is turned off or set to ask the user: a skill is never joined to a request then (the model asks)."""
+        rule = getattr(self._policy, "rules", {}).get(LOAD_SKILL)
+        return self._policy.turned_off(LOAD_SKILL) or rule == "ask"
+
+    def _preoffer_facts(self, values: AgentSettings, posture: str):
+        """What the project and the dock say besides the words (``preoffer.Facts``)."""
+        from ...core.agent import preoffer
+        kinds, layers = set(), 0
+        for layer in QgsProject.instance().mapLayers().values():
+            layers += 1
+            try:
+                from ...adapters.public_api.operations import layer_kind
+                kinds.add(layer_kind(layer).value)
+            except Exception:
+                logger.debug("Agent: kind of a layer not read", exc_info=True)
+        section = ""
+        try:
+            host = self.parent()
+            for key in ("filtering", "exporting"):
+                if host is not None and host.section_active(key) and key not in host.detached_sections():
+                    section = key
+        except Exception:
+            section = ""
+        room = None
+        if PRESETS[values.preset][0] == "ollama":
+            # The 16k step of the context, which loading a skill must not leave (core/agent/providers/ollama_chat.py):
+            # what the request weighs now, history included, and what is left of the step.
+            from ...core.agent.providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS
+            engine = self._engine
+            used = engine.session.weight() + 6000 if engine is not None else 0  # the state of the project comes after
+            room = max(0, int((CONTEXT_STEPS[0] - ANSWER_ROOM) * CHARS_PER_TOKEN) - used)
+        return preoffer.Facts(kinds=frozenset(kinds), layers=layers, sources=frozenset(values.enabled_sources),
+                              posture=posture, section=section, prefers_osm=preferred_source() == "osm", room=room)
 
     def _release_tools(self, names) -> None:
         """Tools a compaction took out of the request: use_tools may add them again (token diet, lot 1)."""
@@ -3856,6 +3950,9 @@ class AgentChatController(QObject):
         """Add instructions to this exchange, keeping its permissions and undo point."""
         if self._abandoned or self._replaying or self._building:
             return False
+        if self._look.busy:  # the look at the map takes no message: said, the draft stays in the line
+            self._say(_tr("A request is already running: wait for its end, or stop it."))
+            return False
         engine = self._engine
         chosen = posture_or_default(posture or self._posture)
         if engine is None or not engine.busy:
@@ -3880,9 +3977,13 @@ class AgentChatController(QObject):
         self.panel.set_status(_tr("Message sent to the running agent; applied at its next step."))
         return True
 
-    def _on_send(self, text: str, mode: str = "", queued: bool = False, continues: bool = False) -> bool:
+    def _on_send(self, text: str, mode: str = "", queued: bool = False, preoffer: bool = True,
+                 continues: bool = False) -> bool:
         """Send ``text`` in the mode picked under the line, or in ``mode``: a posture (that of a message queued, of a
-        request sent again) or a legacy mode (the Go of a plan runs in Act)."""
+        request sent again) or a legacy mode (the Go of a plan runs in Act).
+
+        ``preoffer=False`` sends the request without the tools and the skill its words call for (``_preoffer``): for a turn
+        of its own, which brings its own tools."""
         if self.chat_busy():
             return False
         if self._mcp.busy:
@@ -3949,7 +4050,11 @@ class AgentChatController(QObject):
         recap, self._recap = getattr(self, "_recap", ""), ""
         self._recap_sent = recap
         self._outcomes_sent = []
-        self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part))
+        # ``preoffer=False``: a turn of its own (a read-only look at the map) brings its own tools and skills, and the words of
+        # its request must not add to them (core/agent/preoffer.py).
+        joined = self._preoffer(text, self._request_posture) if preoffer else ()
+        self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
+                          preload=joined)
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
         if self._engine.summarized > summarized:
             note = _tr("The oldest requests of this conversation are now summed up in a few lines, to keep it short.")
@@ -4110,6 +4215,9 @@ class AgentChatController(QObject):
         self._seen = None if read is None else project_state(*read, previous=self._seen)
 
     def _on_stop(self) -> None:
+        if self._look.busy:  # the look at the map is the request under way: it ends, nothing of the chat is touched
+            self._look.cancel()
+            return
         self._set_activity('stopping')
         self.panel.pause_queued()
         self._leave_memory_cards(self._memory_request)
@@ -5154,8 +5262,11 @@ class AgentChatController(QObject):
         if found is not None:
             try:
                 from ...adapters.public_api.stream_copy import plan_for
-                plan = plan_for(found, str(arguments.get("extent_wkt") or ""), str(arguments.get("crs") or ""))
+                plan = plan_for(found, str(arguments.get("extent_wkt") or ""), str(arguments.get("crs") or ""),
+                                arguments.get("area"))
                 detail = plan.refusal or plan.summary()
+                if not plan.refusal and plan.area_words:
+                    detail += "\n" + _tr("Area: {}.").format(plan.area_words)
             except (ValueError, RuntimeError) as exc:
                 detail = str(exc)
         return _tr("The agent wants to copy the layer {} locally, and the layer then reads the copy:\n{}\n\nThe "
@@ -5289,7 +5400,9 @@ class AgentChatController(QObject):
         elif call.name == "local_copy":
             text = self._local_copy_question(call.arguments)
         elif call.name == "add_service_layer":
-            text = _tr("The agent wants to add this layer of a web service to the project:\n{} · {}\n\nDo you agree?").format(
+            text = _tr("The agent wants to add this layer of a web service to the project:\n{} · {}\n\nOver the work "
+                       "area: the layer is copied to the temporary files when the server holds few features there, "
+                       "else it stays on the service, cut to the area. Do you agree?").format(
                 one_line(call.arguments.get("platform", ""), 100), one_line(call.arguments.get("typename", ""), 200))
         elif call.name == ADD_TABLE:
             text = _tr("The agent wants to add this table of your database {} to the project:\n{}\n\nIts rows are then "
@@ -5544,12 +5657,13 @@ class AgentChatController(QObject):
                 self.panel.show_error(message, detail, False, _tr("Download the model…"),
                                       lambda: self.open_settings(tab="provider"))
             else:
+                # Sending again may work, and where to act is a click away: both in the card.
+                second = words.settings_too and can_retry
                 self.panel.show_error(message, detail, fix, action,
                                       (lambda: self._retry_failed(retry, posture, request, generation))
-                                      if can_retry else None)
-                if words.settings_too and can_retry:  # sending again may work, and where to act is a click away
-                    self.panel.add_link(QCoreApplication.translate("AgentPanel", "Open the settings"),
-                                        self.open_settings)
+                                      if can_retry else None,
+                                      QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
+                                      self.open_settings if second else None)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
             # 2026-11-24: after a provider error the queued request overwrote the returned one and went at
             # once): it waits for the user, as after Stop (the draft is kept behind it by the panel).
@@ -5625,7 +5739,7 @@ class AgentChatController(QObject):
             return
         if not found:
             return
-        self.panel.add_note(_tr("Suggestions: nothing changes until you click one."))
+        items = []
         for suggestion, label, request in words:
             self._suggested.add(suggestion.key)
             clicked = []
@@ -5639,12 +5753,14 @@ class AgentChatController(QObject):
                     return
                 if self._send_suggestion(text):
                     done.append(True)
-            self.panel.add_link(label, click)
+            items.append((label, click))
+        self.panel.add_proposals({"heading": _tr("Suggestions"), "note": _tr("Nothing changes until you click one."),
+                                  "dismiss": _tr("Hide the suggestions")}, items)
 
-    def _map_proposals(self):
-        """What a click on the activity mark may propose for the map now: ``(label, what a click does)``, up to three
-        (core/agent/map_advice.py), none in the Answer mode (which changes nothing) nor while a request runs. Offered as
-        often as asked, none sent: a click sends the request, in the mode picked, as the buttons under an answer do."""
+    def _map_advice(self):
+        """``[(label, request, ids)]``: what the plugin works out for the map now (core/agent/map_advice.py), up to
+        three, none in the Answer mode (which changes nothing), while a request runs, or while the History is in
+        view. Computed as often as asked, marks nothing as offered."""
         if getattr(self, "_posture", "") == RESPOND or self.chat_busy() or getattr(self.panel, "history_shown", False) is True:
             return []
         try:
@@ -5659,22 +5775,81 @@ class AgentChatController(QObject):
                 crs = map_coherence.better_crs()
                 if crs:
                     found = map_advice.suggestions(rows, crs, set(), set(), custom)
-            proposals = []
-            for suggestion in found:
-                label, request = self._suggestion_words(suggestion)
-                ids = suggestion.ids
-
-                def send(text=request, ids=ids) -> None:
-                    gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
-                    if gone:  # the layer went since the menu opened: the request would name another of that name
-                        self.panel.set_status(_tr("That layer is gone: ask again."))
-                        return
-                    self._send_suggestion(text)
-                proposals.append((label, send))
-            return proposals
+            return [(*self._suggestion_words(suggestion), suggestion.ids) for suggestion in found]
         except Exception:  # a proposal is never worth a menu that does not open
             logger.debug("Agent: map proposals not made", exc_info=True)
             return []
+
+    def _map_proposals(self):
+        """What a click on the activity mark may propose for the map now: ``(label, what a click does)``; a click sends
+        the request, in the mode picked, as the buttons under an answer do."""
+        proposals = []
+        for label, request, ids in self._map_advice():
+            def send(text=request, ids=ids) -> None:
+                self._send_checked(text, ids)
+            proposals.append((label, send))
+        return proposals
+
+    def _send_checked(self, text: str, ids=()) -> bool:
+        """A request of a button, sent as typed, unless a layer it names went since (it would name another of that
+        name) or one is running."""
+        gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+        if gone:
+            self.panel.set_status(_tr("That layer is gone: ask again."))
+            return False
+        return bool(self._send_suggestion(text))
+
+    def _look_ended(self) -> None:
+        """What waited for the end of a request while the look at the map ran, as the end of a request does: the changes
+        of options clicked meanwhile, the lines of other applications, the History and its buttons."""
+        if self._pending_options:
+            QTimer.singleShot(0, self._apply_pending_options)
+        self._flush_journal()
+        self._refresh_history()
+
+    def _start_look(self) -> bool:
+        """A click on the network mark at rest: the agent looks at the map, then proposes (agent_look.py). False when it
+        cannot (the menu opens): a request runs, nothing is set up, nothing on the map."""
+        if self.chat_busy() or self._mcp.busy:
+            return False
+        values = load_settings()
+        if not values.ready:
+            return False
+        from ..widgets.agent_panel import qgis_locale
+        return self._look.start(values, qgis_locale())
+
+    def _show_look_proposals(self, raw) -> None:
+        """What the look at the map ended with, in the thread as the proposals of the map are: the note, then a button
+        each, nothing sent before a click. The plugin's own (CRS, order, labels) come first, what the model proposed
+        after, none twice."""
+        from ...core.agent import look_turn
+        advice = self._map_advice()
+        items = {request: ids for _label, request, ids in advice}
+        computed = [(label, request) for label, request, _ids in advice][:2]
+        pairs = look_turn.merge(computed, look_turn.clean_actions(raw, known=computed))
+        self.panel.show_thread()
+        if not pairs:
+            self.panel.add_note(_tr("No suggestion for now."))
+            return
+        strip = []
+        for label, request in pairs:
+            clicked = []
+
+            computed_request = request in items
+
+            def click(_checked=False, text=request, ids=items.get(request, ()), done=clicked, mine=computed_request) -> None:
+                if done:  # once: a second click is the same request twice
+                    return
+                if not mine and self._posture == AUTO:
+                    # Auto asks for nothing: the words of a model that read the data go in the line, to be read and sent
+                    done.append(True)
+                    self.panel.use_example(text)
+                    return
+                if self._send_checked(text, ids):
+                    done.append(True)
+            strip.append((label, click, request))  # the tooltip of the button is the request it sends
+        self.panel.add_proposals({"heading": _tr("Suggestions"), "note": _tr("Nothing changes until you click one."),
+                                  "dismiss": _tr("Hide the suggestions")}, strip)
 
     @staticmethod
     def _suggestion_words(suggestion):

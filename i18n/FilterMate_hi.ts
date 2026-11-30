@@ -333,6 +333,26 @@ Do you agree?</source>
         <translation>सुझाव: जब तक आप किसी एक पर क्लिक नहीं करते, कुछ नहीं बदलता।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>अभी कोई सुझाव नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>सुझाव</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>जब तक आप किसी एक पर क्लिक नहीं करते, कुछ नहीं बदलता।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>सुझाव छिपाएँ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>मानचित्र के लिए {} का उपयोग करें</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 सेवा को पृष्ठभूमि में पढ़ा जाता है: प्रतिलिपि बनाना रद्द किया जा सकता है। क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>क्षेत्र: {}।</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>एजेंट इस वेब सेवा की परत को प्रोजेक्ट में जोड़ना चाहता है:
+{} · {}
+
+कार्य क्षेत्र पर: जब सर्वर पर वहाँ कम फ़ीचर हों, तो परत की प्रतिलिपि अस्थायी फ़ाइलों में बनाई जाती है; अन्यथा वह सेवा पर ही रहती है, क्षेत्र तक सीमित करके। क्या आप सहमत हैं?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>एजेंट की गतिविधि: सुझाई गई कार्रवाइयाँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>एक क्लिक से एजेंट मानचित्र देखता है और कार्रवाइयाँ सुझाता है: मॉडल को कुछ अनुरोध भेजे जाते हैं, और यदि मॉडल छवि पढ़ सकता है तो मानचित्र की छवि भी साथ जाती है। अन्य कार्रवाइयों के लिए राइट-क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -625,7 +625,7 @@ def check_families(chat, provider, settings, ask):
 
     settings(tool_families=True)
     provider.reset((200, {}, tool_turn("load_skill", {"name": "cartography"})), (200, {}, text_turn("ok")))
-    check("families: a request that loads a skill ends", ask("how do I style a layer?"))
+    check("families: a request that loads a skill ends", ask("what can you do with maps?"))
 
     def names(index):
         return [tool["name"] for tool in provider.requests[index]["body"]["tools"]]
@@ -641,7 +641,7 @@ def check_families(chat, provider, settings, ask):
     # Token diet, lot 1: the core, the index of the others in the instructions, and use_tools adds what is named.
     settings(tool_families=True)  # a new conversation: the skill loaded above brought tools of its own
     provider.reset((200, {}, tool_turn("use_tools", {"names": ["sample_features"]})), (200, {}, text_turn("ok")))
-    check("families: a request that adds a tool ends", ask("show me a few roads"))
+    check("families: a request that adds a tool ends", ask("I need one of the other tools"))
     system = provider.requests[0]["body"]["system"][0]["text"] if provider.requests else ""
     check("families: the first request carries the core, use_tools and the index",
           len(provider.requests) == 2 and "use_tools" in names(0) and "sample_features" not in names(0)
@@ -654,7 +654,34 @@ def check_families(chat, provider, settings, ask):
     ask("hello")
     check("families off: every tool, no use_tools, no index",
           provider.requests and "use_tools" not in names(0) and "sample_features" in names(0)
-          and "Tools you can add with use_tools" not in provider.requests[0]["body"]["system"][0]["text"])
+          and "One tool more: use_tools" not in provider.requests[0]["body"]["system"][0]["text"])
+    settings()
+
+
+def check_preoffer(chat, provider, settings, ask):
+    """2026-11-29: the words of a request bring its tools and its skill to the first request, with no request to the
+    model more (core/agent/preoffer.py), and a request the words say nothing of goes as it did."""
+    def names(index):
+        return [tool["name"] for tool in provider.requests[index]["body"]["tools"]]
+
+    def history(index):
+        return json.dumps(provider.requests[index]["body"]["messages"], ensure_ascii=False)
+
+    settings(tool_families=True)
+    provider.reset((200, {}, text_turn("ok")))
+    check("preoffer: a request to color ends in one request to the model", ask("Colore les communes par population.")
+          and len(provider.requests) == 1)
+    check("preoffer: its first request carries set_layer_style, after the core, and not the tools of the others",
+          provider.requests and "set_layer_style" in names(0) and "use_tools" in names(0)
+          and "show_chart" not in names(0) and "add_osm_features" not in names(0), names(0)[-4:] if provider.requests else [])
+    check("preoffer: and the instructions of the skill of cartography, as a load_skill the model made",
+          provider.requests and '"load_skill"' in history(0) and "cartography" in history(0), history(0)[-300:])
+    settings(tool_families=True)  # a new conversation
+    provider.reset((200, {}, text_turn("ok")))
+    ask("Ne garde que les communes de Haute-Garonne.")
+    check("preoffer: in a new conversation, nothing offered and no skill joined",
+          provider.requests and "set_layer_style" not in names(0) and "tool_use" not in history(0),
+          names(0)[-3:] if provider.requests else [])
     settings()
 
 
@@ -1372,6 +1399,7 @@ def check_chat(provider, layer, authcfg, work):
           QgsProject.instance().crs().authid())
     # Here and not after the first filter: settings() starts a new conversation, and the checks above build on one.
     check_families(chat, provider, settings, ask)
+    check_preoffer(chat, provider, settings, ask)
     check_agent_options(chat, provider, settings, ask)
     check_memory(chat, provider, settings, ask, layer)
 
@@ -1921,6 +1949,7 @@ def check_chat(provider, layer, authcfg, work):
     check_asked_together(chat, provider, settings, ask, layer)
     check_recipes(chat, provider, settings, ask, layer)
     check_history_in_the_chat(chat, provider, settings, ask, layer)
+    check_look_at_the_map(chat, provider, settings, ask, layer)
     check_native_mcp(chat, settings, answers, layer)
     host.close()
 
@@ -3069,7 +3098,7 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
     entries = panel.activity_entries()
     check("mark: at rest with a provider, three or four requests of the welcome (and the map proposals)",
           2 <= len(entries) <= 4 and all(text for text, _tip, _run in entries), [text for text, _t, _r in entries])
-    check("mark: its menu is the mark's own, not the menu of the agent", panel.activity_icon.menu() is panel.activity_menu
+    check("mark: its menu is the mark's own, not the menu of the agent", panel.activity_icon.menu() is None
           and panel.activity_menu is not panel.more_button.menu())
     check("mark: the proposals of the map are computed from the real project, none sent", isinstance(
         chat._map_proposals(), list) and len(provider.requests) == sent_before)
@@ -3086,6 +3115,125 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
     check("mark: and keeps its pace for a model without an effort", panel.activity_icon.speed == 1.0)
     chat._refresh_ready()
     host.resize(size)
+
+
+def check_look_at_the_map(chat, provider, settings, ask, layer):
+    """5.1.4: a click on the network mark at rest makes the agent look at the map, then propose. A small turn of its own,
+    in read only whatever the mode, its own tools, nothing of it in the conversation of the chat."""
+    from filter_mate.core.agent import look_turn
+    from filter_mate.ui.widgets.agent_thread import ConfirmCard
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    panel = chat.panel
+    actions = [{"label": "Describe the fields", "request": "Describe the fields of the layer communes."},
+               {"label": "Zoom on the data", "request": "Zoom to the layer communes."},
+               {"label": "Use a /skill", "request": "/designer make it pretty"}]
+    asked = []
+
+    def links():
+        return [button for button in panel.thread.findChildren(QPushButton)
+                if button.objectName() == "pushButton_agent_proposal"]
+
+    def names(request):
+        return [tool["name"] for tool in request["body"].get("tools", [])]
+
+    def run(model, script, shots=40):
+        settings(model=model)
+        layer.setSubsetString("")
+        chat._ask_user = lambda title, text: asked.append(text) or True
+        before = (len(chat._transcript), panel.posture(), layer.subsetString())
+        provider.reset(*script)
+        panel.activity_icon.click()  # the click on the mark
+        started = chat._look.busy and panel._working
+        done = wait(lambda: not chat._look.busy and not panel._working, 20)
+        return before, started, done
+
+    # Without vision (the model of the bench is not known to see): the text of the map, never view_map.
+    before, started, done = run("test-model", [
+        (200, {}, tool_turn("map_context", {})), (200, {}, tool_turn("propose_actions", {"actions": actions}, "toolu_2")),
+        (200, {}, text_turn("Shown."))])
+    request = provider.requests[0]
+    check("look: a click makes a turn begin, the panel busy, no menu", started and not panel.activity_menu.isVisible())
+    check("look: it ends, proposals in buttons under the note of the other proposals", done and len(links()) >= 2
+          and "Nothing changes until you click one." in panel.thread.toPlainText(),
+          (done, [button.text() for button in links()]))
+    check("look: the tools are the reads and the reserved one, nothing that changes", set(names(request)) ==
+          {"map_context", "list_layers", "describe_layer", "filter_state", "propose_actions"}, names(request))
+    system = request["body"]["system"][0]["text"] if isinstance(request["body"]["system"], list) else request["body"]["system"]
+    check("look: a few sentences of its own, not the instructions of the chat", "activity mark" in system
+          and len(system) < 1200, len(system))
+    check("look: without vision, the text of the map and no image", "view_map" not in names(request)
+          and "view_map" not in system and "Project when" not in system and '"type": "image"' not in json.dumps(request["body"]))
+    labels = [button.text() for button in links()]
+    check("look: the proposals are cleaned (a command of the line is dropped), none sent",
+          {"Describe the fields", "Zoom on the data"} <= set(labels) and "Use a /skill" not in labels
+          and len(labels) <= 4 and len(provider.requests) == 3, (labels, len(provider.requests)))
+    check("look: nothing changed, the mode and the conversation untouched", layer.subsetString() == before[2]
+          and panel.posture() == before[1] and len(chat._transcript) == before[0] and not asked
+          and not panel.thread.findChildren(ConfirmCard), (layer.subsetString(), panel.posture(), asked))
+    check("look: the chat has no conversation made of it", chat._engine is None or not chat._engine.session.messages)
+    proposal = next(button for button in links() if button.text() == "Describe the fields")
+    check("look: the tooltip of a proposal is the request it sends", "Describe the fields of the layer" in proposal.toolTip())
+    provider.reset((200, {}, text_turn("Voici les champs.")))
+    proposal.click()
+    check("look: a click on a proposal sends its request, as a message of the user", wait(lambda: not panel._working, 10)
+          and "Describe the fields of the layer communes." in json.dumps(provider.requests[0]["body"]["messages"][-1]),
+          len(provider.requests))
+    chat.new_conversation()
+
+    # With vision: view_map is offered; a write the model tries anyway is not run, and asks nothing.
+    before, started, done = run("claude-sonnet-5-5", [
+        (200, {}, tool_turn("view_map", {"layer": "communes", "width": 400})),
+        (200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" > 2000'}, "toolu_2")),
+        (200, {}, tool_turn("propose_actions", {"actions": actions[:2]}, "toolu_3")), (200, {}, text_turn("Shown."))])
+    request = provider.requests[0]
+    check("look: with vision view_map is offered, and the instructions send the model to it", done and
+          "view_map" in names(request) and "apply_filter" not in names(request), names(request))
+    check("look: a model that calls a tool that changes the project changes nothing, no card of permission",
+          layer.subsetString() == "" and not asked and not panel.thread.findChildren(ConfirmCard)
+          and len(links()) >= 2, (layer.subsetString(), asked))
+    sent = json.dumps(provider.requests[1]["body"]["messages"])
+    check("look: the image of the map went with the turn", '"type": "image"' in sent, sent[:200])
+    chat.new_conversation()
+    settings(send_values=False, model="claude-sonnet-5-5")
+    provider.reset((200, {}, tool_turn("propose_actions", {"actions": actions[:1]})), (200, {}, text_turn("ok")))
+    panel.activity_icon.click()
+    wait(lambda: not chat._look.busy and not panel._working, 20)
+    check("look: no image when the settings do not share what it shows", "view_map" not in names(provider.requests[0]),
+          names(provider.requests[0]))
+    chat.new_conversation()
+    settings()
+
+    # In Auto a request a model wrote is put in the line to be read, not sent: Auto asks nothing.
+    settings(posture="auto")
+    provider.reset((200, {}, tool_turn("propose_actions", {"actions": actions[:2]})), (200, {}, text_turn("ok")))
+    panel.activity_icon.click()
+    wait(lambda: not chat._look.busy and not panel._working, 20)
+    proposal = next((button for button in links() if button.text() == "Describe the fields"), None)
+    count = len(provider.requests)
+    if proposal is not None:
+        proposal.click()
+    check("look: in Auto the request of a model goes in the line, nothing is sent", proposal is not None
+          and panel.input.text() == "Describe the fields of the layer communes." and len(provider.requests) == count,
+          (panel.input.text(), len(provider.requests), count))
+    panel.input.clear()
+    chat.new_conversation()
+    settings()
+
+    # Stop, and a second click during the turn.
+    provider.reset((200, {}, text_turn("slow")))
+    panel.activity_icon.click()
+    busy = chat._look.busy
+    panel._on_activity_clicked()  # a second click: the menu (Stop), no second turn
+    two = len(provider.requests)
+    panel.activity_menu.hide()
+    chat._on_stop()
+    wait(lambda: not chat._look.busy and not panel._working, 10)
+    check("look: a second click during the turn starts nothing; Stop ends it and shows nothing of it", busy and
+          not chat._look.busy and not panel._working and not links() and two <= 1
+          and "Nothing changes until you click one." not in panel.thread.toPlainText(), (busy, two, len(links())))
+    chat.new_conversation()
+    settings()
 
 
 def check_recipe_made_layers(chat, provider, ask, layer):
@@ -3949,8 +4097,10 @@ def check_thread_theme():
     check("theme: every text has a light color, none of the dark theme", light["fm_text"] in sheets and not any(
         night[key] in sheets for key in ("fm_text", "fm_group", "fm_active", "fm_list") if night[key] != light[key]))
     step = [label for label in thread.widget().findChildren(QLabel) if "Reading the layers" in label.text()]
-    check("theme: a done step keeps its text and takes the light green", step and "#146a55" in step[0].text(),
-          [label.text() for label in step])
+    marks = [label for label in thread.widget().findChildren(QLabel) if label.text() == "\u2713"
+             and light["fm_strip_point_cloud_text"] in label.styleSheet()]
+    check("theme: a done step keeps its text and its mark takes the light green", step and marks
+          and night["fm_strip_point_cloud_text"] not in marks[0].styleSheet(), [label.text() for label in step])
 
 
 def check_dialect(layer):

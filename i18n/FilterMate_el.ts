@@ -333,6 +333,26 @@ Do you agree?</source>
         <translation>Προτάσεις: τίποτα δεν αλλάζει μέχρι να κάνεις κλικ σε μία.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Καμία πρόταση προς το παρόν.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Προτάσεις</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Τίποτα δεν αλλάζει μέχρι να κάνεις κλικ σε μία.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Απόκρυψη των προτάσεων</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Χρήση του {} για τον χάρτη</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Η υπηρεσία διαβάζεται στο παρασκήνιο: η αντιγραφή μπορεί να ακυρωθεί. Συμφωνείτε;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Ζώνη: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 Συμφωνείτε;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Ο πράκτορας θέλει να προσθέσει στο έργο αυτό το επίπεδο μιας υπηρεσίας ιστού:
+{} · {}
+
+Πάνω στη ζώνη εργασίας: το επίπεδο αντιγράφεται στα προσωρινά αρχεία όταν ο διακομιστής διαθέτει εκεί λίγες οντότητες, αλλιώς παραμένει στην υπηρεσία, περικομμένο στη ζώνη. Συμφωνείτε;</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Δραστηριότητα του πράκτορα: προτεινόμενες ενέργειες</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Ένα κλικ κάνει τον πράκτορα να εξετάσει τον χάρτη και να προτείνει ενέργειες: μερικά αιτήματα στέλνονται στο μοντέλο, με εικόνα του χάρτη αν το μοντέλο μπορεί να διαβάσει εικόνες. Δεξί κλικ για τις υπόλοιπες ενέργειες.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -524,6 +524,26 @@ Pourquoi : {}
         <translation>Suggestions : rien ne change tant que vous n'en cliquez pas une.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Aucune suggestion pour le moment.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>Suggestions</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>Rien ne change tant que vous n'en cliquez pas une.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>Masquer les suggestions</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>Utiliser {} pour la carte</translation>
@@ -760,6 +780,17 @@ Do you agree?</source>
 Acceptez-vous ?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>L'agent veut ajouter cette couche d'un service web au projet :
+{} · {}
+
+Sur la zone de travail : la couche est copiée dans les fichiers temporaires quand le serveur y tient peu d'entités, sinon elle reste sur le service, limitée à la zone. Acceptez-vous ?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
@@ -895,6 +926,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'accord ?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zone : {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -3585,6 +3621,11 @@ Activer le serveur MCP ?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Activité de l’agent : actions proposées</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Un clic fait regarder la carte à l’agent, qui propose des actions : quelques requêtes partent vers le modèle, avec une image de la carte s’il sait en lire une. Clic droit pour les autres actions.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="361"/>

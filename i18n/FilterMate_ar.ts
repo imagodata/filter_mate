@@ -333,6 +333,26 @@ Do you agree?</source>
         <translation>اقتراحات: لا يتغيّر شيء حتى تنقر على أحدها.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>لا يوجد اقتراح حاليًا.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Suggestions</source>
+        <translation>اقتراحات</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
+        <source>Nothing changes until you click one.</source>
+        <translation>لا يتغيّر شيء حتى تنقر على أحدها.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5594"/>
+        <source>Hide the suggestions</source>
+        <translation>إخفاء الاقتراحات</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
         <source>Use {} for the map</source>
         <translation>استخدم {} للخريطة</translation>
@@ -570,6 +590,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 تُقرأ الخدمة في الخلفية: يمكن إلغاء النسخ. هل توافق؟</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>المنطقة: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1144,6 +1169,17 @@ Do you agree?</source>
 {} · {}
 
 هل توافق؟</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>يريد الوكيل إضافة طبقة من خدمة ويب إلى المشروع:
+{} · {}
+
+على منطقة العمل: تُنسخ الطبقة إلى الملفات المؤقتة عندما يحتوي الخادم على عدد قليل من المعالم فيها، وإلا فإنها تبقى على الخدمة مقصوصة على المنطقة. هل توافق؟</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
@@ -3497,6 +3533,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>نشاط الوكيل: الإجراءات المقترحة</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>النقر يجعل الوكيل ينظر إلى الخريطة ويقترح إجراءات: تُرسل بضعة طلبات إلى النموذج، مع صورة للخريطة إذا كان يستطيع قراءة الصور. انقر بزر الماوس الأيمن للاطلاع على الإجراءات الأخرى.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

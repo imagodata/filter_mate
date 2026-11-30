@@ -24,6 +24,14 @@ there, for the chat only (``PermissionPolicy.sources``):
 - any other address (``add_layer`` elsewhere or of a local file, a platform the user did not enable, a local copy, whose
   size and file only its question shows): asked in Act, alone in Auto.
 
+The small copy that comes with a layer added from a service (5.1.4, ``core/agent/work_area.py``): ``add_service_layer`` of
+a platform ticked runs alone in Act and Auto, and when the server holds at most ``APP.OPTIONS.STREAM_COPY.auto_features``
+features (10,000 by default, never more than ``max_features``) in the work area, the layer is made a copy in the temporary
+files of the project with no further question: its data is the one the user already allowed to come in, kept in the
+temporary folder, taken back by Undo. An explicit ``local_copy`` stays asked in Act (its size and file are what its
+question shows), and so does ``add_service_layer`` of a platform not ticked, whose question says the layer may be copied.
+Above the threshold nothing is copied: the layer stays on its service, cut to the area.
+
 Code, the external connectors and the settings of FilterMate are asked in every mode. Other applications and the
 recipes are given no sources: what reaches outside is asked there as before.
 """
