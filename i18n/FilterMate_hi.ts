@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>सेवा को अंत तक पढ़ा नहीं जा सका: कुछ भी नहीं रखा गया</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>सेवा ने यह नहीं बताया कि क्षेत्र के एक हिस्से में कितने फ़ीचर हैं: कुछ नहीं रखा गया</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>{0} से अधिक फ़ीचर क्षेत्र के इतने छोटे हिस्से में हैं कि उसकी प्रतिलिपि टुकड़ों में नहीं बनाई जा सकती: कुछ नहीं रखा गया। छोटे क्षेत्र की प्रतिलिपि बनाएँ, या परत को फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>सेवा ने क्षेत्र में जितने फ़ीचर गिने थे, उससे अधिक फ़ीचर दिए: कुछ नहीं रखा गया</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>स्थानीय प्रति लिखी नहीं जा सकी (डिस्क भरी हो सकती है): कुछ नहीं रखा गया</translation>

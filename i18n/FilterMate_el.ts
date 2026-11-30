@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>δεν ήταν δυνατή η ανάγνωση της υπηρεσίας μέχρι το τέλος: δεν κρατήθηκε τίποτα</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>η υπηρεσία δεν ανέφερε πόσες οντότητες περιέχει ένα τμήμα της περιοχής: δεν κρατήθηκε τίποτα</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>περισσότερες από {0} οντότητες βρίσκονται σε πολύ μικρό τμήμα της περιοχής για να αντιγραφεί σε κομμάτια: δεν κρατήθηκε τίποτα. Αντιγράψτε μικρότερη περιοχή ή φιλτράρετε το επίπεδο.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>η υπηρεσία έδωσε περισσότερες οντότητες από όσες μέτρησε στην περιοχή: δεν κρατήθηκε τίποτα</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>το τοπικό αντίγραφο δεν ήταν δυνατό να γραφτεί (ο δίσκος μπορεί να είναι γεμάτος): δεν κρατήθηκε τίποτα</translation>

@@ -109,13 +109,13 @@ When none is enabled, say it can be ticked in the settings of the agent, Sources
 ## Local copy of a web service layer
 
 local_copy copies a WFS, WMS, WMTS or XYZ layer over the work area (area, or the extent_wkt of find_place; else the
-extent the layer is cut to, the data of the project, the visible map) to a file next to the project. For a WFS layer
-the server is asked first how many features it holds there: above the limit of a copy by the agent nothing is copied
-(give a smaller extent_wkt, or filter the service). A copy waits for its service a limited time, and one that does not
-finish is not kept. The layer then reads it with its style and filter: faster, and offline. A web map becomes a still
-image. Use it when the user asks to work offline, to keep the data of a day, or when a service is slow; action back
-reads the service again (the file stays), action again copies the same area anew. OpenStreetMap and Google tiles are
-refused (their terms). Say when the copy is not complete (notes).
+extent the layer is cut to, the data of the project, the visible map) to a file next to the project. For a WFS layer the
+server counts its features there first: many are copied in pieces into the one layer (slower: say so), too many are not
+copied (give a smaller extent_wkt, or filter the service). A copy waits for its service a limited time, and one that
+does not finish is not kept. The layer then reads it with its style and filter: faster, and offline. A web map becomes a
+still image. Use it when the user asks to work offline, to keep the data of a day, or when a service is slow; action
+back reads the service again (the file stays), action again copies the same area anew. OpenStreetMap and Google tiles
+are refused (their terms). Say when the copy is not complete (notes).
 
 ## Removing layers
 

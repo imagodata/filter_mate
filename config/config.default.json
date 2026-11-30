@@ -417,6 +417,12 @@
           "min": 10,
           "max": 3600,
           "description": "Longest a local copy asked by the chat of the agent reads its service, in seconds (timeout_seconds is for the copies of the dock). Past it the copy is not kept and the layer reads its service"
+        },
+        "chat_max_features": {
+          "value": 100000,
+          "min": 1,
+          "max": 5000000,
+          "description": "Most features a local copy asked by the chat of the agent holds. Above auto_features the area is copied in pieces of at most auto_features each, into one file, chat_timeout_seconds for each piece and timeout_seconds at most; above this number nothing is copied. Never more than max_features; at most auto_features, nothing is copied in pieces"
         }
       },
       "SOURCES": {

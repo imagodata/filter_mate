@@ -155,29 +155,41 @@ def count(layer, rect, seconds: float = 45.0, filtered: bool = True) -> AreaCoun
     if not supported(layer):
         return AreaCount(None, "this QGIS cannot count what a service holds in an area (3.26 or later does)")
     try:
-        from .remote_materializer import _bbox_source, bounded_rectangle
+        from .remote_materializer import bounded_rectangle
         rect = bounded_rectangle(rect)
         snapshot = _snapshot(layer)
         rest = split_extent_subset(layer.subsetString())[0] if filtered else ""  # its filter, not a cut it holds
     except (ValueError, RuntimeError) as exc:
         return AreaCount(None, str(exc))
-    box = extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())
-    if box is None:
+    if extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()) is None:
         return AreaCount(None, "the area has no usable extent")
-    limits = MaterializationLimits()
-
-    def work(_feedback):
-        clone = _bbox_source(snapshot, limits, bbox=True, rect=rect)
-        subset = _and(rest, box)
-        if not clone.setSubsetString(subset) or not clone.isValid():
-            raise ValueError("the service did not accept the area as a filter")
-        number = clone.featureCount()
-        return int(number) if isinstance(number, int) and number >= 0 else None
-
-    job = _run("FilterMate: counting a service in an area", work, seconds)
+    job = _run("FilterMate: counting a service in an area", lambda _feedback: count_in(snapshot, rect, rest), seconds)
     if job.error:
         return AreaCount(None, job.error)
     return AreaCount(job.result, "" if job.result is not None else "the server did not say")
+
+
+# The cap a count is asked under: QGIS may say no more than the most features a layer reads (``maxNumFeatures``), and
+# a count is what decides a copy in pieces (2026-11-30): far above the most any copy holds.
+_COUNT_CAP = 100_000_000
+
+
+def count_in(snapshot, rect, subset: str = "") -> Optional[int]:
+    """How many features the service of ``snapshot`` holds in ``rect`` (its CRS) under ``subset``, asked of its server
+    (``resultType=hits``); None when it does not say. In a worker: it waits for the server.
+
+    Raises:
+        ValueError: An area with no usable extent, or one the server does not take as a filter.
+    """
+    from .remote_materializer import _bbox_source
+    box = extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())
+    if box is None:
+        raise ValueError("the area has no usable extent")
+    clone = _bbox_source(snapshot, MaterializationLimits(max_features=_COUNT_CAP), bbox=True, rect=rect)
+    if not clone.setSubsetString(_and(subset, box)) or not clone.isValid():
+        raise ValueError("the service did not accept the area as a filter")
+    number = clone.featureCount()
+    return int(number) if isinstance(number, int) and number >= 0 else None
 
 
 def read(layer, rect, max_features: int, seconds: float = 90.0, expression: str = "",

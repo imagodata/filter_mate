@@ -16186,6 +16186,21 @@ Dosar: {6}</translation>
         <translation>serviciul nu a putut fi citit până la capăt: nu s-a păstrat nimic</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>serviciul nu a spus câte entități conține o parte a zonei: nu s-a păstrat nimic</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>peste {0} entități se află într-o parte prea mică a zonei pentru a o copia pe bucăți: nu s-a păstrat nimic. Copiază o zonă mai mică sau filtrează stratul.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>serviciul a dat mai multe entități decât a numărat în zonă: nu s-a păstrat nimic</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>copia locală nu a putut fi scrisă (discul poate fi plin): nu s-a păstrat nimic</translation>

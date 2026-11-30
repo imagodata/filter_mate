@@ -16186,6 +16186,21 @@ Folder: {6}</translation>
         <translation>layanan tidak dapat dibaca sampai akhir: tidak ada yang disimpan</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>layanan tidak menyebutkan berapa banyak fitur dalam satu bagian area: tidak ada yang disimpan</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>lebih dari {0} fitur berada di bagian area yang terlalu kecil untuk disalin per bagian: tidak ada yang disimpan. Salin area yang lebih kecil, atau filter lapisan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>layanan memberikan lebih banyak fitur daripada yang dihitungnya di area: tidak ada yang disimpan</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>salinan lokal tidak dapat ditulis (disk mungkin penuh): tidak ada yang disimpan</translation>

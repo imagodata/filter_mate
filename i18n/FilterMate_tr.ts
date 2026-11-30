@@ -16186,6 +16186,21 @@ Klasör: {6}</translation>
         <translation>hizmet sonuna kadar okunamadı: hiçbir şey saklanmadı</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>hizmet, alanın bir parçasında kaç nesne bulunduğunu bildirmedi: hiçbir şey saklanmadı</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>{0} nesneden fazlası alanın, parçalar halinde kopyalanamayacak kadar küçük bir parçasında yer alıyor: hiçbir şey saklanmadı. Daha küçük bir alan kopyalayın veya katmanı filtreleyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>hizmet, alanda saydığından daha fazla nesne verdi: hiçbir şey saklanmadı</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>yerel kopya yazılamadı (disk dolu olabilir): hiçbir şey saklanmadı</translation>
