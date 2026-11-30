@@ -656,7 +656,7 @@ def test_the_menu_button_opens_the_actions_menu_with_mouse_or_keyboard_and_the_m
         QtTest.QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton, pos=button.rect().center())
     assert opened == [True]
     panel.set_working(True)
-    assert button.isEnabled() and panel.activity_icon._renderer.animated()  # the menu stays usable during a turn
+    assert button.isEnabled() and panel.activity_icon.animated  # the menu stays usable during a turn
     panel.close()
 
 
