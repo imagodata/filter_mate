@@ -22,6 +22,23 @@ All notable changes to FilterMate will be documented in this file.
   more without the cut. The Stop of the agent ends the wait at once and nothing is asked after it. A failure that says
   nothing of why (the server rejected or could not be reached) now tells the model a slow service may be the cause and
   gives it the way round: a smaller area, or the copy then a local filter.
+- Agent data tools (six real takes of 2026-11-30):
+  - `add_elevation`, `add_population`, `add_osm_features` and `search_imagery` take `area` like `add_service_layer` and
+    `local_copy` (a layer of the project, a box in degrees or a WKT). `add_elevation {"area": <extent of find_place>}`
+    used to be accepted and ignored: the relief took the extent of the data of the project (258 km wide) instead of the
+    commune, and a card then asked to remove it. A WKT of `area` in degrees with no SRID on a projected map is read in
+    EPSG:4326 (`work_area.wkt_crs`), and the answer says so. `area` wins over `extent_wkt` (over `bbox` for
+    `search_imagery`) and the note of the answer says it was ignored; `search_imagery` says the area it searched. The tool
+    schemas, the REST routes and the MCP server carry the argument.
+  - `crs` is the CRS of `extent_wkt` and of nothing else: given with an `area` (also for `add_service_layer` and
+    `local_copy`) it no longer moves the WKT of the area, which follows the same rule as before (longitudes and latitudes
+    on a projected map are EPSG:4326, else the CRS of the map, or `SRID=n;` in the WKT). The extent of find_place with
+    `crs="EPSG:2154"` used to become a square of a few metres in the wrong place, in silence.
+  - `layer_statistics`, `field_values` and `preview_filter` on a layer left on its service no longer end in "Unexpected
+    error in QGIS": their answers say `area` (and `features_read`, `complete`, `note`), which `LayerStatistics`,
+    `FieldValues` and `FilterPreview` did not hold (`TypeError ... unexpected keyword argument 'area'`). A test reads the
+    keys of each answer against the fields of its type. The REST routes and the MCP server of these three reads now carry
+    those keys too (empty or default) for a layer that is not on a service; the chat leaves them out.
 
 ## [5.1.4] - 2026-11-30
 

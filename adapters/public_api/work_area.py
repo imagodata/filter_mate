@@ -29,12 +29,14 @@ class ResolvedArea:
     rect: Any
     crs: Any
     chosen: bool = False  # the user chose it in the panel (the chip under the line), the request named none
+    ignored: str = ""  # what the request gave too and this area won over (``extent_wkt``): said in the answer
 
     @property
     def words(self) -> str:
         """Which area was taken, for the answer of a tool."""
         words = rules.describe(self.kind, self.label)
-        return words + " (chosen in the panel)" if self.chosen else words
+        words = words + " (chosen in the panel)" if self.chosen else words
+        return f"{words} ({self.ignored} was ignored: area wins)" if self.ignored else words
 
     def rect_in(self, crs, require_area: bool = True) -> Any:
         """The extent in ``crs`` (its bounding box once transformed); ``require_area`` False: a point or a line is allowed.
@@ -266,19 +268,30 @@ def resolve(area: Any = None, extent_wkt: str = "", crs: str = "", bbox: Optiona
 
     Args:
         area: A layer of the project (name or id), a WKT (``SRID=2154;POLYGON(...)`` names its CRS), a box
-            ``[west, south, east, north]`` in degrees, or the words ``project`` / ``view`` to force a rung.
-        extent_wkt, crs: The older way to give a WKT and its CRS. With no CRS said, a WKT is in the CRS of the map,
+            ``[west, south, east, north]`` in degrees, or the words ``project`` / ``view`` to force a rung. It wins
+            over ``extent_wkt``, which the answer then says was ignored.
+        extent_wkt, crs: The older way to give a WKT and its CRS: ``crs`` is the CRS of ``extent_wkt`` and of nothing
+            else (a WKT of ``area`` names its own with ``SRID=n;``). With no CRS said, a WKT is in the CRS of the map,
             unless the map is projected and the numbers are degrees (``rules.wkt_crs``: the extent of find_place).
         bbox: The older box in degrees (``search_imagery``).
 
     Raises:
         ValueError: The area cannot be read, names no layer, or there is none to take (a map with nothing in it).
     """
+    found = _resolve(area, extent_wkt, crs, bbox, project)
+    if (extent_wkt or "").strip() and rules.parse_area(area)[0] != "empty":
+        found.ignored = "extent_wkt"
+    return found
+
+
+def _resolve(area, extent_wkt, crs, bbox, project) -> ResolvedArea:
     from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry, QgsProject
     project = project or QgsProject.instance()
     kind, value = rules.parse_area(area)
+    crs_of_wkt = ""  # ``crs`` says the CRS of ``extent_wkt``, never that of the WKT of ``area``
     if kind == "empty" and (extent_wkt or "").strip():
         kind, value = "wkt", (extent_wkt, "")
+        crs_of_wkt = crs
     elif kind == "empty" and bbox:
         kind, value = rules.parse_area(list(bbox))
     if kind == "empty":
@@ -291,12 +304,12 @@ def resolve(area: Any = None, extent_wkt: str = "", crs: str = "", bbox: Optiona
         if geometry.isNull() or geometry.isEmpty():
             raise ValueError("the WKT of the area could not be read")
         rect, map_crs = geometry.boundingBox(), _map_crs()
-        read_in = rules.wkt_crs(authid or crs, (rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()),
+        read_in = rules.wkt_crs(authid or crs_of_wkt, (rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()),
                                 map_crs.isValid(), map_crs.isValid() and map_crs.isGeographic())
         source = _given_crs(read_in, map_crs)
         if not source.isValid():
             raise ValueError("give the crs of the area: the map has none")
-        guessed = bool(read_in) and not (authid or crs or "").strip()  # said, so that a wrong guess can be seen
+        guessed = bool(read_in) and not (authid or crs_of_wkt or "").strip()  # said, so that a wrong guess can be seen
         words = "the area given, read in degrees (EPSG:4326)" if guessed else "the area given"
         return _checked(ResolvedArea(rules.GIVEN, words, rect, source))
     if kind == "box":

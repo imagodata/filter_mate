@@ -16,6 +16,10 @@ apart from QGIS.
   bounded, or refuse with what to do;
 * a filter at the add of a WFS layer: asked of the server, counted and copied under it, refused when it is not plain;
 * a filter at the add of a WFS layer is validated over the area, and asked a second time when the delay was spent;
+* the tools that bring data in (elevation, population, OpenStreetMap, imagery) take ``area`` like the others: a WKT in
+  degrees with no CRS on a projected map is that extent read in EPSG:4326, not the data of the project (2026-11-30);
+* the answers of the tools on a layer left on its service fit the types the accessor builds (``LayerStatistics`` had no
+  ``area``: "Unexpected error in QGIS", 2026-11-30);
 * a table with no primary key, added with paging, still draws;
 * a text file compressed whole (``.json.gz``) is read through /vsigzip/, and a bomb is refused.
 
@@ -34,7 +38,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import check_stream_extent_clip as fixture  # noqa: E402  (the servers and the plugin link)
 from qgis.core import (  # noqa: E402
-    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorLayer,
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorLayer,
 )
 
 RESULTS = fixture.RESULTS
@@ -357,6 +361,18 @@ def check_tools_on_stream(introspection, port):
     found = introspection.field_values("Parcelles", "nom", search="p10")
     check("field_values with a search", all("p10" in v for v in found["values"]) and found["values"]
           and set(found["values"]) == {f"p{n}" for n in truth if "p10" in f"p{n}"}, found)
+    from filter_mate.filtermate_api.accessor import FieldValues, FilterPreview, LayerStatistics
+    try:
+        built = LayerStatistics(**stats)
+        built_values = FieldValues(**values)
+        built_preview = FilterPreview(**introspection.preview_filter("Parcelles", '"num" > 1000'))
+        constructed = ""
+    except TypeError as exc:
+        built = built_values = built_preview = None
+        constructed = str(exc)
+    check("the answers on a layer left on its service fit the types the accessor builds (statistics, values, preview)",
+          not constructed and built.area and built_values.area and built_preview.area
+          and built.feature_count == len(truth) and built_values.features_read == len(truth), constructed)
     preview = introspection.preview_filter("Parcelles", '"num" > 1000')
     check("preview_filter on a layer left on its service: what it keeps in its area",
           preview["valid"] and preview["feature_count"] == len([n for n in truth if n > 1000]) and "complete" not in preview,
@@ -515,6 +531,51 @@ def check_filter_at_the_add(control, port):
           "stopped by the user" in refused and elapsed < 6.0 and len(inits) == 1 and not [
               layer for layer in project.mapLayers().values() if layer.name() == "Arrêtée"],
           (refused, round(elapsed, 1), len(inits)))
+# --- the tools that bring data in take the area like the others (2026-11-30) ---------------------------------------------
+
+CHATEAUNEUF = ("POLYGON((5.892664 44.038867, 5.992664 44.038867, 5.992664 44.138867, 5.892664 44.138867, "
+               "5.892664 44.038867))")  # the extent find_place answers: degrees, no CRS said
+
+
+def check_area_on_data_tools():
+    """``add_elevation {"area": <find_place extent>}`` took the data of the project (258 km) in the take of 2026-11-30."""
+    import inspect
+    from filter_mate.adapters.public_api import osm_features, population, project_control, terrain
+    project = QgsProject.instance()
+    clean(project)
+    wide = local_points(project, "Une couche très large", points=((-5000000.0, 3000000.0), (5000000.0, 8000000.0)))
+    del wide
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
+    for module, name in ((terrain, "add_elevation"), (population, "add_population"), (osm_features, "add_osm_features"),
+                         (project_control, "search_imagery")):
+        check(f"{name} takes an area", "area" in inspect.signature(getattr(module, name)).parameters, name)
+    box_wanted = [5.892664, 44.038867, 5.992664, 44.138867]
+    for label, call in (("by area", lambda: terrain._area_in_degrees("", "", CHATEAUNEUF)),
+                        ("by extent_wkt with no CRS", lambda: terrain._area_in_degrees(CHATEAUNEUF, "")),
+                        ("by extent_wkt and its CRS", lambda: terrain._area_in_degrees(CHATEAUNEUF, "EPSG:4326")),
+                        ("by area and a box", lambda: terrain._area_in_degrees("", "", [5.892664, 44.038867, 5.992664,
+                                                                                          44.138867]))):
+        found = call()
+        check(f"the area of the elevation, {label}: that extent, not the data of the project on a map in Lambert 93",
+              all(abs(a - b) < 1e-5 for a, b in zip(found, box_wanted)), list(found))
+    # crs is the CRS of extent_wkt and of nothing else: with an area it does not move the extent (F12 of the review).
+    from filter_mate.adapters.public_api import work_area
+    both = work_area.resolve(area=CHATEAUNEUF, crs="EPSG:2154")
+    check("an area (a WKT with no SRID) is not read in the crs of the call: degrees stay degrees on a map in Lambert 93",
+          both.crs.authid() == "EPSG:4326" and abs(both.rect.xMinimum() - 5.892664) < 1e-6, (both.crs.authid(), both.rect.toString()))
+    wrong = work_area.resolve(extent_wkt="POLYGON((100000 6500000, 110000 6500000, 110000 6510000, 100000 6510000, 100000 6500000))",
+                              crs="EPSG:2154")
+    check("extent_wkt still takes the crs of the call", wrong.crs.authid() == "EPSG:2154" and wrong.rect.xMinimum() == 100000.0,
+          wrong.crs.authid())
+    ignored = terrain._area_in_degrees(CHATEAUNEUF, "EPSG:4326", CHATEAUNEUF)
+    check("area and extent_wkt together: the area is taken and the answer says extent_wkt was ignored",
+          "extent_wkt was ignored" in ignored.words and "area wins" in ignored.words, ignored.words)
+    alone = terrain._area_in_degrees(CHATEAUNEUF, "EPSG:4326")
+    check("extent_wkt alone says nothing of the kind", "ignored" not in alone.words, alone.words)
+    said = terrain._area_in_degrees("", "", CHATEAUNEUF).words
+    check("the answer says the numbers were read in degrees", "degrees" in said and "EPSG:4326" in said, said)
+    kept = terrain._area_in_degrees("", "")
+    check("with no area at all the data of the project is still the default", kept.words and (kept[2] - kept[0]) > 5.0, (list(kept), kept.words))
     clean(project)
 
 
@@ -636,6 +697,7 @@ def main():
     check_empty_area(control, introspection, server.server_port)
     check_tools_on_stream(introspection, server.server_port)
     check_filter_at_the_add(control, server.server_port)
+    check_area_on_data_tools()
     check_no_primary_key_added(control, server.server_port)
     check_gzip()
     check("the server refused no request", not fixture.REFUSED, fixture.REFUSED)

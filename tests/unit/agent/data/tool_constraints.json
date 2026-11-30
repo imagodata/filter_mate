@@ -90,6 +90,18 @@
  },
  "add_elevation": {
   "properties": {
+   "area": {
+    "anyOf": [
+     {
+      "maxLength": 100000,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "crs": {
     "default": "",
     "maxLength": 64,
@@ -232,6 +244,18 @@
  },
  "add_osm_features": {
   "properties": {
+   "area": {
+    "anyOf": [
+     {
+      "maxLength": 100000,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "crs": {
     "default": "",
     "maxLength": 64,
@@ -296,6 +320,18 @@
  },
  "add_population": {
   "properties": {
+   "area": {
+    "anyOf": [
+     {
+      "maxLength": 100000,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "crs": {
     "default": "",
     "maxLength": 64,
@@ -2982,6 +3018,18 @@
  },
  "search_imagery": {
   "properties": {
+   "area": {
+    "anyOf": [
+     {
+      "maxLength": 100000,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "bbox": {
     "anyOf": [
      {

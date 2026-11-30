@@ -913,12 +913,26 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
 
 def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str = '', max_cloud: float = 20.0,
                    collections: Optional[List[str]] = None, limit: int = 5, platform: str = 'earth_search',
-                   extra_domains: str = '') -> Dict[str, Any]:
-    """Scenes of a STAC catalog over an area (default: the map), with the GeoTIFF of each one for ``add_layer``."""
+                   extra_domains: str = '', area: Any = None) -> Dict[str, Any]:
+    """Scenes of a STAC catalog over an area (default: the map), with the GeoTIFF of each one for ``add_layer``.
+
+    ``area`` (a layer, a box in degrees or a WKT: read in EPSG:4326 when it says no CRS and its numbers are degrees on
+    a projected map, as for every tool of the work area) is the area searched; it wins over ``bbox``.
+
+    Raises:
+        ValueError: An unknown catalog, an area or dates that cannot be read.
+    """
     from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsProject
     kind, base = resolve_platform(platform, extra_domains)
     if kind != KIND_STAC:
         raise ValueError(f"{platform} is not a satellite imagery catalog")
+    from ...core.agent import work_area as rules
+    taken, bbox_given = '', bool(bbox)
+    if rules.parse_area(area)[0] != 'empty':
+        from .work_area import resolve
+        found = resolve(area=area)
+        bbox = found.degrees()
+        taken = f"; area: {found.words}" + (" (bbox was ignored: area wins)" if bbox_given else '')
     if not bbox:
         canvas = _canvas()
         wgs84 = QgsCoordinateReferenceSystem('EPSG:4326')
@@ -936,7 +950,7 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     body = stac_search_body(collections or default, list(bbox), start, end, max_cloud, limit)
     payload = _json_answer(platform, f"{base}/search", json.dumps(body).encode('utf-8'), 'application/geo+json')
     scenes = parse_stac_items(payload)
-    return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}", 'datasets': scenes, 'count': len(scenes)}
+    return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}", 'datasets': scenes, 'count': len(scenes)}
 
 
 def add_service_layer(platform: str, typename: str, name: str = '', extra_domains: str = '', area: Any = None,

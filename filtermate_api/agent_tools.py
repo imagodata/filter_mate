@@ -232,13 +232,21 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
 
     def field_values(args: Dict[str, Any]) -> Dict[str, Any]:
         values = accessor.field_values(args["layer"], args["field"], search=args["search"], limit=args["limit"])
-        return asdict(_found(values, "Layer or field not found."))
+        answer = asdict(_found(values, "Layer or field not found."))
+        # What only a web service layer, read in its area, fills: not a key more in every answer.
+        for key, empty in (("area", ""), ("features_read", None), ("note", ""), ("complete", True)):
+            if answer.get(key) == empty:
+                answer.pop(key, None)
+        return answer
 
     def layer_statistics(args: Dict[str, Any]) -> Dict[str, Any]:
         statistics = accessor.layer_statistics(
             args["layer"], field_name=args["field"], group_by=args["group_by"], measure=args["measure"],
             selected_only=args["selected_only"], limit=args["limit"])
-        return asdict(_found(statistics, "Layer or field not found."))
+        answer = asdict(_found(statistics, "Layer or field not found."))
+        if not answer.get("area"):  # said only for a web service layer, read in its area
+            answer.pop("area", None)
+        return answer
 
     def sample_features(args: Dict[str, Any]) -> Dict[str, Any]:
         sample = accessor.sample_features(
@@ -269,7 +277,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
 
     def preview_filter(args: Dict[str, Any]) -> Dict[str, Any]:
         preview = accessor.preview_filter(args["layer_name"], _checked_expression(args["expression"]))
-        return asdict(_found(preview, "Layer not found."))
+        answer = asdict(_found(preview, "Layer not found."))
+        for key, empty in (("area", ""), ("note", ""), ("complete", True)):  # said only for a web service layer
+            if answer.get(key) == empty:
+                answer.pop(key, None)
+        return answer
 
     def map_context(_: Dict[str, Any]) -> Dict[str, Any]:
         return asdict(accessor.map_context())
@@ -623,7 +635,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return _asked(args, lambda platform: asdict(accessor.search_imagery(
             bbox=args.get("bbox"), start=args["start"], end=args["end"], max_cloud=args["max_cloud"],
             collections=args.get("collections"), limit=args["limit"], platform=platform,
-            extra_domains=extra_domains)))
+            extra_domains=extra_domains, area=args.get("area") or None)))
 
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(
@@ -645,19 +657,20 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     def add_elevation(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_elevation(
             platform, extent_wkt=args["extent_wkt"], crs=args["crs"], resolution=args.get("resolution"),
-            target_crs=args["target_crs"], name=args["name"], extra_domains=extra_domains)))
+            target_crs=args["target_crs"], name=args["name"], extra_domains=extra_domains,
+            area=args.get("area") or None)))
         return {key: value for key, value in answer.items() if value not in (None, "")}
 
     def add_population(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_population(
             platform, extent_wkt=args["extent_wkt"], crs=args["crs"], resolution=args.get("resolution"),
-            name=args["name"], extra_domains=extra_domains)))
+            name=args["name"], extra_domains=extra_domains, area=args.get("area") or None)))
         return {key: value for key, value in answer.items() if value not in (None, "")}
 
     def add_osm_features(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_osm_features(
             platform, args["tags"], extent_wkt=args["extent_wkt"], crs=args["crs"], geometry=args["geometry"],
-            name=args["name"], extra_domains=extra_domains)))
+            name=args["name"], extra_domains=extra_domains, area=args.get("area") or None)))
         answer["feature_count"] = sum(row.get("feature_count", 0) for row in answer["layers"])  # the card shows it
         return {key: value for key, value in answer.items() if value not in (None, "")}
 

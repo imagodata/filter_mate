@@ -736,10 +736,12 @@ class QGISFilterMateAccessor:
                                               extra_domains=extra))
 
     def search_imagery(self, bbox=None, start: str = "", end: str = "", max_cloud: float = 20.0, collections=None,
-                       limit: int = 5, platform: str = "earth_search", extra_domains: Optional[str] = None) -> OpenDataResult:
+                       limit: int = 5, platform: str = "earth_search", extra_domains: Optional[str] = None,
+                       area: Optional[str] = None) -> OpenDataResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return OpenDataResult(**self._control("search_imagery", bbox=bbox, start=start, end=end, max_cloud=max_cloud,
-                                              collections=collections, limit=limit, platform=platform, extra_domains=extra))
+                                              collections=collections, limit=limit, platform=platform,
+                                              extra_domains=extra, **({"area": area} if area else {})))
 
     def add_service_layer(self, platform: str, typename: str, name: str = "", extra_domains: Optional[str] = None,
                           area: Optional[str] = None, filter: str = "") -> AddedServiceLayer:
@@ -754,19 +756,19 @@ class QGISFilterMateAccessor:
 
     def add_elevation(self, platform: str = "copernicus_dem", extent_wkt: str = "", crs: str = "",
                       resolution: Optional[float] = None, target_crs: str = "", name: str = "",
-                      extra_domains: Optional[str] = None) -> ElevationResult:
+                      extra_domains: Optional[str] = None, area: Optional[str] = None) -> ElevationResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return ElevationResult(**self._control(
             "add_elevation", platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, target_crs=target_crs,
-            name=name, extra_domains=extra, module="adapters.public_api.terrain"))
+            name=name, extra_domains=extra, **({"area": area} if area else {}), module="adapters.public_api.terrain"))
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None) -> OsmResult:
+                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return OsmResult(**self._control(
             "add_osm_features", platform, tags, extent_wkt=extent_wkt, crs=crs, geometry=geometry, name=name,
-            extra_domains=extra, module="adapters.public_api.osm_features"))
+            extra_domains=extra, **({"area": area} if area else {}), module="adapters.public_api.osm_features"))
 
     def check_osm(self, platform: str, extra_domains: Optional[str] = None) -> None:
         extra = self.configured_domains() if extra_domains is None else extra_domains
@@ -778,11 +780,11 @@ class QGISFilterMateAccessor:
 
     def add_population(self, platform: str = "meta_population", extent_wkt: str = "", crs: str = "",
                        resolution: Optional[float] = None, name: str = "",
-                       extra_domains: Optional[str] = None) -> PopulationResult:
+                       extra_domains: Optional[str] = None, area: Optional[str] = None) -> PopulationResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return PopulationResult(**self._control(
             "add_population", platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, name=name,
-            extra_domains=extra, module="adapters.public_api.population"))
+            extra_domains=extra, **({"area": area} if area else {}), module="adapters.public_api.population"))
 
     def check_population(self, platform: str, extra_domains: Optional[str] = None) -> None:
         extra = self.configured_domains() if extra_domains is None else extra_domains

@@ -3808,6 +3808,19 @@
       "description": "Name of the layer in the project",
       "maxLength": 200,
       "type": "string"
+     },
+     "area": {
+      "anyOf": [
+       {
+        "maxLength": 100000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"
      }
     },
     "type": "object"
@@ -3861,6 +3874,19 @@
       "description": "Name of the layer in the project",
       "maxLength": 200,
       "type": "string"
+     },
+     "area": {
+      "anyOf": [
+       {
+        "maxLength": 100000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"
      }
     },
     "type": "object"
@@ -3939,6 +3965,19 @@
       "default": "",
       "maxLength": 180,
       "type": "string"
+     },
+     "area": {
+      "anyOf": [
+       {
+        "maxLength": 100000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"
      }
     },
     "required": [
@@ -4179,6 +4218,19 @@
       "description": "STAC catalog the user allowed, e.g. earth_search",
       "maxLength": 200,
       "type": "string"
+     },
+     "area": {
+      "anyOf": [
+       {
+        "maxLength": 100000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"
      }
     },
     "type": "object"

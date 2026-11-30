@@ -434,8 +434,12 @@ def _elevation_source(platform: str, extra_domains: str) -> ElevationSource:
 
 def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: str = '',
                   resolution: Optional[float] = None, target_crs: str = '', name: str = '',
-                  extra_domains: str = '') -> Dict[str, Any]:
+                  extra_domains: str = '', area: Any = None) -> Dict[str, Any]:
     """Add the elevation of an area as a raster layer, read from an elevation model the user allowed.
+
+    The area is the work area of the agent (``work_area.resolve``): ``area`` (a layer, a box in degrees or a WKT: with no
+    CRS said, numbers that are longitudes and latitudes on a projected map are read in EPSG:4326), else ``extent_wkt`` in
+    ``crs``, else the data of the project, else the visible map; the answer says which in its note.
 
     Only the part of each tile the area needs is read, warped on a grid in metres and written as one GeoTIFF in the
     project's store (the temporary folder of QGIS), until the user chooses to save it. The layer goes under the data, above the web basemaps. Tiles are
@@ -449,7 +453,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
     """
     from qgis.core import QgsRasterLayer
     source = _elevation_source(platform, extra_domains)
-    bbox = _area_in_degrees(extent_wkt, crs)
+    bbox = _area_in_degrees(extent_wkt, crs, area)
     tiles_for(bbox)  # refuses an area of too many squares before anything is asked
     size, coarser = resolution_for(bbox, resolution, source.resolution)
     grid_crs = _grid_crs(target_crs, bbox)
