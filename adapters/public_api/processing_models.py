@@ -311,7 +311,10 @@ def _open_native_model(model, face, on_saved):
     for name, save_as in (('mActionSave', False), ('mActionSaveAs', True)):
         action = editor.findChild(QAction, name)
         if action is not None:
-            action.triggered.disconnect()
+            try:
+                action.triggered.disconnect()
+            except (TypeError, RuntimeError):  # nothing connected to it: PyQt raises
+                pass
             action.triggered.connect(lambda _checked=False, save_as=save_as: save(save_as))
     return _show_editor(editor, on_saved, 'modelUpdated')
 

@@ -1057,7 +1057,7 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     Raises:
         ValueError: Stop during the count (the layer is then taken out of the project again).
     """
-    from qgis.core import QgsGeometry, QgsProject
+    from qgis.core import QgsProject
     from ...core.agent import work_area as rules
     from ...core.domain.source_capability import split_extent_subset
     from ..qgis import service_area, stream_copy as copies
@@ -1083,9 +1083,12 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
             # The layer is cut to the area: the copy takes that extent. Not cut (the server refused): the area itself.
             # The area was counted (under the filter of the add, which the copy asks of the server): not counted again.
             held = bool(rest_filter)
-            copied = (copy_tool.local_copy(layer.id(), server_filter=held, counted=True) if cut else copy_tool.local_copy(
-                layer.id(), extent_wkt=QgsGeometry.fromRect(rect).asWkt(), crs=layer.crs().authid(),
-                server_filter=held, counted=True))
+            if cut:
+                copied = copy_tool.local_copy(layer.id(), server_filter=held, counted=True)
+            else:
+                extent_wkt, crs = _copy_area(layer, rect, zone)
+                copied = copy_tool.local_copy(layer.id(), extent_wkt=extent_wkt, crs=crs, server_filter=held,
+                                              counted=True)
         except ValueError as exc:
             if str(exc).endswith('canceled'):
                 QgsProject.instance().removeMapLayer(layer.id())
@@ -1109,6 +1112,23 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
                   "a service does.")
     found['zone_note'] = words
     return found
+
+
+def _copy_area(layer, rect, zone) -> Tuple[str, str]:
+    """``(extent_wkt, crs)`` of the area of a copy for ``local_copy``, which takes a CRS by its authid only.
+
+    ``rect`` in the CRS of the layer. A layer in a CRS of its own has no authid (with "", ``local_copy`` read the numbers
+    in the CRS of the map, and copied another place): the area then goes in the CRS it was given in.
+
+    Raises:
+        ValueError: Neither CRS has an authid.
+    """
+    from qgis.core import QgsGeometry
+    if layer.crs().authid():
+        return QgsGeometry.fromRect(rect).asWkt(), layer.crs().authid()
+    if zone.crs.authid():
+        return zone.wkt(), zone.crs.authid()
+    raise ValueError(f"'{layer.name()}' and {zone.words} have no CRS known by an identifier (EPSG:...)")
 
 
 def _cut_layer_to_rect(layer, rect) -> bool:

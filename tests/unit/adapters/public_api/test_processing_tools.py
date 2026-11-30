@@ -10,6 +10,7 @@ import sys
 import types
 import os
 import tempfile
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
@@ -346,3 +347,153 @@ def test_describe_says_when_an_algorithm_runs_outside_qgis(project, monkeypatch,
     answer = tools.describe_algorithm(f"{provider_id}:x")
     assert ("outside_note" in answer) is noted
     assert not noted or "simple name" in answer["outside_note"]
+
+
+# --- metres: the reprojection and the defaults (audit of 2026-11-30, T5 and T11) ---------------------------------------
+
+@pytest.fixture
+def store(monkeypatch, tmp_path):
+    """The project's store: a folder of the test, through a stand-in of ``adapters.agent.data_store``."""
+    @contextmanager
+    def native_outputs(paths, feedback):
+        yield
+    data_store = types.ModuleType(_PKG + ".adapters.agent.data_store")
+    data_store.store_for = lambda: SimpleNamespace(new_path=lambda name: str(tmp_path / name),
+                                                   native_outputs=native_outputs)
+    agent = types.ModuleType(_PKG + ".adapters.agent")
+    agent.__path__ = []
+    agent.data_store = data_store
+    monkeypatch.setitem(sys.modules, _PKG + ".adapters.agent", agent)
+    monkeypatch.setitem(sys.modules, _PKG + ".adapters.agent.data_store", data_store)
+    return tmp_path
+
+
+class _Feedback:
+    def __init__(self, canceled=False):
+        self.canceled, self.messages = canceled, []
+
+    def isCanceled(self):
+        return self.canceled
+
+
+class TestReprojectionToMetres:
+    """A buffer on a WFS layer in EPSG:4326 read the whole service on the main thread: QGIS froze, Stop did nothing."""
+
+    def _reproject(self, monkeypatch, store, ok=True, canceled=False, write=True):
+        reproject = SimpleNamespace(id=lambda: "native:reprojectlayer")  # no run(): never run on the main thread
+        monkeypatch.setattr(tools, "_registry", lambda: SimpleNamespace(createAlgorithmById=lambda _id: reproject))
+        runs = []
+
+        def run(algorithm, values, context, feedback):
+            runs.append((algorithm, dict(values)))
+            if write:
+                open(values["OUTPUT"], "w").close()
+            return ok, {"OUTPUT": values["OUTPUT"]}
+        monkeypatch.setattr(tools, "_run", run)
+        layer = SimpleNamespace(name=lambda: "communes")
+        monkeypatch.setattr(tools.measures, "crs_label", lambda crs: str(crs), raising=False)
+        feedback = _Feedback(canceled)
+        return runs, reproject, (lambda: tools._reprojected("communes_1", layer, "EPSG:2154", "context", feedback))
+
+    def test_it_runs_as_the_algorithm_does(self, monkeypatch, store):
+        runs, reproject, call = self._reproject(monkeypatch, store)
+        path = call()
+        assert runs == [(reproject, {"INPUT": "communes_1", "TARGET_CRS": "EPSG:2154", "OUTPUT": path})]
+        assert path.startswith(str(store))
+
+    def test_stop_during_it_stops_the_run(self, monkeypatch, store):
+        _runs, _reproject, call = self._reproject(monkeypatch, store, ok=False, canceled=True, write=False)
+        with pytest.raises(ValueError, match="^stopped$"):
+            call()
+
+    def test_a_copy_not_made_is_said(self, monkeypatch, store):
+        _runs, _reproject, call = self._reproject(monkeypatch, store, ok=False, write=False)
+        with pytest.raises(ValueError, match="could not be reprojected"):
+            call()
+
+    def _run_algorithm(self, monkeypatch, store, measure):
+        core = sys.modules["qgis.core"]
+        monkeypatch.setattr(core, "QgsProject", SimpleNamespace(instance=lambda: None), raising=False)
+        monkeypatch.setattr(core, "QgsProcessingContext", lambda: SimpleNamespace(setProject=lambda project: None),
+                            raising=False)
+        algorithm = SimpleNamespace(id=lambda: "native:buffer", displayName=lambda: "Buffer",
+                                    checkParameterValues=lambda values, context: (True, ""),
+                                    outputDefinitions=lambda: [])
+        monkeypatch.setattr(tools, "busy_reason", lambda: "")
+        monkeypatch.setattr(tools, "_algorithm", lambda _id: SimpleNamespace(create=lambda: algorithm))
+        monkeypatch.setattr(tools, "_needs_disk", lambda item: False)
+        monkeypatch.setattr(tools, "_is_model", lambda item: False)
+        monkeypatch.setattr(tools, "_parameters", lambda item, given, disk=False: ({"INPUT": "communes_1"}, []))
+        monkeypatch.setattr(tools, "_feedback_class", lambda: _Feedback)
+        monkeypatch.setattr(tools, "_measure_in_metres", measure)
+        monkeypatch.setattr(tools, "_run", lambda *args: (True, {}))
+        return tools.run_algorithm("native:buffer", {"INPUT": "communes"})
+
+    def test_the_busy_guard_is_held_while_it_runs(self, monkeypatch, store):
+        seen = []
+
+        def measure(algorithm, values, context, feedback):
+            seen.append(list(tools._RUNNING))
+            return None, set()
+        self._run_algorithm(monkeypatch, store, measure)
+        assert seen == [[tools.RUNNING_LABEL]] and tools._RUNNING == []
+
+    def test_the_busy_guard_is_released_when_it_fails(self, monkeypatch, store):
+        def measure(algorithm, values, context, feedback):
+            raise ValueError("stopped")
+        with pytest.raises(ValueError, match="stopped"):
+            self._run_algorithm(monkeypatch, store, measure)
+        assert tools._RUNNING == []
+
+
+class TestDefaultDistance:
+    """native:buffer without DISTANCE on a layer in degrees buffered by its default, 10, in degrees."""
+
+    def _measure(self, monkeypatch, given):
+        distance = definition("DISTANCE", "distance")
+        distance.defaultValue = lambda: 10.0
+        distance.parentParameterName = lambda: "INPUT"
+        algorithm = SimpleNamespace(parameterDefinitions=lambda: [definition("INPUT", "source"), distance])
+        layer = SimpleNamespace(name=lambda: "communes", crs=lambda: "EPSG:4326")
+        monkeypatch.setattr(tools, "_vector_inputs", lambda item, values, context: {"INPUT": layer})
+        for name, value in (("needs_metric_crs", lambda crs: crs == "EPSG:4326"),
+                            ("metric_crs_for", lambda item, why: "EPSG:32631"), ("crs_label", str),
+                            ("is_web_mercator", lambda crs: False), ("measure_ellipsoid", lambda crs, project: "WGS84"),
+                            ("metres", lambda: "m"), ("square_metres", lambda: "m2"),
+                            ("measure_scope", lambda crs, project: None)):
+            monkeypatch.setattr(tools.measures, name, value, raising=False)
+        moved = []
+        monkeypatch.setattr(tools, "_reprojected",
+                            lambda value, item, crs, context, feedback: moved.append((value, crs)) or "/store/metres.gpkg")
+        values = {"INPUT": "communes_1", **given}
+        context = SimpleNamespace(project=lambda: object(), setEllipsoid=lambda value: None,
+                                  setExpressionContext=lambda value: None)
+        answer, files = tools._measure_in_metres(algorithm, values, context, _Feedback())
+        return answer, values, moved
+
+    @pytest.mark.parametrize("given", [{}, {"DISTANCE": 250}])
+    def test_the_layer_is_reprojected_whether_the_distance_is_given_or_not(self, monkeypatch, given):
+        answer, values, moved = self._measure(monkeypatch, given)
+        assert moved == [("communes_1", "EPSG:32631")] and values["INPUT"] == "/store/metres.gpkg"
+        assert answer["reprojected"][0]["to"] == "EPSG:32631"
+
+
+# --- the model designer of QGIS 4.4 (audit of 2026-11-30, T13) -----------------------------------------------------------
+
+def test_the_save_actions_are_taken_over_when_nothing_was_connected_to_them(monkeypatch):
+    """disconnect() of a signal with no connection raises TypeError (PyQt5 and PyQt6)."""
+    from unittest.mock import MagicMock
+    models = importlib.import_module(f"{_PKG}.adapters.public_api.processing_models")
+    actions = {}
+
+    def action(_class, name):
+        found = actions[name] = MagicMock()
+        found.triggered.disconnect.side_effect = TypeError("disconnect() failed between 'triggered' and all its connections")
+        return found
+    editor = MagicMock()
+    editor.findChild.side_effect = action
+    face = SimpleNamespace(openModelDesigner=lambda model: editor)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtGui", SimpleNamespace(QAction=object))
+    answer = models._open_native_model(None, face, None)
+    assert answer["opened"] and set(actions) == {"mActionSave", "mActionSaveAs"}
+    assert all(item.triggered.connect.call_count == 1 for item in actions.values())

@@ -45,6 +45,9 @@ class _Field:
     def isNumeric(self):
         return self._numeric
 
+    def isDateOrTime(self):
+        return False
+
 
 class _Fields:
     def __init__(self, *fields):
@@ -55,6 +58,9 @@ class _Fields:
 
     def at(self, index):
         return self._fields[index]
+
+    def names(self):
+        return [field.name() for field in self._fields]
 
 
 class _Geometry:
@@ -145,3 +151,85 @@ def test_a_crs_without_identifier_is_given_by_its_description():
     assert introspection._crs_label(Crs("EPSG:2154", "RGF93 v1 / Lambert-93")) == "EPSG:2154"
     assert introspection._crs_label(Crs("", "Custom Lambert")) == "Custom Lambert"
     assert introspection._crs_label(Crs("", "")) == ""
+
+
+# --- a web service read in its area (audit of 2026-11-30, T9 and T10) ------------------------------------------------
+
+class _ServiceLayer(_Layer):
+    """A WFS layer: 'commune' and 'pop' come from its server, 'density' is a virtual field of the project."""
+
+    def __init__(self, features, virtual=("density",)):
+        super().__init__(features)
+        self._virtual = virtual
+
+    def fields(self):
+        return _Fields(_Field("commune", False), _Field("pop", True), *(_Field(name, True) for name in self._virtual))
+
+    def dataProvider(self):
+        return types.SimpleNamespace(fields=lambda: [_Field("commune", False), _Field("pop", True)])
+
+    def subsetString(self):
+        return ""
+
+
+@pytest.fixture
+def service(monkeypatch):
+    """The read of a service in an area, a stand-in that notes the busy guard it ran under."""
+    from types import SimpleNamespace
+    operations = sys.modules[f"{_PKG}.adapters.public_api.operations"]
+    reads = []
+
+    def read(layer, rect, cap, seconds, expression="", own_filter=True):
+        reads.append(list(operations._RUNNING))
+        return SimpleNamespace(features=[_Feature("big", 1000, 500), _Feature("c00", 10, 5)], complete=True,
+                               reason="", announced=None)
+    area = types.ModuleType(f"{_PKG}.adapters.qgis.service_area")
+    area.read, area.count = read, None
+    materializer = types.ModuleType(f"{_PKG}.adapters.qgis.remote_materializer")
+    materializer.materialization_limits = lambda options: SimpleNamespace(max_features=1000, timeout_seconds=30.0)
+    config = types.ModuleType(f"{_PKG}.config")
+    config.__path__ = []
+    config_module = types.ModuleType(f"{_PKG}.config.config")
+    config_module.ENV_VARS = {}
+    for name, module in (("adapters.qgis.service_area", area), ("adapters.qgis.remote_materializer", materializer),
+                         ("config", config), ("config.config", config_module)):
+        monkeypatch.setitem(sys.modules, f"{_PKG}.{name}", module)
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis"], "service_area", area, raising=False)
+    monkeypatch.setattr(introspection, "_copyable_service", lambda layer: True)
+    monkeypatch.setattr(introspection, "_service_zone", lambda layer: (None, "the area"))
+    monkeypatch.setattr(introspection, "_json_value", lambda value: value)
+    return SimpleNamespace(reads=reads, running=operations._RUNNING)
+
+
+@pytest.mark.parametrize("call", [
+    lambda layer: introspection.field_values("wfs", "commune"),
+    lambda layer: introspection.field_values("wfs", "density"),
+    lambda layer: introspection.layer_statistics("wfs", "pop", group_by="density"),
+])
+def test_a_service_with_virtual_or_joined_fields_is_refused_before_it_is_read(service, monkeypatch, call):
+    """The service is read through a copy of the fields of its server: an index of the layer past them was a KeyError,
+    and a copy whose fields differ from the layer's read as "the service did not answer"."""
+    layer = _ServiceLayer([])
+    monkeypatch.setattr(introspection, "_vector_layer", lambda reference: layer)
+    with pytest.raises(ValueError, match="virtual or joined fields.*density"):
+        call(layer)
+    assert service.reads == []
+
+
+def test_a_service_read_holds_the_busy_guard(service, monkeypatch):
+    """A REST call queued during the read (remove_layers) ran in its event loop, then the layer was gone."""
+    monkeypatch.setattr(introspection, "_vector_layer", lambda reference: _ServiceLayer([], virtual=()))
+    answer = introspection.field_values("wfs", "commune")
+    assert answer["values"] == ["big", "c00"]
+    assert service.reads == [["a service read"]] and service.running == []
+
+
+def test_a_service_read_inside_another_operation_is_refused(service, monkeypatch):
+    monkeypatch.setattr(introspection, "_vector_layer", lambda reference: _ServiceLayer([], virtual=()))
+    service.running.append("local_copy")
+    try:
+        with pytest.raises(ValueError, match="already running local_copy"):
+            introspection.field_values("wfs", "commune")
+        assert service.reads == [] and service.running == ["local_copy"]
+    finally:
+        service.running.clear()

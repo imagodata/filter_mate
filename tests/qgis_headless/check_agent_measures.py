@@ -310,7 +310,47 @@ def distances(project):
                   else ('metres' in told.get('unit', '') and not told.get('reprojected')))
             project.removeMapLayer(output.id())
             project.removeMapLayer(layer.id())
+    default_distance(project, tools, reference)
     project.removeMapLayer(reference.id())
+
+
+def default_distance(project, tools, reference):
+    """Audit of 2026-11-30: a buffer without DISTANCE takes its default (10) in metres too (T11), and the reprojection
+    runs in a task under the busy guard, where Stop reaches it (T5)."""
+    from filter_mate.adapters.public_api import operations
+    wanted = {feature['name']: feature.geometry().buffer(10, 16).area() for feature in reference.getFeatures()}
+    layer = make_layer('polygon', 'EPSG:4326', project)
+    original, guarded = tools._reprojected, []
+
+    def reprojected(*args):
+        guarded.append(tools.RUNNING_LABEL in operations._RUNNING)
+        return original(*args)
+    tools._reprojected = reprojected
+    try:
+        result = tools.run_algorithm('native:buffer', {'INPUT': layer.id(), 'SEGMENTS': 16})
+    except ValueError as exc:
+        check(f'native buffer with its default distance on a layer in EPSG:4326 ran ({str(exc)[:100]})', False)
+        project.removeMapLayer(layer.id())
+        return
+    finally:
+        tools._reprojected = original
+    check(f'the reprojection to metres ran under the busy guard ({guarded})', guarded == [True])
+    check('the busy guard is released after the run', not operations._RUNNING)
+    output = project.mapLayer(result['layers'][0]['layer_id']) if result['layers'] else None
+    areas = {}
+    if output is not None:
+        calc = QgsDistanceArea()
+        calc.setSourceCrs(output.crs(), project.transformContext())
+        calc.setEllipsoid('EPSG:7030')
+        areas = {feature['name']: calc.measureArea(feature.geometry()) for feature in output.getFeatures()}
+    right = bool(areas) and all(abs(areas[key] - wanted[key]) < wanted[key] * 0.02 for key in wanted)
+    check(f'native buffer with its default distance on a layer in EPSG:4326: 10 m around (p200: '
+          f'{areas.get("p200", 0):.0f} m2 for {wanted["p200"]:.0f}), said reprojected '
+          f'({result.get("measures", {}).get("reprojected")})',
+          right and bool(result.get('measures', {}).get('reprojected')))
+    if output is not None:
+        project.removeMapLayer(output.id())
+    project.removeMapLayer(layer.id())
 
 
 def main():

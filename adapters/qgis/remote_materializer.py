@@ -500,9 +500,13 @@ def _read_once(source, request, limits, feedback, consume, key, source_uri=None,
             and (remote.path == endpoint.path or remote.path.startswith(endpoint.path.rstrip("/") + "/"))
         )
 
+    # Read here, in the thread of the read: the observers below run in the threads of QGIS (downloader, message
+    # log), where the thread-local flag is never set.
+    unpaged = bool(getattr(_UNPAGED, "on", False))
+
     def paged_leftover(text):
         """In the read asked again without paging: what still comes of the paged requests that were refused."""
-        return bool(getattr(_UNPAGED, "on", False)) and ("STARTINDEX" in text.upper() or "natural order" in text)
+        return unpaged and ("STARTINDEX" in text.upper() or "natural order" in text)
 
     def finished(reply):
         if (
