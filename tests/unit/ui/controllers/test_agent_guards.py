@@ -540,3 +540,40 @@ def test_the_address_kept_with_a_conversation_carries_no_secret():
     kept = context("https://user:s3cretpass@models.example.org/v1/?api-key=K123456789#frag")
     assert "s3cretpass" not in kept and "K123456789" not in kept and "models.example.org/v1" in kept
     assert context("https://models.example.org/v1/") == context("https://models.example.org/v1")
+
+
+def test_the_layout_menu_of_a_chart_shows_an_ampersand_and_goes_once_closed(monkeypatch):
+    """Audit of 2026-11-30 (W10/W11): one menu more kept by the panel at each click, and "A & B" shown as "A _B"
+    (the & a shortcut); the layout is still the one of its own name."""
+    menus = []
+
+    class Menu:
+        def __init__(self, parent):
+            self.actions, self.deleted = [], False
+            menus.append(self)
+
+        def addAction(self, text):
+            action = SimpleNamespace(text=text, slots=[], setEnabled=lambda on: None)
+            action.triggered = SimpleNamespace(connect=action.slots.append)
+            self.actions.append(action)
+            return action
+
+        def exec(self, _point):
+            self.actions[0].slots[0]()  # the user picks the first layout
+
+        def deleteLater(self):
+            self.deleted = True
+
+    monkeypatch.setattr(sys.modules["qgis.PyQt.QtWidgets"], "QMenu", Menu, raising=False)
+    monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.public_api.layouts",
+                        SimpleNamespace(layout_names=lambda: ["Roads & rivers"]))
+    monkeypatch.setitem(sys.modules, f"{_PKG}.ui.widgets", types.ModuleType(f"{_PKG}.ui.widgets"))
+    monkeypatch.setitem(sys.modules, f"{_PKG}.ui.widgets.bubble_menu", SimpleNamespace(bubble=lambda *args: None))
+    put = []
+    host = SimpleNamespace(panel=SimpleNamespace(_tokens=lambda: {}),
+                           _chart_to_layout=lambda chart_id, name: put.append((chart_id, name)))
+    button = SimpleNamespace(rect=lambda: SimpleNamespace(bottomLeft=lambda: None), mapToGlobal=lambda point: point)
+    chat_controller.AgentChatController._chart_layout_menu(host, "c1", button)
+    assert menus[0].actions[0].text == "Roads && rivers"
+    assert put == [("c1", "Roads & rivers")]
+    assert menus[0].deleted

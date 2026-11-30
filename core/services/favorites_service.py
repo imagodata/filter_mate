@@ -183,6 +183,11 @@ class FavoritesService(QObject):
             return False
         return True
 
+    def bind_if_needed(self) -> bool:
+        """Bind the project on screen when none is bound, as a favorite about to be written does; whether the
+        favorites are those of a project afterwards. For who must read them before writing (the undo of the agent)."""
+        return self._bound_for_writing()
+
     def _forget_synced_project(self, *_args) -> None:
         self._synced_project_uuid = None
         self._unsaved_entry_ids = set()

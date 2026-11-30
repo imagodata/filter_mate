@@ -2269,3 +2269,11 @@ def test_undo_back_to_here_marks_the_cards_of_the_steps_it_took_back_and_unmarks
     state.update(applied=(types.SimpleNamespace(op_id=7),), undone=frozenset({8}))  # its own Undo
     controller._sync_undone_cards()
     assert [entry.get("undone", False) for entry in entries] == [False, False, False]
+
+
+def test_a_new_conversation_stops_the_look_at_the_map(controller):
+    """Audit of 2026-11-30 (L12): the look went on, and its proposals came into the thread of the new conversation."""
+    stopped = []
+    controller._look = types.SimpleNamespace(busy=True, cancel=lambda: stopped.append(True))
+    controller.new_conversation()
+    assert stopped

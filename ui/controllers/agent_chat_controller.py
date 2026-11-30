@@ -3573,24 +3573,24 @@ class AgentChatController(QObject):
         executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
             lambda: bool(getattr(self, "_opens_web", False)), self._export_root_now))
         executor.hold(held)
-
-        def auto_offer_held(name: str) -> bool:
-            """A tool the model called before use_tools offered it: offer its family now so the call runs in
-            this turn. Never a tool the user turned off in the Tools tab, and never a connector (not held)."""
-            if self._policy.turned_off(name):
-                return False
-            later = getattr(self, "_later", None)
-            spec = later.pop(name, None) if later else None
-            if spec is None or self._engine is None:
-                return False
-            self._engine.offer_tools([spec])
-            return True
-
         return ChatEngine(session, executor, QtTransport(self), self,
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
                           delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), self._again(step)),
-                          released=self._release_tools, auto_offer=auto_offer_held,
+                          released=self._release_tools, auto_offer=self._auto_offer_held,
                           preloader=self._skill_text(plain_handlers))
+
+    def _auto_offer_held(self, name: str) -> bool:
+        """A tool the model called before use_tools offered it: offer its family now so the call runs in this turn.
+        Never a tool the user turned off in the Tools tab, never a connector (not held), and never past the rule of
+        use_tools: set to ask, it is offered by the question of use_tools only (audit of 2026-11-30, L11)."""
+        if self._policy.turned_off(name) or self._needs_a_question(USE_TOOLS):
+            return False
+        later = getattr(self, "_later", None)
+        spec = later.pop(name, None) if later else None
+        if spec is None or self._engine is None:
+            return False
+        self._engine.offer_tools([spec])
+        return True
 
     @staticmethod
     def _skill_text(handlers):
@@ -3611,10 +3611,11 @@ class AgentChatController(QObject):
     def _preoffer(self, text: str, posture: str) -> Tuple[str, ...]:
         """The tools and the skill the words of ``text`` and the project call for, offered before the first request of
         the model (``core/agent/preoffer.py``): the tools now, the skill returned to be joined by the engine. ()
-        when the families are off, a local model has the filtering tools only, or the words say nothing."""
+        when the families are off, a local model has the filtering tools only, use_tools is turned off or set to ask
+        (what it offers is then asked first), or the words say nothing."""
         later = getattr(self, "_later", None)
         engine = self._engine
-        if not later or engine is None or self._policy.turned_off(USE_TOOLS):
+        if not later or engine is None or self._needs_a_question(USE_TOOLS):
             return ()
         try:
             from ...core.agent import preoffer
@@ -3643,8 +3644,12 @@ class AgentChatController(QObject):
 
     def _skill_needs_a_question(self) -> bool:
         """load_skill is turned off or set to ask the user: a skill is never joined to a request then (the model asks)."""
-        rule = getattr(self._policy, "rules", {}).get(LOAD_SKILL)
-        return self._policy.turned_off(LOAD_SKILL) or rule == "ask"
+        return self._needs_a_question(LOAD_SKILL)
+
+    def _needs_a_question(self, name: str) -> bool:
+        """The tool ``name`` is turned off or set to ask the user: what it brings is never brought without it."""
+        rule = getattr(self._policy, "rules", {}).get(name)
+        return self._policy.turned_off(name) or rule == "ask"
 
     def _preoffer_facts(self, values: AgentSettings, posture: str):
         """What the project and the dock say besides the words (``preoffer.Facts``)."""
@@ -3926,6 +3931,8 @@ class AgentChatController(QObject):
         self._memory_generation += 1
         self._interface_handoffs = []
         self._recipe_after = None
+        # The look at the map goes with the thread: its proposals would come into the next one (audit of 2026-11-30).
+        self._look.cancel()
         self._restart_engine()
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
         store = getattr(self, '_conversations', None)
@@ -4793,11 +4800,12 @@ class AgentChatController(QObject):
             action = menu.addAction(_tr("No print layout in the project: ask the agent for one"))
             action.setEnabled(False)
         for name in names:
-            action = menu.addAction(name)
+            action = menu.addAction(name.replace("&", "&&"))  # shown as named, not as a shortcut
             action.triggered.connect(lambda _checked=False, name=name: self._chart_to_layout(chart_id, name))
         from ..widgets.bubble_menu import bubble
         bubble(menu, button, self.panel._tokens())  # the same bubble as the menus of the panel
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
+        menu.deleteLater()  # a child of the panel: else one more kept at each click
 
     def _chart_to_layout(self, chart_id: str, layout_name: str) -> None:
         from qgis.PyQt.QtWidgets import QMessageBox
