@@ -4,6 +4,14 @@ import weakref
 _STATE_CLASS = None
 _POLICY_CLASS = None
 _STATES = weakref.WeakSet()  # the live busy states, for the unload: no walk over every widget of the application
+# QGIS widgets the dock sets a cursor on (``ConfigurationManager.configure_other_widgets``); found by class name, as
+# ``qgis.gui`` need not be loaded here.
+_HAND_CLASSES = frozenset(('QgsFieldExpressionWidget', 'QgsProjectionSelectionWidget'))
+_TEXT_CLASSES = frozenset(('QgsDoubleSpinBox',))
+
+
+def _is_one_of(widget, names):
+    return any(cls.__name__ in names for cls in type(widget).__mro__)
 
 
 def _state(widget):
@@ -112,6 +120,17 @@ class CursorLease:
         self.close()
 
 
+def canvas_viewport():
+    """The viewport of the QGIS map canvas, None without one (headless, teardown). A click on the map starts a
+    synchronous read on the main thread: its busy cursor has to show over the map, where the user clicked, not only
+    over the dock."""
+    try:
+        from qgis.utils import iface
+        return iface.mapCanvas().viewport()
+    except (ImportError, AttributeError, RuntimeError):
+        return None
+
+
 def set_cursor_intent(widget, shape):
     """Set the normal cursor while preserving an active, owned busy cursor."""
     from qgis.PyQt.QtCore import Qt
@@ -190,14 +209,16 @@ def install_cursor_policy(root):
                     top.installEventFilter(self)
 
             def adopt_windows(self, *_):
-                """The plugin windows made without a parent: no parent sends a ``ChildPolished`` about them."""
+                """The plugin window made without a parent that takes the focus: no parent sends a ``ChildPolished``
+                about it. Only that window is looked at: converting every top-level widget of the application at each
+                change of focus is the walk that made sip read a null ``type_info`` (see above)."""
                 if not self.active:
                     return
-                for window in QApplication.topLevelWidgets():
-                    if (window.parentWidget() is None and window.property(self.ADOPTED) != id(self)
-                            and self.owns(window)):
-                        window.setProperty(self.ADOPTED, id(self))
-                        self.adopt(window)
+                window = QApplication.activeWindow()
+                if (window is not None and window.parentWidget() is None
+                        and window.property(self.ADOPTED) != id(self) and self.owns(window)):
+                    window.setProperty(self.ADOPTED, id(self))
+                    self.adopt(window)
 
             def owns(self, widget):
                 owner = self.root()
@@ -223,6 +244,11 @@ def install_cursor_policy(root):
                 elif isinstance(widget, QLabel) and '<a ' in widget.text().lower() and bool(
                         widget.textInteractionFlags() & Qt.TextInteractionFlag.LinksAccessibleByMouse):
                     shape = Qt.CursorShape.PointingHandCursor if widget.isEnabled() else Qt.CursorShape.ArrowCursor
+                elif _is_one_of(widget, _HAND_CLASSES):
+                    # Set at set-up, disabled or not: without this they kept the arrow once enabled.
+                    shape = Qt.CursorShape.PointingHandCursor if widget.isEnabled() else Qt.CursorShape.ArrowCursor
+                elif _is_one_of(widget, _TEXT_CLASSES):
+                    shape = Qt.CursorShape.IBeamCursor if widget.isEnabled() else Qt.CursorShape.ArrowCursor
                 else:
                     return  # sliders, drag handles, splitters and map tools keep their native cursors
                 set_cursor_intent(widget, shape)

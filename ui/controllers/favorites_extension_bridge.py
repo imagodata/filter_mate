@@ -325,8 +325,8 @@ class FavoritesExtensionBridge:
 
         commit_author = repo.commit_author(metadata.get('author') or '')
 
-        from ..cursors import CursorLease
-        with CursorLease([ctrl.dockwidget]):
+        from ..cursors import CursorLease, canvas_viewport
+        with CursorLease([ctrl.dockwidget, canvas_viewport()]):  # the dialog closed over the map, maybe
             sync = mgr.publish_to_remote(repo, _write_bundle, commit_author=commit_author)
 
         if not sync.success:

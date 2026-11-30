@@ -94,9 +94,10 @@ def _same_layer(first: Any, second: Any) -> bool:
 
 @contextmanager
 def _wait_cursor(widget=None):
-    """A local busy state while a synchronous read runs; never replace the QGIS map-tool cursor."""
-    from ..cursors import CursorLease
-    with CursorLease([widget]):
+    """A local busy state while a synchronous read runs, on ``widget`` and on the map canvas (the reads follow a click
+    on it); never replace the QGIS map-tool cursor."""
+    from ..cursors import CursorLease, canvas_viewport
+    with CursorLease([widget, canvas_viewport()]):
         yield
 
 

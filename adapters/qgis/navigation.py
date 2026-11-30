@@ -13,9 +13,26 @@ def transition_duration():
         return 220
 
 
-def stop_navigation(canvas):
+TRANSITION_NAME = 'filtermate_zoom_transition'
+
+
+def _running_transition(canvas):
+    """The transition under way on ``canvas``: its attribute, else its child of that name. The sip wrapper of a canvas
+    QGIS made is dropped when nothing in Python holds it, and its attributes with it; the transition is a child of the
+    canvas and goes on."""
     transition = getattr(canvas, '_filtermate_transition', None)
-    if getattr(transition, '_filtermate_zoom_transition', False) is True:
+    if getattr(transition, '_filtermate_zoom_transition', False) is not True:
+        try:
+            from qgis.PyQt.QtCore import QObject
+            transition = canvas.findChild(QObject, TRANSITION_NAME)
+        except (AttributeError, RuntimeError, TypeError):
+            return None
+    return transition if getattr(transition, '_filtermate_zoom_transition', False) is True else None
+
+
+def stop_navigation(canvas):
+    transition = _running_transition(canvas)
+    if transition is not None:
         transition.cancel()
 
 
@@ -148,6 +165,7 @@ def navigate_extent(canvas, extent, *, feature_margin=False, wait=False, duratio
     if feature_margin:
         target.scale(1.05)
     transition = _transition_class()(canvas, target, duration, feature_margin)
+    transition.setObjectName(TRANSITION_NAME)
     canvas._filtermate_transition = transition
     if not wait:
         transition.timeline.start()

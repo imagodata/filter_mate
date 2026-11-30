@@ -318,9 +318,25 @@ class HistoryPanel(QFrame):
             f" color: {palette['fm_text']}; }}")
 
 
+def same_revision(old: Optional[tuple], new: tuple) -> bool:
+    """Whether two ``HistoryController.stacks_revision`` keys describe the same stacks: the entries by identity (they
+    are immutable once recorded, and equality would walk their snapshots), the keys and counts by value."""
+    if old is None or len(old) != len(new):
+        return False
+    for before, after in zip(old, new):
+        if len(before) != len(after):
+            return False
+        for one, other in zip(before, after):
+            if one is not other and not (isinstance(one, (str, int)) and one == other):
+                return False
+    return True
+
+
 class HistoryController(QObject):
     """The history panel, its ways in (right-click on Undo and Redo, the menu of Compare) and the tooltips of Undo
     and Redo."""
+
+    _turns_cache: Optional[tuple] = None  # (stacks_revision, agent_turns_next) of the last ask
 
     def __init__(self, dockwidget, integration=None, compare=None) -> None:
         super().__init__(dockwidget)
@@ -413,6 +429,41 @@ class HistoryController(QObject):
         items = [item for group in groups for item in group]
         return timeline(link(items, self._linked(vector, history)) if vector is not None else items)
 
+    def stacks_revision(self) -> tuple:
+        """What ``read`` is built from, as a key that changes when a stack of any history does: each stack as a tuple
+        (its key first), and the runs that link a vector filter to a raster / point cloud step. Cheap to build, unlike
+        the timeline, so Undo and Redo ask it at every refresh."""
+        app = self._app()
+        vector = getattr(app, "history_manager", None) if app is not None else None
+        stacks = []
+        if vector is not None:
+            stacks += [("vector-undo", *vector.get_undo_stack()), ("vector-redo", *vector.get_redo_stack())]
+        from ...core.services.cross_filter_service import get_cross_filter_service
+        from ...adapters.agent.turn_checkpoint import HISTORY_KEY
+        from ...adapters.public_api.operations import _api_service
+        cross = get_cross_filter_service().history
+        for key in cross.sources():
+            stacks += [(key, *cross.undo_stack(key)), (key, *cross.redo_stack(key))]
+        agent = _api_service().history
+        stacks += [(HISTORY_KEY, *agent.undo_stack(HISTORY_KEY)), (HISTORY_KEY, *agent.redo_stack(HISTORY_KEY))]
+        coverage = self._coverage()
+        for name in ("_linked_runs", "_linked_redo"):
+            runs = (getattr(coverage, name, None) or {}) if coverage is not None else {}
+            stacks.append((name, *(item for source_id in sorted(runs) for item in
+                                   (source_id, *(run.op_id for run in runs[source_id])))))
+        return tuple(stacks)
+
+    def agent_turns_left(self) -> tuple:
+        """``agent_turns_next`` of the whole timeline, kept until a stack changes: every refresh of Undo and Redo (twice
+        a click, once per ``last_operation`` of Compare) asked it, and each time rebuilt the three histories."""
+        from ...adapters.agent.turn_checkpoint import HISTORY_KEY
+        revision = self.stacks_revision()
+        if self._turns_cache is not None and same_revision(self._turns_cache[0], revision):
+            return self._turns_cache[1]
+        left = agent_turns_next(self.read(), HISTORY_KEY)
+        self._turns_cache = (revision, left)
+        return left
+
     def _linked(self, vector, cross) -> list:
         """Each vector filter of the dock with the raster / point cloud operation it ran with, as Undo pairs them (the
         runs of the source the raster / point cloud mode keeps)."""
@@ -495,7 +546,7 @@ class HistoryController(QObject):
         undo_stack, redo_stack = tuple(history.undo_stack(HISTORY_KEY)), tuple(history.redo_stack(HISTORY_KEY))
         if (own.undo or not undo_stack) and (own.redo or not redo_stack):
             return own  # nothing to read: the common case, the agent unused or the dock with filters to take
-        undo_left, redo_left = agent_turns_next(self.read(), HISTORY_KEY)
+        undo_left, redo_left = self.agent_turns_left()
         take_undo, take_redo = undo_left > 0 and not own.undo, redo_left > 0 and not own.redo
         if not (take_undo or take_redo):
             return own
@@ -861,6 +912,7 @@ class HistoryController(QObject):
             logger.debug("History: %s", text)
 
     def teardown(self) -> None:
+        self._turns_cache = None
         self._timer.stop()
         for signal, slot in self._connections:
             try:

@@ -264,7 +264,16 @@ def _active_id() -> str:
 
 def _sync_widgets(dock, layer, props) -> None:
     """The widgets of FILTERING from the options of the layer shown: not a change of layer, which also selects on the
-    map when the selection sync of EXPLORING is on, and gives the layer to QGIS as the active one."""
+    map when the selection sync of EXPLORING is on, and gives the layer to QGIS as the active one.
+
+    An expression being typed (its change waits for the debounce of the dock) is applied first: the sync sets the
+    expression widgets from the options of the layer, and would put back the text they held before the typing; the
+    echo of that set then replaces the change that waited."""
+    if getattr(dock, "_pending_expression_change", None) is not None:
+        timer = getattr(dock, "_expression_debounce_timer", None)
+        if timer is not None:
+            timer.stop()
+        dock._execute_debounced_expression_change()
     dock._synchronize_layer_widgets(layer, props, manual_change=True)
 
 

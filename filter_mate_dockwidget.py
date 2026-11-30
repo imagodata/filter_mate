@@ -7519,6 +7519,43 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             undo_button.setToolTip(state['undo_tip'])
             redo_button.setToolTip(state['redo_tip'])
 
+    def _step_agent_from_dock(self, chat, undo: bool) -> None:
+        """Undo (``undo``) or Redo a turn of the agent from the buttons of the dock. The chat says what it did in the
+        status line of its panel, which is folded unless AGENT has the focus: out of it, the same words go to the
+        message bar of QGIS, after the turn they are about. The chat is not changed: its ``set_status`` is watched
+        for the length of the call."""
+        step = chat._on_undo if undo else chat._on_redo
+        panel = getattr(chat, 'panel', None)
+        original = getattr(panel, 'set_status', None)
+        if self.agent_has_focus() or not callable(original):
+            step()
+            return
+        label = ''
+        try:
+            focus = self._history_controller().focus()
+            refs = focus.undo if undo else focus.redo
+            label = " ".join(str(getattr(refs[0], 'description', '') or '').split())[:80] if refs else ''
+        except Exception:  # the label is a courtesy: the step is taken without it
+            logger.debug("Undo: the turn was not named", exc_info=True)
+        said = []
+
+        def watch(text, error=False, *args, **kwargs):
+            if text:
+                said.append((text, bool(error)))
+            return original(text, error, *args, **kwargs)
+        own = vars(panel).get('set_status')  # None: the method of the class
+        panel.set_status = watch
+        try:
+            step()
+        finally:
+            if own is not None:
+                panel.set_status = own
+            else:
+                del panel.set_status
+        if said:
+            text, error = said[-1]
+            (show_warning if error else show_info)(f"{label}: {text}" if label else text)
+
     def launchTaskEvent(self, state: str, task_name: str) -> None:
         """Emit signal to launch a FilterMate task.
 
@@ -7543,7 +7580,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 walks(task_name == 'redo') if callable(walks) else self.agent_has_focus()):
             # AGENT open, or its last turn the newest change: a step of the agent, not a dock or coverage filter
             # (the buttons show its history).
-            (chat._on_undo if task_name == 'undo' else chat._on_redo)()
+            self._step_agent_from_dock(chat, task_name == 'undo')
             return
         if self._controller_integration and self._controller_integration.delegate_point_cloud_task(task_name):
             return

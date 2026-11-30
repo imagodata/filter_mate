@@ -459,6 +459,8 @@ class ConfirmCard(QFrame):
         focus = QApplication.focusWidget()
         if focus is None:
             return
+        if isinstance(focus, QLabel) and focus.hasSelectedText():
+            return  # an answer being read, part of it selected: the next Ctrl+C is for it, not for the No button
         if isinstance(focus, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)):
             draft = focus.toPlainText() if hasattr(focus, "toPlainText") else (
                 focus.text() if hasattr(focus, "text") and callable(focus.text) else "x")
@@ -1942,13 +1944,16 @@ class AgentThread(QScrollArea):
         must be the path. Only a copy of a selection of this thread is changed: a text of another origin keeps its
         ZWSP. A QLabel gives its line breaks as U+2029 in ``selectedText()`` and as ``\\n`` on the clipboard."""
         try:
-            clipboard = QApplication.clipboard()
+            # Looked at before the clipboard is read: it changes at every copy, anywhere on the desktop, and reading
+            # it is synchronous (under X11 an owner that does not answer blocks QGIS).
+            selected = [label for label in self._content.findChildren(QLabel) if label.hasSelectedText()]
+            clipboard = QApplication.clipboard() if selected else None
             text = clipboard.text() if clipboard is not None else ""
             if ZWSP not in text:
                 return
             copied = _as_copied(text)
-            for label in self._content.findChildren(QLabel):
-                if label.hasSelectedText() and _as_copied(label.selectedText()) == copied:
+            for label in selected:
+                if _as_copied(label.selectedText()) == copied:
                     clipboard.setText(text.replace(ZWSP, ""))
                     return
         except RuntimeError:  # the thread went away

@@ -83,3 +83,31 @@ def test_a_bubble_stays_on_the_screen_near_its_edges(bubbles, monkeypatch):
         low = module.SHADOW + look.radius + module.TAIL_HALF
         assert not look.tail_shown or low <= look.tail_x <= frame.width() - low  # never on a rounded corner
         menu.close()
+
+
+def _header_pixels(menu, color):
+    """The columns of the picture of the menu that hold the pixels of ``color`` (the dot of the header), and its width."""
+    image = menu.grab().toImage()
+    target = QtGui.QColor(color).rgb()
+    columns = [x for x in range(image.width()) for y in range(image.height()) if image.pixelColor(x, y).rgb() == target
+               and image.pixelColor(x, y).alpha() == 255]
+    return columns, image.width()
+
+
+@pytest.mark.parametrize('rtl', [False, True])
+def test_the_header_of_the_mark_follows_the_direction_of_the_rows(bubbles, rtl):
+    """Under a right-to-left language the rows start on the right: the dot and the text of the header lead them there,
+    not on the left (audit of 2026-11-30)."""
+    app, module = bubbles
+    menu = module.BubbleMenu()
+    menu.set_header('Working', '#ff0001')
+    menu.addAction('Stop')
+    menu.addAction('Step by step')
+    menu.setLayoutDirection(QtCore.Qt.LayoutDirection.RightToLeft if rtl else QtCore.Qt.LayoutDirection.LeftToRight)
+    menu.show()
+    app.processEvents()
+    columns, width = _header_pixels(menu, '#ff0001')
+    assert columns, 'the dot of the header is painted'
+    centre = sum(columns) / len(columns)
+    assert (centre > width / 2) is rtl
+    menu.hide()

@@ -1027,3 +1027,43 @@ def test_what_a_key_types_on_a_card_goes_back_to_the_line(text, ctrl, alt, meta,
     """A card that took the focus sends the letters back to the line being written (#723); a character typed with
     AltGr was dropped as a shortcut (audit of 2026-11-30)."""
     assert thread_module.types_a_character(text, ctrl, alt, meta, mac) is typed
+
+
+class TestSelectionAndCards:
+    """A card does not take the focus from an answer with text selected in it; the clipboard is read only when a
+    label of the thread has a selection (audit of 2026-11-30, W13 and W17)."""
+
+    def _card_over(self, thread, label, monkeypatch):
+        card = thread.add_confirm_card(_CONFIRM, "Filter?", True)
+        _run()
+        monkeypatch.setattr(thread_module.QApplication, "focusWidget", staticmethod(lambda: label))
+        return card
+
+    def test_a_card_does_not_take_the_focus_from_a_label_with_a_selection(self, thread, monkeypatch):
+        thread.add_text("The roads are filtered.")
+        thread.end_answer()
+        label = thread._items[-1].widget
+        _select_all(label)
+        card = self._card_over(thread, label, monkeypatch)
+        card.take_focus()
+        assert card._previous_focus is None and not card.no_button.hasFocus()  # the Ctrl+C is the label's
+
+    def test_a_label_without_a_selection_still_gives_way(self, thread, monkeypatch):
+        thread.add_text("The roads are filtered.")
+        thread.end_answer()
+        label = thread._items[-1].widget
+        card = self._card_over(thread, label, monkeypatch)
+        card.take_focus()
+        assert card._previous_focus is label
+
+    def test_the_clipboard_is_not_read_when_nothing_of_the_thread_is_selected(self, thread, monkeypatch):
+        thread.add_text("A path " + TestWidth.PATH)
+        thread.end_answer()
+        reads = []
+        clipboard = QtWidgets.QApplication.clipboard()
+        monkeypatch.setattr(type(clipboard), "text", lambda self, *args: reads.append(1) or "a​b")
+        thread._clean_clipboard()  # a copy made in another window
+        assert reads == []
+        _select_all(thread._items[-1].widget)
+        thread._clean_clipboard()
+        assert reads == [1]
