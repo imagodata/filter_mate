@@ -12,8 +12,8 @@ import re
 import time
 from typing import Any, Callable, List, Optional, Sequence
 
-from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QFont, QFontMetrics
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtGui import QFont, QFontMetrics, QKeyEvent
 from qgis.PyQt.QtWidgets import (
     QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit,
     QPlainTextEdit, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStyle, QStyleOptionButton, QTextEdit,
@@ -162,6 +162,8 @@ class ElidedButton(QPushButton):
         if self.text() != shown:
             self.setText(shown)
 
+
+TYPING_GRACE_S = 1.5  # a key in the line of the agent this recently: the user is writing, a card does not interrupt
 
 class ElidedLabel(QLabel):
     """One line, cut with … to the width it gets; the whole text in its tooltip."""
@@ -447,6 +449,8 @@ class ConfirmCard(QFrame):
                 focus.text() if hasattr(focus, "text") and callable(focus.text) else "x")
             if draft or focus.objectName() != "lineEdit_agent_input":
                 return
+            if time.monotonic() - float(getattr(focus, "last_key_time", 0.0) or 0.0) < TYPING_GRACE_S:
+                return  # a request being typed, its line emptied an instant ago: the next letters are not for the card
         else:
             scroll = self.parentWidget()
             while scroll is not None and not isinstance(scroll, QScrollArea):
@@ -454,7 +458,34 @@ class ConfirmCard(QFrame):
             if scroll is None or not (scroll is focus or scroll.isAncestorOf(focus)):
                 return
         self._previous_focus = focus
+        if focus.objectName() == "lineEdit_agent_input":
+            # A request typed without looking at the card: its letters go back to the line, never to a button.
+            for widget in self._answer_widgets():
+                if widget is not None:
+                    widget.installEventFilter(self)
         self.no_button.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt name
+        """A letter typed on a button of the card that took the focus from the line of the agent goes back to that
+        line, with the focus: the user was writing the next request. A space goes back too while they are writing
+        (a key in the line within ``TYPING_GRACE_S``); otherwise it presses the button, as the keyboard expects."""
+        line = self._previous_focus
+        if (event.type() == QEvent.Type.KeyPress and not self._done and line is not None
+                and line.objectName() == "lineEdit_agent_input"):
+            text = event.text()
+            chord = event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
+                                         | Qt.KeyboardModifier.MetaModifier)
+            if text and text.isprintable() and not chord:
+                writing = time.monotonic() - float(getattr(line, "last_key_time", 0.0) or 0.0) < TYPING_GRACE_S
+                if text != " " or writing:
+                    try:
+                        line.setFocus(Qt.FocusReason.OtherFocusReason)
+                        QApplication.sendEvent(line, QKeyEvent(event.type(), event.key(), event.modifiers(), text))
+                        line.last_key_time = time.monotonic()  # the user is writing: the next space is theirs too
+                    except RuntimeError:  # the line went away meanwhile
+                        return False
+                    return True
+        return super().eventFilter(watched, event)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt name
         """Esc says No; Ctrl+Enter says Yes. No letter answers: a key typed for the next request, or in another field,

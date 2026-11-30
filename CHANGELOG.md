@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, a permission card no longer takes the keys of a request being typed: it leaves the focus in the line when a key
+  was typed there in the last 1.5 s, and a letter typed on a card that took the focus goes back to the line with the
+  focus (a space too while the user writes; after a pause Space still answers No). The count of a `.json.gz` (the
+  vector cadastre) runs in a worker while the event loop turns: Stop ends it between two blocks of a mebibyte, where
+  up to 2 GiB were unpacked on the main thread. Benches: `check_agent_cards.py` 90/90, `check_stream_zone.py`.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.

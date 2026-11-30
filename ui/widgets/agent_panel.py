@@ -374,6 +374,7 @@ class AgentInput(QPlainTextEdit):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        self.last_key_time = 0.0  # time.monotonic() of the last key typed in the line
         self._history = []
         self._position = 0
         self._draft = ""
@@ -452,6 +453,7 @@ class AgentInput(QPlainTextEdit):
         return super().event(event)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt name
+        self.last_key_time = time.monotonic()  # a card arriving now does not take the focus (ConfirmCard.take_focus)
         key = event.key()
         popup = self.completer.popup()
         if popup.isVisible() and self._completion_kind == 'skill':

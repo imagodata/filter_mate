@@ -465,6 +465,37 @@ def main():
     check("focus: not taken from an empty field that is not the line of the agent", not card.no_button.hasFocus(),
           QApplication.focusWidget())
     card.deleteLater()
+    # 2026-11-30: a card arriving while the next request is being typed (the line emptied an instant ago).
+    import time as _time
+    agent_line.setPlainText("")
+    agent_line.setFocus()
+    wait(lambda: False, 0.1)
+    agent_line.last_key_time = _time.monotonic()  # a key typed in the line just now
+    card, answers = keyboard_card()
+    card.take_focus()
+    check("focus: not taken while the user is writing in the line of the agent", not card.no_button.hasFocus()
+          and agent_line.hasFocus(), QApplication.focusWidget())
+    card.deleteLater()
+    agent_line.last_key_time = _time.monotonic() - 5  # quiet for a while: the card takes the focus
+    card, answers = keyboard_card()
+    card.take_focus()
+    took = card.no_button.hasFocus()
+    QTest.keyClick(card.no_button, Qt.Key.Key_B, Qt.KeyboardModifier.NoModifier)
+    check("focus: a letter typed on the card goes back to the line of the agent, with the focus",
+          took and agent_line.hasFocus() and agent_line.toPlainText() == "b" and answers == [],
+          (took, QApplication.focusWidget(), agent_line.toPlainText(), answers))
+    card.no_button.setFocus()
+    QTest.keyClick(card.no_button, Qt.Key.Key_Space)
+    check("focus: a space while writing goes to the line too, it does not press No",
+          agent_line.toPlainText() == "b " and answers == [], (agent_line.toPlainText(), answers))
+    card.deleteLater()
+    agent_line.last_key_time = _time.monotonic() - 5
+    card, answers = keyboard_card()
+    card.take_focus()
+    QTest.keyClick(card.no_button, Qt.Key.Key_Space)
+    check("focus: after a pause, Space on No still answers No (the keyboard answers the card)", answers == ["no"],
+          answers)
+    card.deleteLater()
     for widget in (typing, table, other_line, agent_line):
         widget.deleteLater()
 
