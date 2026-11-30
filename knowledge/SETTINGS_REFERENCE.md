@@ -76,6 +76,7 @@ The tool buttons of the EXPLORING rail, for each kind of layer: the names of the
 | `timeout_seconds` | 600 | 10–86400 | Longest a local copy reads its service, in seconds |
 | `auto_features` | 10000 | 1–5000000 | Most features the chat of the agent copies from a web service in one go: it asks the server how many it holds in the area first, and above this number the layer stays on its service, cut to the area (the copy of the dock is not limited by it). Never more than max_features |
 | `chat_timeout_seconds` | 120 | 10–3600 | Longest a local copy asked by the chat of the agent reads its service, in seconds (timeout_seconds is for the copies of the dock). Past it the copy is not kept and the layer reads its service |
+| `chat_max_features` | 100000 | 1–5000000 | Most features a local copy asked by the chat of the agent holds. Above auto_features the area is copied in pieces of at most auto_features each, into one file, chat_timeout_seconds for each piece and timeout_seconds at most; above this number nothing is copied. Never more than max_features; at most auto_features, nothing is copied in pieces |
 
 ## Settings > Performance > Sources of the agent
 

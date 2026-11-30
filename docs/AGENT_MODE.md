@@ -849,6 +849,14 @@ provider, file-only ones included, can write them.
   `chat_timeout_seconds` (120 s) at most, the dock `timeout_seconds` (600 s); Stop and that bound give the hand back
   within seconds (`_GRACE_SECONDS`) while the task winds down. A copy that stops at a bound is not kept: the layer
   reads its service again, the answer says to give a smaller area and never to add the layer again.
+- Copy in pieces (2026-11-30): over `auto_features` and up to `chat_max_features` (100,000, at most `max_features`), the
+  plan holds the count (`CopyPlan.pieces_total`) and `StreamCopyTask._read_pieces` cuts the area in quarters where a
+  part still holds more than `auto_features` (`filtermate_core.domain.stream_copy.pieces`, depth first, at most eight
+  levels and `count_budget` counts; `service_area.count_in` in the worker), reads each piece into a buffer and writes
+  it to the one GeoPackage when it ended well; `SeenFeatures` with `feature_identity` (values and WKB) writes a feature
+  of two pieces once. Complete only when the file holds what the server counted; more than counted, a part too dense
+  or not counted, Stop: nothing kept. The chat waits `pieces_seconds` (`chat_timeout_seconds` per piece, at most
+  `timeout_seconds`). Over `chat_max_features` the refusal of before, with the ceiling.
 - One layer per service: `add_service_layer` of a layer of a service the project already holds answers that layer
   (`existing`), also when it reads its local copy.
 - The area the user chose (2026-11-30, `ui/widgets/agent_area_menu.py`): a chip on the row under the line at first, a

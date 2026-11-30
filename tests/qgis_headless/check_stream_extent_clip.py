@@ -36,6 +36,8 @@ from qgis.core import (  # noqa: E402
 )
 
 TOTAL = 5000  # points, a row of 100 by 50, 10 m apart, from 0, 0 in Web Mercator
+# The type ``big`` (a copy in pieces, 2026-11-30): 24,000 points, 200 by 120, 10 m apart, from 0, 0.
+BIG_COLUMNS, BIG_TOTAL = 200, 24_000
 RESULTS = []
 ASKED = []  # one entry per GetFeature of the WFS server
 REMOVED = set()  # numbers the WFS server no longer holds (a service that changes between two copies)
@@ -112,17 +114,22 @@ def position(number):
     return (number % 100) * 10.0, (number // 100) * 10.0
 
 
+def big_position(number):
+    return (number % BIG_COLUMNS) * 10.0, (number // BIG_COLUMNS) * 10.0
+
+
 def _numbers(text):
     return [float(value) for value in text.replace(",", " ").split()]
 
 
-def matching(query):
+def matching(query, total=TOTAL, position=position):
     """The numbers of the points a GetFeature asks for: its BBOX, and the OGC filter QGIS wrote.
 
     Read from the filter: every envelope (the extent of the subset, and the rectangle of the request QGIS adds), the
-    list of keys, and ``num < n``. All of them are joined by And in what the checks send.
+    list of keys, and ``num < n``. All of them are joined by And in what the checks send. ``total`` and ``position``:
+    those of the type asked (``big`` has its own).
     """
-    kept = list(range(TOTAL))
+    kept = list(range(total))
     if REMOVED:
         kept = [n for n in kept if n not in REMOVED]
     if "bbox" in query:
@@ -182,11 +189,12 @@ class WfsHandler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if request == "getcapabilities":
-            body = capabilities(base, ("keyed", "keyless", "strict", "capped", "cached", "nopk", "nogeom"))
+            body = capabilities(base, ("keyed", "keyless", "strict", "capped", "cached", "nopk", "nogeom", "big"))
         elif request == "describefeaturetype":
             body = schema(name, keyed)
         elif request == "getfeature":
-            kept = matching(query)
+            place = big_position if name == "big" else position
+            kept = matching(query, BIG_TOTAL if name == "big" else TOTAL, place)
             first = int(query.get("startindex", 0))
             count = int(query.get("count", query.get("maxfeatures", 1000)))
             hits = query.get("resulttype", "") == "hits"
@@ -197,7 +205,7 @@ class WfsHandler(BaseHTTPRequestHandler):
                           "hits": hits, "sent": len(sent), "matched": len(kept)})
             members = []
             for number in sent:
-                x, y = position(number)
+                x, y = place(number)
                 key = f"<fm:id>{number}</fm:id>" if keyed else ""
                 if name == "nogeom":  # a service whose features come with no geometry (2026-11-29)
                     members.append(f'<wfs:member><fm:{name} gml:id="{name}.{number}"><fm:num>{number}</fm:num>'
