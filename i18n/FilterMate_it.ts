@@ -16186,6 +16186,21 @@ Cartella: {6}</translation>
         <translation>impossibile leggere il servizio fino in fondo: non è stato conservato nulla</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>il servizio non ha indicato quanti elementi contiene una parte dell'area: niente è stato conservato</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>più di {0} elementi si trovano in una parte troppo piccola dell'area per copiarla a pezzi: niente è stato conservato. Copia un'area più piccola, oppure filtra il layer.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>il servizio ha restituito più elementi di quanti ne abbia contati nell'area: niente è stato conservato</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>impossibile scrivere la copia locale (il disco potrebbe essere pieno): niente è stato conservato</translation>

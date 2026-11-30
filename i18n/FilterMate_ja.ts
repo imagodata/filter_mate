@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>サービスを最後まで読み取れませんでした。何も保持されていません</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>サービスは領域の一部に含まれる地物の数を示しませんでした：何も保持されませんでした</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>分割してコピーするには小さすぎる領域の一部に {0} 件を超える地物があります：何も保持されませんでした。より小さな領域をコピーするか、レイヤーをフィルターしてください。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>サービスは、領域内で数えた件数より多くの地物を返しました：何も保持されませんでした</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>ローカルコピーを書き込めませんでした（ディスクがいっぱいの可能性があります）：何も保持されませんでした</translation>

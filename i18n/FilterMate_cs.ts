@@ -16179,6 +16179,21 @@ Složka: {6}</translation>
         <translation>službu se nepodařilo přečíst až do konce: nic se neuchovalo</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>služba neuvedla, kolik prvků obsahuje část oblasti: nic nebylo uchováno</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>více než {0} prvků leží v příliš malé části oblasti na to, aby se dala zkopírovat po částech: nic nebylo uchováno. Zkopírujte menší oblast, nebo filtrujte vrstvu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>služba vrátila více prvků, než v oblasti napočítala: nic nebylo uchováno</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>místní kopii se nepodařilo zapsat (disk je možná plný): nic nebylo uchováno</translation>

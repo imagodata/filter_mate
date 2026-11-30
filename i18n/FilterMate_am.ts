@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>አገልግሎቱ እስከ መጨረሻ ሊነበብ አልቻለም፦ ምንም አልተቀመጠም</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>አገልግሎቱ የአካባቢው አንድ ክፍል ስንት ባህሪያት እንደያዘ አልገለጸም፦ ምንም አልተቀመጠም</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>ከ{0} በላይ ባህሪያት በክፍል በክፍል ለመቅዳት በጣም ትንሽ በሆነ የአካባቢው ክፍል ውስጥ ይገኛሉ፦ ምንም አልተቀመጠም። አነስ ያለ አካባቢ ይቅዱ፣ ወይም ንብርብሩን ያጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>አገልግሎቱ በአካባቢው ውስጥ ከቆጠረው በላይ ባህሪያት ሰጥቷል፦ ምንም አልተቀመጠም</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>የአካባቢው ቅጂ ሊጻፍ አልቻለም (ዲስኩ ሞልቶ ሊሆን ይችላል)፦ ምንም አልተቀመጠም</translation>
