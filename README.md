@@ -83,6 +83,13 @@ exports from a typed or dictated request, with the model you choose.
   their layer. `$area` and `$length` in Processing runs are measured in metres. A cross filter whose source holds
   invalid polygons works. Undo and Redo also restore favorites and selections, and an agent filter can be undone from
   the action bar once AGENT is folded. FILTERING shows the cross filter the agent made.
+- **Safer and steadier (audit of 2026-11-30).** A **No** on a permission card stays a No, whatever is allowed
+  afterwards. An algorithm that runs outside QGIS (GDAL, GRASS, SAGA, a script) is given numbers, flags and simple
+  names only, never a text a command line would read. The extent of a place is read in degrees on a map in Lambert 93
+  or Web Mercator. The agent panel no longer freezes on a long conversation. A Processing run measured in metres can be
+  stopped. Undo from the dock takes the right turn of the agent and says what it did.
+- **Also new.** A large local copy asked from the chat is made in pieces instead of refused; a recipe can be run from
+  the chat; a cross filter toward a raster or a point cloud says what it keeps, in pixels or points.
 
 See [the 5.1.4 release notes](CHANGELOG.md#514---2026-11-30) and [the agent documentation](docs/AGENT_MODE.md) for details.
 

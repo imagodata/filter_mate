@@ -56,6 +56,8 @@ changelog=5.1.4: four agent modes, a map that stays coherent, web layers sized t
     - Menus, settings and History redone; a clearer conversation thread; an accent color that follows QGIS or the system by default; an activity mark animated smoothly.
     - Lighter requests with fewer round trips; slow local models are given 180 s.
     - Fixes: two QGIS crashes of 5.1.3, widgets keeping the layer filter, Processing areas in metres, invalid polygons in cross filters, Undo and Redo of favorites and selections.
+    - Security and reliability: a No on a permission card stays a No, algorithms run outside QGIS are given simple values only, a place found is read in degrees on a projected map, the agent panel no longer freezes on a long conversation, a Processing run measured in metres can be stopped.
+    - Also new: large local copies made in pieces, recipes run from the chat, cross filters toward rasters and point clouds say what they keep, bubble menus in the whole dock.
     5.1.3: dataset discovery, saved conversations, microphone tests and QGIS workflows
     - Recommend suitable data sources, with an optional Web search for candidates reviewed in a prefilled form.
     - New conversation archives the exchanges; History reopens them without replaying actions. Push or Queue a message during a request.
