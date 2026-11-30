@@ -4117,10 +4117,55 @@ def check_dialect(layer):
     check("dialect: a memory layer by QGIS", sql_dialect(memory) == "qgis_expression", sql_dialect(memory))
 
 
+def check_accent_color():
+    """The accent color of the thread: automatic by default, QGIS's theme first, FilterMate's and a custom color on request."""
+    from filter_mate.ui.styles import accent_color
+    from filter_mate.ui.styles.mockup_design import tokens
+    from qgis.PyQt.QtCore import QSettings
+    from qgis.PyQt.QtGui import QColor, QGuiApplication, QPalette
+    accent_color.refresh()
+    check("accent: automatic when nothing is stored", accent_color.mode() == "auto", accent_color.mode())
+    check("accent: the theme of QGIS is read", accent_color.qgis_theme() == "default", accent_color.qgis_theme())
+    check("accent: the default theme leaves the palette to the system", accent_color.qgis_accent() is None)
+    found = accent_color.auto_accent()
+    check("accent: a color or nothing, never an error", found is None or accent_color.valid(found[0]) is not None, found)
+    # a theme of QGIS other than the default one imposes its palette: its highlight is the color
+    palette = QGuiApplication.palette()
+    imposed = QPalette(palette)
+    imposed.setColor(QPalette.ColorRole.Highlight, QColor("#c04000"))
+    QGuiApplication.setPalette(imposed)
+    real_theme = accent_color.qgis_theme
+    accent_color.qgis_theme = lambda: "Night Mapping"
+    try:
+        accent_color.refresh()
+        check("accent: QGIS's themed palette comes first", accent_color.auto_accent() == ("#c04000", "qgis"),
+              accent_color.auto_accent())
+        check("accent: followed in the tokens", accent_color.agent_tokens(False)["fm_accent"] != tokens(False)["fm_accent"])
+        imposed.setColor(QPalette.ColorRole.Highlight, QColor("#0040c0"))
+        QGuiApplication.setPalette(imposed)
+        accent_color.refresh()  # what the panel does on a change of palette
+        check("accent: a change of palette is followed after a refresh", accent_color.auto_accent() == ("#0040c0", "qgis"))
+    finally:
+        accent_color.qgis_theme = real_theme
+        QGuiApplication.setPalette(palette)
+    QSettings().setValue(accent_color.SETTINGS_KEY, "plugin")
+    accent_color.refresh()
+    check("accent: FilterMate's color on request", accent_color.agent_tokens(False) == tokens(False))
+    accent_color.set_mode("custom", "#E3008C")
+    accent_color.refresh()
+    check("accent: a custom color is stored and used", accent_color.custom_color() == "#e3008c"
+          and accent_color.agent_tokens(False)["fm_accent"] != tokens(False)["fm_accent"])
+    QSettings().remove(accent_color.SETTINGS_KEY)
+    QSettings().remove(accent_color.CUSTOM_KEY)
+    accent_color.refresh()
+    check("accent: back to automatic once the options are removed", accent_color.mode() == "auto")
+
+
 def main():
     print(f"QGIS {Qgis.QGIS_VERSION}, Python {sys.version.split()[0]}", flush=True)
     check_thread_markup()
     check_thread_theme()
+    check_accent_color()
     work = tempfile.mkdtemp()
     provider = Provider()
     layer = make_layer(os.path.join(work, "communes.gpkg"))

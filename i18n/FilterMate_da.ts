@@ -5140,6 +5140,46 @@ Slå MCP-serveren til?</translation>
         <translation>FilterMate-farve</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Automatic (QGIS, then your system)</source>
+        <translation>Automatisk (QGIS, derefter dit system)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Custom color</source>
+        <translation>Brugerdefineret farve</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the custom accent color</source>
+        <translation>Vælg den brugerdefinerede accentfarve</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the accent color: {}</source>
+        <translation>Vælg accentfarven: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from the theme of QGIS</source>
+        <translation>fra QGIS' tema</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from your system</source>
+        <translation>fra dit system</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color followed now: {} ({})</source>
+        <translation>Den farve, der følges nu: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of QGIS or of your system is available here: the color of FilterMate is used.</source>
+        <translation>Ingen farve fra QGIS eller dit system er tilgængelig her: FilterMate-farven bruges.</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>System accent color</source>
         <translation>Systemets accentfarve</translation>

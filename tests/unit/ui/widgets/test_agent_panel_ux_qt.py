@@ -975,23 +975,23 @@ def test_the_pace_after_a_request_is_the_effort_then_and_a_static_mark_is_not_re
     panel.close()
 
 
-def test_the_system_accent_colors_the_thread_at_once_and_the_plugin_color_comes_back(monkeypatch):
+def test_the_followed_accent_colors_the_thread_at_once_and_the_plugin_color_comes_back(monkeypatch):
     accent = panel_module.accent_color
-    monkeypatch.setattr(accent, "source", lambda: accent.PLUGIN)  # not the settings of this computer
+    monkeypatch.setattr(accent, "mode", lambda: accent.PLUGIN)  # not the settings of this computer
     monkeypatch.setattr(accent, "refresh", lambda: None)
-    monkeypatch.setattr(accent, "current_system", lambda: None)
+    monkeypatch.setattr(accent, "current_color", lambda: None)
     panel = _ready_panel()
     panel.add_user("une demande")
     panel.refresh_accent()
     bubble = panel.thread.findChild(QtWidgets.QLabel, "label_agent_request")
     plugin_sheet = bubble.styleSheet()
-    monkeypatch.setattr(accent, "source", lambda: accent.SYSTEM)
-    monkeypatch.setattr(accent, "current_system", lambda: "#e3008c")  # what the system gives now
+    monkeypatch.setattr(accent, "mode", lambda: accent.AUTO)
+    monkeypatch.setattr(accent, "current_color", lambda: "#e3008c")  # what the system gives now
     panel.refresh_accent()
     derived = accent.derive("#e3008c", panel._tokens(), panel._dark())["fm_active"]
     assert bubble.styleSheet() != plugin_sheet and derived in bubble.styleSheet()
     assert panel._tokens()["fm_accent"] != panel_module.tokens(panel._dark())["fm_accent"]
-    monkeypatch.setattr(accent, "current_system", lambda: None)  # a color that cannot be read: FilterMate's, no error
+    monkeypatch.setattr(accent, "current_color", lambda: None)  # a color that cannot be read: FilterMate's, no error
     panel.refresh_accent()
     assert bubble.styleSheet() == plugin_sheet
     panel.close()

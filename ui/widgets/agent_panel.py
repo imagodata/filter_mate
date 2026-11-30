@@ -3027,8 +3027,8 @@ class AgentSettingsDialog(QDialog):
     def __init__(self, values, target_of, parent=None, tester=None, mcp_error="",
                  project_layers=(), tools=(), provider_tester=None, databases=(), memory=None, memory_error="",
                  memory_sources=(), memory_active="", memory_file="", designer=False, followup="push",
-                 export_folder="", folder_chooser=None, microphone_setup=None, confirm=None, accent="plugin",
-                 system_accent=None) -> None:
+                 export_folder="", folder_chooser=None, microphone_setup=None, confirm=None, accent="auto",
+                 auto_accent=None, custom_accent=None, color_picker=None) -> None:
         super().__init__(parent)
         # What the menu of the agent held before 5.1.4 and the settings hold now: the Designer workspace, what Enter
         # does while the agent works, the folder of the exports (``folder_chooser`` asks for another and returns its
@@ -3036,8 +3036,13 @@ class AgentSettingsDialog(QDialog):
         # answers the question asked before the MCP server is turned on (a check answers it without a window).
         self._designer_before = bool(designer)
         self._followup_before = followup if followup in ("push", "queue") else "push"
-        self._accent_before = accent if accent in (accent_color.PLUGIN, accent_color.SYSTEM) else accent_color.PLUGIN
-        self._system_accent = system_accent  # the color the system gives ("#rrggbb"), None when none can be read
+        # The accent color: its mode, what ``auto`` follows now as (``#rrggbb``, ``qgis`` or ``system``) or None when
+        # nothing can be read, the color picked for ``custom`` (or None), and ``color_picker(current)`` which asks for a
+        # color and returns ``#rrggbb`` (None when cancelled; a check answers it without a window).
+        self._accent_before = accent if accent in accent_color.MODES else accent_color.AUTO
+        self._auto_accent = auto_accent
+        self._custom_accent = accent_color.valid(custom_accent)
+        self._color_picker = color_picker or self._ask_color
         self._export_folder = str(export_folder or "")
         self._folder_chooser = folder_chooser
         self._microphone_setup = microphone_setup
@@ -3883,18 +3888,57 @@ class AgentSettingsDialog(QDialog):
         return str(self.followup_choice.currentData() or "push")
 
     def chosen_accent(self) -> str:
-        """``plugin`` or ``system``: the accent color of the conversation."""
-        return str(self.accent_choice.currentData() or accent_color.PLUGIN)
+        """``auto``, ``plugin`` or ``custom``: the mode of the accent color of the conversation."""
+        return str(self.accent_choice.currentData() or accent_color.AUTO)
+
+    def chosen_custom_accent(self) -> Optional[str]:
+        """The color picked for the ``custom`` mode as ``#rrggbb``: what the swatch shows when the mode is custom (the
+        picker may have been cancelled), else the one stored, None when there is none."""
+        return self._swatch_color() if self.chosen_accent() == accent_color.CUSTOM else self._custom_accent
+
+    def _ask_color(self, current: str) -> Optional[str]:
+        from qgis.PyQt.QtWidgets import QColorDialog
+        color = QColorDialog.getColor(QColor(current), self, _tr("Accent color of the conversation"))
+        return color.name() if color.isValid() else None
+
+    def _swatch_color(self) -> str:
+        """What the swatch shows: the color picked, else the one ``auto`` follows, else FilterMate's."""
+        followed = accent_color.valid(self._auto_accent[0]) if self._auto_accent else None
+        return self._custom_accent or followed or tokens(plugin_is_dark(self))["fm_accent"]
+
+    def _pick_accent(self) -> None:
+        picked = accent_color.valid(self._color_picker(self._swatch_color()))
+        if picked:
+            self._custom_accent = picked
+            self._show_accent_mode()
+
+    def _show_accent_mode(self) -> None:
+        """The swatch (custom mode only) and the note (what the automatic mode follows) for the mode in the combo."""
+        mode = self.chosen_accent()
+        swatch = self._swatch_color()
+        self.accent_swatch.setVisible(mode == accent_color.CUSTOM)
+        self.accent_swatch.setStyleSheet(f"QPushButton {{ background: {swatch}; border: 1px solid "
+                                         f"{tokens(plugin_is_dark(self))['fm_text_muted']}; border-radius: 3px; }}")
+        self.accent_swatch.setToolTip(_tr("Pick the accent color: {}").format(swatch))
+        self.accent_note.setVisible(mode == accent_color.AUTO)
 
     def _build_accent_choice(self, layout) -> None:
-        """The accent color of the conversation: FilterMate's, or the one of the system; says which color the system gives."""
+        """The accent color of the conversation: followed from QGIS then the system (the default), FilterMate's, or one
+        the user picks; the note says which color the automatic mode follows now."""
         self.accent_choice = QComboBox(self)
         self.accent_choice.setObjectName("comboBox_agent_accent")
+        self.accent_choice.addItem(_tr("Automatic (QGIS, then your system)"), accent_color.AUTO)
         self.accent_choice.addItem(_tr("FilterMate color"), accent_color.PLUGIN)
-        self.accent_choice.addItem(_tr("System accent color"), accent_color.SYSTEM)
+        self.accent_choice.addItem(_tr("Custom color"), accent_color.CUSTOM)
         self.accent_choice.setCurrentIndex(max(self.accent_choice.findData(self._accent_before), 0))
         label_text = _tr("Accent color of the conversation")
         self.accent_choice.setAccessibleName(label_text)
+        self.accent_swatch = QPushButton(self)
+        self.accent_swatch.setObjectName("pushButton_agent_accent_custom")
+        self.accent_swatch.setFixedSize(28, 22)
+        self.accent_swatch.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.accent_swatch.setAccessibleName(_tr("Pick the custom accent color"))
+        self.accent_swatch.clicked.connect(self._pick_accent)
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
@@ -3902,16 +3946,29 @@ class AgentSettingsDialog(QDialog):
         label.setBuddy(self.accent_choice)
         row.addWidget(label)
         row.addWidget(self.accent_choice, 1)
+        row.addWidget(self.accent_swatch)
         layout.addLayout(row)
-        shown = accent_color.valid(self._system_accent)
+        shown = accent_color.valid(self._auto_accent[0]) if self._auto_accent else None
         self.accent_note = QLabel(self)
         self.accent_note.setObjectName("label_agent_accent_note")
         self.accent_note.setWordWrap(True)
         self.accent_note.setTextFormat(Qt.TextFormat.PlainText)
-        self.accent_note.setText(_tr("The color of your system: {}").format(shown) if shown else
-                                 _tr("No color of your system is available here: the color of FilterMate is used."))
+        if shown:
+            origin = _tr("from the theme of QGIS") if self._auto_accent[1] == accent_color.QGIS else _tr("from your system")
+            self.accent_note.setText(_tr("The color followed now: {} ({})").format(shown, origin))
+        else:
+            self.accent_note.setText(_tr("No color of QGIS or of your system is available here: the color of "
+                                         "FilterMate is used."))
         self.accent_note.setStyleSheet(f"font-size: 11px; color: {tokens(plugin_is_dark(self))['fm_text_muted']};")
         layout.addWidget(self.accent_note)
+        self.accent_choice.currentIndexChanged.connect(lambda *_: self._on_accent_mode())
+        self._show_accent_mode()
+
+    def _on_accent_mode(self) -> None:
+        """Custom chosen with no color yet: the swatch starts from the color followed now, and the picker opens."""
+        self._show_accent_mode()
+        if self.chosen_accent() == accent_color.CUSTOM and not self._custom_accent:
+            self._pick_accent()
 
     def _build_sources(self, values) -> QWidget:
         """Platforms and connectors, each one the user's choice: nothing is on by default."""

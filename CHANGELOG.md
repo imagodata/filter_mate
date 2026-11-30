@@ -17,6 +17,7 @@ All notable changes to FilterMate will be documented in this file.
   smoothly to 1.6 times their size, without a new picture. Its menu is a bubble pointing at the mark (above or under it as the
   screen allows) with the state of the agent as its header. The menu button ⋯ is drawn larger in a framed square.
   Tests: `tests/unit/ui/widgets/test_agent_activity_qt.py`, `tests/qgis_headless/check_agent_activity_states.py`.
+- Agent accent color: the new default mode **Automatic** follows QGIS first (the palette of a UI theme other than *default*, such as Night Mapping), then the Windows accent color, then the palette accent of macOS and Linux; **FilterMate color** stays an explicit choice and **Custom color** (a swatch next to the choice in the Provider tab) forces a color of your own. Every color keeps its contrast on the theme, and the look follows a change of palette or theme live. The former option is not read: with nothing chosen yet, everyone starts on Automatic.
 
 ## [5.1.4] - 2026-11-30
 
