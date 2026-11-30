@@ -1434,6 +1434,51 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <translation>Cererea revine în linia de mai jos: trimiteți-o din nou când doriți.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Permis, și nu se mai întreabă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Permis pentru restul acestei cereri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Da pentru {} în toate conversațiile. Scris în setări, fila Permisiuni: eliminați-l de acolo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Da pentru orice altă întrebare a acestei cereri care poate fi permisă: nu codul, setările sau conectorii. Cererea următoare întreabă din nou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Da pentru {} și pentru orice altă întrebare a acestei cereri care poate fi permisă, cu excepția altei adrese sau a altui strat. Cererea următoare întreabă din nou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Nu mai întreba</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Permite pentru această conversație</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Permite restul acestei cereri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Da, și…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
         <source>the export of any layer to files, in any sub-folder and format</source>
         <translation>exportul oricărui strat în fișiere, în orice subdosar și format</translation>
@@ -3235,6 +3280,26 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>Deschide setările</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Ce ați permis dintr-un card cu „Nu mai întreba”: agentul face asta fără să întrebe, în toate conversațiile, doar în chat (rețetele și celelalte aplicații întreabă în continuare). Debifați un rând pentru a fi întrebat din nou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Nu mai întreba</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>NU MAI ÎNTREBA</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Fișierele acestui computer (adăugarea unui strat)</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>

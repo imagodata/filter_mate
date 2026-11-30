@@ -1434,6 +1434,51 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>คำขอกลับไปอยู่ในบรรทัดด้านล่างแล้ว: ส่งอีกครั้งเมื่อคุณพร้อม</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>อนุญาตแล้ว และจะไม่ถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>อนุญาตสำหรับส่วนที่เหลือของคำขอนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>ใช่สำหรับ {} ในทุกการสนทนา บันทึกไว้ในการตั้งค่า แท็บสิทธิ์: ให้ลบออกจากที่นั่น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>ใช่สำหรับคำถามอื่นทั้งหมดของคำขอนี้ที่อนุญาตได้: ไม่รวมโค้ด การตั้งค่า หรือคอนเนคเตอร์ คำขอถัดไปจะถามอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>ใช่สำหรับ {} และสำหรับคำถามอื่นทั้งหมดของคำขอนี้ที่อนุญาตได้ ยกเว้นที่อยู่หรือเลเยอร์อื่น คำขอถัดไปจะถามอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>ไม่ต้องถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>อนุญาตสำหรับการสนทนานี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>อนุญาตส่วนที่เหลือของคำขอนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>ใช่ และ…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
         <source>the export of any layer to files, in any sub-folder and format</source>
         <translation>การส่งออกเลเยอร์ใด ๆ เป็นไฟล์ ในโฟลเดอร์ย่อยและรูปแบบใดก็ได้</translation>
@@ -3235,6 +3280,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>เปิดการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>สิ่งที่คุณอนุญาตจากการ์ดด้วย “ไม่ต้องถามอีก”: เอเจนต์จะทำโดยไม่ถาม ในทุกการสนทนา เฉพาะในแชตเท่านั้น (สูตรและแอปพลิเคชันอื่นยังคงถาม) ยกเลิกเครื่องหมายที่แถวเพื่อให้ถามอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>ไม่ต้องถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>ไม่ต้องถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>ไฟล์ในคอมพิวเตอร์เครื่องนี้ (เพิ่มเลเยอร์)</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>

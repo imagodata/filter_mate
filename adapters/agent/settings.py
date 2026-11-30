@@ -15,7 +15,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.agent_options import ProviderEntry
 from ...core.agent.mcp_server import DEFAULT_PORT
-from ...core.agent.permissions import clean_rules
+from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import PRESETS
 from ...core.agent.providers.ollama_chat import native_base
 from ...core.agent.providers.base import ProviderConfig
@@ -88,6 +88,17 @@ class AgentSettings:
     # (core/agent/request_log.py). Off: nothing is recorded any more (audit of 2026-11-24: the log is in clear in
     # the settings of QGIS, with no way to turn it off).
     keep_request_history: bool = True
+    # "Never ask again" (2026-11-30), as JSON: a list of ``core.agent.permissions.standing_key`` (a tool, a file of this
+    # computer or the host of an address added with add_layer). For the chat only: recipes and the MCP server of the
+    # plugin read the exceptions by tool, never this list.
+    standing: str = "[]"
+
+    @property
+    def standing_keys(self) -> list:
+        try:
+            return clean_standing(json.loads(self.standing or "[]"))
+        except (ValueError, RecursionError):
+            return []
 
     @property
     def rules(self) -> dict:
@@ -184,6 +195,7 @@ def load_settings() -> AgentSettings:
         expert_python=settings.value(_PREFIX + "expert_python", False, type=bool),
         local_filtering_only=settings.value(_PREFIX + "local_filtering_only", False, type=bool),
         tool_rules=str(settings.value(_PREFIX + "tool_rules", "{}") or "{}"),
+        standing=str(settings.value(_PREFIX + "standing", "[]") or "[]"),
         tool_families=settings.value(_PREFIX + "offer_tools_by_task", True, type=bool),
         memory=settings.value(_PREFIX + "memory", True, type=bool),
         keep_request_history=settings.value(_PREFIX + "keep_request_history", True, type=bool))
@@ -208,6 +220,7 @@ def save_settings(values: AgentSettings) -> None:
     settings.setValue(_PREFIX + "mcp_port", values.mcp_port)
     settings.setValue(_PREFIX + "mcp_token", values.mcp_token)
     settings.setValue(_PREFIX + "tool_rules", json.dumps(values.rules, sort_keys=True))
+    settings.setValue(_PREFIX + "standing", json.dumps(values.standing_keys))
     settings.setValue(_PREFIX + "memory", values.memory)
     settings.setValue(_PREFIX + "keep_request_history", values.keep_request_history)
 

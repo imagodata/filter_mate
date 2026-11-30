@@ -64,7 +64,7 @@ from ...core.agent.postures import (
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
     RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
-    asked_alone, grant_key, https_host, risk_of,
+    ANSWER_ALWAYS, ANSWER_REST, KEY_BOUND_TOOLS, asked_alone, grant_key, https_host, risk_of, standing_key,
 )
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
 from ...core.agent.recipes import (
@@ -271,6 +271,7 @@ class AgentChatController(QObject):
         self._protection = ProjectProtection()
         self._policy = PermissionPolicy(posture_level(posture_or_default(read_posture())), protector=self._protection,
                                         rules=load_settings().rules)
+        self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes and MCP read none
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
                           else (lambda title, text, code: ask_user(title, text + "\n\n" + code)))
@@ -1125,7 +1126,8 @@ class AgentChatController(QObject):
     def _retry_failed(self, text: str, posture: str, request: int, generation: int) -> None:
         if generation != self._memory_generation or request != self._memory_request:
             return
-        self._on_send(text, self._posture_again(posture), queued=self.panel.input.text().strip() != text.strip())
+        self._on_send(text, self._posture_again(posture), queued=self.panel.input.text().strip() != text.strip(),
+                      continues=True)
 
     def _on_project_cleared(self) -> None:
         """What was said is about the layers of the project that just went away. What is stored stays."""
@@ -1591,6 +1593,7 @@ class AgentChatController(QObject):
                                         local_filtering_only=dialog.local_filtering_only.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
                                         tool_rules=json.dumps(dialog.chosen_tool_rules()),
+                                        standing=json.dumps(dialog.chosen_standing()),
                                         memory=dialog.memory_enabled.isChecked(),
                                         keep_request_history=dialog.keep_history.isChecked()))
             memory_changes = dialog.memory_changes()
@@ -1601,6 +1604,7 @@ class AgentChatController(QObject):
                 self._say(_tr("The memory could not be saved: {}").format(exc), error=True)
             self._remember_provider(load_settings())
             self._policy.rules = load_settings().rules
+            self._policy.standing = self._standing_of(load_settings())
             if project_layers:
                 write_protected(dialog.chosen_protected())
             self.panel.set_followup_mode(dialog.chosen_followup(), persist=True)
@@ -3973,7 +3977,8 @@ class AgentChatController(QObject):
         self.panel.set_status(_tr("Message sent to the running agent; applied at its next step."))
         return True
 
-    def _on_send(self, text: str, mode: str = "", queued: bool = False, preoffer: bool = True) -> bool:
+    def _on_send(self, text: str, mode: str = "", queued: bool = False, preoffer: bool = True,
+                 continues: bool = False) -> bool:
         """Send ``text`` in the mode picked under the line, or in ``mode``: a posture (that of a message queued, of a
         request sent again) or a legacy mode (the Go of a plan runs in Act).
 
@@ -3996,6 +4001,9 @@ class AgentChatController(QObject):
         self._policy.set_level(posture_level(self._request_posture))
         self._policy.set_posture(self._request_posture)
         self._policy.rules = values.rules
+        self._policy.standing = self._standing_of(values)
+        # "The rest of this request" ends with its request; a Continue or a Send it again goes on with the same one.
+        self._policy.begin_request(continues)
         if self._engine is None:
             self._building = True
             try:
@@ -4016,6 +4024,7 @@ class AgentChatController(QObject):
         self._policy.set_level(posture_level(self._request_posture))
         self._policy.set_posture(self._request_posture)
         self._policy.rules = values.rules
+        self._policy.standing = self._standing_of(values)
         self._offer_local_copy(values)
         self._last_request = text
         self._request_calls = []
@@ -4824,23 +4833,16 @@ class AgentChatController(QObject):
             # The title of the question when it says more than the name of the agent (a recipe, a live recipe).
             heading = title if title and title != _tr("FilterMate agent") else _tr("The agent asks before it acts")
             reversibility = self._reversibility_text(call) if call is not None else ""
-            # What "Yes for this conversation" covers, written under the buttons: this tool, this host, this layer.
-            scope = self._scope_line(call) if with_conversation else ""
+            options = self._card_options(call) if with_conversation else []
             # The card writes how reversible the call is on a line of its own: the question, written for a dialog
             # too, ends with the same words (2026-11-29: the card read them twice).
             shown = text[:-len(reversibility)].rstrip() if reversibility and text.endswith(reversibility) else text
             texts = {"chip": _tr("Permission"), "heading": heading,
                      "layers": self._confirm_layers(call) if call is not None else [],
                      "reversibility": reversibility,
-                     "yes": _tr("Yes"), "no": _tr("No"), # The words of the dialog it replaces, already translated in its context.
-                     "always": QCoreApplication.translate("AgentPanel", "Yes for this conversation"),
-                     "always_tip": scope or QCoreApplication.translate(
-                         "AgentPanel", "This action runs without asking again until you start a new conversation, "
-                                       "open another project or change the mode."),
-                     "scope": scope,
-                     "allowed": _tr("Allowed"), "allowed_always": _tr("Allowed for this conversation"),
-                     "refused": _tr("Refused")}
-            card = self.panel.add_confirm_card(texts, shown, with_conversation)
+                     "yes": _tr("Yes"), "no": _tr("No"),  # The words of the dialog it replaces, already translated.
+                     "more": card_texts.more_label(), "options": options, **card_texts.result_words()}
+            card = self.panel.add_confirm_card(texts, shown, bool(options))
         except RuntimeError:  # the panel is gone: the dialog asks
             return None
         loop = QEventLoop()
@@ -5150,7 +5152,11 @@ class AgentChatController(QObject):
             answer = self._ask_choice(title, text)
         if answer == ANSWER_CONVERSATION:
             self._policy.grant(call.name, call.arguments)  # add_layer: for that host; delete_features: that layer
-        return answer in (ANSWER_ONCE, ANSWER_CONVERSATION)
+        elif answer == ANSWER_REST:
+            self._policy.allow_rest(call.name, call.arguments)  # until the next request
+        elif answer == ANSWER_ALWAYS:
+            self._allow_for_good(call)
+        return answer in (ANSWER_ONCE, ANSWER_CONVERSATION, ANSWER_REST, ANSWER_ALWAYS)
 
     def _confirm(self, call: ToolCallPart, title: str) -> bool:
         if call.name in ("change_settings", "apply_settings_profile"):
@@ -5303,6 +5309,44 @@ class AgentChatController(QObject):
         if spec is not None and policy is not None and policy.from_enabled_source(spec, call.arguments):
             return card_texts.ENABLED_SOURCE
         return card_texts.OTHER_ADDRESS
+
+    def _card_options(self, call) -> List[dict]:
+        """The answers a card offers beyond Yes and No, each with what it covers written under it: the rest of this
+        request, this conversation, never ask again. None for code, the settings of FilterMate, Propose, a tool turned
+        to "Always ask" (``PermissionPolicy.answers_offered``)."""
+        spec = self._tools.get(call.name) if call is not None and getattr(self, "_tools", None) else None
+        if spec is None:
+            return []
+        label = self._connector_labels.get(call.name, "")
+        options = []
+        for key in self._policy.answers_offered(spec, call.arguments):
+            reach = card_texts.scope_of(grant_key(call.name, call.arguments), call.name, label)
+            if key == ANSWER_ALWAYS:
+                reach = card_texts.scope_of(standing_key(call.name, call.arguments), call.name, label)
+            options.append({"key": key, "title": card_texts.option_title(key),
+                            "note": card_texts.option_note(key, reach, call.name in KEY_BOUND_TOOLS)})
+        return options
+
+    @staticmethod
+    def _standing_of(values) -> frozenset:
+        """What the user allowed for good, from the settings: the keys, none when they cannot be read."""
+        return frozenset(getattr(values, "standing_keys", ()) or ())
+
+    def _allow_for_good(self, call: ToolCallPart) -> None:
+        """Never ask again: written in the settings (``standing``), seen and removed in the Permissions tab. What could
+        not be written is not allowed: the yes is for this call only."""
+        key = standing_key(call.name, call.arguments)
+        if not key:
+            return
+        try:
+            values = load_settings()
+            keys = list(values.standing_keys)
+            if key not in keys:
+                keys.append(key)
+                save_settings(replace(values, standing=json.dumps(keys)))
+            self._policy.standing = frozenset(keys)
+        except Exception:  # the settings could not be read or written: the call goes on, asked again next time
+            logger.exception("Agent: 'never ask again' could not be written")
 
     def _reversibility_text(self, call: ToolCallPart) -> str:
         """How reversible a call is, in one line for its card (S3): from its risk class, not its wording."""
@@ -5532,6 +5576,8 @@ class AgentChatController(QObject):
         # What the request carried is known to the model, unless it failed before reaching it or was taken out of
         # the conversation with its context (lot 3).
         dropped = self._request_dropped(outcome)
+        if outcome.status in (OUTCOME_DONE, OUTCOME_CANCELLED):
+            self._policy.end_rest()  # "the rest of this request" ends with it; a failure or a pause keeps it for Continue
         if self._abandoned:
             self._context_memory.forget()
         elif dropped:
@@ -5899,17 +5945,18 @@ class AgentChatController(QObject):
         # more plan instead of carrying it out, audit of 2026-11-24), after a paused plan that is Plan; Auto only
         # while Auto is still the mode picked (_posture_again).
         posture = self._request_posture
+        request, generation = self._memory_request, self._memory_generation
 
         def go_on() -> None:
-            if clicked:
-                return
+            if clicked or request != self._memory_request or generation != self._memory_generation:
+                return  # a link of an earlier request, or of a conversation left: "the rest" is not its own any more
             if self.chat_busy():
                 # A dead click otherwise (audit of 2026-11-24: Continue answered nothing when the send
                 # was refused).
                 self.panel.set_status(_tr("A request is already running: wait for its end, or stop it."))
                 return
             clicked.append(True)
-            self._on_send(_tr("Go on with what is left of the request."), self._posture_again(posture))
+            self._on_send(_tr("Go on with what is left of the request."), self._posture_again(posture), continues=True)
 
         self.panel.add_link(_tr("Continue"), go_on)
 

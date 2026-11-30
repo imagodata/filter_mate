@@ -4,6 +4,23 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, two more answers on a permission card, in the chat only (5.1.4): **Allow the rest of this request** and **Never
+  ask again**, behind a "Yes, and…" button beside No and Yes, each with what it covers written under it, with "Allow for
+  this conversation". *The rest*: yes to this question and to every other question of the request under way that can be
+  allowed, without changing the mode; the next request asks again, a Continue or a Send it again of the same request
+  does not; it also ends when the request is done or stopped (an address or a layer is covered only as far as its
+  card showed it). *Never ask again*: yes in every conversation, written in the settings (`standing`) and listed, ticked,
+  in the Permissions tab under NEVER ASK AGAIN, where unticking it asks again: a tool as a whole, or the files of this
+  computer for `add_layer`; not an address (a server answers with a redirection to any public address: tick the source of
+  data in the Sources tab instead). Never covered, whatever the answer: a protected layer, a tool turned to Never or
+  Always ask, code, the settings of FilterMate (their profile too), the tools of the connectors and the loading of one;
+  `delete_features` has no "never ask again" (features lost for good once saved). Propose offers neither: it shows
+  everything. Recipes and the MCP server of the plugin never receive them: their policy reads the exceptions by tool and
+  nothing of these. Tests: `tests/unit/agent/test_permission_answers.py` (the matrix mode x answer x class of tool),
+  six cases of `scripts/agent_eval_modes.json` (the bench plays the answers `rest` and `always`),
+  `tests/qgis_headless/check_agent_cards.py`. Found on the way and fixed: the MCP server of the plugin built its policy
+  with the exceptions of the Tools tab as its *granted* parameter, so a tool set to "Always ask" ran without a question
+  for another application (`tests/unit/ui/controllers/test_agent_mcp_change_step.py`).
 - **A click on the network mark makes the agent look at the map, then propose** (5.1.4). At rest, with a provider set up
   and something on the map, the click starts a small turn of its own: the agent looks at the map (an image through
   `view_map` when the model is known to read images and the settings share what an image shows, else the text of the

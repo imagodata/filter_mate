@@ -141,7 +141,9 @@ class AgentMcpBridge:
         if not isinstance(posture, str) or not posture:
             return PermissionPolicy(rules=rules)
         chat_level = posture_level(posture)
-        return PermissionPolicy(STANDARD if chat_level == AUTONOMOUS else chat_level, rules)
+        # ``rules=``: the second positional parameter of the policy is what was granted for the conversation, and the
+        # exceptions "Always ask" were taken for a yes (found 2026-11-30).
+        return PermissionPolicy(STANDARD if chat_level == AUTONOMOUS else chat_level, rules=rules)
 
     def _unavailable(self, call: ToolCallPart):
         """Why a change, or a question to the user, cannot happen now; None when it can."""

@@ -1434,6 +1434,51 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>요청이 아래 줄에 다시 들어갔습니다. 준비되면 다시 보내세요.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>허용됨, 다시 묻지 않음</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>이 요청의 나머지에 대해 허용됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>모든 대화에서 {}에 대해 예. 설정의 권한 탭에 기록됩니다. 해제하려면 그곳에서 제거하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>이 요청의 허용할 수 있는 다른 모든 질문에 예: 코드, 설정, 커넥터는 제외됩니다. 다음 요청에서는 다시 묻습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>{}에 대해 예, 그리고 이 요청의 허용할 수 있는 다른 모든 질문에도 예. 다른 주소나 레이어는 제외됩니다. 다음 요청에서는 다시 묻습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>다시 묻지 않기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>이 대화에서 허용</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>이 요청의 나머지 허용</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>예, 그리고…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
         <source>the export of any layer to files, in any sub-folder and format</source>
         <translation>모든 레이어를 어떤 하위 폴더와 형식으로든 파일로 내보내기</translation>
@@ -3235,6 +3280,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="666"/>
         <source>Open the settings</source>
         <translation>설정 열기</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>“다시 묻지 않기”가 있는 카드에서 허용한 항목: 에이전트가 모든 대화에서 묻지 않고 실행합니다. 채팅에서만 적용되며(레시피와 다른 애플리케이션은 계속 묻습니다), 다시 묻게 하려면 해당 줄의 선택을 해제하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>다시 묻지 않기</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>다시 묻지 않기</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>이 컴퓨터의 파일(레이어 추가)</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
