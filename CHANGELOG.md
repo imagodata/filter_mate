@@ -20,6 +20,10 @@ All notable changes to FilterMate will be documented in this file.
     used to be accepted and ignored: the relief took the extent of the data of the project (258 km wide) instead of the
     commune, and a card then asked to remove it. A WKT in degrees with no CRS on a projected map is read in EPSG:4326
     (`work_area.wkt_crs`) and the answer says so; the tool schemas, the REST routes and the MCP server carry the argument.
+  - `layer_statistics`, `field_values` and `preview_filter` on a layer left on its service no longer end in "Unexpected
+    error in QGIS": their answers say `area` (and `features_read`, `complete`, `note`), which `LayerStatistics`,
+    `FieldValues` and `FilterPreview` did not hold (`TypeError ... unexpected keyword argument 'area'`). A test reads the
+    keys of each answer against the fields of its type.
 
 ## [5.1.4] - 2026-11-30
 

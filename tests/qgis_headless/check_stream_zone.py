@@ -17,6 +17,8 @@ apart from QGIS.
 * a filter at the add of a WFS layer: asked of the server, counted and copied under it, refused when it is not plain;
 * the tools that bring data in (elevation, population, OpenStreetMap, imagery) take ``area`` like the others: a WKT in
   degrees with no CRS on a projected map is that extent read in EPSG:4326, not the data of the project (2026-11-30);
+* the answers of the tools on a layer left on its service fit the types the accessor builds (``LayerStatistics`` had no
+  ``area``: "Unexpected error in QGIS", 2026-11-30);
 * a table with no primary key, added with paging, still draws;
 * a text file compressed whole (``.json.gz``) is read through /vsigzip/, and a bomb is refused.
 
@@ -358,6 +360,18 @@ def check_tools_on_stream(introspection, port):
     found = introspection.field_values("Parcelles", "nom", search="p10")
     check("field_values with a search", all("p10" in v for v in found["values"]) and found["values"]
           and set(found["values"]) == {f"p{n}" for n in truth if "p10" in f"p{n}"}, found)
+    from filter_mate.filtermate_api.accessor import FieldValues, FilterPreview, LayerStatistics
+    try:
+        built = LayerStatistics(**stats)
+        built_values = FieldValues(**values)
+        built_preview = FilterPreview(**introspection.preview_filter("Parcelles", '"num" > 1000'))
+        constructed = ""
+    except TypeError as exc:
+        built = built_values = built_preview = None
+        constructed = str(exc)
+    check("the answers on a layer left on its service fit the types the accessor builds (statistics, values, preview)",
+          not constructed and built.area and built_values.area and built_preview.area
+          and built.feature_count == len(truth) and built_values.features_read == len(truth), constructed)
     preview = introspection.preview_filter("Parcelles", '"num" > 1000')
     check("preview_filter on a layer left on its service: what it keeps in its area",
           preview["valid"] and preview["feature_count"] == len([n for n in truth if n > 1000]) and "complete" not in preview,

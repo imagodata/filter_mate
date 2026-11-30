@@ -250,6 +250,12 @@ class FieldValues:
     truncated: bool = False
     minimum: Any = None
     maximum: Any = None
+    # A web service layer is read in its area: which area, how many features were read there, and, when the area holds
+    # more than the cap of the tools, ``complete`` False with a ``note``. All empty for a layer read as a whole.
+    area: str = ""
+    features_read: Optional[int] = None
+    complete: bool = True
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -277,6 +283,8 @@ class LayerStatistics:
     truncated: bool = False
     # What the groups are ranked by: "sum" (of the numbers of a field or of a measure), else "feature_count".
     ranked_by: str = ""
+    # A web service layer is read in its area: which area (empty for a layer read as a whole).
+    area: str = ""
 
 
 @dataclass(frozen=True)
@@ -520,6 +528,11 @@ class FilterPreview:
     valid: bool
     feature_count: int = -1
     error: str = ""
+    # A web service layer is tried in its area: which area (empty otherwise), and, when the area holds more than the
+    # cap of the tools, ``complete`` False with a ``note``.
+    area: str = ""
+    complete: bool = True
+    note: str = ""
 
 
 @dataclass(frozen=True)
