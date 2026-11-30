@@ -3,7 +3,7 @@ name: charts
 title: Draw charts and infographics
 description: charts and infographics: chat, PDF, images
 metadata:
-  version: 5
+  version: 6
   plugin_min: 5.1.2
   audience: chat
   tools: show_chart, run_chart_code, export_chart, add_chart_to_layout, show_infographic, export_infographic, create_widget, create_layout, export_layout, describe_layer, field_values, layer_statistics, list_layers, map_context
@@ -14,89 +14,71 @@ metadata:
 
 # Charts and infographics
 
-show_chart draws a chart in Python in the thread on QGIS 3/Qt5 and QGIS 4/Qt6. FilterMate reads the layer as it is
-filtered now and draws it with its own templates and colours: you describe the chart, you never compute or type its
-numbers. Only run_chart_code needs QtWebEngine. create_widget kind chart gives live bars or a histogram in the panel.
+show_chart reads the layer as it is filtered now and draws it with FilterMate's templates and colours: you describe
+the chart, you never compute or type its numbers. create_widget kind chart gives live bars or a histogram in the panel.
 
 ## Method
 
-1. Know the layer: describe_layer for its fields and their types; field_values for a field of categories. Never
-   guess a field.
+1. Know the layer: describe_layer for its fields and types, field_values for a field of categories. Never guess a
+   field.
 2. Choose the form from what the user wants to see:
    - how many, or how much, per category: bar (aggregate count, or sum, mean, min, max of value_field), the largest
-     first (sort value), the 10 largest and the rest in one grey Others (limit); horizontal true when the names are
-     long, so every name reads;
-   - shares of a whole, 6 categories or fewer: pie (a ring; donut false for a full pie); past 6 slices a bar reads
-     better;
+     first (sort value), the 10 largest and the rest in one grey Others (limit); horizontal true for long names;
+   - shares of a whole, 6 categories or fewer: pie (a ring; donut false for a full pie); more: treemap (rectangles
+     sized by share) or a bar;
    - how a number spreads: histogram on a numeric field (bins 12 by default, up to 50 for a wide range);
-   - a number over time or along a numeric axis: line (field the x, a date or a number with x_type time or number;
-     value_field the y; series_field for one line per value, 8 at most);
-   - two numbers against each other: scatter (field the x, value_field the y; series_field 3 colours at most; past
-     5000 dots the layer is sampled, evenly: say so);
-   - big numbers side by side: kpi (4 cards by default, 8 at most, including Others when categories are grouped);
-   - shares of a whole with many categories: treemap (rectangles sized by share, past 6 slices it reads better than
-     a pie; negatives are left out, said);
-   - a number over time with its ground filled to zero: area (as line, for levels, totals, flood heights;
-     several series overlap, they are not stacked).
+   - a number over time or along a numeric axis: line (x_type time or number; series_field for one line per value,
+     8 at most); area for its ground filled to zero (levels, totals, flood heights; several series overlap, not
+     stacked);
+   - two numbers against each other: scatter (series_field 3 colours at most; past 5000 dots the layer is sampled
+     evenly: say so);
+   - big numbers side by side: kpi (4 cards by default, 8 at most, Others included).
    One measure per chart: two measures of different units are two charts, never one with two axes.
 3. A title in the user's words, 80 characters at most; x_label and y_label with the unit when there is one ("Height
-   (m)"); no axis label where the axis names itself (the categories of a bar).
-4. A size for the use: 640 by 400 by default; wider for a long time series or many bars, taller for many horizontal
-   bars; 280 by 200 at least.
-5. rows only for numbers that are not in a layer: the result of another tool (layer_statistics, a Processing
-   output), or numbers the user gave. Say they were given, not read. Rows are [{label, value}] for bar, pie, kpi and
-   treemap, [{value}] for histogram, [{x, y, series}] for line, scatter and area (x a number or an ISO date);
-   500 at most.
-6. After the chart, say in one sentence what it shows, on the data as filtered now (how many features); the card has
+   (m)"); none where the axis names itself (the categories of a bar).
+4. Size: 640 by 400 by default; wider for a long time series or many bars, taller for many horizontal bars.
+5. rows only for numbers that are not in a layer: another tool's result (layer_statistics, a Processing output) or
+   numbers the user gave; say they were given, not read. [{label, value}] for bar, pie, kpi and treemap, [{value}]
+   for histogram, [{x, y, series}] for line, scatter and area (x a number or an ISO date); 500 at most.
+6. After the chart, say in one sentence what it shows on the data as filtered now (how many features); its card has
    buttons to save it and to put it in a layout.
-7. To keep it as a file, export_chart (png by default, jpg for a light file, svg to edit it, pdf for vectors;
-   192 dpi by default, 300 for print, 48 to 600 for images): the user is asked, except in Auto. It is drawn light
-   for paper, even in a dark chat. DPI does not change the size of a vector PDF.
-8. To put it in a print layout: create_layout first when the project has none (map_context lists them), then
-   add_chart_to_layout with the chart_id and a place (its bottom right by default); export_layout writes the page.
-   A chart from a layer is drawn again when the filter of that layer
-   changes; say so. A chart of rows or of code stays as it was drawn.
-9. A save or an export shows the chart as its card shows it, drawn light: draw it again with show_chart to take a
-   new filter into account.
-10. To sum up in one figure, show_infographic stacks charts of this conversation under a title, with a caption and a
-    source: draw each part with show_chart first (a kpi strip for the big numbers, then the chart that tells the
-    story), then stack their chart_ids in order, 4 at most. Only when the user asks for an infographic, a figure or
-    something to share. It is always light and stays as composed when the filters change; say both. To keep it as a
-    file, export_infographic (a standalone HTML page by default: it opens out of QGIS, offline, without scripts or
-    fetched assets; png, jpg, svg or vector pdf for paper): the user is asked, except in Auto. A layout never holds one.
+7. A file: export_chart (png by default, jpg for a light file, svg to edit, pdf for vectors; 192 dpi by default, 300
+   for print, 48 to 600); the user is asked, except in Auto. DPI does not change the size of a vector PDF.
+8. A print layout: create_layout first when the project has none (map_context lists them), then add_chart_to_layout.
+   A chart of a layer is drawn again when its filter changes, a chart of rows or of code stays as drawn: say so.
+9. A save or an export shows the chart as its card does: show_chart again to take a new filter into account.
+10. An infographic, only when the user asks for one, a figure or something to share: show_infographic over charts
+    drawn first (a kpi strip, then the chart that tells the story). Say it is always light and stays as composed
+    when the filters change. export_infographic: HTML by default (opens offline, without scripts or fetched
+    assets), or png, jpg, svg, pdf for paper; the user is asked, except in Auto. A layout never holds one.
 
 ## Limits and sharing
 
-- A chart is 280–1600 by 200–1200 pixels. An infographic stacks up to four charts and is at most 6000 pixels tall.
-  An image export above 40 million pixels is refused: choose fewer parts or lower DPI. SVG, HTML and PDF retain
-  vectors. Long labels are shortened to fit; the HTML caption and source keep their full text.
-- Treemaps draw positive shares only; negative shares are reported as omitted. Their Python rectangle arrangement
-  differs from the expert d3 template. Very small tiles cannot hold labels. KPI values use compact number formats.
-- In tested Qt5 exports, PDF text becomes vector outlines and cannot be selected or extracted. Qt6 exports embed
-  fonts and retain extractable text. Both retain vector geometry. For a compact KPI strip, ask for height 200.
-- When values are not shared, no layer categories, numbers or chart image are sent to the model. Counts and chart
-  metadata can still be returned. Local cards and exported files contain their values: sharing a file shares those
-  values. Expert errors are redacted, and an expert chart is never rerun for an export or infographic.
+- A chart is 280–1600 by 200–1200 pixels; an infographic at most 6000 pixels tall. An image export above 40 million
+  pixels is refused: fewer parts or a lower DPI. SVG, HTML and PDF keep vectors. Long labels are shortened to fit;
+  the HTML caption and source keep their full text. For a compact KPI strip, height 200.
+- Treemaps draw positive shares only (negatives are reported as left out); very small tiles hold no label; their
+  arrangement differs from the expert d3 one. KPI values use compact number formats.
+- PDF text: Qt5 exports turn it into outlines (not selectable); Qt6 embeds fonts. Both keep vector geometry.
+- When values are not shared, no categories, numbers or chart image of a layer are sent to the model; counts and
+  chart metadata can be. Cards and files hold their values: sharing a file shares them. Expert errors are redacted,
+  and an expert chart is never run again for an export or an infographic.
 
 ## Code (expert mode only)
 
-run_chart_code draws a chart of this conversation again with d3 you write, over its data: only when no kind draws
-what the user asked (stacked bars, a heatmap, an annotation), and only when it is offered (expert mode with
-QtWebEngine). QGIS 3 installations without it cannot run code charts. The user reads the code and says yes at each
-run. Draw the data with show_chart first, then run_chart_code with its chart_id,
-a purpose in one sentence and code: the body of function(d3, svg, data, width, height, palette). svg is the empty
-d3 selection to draw in, data is shaped as kind says (bar, pie, kpi and treemap: label, value, others; histogram:
-low, high, count; line, scatter and area: x, y, series), palette has background, text, muted, grid, axis, other and series (8 colours, in
-order). Keep the habits of the templates: a title, labelled axes, room for long labels; the series in the order of
-palette.series, the text in palette.text, the axes in palette.muted, what is left out in palette.other. SVG shapes
-and text only: an image, a canvas or a link is left out; set fill, stroke and font-size as attributes, with no
-stylesheet, no classes, no em and no dominant-baseline: the file is drawn by QtSvg, which reads none of them. You see
-the image it drew when the user shares values: check it.
+run_chart_code only when no kind draws what the user asked (stacked bars, a heatmap, an annotation) and it is offered
+(QGIS 3 without QtWebEngine cannot run it). Draw the data with show_chart first, then pass its chart_id. svg is the
+empty d3 selection to draw in; data is shaped as kind says (bar, pie, kpi and treemap: label, value, others;
+histogram: low, high, count; line, scatter and area: x, y, series); palette has background, text, muted, grid, axis,
+other and series (8 colours, in order). Keep the habits of the templates: a title, labelled axes, room for long
+labels; series in palette.series order, text in palette.text, axes in palette.muted, what is left out in
+palette.other. The file is drawn by QtSvg: an image, a canvas or a link is left out; set fill, stroke and font-size
+as attributes, with no stylesheet, classes, em nor dominant-baseline. You see the image it drew when the user shares
+values: check it.
 
 ## What never to do
 
-- Never type into rows values you read from a layer: give the layer and its fields, FilterMate reads them.
+- Never type into rows values you read from a layer: give the layer and its fields.
 - Never draw a chart of a layer with run_pyqgis or matplotlib: show_chart is the chart of the agent.
-- Never put two scales on one chart, nor more than 8 series on a line or 3 on a scatter (the rest are left out).
-- Never a pie of more than 6 slices, nor upright bars with names that no longer read: a bar, the largest first, with
-  the rest in Others; horizontal true for long names.
+- Never two scales on one chart, nor more than 8 series on a line or 3 on a scatter (the rest are left out).
+- Never a pie of more than 6 slices, nor upright bars whose names no longer read.

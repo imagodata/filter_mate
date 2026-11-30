@@ -18,6 +18,13 @@ All notable changes to FilterMate will be documented in this file.
   its fixed values, no expression nor text computed by another step). `describe_algorithm` says it in
   `outside_note`. An extent or a point given as a list is made of numbers.
 
+- Agent, the skills `configuration`, `workflows`, `charts`, `terrain`, `basemaps` and `datasets` shortened in depth, as
+  #713 did for the others: every rule, guard, limit and refusal kept; cut what the descriptions of their tools already
+  say, repeated prose, examples that said the same, and the references to other skills where the skill is enough
+  (terrain no longer sends to analysis and cartography, workflows no longer to open-data for the tags, configuration no
+  longer to panels). Bodies 42,904 → 35,141 characters (−18 %); versions raised; `skills/export/` regenerated.
+  `agent_eval.py --families` sends 20,597,315 → 20,566,920 characters, 325/325 as before.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.
