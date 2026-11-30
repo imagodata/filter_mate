@@ -158,6 +158,9 @@ def engine(monkeypatch):
     monkeypatch.setattr(appliers, 'Qgis', types.SimpleNamespace(
         GeometryType=types.SimpleNamespace(Point=0, Line=1, Polygon=2)))
     FakeVectorLayer.DATA.clear()
+    # The fake sources are in a projected plane (metres): the buffer is taken there, as for a real CRS in metres
+    # (since 472a60f7f a CRS in degrees or feet is buffered in a UTM zone, which the fakes cannot transform).
+    monkeypatch.setattr(source_jobs, 'needs_metric_crs', lambda crs: False)
     return appliers
 
 
