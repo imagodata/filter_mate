@@ -47,84 +47,84 @@
 <context>
     <name>AgentAreaChip</name>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
         <source>the layer '{0}'</source>
         <translation>ang layer na '{0}'</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="128"/>
         <source>No layer has an extent here</source>
         <translation>Walang layer na may saklaw dito</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="126"/>
         <source>A layer of the project</source>
         <translation>Isang layer ng proyekto</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="124"/>
         <source>Visible map</source>
         <translation>Nakikitang mapa</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="123"/>
         <source>Data of the project</source>
         <translation>Data ng proyekto</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="122"/>
         <source>Automatic (the project, else the map)</source>
         <translation>Awtomatiko (ang proyekto, kung hindi ang mapa)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="101"/>
         <source>Work area of the agent: {0}.
 It is where the agent adds or copies data when the request names no place. Click to change it.</source>
         <translation>Lugar na pinagtatrabahuhan ng agent: {0}.
 Dito nagdaragdag o kumokopya ng data ang agent kapag walang binanggit na lugar ang kahilingan. I-click para baguhin.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (automatic)</source>
         <translation>{0} (awtomatiko)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (chosen)</source>
         <translation>{0} (pinili)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="91"/>
         <source>Area: {0}</source>
         <translation>Lugar: {0}</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>none yet: the project holds no data and the map shows nothing</source>
         <translation>wala pa: walang data ang proyekto at walang ipinapakita ang mapa</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>None</source>
         <translation>Wala</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>the visible map</source>
         <translation>ang nakikitang mapa</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>Map</source>
         <translation>Mapa</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>the data of the project</source>
         <translation>ang data ng proyekto</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>Project</source>
         <translation>Proyekto</translation>
     </message>

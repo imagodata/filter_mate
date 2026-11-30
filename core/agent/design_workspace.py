@@ -8,7 +8,7 @@ DESIGNER_NOTE = (
 
 STARTERS = {
     'brainstorm': 'Help me brainstorm and refine a solution from the current context. Propose two or three options '
-                 'and ask only questions that change the choice. Do not change the project yet.',
+                  'and ask only questions that change the choice. Do not change the project yet.',
     'styles': 'In the advanced Designer workspace, propose refined layer styles and labels for this project. '
               'Compare two directions with readable colors and hierarchy. Do not apply them yet.',
     'layout': 'In the advanced Designer workspace, propose a print layout: purpose, page format, map, legend, '

@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QPoint, QSettings, QSize, QStringListModel, Qt, QTimer,
+    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QSettings, QSize, QStringListModel, Qt, QTimer,
     QUrl, pyqtSignal,
 )
 from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QTextCursor, QTextOption
@@ -31,8 +31,9 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
-from .agent_activity import AgentActivityIcon
-from .agent_area_chip import install as install_area_chip
+from .agent_activity import AgentActivityIcon, phase_label
+from .agent_area_menu import AreaMenu
+from .agent_bubble_menu import BubbleMenu
 from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
@@ -79,6 +80,7 @@ THREAD_MIN_HEIGHT = 60  # the dock has to stay usable on small screens
 BUTTON_SIZE = 26
 ICON_SIZE = 16
 ACTION_BUTTON_SIZE = 30
+MORE_ICON_SIZE = 20  # px: the dots of the menu button
 ACTION_ICON_SIZE = 18
 PROGRESS_HEIGHT = 3
 STATUS_MAX_HEIGHT = 48
@@ -819,10 +821,12 @@ class AgentPanel(QFrame):
         # opens. ``activity_proposals`` is the controller's: the map improvements of core/agent/map_advice.py now, as
         # ``(label, what a click does)``.
         self.activity_proposals: Callable[[], Sequence[Tuple[str, Callable[[], None]]]] = lambda: ()
-        self.activity_menu = QMenu(self.activity_icon)
+        # A bubble that the mark says (5.1.5): its tail points at the mark, its header says what the agent does now.
+        self.activity_menu = BubbleMenu(self.activity_icon)
         self.activity_menu.setObjectName("menu_agent_activity")
         self.activity_menu.setToolTipsVisible(True)
-        self.activity_menu.aboutToShow.connect(self._fill_activity_menu)
+        self._activity_menu_filled = False  # filled by ``open_activity_menu`` already: placed by its real size
+        self.activity_menu.aboutToShow.connect(self._on_activity_menu_about_to_show)
         # At rest with a provider and something on the map, a click makes the agent look at the map and propose
         # (the controller sets ``look_starter``: True when the turn began); otherwise it opens the menu.
         self.look_starter: Callable[[], bool] = lambda: False
@@ -890,7 +894,7 @@ class AgentPanel(QFrame):
         self.microphone_button.setToolTip(_tr('Dictate with the microphone'))
         self.microphone_button.setAccessibleName(_tr('Dictate with the microphone'))
 
-        # The menu of the button "\u22ef" (5.1.4): six entries, two levels. What the row under the line holds (mode,
+        # The menu of the button "\u22ef" (5.1.4): seven entries, two levels. What the row under the line holds (mode,
         # effort, History, New conversation) and what the settings hold (the export folder, the MCP server, the
         # microphone, the Designer workspace, the recipes of the History) is not repeated here. The network mark above
         # it only shows what the agent does: no menu of its own.
@@ -901,8 +905,12 @@ class AgentPanel(QFrame):
         menu.addMenu(self.sources_menu)
         self.models_menu = menu.addMenu(_tr("Model"))
         self.models_menu.setObjectName("menu_agent_models")
+        # The work area of the agent: automatic unless chosen, the title says what it is now (``agent_area_menu.py``).
+        self.area_menu = AreaMenu(menu)
+        menu.addMenu(self.area_menu)
         self._option_menus = []
         menu.aboutToShow.connect(self.options_requested)
+        menu.aboutToShow.connect(self.area_menu.refresh_title)
         menu.addSeparator()
         self.save_project_action = menu.addAction(_tr("Save project and layers\u2026"))
         self.save_project_action.triggered.connect(self.save_project_requested)
@@ -1042,13 +1050,12 @@ class AgentPanel(QFrame):
         navigation_buttons.addWidget(self.more_button)
 
         # The mode and the effort on the left, History, New and the menu on the right, with equal gaps inside each
-        # group. The work area chip of the streams comes after the effort button of ``settings_buttons``.
+        # group.
         settings_buttons = QHBoxLayout()
         settings_buttons.setContentsMargins(0, 0, 0, 0)
         settings_buttons.setSpacing(6)
         settings_buttons.addWidget(self.mode_button)
         settings_buttons.addWidget(self.effort_button)
-        install_area_chip(self, settings_buttons)  # the work area in force, with the menu to change it
         under = QHBoxLayout()
         under.setContentsMargins(0, 0, 0, 0)
         under.setSpacing(6)
@@ -1599,6 +1606,9 @@ class AgentPanel(QFrame):
         needed = sum(button.sizeHint().width() for button in always)
         needed += sum(metrics.horizontalAdvance(text) + extra for text in words.values())
         needed += spacing * (len(always) + len(words)) + 8  # the destination, if any, takes what is left
+        chip = getattr(self, "area_chip", None)
+        if chip is not None:  # the work area chip takes what is left too, above its few letters
+            needed += chip.minimumWidth() + spacing
         full = needed <= self.width()
         self._row_labels = full
         for button, text in words.items():
@@ -1888,12 +1898,15 @@ class AgentPanel(QFrame):
             f" background: {palette['fm_group']}; }}"
             f"QToolButton#toolButton_agent_mode:hover {{ background: {palette['fm_hover']}; }}"
             f"QToolButton#toolButton_agent_mode:focus {{ border-color: {palette['fm_accent']}; }}"
-            # The button of the menu: three dots, as wide as it is tall.
+            # The button of the menu: three drawn dots in a framed square, as the mode chip next to it, so it is seen.
             f"QToolButton#toolButton_agent_more {{ min-width: {ACTION_BUTTON_SIZE}px; max-width: {ACTION_BUTTON_SIZE}px;"
             f" min-height: {ACTION_BUTTON_SIZE}px; max-height: {ACTION_BUTTON_SIZE}px; font-size: 16px;"
-            f" font-weight: 700; color: {palette['fm_text']}; border: 1px solid transparent; border-radius: 6px;"
-            " background: transparent; padding: 0 0 4px 0; }"
-            f"QToolButton#toolButton_agent_more:hover {{ background: {palette['fm_hover']}; }}"
+            f" font-weight: 700; color: {palette['fm_text']}; border: 1px solid {palette['fm_group_border_on']};"
+            f" border-radius: 6px; background: {palette['fm_group']}; padding: 0; }}"
+            f"QToolButton#toolButton_agent_more:hover {{ background: {palette['fm_hover']};"
+            f" border-color: {palette['fm_field_hover']}; }}"
+            f"QToolButton#toolButton_agent_more:pressed"
+            f" {{ background: {palette['fm_active']}; border-color: {palette['fm_active_border']}; }}"
             f"QToolButton#toolButton_agent_more:focus {{ border-color: {palette['fm_accent']}; }}"
             # The frame alone paints the background: a viewport or a page with one of its own squares the corners.
             "QScrollArea#scrollArea_agent_welcome > QWidget#qt_scrollarea_viewport, QWidget#widget_agent_welcome"
@@ -1999,6 +2012,11 @@ class AgentPanel(QFrame):
         if welcome is not None:
             self.welcome_icon.setPixmap(welcome.pixmap(WELCOME_ICON_SIZE, WELCOME_ICON_SIZE))
         self.activity_icon.refresh_look(dark)
+        self.activity_menu.set_look(palette)
+        more = render_icon("agent_more", dark, palette["fm_text"])
+        if more is not None:  # the text "\u22ef" stays its name, and its look without QtSvg
+            self.more_button.setIcon(more)
+            self.more_button.setIconSize(QSize(MORE_ICON_SIZE, MORE_ICON_SIZE))
 
     def _refresh_action_icons(self, dark: bool) -> None:
         """One icon language for the toolbar, menus and recipe actions, in either theme."""
@@ -2024,7 +2042,8 @@ class AgentPanel(QFrame):
             if button is not None:
                 icon = render_icon(key, dark)
                 button.setIcon(icon if icon is not None else self.style().standardIcon(fallback))
-        for name, key in (("sources_menu", "projection"), ("models_menu", "agent"), ("settings_action", "settings"),
+        for name, key in (("sources_menu", "projection"), ("models_menu", "agent"), ("area_menu", "layers"),
+                          ("settings_action", "settings"),
                           ("setup_action", "settings"), ("tour_action", "help"), ("help_menu", "help"),
                           ("feedback_action", "agent"), ("save_project_action", "save"),
                           ("history_undo_button", "undo"), ("history_redo_button", "redo"),
@@ -2627,9 +2646,19 @@ class AgentPanel(QFrame):
         self.open_activity_menu()
 
     def open_activity_menu(self) -> None:
-        """The menu of the mark under it (it fills when it opens)."""
+        """The bubble of the mark, pointing at it: filled first, so it is placed by the size of what it says."""
         icon = self.activity_icon
-        self.activity_menu.popup(icon.mapToGlobal(QPoint(0, icon.height())))
+        menu = self.activity_menu
+        self._fill_activity_menu()
+        self._activity_menu_filled = True
+        menu.set_header(phase_label(icon.display_phase), icon.phase_color() or self._tokens()["fm_accent"])
+        menu.open_from(icon)
+
+    def _on_activity_menu_about_to_show(self) -> None:
+        if self._activity_menu_filled:  # opened by ``open_activity_menu``: not asked twice for the proposals
+            self._activity_menu_filled = False
+            return
+        self._fill_activity_menu()
 
     def activity_entries(self) -> List[Tuple[str, str, Callable[[], None]]]:
         """What a click on the activity mark proposes now, as ``(text, tooltip, what a click does)``; nothing is done

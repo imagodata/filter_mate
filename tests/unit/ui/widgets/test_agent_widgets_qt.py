@@ -453,21 +453,33 @@ class TestThread:
         assert thread.toPlainText().endswith('`batiments`.')  # the transcription keeps what the model wrote
 
     def test_a_confirm_card_answers_once_then_freezes(self, thread):
-        texts = {"chip": "Permission", "heading": "The agent asks", "yes": "Yes", "no": "No",
-                 "always": "Yes for this conversation", "always_tip": "tip", "allowed": "Allowed",
-                 "allowed_always": "Allowed for this conversation", "refused": "Refused"}
+        options = [{"key": key, "title": title, "note": "note " + key} for key, title in (
+            (thread_module.ANSWER_REST, "Allow the rest of this request"),
+            (thread_module.ANSWER_CONVERSATION, "Allow for this conversation"),
+            (thread_module.ANSWER_ALWAYS, "Never ask again"))]
+        texts = {"chip": "Permission", "heading": "The agent asks", "yes": "Yes", "no": "No", "more": "Yes, and…",
+                 "options": options, "allowed": "Allowed", "allowed_rest": "Allowed for the rest of this request",
+                 "allowed_always": "Allowed for this conversation", "allowed_standing": "Allowed, and never asked again",
+                 "refused": "Refused"}
         card = thread.add_confirm_card(texts, "Export communes?", True)
         answers = []
         card.answered.connect(answers.append)
         _run()  # a widget added to a shown layout is shown at the next turn of the event loop
-        assert card.always_button is not None and card.always_button.isVisibleTo(thread)
-        card.always_button.click()
+        assert card.options == thread_module.CONFIRM_OPTIONS
+        assert card.more_button is not None and card.more_button.isVisibleTo(thread)
+        assert not card.options_frame.isVisibleTo(thread)  # the options wait for "Yes, and…"
+        card.more_button.click()
+        assert card.options_frame.isVisibleTo(thread)
+        card.option_buttons[thread_module.ANSWER_CONVERSATION].click()
         card.no_button.click()  # gone, and the card answered already
-        assert answers == ["conversation"] and card.done and card.result.text() == "Allowed for this conversation"
-        assert not card.yes_button.isVisibleTo(thread)
+        card.option_buttons[thread_module.ANSWER_ALWAYS].click()
+        assert answers == ["conversation"] and card.done and card.answer == "conversation"
+        assert card.result.text() == "Allowed for this conversation"
+        assert not any(button.isVisibleTo(thread) for button in (card.yes_button, card.no_button, card.more_button,
+                                                                  *card.option_buttons.values()))
         assert "Export communes?" in thread.toPlainText() and "Allowed for this conversation" in thread.toPlainText()
-        plain = thread.add_confirm_card(texts, "Remove?", False)
-        assert plain.always_button is None
+        plain = thread.add_confirm_card(texts | {"options": []}, "Remove?", False)
+        assert plain.more_button is None and plain.options == ()
         plain.finish("no")  # Stop: the controller closes it
         assert plain.done and plain.result.text() == "Refused" and "Remove?\n   Refused" in thread.toPlainText()
 

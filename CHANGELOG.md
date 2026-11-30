@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The work area of the agent moves from the row under the line to the menu "⋯". The chip "Area: ..." is gone: the area is
+  automatic (the project, else the visible map) unless the user chooses, and the submenu **Area** of the menu "⋯"
+  (`ui/widgets/agent_area_menu.py`) says what it is now in its title (`Area: Project (automatic)`, `Area: Map`) and
+  offers automatic, the data of the project, the visible map or one layer. Nothing changes for the tools or for the
+  choice kept in the project file. No new string: the 34 catalogs already hold them. Test: `check_agent_area_menu.py`.
+- Agent, the activity mark moves without a restart: its points in orbit and its ring are painted over the still mark
+  (QPainter, about 60 frames a second while something moves, no timer once it is still) from a motion that carries its
+  angle and its breath from one state to the next; a change of state, of pace (the reasoning effort), of theme or of
+  hover speeds up, slows down, turns back and fades smoothly instead of starting the animation again; the still
+  picture of the old state fades into the new one. Under the pointer its center disk and the mark of the state grow
+  smoothly to 1.6 times their size, without a new picture. Its menu is a bubble pointing at the mark (above or under it as the
+  screen allows) with the state of the agent as its header. The menu button ⋯ is drawn larger in a framed square.
+  Tests: `tests/unit/ui/widgets/test_agent_activity_qt.py`, `tests/qgis_headless/check_agent_activity_states.py`.
 - Agent accent color: the new default mode **Automatic** follows QGIS first (the palette of a UI theme other than *default*, such as Night Mapping), then the Windows accent color, then the palette accent of macOS and Linux; **FilterMate color** stays an explicit choice and **Custom color** (a swatch next to the choice in the Provider tab) forces a color of your own. Every color keeps its contrast on the theme, and the look follows a change of palette or theme live. The former option is not read: with nothing chosen yet, everyone starts on Automatic.
 
 ## [5.1.4] - 2026-11-30
