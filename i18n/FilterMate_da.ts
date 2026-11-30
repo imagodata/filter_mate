@@ -16186,6 +16186,21 @@ Mappe: {6}</translation>
         <translation>tjenesten kunne ikke læses til ende: intet blev gemt</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>tjenesten oplyste ikke, hvor mange objekter en del af området indeholder: intet blev gemt</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>mere end {0} objekter ligger i en for lille del af området til at kopiere det i stykker: intet blev gemt. Kopier et mindre område, eller filtrer laget.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>tjenesten gav flere objekter, end den havde talt i området: intet blev gemt</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>den lokale kopi kunne ikke skrives (disken er muligvis fuld): intet blev gemt</translation>

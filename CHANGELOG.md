@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, work area (audit of 2026-11-30): the extent of a place given as an area is read in degrees. `find_place`
+  answers a WKT in degrees with no SRID; given as `area` to `add_service_layer` or `local_copy` on a map in Lambert 93
+  or in Web Mercator, it was read in the metres of the map: an empty copy, or the layer left on a wrong area. A WKT
+  with no CRS said whose numbers are longitudes and latitudes is now read in EPSG:4326 when the map is projected
+  (`work_area.wkt_crs`), and the answer says so; an `SRID=n;` prefix or `crs` is never guessed over, and the view of
+  `map_context` stays in the CRS of the map. A local copy the user made from the dock, copied again by the agent
+  (`local_copy` with action again), stays next to the project: it was replaced by a temporary file and deleted.
+  `add_osm_features` says the area it really takes when none is given (the data of the project, else the map).
+
 - Agent, security (audit of 2026-11-30, #732): a **No** on a permission card stays a No. "Allow the rest of this
   request", answered afterwards on the card of another call of the same turn, made the refused calls run; the rest no
   longer covers what was refused in the request, and the model that comes back to it is asked again. `remove_widget`
@@ -18,6 +27,19 @@ All notable changes to FilterMate will be documented in this file.
   its fixed values, no expression nor text computed by another step). `describe_algorithm` says it in
   `outside_note`. An extent or a point given as a list is made of numbers.
 
+- Web layers, a large local copy asked from the chat is made in pieces instead of refused: when the server counts more
+  than `APP.OPTIONS.STREAM_COPY.auto_features` (10,000) features in the area and at most the new
+  `chat_max_features` (100,000, never more than `max_features`), `local_copy` cuts the area in four, again where a part
+  still holds more than `auto_features` (one `resultType=hits` count each, nothing downloaded), and reads each piece in
+  turn into one GeoPackage. A feature on the edge of two pieces is written once (known by its values and geometry, no
+  key of the service needed). Stop and the bound of time are checked between the counts and the pieces, the task bar
+  shows the progress piece by piece, and the chat waits `chat_timeout_seconds` for each piece, never more than
+  `timeout_seconds`. The copy is complete only when it holds what the server counted; more than counted, a part too
+  dense to cut, a part the server does not count, or Stop: nothing is kept. Above `chat_max_features` the copy is
+  still refused, with the count, the ceiling and what to do (a smaller area, or the filters of the service). A copy
+  again of a copy made in pieces is counted and made in pieces again. Up to 10,000 nothing changes. Counts are no
+  longer asked under the read cap of a layer (`maxNumFeatures`). Skill `open-data` v10; `check_stream_copy.py`
+  (`check_pieces`: the points of an area of 24,000 in four pieces against the truth, the ceiling, Stop in a piece).
 - Agent, the skills `configuration`, `workflows`, `charts`, `terrain`, `basemaps` and `datasets` shortened in depth, as
   #713 did for the others: every rule, guard, limit and refusal kept; cut what the descriptions of their tools already
   say, repeated prose, examples that said the same, and the references to other skills where the skill is enough

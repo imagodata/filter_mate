@@ -56,6 +56,10 @@ DEFAULT_TIMEOUT_SECONDS = 600.0
 # The dock keeps its own, larger, bounds: the user asks for that copy themselves.
 DEFAULT_AUTO_FEATURES = 10_000
 DEFAULT_CHAT_SECONDS = 120.0
+# Above ``auto_features`` and up to this many, the chat copies the area in pieces of at most ``auto_features`` each, into
+# one file (2026-11-30); above it nothing is copied. Ten pieces of a Géoplateforme: some minutes, within the bound of
+# the dock.
+DEFAULT_CHAT_MAX_FEATURES = 100_000
 # A WMS draws at any resolution: never finer than twice what the screen shows now.
 SCREEN_DETAIL = 2.0
 TILE_SIZE = 256
@@ -205,6 +209,140 @@ def finest_resolutions(native: Sequence[float], screen_resolution: float) -> Tup
     if isinstance(screen_resolution, (int, float)) and math.isfinite(screen_resolution) and screen_resolution > 0:
         return (float(screen_resolution) / SCREEN_DETAIL,)
     return ()
+
+
+# --- a copy in pieces (2026-11-30) ---------------------------------------------------------------------------------
+#
+# A copy of features asked by the chat is one read up to ``auto_features`` features in the area. Above, up to
+# ``chat_max_features``, the area is cut in four, again and again where the server counts more than ``auto_features``
+# (one small count each, nothing read), and each piece is read in turn into the same GeoPackage: Stop and the bound of
+# time are checked between pieces too. A feature that crosses the edge of two pieces is given by both: it is written
+# once (``SeenFeatures``). The copy is complete only when it holds what the server counted in the whole area.
+
+WHOLE, PIECES, TOO_MANY = "whole", "pieces", "too_many"
+# A piece a quarter of its parent: eight levels cut a side in 256. Past that, the features that remain meet in one
+# place (large features that cross the whole area, or a server that counts each box the same): cutting does not help.
+PIECES_MAX_DEPTH = 8
+NOT_COUNTED, TOO_DENSE = "not_counted", "too_dense"
+
+
+def copy_in(count: Optional[int], auto_features: int, most: int) -> str:
+    """How the chat copies an area the server says holds ``count`` features: ``WHOLE`` in one read (up to
+    ``auto_features``, or not counted: the read is bounded anyway), ``PIECES`` above, up to ``most``, ``TOO_MANY`` above
+    ``most``. ``most`` below ``auto_features`` copies nothing in pieces."""
+    if count is None or count < 0 or count <= auto_features:
+        return WHOLE
+    return PIECES if count <= most else TOO_MANY
+
+
+def pieces_seconds(count: int, auto_features: int, chat_seconds: float, most_seconds: float) -> float:
+    """The longest a copy in pieces reads its service: the bound of the chat for each piece of ``auto_features`` the
+    area holds, never more than the bound of a copy of the dock (``most_seconds``)."""
+    pieces = math.ceil(max(1, count) / max(1, auto_features))
+    return min(float(most_seconds), float(chat_seconds) * pieces)
+
+
+def count_budget(count: int, cap: int) -> int:
+    """How many counts a copy in pieces may ask of the server: eight for each piece the area needs at the least."""
+    return max(64, 8 * math.ceil(max(1, count) / max(1, cap)))
+
+
+class PiecesError(ValueError):
+    """The area cannot be cut in pieces: ``reason`` is ``NOT_COUNTED`` or ``TOO_DENSE``."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+Box = Tuple[float, float, float, float]
+
+
+def quarters(box: Box) -> Tuple[Box, Box, Box, Box]:
+    """The four quarters of ``(x_min, y_min, x_max, y_max)``; they share their edges, so that together they hold every
+    point of the box (a feature on an edge is in two of them)."""
+    x_min, y_min, x_max, y_max = box
+    x_mid, y_mid = (x_min + x_max) / 2.0, (y_min + y_max) / 2.0
+    return ((x_min, y_min, x_mid, y_mid), (x_mid, y_min, x_max, y_mid),
+            (x_min, y_mid, x_mid, y_max), (x_mid, y_mid, x_max, y_max))
+
+
+def pieces(box: Box, count: Optional[int], count_of, cap: int, max_depth: int = PIECES_MAX_DEPTH,
+           max_counts: Optional[int] = None):
+    """The pieces of ``box`` to read, ``(box, count)`` each holding at most ``cap`` features, none empty; depth first,
+    so that the first piece is read soon after the first counts.
+
+    ``count`` is what the server said ``box`` holds (None: asked of ``count_of``); ``count_of(box)`` asks the server for a
+    box, None when it does not say. A generator: each count is asked when the piece before it was taken, so that a
+    caller that stops taking pieces asks nothing more.
+
+    Raises:
+        PiecesError: ``NOT_COUNTED`` when the server does not say what a box holds; ``TOO_DENSE`` when a box cut
+            ``max_depth`` times still holds more than ``cap``, or when more than ``max_counts`` counts would be asked.
+    """
+    stack = [(tuple(box), count, 0)]
+    asked = 0
+    while stack:
+        current, held, depth = stack.pop()
+        if held is None:
+            if max_counts is not None and asked >= max_counts:
+                raise PiecesError(TOO_DENSE)
+            asked += 1
+            held = count_of(current)
+            if held is None or held < 0:
+                raise PiecesError(NOT_COUNTED)
+        if held == 0:
+            continue
+        if held <= cap:
+            yield current, held
+            continue
+        if depth >= max_depth:
+            raise PiecesError(TOO_DENSE)
+        stack.extend((part, None, depth + 1) for part in reversed(quarters(current)))
+
+
+def feature_identity(values: Sequence[Any], geometry: bytes) -> bytes:
+    """What a feature holds, as a digest: its values (None for NULL) and its geometry (WKB). Two pieces give the same
+    feature of their common edge with the same values and geometry: no key of the service is needed to know it again."""
+    digest = hashlib.blake2b(digest_size=16)
+    for value in values:
+        text = ("N" if value is None else f"{type(value).__name__}:{value!r}").encode("utf-8", "surrogatepass")
+        digest.update(len(text).to_bytes(8, "little"))
+        digest.update(text)
+    shape = bytes(geometry or b"")
+    digest.update(len(shape).to_bytes(8, "little"))
+    digest.update(shape)
+    return digest.digest()
+
+
+class SeenFeatures:
+    """The features the pieces read before this one wrote: a feature of an edge, given again by the next piece, is not
+    written twice.
+
+    Inside one piece every feature is kept, even two alike: two features with the same values and geometry are two
+    features of the service, and every box that holds one holds the other, so the first piece that gives them gives
+    both. The pieces after it give them again and write neither.
+    """
+
+    def __init__(self) -> None:
+        self._before: set = set()
+        self._piece: set = set()
+
+    def take(self, identity: bytes) -> bool:
+        """Whether to write the feature ``identity`` of the piece being read."""
+        if identity in self._before:
+            return False
+        self._piece.add(identity)
+        return True
+
+    def piece_written(self) -> None:
+        """The piece is in the file: the pieces after it do not write its features again."""
+        self._before |= self._piece
+        self._piece = set()
+
+    def piece_dropped(self) -> None:
+        """The piece is read again from its start (its features were not written)."""
+        self._piece = set()
 
 
 def bounded_number(value: Any, default: float, low: float, high: float) -> float:

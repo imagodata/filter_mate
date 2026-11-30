@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>无法读完服务内容：未保留任何内容</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>服务未说明区域中某一部分包含多少个要素：未保留任何内容</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>区域中有一部分包含超过 {0} 个要素，且太小而无法再分块复制：未保留任何内容。请复制更小的区域，或过滤该图层。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>服务返回的要素多于其在该区域中统计的数量：未保留任何内容</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>无法写入本地副本（磁盘可能已满）：未保留任何内容</translation>

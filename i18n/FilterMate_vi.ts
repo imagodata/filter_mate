@@ -16186,6 +16186,21 @@ Thư mục: {6}</translation>
         <translation>không đọc được dịch vụ đến hết: không giữ lại gì</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>dịch vụ không cho biết một phần của vùng chứa bao nhiêu đối tượng: không giữ lại gì</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>hơn {0} đối tượng nằm trong một phần quá nhỏ của vùng để có thể sao chép theo từng phần: không giữ lại gì. Hãy sao chép vùng nhỏ hơn, hoặc lọc lớp.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>dịch vụ trả về nhiều đối tượng hơn số nó đã đếm trong vùng: không giữ lại gì</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>không thể ghi bản sao cục bộ (đĩa có thể đã đầy): không giữ lại gì</translation>

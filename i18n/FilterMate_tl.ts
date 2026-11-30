@@ -16186,6 +16186,21 @@ Folder: {6}</translation>
         <translation>hindi nabasa hanggang dulo ang serbisyo: walang naitago</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>hindi sinabi ng serbisyo kung ilang feature ang nasa isang bahagi ng area: walang naitago</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>mahigit {0} feature ang nasa isang bahagi ng area na masyadong maliit para kopyahin ito nang pira-piraso: walang naitago. Kopyahin ang mas maliit na area, o i-filter ang layer.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>nagbigay ang serbisyo ng mas maraming feature kaysa sa binilang nito sa area: walang naitago</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>hindi masulat ang lokal na kopya (maaaring puno ang disk): walang naitago</translation>

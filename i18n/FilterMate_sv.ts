@@ -16186,6 +16186,21 @@ Mapp: {6}</translation>
         <translation>tjänsten kunde inte läsas till slutet: inget sparades</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>tjänsten angav inte hur många objekt en del av området innehåller: ingenting sparades</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>fler än {0} objekt ligger i en för liten del av området för att kopiera det i delar: ingenting sparades. Kopiera ett mindre område eller filtrera lagret.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>tjänsten gav fler objekt än den hade räknat i området: ingenting sparades</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>den lokala kopian kunde inte skrivas (disken kan vara full): ingenting sparades</translation>

@@ -16186,6 +16186,21 @@ Map: {6}</translation>
         <translation>de dienst kon niet tot het einde worden gelezen: er is niets bewaard</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>de dienst heeft niet gemeld hoeveel objecten een deel van het gebied bevat: er is niets bewaard</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>meer dan {0} objecten liggen in een te klein deel van het gebied om het in stukken te kopiëren: er is niets bewaard. Kopieer een kleiner gebied of filter de laag.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>de dienst gaf meer objecten dan hij in het gebied had geteld: er is niets bewaard</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>de lokale kopie kon niet worden geschreven (de schijf is mogelijk vol): er is niets bewaard</translation>

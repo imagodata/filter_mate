@@ -16186,6 +16186,21 @@ Pasta: {6}</translation>
         <translation>não foi possível ler o serviço até ao fim: nada foi guardado</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>o serviço não indicou quantos elementos contém uma parte da área: nada foi guardado</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>mais de {0} elementos encontram-se numa parte demasiado pequena da área para a copiar por partes: nada foi guardado. Copie uma área mais pequena, ou filtre a camada.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>o serviço devolveu mais elementos do que contou na área: nada foi guardado</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>não foi possível escrever a cópia local (o disco pode estar cheio): nada foi guardado</translation>

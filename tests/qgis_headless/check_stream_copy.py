@@ -9,6 +9,9 @@ the project file keeps the service and finds the copy again when it is read; the
 The servers are those of check_stream_extent_clip.py (a WFS 2.0 of 5000 points, a tile server whose tiles say their
 level and place by their color, a WMS).
 
+2026-11-30: above auto_features the chat copies an area in pieces into one file (check_pieces: 24,000 points, each once,
+the ceiling, Stop in the middle of the pieces).
+
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
 import os
@@ -18,6 +21,7 @@ import threading
 import time
 import zipfile
 from http.server import ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -29,6 +33,20 @@ from qgis.core import (  # noqa: E402
 RESULTS = fixture.RESULTS
 check = fixture.check
 CRS = QgsCoordinateReferenceSystem("EPSG:3857")
+SLOW = {"seconds": 0.0}  # each page of features the server of check_pieces answers after this long
+PAGES = []  # (bbox, filter) of every page of features asked of that server, when it arrives (before the wait)
+
+
+class SlowWfs(fixture.WfsHandler):
+    def do_GET(self):
+        query = {key.lower(): value[0] for key, value in parse_qs(urlsplit(self.path).query).items()}
+        asked = int(query.get("count", query.get("maxfeatures", 1000)))
+        # The counts and the probe of one feature QGIS sends when it opens a layer answer at once.
+        if query.get("request", "").lower() == "getfeature" and query.get("resulttype") != "hits" and asked > 1:
+            PAGES.append((query.get("bbox", ""), query.get("filter", "")))
+            if SLOW["seconds"]:
+                time.sleep(SLOW["seconds"])
+        return super().do_GET()
 
 
 def wait_for(condition, seconds=120.0):
@@ -268,6 +286,20 @@ def check_wfs(actions, folder):
     check("WFS: its filter is on the copy", layer.subsetString() == '"num" < 3000'
           and sorted(f["num"] for f in layer.getFeatures()) == [n for n in expected if n < 3000],
           layer.subsetString())
+    # A copy the user made from the dock is kept next to the project: copied again by the agent, it stays there
+    # (audit of 2026-11-30: the new copy went to the temporary files of QGIS and the durable one was deleted).
+    from filter_mate.adapters.agent import data_store
+    from filter_mate.adapters.public_api import stream_copy as tool
+    kept_in = os.path.dirname(record.path) if record is not None else ""
+    try:
+        answer = tool.local_copy(layer.name(), action="again")
+    except ValueError as exc:
+        answer = str(exc)
+    anew = stream_copy.record_of(layer)
+    check("WFS: a copy of the dock copied again by the agent stays next to the project",
+          anew is not None and not data_store.is_managed(anew.path) and os.path.dirname(anew.path) == kept_in
+          and os.path.isfile(anew.path) and anew.features == len(expected) and layer.subsetString() == '"num" < 3000',
+          (answer, anew and anew.path, kept_in))
     path = os.path.join(folder, "etude.qgz")
     project.write(path)
     xml = project_xml(path)
@@ -388,6 +420,123 @@ def check_wfs(actions, folder):
     server.shutdown()
 
 
+def check_pieces(actions):
+    """2026-11-30: above auto_features (10,000) the chat copies the area in pieces into one file, each feature once, up
+    to chat_max_features; above it nothing is copied; Stop in the middle of the pieces ends the copy and keeps nothing."""
+    import glob
+    from filter_mate.adapters.agent import bounded_http, data_store
+    from filter_mate.adapters.public_api import stream_copy as tool
+    from filter_mate.adapters.qgis import stream_copy
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    from filter_mate.config.config import ENV_VARS
+    from qgis.PyQt.QtCore import QTimer
+    if not supports_reply_validation():
+        return
+    options = ENV_VARS["CONFIG_DATA"]["APP"]["OPTIONS"]["STREAM_COPY"]
+    saved = dict(options)
+    options.update({"timeout_seconds": {"value": 600}, "auto_features": {"value": 10000},
+                    "chat_max_features": {"value": 100000}, "chat_timeout_seconds": {"value": 120}})
+    server = ThreadingHTTPServer(("127.0.0.1", 0), SlowWfs)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    project = QgsProject.instance()
+    layer = fixture.wfs_layer(server.server_port, "big")
+    layer.setName("Grands")
+    check("pieces: the layer of 24,000 points opens", layer.isValid())
+    # The whole grid; the middle lines (x = 990, y = 590) are on the edges of two quarters. The truth is what the
+    # server holds there: check_wfs took five points out of it (fixture.REMOVED, a service that changed).
+    x1, y1, x2, y2 = -10, -10, 1990, 1190
+    area = f"POLYGON(({x1} {y1}, {x2} {y1}, {x2} {y2}, {x1} {y2}, {x1} {y1}))"
+    truth = sorted(n for n in range(fixture.BIG_TOTAL) if n not in fixture.REMOVED
+                   and x1 <= fixture.big_position(n)[0] <= x2 and y1 <= fixture.big_position(n)[1] <= y2)
+    print(f"   pieces: {len(truth)} points in the area", flush=True)
+    del fixture.ASKED[:]
+    started = time.monotonic()
+    try:
+        answer = tool.local_copy("Grands", extent_wkt=area, crs="EPSG:3857")
+        said = ""
+    except ValueError as exc:
+        answer, said = {}, str(exc)
+    print(f"   pieces: {answer.get('feature_count')} features in {time.monotonic() - started:.1f} s, "
+          f"{len(fixture.ASKED)} requests", flush=True)
+    counts = [entry for entry in fixture.ASKED if entry["hits"]]
+    reads = [entry for entry in fixture.ASKED if not entry["hits"] and entry["sent"] > 1]
+    notes = " ".join(answer.get("notes") or ())
+    check("pieces: the features of the area, over the limit of one read, copied in four pieces, said complete",
+          answer.get("reads") == "local copy" and answer.get("feature_count") == len(truth) > 10000
+          and answer.get("complete") is True and "4 pieces" in notes and layer.providerType() == "ogr",
+          (said, answer))
+    copied = sorted(feature["num"] for feature in layer.getFeatures()) if layer.providerType() == "ogr" else []
+    check("pieces: every point of the area once, none twice (those of the edges of two pieces neither)",
+          copied == truth, (len(copied), len(set(copied)), len(truth)))
+    check("pieces: the server counted the area and its quarters, and was read piece by piece, never more than the "
+          "limit of one read at a time",
+          len(counts) >= 5 and counts[0]["matched"] == len(truth)
+          and len({(entry["bbox"], entry["filter"]) for entry in reads}) >= 4
+          and all(entry["matched"] <= 10000 for entry in reads),
+          ([entry["matched"] for entry in counts], sorted({entry["matched"] for entry in reads})))
+    tool.local_copy("Grands", action="back")
+
+    options["chat_max_features"] = {"value": 20000}
+    del fixture.ASKED[:]
+    try:
+        tool.local_copy("Grands", extent_wkt=area, crs="EPSG:3857")
+        said = ""
+    except ValueError as exc:
+        said = str(exc)
+    sent = sum(entry["sent"] for entry in fixture.ASKED)
+    check("pieces: above chat_max_features nothing is copied, the refusal gives the count, the ceiling and what to do",
+          f"{len(truth):,} features" in said and "20,000 at most" in said and "in pieces" in said and "smaller extent_wkt" in said
+          and "Never add the layer again" in said and sent < 5 and layer.providerType() == "WFS", (said, sent))
+    options["chat_max_features"] = {"value": 100000}
+
+    store = data_store.store_for(project).root
+
+    def files():
+        return set(glob.glob(os.path.join(store, "**", "Grands_*.gpkg"), recursive=True))
+
+    before = files()
+    del fixture.ASKED[:]
+    del PAGES[:]
+    SLOW["seconds"] = 1.5  # a page then waits: a piece reads for some seconds, whatever the size of the pages QGIS asks
+    # Stop once the second piece is being read (its first page asked and waiting), never later than 60 s.
+    at_stop = []
+    started = time.monotonic()
+
+    def stop_in_a_piece():
+        if not at_stop and (len(set(PAGES)) >= 2 or time.monotonic() - started > 60):
+            at_stop.append((len(set(PAGES)), sum(1 for entry in fixture.ASKED if entry["hits"]), time.monotonic()))
+            bounded_http.abort_active()
+
+    watch = QTimer()
+    watch.setInterval(50)
+    watch.timeout.connect(stop_in_a_piece)
+    watch.start()
+    try:
+        tool.local_copy("Grands", extent_wkt=area, crs="EPSG:3857")
+        said = "copied"
+    except ValueError as exc:
+        said = str(exc)
+    watch.stop()
+    after_stop = time.monotonic() - at_stop[0][2] if at_stop else -1.0
+    # The counts QGIS may serve from its network cache (the same area as the first copy): said, not checked.
+    print(f"   pieces: Stop after {at_stop[0][2] - started:.1f} s, {at_stop[0][0]} pieces asked, {at_stop[0][1]} counts "
+          f"reached the server" if at_stop else "   pieces: never stopped", flush=True)
+    check("pieces: Stop while the second piece is read gives the hand back within seconds, the layer on its service",
+          at_stop and at_stop[0][0] >= 2 and 0 <= after_stop < 4 and "canceled" in said
+          and layer.providerType() == "WFS" and stream_copy.record_of(layer) is None,
+          (at_stop[:1] and at_stop[0][:2], round(after_stop, 1), said))
+    wound_down = time.monotonic()
+    ended = wait_for(lambda: layer.id() not in actions._tasks, 120)
+    print(f"   pieces: the task ended {time.monotonic() - wound_down:.1f} s after the hand was given back", flush=True)
+    check("pieces: after Stop the task ends and no part of the copy is kept", ended and files() == before,
+          sorted(files() - before))
+    SLOW["seconds"] = 0.0
+    options.clear()
+    options.update(saved)
+    project.removeMapLayer(layer.id())
+    server.shutdown()
+
+
 def check_review(actions, folder, port, server):
     """What the review of 22 November found on web maps: Copy again cancelled or past the budget, a copy clipped by
     another layer, the opacity of a web map opened offline."""
@@ -467,6 +616,7 @@ def main():
     check_export(server.server_port)
     check_agent_tool(server.server_port)
     check_wfs(actions, folder)
+    check_pieces(actions)
     project.setFileName(os.path.join(folder, "etude.qgz"))
     check_review(actions, folder, server.server_port, server)  # shuts the map server down: last
     actions.stop()
