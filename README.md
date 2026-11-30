@@ -2,7 +2,7 @@
 
 **🧭 Explore, 🔍 filter and 📦 export vector 🗺️, raster 🏔️ and LiDAR point cloud ☁️ layers in QGIS, from one panel.**
 
-[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.1.3-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
+[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.1.4-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
 [![QGIS 3.22 → 4.x](https://img.shields.io/badge/QGIS-3.22%20%E2%86%92%204.x%20%C2%B7%20Qt5%20%2F%20Qt6-589632)](https://plugins.qgis.org/plugins/filter_mate)
 [![Tests](https://github.com/imagodata/filter_mate/actions/workflows/test.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/test.yml)
 [![QGIS headless](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml)
@@ -43,53 +43,46 @@ exports from a typed or dictated request, with the model you choose.
 
 ---
 
-## ✨ New in 5.1.3
+## ✨ New in 5.1.4
 
-- **Find datasets and suitable sources.** Ask which data fits a place and a task, including when the relevant
-  sources are disabled. Optional Web search finds candidate portals and services; review, test and add a proposed
-  source in a prefilled Sources form. Recommendations leave activation and layer loading to your choice.
-- **Conversations you can reopen.** **New conversation** archives the exchanges. **History → Conversations**
-  reopens them in their original project or shows other projects' conversations for consultation, without replaying
-  actions. Model context resumes only when the provider, server, account, model and sharing settings are compatible.
-- **Agent data in memory.** Downloaded and generated layers stay in project memory where possible.
-  **⋯ → Save project and layers…** asks where to save the project and its in-memory agent datasets.
-  Saved datasets sit beside the project; providers that need files use the chosen folder for outputs and working
-  files. Closing the project releases unsaved memory datasets. Save suggestions can be hidden until QGIS restarts.
-- **Exports and edits with a chosen destination.** The first agent export asks for a default folder and remembers
-  it. Saving pending layer edits to the source needs a separate confirmation, with the affected layers listed.
-- **Links to the result.** Click a layer name to reveal it in QGIS's Layers panel. Open exported files,
-  their containing folders and web sources directly from the conversation.
-- **Processing models and providers.** Discover and run compatible algorithms from installed providers, including
-  GDAL, GRASS, SAGA and PDAL, and registered models. Managed output budgets reject oversized results before adding
-  their layers; these budgets do not cap all QGIS memory.
-- **Microphone dictation and tests.** Click the microphone beside the input to record, then click again to transcribe.
-  **⋯ → Settings… → Integrations → Set up the microphone…** offers a local OpenAI-compatible service, OpenAI or Mistral, independently of the
-  chat provider. Test the microphone level and a ten-second transcription before saving your settings.
-  Dictation stays in RAM for up to two minutes; the text goes into the draft for review before Send.
-- **CRS advice and smooth navigation.** Assess whether the current project CRS suits the data and intended use.
-  Zoom transitions stop when you navigate manually, and **Previous view** returns to the starting extent in one step.
-  Selection and highlighting use cancellable background reads that preserve intervening manual selections.
-- **QGIS controls from the chat.** Discover available actions and existing plugin panels, open attribute tables
-  and layer properties, or switch to a supported map tool. Properties open after the response finishes.
-- **Guide a running request.** **Push** steers the current request; **Queue** keeps a message for later, with
-  **Send now** when needed. **Ctrl+Shift+Enter** uses the other mode for one message; **Esc** stops the run.
-- **Lighter agent context.** Loaded skills are reused, recent instructions survive tool-result trimming, and shared
-  notes refresh when another QGIS session changes them. Recent agent actions are translated in all 34 languages;
-  the new microphone controls and errors include French translations.
-- **Consistent selections and local copies.** Background expressions use the project's variables, measurement units,
-  CRS and ellipsoid. GeoPackage copies keep their SQLite filters when a project reopens; a cancelled or failed
-  copy-again operation restores the previous copy and its filter.
-- **Respond, Propose or Act.** Read without changing the project, approve each proposed change, or follow the
-  permissions saved in the settings. Memory proposals stay yours to accept or refuse.
-- **Reasoning effort when supported.** An optional menu offers the levels supported by the selected model, with
-  **Automatic** keeping the provider's default. The choice is remembered per model and server and applies to the next
-  request without clearing the conversation.
-- **Charts and clearer navigation.** Standard charts render in QGIS 3 and 4; combine them into vector infographics
-  and export them as images, PDF, SVG or an offline HTML page. A persistent activity icon follows the agent's task;
-  local busy cursors preserve QGIS map tools. Long model names stay readable in tooltips, and EXPLORING keeps its
-  source-layer chooser when FILTERING is hidden.
+- **Four modes: Answer, Propose, Act and Auto.** Answer reads without changing the project; Propose asks before each
+  change; Act brings in data from the sources you ticked without asking, and still asks before writing files,
+  removing layers, deleting features or running code; Auto also runs those alone and asks only for code, FilterMate
+  settings and connectors. Auto is never a default: pick it from the mode menu. Protected layers and tools set to
+  *Never* are refused in every mode. 5.1.3 settings are migrated on first start.
+- **Permission cards in plain words.** Each card says what this call does, not what its tool can do, and answers from
+  the keyboard (focus on **No**, Y/N). **Yes, and…** offers *Allow for this conversation*, *Allow the rest of this
+  request* and *Never ask again*. A call that would fail for sure is refused before any question.
+- **The agent looks at the map, then proposes.** Click the activity mark at rest: the agent reads the map and offers
+  two to four actions. After a request that changed the map, up to three buttons suggest a better CRS, a layer order,
+  labels or distinct colours. Nothing changes until you click.
+- **Layers arrive placed and styled.** Points over lines over polygons over rasters, basemaps at the bottom, with a
+  readable style; the agent knows the order and the style of each layer when it answers.
+- **Web layers sized to the work area.** Every tool that takes an area uses the place you name, else the extent of the
+  project's data, else the map view. A WFS layer is counted first: up to 10,000 features it is copied, above that it
+  stays on its service, cut to the area, and values, previews and statistics read that area. No duplicate layers of the
+  same service. OpenStreetMap is the default for buildings, roads and water when it is ticked beside the IGN. The
+  French cadastre comes as vectors (Parcellaire Express, or the Etalab file of a whole commune).
+- **Agent data in QGIS's temporary folder.** Layers the agent downloads or makes are files in a project folder of
+  QGIS's temporary folder instead of RAM: the dock filters them like any file and QGIS marks them as temporary.
+  **⋯ → Save project and layers…** keeps them beside the project; closing the project empties the folder.
+- **Menus, settings and History redone.** Under the input: the mode in words, the reasoning effort, **History**,
+  **New** and **⋯**. Settings in five tabs (Provider, Sources, Permissions, Memory & history, Integrations). History is a
+  page of the AGENT section, with a Recipes tab. A first-use card switches on OpenStreetMap data, OpenStreetMap tiles
+  and the Photon place search in one click. `/ideas`, `/styles`, `/layout`, `/themes` and `/brainstorm` in the input.
+- **A clearer conversation.** One look for suggestions, change cards, questions, settings, memory and chart cards,
+  with buttons readable in the dark theme. The line after a request reads *Took 14 s · 12,740 tokens*. The accent can
+  follow the system's (**Settings → Provider**), adjusted to stay readable. The reasoning-effort chip shows its level.
+- **Lighter requests.** FilterMate offers the tools and skills a request needs from its words, the project and the
+  mode before the model asks for them, and the skill list is shorter: fewer round trips and smaller requests. A slow
+  local Ollama model is given up to 180 s.
+- **Fixes.** Two QGIS crashes of 5.1.3: a few seconds after the dock opened (QGIS 3.22, 3.28 and builds with QtWebKit),
+  and after a layer on its local copy was moved in the Layers panel. Agent sliders and boxes keep the filter already on
+  their layer. `$area` and `$length` in Processing runs are measured in metres. A cross filter whose source holds
+  invalid polygons works. Undo and Redo also restore favorites and selections, and an agent filter can be undone from
+  the action bar once AGENT is folded. FILTERING shows the cross filter the agent made.
 
-See [the 5.1.3 release notes](CHANGELOG.md#513---2026-11-27) and [the agent documentation](docs/AGENT_MODE.md) for details.
+See [the 5.1.4 release notes](CHANGELOG.md#514---2026-11-30) and [the agent documentation](docs/AGENT_MODE.md) for details.
 
 ## ⚙️ How it works
 
@@ -123,8 +116,8 @@ the original source back, and project files are always saved with the original s
 - 🌐 **Web services and remote files** (WFS, OGC API Features, ArcGIS, WMS / WMTS / XYZ, WCS, vector tiles, remote COPC / EPT): filtered and explored with bounded, cancellable reads, never on the main thread, and with an explicit refusal rather than a silently partial result. A WMS, a WMTS or a tile basemap can itself be a layer to filter: captured over the area, then cut like a local raster.
 - 🤖 **AGENT** (experimental): a chat in the panel that drives FilterMate and QGIS from a sentence, Processing algorithms included, with Claude, Mistral,
   OpenAI or any compatible server, a local Ollama model (the settings help to install it and to download a model). Filters apply at once
-  and each step can be undone; exports and added or removed layers are confirmed in the thread, without stopping QGIS, and its history keeps the requests of every project. Choose Respond, Propose or Act;
-  Act follows the saved autonomy level, the rules per tool and the layers it must never change. Recipes keep a request in the project and run
+  and each step can be undone; exports and added or removed layers are confirmed in the thread, without stopping QGIS, and its history keeps the requests of every project. Choose Answer, Propose, Act or Auto;
+  every mode follows the rules per tool and the layers it must never change. Recipes keep a request in the project and run
   it again without any model, or by themselves each time the edits of their source are saved. When a choice is yours
   it asks with choices to click; *Set up FilterMate* asks the main settings with a few choices, with no model at all
   (offered once per version, and from the menu Vector > FilterMate), and *How FilterMate works* tells the panel
@@ -141,8 +134,8 @@ the original source back, and project files are always saved with the original s
   The **basemaps** skill also finds official regional backgrounds (Brittany, Basque Country, Spain, Switzerland,
   Austria, Netherlands, Japan, United States), searches enabled local catalogs and reuses local raster files.
   See the [regional source list](docs/AGENT_MODE.md#regional-basemaps-and-local-backgrounds).
-- 💾 **Agent data and result links.** Keep downloaded and generated data in memory, then choose where to save the
-  project and its agent datasets. Choose the default export folder in **⋯ → Settings… → Permissions**.
+- 💾 **Agent data and result links.** Downloaded and generated data are files in QGIS's temporary folder until you
+  choose where to save the project and its agent datasets. Choose the default export folder in **⋯ → Settings… → Permissions**.
   Layer links reveal the exact layer in the tree; output actions open the file or its folder. Sources on the web
   open only when you click their links.
 - 🌐 **Dataset and source discovery.** Compare suitable sources from the local catalog, including disabled ones,
@@ -240,7 +233,7 @@ The same operation is available as the `filtermate:cross_filter_from_raster` Pro
 |---|---|
 | 📖 [User guide](https://imagodata.github.io/filter_mate/guide.html) · [Guide utilisateur](https://imagodata.github.io/filter_mate/guide.fr.html) | Step by step: first filter, exploring, predicates and buffers, rasters and point clouds, favorites, export, backends, configuration. |
 | 💡 [Use cases](https://imagodata.github.io/filter_mate/stories.html) · [Cas d'usage](https://imagodata.github.io/filter_mate/stories.fr.html) | Sixteen business questions covering all nine combinations: twelve QGIS recordings and four illustrated recipes, in English and French. |
-| 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: providers, tools, levels of autonomy, undo, recipes, widgets, sources, the built-in MCP server. |
+| 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: providers, tools, modes and permissions, undo, recipes, widgets, sources, the built-in MCP server. |
 | 🔒 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) | AI and data: what the AGENT sends, to whom and when; no account, no telemetry. |
 | 🧩 [docs/SEGMENTATION.md](docs/SEGMENTATION.md) | Objects drawn by SAM: set up, use, Processing, what it is good at, with measured results. |
 | 🖥️ [docs/STANDALONE.md](docs/STANDALONE.md) | FilterMate without the QGIS application: the `filtermate` command, its engine, the browser image. |
