@@ -748,6 +748,17 @@ class TestCrossResult:
         assert result.filtered == ["communes"]
         assert result.warnings == {"communes": "Partial result: the remote time limit was reached."}
 
+    def test_pixels_and_points_are_measures_not_features(self):
+        """2026-11-30 (audit P11): a raster or a point cloud gives its count in its unit, never added to kept."""
+        dem = {"unit": "pixels", "kept": 50, "of": 100, "note": "estimated from the area kept, NoData pixels included"}
+        report = types.SimpleNamespace(
+            error="", done_names=["communes", "dem", "lidar"], failed={}, skipped={},
+            details={"layers": {"communes": {"kept": 9}, "dem": {"kept": None, "measure": dem},
+                                "lidar": {"kept": None, "measure": {"unit": "points", "kept": None, "of": 5000}}}})
+        result = QGISFilterMateAccessor._cross_result(report)
+        assert result.kept == {"communes": 9}
+        assert result.measures == {"dem": dem, "lidar": {"unit": "points", "kept": None, "of": 5000}}
+
 
 class TestPanelOptions:
     """The options of FilterMate's panels: read and set through the panel module, never without the panel."""

@@ -196,3 +196,153 @@ def test_provider_scratch_environment_is_restored_after_failure(tmp_path):
             raise RuntimeError('provider failure')
     assert tempfile.tempdir == previous_python
     assert {key: os.environ.get(key) for key in previous} == previous
+
+
+# --- what reaches a program outside QGIS (audit of 2026-11-30) ---------------------------------------------------------
+
+def provided(provider_id, algorithm_id, definitions):
+    return SimpleNamespace(id=lambda: algorithm_id, provider=lambda: SimpleNamespace(id=lambda: provider_id),
+                           parameterDefinitions=lambda: definitions)
+
+
+class TestOutsideQgis:
+    """GRASS, GDAL, SAGA, a script: the parameters go to a command line or a shell script. A text written by a model
+    would be part of it (grass:v.extract and its "where", gdal:contour and its FIELD_NAME)."""
+
+    @pytest.mark.parametrize("kind, value", [
+        ("string", "1=1$(touch /tmp/pwn)"), ("string", "ELEV --config GDAL_HTTP_PROXY x"), ("field", "a b"),
+        ("string", '" ; id ; "'), ("expression", '"pop" > 100'), ("matrix", [1, "2; id"]), ("number", "1;id"),
+        ("geometry", "POINT(1 2)"), ("range", "1,2 --x"),
+    ])
+    def test_a_text_a_command_would_read_is_not_given(self, project, kind, value):
+        with pytest.raises(ValueError, match="outside QGIS"):
+            tools._value(definition("P", kind), value, True)
+        assert tools._value(definition("P", kind), value) == value  # inside QGIS, as before
+
+    @pytest.mark.parametrize("kind, value", [
+        ("string", "ELEV"), ("field", "pop_2020"), ("number", 12.5), ("boolean", True), ("band", 1),
+        ("matrix", [0, 10, 1, 10, 20, 2]), ("expression", "elevation"), ("datetime", "2026-11-30T10:00:00"),
+    ])
+    def test_a_number_a_flag_or_a_simple_name_is(self, project, kind, value):
+        assert tools._value(definition("P", kind), value, True) == value
+
+    def test_what_filtermate_writes_itself_goes_as_before(self, project):
+        assert tools._value(definition("INPUT", "source"), "points", True) == "points_1a2b"
+        assert tools._value(definition("EXTENT", "extent"), [0, 1, 2, 3], True) == "0,2,1,3"
+        assert tools._value(definition("CRS", "crs"), "EPSG:2154", True) == "EPSG:2154"
+
+    @pytest.mark.parametrize("kind, value", [("extent", [0, 1, 2, "3 $(id)"]), ("point", ["1", 2]),
+                                             ("extent", [0, 1, 2, True])])
+    def test_an_extent_or_a_point_given_as_a_list_is_made_of_numbers(self, project, kind, value):
+        with pytest.raises(ValueError, match="numbers"):
+            tools._value(definition("P", kind), value)
+
+    def test_the_parameters_of_a_run_follow_the_provider(self, project):
+        contour = [definition("INPUT", "raster"), definition("FIELD_NAME", "string", optional=True)]
+        with pytest.raises(ValueError, match="FIELD_NAME: .*outside QGIS"):
+            tools._parameters(provided("gdal", "gdal:contour", contour), {"INPUT": "mnt", "FIELD_NAME": "E --optfile x"})
+        assert tools._parameters(provided("gdal", "gdal:contour", contour), {"INPUT": "mnt", "FIELD_NAME": "ELEV"})[0] == \
+            {"INPUT": "mnt_5e6f", "FIELD_NAME": "ELEV"}
+        native = provided("native", "native:x", [definition("TEXT", "string")])
+        assert tools._parameters(native, {"TEXT": "any text, with $(this)"})[0] == {"TEXT": "any text, with $(this)"}
+
+    def test_an_algorithm_with_no_provider_counts_as_outside(self):
+        assert tools._runs_outside(SimpleNamespace(id=lambda: "x", provider=lambda: None))
+        assert tools._runs_outside(provided("script", "script:mine", []))
+        assert not tools._runs_outside(provided("filtermate", "filtermate:filter", []))
+
+
+def _child(algorithm, sources):
+    return SimpleNamespace(algorithm=lambda: algorithm, algorithmId=lambda: algorithm.id(), isActive=lambda: True,
+                           parameterSources=lambda: sources)
+
+
+def _source(kind, **values):
+    return SimpleNamespace(kind=kind, **{name: (lambda value=value: value) for name, value in values.items()})
+
+
+class TestModelStepsOutsideQgis:
+    @pytest.fixture(autouse=True)
+    def kinds(self, monkeypatch, project):
+        monkeypatch.setattr(tools, "_model_source_kind", lambda source, name: source.kind == name)
+
+    def _model(self, children, inputs=()):
+        return SimpleNamespace(id=lambda: "model:m", childAlgorithms=lambda: children,
+                               parameterDefinitions=lambda: list(inputs),
+                               parameterDefinition=lambda name: next((item for item in inputs if item.name() == name), None),
+                               provider=lambda: SimpleNamespace(id=lambda: "model"))
+
+    def _extract(self):
+        where = definition("where", "string", optional=True)
+        where.defaultValue = lambda: ""
+        return provided("grass", "grass:v.extract", [definition("input", "source"), where])
+
+    def _problem(self, source, inputs=(), others=None):
+        grass = self._extract()
+        child = _child(grass, {"where": [source]})
+        children = dict(others or {}, extract=child)
+        return tools._model_sources_problem(child, grass, self._model(children, inputs))
+
+    def test_a_model_runs_outside_when_one_of_its_steps_does(self):
+        native = provided("native", "native:buffer", [])
+        assert not tools._runs_outside(self._model({"a": _child(native, {})}))
+        assert tools._runs_outside(self._model({"a": _child(native, {}), "b": _child(self._extract(), {})}))
+        nested = self._model({"b": _child(self._extract(), {})})
+        assert tools._runs_outside(self._model({"a": _child(nested, {})}))
+
+    def test_a_fixed_text_of_a_step_outside_is_a_simple_name(self):
+        assert "outside QGIS" in self._problem(_source("StaticValue", staticValue="1=1$(touch /tmp/pwn)"))
+        assert self._problem(_source("StaticValue", staticValue="cat")) == ""
+        assert self._problem(_source("StaticValue", staticValue="")) == ""  # nothing given
+
+    def test_the_own_default_of_the_provider_is_kept(self):
+        grass = self._extract()
+        grass.parameterDefinitions()[1].defaultValue = lambda: "cat > 0"
+        child = _child(grass, {"where": [_source("StaticValue", staticValue="cat > 0")]})
+        assert tools._model_sources_problem(child, grass, self._model({"extract": child})) == ""
+
+    def test_an_expression_cannot_feed_a_step_outside(self):
+        problem = self._problem(_source("ExpressionText", expressionText="[% @text %]"))
+        assert "computed by an expression" in problem and "outside QGIS" in problem
+
+    def test_a_model_input_feeds_it_when_it_is_checked_at_the_run(self):
+        assert self._problem(_source("ModelParameter", parameterName="text"), [definition("text", "string")]) == ""
+        assert "plain value" in self._problem(_source("ModelParameter", parameterName="zone"),
+                                              [definition("zone", "extent")])
+        assert "plain value" in self._problem(_source("ModelParameter", parameterName="missing"))
+
+    def test_the_text_of_another_step_cannot_feed_it(self):
+        def maker(kind):
+            output = SimpleNamespace(type=lambda: kind)
+            algorithm = provided("native", "native:calculateexpression", [])
+            algorithm.outputDefinition = lambda name: output
+            return {"calc": _child(algorithm, {})}
+        source = _source("ChildOutput", outputChildId="calc", outputName="OUTPUT")
+        assert "computed by another step" in self._problem(source, others=maker("outputVariant"))
+        assert "computed by another step" in self._problem(source, others=maker("outputString"))
+        assert self._problem(source, others=maker("outputNumber")) == ""
+
+    def test_the_inputs_of_a_model_with_a_step_outside_are_checked_at_the_run(self):
+        text = definition("text", "string")
+        model = self._model({"extract": _child(self._extract(), {})}, [text])
+        with pytest.raises(ValueError, match="text: .*outside QGIS"):
+            tools._parameters(model, {"text": "1=1$(id)"})
+        assert tools._parameters(model, {"text": "roads"})[0] == {"text": "roads"}
+        text.defaultValue = lambda: "a b; id"
+        with pytest.raises(ValueError, match="text: its default"):
+            tools._parameters(model, {})
+
+
+@pytest.mark.parametrize("provider_id, noted", [("grass", True), ("native", False)])
+def test_describe_says_when_an_algorithm_runs_outside_qgis(project, monkeypatch, provider_id, noted):
+    algorithm = SimpleNamespace(
+        id=lambda: f"{provider_id}:x", displayName=lambda: "X", group=lambda: "G",
+        shortHelpString=lambda: "", shortDescription=lambda: "", flags=lambda: 0,
+        provider=lambda: SimpleNamespace(id=lambda: provider_id, name=lambda: provider_id, isActive=lambda: True,
+                                         supportsNonFileBasedOutput=lambda: True),
+        outputDefinitions=lambda: [],
+        parameterDefinitions=lambda: [definition("INPUT", "source"), definition("OUTPUT", "sink")])
+    monkeypatch.setattr(tools, "_registry", lambda: SimpleNamespace(algorithmById=lambda _id: algorithm))
+    answer = tools.describe_algorithm(f"{provider_id}:x")
+    assert ("outside_note" in answer) is noted
+    assert not noted or "simple name" in answer["outside_note"]

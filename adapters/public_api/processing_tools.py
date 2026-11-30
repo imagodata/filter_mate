@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
-    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS,
-    forced_values, matches, refusal,
+    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES,
+    forced_values, matches, outside_value_problem, refusal, runs_outside,
 )
 from ...core.agent.sql_guard import processing_expression_problem
 from ...core.domain.layer_kind import LayerKind
@@ -42,6 +42,15 @@ _POINT = re.compile(rf'^\s*{_NUMBER}\s*,\s*{_NUMBER}{_CRS_SUFFIX}\s*$')
 _AUTHID = re.compile(r'^[A-Za-z]+:[A-Za-z0-9_.]+$')
 _INTEGER = re.compile(r'^\s*-?\d+\s*$')
 _ROW, _FIELD = '::|::', '::~::'  # how QGIS splits the inputs of an interpolation
+# What FilterMate writes itself from what the model gave (the id of a layer of the project, numbers checked by a
+# pattern, an authority id): safe for a program outside QGIS as it is. Every other value is checked there.
+_REWRITTEN_KINDS = LAYER_INPUTS | MULTI_LAYER_INPUTS | INTERPOLATION_TYPES | frozenset({'extent', 'point', 'crs'})
+# The model inputs and the outputs of an earlier step that a step outside QGIS may read as a plain value: checked
+# when the model runs (an input), or a number or a flag by their type (an output).
+_OUTSIDE_INPUT_KINDS = PLAIN_TYPES | frozenset({'enum', 'expression'})
+_OUTSIDE_OUTPUT_KINDS = frozenset({'outputNumber', 'outputBoolean'})
+_MAX_MODEL_DEPTH = 12
+_PLAIN_VALUES = (str, int, float, bool, list, tuple)
 _TAGS = re.compile(r'<[^>]+>')
 
 
@@ -100,6 +109,23 @@ def _model_source_kind(source, name):
     return source.source() == getattr(scope, name)
 
 
+def _runs_outside(algorithm, ancestors=()) -> bool:
+    """Whether a value given to the algorithm may reach a program outside QGIS: by its provider, or for a model by
+    any of its steps. What cannot be told (no provider, a step that is missing, models nested too deep) counts as
+    outside: the strict rule."""
+    if _is_model(algorithm):
+        if algorithm.id() in ancestors or len(ancestors) >= _MAX_MODEL_DEPTH:
+            return True
+        for child in _children(algorithm).values():
+            resolved = _child_algorithm(child)
+            if resolved is None or _runs_outside(resolved, ancestors + (algorithm.id(),)):
+                return True
+        return False
+    provider = getattr(algorithm, 'provider', None)
+    provider = provider() if callable(provider) else None
+    return provider is None or runs_outside(provider.id())
+
+
 def _why_not(algorithm, ancestors=()) -> str:
     """Why the agent cannot run the algorithm; empty when it is available."""
     provider = algorithm.provider()
@@ -139,6 +165,7 @@ def _model_sources_problem(child, algorithm, model):
     definitions = {item.name(): item for item in algorithm.parameterDefinitions()}
     checked = LAYER_INPUTS | MULTI_LAYER_INPUTS | INTERPOLATION_TYPES | {'extent', 'point', 'crs', 'expression'}
     variables = {'@' + item.name() for item in model.parameterDefinitions()}
+    outside = _runs_outside(algorithm)  # this step hands its values to a program outside QGIS
     for name, sources in child.parameterSources().items():
         definition = definitions.get(name)
         if definition is None:
@@ -153,13 +180,18 @@ def _model_sources_problem(child, algorithm, model):
                     continue
                 if name.upper() in COMMAND_PARAMETERS:
                     return f"'{name}' contains extra command-line options or SQL"
+                if outside and isinstance(value, _PLAIN_VALUES) and value == definition.defaultValue():
+                    continue  # the provider's own default, written in the model as it is
                 try:
-                    _value(definition, value)
+                    _value(definition, value, outside)
                 except ValueError as exc:
                     return str(exc)
             elif _model_source_kind(source, 'Expression') or _model_source_kind(source, 'ExpressionText'):
                 if kind in checked or name.upper() in COMMAND_PARAMETERS:
                     return f"'{name}' must be wired to a model input or a child output"
+                if outside:  # computed when the model runs: nothing here can read what the program would be given
+                    return (f"'{name}' is computed by an expression, and this step runs outside QGIS: give it a fixed "
+                            "simple value or wire it to a model input")
                 expression = source.expression() if _model_source_kind(source, 'Expression') else source.expressionText()
                 expressions = ([expression] if _model_source_kind(source, 'Expression') else
                                re.findall(r'\[%\s*(.*?)\s*%\]', expression, re.DOTALL))
@@ -182,7 +214,31 @@ def _model_sources_problem(child, algorithm, model):
                     return f"'{name}' cannot take that child output as a checked parameter"
             elif kind not in GIVEN_TYPES or name.upper() in COMMAND_PARAMETERS:
                 return f"'{name}' ({kind}) cannot be supplied by a model"
+            elif outside:
+                reason = _outside_wiring_problem(source, name, model)
+                if reason:
+                    return reason
     return ''
+
+
+def _outside_wiring_problem(source, name, model) -> str:
+    """Why a plain parameter of a step that runs outside QGIS cannot read this model input or this output of an
+    earlier step; '' when it can. An input is checked when the model runs (``_parameters``), so it must be of a
+    type checked there; an output is computed by another step, and only a number or a flag is safe by its type."""
+    if _model_source_kind(source, 'ModelParameter'):
+        parent = model.parameterDefinition(source.parameterName())
+        if parent is None or parent.type() not in _OUTSIDE_INPUT_KINDS:
+            return f"'{name}' of a step that runs outside QGIS must be wired to a model input that is a plain value"
+        return ''
+    if _model_source_kind(source, 'ChildOutput'):
+        parent = model.childAlgorithms().get(source.outputChildId())
+        parent_algorithm = _child_algorithm(parent) if parent is not None else None
+        output = parent_algorithm.outputDefinition(source.outputName()) if parent_algorithm is not None else None
+        if output is None or output.type() not in _OUTSIDE_OUTPUT_KINDS:
+            return (f"'{name}' of a step that runs outside QGIS cannot read a text computed by another step: only a "
+                    "number or a flag")
+        return ''
+    return f"'{name}' of a step that runs outside QGIS takes a fixed simple value or a model input"
 
 
 def _needs_disk(algorithm) -> bool:
@@ -359,6 +415,10 @@ def describe_algorithm(algorithm_id: str) -> Dict[str, Any]:
         answer['left_out'] = left_out
         answer['note'] = ('The parameters in left_out (files, folders, connections, types the agent cannot give) '
                           'cannot be given: they stay unset.')
+    if _runs_outside(algorithm):
+        answer['outside_note'] = ('It runs outside QGIS: besides layers, extents and CRS, give only numbers, true or '
+                                  'false, or a simple name with no space (a field, an option). Filter or prepare the '
+                                  'data with a native algorithm first.')
     if answer['requires_disk']:
         answer['storage_note'] = ("This provider writes files: they go to QGIS' temporary folder, nothing to choose "
                                   'first. Save project and layers in the agent menu keeps them.')
@@ -433,12 +493,31 @@ def _enum_value(definition, value: Any) -> Any:
     return [one(item) for item in value] if isinstance(value, list) else one(value)
 
 
-def _value(definition, value: Any) -> Any:
+def _value(definition, value: Any, outside: bool = False) -> Any:
     """What QGIS takes for ``value`` of this parameter.
+
+    ``outside``: the algorithm hands its parameters to a program outside QGIS (``_runs_outside``). Whatever
+    FilterMate does not write itself is then a number, a flag or a simple name, never a text a command line or a
+    shell script would read (``processing_policy.outside_value_problem``).
 
     Raises:
         ValueError: A value this parameter cannot be given by a model.
     """
+    converted = _converted(definition, value)
+    if outside and definition.type() not in _REWRITTEN_KINDS:
+        problem = outside_value_problem(converted)
+        if problem:
+            raise ValueError(f"{definition.name()}: {problem}")
+    return converted
+
+
+def _numbers(name: str, items: List[Any], what: str) -> List[Any]:
+    if not all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in items):
+        raise ValueError(f"{name}: {what}")
+    return items
+
+
+def _converted(definition, value: Any) -> Any:
     from qgis.core import QgsProcessingFeatureSourceDefinition
     kind, name = definition.type(), definition.name()
     if kind not in GIVEN_TYPES:  # a file, a connection, a PROJ operation, a type not known here
@@ -463,14 +542,15 @@ def _value(definition, value: Any) -> Any:
         return [_project_layer(item, name).id() for item in value]
     if kind == 'extent':
         if isinstance(value, list) and len(value) == 4:
-            xmin, ymin, xmax, ymax = value
+            xmin, ymin, xmax, ymax = _numbers(name, value, 'an extent is [xmin, ymin, xmax, ymax], four numbers')
             return f"{xmin},{xmax},{ymin},{ymax}"
         if isinstance(value, str) and _EXTENT.match(value):
             return value
         return _project_layer(value, name).id()
     if kind == 'point':
         if isinstance(value, list) and len(value) == 2:
-            return f"{value[0]},{value[1]}"
+            x, y = _numbers(name, value, 'a point is [x, y], two numbers')
+            return f"{x},{y}"
         if isinstance(value, str) and _POINT.match(value):
             return value
         raise ValueError(f'{name}: a point is "x,y" or "x,y [EPSG:4326]"')
@@ -521,6 +601,7 @@ def _parameters(algorithm, given: Dict[str, Any], disk=False) -> Tuple[Dict[str,
         raise ValueError(f"unknown parameter(s) {', '.join(unknown)}: describe_algorithm lists them")
     values: Dict[str, Any] = {}
     made: List[Any] = []
+    outside = _runs_outside(algorithm)
     for name, definition in definitions.items():
         kind = definition.type()
         if kind in LAYER_DESTINATIONS:
@@ -545,12 +626,19 @@ def _parameters(algorithm, given: Dict[str, Any], disk=False) -> Tuple[Dict[str,
             values[name] = None
             continue
         if name in given and given[name] is not None:
-            values[name] = _value(definition, given[name])
+            values[name] = _value(definition, given[name], outside)
         elif kind in LAYER_INPUTS | MULTI_LAYER_INPUTS | INTERPOLATION_TYPES:
             default = definition.defaultValue()
             if default not in (None, '', []):
                 # A registered model can contain a stored file path as a default. Defaults obey the input rule too.
-                values[name] = _value(definition, default)
+                values[name] = _value(definition, default, outside)
+        elif outside and _is_model(algorithm) and kind in GIVEN_TYPES and kind not in _REWRITTEN_KINDS:
+            # The default of a model input was written with the model, by a model maybe: it obeys the same rule as a
+            # value given now (the defaults of a provider's own algorithm are its own).
+            default = definition.defaultValue()  # an object of Qt (a colour, a date, a null) is no text
+            if isinstance(default, _PLAIN_VALUES) and outside_value_problem(default):
+                raise ValueError(f"{name}: its default cannot be used by a step that runs outside QGIS; give a "
+                                 "number, true or false, or a simple name")
     values.update(forced_values(algorithm.id()))  # whatever was given: see processing_policy.FORCED
     return values, made
 

@@ -1440,6 +1440,15 @@ Processing (`adapters/public_api/processing_tools.py`, rule in `core/agent/proce
   bands, dataset groups). Any other type (a file, a folder, a database connection, a layout, a map theme, a PROJ
   operation, which names a grid by path or URL, or a type of a later QGIS) refuses the algorithm when it is required
   and stays unset when it is optional; `describe_algorithm` lists it in `left_out`;
+- an algorithm that runs outside QGIS (any provider but `native`, `qgis`, `3d` and `filtermate`: GDAL, GRASS, SAGA,
+  PDAL, a script, the provider of another plugin) hands its parameters to a command line or a shell script. Besides
+  what FilterMate writes itself (the id of a layer, an extent, a point, a CRS), it is given only a number, a flag
+  or a simple name (letters, digits and `_ . : + - #`, no space, never a leading `-`): a text a command would read
+  is refused (`outside_value_problem`), and `describe_algorithm` says so in `outside_note`. The same holds for a
+  model with such a step: its inputs are checked when it runs, the fixed values of the step when the model is
+  read, and the step takes neither an expression nor a text computed by another step. Found by the audit of
+  2026-11-30: `grass:v.extract` writes `where` unescaped into a shell script, `gdal:contour` splits `FIELD_NAME`
+  into arguments;
 - inputs are layers of the project, never a path, a URI or a URL (QGIS would open them); an extent, a point or a CRS
   is numbers, an authid or a project layer. The rows of an IDW or TIN interpolation (`idw_interpolation_data`,
   `source::~::value source::~::field index::~::source type` joined by `::|::`, whose source QGIS opens from its text)

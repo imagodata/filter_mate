@@ -430,6 +430,20 @@ class TestHandlers:
             assert "select_features" in answer and "selected_only false" in answer
             assert not [name for name, _ in accessor.calls if name == "cross_filter"]
 
+    def test_cross_filter_says_the_pixels_and_points_kept_and_warns_on_none(self, tmp_path):
+        """2026-11-30 (audit P11): a raster or a point cloud target is counted in its unit, apart from features."""
+        measures = {"dem": {"unit": "pixels", "kept": 0, "of": 100}, "lidar": {"unit": "points", "kept": 0, "of": 9},
+                    "tiles": {"unit": "points", "kept": None, "of": 9, "note": "not counted"},
+                    "ortho": {"unit": "pixels", "kept": 40, "of": 100}}
+        accessor = Accessor(cross_filter=CrossFilterResult(filtered=list(measures), measures=measures))
+        error, answer = run(accessor, tmp_path, "cross_filter", source_layer="a", target_layers=list(measures),
+                            predicates=["Intersect"])
+        assert not error, answer
+        assert answer["measures"] == measures and answer["kept"] == {}
+        assert answer["warnings"]["dem"].startswith("No pixel kept.")
+        assert answer["warnings"]["lidar"].startswith("No point kept.")
+        assert set(answer["warnings"]) == {"dem", "lidar"}  # not counted is not nothing kept
+
     def test_geometry_filter_warns_on_an_emptied_target(self, tmp_path):
         accessor = Accessor(geometry=CrossFilterResult(filtered=["b"], kept={"b": 0}))
         error, answer = run(accessor, tmp_path, "geometry_filter", wkt="POINT(0 0)", crs="EPSG:2154",
@@ -1126,6 +1140,14 @@ class TestRoutes:
     def test_map_context(self, client):
         response = client.get("/map/context")
         assert response.status_code == 200 and response.json()["available"] is False
+
+    def test_cross_filter_gives_the_measures_of_rasters_and_point_clouds(self, make_client):
+        measures = {"dem": {"unit": "pixels", "kept": 50, "of": 100, "note": "estimated"},
+                    "lidar": {"unit": "points", "kept": None, "of": 9}}
+        client = make_client(Accessor(cross_filter=CrossFilterResult(filtered=["dem", "lidar"], measures=measures)))
+        response = client.post("/filters/cross", json={"source_layer": "communes", "target_layers": ["dem", "lidar"]})
+        assert response.status_code == 200, response.text
+        assert response.json()["measures"] == measures and response.json()["kept"] == {}
 
     def test_rejection_is_a_400(self, make_client):
         client = make_client(Accessor(preview=FilterRejected("not a vector layer")))
