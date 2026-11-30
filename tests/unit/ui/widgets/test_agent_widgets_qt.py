@@ -689,6 +689,12 @@ def _fill(thread, paragraphs=80):
         thread.add_text(f"Paragraphe {number} de la réponse, assez longue pour passer à la ligne dans un fil étroit.\n\n")
         thread.end_answer()
     _run(100)
+    # Its height fitted, then its view settled: timers of 0 ms one after the other, each started by the one before.
+    # When the first turn of the loop takes longer than the loop (a slow machine, a long run), it stops between them.
+    for _turn in range(200):
+        if not (thread._fit_timer.isActive() or thread._end_timer.isActive()):
+            break
+        _run(10)
 
 
 def _whole(thread, widget):

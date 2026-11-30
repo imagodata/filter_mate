@@ -73,6 +73,20 @@ def isolated_settings(monkeypatch):
     return store
 
 
+@pytest.fixture(autouse=True)
+def panels_deleted():
+    """The panels of a test are deleted after it, whatever it closed. A panel left alive is only freed by a pass of
+    the garbage collector, and its events not yet handled (its polish, then its look restyled) are handled by the
+    next loop that runs: a 100 ms loop of a test of another file took over a second (2026-11-30, TestView of
+    test_agent_widgets_qt), and its thread stopped before settling its view."""
+    yield
+    for widget in QtWidgets.QApplication.topLevelWidgets():
+        if isinstance(widget, panel_module.AgentPanel):
+            widget.close()
+            widget.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
 def _ready_panel():
     panel = panel_module.AgentPanel()
     panel.set_ready(True, "Claude")
