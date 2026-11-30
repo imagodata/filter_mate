@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Cross filter: a raster or point cloud target says what it keeps, in its own unit, in a new `measures` field of the answer (agent, REST, MCP): `{unit: pixels or points, kept, of, note}`, never added to the features of `kept`; the agent is warned when one keeps nothing. Points come from the header of the clipped cloud (not counted in the bbox clip mode); pixels are estimated from the area kept, NoData pixels included (audit P11).
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.

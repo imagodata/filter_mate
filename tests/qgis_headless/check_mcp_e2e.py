@@ -270,6 +270,10 @@ async def scenario(session):
     dem_source = state_of('dem')['dem'][1]
     check('cross_filter: raster target filtered, now read from a clipped copy',
           answer.get('filtered') == ['dem'] and dem_source != original['dem'], f"{text[:160]} source={dem_source}")
+    measure = answer.get('measures', {}).get('dem', {})
+    check('cross_filter: the raster target counts its pixels kept (east_a: 10 x 10), apart from features',
+          (measure.get('unit'), measure.get('kept')) == ('pixels', 100) and 'dem' not in answer.get('kept', {}),
+          text[:240])
     result, text = await call('filter_state')
     states = {row['name']: row for row in json.loads(text)['layers']} if not is_error(result) else {}
     check('filter_state: dem is listed as derived', states.get('dem', {}).get('derived') is True, text[:200])
