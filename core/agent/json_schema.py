@@ -6,11 +6,16 @@ model's arguments are untrusted input. Unknown keywords are ignored.
 """
 from __future__ import annotations
 
+import json
 import math
+import re
 from typing import Any, Dict, List
 
 _MAX_REPORTED = 10
 _MAX_EXACT_INT = 2 ** 53  # a float beyond this is not a meaningful integer
+# A number written as a JSON number, nothing around it: "5", "-2", "0.5", "1e3" (not "05", " 5", "5 m", "").
+_INTEGER_TEXT = re.compile(r"-?(?:0|[1-9][0-9]{0,15})")
+_NUMBER_TEXT = re.compile(r"-?(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,16})?(?:[eE][+-]?[0-9]{1,3})?")
 
 
 def _finite_float(value: Any) -> bool:
@@ -109,3 +114,64 @@ def validate(value: Any, schema: Dict[str, Any]) -> List[str]:
     except (TypeError, AttributeError, KeyError, RecursionError):  # a schema from elsewhere that makes no sense
         return ["$: these arguments cannot be checked"]
     return errors[:_MAX_REPORTED]
+
+
+def _options(schema: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """``schema`` and the schemas of its ``anyOf``: each says one type a value may have."""
+    return [schema] + [option for option in schema.get("anyOf", ()) if isinstance(option, dict)]
+
+
+def _kinds(option: Dict[str, Any]) -> List[str]:
+    expected = option.get("type")
+    return list(expected) if isinstance(expected, list) else [expected]
+
+
+def _from_text(text: str, schema: Dict[str, Any]) -> Any:
+    """What ``text`` writes, when ``schema`` expects that in place of a text and ``text`` is nothing else: a JSON array
+    whose items are all valid (``'["a", "b"]'``), an integer (``"5"``), a number (``"0.5"``). None otherwise."""
+    for option in _options(schema):
+        kinds = _kinds(option)
+        if "array" in kinds and text.startswith("["):
+            try:
+                value = json.loads(text)
+            except (ValueError, RecursionError):
+                continue
+            items = option.get("items")
+            if isinstance(value, list) and not validate(value, {"type": "array", "items": items if isinstance(items, dict) else {}}):
+                return value
+        if "integer" in kinds and _INTEGER_TEXT.fullmatch(text):
+            return int(text)
+        if "number" in kinds and _NUMBER_TEXT.fullmatch(text):
+            number = int(text) if _INTEGER_TEXT.fullmatch(text) else float(text)
+            if not isinstance(number, float) or math.isfinite(number):
+                return number
+    return None
+
+
+def _coerced(value: Any, schema: Any) -> Any:
+    if not isinstance(schema, dict):
+        return value
+    if isinstance(value, str):
+        if not validate(value, schema):  # a text the schema takes stays a text
+            return value
+        converted = _from_text(value, schema)
+        return value if converted is None else converted
+    if isinstance(value, dict) and isinstance(schema.get("properties"), dict):
+        properties = schema["properties"]
+        changed = {name: _coerced(item, properties.get(name)) for name, item in value.items()}
+        return changed if any(changed[name] is not item for name, item in value.items()) else value
+    if isinstance(value, list) and isinstance(schema.get("items"), dict):
+        changed_items = [_coerced(item, schema["items"]) for item in value]
+        return changed_items if any(new is not old for new, old in zip(changed_items, value)) else value
+    return value
+
+
+def coerced(value: Any, schema: Dict[str, Any]) -> Any:
+    """``value`` with the texts ``schema`` refuses where it expects an array or a number, and that write exactly one, as
+    that array or number: a model writes ``"limit": "5"``, or a list of layers as the JSON text of the list
+    (2026-11-30). Nothing else is guessed: not ``""`` as 0, ``"5 m"`` as 5, ``"yes"`` as true, a lone name as a list of
+    one. ``value`` itself when nothing changes, so a caller can tell; a copy otherwise (``value`` is never modified)."""
+    try:
+        return _coerced(value, schema)
+    except (TypeError, AttributeError, KeyError, RecursionError):  # a schema from elsewhere that makes no sense
+        return value

@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import time
-from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from dataclasses import dataclass, replace
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from .json_schema import validate
+from .json_schema import coerced, validate
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import ToolCallPart, ToolResultPart
 from .permissions import ADVISOR_REFUSAL, ASK, CONNECTOR_DECLINED, PROTECTED, REFUSE, RUN, TURNED_OFF, PermissionPolicy
@@ -27,6 +27,9 @@ DECLINED = "The user declined this action. Nothing was done; do not try again un
 HELD = '{} is not offered yet: call use_tools with "{}" first'
 NOT_LOADED = ("{} is a tool of an external connector that is not loaded in this conversation: call load_skill with "
               "its connector-… entry first (its list says which), then call it again.")
+# Invalid arguments of a tool offered since the last request (by the call itself, use_tools or load_skill of the same
+# turn): the model guessed them, it had never been sent the schema (2026-11-30: sample_features with "limit": "5").
+UNSEEN_SCHEMA = " ({} was not described to you before this call; its input schema: {})"
 
 
 class ToolFailure(Exception):
@@ -123,6 +126,7 @@ class ToolExecutor:
         self._handlers = dict(handlers)
         self._held: Dict[str, Tuple[str, ...]] = {}
         self._skills: Dict[str, Tuple[str, ...]] = {}  # the skills of every tool held once, for a tool held again
+        self._unseen: Set[str] = set()  # offered since the last request: the model has not been sent their schema
 
     def offer(self, tools: Sequence[ToolSpec], handlers: Optional[Mapping[str, Handler]] = None) -> None:
         """Tools run from now on: a family of tools once its skill is loaded (its handlers were given already), or
@@ -130,8 +134,26 @@ class ToolExecutor:
         for name, handler in (handlers or {}).items():
             self._handlers.setdefault(name, handler)
         for tool in tools:
+            if tool.name not in self._tools:
+                self._unseen.add(tool.name)
             self._tools.setdefault(tool.name, tool)
             self._held.pop(tool.name, None)
+
+    def sent(self) -> None:
+        """A request leaves with every tool offered so far: the model knows their schemas from now on."""
+        self._unseen.clear()
+
+    def typed(self, call: ToolCallPart) -> ToolCallPart:
+        """``call`` with the texts its schema expects as an array or a number made one (``json_schema.coerced``):
+        ``"limit": "5"`` is 5. ``call`` itself when nothing changes, or its tool is not offered.
+
+        Made before anything reads the call (the policy, the protected layers, the cards, the undo point), as the
+        aliases are (``tool_catalog.ARGUMENT_ALIASES``): what is judged is what runs."""
+        tool = self._tools.get(call.name)
+        if tool is None or call.parse_error or not isinstance(call.arguments, dict):
+            return call
+        arguments = coerced(call.arguments, tool.input_schema)
+        return call if arguments is call.arguments else replace(call, arguments=arguments)
 
     def hold(self, names) -> None:
         """Tools offered later, with the skill of their task: a call of one says so instead of "unknown". ``names``
@@ -232,7 +254,9 @@ class ToolExecutor:
             return failure(f"The arguments were not valid JSON: {call.parse_error}")
         problems = _problems(call, tool)
         if problems:
-            return failure("Invalid arguments: " + "; ".join(problems))
+            schema = _dumps(tool.input_schema)
+            unseen = UNSEEN_SCHEMA.format(call.name, schema) if call.name in self._unseen and len(schema) <= MAX_RESULT_CHARS else ""
+            return failure("Invalid arguments: " + "; ".join(problems) + unseen)
         certain = self.certain_failure(call)
         self._read.clear()  # the call runs now (or is answered): what was read for it is not read again
         if certain:

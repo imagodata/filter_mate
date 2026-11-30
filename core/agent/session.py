@@ -483,7 +483,7 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
     """Run one user request to its end, tools included, blocking; ``context`` goes with the request.
 
     ``auto_offer`` offers a tool the model called before it was offered (held for the token diet), True when
-    offered: the call runs in this turn instead of waiting for the model to load its tools first. ``preload``: skills
+    offered: the call runs in this turn, once, instead of waiting for the model to load its tools first. ``preload``: skills
     joined to the request before the first turn, loaded by ``preloader`` (``AgentSession.preload_skills``).
     """
     result = ExchangeResult()
@@ -492,6 +492,7 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
         session.preload_skills(preload, preloader)
     while True:
         turn = None
+        executor.sent()
         for event in transport.send(session.next_request(), session):
             if isinstance(event, StreamFailure):
                 result.error = event.error
@@ -515,13 +516,13 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
                     return executor.declined(call)
             return executor.execute(call)
 
+        if auto_offer is not None:  # offered before any call runs, as ChatEngine does: the call asks for its tool
+            for name in dict.fromkeys(call.name for call in decision.calls):
+                if executor.is_held(name):
+                    auto_offer(name)
         answers = []
         for call in decision.calls:
+            call = executor.typed(call)
             result.calls.append(call)
             answers.append(run(call))
-        if auto_offer is not None:
-            for index, call in enumerate(decision.calls):
-                if answers[index].is_error and executor.is_held(call.name) and auto_offer(call.name):
-                    # Offered now: run at once, once per call (a call still held afterwards keeps its failure).
-                    answers[index] = run(call)
         session.add_tool_results(answers)

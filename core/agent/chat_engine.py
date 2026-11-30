@@ -129,7 +129,7 @@ class ChatEngine:
         # cannot be loaded now. Without it ``send`` joins nothing.
         self._preloader = preloader
         # Offers a tool the model called before it was offered (held for the token diet), True when offered:
-        # the call runs in this turn instead of waiting for the model to load its tools first.
+        # the call runs in this turn instead of waiting for the model to load its tools first (``_offer_called``).
         self._auto_offer = auto_offer
         # Told the tools a compaction took out of the request (token diet, lot 1): use_tools may add them again.
         self._released = released
@@ -274,6 +274,7 @@ class ChatEngine:
             self._session.add_followup_text(text)
         self._streamed = False
         self._partial_answer = []
+        self._executor.sent()
         try:
             handle = self._transport.start(self._session.next_request(), self._session.new_parser(),
                                            lambda event: self._on_event(generation, event))
@@ -334,6 +335,9 @@ class ChatEngine:
     def _run_tools(self, generation: int, calls: Sequence[ToolCallPart], *, requested: bool = False) -> None:
         if not self._busy or generation != self._generation:
             return
+        if self._auto_offer is not None and not self._pushed:
+            self._offer_called(calls)
+        calls = tuple(self._executor.typed(call) for call in calls)
         self._running_tools = True
         answers = []
         try:
@@ -348,20 +352,22 @@ class ChatEngine:
         if self._cancelled:  # the calls that ran stay, with their results; the others are answered as not run
             self._interrupt(OUTCOME_CANCELLED, CAUSE_STOPPED, answers)
             return
-        if self._auto_offer is not None and not self._pushed:
-            for position, call in enumerate(calls):
-                if self._cancelled or self._pushed:
-                    break
-                if answers[position].is_error and self._executor.is_held(call.name) and self._auto_offer(call.name):
-                    # Offered now: run at once, once per call (a call still held afterwards keeps its failure).
-                    # The panel shows both steps, the failure then the run, so nothing looks silently fixed.
-                    answers[position] = self._run_one(call, answered.get(position))
         self._session.add_tool_results(answers)
         if requested and any(answer.is_error for answer in answers):
             self._interrupt(OUTCOME_FAILED, CAUSE_FAILED,
                             error=ProviderError(ERROR_BAD_REQUEST, 'The requested skill could not be loaded.'))
             return
         self._defer(lambda: self._request_model(generation))
+
+    def _offer_called(self, calls: Sequence[ToolCallPart]) -> None:
+        """Offer the tools held for the token diet that ``calls`` name, before any of them runs: the call asks for its
+        tool, as use_tools would (2026-11-30: five to seven failed lines a conversation, each called again at once).
+        ``auto_offer`` says no to a tool turned off, and while use_tools is set to ask; such a call keeps its answer
+        "call use_tools first". An offered call then goes the way of any other, from the start: its verdict (the mode,
+        the rules, the protected layers), its card, its arguments checked."""
+        for name in dict.fromkeys(call.name for call in calls):
+            if self._executor.is_held(name):
+                self._auto_offer(name)
 
     def _confirm_together(self, calls: Sequence[ToolCallPart]) -> Dict[int, bool]:
         """One question for the calls of a turn the user is asked about, when there are several.

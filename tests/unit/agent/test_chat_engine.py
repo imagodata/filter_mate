@@ -1013,7 +1013,9 @@ def test_a_held_tool_is_offered_and_runs_in_the_same_turn():
     assert seen == ["elev"] and offered == ["elev"]
     answers = session.messages[2].parts
     assert len(answers) == 1 and not answers[0].is_error
-    assert listener.log.count(("start", "elev")) == 2  # the failure then the run: nothing silently fixed
+    # Offered before it runs (2026-11-30): one line, the run; the failure shown first was five to seven failed lines
+    # a conversation in the takes of the video.
+    assert listener.log.count(("start", "elev")) == 1
     transport.emit(turn(STOP_END, TextPart("done")))
     assert listener.outcomes[0].status == "done" and len(transport.starts) == 2
 
