@@ -292,12 +292,15 @@ def test_the_center_grows_smoothly_under_the_pointer_without_a_new_picture(activ
     app, parent, widget, module = activity
     parent.show()
     app.processEvents()
+    # Qt6 offscreen shows the window under its pointer, and the mark is then grown already: start from rest.
+    widget.leaveEvent(QtCore.QEvent(QtCore.QEvent.Type.Leave))
     _wait_until(app, lambda: not widget.moving)
     rest = widget.grab().toImage()
     loads = []
     real = widget._renderer.load
     widget._renderer.load = lambda data: loads.append(1) or real(data)
-    widget.enterEvent(QtCore.QEvent(QtCore.QEvent.Type.Enter))
+    at = QtCore.QPointF(1, 1)
+    widget.enterEvent(QtGui.QEnterEvent(at, at, at))  # Qt6 takes no plain QEvent here
     assert widget._hover == 0.0 and widget.moving  # it starts from where it is
     _wait(app, 40)
     assert 0.0 < widget._hover < 1.0
@@ -315,3 +318,20 @@ def test_the_still_network_and_its_center_make_the_whole_mark(activity):
     network = module.agent_activity_svg('#2e2e2e', False, 'editing', orbit_points=False, center=False)
     center = module.agent_activity_center_svg('#2e2e2e', 'editing')
     assert 'r="3.1"' not in network and 'r="3.1"' in center and '#ba7b1e' in center
+
+
+def test_no_frame_is_painted_in_a_minimised_window(activity):
+    """isVisible stays true in a minimised window: the mark of a long request painted 60 frames a second there."""
+    app, parent, widget, _ = activity
+    parent.show()
+    app.processEvents()
+    widget.set_working(True)
+    assert widget.moving
+    parent.showMinimized()
+    app.processEvents()
+    _wait_until(app, lambda: not widget.moving, 2000)
+    parent.showNormal()
+    app.processEvents()
+    widget.repaint()  # what the window coming back asks of it
+    _wait_until(app, lambda: widget.moving, 2000)
+    widget.set_working(False)

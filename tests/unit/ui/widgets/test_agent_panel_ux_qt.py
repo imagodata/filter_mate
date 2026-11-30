@@ -1107,3 +1107,31 @@ def test_the_proposals_of_the_look_go_in_the_strip_and_each_button_shows_the_req
     assert clicked == [1, 2]
     assert "Suggestions" in panel.thread.toPlainText() and "→ Zoom" in panel.thread.toPlainText()
     panel.close()
+
+
+def test_the_state_of_send_and_of_the_microphone_restyles_those_buttons_only():
+    """The colour of Send (Stop while the agent works and the line is empty) and of the microphone were written in
+    the sheet of the whole panel: a first letter typed while the agent works, the start and the end of every request
+    and of a dictation restyled every answer of the thread (5 s of freeze with 20 answers, audit of 2026-11-30)."""
+    panel = _ready_panel()
+    panel._refresh_look()
+    sheet = panel.styleSheet()
+    idle = panel.send_button.styleSheet()
+    panel.set_working(True)
+    stopping = panel.send_button.styleSheet()
+    assert stopping != idle  # Stop is not Send
+    panel.input.setPlainText("a")  # a request being typed: the button sends again
+    assert panel.send_button.styleSheet() == idle
+    panel.input.setPlainText("")
+    assert panel.send_button.styleSheet() == stopping
+    panel.set_working(False)
+    assert panel.send_button.styleSheet() == idle
+    quiet = panel.microphone_button.styleSheet()
+    panel.set_speech_state("recording", "Recording…")
+    recording = panel.microphone_button.styleSheet()
+    assert recording != quiet and ":focus" in recording  # its own sheet wins over the panel's: the focus ring is in it
+    assert panel.speech_label.styleSheet() != ""
+    panel.set_speech_state("idle")
+    assert panel.microphone_button.styleSheet() == quiet
+    assert panel.styleSheet() == sheet  # never the panel itself
+    panel.close()

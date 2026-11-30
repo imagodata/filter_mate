@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent panel (audit of 2026-11-30): the panel no longer freezes when its state changes. The colour of Send (Stop
+  while the agent works and the line is empty) and of the microphone was written in the style sheet of the whole
+  panel: a first letter typed while the agent works, the start and the end of every request and of a dictation
+  polished every answer of the thread again. Measured with answers that hold a table, PyQt6 offscreen: 3.4 s with
+  20 answers, now 0.06 s (a request starting: 2.9 s, now 0.1 s). These colours are in the sheet of their own button.
+- Bubble menus: a menu opened elsewhere than at the pointer (the Menu key, Shift+F10, a point given to `popup`)
+  stays where it was put instead of jumping to the mouse; a bubble near an edge stays on the screen; the menu of
+  Compare opens where the right click is; the screen is read without `QWidget.screen()` (Qt 5.12). A character
+  typed with AltGr (`@`, `{`, `[`, `€`) on a card that took the focus goes back to the line of the agent like any
+  letter. The effort gauge follows the accent colour of the section. The activity mark paints no frame in a
+  minimised window.
+
 - Agent, work area (audit of 2026-11-30): the extent of a place given as an area is read in degrees. `find_place`
   answers a WKT in degrees with no SRID; given as `area` to `add_service_layer` or `local_copy` on a map in Lambert 93
   or in Web Mercator, it was read in the metres of the map: an empty copy, or the layer left on a wrong area. A WKT
