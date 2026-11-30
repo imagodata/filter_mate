@@ -139,6 +139,27 @@ def test_only_the_last_recorded_turns_real_buffer_edits_are_offered_for_commit(c
     assert checkpoint.pending_edit_commits() == ()
 
 
+def test_a_later_turn_that_does_not_edit_does_not_offer_the_save_again(checkpoint_module):
+    """P15 of the audit of 29/11: the edits of a turn kept pending are not offered again by the next turn, which
+    filters but does not edit; a turn that edits again asks again."""
+    module = checkpoint_module
+    module._test_holder.project = Project([Layer('roads')])
+    checkpoint = module.TurnCheckpoint()
+    checkpoint.begin(types.SimpleNamespace(name='update_features', arguments={'layer': 'roads'}))
+    checkpoint._effects.finish = lambda: (('edits', 'roads', 0, 2, 'roads', True),)
+    checkpoint.commit()
+    assert checkpoint.pending_edit_commits() == (('roads', 2),)  # offered once, kept pending by the user
+    checkpoint.begin(types.SimpleNamespace(name='apply_filter', arguments={'layer_name': 'roads'}))
+    module._test_holder.project.mapLayer('roads').subset = '"x" > 1'
+    checkpoint._effects.finish = lambda: ()
+    checkpoint.commit()
+    assert checkpoint.pending_edit_commits() == ()  # the filter turn offers nothing
+    checkpoint.begin(types.SimpleNamespace(name='update_features', arguments={'layer': 'roads'}))
+    checkpoint._effects.finish = lambda: (('edits', 'roads', 2, 3, 'roads', False),)
+    checkpoint.commit()
+    assert checkpoint.pending_edit_commits() == (('roads', 3),)  # a new edit asks again
+
+
 def test_a_required_capture_failure_refuses_the_call_but_a_step_capture_can_degrade(monkeypatch, checkpoint_module):
     """A required effect must be recoverable; a failed optional per-step capture keeps whole-turn undo."""
     class Failing(Effects):

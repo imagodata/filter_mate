@@ -395,7 +395,7 @@ _UNPAGED = threading.local()  # the read under way asks its WFS without paging (
 
 
 def read_bounded_features(source, request, limits, feedback, consume, key, source_uri=None,
-                          source_factory=None, provider_key=None):
+                          source_factory=None, provider_key=None, restart=None):
     """:func:`_read_once`, asked again without paging when a WFS gave nothing and may refuse paging.
 
     2026-11-29 (a real session, IGN Géoplateforme): a layer of a table with no primary key
@@ -404,14 +404,22 @@ def read_bounded_features(source, request, limits, feedback, consume, key, sourc
     its features. A WFS layer is opened with paging (a big table is read by pages); when it gave no feature at all, with a
     reply that is an error or that nothing could verify, it is asked once more with a single request of at most
     ``max_features + 1``: an answer cut short by the server is still said incomplete (``announced``).
+
+    ``restart``: for a consumer that keeps what it is given (a file being written). With it, a read that gave features
+    and then failed is asked again without paging too, once ``restart()`` has thrown away what it kept: QGIS 3.44
+    reads the answers of a table with no primary key, then flags the HTTP 400 of its paged requests (2026-11-30).
     """
     outcome = _read_once(source, request, limits, feedback, consume, key, source_uri, source_factory, provider_key)
-    if (source_factory is None or provider_key != "wfs" or outcome.fetched
+    kept_some = bool(outcome.fetched)
+    if (source_factory is None or provider_key != "wfs" or (kept_some and (restart is None
+                                                                          or outcome.reason != "read_error"))
             or outcome.reason not in ("read_error", "unverified_filter") or getattr(_UNPAGED, "on", False)):
         return outcome
     remaining = limits.timeout_seconds - 1.0
     if remaining <= 1.0 or (feedback is not None and feedback.isCanceled()):
         return outcome
+    if kept_some:
+        restart()
     _UNPAGED.on = True
     try:
         again = _read_once(source, request, replace(limits, timeout_seconds=remaining), feedback, consume, key,

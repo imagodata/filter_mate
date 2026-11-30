@@ -190,14 +190,11 @@ def check_no_primary_key(tool, port):
         answer, said = {}, str(exc)
     print(f"   nopk: {answer.get('feature_count')} features, {len(fixture.NOPK)} paged requests refused, said={said[:100]!r}",
           flush=True)
-    if Qgis.QGIS_VERSION_INT >= 40000:
-        check("a table with no primary key: the paged request is refused by the server, the layer is copied all the same",
-              answer.get("feature_count") == len(truth) and answer.get("complete") and fixture.NOPK,
-              (answer, said, len(fixture.NOPK)))
-    else:
-        check("a table with no primary key: never wrong data (copied whole, or refused with its reason)",
-              (answer.get("feature_count") == len(truth) and answer.get("complete")) or "not copied" in said,
-              (answer, said))
+    # 2026-11-30: QGIS 3.44 reads the answers and then flags the HTTP 400 of the paged requests; what was written is
+    # thrown away and the layer read again without paging, as QGIS 4 does: copied on both.
+    check("a table with no primary key: the paged request is refused by the server, the layer is copied all the same",
+          answer.get("feature_count") == len(truth) and answer.get("complete") and fixture.NOPK,
+          (answer, said, len(fixture.NOPK), Qgis.QGIS_VERSION_INT))
     clean(project)
 
 

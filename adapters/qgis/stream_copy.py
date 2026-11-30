@@ -523,12 +523,16 @@ class StreamCopyTask(QgsTask):
             layer_options.append('GEOMETRY_NAME=fm_geom')
         if layer_options:
             options.layerOptions = layer_options
-        writer = QgsVectorFileWriter.create(plan.path, QgsFields(snapshot.fields), plan.wkb_type, plan.crs,
-                                            QgsCoordinateTransformContext(), options)
-        if writer is None or writer.hasError() != QgsVectorFileWriter.WriterError.NoError:
-            message = writer.errorMessage() if writer is not None else ''
-            writer = None
-            raise RuntimeError(_tr("the GeoPackage could not be written: {0}").format(message[:200]))
+        def open_writer():
+            made = QgsVectorFileWriter.create(plan.path, QgsFields(snapshot.fields), plan.wkb_type, plan.crs,
+                                              QgsCoordinateTransformContext(), options)  # an existing file is replaced
+            if made is None or made.hasError() != QgsVectorFileWriter.WriterError.NoError:
+                message = made.errorMessage() if made is not None else ''
+                made = None
+                raise RuntimeError(_tr("the GeoPackage could not be written: {0}").format(message[:200]))
+            return made
+
+        writers = [open_writer()]
         # collect_materialization swallows what keep raises: a refused addFeature is flagged here instead, and read
         # once the read ended (audit of 2026-11-24: a full disk accused the service).
         written = [0]
@@ -537,7 +541,7 @@ class StreamCopyTask(QgsTask):
         total = max(1, plan.limits.max_features)
 
         def keep(feature) -> bool:
-            if writer.addFeature(feature):
+            if writers[0].addFeature(feature):
                 written[0] += 1
                 shaped[0] += 1 if feature.hasGeometry() and not feature.geometry().isEmpty() else 0
                 if written[0] % 500 == 0:
@@ -546,13 +550,21 @@ class StreamCopyTask(QgsTask):
                 unwritten.append(True)
             return False  # nothing to collect: the feature is in the file
 
+        def restart() -> None:
+            """What a paged read wrote before it failed is thrown away: the file is written again from nothing, by a
+            read without paging (read_bounded_features)."""
+            writers[0] = None  # closed before it is replaced
+            writers[0] = open_writer()
+            written[0] = shaped[0] = 0
+            unwritten.clear()
+
         try:
             outcome = read_bounded_features(
                 None, QgsFeatureRequest().setFilterRect(rect), limits, self._feedback, keep, key=lambda feature: None,
                 source_uri=snapshot.uri, source_factory=lambda: _bbox_source(snapshot, limits, rect=rect),
-                provider_key=snapshot.provider)
+                provider_key=snapshot.provider, restart=restart)
         finally:
-            writer = None  # flushed and closed here, in this thread
+            writers[0] = None  # flushed and closed here, in this thread
         if outcome.reason == 'cancelled' or self._canceled():
             raise RuntimeError(_tr("the copy was canceled"))
         if written[0] and not shaped[0] and QgsWkbTypes.geometryType(plan.wkb_type) != QgsWkbTypes.GeometryType.NullGeometry:
