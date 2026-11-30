@@ -74,7 +74,8 @@ def build_model(definition: Dict[str, Any]):
                 raise ValueError(f'input {name!r}: layers are chosen when the model runs; no layer id or path default')
             default = None
         elif default is not None:
-            default = tools._value(original, default)
+            # A default written here is given like a value; the provider's own default stays as it is.
+            default = tools._value(original, default, 'default' in item and tools._runs_outside(algorithm))
         parameter.setDefaultValue(default)
         component = QgsProcessingModelParameter()
         component.setParameterName(name)
@@ -117,7 +118,7 @@ def build_model(definition: Dict[str, Any]):
                     raise ValueError(f'{key}.{name}: wire a model input or an earlier step; never embed a session layer')
                 if name.upper() in tools.COMMAND_PARAMETERS:
                     raise ValueError(f'{key}.{name}: extra command-line options or SQL cannot be supplied')
-                source = Source.fromStaticValue(tools._value(parameter, value))
+                source = Source.fromStaticValue(tools._value(parameter, value, tools._runs_outside(algorithm)))
             child.addParameterSources(name, [source])
         for parameter in algorithm.parameterDefinitions():
             name, kind = parameter.name(), parameter.type()

@@ -4,6 +4,20 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, security (audit of 2026-11-30, #732): a **No** on a permission card stays a No. "Allow the rest of this
+  request", answered afterwards on the card of another call of the same turn, made the refused calls run; the rest no
+  longer covers what was refused in the request, and the model that comes back to it is asked again. `remove_widget`
+  no longer takes the conditions of a widget out of the filter of a protected layer. Closing the dock stops a
+  dictation under way (the microphone kept recording, and the audio was sent at its limit). `/skill` works on
+  Mistral (the id of its call was refused). The address kept with a conversation carries no `user:password@` nor
+  query string.
+- Agent, security (audit of 2026-11-30): an algorithm that runs outside QGIS (GDAL, GRASS, SAGA, PDAL, a script,
+  the provider of another plugin) is given only numbers, flags and simple names besides its layers, extents and
+  CRS. A text went as it was to a command line or a shell script: `where` of `grass:v.extract` could run a command,
+  `FIELD_NAME` of `gdal:contour` add options. The same rule for a Processing model with such a step (its inputs,
+  its fixed values, no expression nor text computed by another step). `describe_algorithm` says it in
+  `outside_note`. An extent or a point given as a list is made of numbers.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.
