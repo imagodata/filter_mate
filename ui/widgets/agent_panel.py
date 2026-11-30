@@ -32,7 +32,7 @@ from qgis.PyQt.QtWidgets import (
 
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_activity import AgentActivityIcon
-from .agent_area_chip import install as install_area_chip
+from .agent_area_menu import AreaMenu
 from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
@@ -890,7 +890,7 @@ class AgentPanel(QFrame):
         self.microphone_button.setToolTip(_tr('Dictate with the microphone'))
         self.microphone_button.setAccessibleName(_tr('Dictate with the microphone'))
 
-        # The menu of the button "\u22ef" (5.1.4): six entries, two levels. What the row under the line holds (mode,
+        # The menu of the button "\u22ef" (5.1.4): seven entries, two levels. What the row under the line holds (mode,
         # effort, History, New conversation) and what the settings hold (the export folder, the MCP server, the
         # microphone, the Designer workspace, the recipes of the History) is not repeated here. The network mark above
         # it only shows what the agent does: no menu of its own.
@@ -901,8 +901,12 @@ class AgentPanel(QFrame):
         menu.addMenu(self.sources_menu)
         self.models_menu = menu.addMenu(_tr("Model"))
         self.models_menu.setObjectName("menu_agent_models")
+        # The work area of the agent: automatic unless chosen, the title says what it is now (``agent_area_menu.py``).
+        self.area_menu = AreaMenu(menu)
+        menu.addMenu(self.area_menu)
         self._option_menus = []
         menu.aboutToShow.connect(self.options_requested)
+        menu.aboutToShow.connect(self.area_menu.refresh_title)
         menu.addSeparator()
         self.save_project_action = menu.addAction(_tr("Save project and layers\u2026"))
         self.save_project_action.triggered.connect(self.save_project_requested)
@@ -1042,13 +1046,12 @@ class AgentPanel(QFrame):
         navigation_buttons.addWidget(self.more_button)
 
         # The mode and the effort on the left, History, New and the menu on the right, with equal gaps inside each
-        # group. The work area chip of the streams comes after the effort button of ``settings_buttons``.
+        # group.
         settings_buttons = QHBoxLayout()
         settings_buttons.setContentsMargins(0, 0, 0, 0)
         settings_buttons.setSpacing(6)
         settings_buttons.addWidget(self.mode_button)
         settings_buttons.addWidget(self.effort_button)
-        install_area_chip(self, settings_buttons)  # the work area in force, with the menu to change it
         under = QHBoxLayout()
         under.setContentsMargins(0, 0, 0, 0)
         under.setSpacing(6)
@@ -2024,7 +2027,8 @@ class AgentPanel(QFrame):
             if button is not None:
                 icon = render_icon(key, dark)
                 button.setIcon(icon if icon is not None else self.style().standardIcon(fallback))
-        for name, key in (("sources_menu", "projection"), ("models_menu", "agent"), ("settings_action", "settings"),
+        for name, key in (("sources_menu", "projection"), ("models_menu", "agent"), ("area_menu", "layers"),
+                          ("settings_action", "settings"),
                           ("setup_action", "settings"), ("tour_action", "help"), ("help_menu", "help"),
                           ("feedback_action", "agent"), ("save_project_action", "save"),
                           ("history_undo_button", "undo"), ("history_redo_button", "redo"),

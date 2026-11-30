@@ -851,8 +851,10 @@ provider, file-only ones included, can write them.
   reads its service again, the answer says to give a smaller area and never to add the layer again.
 - One layer per service: `add_service_layer` of a layer of a service the project already holds answers that layer
   (`existing`), also when it reads its local copy.
-- The area the user chose (2026-11-30, `ui/widgets/agent_area_chip.py`): a chip on the row under the line, after the mode
-  and the effort, says the area in force and offers automatic, the data of the project, the visible map, or one layer.
+- The area the user chose (2026-11-30, `ui/widgets/agent_area_menu.py`): a chip on the row under the line at first, a
+  submenu of the button "⋯" since 5.1.5 (the area is automatic by default, so it takes no place on the row). Its title
+  says the area in force (`Area: Project (automatic)`) and it offers automatic, the data of the project, the visible map,
+  or one layer.
   The choice is kept in the project file (`FilterMate/agent_work_area`: `project`, `view` or `layer:<id>`) and read by
   `work_area.resolve` after what the request names and before the cascade; a choice that cannot be taken now (a layer
   gone, no data, no map) gives the cascade, and the words of the tool say "chosen in the panel" when it was taken.

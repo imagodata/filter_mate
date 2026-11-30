@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The work area of the agent moves from the row under the line to the menu "⋯". The chip "Area: ..." is gone: the area is
+  automatic (the project, else the visible map) unless the user chooses, and the submenu **Area** of the menu "⋯"
+  (`ui/widgets/agent_area_menu.py`) says what it is now in its title (`Area: Project (automatic)`, `Area: Map`) and
+  offers automatic, the data of the project, the visible map or one layer. Nothing changes for the tools or for the
+  choice kept in the project file. No new string: the 34 catalogs already hold them. Test: `check_agent_area_menu.py`.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.
