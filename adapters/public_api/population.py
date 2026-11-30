@@ -205,9 +205,14 @@ def _read(url: str, path: str, bounds: Sequence[float], size: float, factor: int
 
 
 def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs: str = '',
-                   resolution: Optional[float] = None, name: str = '', extra_domains: str = '') -> Dict[str, Any]:
+                   resolution: Optional[float] = None, name: str = '', extra_domains: str = '',
+                   area: Any = None) -> Dict[str, Any]:
     """Add the people of an area as a raster layer of people per pixel, read from a population grid the user
     allowed.
+
+    The area is the work area of the agent (``work_area.resolve``): ``area`` (a layer, a box in degrees or a WKT, read in
+    EPSG:4326 when it says no CRS and its numbers are degrees on a projected map), else ``extent_wkt`` in ``crs``, else
+    the data of the project, else the visible map.
 
     ``resolution``: the size of a pixel in metres (default 100: the scale of a street; 1000 for a region); the finest
     is the source's. Written in EPSG:4326, on the grid of the source, as one GeoTIFF of the project's store (the temporary folder of QGIS); the layer
@@ -219,7 +224,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
     """
     from qgis.core import QgsRasterLayer
     source = _population_source(platform, extra_domains)
-    bbox = _area_in_degrees(extent_wkt, crs)
+    bbox = _area_in_degrees(extent_wkt, crs, area)
     problem = area_problem(bbox)
     if problem:
         raise ValueError(problem)

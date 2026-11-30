@@ -301,9 +301,14 @@ def _add(path: str, kind: str, title: str):
 
 
 def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str = '', crs: str = '',
-                     geometry: str = 'as_mapped', name: str = '', extra_domains: str = '') -> Dict[str, Any]:
+                     geometry: str = 'as_mapped', name: str = '', extra_domains: str = '',
+                     area: Any = None) -> Dict[str, Any]:
     """Add the OpenStreetMap features that carry one of ``tags`` in an area, read from an Overpass server the user
     allowed.
+
+    The area is the work area of the agent (``work_area.resolve``): ``area`` (a layer, a box in degrees or a WKT, read in
+    EPSG:4326 when it says no CRS and its numbers are degrees on a projected map), else ``extent_wkt`` in ``crs``, else
+    the data of the project, else the visible map.
 
     ``geometry``: ``as_mapped`` makes a layer per kind of geometry OpenStreetMap holds them in (points, lines,
     polygons); ``points`` makes one layer of points (a point inside each area, the middle of each line): to count, to
@@ -319,7 +324,7 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
     asked = read_tags(tags)
     if geometry not in GEOMETRIES:
         raise ValueError(f"geometry is one of {', '.join(GEOMETRIES)}")
-    bbox = _area_in_degrees(extent_wkt, crs)
+    bbox = _area_in_degrees(extent_wkt, crs, area)
     problem = area_problem(bbox)
     if problem:
         raise ValueError(problem)
