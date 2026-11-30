@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+## [5.1.4] - 2026-11-30
+
+- Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.
+- Permission cards: each states what this call does, answers from the keyboard, and **Yes, and…** adds *Allow the rest of this request* and *Never ask again*. Calls that would fail for sure are refused before the question.
+- Map coherence: added layers are placed by kind and styled; the model knows the layer order and styles; after a request that changed the map, and on a click of the activity mark, the agent proposes actions that change nothing until clicked.
+- Work area and web layers: one automatic work area for every tool, set from **⋯ → Area**; WFS layers are counted first, then copied up to 10,000 features or streamed cut to the area; read tools work on streamed layers; no duplicate service layers; OpenStreetMap by default when ticked beside the IGN; vector cadastre.
+- Agent data are files in QGIS's temporary folder instead of RAM, filtered by the dock like any file and kept by **Save project and layers…**.
+- Interface: menus, settings (five tabs) and History redone; one visual grammar for the conversation thread; the accent color follows QGIS or the system by default (FilterMate or a custom color on request); an activity mark animated without restarts; every menu of the dock is a bubble pointing at its button or at the cursor; reasoning-effort gauge; first-use card for OpenStreetMap and place search.
+- Requests: tools and skills offered from the words of the request, shorter skill list, fewer round trips; slow local models are given 180 s.
+- Fixes: two QGIS crashes of 5.1.3 (dock opening on QtWebKit builds, layer tree after moving a local-copy layer); a permission card no longer takes the keys of a request being typed; a WFS table without primary key is copied on QGIS 3.44 too; agent widgets keep the layer's filter; Processing measures in metres; cross filter with invalid polygons; Undo/Redo of favorites and selections; agent filters undoable once AGENT is folded and shown in FILTERING.
+
+Detailed entries:
+
 - Web layers, a WFS table with no primary key is copied on QGIS 3.44 too: QGIS reads its answers and then flags the
   HTTP 400 of its paged requests, so the copy was refused; what was written is now thrown away and the layer read
   again once without paging, as on QGIS 4 (`read_bounded_features(restart=…)`). `check_stream_chain.py` asks for the
@@ -22,20 +35,6 @@ All notable changes to FilterMate will be documented in this file.
   focus (a space too while the user writes; after a pause Space still answers No). The count of a `.json.gz` (the
   vector cadastre) runs in a worker while the event loop turns: Stop ends it between two blocks of a mebibyte, where
   up to 2 GiB were unpacked on the main thread. Benches: `check_agent_cards.py` 90/90, `check_stream_zone.py`.
-
-## [5.1.4] - 2026-11-30
-
-- Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.
-- Permission cards: each states what this call does, answers from the keyboard, and **Yes, and…** adds *Allow the rest of this request* and *Never ask again*. Calls that would fail for sure are refused before the question.
-- Map coherence: added layers are placed by kind and styled; the model knows the layer order and styles; after a request that changed the map, and on a click of the activity mark, the agent proposes actions that change nothing until clicked.
-- Work area and web layers: one automatic work area for every tool, set from **⋯ → Area**; WFS layers are counted first, then copied up to 10,000 features or streamed cut to the area; read tools work on streamed layers; no duplicate service layers; OpenStreetMap by default when ticked beside the IGN; vector cadastre.
-- Agent data are files in QGIS's temporary folder instead of RAM, filtered by the dock like any file and kept by **Save project and layers…**.
-- Interface: menus, settings (five tabs) and History redone; one visual grammar for the conversation thread; the accent color follows QGIS or the system by default (FilterMate or a custom color on request); an activity mark animated without restarts, with a bubble menu; reasoning-effort gauge; first-use card for OpenStreetMap and place search.
-- Requests: tools and skills offered from the words of the request, shorter skill list, fewer round trips; slow local models are given 180 s.
-- Fixes: two QGIS crashes of 5.1.3 (dock opening on QtWebKit builds, layer tree after moving a local-copy layer); agent widgets keep the layer's filter; Processing measures in metres; cross filter with invalid polygons; Undo/Redo of favorites and selections; agent filters undoable once AGENT is folded and shown in FILTERING.
-
-Detailed entries:
-
 - The work area of the agent moves from the row under the line to the menu "⋯". The chip "Area: ..." is gone: the area is
   automatic (the project, else the visible map) unless the user chooses, and the submenu **Area** of the menu "⋯"
   (`ui/widgets/agent_area_menu.py`) says what it is now in its title (`Area: Project (automatic)`, `Area: Map`) and
