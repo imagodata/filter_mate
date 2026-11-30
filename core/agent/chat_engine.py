@@ -405,7 +405,12 @@ class ChatEngine:
         verdict = self._executor.verdict(call, self._policy)
         if verdict in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)
-        if verdict == ASK and not (answered if answered is not None else self._confirmed(call)):
+        # A No given on the card of the batch stays a No: "allow the rest of this request", answered since on the card
+        # of another call, turns the verdict of this one into RUN, and its answer was then never read (5.1.4).
+        if answered is False or (verdict == ASK and not (answered if answered is not None else self._confirmed(call))):
+            refuse = getattr(self._policy, "refuse", None)
+            if refuse is not None:
+                refuse(call.name, call.arguments)
             return self._executor.declined(call, self._policy)
         if self._cancelled or generation != self._generation:
             return ToolResultPart(call.call_id, NOT_RUN, is_error=True)
