@@ -3276,8 +3276,12 @@ def check_recipe_from_the_chat(chat, provider, settings, ask, layer):
     layer.setSubsetString("")
     provider.reset((200, {}, tool_turn("run_recipe", {"recipe_id": "r1"})), (200, {}, text_turn("ok")))
     ask("rejoue la recette Grandes communes")
-    check("recipes from the chat: run_recipe answers that it is scheduled", '"scheduled": true' in answered()
-          and "Grandes communes" in answered(), answered()[-300:])
+    try:  # the tool result is JSON inside the message: read it, not its escaped text
+        said = json.loads(provider.requests[1]["body"]["messages"][-1]["content"][0]["content"])
+    except (IndexError, KeyError, TypeError, ValueError):
+        said = {}
+    check("recipes from the chat: run_recipe answers that it is scheduled", said.get("scheduled") is True
+          and said.get("recipe") == "Grandes communes", answered()[-300:])
     ran = wait(lambda: layer.subsetString() == big and not chat.chat_busy(), 10)
     applied = [turn for turn in TurnCheckpoint.turns() if turn.get("applied")]
     check("recipes from the chat: it runs once the request ended, without another request to the model", ran
