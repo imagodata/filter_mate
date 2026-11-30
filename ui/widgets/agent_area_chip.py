@@ -6,8 +6,8 @@ data of the project, else the visible map, or the one the user chose here: the d
 layer. The choice is kept with the project; the tools that take an area (a service layer added, a copy, the
 elevation, the population, OpenStreetMap, the imagery) read it after what the request names and before the cascade.
 
-One line puts it on the row (``agent_panel.py``): ``install(self, settings_buttons)``. It keeps its own look from the
-color tokens of the plugin theme (``ui/styles/mockup_design.py``), as the mode does, and follows the project by itself.
+One line puts it on the row (``agent_panel.py``): ``install(self, under)``. It keeps its own look from the color tokens
+of the plugin theme (``ui/styles/mockup_design.py``), as the mode does, and follows the project by itself.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ from .agent_thread import plain_tooltip
 CHIP_HEIGHT = 30  # as the mode chip, next to it
 SETTLE_MS = 300  # a burst of layers loading is read once, after it
 NAME_CHARS = 24  # a layer name longer than this is cut in the chip (the tooltip says all of it)
+EDGES = 18  # the padding and the border of the chip, on both sides: its width is that of its words plus these
 
 
 def _tr(text: str) -> str:
@@ -44,7 +45,9 @@ class AreaChip(QToolButton):
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self.setMinimumHeight(CHIP_HEIGHT)
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        # Its width is what the row has left, as the destination beside it (``install``): a size it asked for would be
+        # taken from the buttons of the row in a narrow dock. Its sheet bounds it, from a few letters to its words.
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self._full = ""  # the text of the chip before it is cut to the room it has
         self._sheet = ""
         self._connected = False
@@ -72,7 +75,11 @@ class AreaChip(QToolButton):
         from ...adapters.public_api import work_area
         try:
             found = work_area.resolve()
-        except (ValueError, RuntimeError):
+        except (ValueError, RuntimeError):  # no area to take now (no data, no map), or a project closing
+            return "", "", False
+        except Exception:  # a project that cannot be read: the chip says none, the panel that holds it still draws
+            import logging
+            logging.getLogger(__name__).debug("Agent: the work area could not be read for the chip", exc_info=True)
             return "", "", False
         name = found.label[len("layer '"):-1] if found.kind == rules.GIVEN and found.label.startswith("layer '") else ""
         return found.kind, name, found.chosen
@@ -96,6 +103,7 @@ class AreaChip(QToolButton):
         kind, name, chosen = self.state()
         short, _long = self._words(kind, name)
         self._full = _tr("Area: {0}").format(short)
+        self._restyle()  # the widest it may be: its words
         self._fit_text()
         if self.property("fm_chosen") != bool(chosen):
             self.setProperty("fm_chosen", bool(chosen))
@@ -190,8 +198,11 @@ class AreaChip(QToolButton):
 
     def _restyle(self) -> None:
         palette = tokens(bool(plugin_is_dark(self)))
+        # The bounds of the width are in the sheet: a sheet sets them again each time the chip is polished.
+        widest = self.fontMetrics().horizontalAdvance(self._full) + 8 if self._full else 4000
         sheet = (
-            f"QToolButton#toolButton_agent_area {{ min-width: 0; max-width: 4000px; min-height: {CHIP_HEIGHT}px;"
+            f"QToolButton#toolButton_agent_area {{ min-width: {CHIP_HEIGHT - EDGES}px; max-width: {widest}px;"
+            f" min-height: {CHIP_HEIGHT}px;"
             f" max-height: {CHIP_HEIGHT}px; padding: 0 8px; font-size: 12px; font-weight: 500;"
             f" color: {palette['fm_text']}; border: 1px solid {palette['fm_group_border']}; border-radius: 6px;"
             f" background: transparent; }}"
@@ -205,8 +216,10 @@ class AreaChip(QToolButton):
 
     def changeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
-        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
-            QTimer.singleShot(0, self._restyle)  # after the sheet of the panel is in place; a same sheet is not set again
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange, QEvent.Type.FontChange):
+            # After the sheet of the panel is in place (and the font of its own, by which its widest is measured); a
+            # same sheet is not set again.
+            QTimer.singleShot(0, self._restyle)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
@@ -215,13 +228,13 @@ class AreaChip(QToolButton):
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
         if not self._full:
             return super().sizeHint()
-        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 26, CHIP_HEIGHT)  # the padding, the border, a little room
+        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 8 + EDGES, CHIP_HEIGHT)  # a little room
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
         return QSize(CHIP_HEIGHT, CHIP_HEIGHT)  # in a narrow row it shrinks to a few letters, never pushes the others out
 
     def _fit_text(self) -> None:
-        room = max(0, self.width() - 18)
+        room = max(0, self.width() - EDGES)
         text = self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight, room) if self.width() > 0 else self._full
         if text != self.text():
             self.setText(text)
@@ -229,8 +242,9 @@ class AreaChip(QToolButton):
 
 
 def install(panel, layout) -> AreaChip:
-    """Put the chip in ``layout`` (the row under the line, after the effort) and keep it as ``panel.area_chip``."""
+    """Put the chip in ``layout`` (the row under the line, after the mode and the effort, before the destination) and
+    keep it as ``panel.area_chip``. It shares what the row has left with the destination, up to its words."""
     chip = AreaChip(panel)
-    layout.addWidget(chip)
+    layout.addWidget(chip, 1)
     panel.area_chip = chip
     return chip
