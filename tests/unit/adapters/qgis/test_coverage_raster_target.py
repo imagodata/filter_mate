@@ -161,6 +161,56 @@ class TestCutlineCrs:
         assert 'cutlineSRS' not in calls[0]
 
 
+class TestPixelsKept:
+    """2026-11-30 (audit P11): a raster target says the pixels it keeps, in pixels, never as features."""
+
+    def _job(self, engine, monkeypatch, geometry, *predicates):
+        _warp_recorder(monkeypatch)
+        job = engine.RasterTargetJob(FakeRasterLayer('/data/dem.tif', fk.FakeCrs('EPSG:2154')), None)
+        job.compute(geometry, fk.FakeCrs('EPSG:2154'), None, _request(*predicates), lambda: False)
+        assert job.outcome.success, job.outcome.message
+        return job
+
+    @pytest.mark.parametrize("predicate", ['Intersect', 'Disjoint'])  # the east half kept, or the west one
+    def test_half_of_the_grid(self, engine, monkeypatch, predicate):
+        job = self._job(engine, monkeypatch, _east_half(), predicate)
+        measure = job.outcome.details['measure']
+        assert (measure['unit'], measure['kept'], measure['of']) == ('pixels', 50, 100)
+        assert 'estimated' in measure['note'] and job.outcome.kept_count is None  # not features
+
+    def test_part_of_the_area_outside_the_raster(self, engine, monkeypatch):
+        job = self._job(engine, monkeypatch, fk.FakeGeometry.fromRect(fk.FakeRectangle(8, 8, 20, 20)))
+        assert job.outcome.details['measure']['kept'] == 4
+
+    def test_nothing_kept(self, engine, monkeypatch):
+        job = self._job(engine, monkeypatch, fk.FakeGeometry.fromRect(fk.FakeRectangle(50, 50, 60, 60)))
+        assert job.outcome.emptied and job.outcome.details['measure'] == {'unit': 'pixels', 'kept': 0, 'of': 100}
+
+    def test_grid_unknown_is_not_counted(self, engine, monkeypatch):
+        _warp_recorder(monkeypatch)
+        job = engine.RasterTargetJob(FakeRasterLayer('/data/dem.tif', fk.FakeCrs('EPSG:2154')), None)
+        job._grid = (0, 0)
+        job.compute(_east_half(), fk.FakeCrs('EPSG:2154'), None, _request(), lambda: False)
+        measure = job.outcome.details['measure']
+        assert job.outcome.success and measure['kept'] is None and measure['of'] is None
+
+    def test_a_capture_is_not_counted_against_the_whole_raster(self, engine, monkeypatch):
+        _warp_recorder(monkeypatch)
+        job = engine.RasterTargetJob(FakeRasterLayer('/data/dem.tif', fk.FakeCrs('EPSG:2154')), None)
+        job._input_source = '/cache/capture.tif'  # what _prepare_input leaves for a remote raster
+        job.compute(_east_half(), fk.FakeCrs('EPSG:2154'), None, _request(), lambda: False)
+        measure = job.outcome.details['measure']
+        assert measure['kept'] == 50 and measure['of'] is None and 'capture' in measure['note']
+
+    def test_count_matches_the_pixels_the_clip_keeps(self, engine, raster_without_crs):
+        layer = FakeRasterLayer(raster_without_crs, fk.FakeCrs(valid=False))
+        job = engine.RasterTargetJob(layer, None)
+        job.compute(_east_half(), fk.FakeCrs(valid=False), None, _request(), lambda: False)
+        dataset = gdal.Open(job.outcome.details['vrt'])
+        values = struct.unpack('100f', dataset.GetRasterBand(1).ReadRaster(0, 0, 10, 10, buf_type=gdal.GDT_Float32))
+        assert job.outcome.details['measure']['kept'] == sum(1 for value in values if value != -9999.0) == 50
+
+
 class FailingGeometry(fk.FakeGeometry):
     """GEOS failing (invalid input): a null geometry with an error, like QgsGeometry."""
 

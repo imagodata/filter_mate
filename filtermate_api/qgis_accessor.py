@@ -867,8 +867,10 @@ class QGISFilterMateAccessor:
         kept = {name: info["kept"] for name, info in (report.details.get("layers") or {}).items()
                 if isinstance(info, dict) and isinstance(info.get("kept"), int) and not isinstance(info["kept"], bool)
                 and info["kept"] >= 0}
+        measures = {name: dict(info["measure"]) for name, info in (report.details.get("layers") or {}).items()
+                    if isinstance(info, dict) and isinstance(info.get("measure"), dict)}
         return CrossFilterResult(filtered=report.done_names, failed=failed, skipped=dict(report.skipped), error=error,
-                                 warnings=warnings, kept=kept)
+                                 warnings=warnings, kept=kept, measures=measures)
 
     @staticmethod
     def _operation_result(report) -> OperationResult:

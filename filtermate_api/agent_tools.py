@@ -71,15 +71,22 @@ def _report(operation: str, result: Any) -> Dict[str, Any]:
 
 
 MAX_LISTED_SELECTIONS = 50  # map_context lists at most this many layers with a selection (introspection.py)
-NOTHING_KEPT = ("No feature kept. Check the direction of the predicate (the target is tested against the source), "
-                "the buffer, and that the source holds the features meant (its selection, its filter).")
+NOTHING_KEPT_CHECK = ("Check the direction of the predicate (the target is tested against the source), the buffer, "
+                      "and that the source holds the features meant (its selection, its filter).")
+NOTHING_KEPT = "No feature kept. " + NOTHING_KEPT_CHECK
+NOTHING_KEPT_OF = {"pixels": "No pixel kept. " + NOTHING_KEPT_CHECK, "points": "No point kept. " + NOTHING_KEPT_CHECK}
 
 
 def _with_nothing_kept(answer: Dict[str, Any]) -> Dict[str, Any]:
-    """A layer the filter emptied is said so: the model then checks its call instead of reporting success."""
+    """A layer the filter emptied is said so: the model then checks its call instead of reporting success.
+
+    A raster or a point cloud says it in its own unit (``measures``, 2026-11-30): it has no features to count."""
     for name, count in (answer.get("kept") or {}).items():
         if count == 0:
             answer.setdefault("warnings", {})[name] = NOTHING_KEPT
+    for name, measure in (answer.get("measures") or {}).items():
+        if measure.get("kept") == 0:
+            answer.setdefault("warnings", {})[name] = NOTHING_KEPT_OF.get(measure.get("unit"), NOTHING_KEPT)
     return answer
 
 

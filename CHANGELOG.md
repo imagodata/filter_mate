@@ -33,6 +33,7 @@ All notable changes to FilterMate will be documented in this file.
   (terrain no longer sends to analysis and cartography, workflows no longer to open-data for the tags, configuration no
   longer to panels). Bodies 42,904 → 35,141 characters (−18 %); versions raised; `skills/export/` regenerated.
   `agent_eval.py --families` sends 20,597,315 → 20,566,920 characters, 325/325 as before.
+- Cross filter: a raster or point cloud target says what it keeps, in its own unit, in a new `measures` field of the answer (agent, REST, MCP): `{unit: pixels or points, kept, of, note}`, never added to the features of `kept`; the agent is warned when one keeps nothing. Points come from the header of the clipped cloud (not counted in the bbox clip mode); pixels are estimated from the area kept, NoData pixels included (audit P11).
 
 ## [5.1.4] - 2026-11-30
 
