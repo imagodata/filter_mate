@@ -122,7 +122,17 @@ _spec = importlib.util.spec_from_file_location(
 _mod = importlib.util.module_from_spec(_spec)
 _mod.__package__ = f"{ROOT}.adapters.public_api"
 sys.modules[_mod.__name__] = _mod
-_spec.loader.exec_module(_mod)
+# The class is declared as (QObject, IFilterMatePublicAPI). Several test modules of ui/controllers set QObject to
+# ``object`` in the shared Qt mock when they are imported, and leave it so: collected before this file (any run that
+# names ui/controllers before adapters), they made this declaration fail ("Cannot create a consistent method
+# resolution order"). The QObject of the root conftest for the time of the import, whatever was left there.
+_qtcore = sys.modules["qgis.PyQt.QtCore"]
+_left = getattr(_qtcore, "QObject", MagicMock)
+_qtcore.QObject = MagicMock
+try:
+    _spec.loader.exec_module(_mod)
+finally:
+    _qtcore.QObject = _left
 
 FilterMatePublicAPI = _mod.FilterMatePublicAPI
 

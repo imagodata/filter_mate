@@ -34,6 +34,50 @@ os.environ["FILTERMATE_LOG_DIR"] = _TEST_LOG_DIR
 
 
 # ---------------------------------------------------------------------------
+# Real Qt widgets -- one binding and one QApplication for the whole run
+# ---------------------------------------------------------------------------
+# Some tests draw real widgets, offscreen. Two things crashed the interpreter (audit of 2026-11-30):
+# - PyQt5 and PyQt6 loaded in the same process: 14 files import PyQt5, 4 took PyQt6 first when it was there, and
+#   scripts/full_suite.sh installs both. One binding per run, FILTERMATE_TEST_QT_BINDING (PyQt5 when it is installed,
+#   as most files ask for it); importing the other one raises ImportError, which every one of these files handles
+#   (a fallback, or importorskip);
+# - a QApplication held by a local variable of a fixture, deleted with it, then made again by the next file while
+#   widgets of the first were still waiting for the garbage collector: a segmentation fault that came and went with
+#   the files collected. The application is made here once and kept; every file finds it with instance().
+_QT_BINDINGS = ("PyQt5", "PyQt6")
+
+
+def _qt_binding():
+    """The binding of this run: the one asked for, else PyQt5 when installed, else PyQt6, else None."""
+    import importlib.util
+    asked = os.environ.get("FILTERMATE_TEST_QT_BINDING", "")
+    for name in ((asked,) if asked in _QT_BINDINGS else _QT_BINDINGS):
+        if sys.modules.get(name, "") is not None and importlib.util.find_spec(name) is not None:
+            return name
+    return None
+
+
+def _one_qt():
+    import importlib
+    binding = _qt_binding()
+    for name in _QT_BINDINGS:
+        if name != binding:
+            sys.modules[name] = None  # "import PyQt6" raises ImportError from here on
+    if binding is None:
+        return None
+    os.environ["FILTERMATE_TEST_QT_BINDING"] = binding
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    try:
+        widgets = importlib.import_module(binding + ".QtWidgets")
+    except ImportError:  # the binding without its widgets (a headless build): the Qt tests skip as before
+        return None
+    return widgets.QApplication.instance() or widgets.QApplication([])
+
+
+QT_APPLICATION = _one_qt()  # never deleted: see above
+
+
+# ---------------------------------------------------------------------------
 # mock.patch target resolution -- align Python 3.10 with 3.11+
 # ---------------------------------------------------------------------------
 # Many test modules register plugin packages as stubs in ``sys.modules``

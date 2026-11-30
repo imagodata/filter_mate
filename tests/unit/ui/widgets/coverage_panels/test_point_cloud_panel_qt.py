@@ -57,7 +57,13 @@ def panel():
     widget.populate(cloud.PointCloudLayerSummary(
         "lidar", "lidar", "copc", 1000, ("X", "Y", "Z", "Classification"), ((2, 600), (5, 300), (6, 100))))
     yield widget
+    # Deleted now, with its 250 ms debounce: left to deleteLater alone the panel lived on (no event loop takes the
+    # deferred delete between two tests), its timer fired in the event loop of a later test on a wrapper Python had
+    # let go, and the AttributeError raised in the slot aborted the interpreter (2026-11-30: it came and went with
+    # the files collected, as the time between two tests changed).
+    widget._debounce.stop()
     widget.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(widget, QtCore.QEvent.DeferredDelete)
 
 
 def _object(code=6, box=(0.0, 0.0, 10.0, 12.0)):
