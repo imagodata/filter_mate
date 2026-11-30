@@ -82,7 +82,7 @@ def _refuse_web_service(layer) -> None:
         # vector service local_copy copies (a WMS copy is a rendered image, a WCS or a tile service is not copied).
         from ..qgis.stream_copy import can_copy, copy_limits
         way_out = (". local_copy makes a local copy of it over its area (area: a layer, a box or a WKT; up to "
-                   f"{copy_limits().auto_features:,} features) that this tool reads")\
+                   f"{copy_limits().chat_max_features:,} features) that this tool reads")\
             if can_copy(layer) and layer_kind(layer) is LayerKind.VECTOR else ""
         raise ValueError(f"'{layer.name()}' is a web service: it is not read to answer this{way_out}")
 
@@ -117,7 +117,7 @@ def _too_many(layer, words: str, cap: int) -> str:
     from ..qgis.stream_copy import copy_limits
     return (f"'{layer.name()}' holds more than {cap:,} features in {words}: a tool reads at most that many from a "
             f"service. Narrow it: local_copy with a smaller area (area), or filter the layer first (apply_filter, "
-            f"its server applies it), then ask again; local_copy of the agent copies up to {copy_limits().auto_features:,}.")
+            f"its server applies it), then ask again; local_copy of the agent copies up to {copy_limits().chat_max_features:,}.")
 
 
 def _service_read(layer, expression: str = '', cap: Optional[int] = None, seconds: Optional[float] = None,

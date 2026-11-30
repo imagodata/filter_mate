@@ -16186,6 +16186,21 @@ Mappa: {6}</translation>
         <translation>a szolgáltatást nem sikerült végig beolvasni: semmi sem lett megtartva</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>a szolgáltatás nem adta meg, hány objektumot tartalmaz a terület egy része: semmi sem maradt meg</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>több mint {0} objektum esik a terület túl kicsi részébe ahhoz, hogy darabokban lehessen másolni: semmi sem maradt meg. Másoljon kisebb területet, vagy szűrje a réteget.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>a szolgáltatás több objektumot adott, mint amennyit a területen megszámolt: semmi sem maradt meg</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>a helyi másolatot nem sikerült írni (a lemez megtelhetett): semmi sem maradt meg</translation>

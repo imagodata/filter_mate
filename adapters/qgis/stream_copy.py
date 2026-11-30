@@ -19,6 +19,7 @@ import logging
 import os
 import tempfile
 import threading
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, List, Optional, Tuple
 
@@ -52,6 +53,9 @@ class CopyLimits:
     # for its service ``chat_seconds`` at most, where the dock keeps ``timeout_seconds``.
     auto_features: int = rules.DEFAULT_AUTO_FEATURES
     chat_seconds: float = rules.DEFAULT_CHAT_SECONDS
+    # 2026-11-30: above ``auto_features``, up to this many, the chat copies the area in pieces (never more than
+    # ``max_features``, never less than ``auto_features``: equal to it, nothing is copied in pieces).
+    chat_max_features: int = rules.DEFAULT_CHAT_MAX_FEATURES
 
 
 def copy_limits() -> CopyLimits:
@@ -69,12 +73,17 @@ def copy_limits() -> CopyLimits:
             return None
 
     max_features = int(rules.bounded_number(value('max_features'), rules.DEFAULT_MAX_FEATURES, 1, 5_000_000))
+    auto_features = min(max_features, int(rules.bounded_number(value('auto_features'), rules.DEFAULT_AUTO_FEATURES, 1,
+                                                               5_000_000)))
+    chat_max_features = int(rules.bounded_number(value('chat_max_features'), rules.DEFAULT_CHAT_MAX_FEATURES, 1,
+                                                 5_000_000))
     return CopyLimits(
         int(rules.bounded_number(value('max_pixels'), rules.DEFAULT_MAX_PIXELS, rules.MIN_PIXELS, rules.MAX_PIXELS)),
         max_features,
         rules.bounded_number(value('timeout_seconds'), rules.DEFAULT_TIMEOUT_SECONDS, 10, 86400),
-        min(max_features, int(rules.bounded_number(value('auto_features'), rules.DEFAULT_AUTO_FEATURES, 1, 5_000_000))),
-        rules.bounded_number(value('chat_timeout_seconds'), rules.DEFAULT_CHAT_SECONDS, 10, 3600))
+        auto_features,
+        rules.bounded_number(value('chat_timeout_seconds'), rules.DEFAULT_CHAT_SECONDS, 10, 3600),
+        min(max_features, max(auto_features, chat_max_features)))
 
 
 # --- where ------------------------------------------------------------------------------------------------------
@@ -231,6 +240,9 @@ class CopyPlan:
     server_filter: bool = False  # the filter of the layer is asked of the server: the copy holds what it keeps only
     wkb_type: Any = None
     fields: Any = None
+    # 2026-11-30: what the server counted in the area when it is more than ``limits.auto_features``: the chat copies it
+    # in pieces (0: one read).
+    pieces_total: int = 0
     folder: str = ''
     path: str = ''
     limits: CopyLimits = field(default_factory=CopyLimits)
@@ -435,6 +447,7 @@ class StreamCopyTask(QgsTask):
         self._stop = threading.Event()
         self._feedback = None
         self._snapshot = None
+        self.pieces = 0  # the pieces a copy in pieces read (plan.pieces_total)
         if plan.kind == rules.KIND_FEATURES:
             from qgis.core import QgsFeedback
             from .remote_materializer import unfiltered_snapshot
@@ -539,9 +552,9 @@ class StreamCopyTask(QgsTask):
         written = [0]
         shaped = [0]  # of them, those that have a geometry
         unwritten = []
-        total = max(1, plan.limits.max_features)
+        total = max(1, plan.pieces_total or plan.limits.max_features)
 
-        def keep(feature) -> bool:
+        def write(feature) -> None:
             if writers[0].addFeature(feature):
                 written[0] += 1
                 shaped[0] += 1 if feature.hasGeometry() and not feature.geometry().isEmpty() else 0
@@ -549,6 +562,9 @@ class StreamCopyTask(QgsTask):
                     self.setProgress(min(99.0, 100.0 * written[0] / total))
             else:
                 unwritten.append(True)
+
+        def keep(feature) -> bool:
+            write(feature)
             return False  # nothing to collect: the feature is in the file
 
         def restart() -> None:
@@ -559,11 +575,16 @@ class StreamCopyTask(QgsTask):
             written[0] = shaped[0] = 0
             unwritten.clear()
 
+        cut = None
         try:
-            outcome = read_bounded_features(
-                None, QgsFeatureRequest().setFilterRect(rect), limits, self._feedback, keep, key=lambda feature: None,
-                source_uri=snapshot.uri, source_factory=lambda: _bbox_source(snapshot, limits, rect=rect),
-                provider_key=snapshot.provider, restart=restart)
+            if plan.pieces_total:
+                outcome, cut = self._read_pieces(snapshot, rect, write, written)
+            else:
+                outcome = read_bounded_features(
+                    None, QgsFeatureRequest().setFilterRect(rect), limits, self._feedback, keep,
+                    key=lambda feature: None, source_uri=snapshot.uri,
+                    source_factory=lambda: _bbox_source(snapshot, limits, rect=rect), provider_key=snapshot.provider,
+                    restart=restart)
         finally:
             writers[0] = None  # flushed and closed here, in this thread
         if outcome.reason == 'cancelled' or self._canceled():
@@ -581,6 +602,11 @@ class StreamCopyTask(QgsTask):
                                    "read: nothing was kept"))
         if outcome.reason not in ('', 'feature_limit', 'timeout', 'unverified_filter'):
             raise RuntimeError(_tr("the service could not be read to the end: nothing was kept"))
+        if plan.pieces_total and written[0] > plan.pieces_total:
+            # The pieces gave more than the server counted in the area: a feature of an edge written twice (values that
+            # differ between two answers), or a service that changed during the copy. Never a copy that may hold one
+            # feature twice.
+            raise RuntimeError(_more_than_counted())
         notes = []
         if outcome.reason == 'feature_limit':
             notes.append(_tr("The visible map holds more than {0} features: only the first {0} were copied. Zoom in, "
@@ -596,6 +622,10 @@ class StreamCopyTask(QgsTask):
             complete = False
             notes.append(_tr("The service announced {0} features but only {1} were read: the copy is not "
                              "complete.").format(told, written[0]))
+        elif cut is not None and complete:
+            complete = False  # a piece the server cut short: what it lacked may be anywhere in it
+            notes.append(_tr("The service announced {0} features but only {1} were read: the copy is not "
+                             "complete.").format(*cut))
         if plan.clipped:
             notes.append(_tr("The layer was cut by the extent of a cross filter: the copy holds that extent, and "
                              "the cut is no longer a filter of the layer."))
@@ -603,6 +633,93 @@ class StreamCopyTask(QgsTask):
             notes.append(_tr("The copy holds only what the filter of the layer kept: clearing the filter does not bring "
                              "the rest back, going back to the service does."))
         return self._record(complete=complete, features=written[0], notes=tuple(notes))
+
+    def _read_pieces(self, snapshot, area, write, written) -> Tuple[Any, Optional[Tuple[int, int]]]:
+        """The area read piece by piece (``rules.pieces``), each piece written by ``write`` once it was read to its end.
+
+        Returns ``(outcome, cut)``: ``outcome`` as one read gives it, its ``announced`` what the server counted in the
+        whole area (the copy holds less: not complete); ``cut`` ``(announced, read)`` of a piece the server cut short,
+        else None. Stop and the bound of time are checked before each count and each piece; a piece is written whole
+        or not at all, so that a read asked again without paging (``restart``) starts from nothing.
+
+        Raises:
+            RuntimeError: The area cannot be cut in pieces, a piece gave more than counted, or Stop during a count.
+        """
+        from qgis.core import QgsFeatureRequest, QgsRectangle
+        from ...core.domain.materialization import MaterializationLimits, MaterializationOutcome
+        from ...core.filter.pk_formatter import is_null_value
+        from .remote_materializer import _bbox_source, bounded_rectangle, read_bounded_features
+        from .service_area import count_in
+        plan = self.plan
+        total, cap = plan.pieces_total, plan.limits.auto_features
+        deadline = time.monotonic() + plan.limits.timeout_seconds
+        seen = rules.SeenFeatures()
+        held = []  # the features of the piece being read, written when it ends well
+        fetched = 0
+        cut = None
+
+        def count_of(box) -> Optional[int]:
+            if self._canceled():
+                raise RuntimeError(_tr("the copy was canceled"))
+            if time.monotonic() >= deadline - 1.0:
+                raise _OutOfTime()
+            try:
+                return count_in(snapshot, QgsRectangle(*box), snapshot.subset)
+            except (ValueError, RuntimeError):
+                return None
+
+        def keep(feature) -> bool:
+            geometry = feature.geometry() if feature.hasGeometry() else None
+            values = [None if is_null_value(value) else value for value in feature.attributes()]
+            if seen.take(rules.feature_identity(values, bytes(geometry.asWkb()) if geometry is not None else b"")):
+                held.append(feature)
+            return False
+
+        def restart() -> None:
+            held.clear()
+            seen.piece_dropped()
+
+        whole = (area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum())
+        try:
+            for box, count in rules.pieces(whole, total, count_of, cap, max_counts=rules.count_budget(total, cap)):
+                remaining = deadline - time.monotonic()
+                if self._canceled():
+                    return MaterializationOutcome(fetched=fetched, reason='cancelled'), None
+                if remaining <= 1.0:
+                    return MaterializationOutcome(fetched=fetched, reason='timeout'), None
+                # More than twice its count from a piece is no answer to trust, and would be held in memory.
+                limits = MaterializationLimits(max_features=min(plan.limits.max_features, 2 * count + 100),
+                                               timeout_seconds=min(plan.limits.chat_seconds, remaining))
+                rect = bounded_rectangle(QgsRectangle(*box))
+                outcome = read_bounded_features(
+                    None, QgsFeatureRequest().setFilterRect(rect), limits, self._feedback, keep,
+                    key=lambda feature: None, source_uri=snapshot.uri,
+                    source_factory=lambda limits=limits, rect=rect: _bbox_source(snapshot, limits, rect=rect),
+                    provider_key=snapshot.provider, restart=restart)
+                fetched += outcome.fetched
+                if outcome.reason == 'feature_limit':
+                    raise RuntimeError(_more_than_counted())
+                if outcome.reason in ('cancelled', 'timeout'):
+                    return MaterializationOutcome(fetched=fetched, reason=outcome.reason), None
+                if outcome.reason:  # an error, or nothing read where the server counted features
+                    return MaterializationOutcome(fetched=fetched, reason='read_error'), None
+                for feature in held:
+                    write(feature)
+                held.clear()
+                seen.piece_written()
+                self.pieces += 1
+                self.setProgress(min(99.0, 100.0 * written[0] / max(1, total)))
+                if cut is None and outcome.announced is not None and outcome.fetched < outcome.announced:
+                    cut = (outcome.announced, outcome.fetched)
+        except rules.PiecesError as exc:
+            if exc.reason == rules.NOT_COUNTED:
+                raise RuntimeError(_tr("the service did not say how many features a part of the area holds: nothing "
+                                       "was kept")) from None
+            raise RuntimeError(_tr("more than {0} features lie in too small a part of the area to copy it in pieces: "
+                                   "nothing was kept. Copy a smaller area, or filter the layer.").format(cap)) from None
+        except _OutOfTime:
+            return MaterializationOutcome(fetched=fetched, reason='timeout'), None
+        return MaterializationOutcome(complete=True, fetched=fetched, announced=total), cut
 
     def finished(self, result: bool) -> None:  # main thread
         _RESERVED.discard(self.plan.path)
@@ -619,6 +736,14 @@ class StreamCopyTask(QgsTask):
             self.callback(self)
         except Exception:
             logger.exception("FilterMate local copy: the end of the copy was not handled")
+
+
+class _OutOfTime(Exception):
+    """The bound of time of a copy in pieces passed while its area was being counted."""
+
+
+def _more_than_counted() -> str:
+    return _tr("the service gave more features than it counted in the area: nothing was kept")
 
 
 def _remove(path: str) -> None:

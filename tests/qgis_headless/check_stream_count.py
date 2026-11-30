@@ -281,7 +281,9 @@ def main():
     options = ENV_VARS.setdefault("CONFIG_DATA", {}).setdefault("APP", {}).setdefault("OPTIONS", {})
     options["STREAM_COPY"] = {"max_pixels": {"value": 1000000}, "max_features": {"value": 200000},
                               "timeout_seconds": {"value": 60}, "auto_features": {"value": 1000},
-                              "chat_timeout_seconds": {"value": 120}}
+                              "chat_timeout_seconds": {"value": 120},
+                              # No copy in pieces here (check_stream_copy.py checks it): over auto_features, a refusal.
+                              "chat_max_features": {"value": 1}}
     cache.set_cache_root(tempfile.mkdtemp())
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()

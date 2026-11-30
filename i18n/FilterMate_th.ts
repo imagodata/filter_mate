@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>ไม่สามารถอ่านบริการจนจบ จึงไม่ได้เก็บอะไรไว้</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>บริการไม่ได้แจ้งว่าส่วนหนึ่งของพื้นที่มีฟีเจอร์กี่รายการ: ไม่ได้เก็บอะไรไว้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>มีฟีเจอร์มากกว่า {0} รายการอยู่ในส่วนของพื้นที่ที่เล็กเกินกว่าจะคัดลอกเป็นส่วนๆ ได้: ไม่ได้เก็บอะไรไว้ โปรดคัดลอกพื้นที่ที่เล็กลง หรือกรองเลเยอร์</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>บริการส่งคืนฟีเจอร์มากกว่าจำนวนที่ตนนับไว้ในพื้นที่: ไม่ได้เก็บอะไรไว้</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>ไม่สามารถเขียนสำเนาในเครื่องได้ (ดิสก์อาจเต็ม): ไม่ได้เก็บอะไรไว้</translation>

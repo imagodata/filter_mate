@@ -158,3 +158,33 @@ def test_prune_still_deletes_what_nothing_reads(monkeypatch, tmp_path):
     layer = _PruneLayer("a", WFS_A, record=None)
     assert stream_copy.prune_copies(_PruneProject(project_file, {"a": layer})) == 1
     assert not os.path.exists(copy)
+
+
+# --- the limits of a copy asked by the chat (2026-11-30: a copy in pieces up to chat_max_features) ---------------------
+
+def _limits(monkeypatch, **options):
+    config = types.ModuleType(_PKG + ".config.config")
+    config.ENV_VARS = {"CONFIG_DATA": {"APP": {"OPTIONS": {"STREAM_COPY": {
+        key: {"value": value} for key, value in options.items()}}}}}
+    config._get_option_value = lambda option, default="": option.get("value") if isinstance(option, dict) else option
+    monkeypatch.setitem(sys.modules, _PKG + ".config", types.ModuleType(_PKG + ".config"))
+    monkeypatch.setitem(sys.modules, _PKG + ".config.config", config)
+    return stream_copy.copy_limits()
+
+
+def test_the_chat_copies_up_to_a_ceiling_in_pieces_by_default(monkeypatch):
+    limits = _limits(monkeypatch)
+    assert (limits.auto_features, limits.chat_max_features, limits.max_features) == (10_000, 100_000, 200_000)
+
+
+def test_the_ceiling_is_never_past_max_features(monkeypatch):
+    assert _limits(monkeypatch, max_features=50_000, chat_max_features=1_000_000).chat_max_features == 50_000
+
+
+def test_a_ceiling_under_auto_features_copies_nothing_in_pieces(monkeypatch):
+    limits = _limits(monkeypatch, auto_features=1_000, chat_max_features=1)
+    assert limits.chat_max_features == limits.auto_features == 1_000
+
+
+def test_an_unreadable_ceiling_keeps_its_default(monkeypatch):
+    assert _limits(monkeypatch, chat_max_features="many").chat_max_features == 100_000

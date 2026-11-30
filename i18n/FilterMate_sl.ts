@@ -16186,6 +16186,21 @@ Mapa: {6}</translation>
         <translation>storitve ni bilo mogoče prebrati do konca: nič ni bilo ohranjeno</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>storitev ni povedala, koliko objektov vsebuje del območja: nič ni bilo ohranjeno</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>več kot {0} objektov leži v premajhnem delu območja, da bi ga lahko kopirali po kosih: nič ni bilo ohranjeno. Kopirajte manjše območje ali filtrirajte plast.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>storitev je vrnila več objektov, kot jih je naštela v območju: nič ni bilo ohranjeno</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>lokalne kopije ni bilo mogoče zapisati (disk je morda poln): nič ni bilo ohranjeno</translation>

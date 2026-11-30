@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>서비스를 끝까지 읽을 수 없어 아무것도 보관하지 않았습니다</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>서비스가 영역의 일부에 피처가 몇 개 있는지 알려 주지 않았습니다: 아무것도 유지되지 않았습니다</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>나누어 복사하기에는 너무 작은 영역 일부에 피처가 {0}개보다 많습니다: 아무것도 유지되지 않았습니다. 더 작은 영역을 복사하거나 레이어를 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>서비스가 영역에서 센 것보다 많은 피처를 제공했습니다: 아무것도 유지되지 않았습니다</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>로컬 복사본을 쓸 수 없습니다(디스크가 가득 찼을 수 있음): 아무것도 유지되지 않았습니다</translation>

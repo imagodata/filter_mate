@@ -27,10 +27,11 @@ NOT_COMPLETE = ("This copy is not complete: use it only if the part copied is en
                 "layer again to copy it by pieces.")
 
 
-def _too_many(name: str, count: int, limit: int) -> str:
-    return (f"'{name}' holds {count:,} features in this area: a copy made by the agent takes {limit:,} at most (more would "
-            "read for minutes). Nothing was copied and the layer stays on its service. Give a smaller extent_wkt (a "
-            "copy reads the whole area, whatever the filter of the layer); or keep working on the service: "
+def _too_many(name: str, count: int, limit: int, piece: int) -> str:
+    how = f" ({piece:,} in one read, more in pieces)" if limit > piece else ""
+    return (f"'{name}' holds {count:,} features in this area: a copy made by the agent takes {limit:,} at most{how}; more "
+            "would read for many minutes. Nothing was copied and the layer stays on its service. Give a smaller extent_wkt "
+            "(zoom in; a copy reads the whole area, whatever the filter of the layer); or keep working on the service: "
             "apply_filter and cross_filter are applied by its server, the layer then draws only what they keep. The "
             "user can copy more from the dock. Never add the layer again to copy it by pieces.")
 
@@ -160,6 +161,18 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         except RuntimeError as exc:
             raise ValueError(str(exc)) from None
         actions._changed(found.id())
+        if (not plan.refusal and plan.kind == 'features' and previous is not None
+                and previous.features > plan.limits.auto_features
+                and plan.limits.chat_max_features > plan.limits.auto_features):
+            # 2026-11-30: a copy made in pieces is made in pieces again (one read would stop at the bound of the chat).
+            try:
+                _count_before_copying(found, plan)
+            except ValueError:
+                from ..agent import data_store
+                data_store.discard(plan.path)
+                stream_copy.back_to(found, previous)
+                actions._changed(found.id())
+                raise
     elif stream_copy.is_local_copy(found):
         raise ValueError(f"'{found.name()}' already reads its local copy: call local_copy with action again to copy "
                          "the same area anew, or back to read its service")
@@ -167,7 +180,7 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         plan = plan_for(found, extent_wkt, crs, area, server_filter)
         if not plan.refusal and not counted:
             try:
-                _count_before_copying(found, plan)  # the area of a copy again was counted when it was first copied
+                _count_before_copying(found, plan)  # a copy again is counted only when it was made in pieces
             except ValueError:
                 from ..agent import data_store
                 data_store.discard(plan.path)  # the folder the plan reserved, for a copy that is not made
@@ -177,8 +190,12 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
     from dataclasses import replace
     from qgis.PyQt.QtCore import QEventLoop, QTimer
     # 2026-11-29 (audit P7): the chat waits for its service the time the chat allows, not the 600 s of the dock (two
-    # copies of 600 s, one of 1,117 s in a day), and Stop hands the hand back at once.
-    plan.limits = replace(plan.limits, timeout_seconds=min(plan.limits.timeout_seconds, plan.limits.chat_seconds))
+    # copies of 600 s, one of 1,117 s in a day), and Stop hands the hand back at once. A copy in pieces: that time for
+    # each piece it needs, never more than the bound of the dock (2026-11-30).
+    from ...core.domain import stream_copy as copy_rules
+    chat = (copy_rules.pieces_seconds(plan.pieces_total, plan.limits.auto_features, plan.limits.chat_seconds,
+                                      plan.limits.timeout_seconds) if plan.pieces_total else plan.limits.chat_seconds)
+    plan.limits = replace(plan.limits, timeout_seconds=min(plan.limits.timeout_seconds, chat))
     bound = plan.limits.timeout_seconds
     done = []
     state = {'stopped_at': None, 'why': ''}
@@ -246,15 +263,19 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
             raise ValueError(f"'{name}' was copied only partly and could not go back to its service: {exc}") from None
         actions._changed(found.id())
         raise ValueError(_not_kept(name, '; '.join(record.notes) or 'the service stopped answering'))
-    return _answer(found, record, area=getattr(plan, 'area_words', ''))
+    pieces = getattr(ended, 'pieces', 0)
+    notes = ((f"The server counted {plan.pieces_total:,} features in the area, more than {plan.limits.auto_features:,}: "
+              f"they were copied in {pieces} pieces into one file, each feature once.",) if pieces else ())
+    return _answer(found, record, notes, area=getattr(plan, 'area_words', ''))
 
 
 def _count_before_copying(layer, plan) -> None:
     """Ask the server how many features it holds in the area of a copy of features; refuse over the limit of the chat.
 
     2026-11-29: a metropolis of buildings was copied for 605 s, "not complete", then cut in eight layers by the model. The
-    count is one small request (resultType=hits): few features are copied, many are never. A server that does not count
-    is not blocked: the copy is bounded in time anyway.
+    count is one small request (resultType=hits): few features are copied in one read, more in pieces
+    (``plan.pieces_total``, 2026-11-30), too many never. A server that does not count is not blocked: the copy is bounded
+    in time anyway.
 
     Raises:
         ValueError: The server holds more features in the area than the chat copies (see ``_too_many``).
@@ -262,15 +283,20 @@ def _count_before_copying(layer, plan) -> None:
     if plan.kind != 'features' or plan.area is None:
         return
     from ...adapters.qgis import service_area
-    counted = service_area.count(layer, plan.area, filtered=False)
+    from ...core.domain import stream_copy as copy_rules
+    # What the copy reads: the whole area, or what the filter of the layer keeps when the server applies it.
+    counted = service_area.count(layer, plan.area, filtered=plan.server_filter)
     if counted.reason == 'canceled':  # Stop while the server was asked: nothing is copied
         raise ValueError(f"'{layer.name()}' was not copied: canceled")
     if counted.reason.startswith('it took more than'):
         raise ValueError(f"'{layer.name()}' was not copied: the service did not say how many features it holds in the "
                          f"area ({counted.reason}). It is too slow or the area too large for a copy by the agent: give "
                          "a smaller extent_wkt, or filter the layer. Never add the layer again to copy it by pieces.")
-    if counted.count is not None and counted.count > plan.limits.auto_features:
-        raise ValueError(_too_many(layer.name(), counted.count, plan.limits.auto_features))
+    way = copy_rules.copy_in(counted.count, plan.limits.auto_features, plan.limits.chat_max_features)
+    if way == copy_rules.TOO_MANY:
+        raise ValueError(_too_many(layer.name(), counted.count, plan.limits.chat_max_features,
+                                   plan.limits.auto_features))
+    plan.pieces_total = counted.count if way == copy_rules.PIECES else 0
 
 
 def _get():

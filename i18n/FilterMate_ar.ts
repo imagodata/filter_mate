@@ -16186,6 +16186,21 @@ Folder: {6}</source>
         <translation>تعذّرت قراءة الخدمة حتى النهاية: لم يُحفظ أي شيء</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="716"/>
+        <source>the service did not say how many features a part of the area holds: nothing was kept</source>
+        <translation>لم تذكر الخدمة عدد المعالم في جزء من المنطقة: لم يتم الاحتفاظ بشيء</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="718"/>
+        <source>more than {0} features lie in too small a part of the area to copy it in pieces: nothing was kept. Copy a smaller area, or filter the layer.</source>
+        <translation>أكثر من {0} معلم تقع في جزء صغير جدًا من المنطقة لا يسمح بنسخها على أجزاء: لم يتم الاحتفاظ بشيء. انسخ منطقة أصغر، أو صفِّ الطبقة.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="746"/>
+        <source>the service gave more features than it counted in the area: nothing was kept</source>
+        <translation>أعطت الخدمة معالم أكثر مما عدّته في المنطقة: لم يتم الاحتفاظ بشيء</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="478"/>
         <source>the local copy could not be written (the disk may be full): nothing was kept</source>
         <translation>تعذر كتابة النسخة المحلية (قد يكون القرص ممتلئًا): لم يتم الاحتفاظ بشيء</translation>
