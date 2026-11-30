@@ -1648,6 +1648,73 @@ def test_an_incompatible_archive_cannot_send_its_private_context_as_a_recap(
     assert controller._recap_from == len(controller._transcript)
 
 
+def test_a_project_saved_for_the_first_time_shows_and_resumes_its_last_exchange(
+        ctrl_module, controller, tmp_path, monkeypatch):
+    """The bench of the chat (check_agent_chat.py, "Transcript: the project is saved"): requests on a project never
+    saved, one sent again from the History, then the project gets a file. Read again, the thread holds the last
+    exchange, and the model takes up that very conversation."""
+    from core.agent.conversations import ConversationStore
+    store = ConversationStore(tmp_path / 'conversations.sqlite3')
+    controller._conversations = store
+    sessions, transcripts, key = {}, {}, {'value': ''}
+    monkeypatch.setattr(ctrl_module, 'session_store', types.SimpleNamespace(
+        load=lambda k: sessions.get(k, '') if k else '',
+        save=lambda k, text: sessions.__setitem__(k, text) if k else None))
+    monkeypatch.setattr(ctrl_module.transcript_store, 'project_key', lambda: key['value'])
+    monkeypatch.setattr(ctrl_module.transcript_store, 'load', lambda k: list(transcripts.get(k, [])))
+    monkeypatch.setattr(ctrl_module.transcript_store, 'save',
+                        lambda k, entries: transcripts.__setitem__(k, list(entries)) if k else None)
+    monkeypatch.setattr(FakeQgsProject.project, 'fileName', lambda: '/p/p.qgz' if key['value'] else '', raising=False)
+    engines = []
+
+    def build():
+        engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
+        controller._resume_session(engine.session, SETTINGS)
+        controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+        controller._engine_context = controller._session_context(SETTINGS)
+        engines.append((engine, transport))
+        return engine
+    monkeypatch.setattr(controller, '_build_engine', build)
+
+    def answer(text):
+        messages = sys.modules[f"{_PKG}.core.agent.messages"]
+        engine, transport = engines[-1]
+        transport.starts[-1](messages.TextDelta(text))
+        transport.starts[-1](messages.TurnComplete(
+            messages.Message(messages.ROLE_ASSISTANT, (messages.TextPart(text),)), messages.STOP_END))
+        assert not engine.busy
+        return engine
+
+    def ask(text, reply):
+        controller.panel.input.text.return_value = ''
+        assert controller._on_send(text)
+        return answer(reply)
+
+    FakeQgsProject.project.cleared.emit()  # a project never saved
+    controller.new_conversation()
+    ask('plus de 2000', '40 communes.')
+    controller._show_history()
+    controller._on_resend('plus de 2000')
+    answer('encore')
+    unsaved = (controller._conversation_project, controller._conversation_id)
+    key['value'] = 'saved'
+    FakeQgsProject.project.fileNameChanged.emit('/p/p.qgz')
+    controller._restore_transcript()
+    engine = ask('bonjour', 'bonjour à toi')
+    assert [message.text for message in engine.session.messages][:4] == [
+        'plus de 2000', '40 communes.', 'plus de 2000', 'encore']  # the conversation of the unsaved project
+    assert transcripts['saved'][-1]['text'] == 'bonjour à toi'
+    assert (controller._conversation_project, controller._conversation_id) == unsaved  # it went with the file
+    controller._restore_transcript()
+    assert (controller._conversation_project, controller._conversation_id) == unsaved
+    assert [item['text'] for item in controller._transcript] == [
+        'plus de 2000', '40 communes.', 'plus de 2000', 'encore', 'bonjour', 'bonjour à toi']
+    assert controller._resume_available()  # so no note "the agent starts afresh" under the thread
+    engine = ask('suite', 'x')
+    assert [message.text for message in engine.session.messages] == [
+        'plus de 2000', '40 communes.', 'plus de 2000', 'encore', 'bonjour', 'bonjour à toi', 'suite', 'x']
+
+
 # --- the context of a request taken out of the conversation is sent again ----------------------------------------
 
 ROW = {"layer_id": "c1", "name": "communes", "layer_kind": "vector", "feature_count": 10,
