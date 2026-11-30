@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, every menu of the panel is a bubble like the menu of the mark: the menu ⋯ and its submenus (Sources, Model,
+  Area, Help, and those made when they open), the mode, the effort, the print layouts of a chart. Rounded, a soft
+  shadow, a tail toward the button that opened it (above or below as the menu opens), the colors of the theme; the
+  mode in force is framed. `bubble(menu, anchor)` in `ui/widgets/agent_bubble_menu.py` dresses any menu.
+
 - Agent, a permission card no longer takes the keys of a request being typed: it leaves the focus in the line when a key
   was typed there in the last 1.5 s, and a letter typed on a card that took the focus goes back to the line with the
   focus (a space too while the user writes; after a pause Space still answers No). The count of a `.json.gz` (the

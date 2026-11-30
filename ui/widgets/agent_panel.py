@@ -33,7 +33,7 @@ from qgis.PyQt.QtWidgets import (
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
-from .agent_bubble_menu import BubbleMenu
+from .agent_bubble_menu import BubbleMenu, bubble
 from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
@@ -937,6 +937,7 @@ class AgentPanel(QFrame):
         self.more_button.setToolTip(_tr("More actions"))
         self.more_button.setAccessibleName(_tr("More actions"))
         self.more_button.setMenu(menu)
+        bubble(menu, self.more_button)  # a bubble from the button, its submenus too (agent_bubble_menu.py)
         self.more_menu = menu
 
         ask = QHBoxLayout()
@@ -1011,6 +1012,7 @@ class AgentPanel(QFrame):
             action.triggered.connect(lambda _checked=False, chosen=posture: self._pick_mode(chosen))
             self._mode_actions[posture] = (action, label)
         self.mode_button.setMenu(mode_menu)
+        bubble(mode_menu, self.mode_button)
         self._mode = ""
         self._posture = ""
         self.set_mode(ACT)
@@ -2015,6 +2017,10 @@ class AgentPanel(QFrame):
             self.welcome_icon.setPixmap(welcome.pixmap(WELCOME_ICON_SIZE, WELCOME_ICON_SIZE))
         self.activity_icon.refresh_look(dark)
         self.activity_menu.set_look(palette)
+        for name in ("more_button", "mode_button", "effort_button"):  # the look is refreshed while they are made
+            button = getattr(self, name, None)
+            if button is not None and button.menu() is not None:  # the bubbles of the row take the colors of the theme, their submenus too
+                bubble(button.menu(), button, palette)
         more = render_icon("agent_more", dark, palette["fm_text"])
         if more is not None:  # the text "\u22ef" stays its name, and its look without QtSvg
             self.more_button.setIcon(more)
@@ -2100,6 +2106,7 @@ class AgentPanel(QFrame):
             self._effort_actions[level] = action
         previous = self.effort_button.menu()
         self.effort_button.setMenu(menu)
+        bubble(menu, self.effort_button, self._tokens())
         if previous is not None:
             previous.deleteLater()
         self.effort_button.setVisible(bool(self._effort_levels))
