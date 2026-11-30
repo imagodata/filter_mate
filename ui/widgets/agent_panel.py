@@ -1606,6 +1606,9 @@ class AgentPanel(QFrame):
         needed = sum(button.sizeHint().width() for button in always)
         needed += sum(metrics.horizontalAdvance(text) + extra for text in words.values())
         needed += spacing * (len(always) + len(words)) + 8  # the destination, if any, takes what is left
+        chip = getattr(self, "area_chip", None)
+        if chip is not None:  # the work area chip takes what is left too, above its few letters
+            needed += chip.minimumWidth() + spacing
         full = needed <= self.width()
         self._row_labels = full
         for button, text in words.items():
