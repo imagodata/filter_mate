@@ -173,6 +173,10 @@ ICON_BODIES: Dict[str, str] = {
     'compare': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20M6 12l3-3M6 16l3-3M15 8h3M15 12h3M15 16h3"/>',
     'more': '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'
             '<circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+    # The button of the agent's menu: the dots of 'more', larger, to be found at a glance (5.1.4).
+    'agent_more': '<circle cx="5.5" cy="12" r="2.1" fill="currentColor" stroke="none"/>'
+                  '<circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/>'
+                  '<circle cx="18.5" cy="12" r="2.1" fill="currentColor" stroke="none"/>',
     'settings': '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/>'
                 '<circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     'projection': '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="4"/>',
@@ -472,14 +476,41 @@ def effort_speed(levels, level: str) -> float:
     return round(EFFORT_SPEED_SLOWEST * (EFFORT_SPEED_FASTEST / EFFORT_SPEED_SLOWEST) ** fraction, 3)
 
 
+AGENT_ORBIT_RADIUS = 6.6  # the moving points turn around the center (12, 12) of the 24-unit grid at this distance
+AGENT_ORBIT_SLOTS = ((0.0, '#3884d4'), (120.0, '#d95d65'), (-120.0, '#ba7b1e'))  # start angle (degrees), color
+AGENT_PULSE_RADIUS, AGENT_PULSE_SCALES = 4.8, (0.7, 1.15)  # the ring breathes between these two scales
+
+
+def agent_activity_motion(phase: str, speed: float = 1.0) -> dict:
+    """What a phase moves, for a painter that keeps the motion running across phases (the widget of the mark).
+
+    ``spin``: degrees per second, signed (negative turns back); ``pulse``: breaths per second; ``points``: the
+    color of each orbit slot, None for a slot without a point; ``radius``: of a point; ``accent``: of the ring.
+    """
+    phase = phase if phase in AGENT_ACTIVITY_STYLES else 'thinking'
+    orbit, duration, count, radius = AGENT_ACTIVITY_STYLES[phase]
+    speed = speed if speed and speed > 0 else 1.0
+    direction = -1.0 if phase in ('searching', 'transcribing') else 1.0
+    colors = ['#ba7b1e'] if phase == 'retry' else [color for _angle, color in AGENT_ORBIT_SLOTS]
+    return {
+        'spin': direction * 360.0 * speed / orbit if orbit else 0.0,
+        'pulse': speed / duration if duration else 0.0,
+        'points': tuple(colors[index] if index < count and index < len(colors) else None
+                        for index in range(len(AGENT_ORBIT_SLOTS))),
+        'radius': radius,
+        'accent': _AGENT_PHASE_MARKS.get(phase, (None, ''))[0],
+    }
+
+
 def agent_activity_svg(color: str, animated: bool = False, phase: str = 'thinking', hovered: bool = False,
-                       speed: float = 1.0) -> str:
+                       speed: float = 1.0, orbit_points: bool = True) -> str:
     """Network mark with Qt 5/6 compatible pulse and orbit animations.
 
     The supplied artwork uses animate/animateMotion, which QtSvg ignores. animateTransform works in both
     supported Qt versions. Keep this renderer out of the QIcon cache: it belongs to one visible activity widget.
     Hover enlarges the central disk and its phase mark together, around their shared center. ``speed`` shortens
     (above 1) or lengthens (below 1) the two durations: the renderer repaints at the same pace, only the step changes.
+    ``orbit_points`` False leaves out the moving points, for a painter that draws them itself (the widget of the mark).
     """
     phase = phase if phase in AGENT_ACTIVITY_STYLES else 'thinking'
     animated = animated and phase not in STATIC_AGENT_PHASES
@@ -505,7 +536,7 @@ def agent_activity_svg(color: str, animated: bool = False, phase: str = 'thinkin
             f'<circle r="4.8" fill="none" stroke="{accent}" stroke-opacity="0.5" stroke-width="0.7"/>'
             '</g></g>'
         )
-    if count:
+    if count and orbit_points:
         pulse += '<g>'
         if animated:
             direction = -360 if phase in ('searching', 'transcribing') else 360
