@@ -1000,7 +1000,9 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     if not layer.isValid():
         raise ValueError(f"{typename} could not be opened")  # nothing more is read from an invalid layer
     if filter:
-        _filter_service_layer(layer, filter)  # before the layer is in the project: a filter refused adds nothing
+        # Before the layer is in the project: a filter refused adds nothing. Asked over the work area, not over the whole
+        # service (2026-11-30: validated over the whole country, the Géoplateforme took the 60 s it is given).
+        _filter_service_layer(layer, filter, _zone_cut(layer, zone))
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
     notes = []
@@ -1022,29 +1024,77 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     return answer
 
 
-def _filter_service_layer(layer, expression: str) -> None:
+def _zone_cut(layer, zone) -> str:
+    """The cut by extent (``intersects_bbox``) of ``zone`` in the CRS of ``layer``, as ``_cut_layer_to_rect`` writes it;
+    '' when there is no zone or it cannot be written there (the layer is then filtered over the whole service)."""
+    if zone is None:
+        return ''
+    from ...core.domain.source_capability import extent_expression
+    try:
+        rect = zone.rect_in(layer.crs())
+    except ValueError:
+        return ''
+    return extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()) or ''
+
+
+def _filter_service_layer(layer, expression: str, cut: str = '') -> None:
     """``expression`` as the filter of a service layer not yet in the project, which the server applies.
 
+    ``cut``: the cut by extent of the work area (:func:`_zone_cut`), set with the filter so that the server validates
+    both over the area, not the filter over the whole service. At most TWO requests are made, whatever happens: the first
+    with the cut; if it outlasted the delay, the same one again (the first request of a service that wakes up); if the
+    server refused it, the filter alone (the cut may be what it refuses). A Stop of the user ends the wait and nothing is
+    asked after it.
+
     Raises:
-        ValueError: The filter is not a plain filter, or the server cannot apply it entirely: nothing is added.
+        ValueError: The filter is not a plain filter, or the server cannot apply it entirely, or did not answer in time,
+            or the user stopped: nothing is added.
     """
     from ...core.agent.sql_guard import filter_problem
     from ...infrastructure.database.sql_utils import safe_set_subset_string
+    from ..agent.bounded_http import on_abort
+    from ..qgis.server_filter_translation import last_server_filter_error, last_server_filter_kind
     problem = filter_problem(expression)
-    ok = False
-    if not problem:
+    ok, kind = False, ''
+    stopped: List[bool] = []
+
+    def ask(text: str) -> None:
+        nonlocal ok, kind
         try:
-            ok = bool(safe_set_subset_string(layer, expression))
+            ok = bool(safe_set_subset_string(layer, text))
         except Exception:  # a provider that refuses: nothing is added
             ok = False
+        kind = '' if ok else last_server_filter_kind(layer)
+
+    if not problem:
+        forget = on_abort(lambda: stopped.append(True))  # the Stop of the agent: the wait ends, nothing is asked after it
+        try:
+            first = f"({expression}) AND {cut}" if cut else expression
+            ask(first)
+            if not ok and not stopped:
+                if kind == 'timeout':
+                    ask(first)  # the same request: a delay is not a refusal of the cut, and without it would be slower
+                elif cut:
+                    ask(expression)  # refused, for no delay: the cut may be what the server refuses
+        finally:
+            forget()
     if not ok:
         reason = problem
-        if not reason:
-            from ..qgis.server_filter_translation import last_server_filter_error
+        if not reason and stopped:
+            reason = "stopped by the user"
+        elif not reason:
             reason = last_server_filter_error(layer) or "the server cannot apply it"
         reason = reason.rstrip(' .')
-        advice = ("" if "QGIS" in reason else ". Write it with the fields of the layer in double quotes, comparisons, "
-                  "AND / OR, IN, LIKE")  # a QGIS too old to ask a server for a filter is not a filter badly written
+        if stopped:
+            advice = ""
+        elif kind in ('timeout', 'unreached'):
+            # A slow service is a likely cause (the delay of the network of QGIS is the one of the filter): not a filter
+            # badly written.
+            advice = (". The service may be too slow for this filter: ask a smaller area, or add the layer without the "
+                      "filter, copy it (local_copy), then filter the copy (apply_filter)")
+        else:
+            advice = ("" if "QGIS" in reason else ". Write it with the fields of the layer in double quotes, comparisons, "
+                      "AND / OR, IN, LIKE")  # a QGIS too old to ask a server for a filter is not a filter badly written
         raise ValueError(f"the filter was not applied and the layer was not added: {reason}{advice}")
 
 

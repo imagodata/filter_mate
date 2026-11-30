@@ -14,6 +14,14 @@ All notable changes to FilterMate will be documented in this file.
   the summary of a compacted conversation reads such a list too; a text any branch of the schema takes as text stays
   one, and nothing else is guessed. Six takes of the video with a real model showed five to seven failed lines a
   conversation from these two causes.
+- Agent: the filter given to `add_service_layer` is validated with the cut by extent of the work area, not over the whole
+  service. A real take (2026-11-30) was refused "Filtre serveur annulé ou délai dépassé" after the 60 s a WFS server is
+  given to validate `"contenance" >= 10000` over the 94 million parcels of the Géoplateforme, while the same request over
+  the area answers in 2 to 5 s. At most two requests are made for a call, whatever happens: a delay spent (of the filter,
+  or of the network of QGIS, which gives up at the same 60 s) is asked once more, the same request; a refusal is asked once
+  more without the cut. The Stop of the agent ends the wait at once and nothing is asked after it. A failure that says
+  nothing of why (the server rejected or could not be reached) now tells the model a slow service may be the cause and
+  gives it the way round: a smaller area, or the copy then a local filter.
 - Agent data tools (six real takes of 2026-11-30):
   - `add_elevation`, `add_population`, `add_osm_features` and `search_imagery` take `area` like `add_service_layer` and
     `local_copy` (a layer of the project, a box in degrees or a WKT). `add_elevation {"area": <extent of find_place>}`

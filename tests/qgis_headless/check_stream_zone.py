@@ -15,6 +15,7 @@ apart from QGIS.
 * field_values, preview_filter, layer_statistics, sample_features on a layer left on its service: they answer in the area,
   bounded, or refuse with what to do;
 * a filter at the add of a WFS layer: asked of the server, counted and copied under it, refused when it is not plain;
+* a filter at the add of a WFS layer is validated over the area, and asked a second time when the delay was spent;
 * the tools that bring data in (elevation, population, OpenStreetMap, imagery) take ``area`` like the others: a WKT in
   degrees with no CRS on a projected map is that extent read in EPSG:4326, not the data of the project (2026-11-30);
 * the answers of the tools on a layer left on its service fit the types the accessor builds (``LayerStatistics`` had no
@@ -409,6 +410,127 @@ def check_tools_on_stream(introspection, port):
     clean(project)
 
 
+# --- a filter at the add of a WFS layer: over the area, and asked again after a delay (2026-11-30) -----------------------
+
+def check_filter_at_the_add(control, port):
+    from filter_mate.adapters.qgis import server_subset_job
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    project = QgsProject.instance()
+    if not supports_reply_validation():
+        return
+    clean(project)
+    zone = f"SRID=3857;{box(95, 95, 235, 215)}"
+    # The validation of the filter is asked with the cut by extent set at the same time: not over the whole service.
+    seen = []
+    original = server_subset_job.ServerSubsetJob.__init__
+
+    def noting(self, layer, expression, *args, **kwargs):
+        original(self, layer, expression, *args, **kwargs)
+        seen.append(self.subset)
+    server_subset_job.ServerSubsetJob.__init__ = noting
+    try:
+        answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Quartier filtré", area=zone, filter='"num" < 3000')
+    finally:
+        server_subset_job.ServerSubsetJob.__init__ = original
+    check("a filter at the add: the first request of the filter holds the cut by extent of the area",
+          seen and "intersects_bbox(" in seen[0] and '"num" < 3000' in seen[0], seen)
+    check("a filter at the add: the layer holds both once added", answer.get("filter") == '"num" < 3000'
+          and project.mapLayer(answer["layer_id"]) is not None, answer)
+    clean(project)
+    # The delay spent once (the first request of a service that wakes up): asked a second time, the layer is added.
+    delays = []
+    first = server_subset_job.configured_timeout_ms
+
+    def short_then_long(layer):
+        delays.append(1)
+        return 1 if len(delays) == 1 else 60000  # 1 ms: the preparation cannot be over
+    server_subset_job.configured_timeout_ms = short_then_long
+    try:
+        answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Après un délai", area=zone, filter='"num" < 3000')
+        refused = ""
+    except ValueError as exc:
+        answer, refused = {}, str(exc)
+    finally:
+        server_subset_job.configured_timeout_ms = first
+    check("a filter at the add: a delay spent once is asked a second time, and the layer is added",
+          not refused and answer.get("filter") == '"num" < 3000' and len(delays) >= 2, (refused, delays, answer))
+    clean(project)
+    # The delay spent twice: refused, nothing added, and never more than two requests (not four delays).
+    inits = []
+    server_subset_job.ServerSubsetJob.__init__ = lambda self, *args, **kwargs: (inits.append(1), original(self, *args, **kwargs))[1]
+    server_subset_job.configured_timeout_ms = lambda layer: 1
+    count = len(project.mapLayers())
+    try:
+        control.add_service_layer("ign_wfs", "fm:keyed", name="Jamais", area=zone, filter='"num" < 3000')
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    finally:
+        server_subset_job.configured_timeout_ms = first
+        server_subset_job.ServerSubsetJob.__init__ = original
+    check("a filter at the add: a delay spent twice refuses the add, nothing is added, two requests at most",
+          "not added" in refused and len(project.mapLayers()) == count and len(inits) == 2 and "too slow" in refused,
+          (refused, len(project.mapLayers()), len(inits)))
+    clean(project)
+    # The delay of the network of QGIS (the same 60 s as the filter's) spent first: a delay, not a refusal (F9).
+    from qgis.core import QgsNetworkAccessManager
+    manager = QgsNetworkAccessManager.instance()
+    if hasattr(manager, "setTimeout"):
+        raised, previous = [], manager.timeout() if hasattr(manager, "timeout") else 60000
+        wait = server_subset_job.apply_server_subset_wait
+
+        def noting_wait(*args, **kwargs):
+            try:
+                return wait(*args, **kwargs)
+            except Exception as exc:
+                raised.append(type(exc).__name__)
+                raise
+        import filter_mate.adapters.qgis.server_subset_job as job_module
+        job_module.apply_server_subset_wait = noting_wait
+        server_subset_job.configured_timeout_ms = lambda layer: 60000
+        manager.setTimeout(1000)
+        del fixture.SLOW_GETFEATURE[:]
+        fixture.SLOW_GETFEATURE.append(4.0)  # (a filter never asked before: QGIS keeps answers in its cache) the first GetFeature of the validation outlasts the 1 s of the network of QGIS
+        started = time.monotonic()
+        try:
+            answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Réseau lent", area=zone, filter='"num" < 2901')
+            refused = ""
+        except ValueError as exc:
+            answer, refused = {}, str(exc)
+        finally:
+            manager.setTimeout(previous)
+            job_module.apply_server_subset_wait = wait
+            server_subset_job.configured_timeout_ms = first
+            leftover = list(fixture.SLOW_GETFEATURE)
+            del fixture.SLOW_GETFEATURE[:]
+        check("a request that outlasts the network timeout of QGIS is read as a delay (asked again), not as a refusal",
+              raised[:1] == ["ServerFilterTimeout"] and not refused and answer.get("filter") == '"num" < 2901',
+              (raised, refused, round(time.monotonic() - started, 1), leftover, answer))
+        clean(project)
+    # Stop ends the wait of the filter at once, and nothing is asked after it (F7).
+    from filter_mate.adapters.agent import bounded_http
+    from qgis.PyQt.QtCore import QTimer
+    inits = []
+    server_subset_job.ServerSubsetJob.__init__ = lambda self, *args, **kwargs: (inits.append(1), original(self, *args, **kwargs))[1]
+    server_subset_job.configured_timeout_ms = lambda layer: 60000
+    del fixture.SLOW_GETFEATURE[:]
+    fixture.SLOW_GETFEATURE.append(8.0)
+    QTimer.singleShot(1500, bounded_http.abort_active)
+    started = time.monotonic()
+    try:
+        control.add_service_layer("ign_wfs", "fm:keyed", name="Arrêtée", area=zone, filter='"num" < 2902')
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    finally:
+        server_subset_job.configured_timeout_ms = first
+        server_subset_job.ServerSubsetJob.__init__ = original
+        del fixture.SLOW_GETFEATURE[:]
+    elapsed = time.monotonic() - started
+    check("Stop ends the wait of a filter at the add at once: stopped, one request, nothing added",
+          "stopped by the user" in refused and elapsed < 6.0 and len(inits) == 1 and not [
+              layer for layer in project.mapLayers().values() if layer.name() == "Arrêtée"],
+          (refused, round(elapsed, 1), len(inits)))
 # --- the tools that bring data in take the area like the others (2026-11-30) ---------------------------------------------
 
 CHATEAUNEUF = ("POLYGON((5.892664 44.038867, 5.992664 44.038867, 5.992664 44.138867, 5.892664 44.138867, "
@@ -574,6 +696,7 @@ def main():
     check_cascade(control, server.server_port)
     check_empty_area(control, introspection, server.server_port)
     check_tools_on_stream(introspection, server.server_port)
+    check_filter_at_the_add(control, server.server_port)
     check_area_on_data_tools()
     check_no_primary_key_added(control, server.server_port)
     check_gzip()

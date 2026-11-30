@@ -31,6 +31,34 @@ from .source_capability_probe import capability_for_layer
 _ACTIVE = ACTIVE_SERVER_FILTERS
 
 
+class ServerFilterTimeout(ServerFilterError):
+    """The server did not answer within the delay of the filter (``SERVER_FILTER``) or of the network of QGIS: the previous
+    filter is unchanged.
+
+    Not a refusal: the same filter may be asked again (a service answering a first request late, 2026-11-30: the
+    Géoplateforme took 60 s to validate a filter over the whole country, then 2 to 5 s asked over an area). ``kind`` is
+    what ``sql_utils.safe_set_subset_string`` keeps for the caller (no import of this module there).
+    """
+
+    kind = 'timeout'
+
+
+class ServerFilterUnreached(ServerFilterError):
+    """The server rejected the filter or could not be reached, and no network timeout says which: a slow service can be
+    the cause (the delay of the network of QGIS, 60 s, is the one of the filter)."""
+
+    kind = 'unreached'
+
+
+# What QGIS and Qt call a request that outlasted its delay: the transfer timeout of the network manager of QGIS aborts the
+# reply as canceled; older ones say TimeoutError. A request FilterMate cancels itself never reaches this (isCanceled).
+_NETWORK_TIMEOUTS = ('TimeoutError', 'OperationCanceledError')
+
+
+def _is_network_timeout(code) -> bool:
+    return any(code == getattr(QNetworkReply.NetworkError, name, None) for name in _NETWORK_TIMEOUTS)
+
+
 def transfer_mode_for_layer(layer):
     """ASYNC, SYNC or REFUSE for this layer's provider on the running QGIS."""
     declares_parallel = False
@@ -116,14 +144,18 @@ class _PrepareTask(QgsTask):
         self.extents = [None, None]
         self.backup_valid = False
         self.failed = False
+        self.network_timeout = False  # a request outlasted the delay of the network of QGIS (not a refusal)
         self.urls = []
 
     def _reply(self, reply):
         """Notice transport errors; protocol bodies use explicit validation."""
         try:
             self.urls.append(reply.request().url())
-            if reply.error() != QNetworkReply.NetworkError.NoError:
+            code = reply.error()
+            if code != QNetworkReply.NetworkError.NoError:
                 self.failed = True
+                if _is_network_timeout(code):
+                    self.network_timeout = True
         except (AttributeError, RuntimeError):
             self.failed = True
 
@@ -270,7 +302,15 @@ class ServerSubsetJob(QObject):
         self.timer.setSingleShot(True)
         # None: the configured delay (60 s for WFS / OGC API, 30 s otherwise).
         self.timer.setInterval(configured_timeout_ms(layer) if timeout_ms is None else timeout_ms)
-        self.timer.timeout.connect(self.cancel)
+        self.timed_out = False  # the delay of the filter, or of the network of QGIS, was spent (asking again may work)
+        self.unreached = False  # failed with no word on why: a slow service can be the cause
+        self.timer.timeout.connect(self._expired)
+
+    def _expired(self):
+        """The delay is spent (a cancel by the user or by a newer request is no timeout)."""
+        if not self.done and not self.committing:
+            self.timed_out = True
+        self.cancel()
 
     def start(self):
         layer = self.layer_ref()
@@ -344,8 +384,15 @@ class ServerSubsetJob(QObject):
             if self.done:
                 return
             if not success:
-                message = _tr('Server filter canceled or timed out. The previous filter is unchanged.') if task.isCanceled() else _tr(
-                    'The server rejected the filter or could not be reached. The previous filter is unchanged.')
+                if task.isCanceled():
+                    message = _tr('Server filter canceled or timed out. The previous filter is unchanged.')
+                elif task.network_timeout:
+                    # The network of QGIS gave up first (60 s by default, the delay of the filter): a delay, not a refusal.
+                    self.timed_out = True
+                    message = _tr('Server filter canceled or timed out. The previous filter is unchanged.')
+                else:
+                    self.unreached = True
+                    message = _tr('The server rejected the filter or could not be reached. The previous filter is unchanged.')
                 self._complete(False, message)
                 return
             layer = self.layer_ref()
@@ -427,10 +474,25 @@ def apply_server_subset_wait(layer, subset, timeout_ms=None, *, trusted_restore=
     except ServerFilterError as exc:
         raise ServerFilterError('{}: {}'.format(layer_name, exc)) from None
     if not job.done:
-        loop.exec()
+        forget = _on_stop(job.cancel)  # the Stop of the agent ends the wait: a stopped request is never asked again
+        try:
+            loop.exec()
+        finally:
+            forget()
     if not job.success:
-        raise ServerFilterError('{}: {}'.format(layer_name, job.message))
+        kind = ServerFilterTimeout if job.timed_out else ServerFilterUnreached if job.unreached else ServerFilterError
+        raise kind('{}: {}'.format(layer_name, job.message))
     return True
+
+
+def _on_stop(stop):
+    """``stop`` is called when the user presses Stop in the chat of the agent, until the returned function is called; a
+    no-op where there is no agent (the dock, the standalone application)."""
+    try:
+        from ..agent.bounded_http import on_abort
+    except ImportError:
+        return lambda: None
+    return on_abort(stop)
 
 
 def apply_server_subset_sync(layer, subset):

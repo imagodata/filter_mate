@@ -17,6 +17,7 @@ except ImportError:  # plugin root on sys.path in pure unit tests
 from .source_capability_probe import capability_for_layer
 
 _LAST_ERRORS = WeakKeyDictionary()
+_KINDS = WeakKeyDictionary()
 
 
 def last_server_filter_error(layer):
@@ -24,12 +25,27 @@ def last_server_filter_error(layer):
     return _LAST_ERRORS.get(layer, '')
 
 
-def remember_server_filter_error(layer, message):
-    """Keep a transient UI error, never a source URI or a config value."""
+def last_server_filter_kind(layer):
+    """What the last application failure of a live layer was, when it said: ``timeout`` (the delay of the server was spent:
+    asking again may work), ``unreached`` (rejected or not reached, no word on why: a slow service can be the cause), else ''."""
+    return _KINDS.get(layer, '')
+
+
+def last_server_filter_timed_out(layer):
+    """Whether the last application failure of a live layer was the delay of the server (asking again may work)."""
+    return last_server_filter_kind(layer) == 'timeout'
+
+
+def remember_server_filter_error(layer, message, kind=''):
+    """Keep a transient UI error, never a source URI or a config value. ``kind``: see ``last_server_filter_kind``."""
     if message:
         _LAST_ERRORS[layer] = message
     else:
         _LAST_ERRORS.pop(layer, None)
+    if message and kind:
+        _KINDS[layer] = kind
+    else:
+        _KINDS.pop(layer, None)
 
 
 def _tr(text):
