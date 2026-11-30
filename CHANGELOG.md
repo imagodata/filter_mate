@@ -15,6 +15,9 @@ All notable changes to FilterMate will be documented in this file.
   typed with AltGr (`@`, `{`, `[`, `€`) on a card that took the focus goes back to the line of the agent like any
   letter. The effort gauge follows the accent colour of the section. The activity mark paints no frame in a
   minimised window.
+- Agent mark: every state whose points turn shows three of them, as thinking and working do (reading the map after a
+  click on the mark, searching, exporting, transcribing had two; responding, editing, navigating and retry one);
+  a retry turns its three points in amber.
 
 - Agent, work area (audit of 2026-11-30): the extent of a place given as an area is read in degrees. `find_place`
   answers a WKT in degrees with no SRID; given as `area` to `add_service_layer` or `local_copy` on a map in Lambert 93
