@@ -51,9 +51,9 @@ changelog=5.1.4: four agent modes, a map that stays coherent, web layers sized t
     - Answer, Propose, Act and Auto replace the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, settings and connectors. 5.1.3 settings are migrated.
     - Permission cards say what this call does, answer from the keyboard, and offer Allow the rest of this request and Never ask again.
     - Added layers arrive placed and styled. Click the activity mark, or finish a request that changed the map: the agent proposes next steps that change nothing until clicked.
-    - One work area for every tool. WFS layers are counted first, copied up to 10,000 features or kept on their service cut to the area. OpenStreetMap by default, vector cadastre, no duplicate layers.
+    - One automatic work area for every tool, adjustable from the ⋯ menu. WFS layers are counted first, copied up to 10,000 features or kept on their service cut to the area. OpenStreetMap by default, vector cadastre, no duplicate layers.
     - Agent data are files in the QGIS temporary folder instead of RAM, filtered by the dock like any file and kept by Save project and layers.
-    - Menus, settings and History redone; a clearer conversation thread; optional system accent color.
+    - Menus, settings and History redone; a clearer conversation thread; an accent color that follows QGIS or the system by default; an activity mark animated smoothly.
     - Lighter requests with fewer round trips; slow local models are given 180 s.
     - Fixes: two QGIS crashes of 5.1.3, widgets keeping the layer filter, Processing areas in metres, invalid polygons in cross filters, Undo and Redo of favorites and selections.
     5.1.3: dataset discovery, saved conversations, microphone tests and QGIS workflows

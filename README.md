@@ -58,8 +58,8 @@ exports from a typed or dictated request, with the model you choose.
   labels or distinct colours. Nothing changes until you click.
 - **Layers arrive placed and styled.** Points over lines over polygons over rasters, basemaps at the bottom, with a
   readable style; the agent knows the order and the style of each layer when it answers.
-- **Web layers sized to the work area.** Every tool that takes an area uses the place you name, else the extent of the
-  project's data, else the map view. A WFS layer is counted first: up to 10,000 features it is copied, above that it
+- **Web layers sized to the work area.** Every tool that takes an area uses the place you name, else the work area,
+  automatic (the project's data, else the map view) or set from **⋯ → Area**. A WFS layer is counted first: up to 10,000 features it is copied, above that it
   stays on its service, cut to the area, and values, previews and statistics read that area. No duplicate layers of the
   same service. OpenStreetMap is the default for buildings, roads and water when it is ticked beside the IGN. The
   French cadastre comes as vectors (Parcellaire Express, or the Etalab file of a whole commune).
@@ -71,8 +71,10 @@ exports from a typed or dictated request, with the model you choose.
   page of the AGENT section, with a Recipes tab. A first-use card switches on OpenStreetMap data, OpenStreetMap tiles
   and the Photon place search in one click. `/ideas`, `/styles`, `/layout`, `/themes` and `/brainstorm` in the input.
 - **A clearer conversation.** One look for suggestions, change cards, questions, settings, memory and chart cards,
-  with buttons readable in the dark theme. The line after a request reads *Took 14 s · 12,740 tokens*. The accent can
-  follow the system's (**Settings → Provider**), adjusted to stay readable. The reasoning-effort chip shows its level.
+  with buttons readable in the dark theme. The line after a request reads *Took 14 s · 12,740 tokens*. The accent follows
+  QGIS's theme or the system's by default, or FilterMate's or your own color (**Settings → Provider**), adjusted to stay
+  readable. The activity mark moves smoothly between states and opens its menu in a bubble; the reasoning-effort chip
+  shows its level.
 - **Lighter requests.** FilterMate offers the tools and skills a request needs from its words, the project and the
   mode before the model asks for them, and the skill list is shorter: fewer round trips and smaller requests. A slow
   local Ollama model is given up to 180 s.
