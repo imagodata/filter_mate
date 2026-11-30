@@ -80,6 +80,26 @@ def parse_area(text: Any) -> Tuple[str, Any]:
     return "name", value
 
 
+def reads_as_degrees(west: float, south: float, east: float, north: float) -> bool:
+    """Whether a rectangle is one of longitudes and latitudes, as find_place answers and as a box is written."""
+    return -180.0 <= west <= east <= 180.0 and -90.0 <= south <= north <= 90.0  # NaN fails every comparison
+
+
+def wkt_crs(named: str, bounds: Tuple[float, float, float, float], map_valid: bool, map_geographic: bool) -> str:
+    """The CRS a WKT of the request is read in: its authid, or ``""`` for the CRS of the map.
+
+    ``named`` (an ``SRID=n;`` prefix, the ``crs`` of the call) is never guessed over. With none, a WKT whose numbers
+    are longitudes and latitudes is read in degrees when the map is projected or has no CRS yet: the extent of
+    find_place, which a map in Lambert 93 or in Web Mercator would otherwise take for a few metres near its origin.
+    A WKT in the units of a projected map (the view of map_context) is far out of that range.
+    """
+    if (named or "").strip():
+        return named.strip()
+    if (not map_valid or not map_geographic) and reads_as_degrees(*bounds):
+        return "EPSG:4326"
+    return ""
+
+
 # What the user chose in the panel (the chip under the line), kept with the project: nothing (the cascade decides),
 # a rung of it, or one layer of the project by its id.
 CHOSEN_AUTO, CHOSEN_PROJECT, CHOSEN_VIEW, CHOSEN_LAYER = "", PROJECT, VIEW, "layer"

@@ -3709,7 +3709,7 @@
        }
       ],
       "default": null,
-      "description": "WFS: bounds the request to the server: a layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map"
+      "description": "WFS: bounds the request to the server: a layer of the project (its name), a box [west, south, east, north] in degrees or a WKT (the extent_wkt of find_place as it is; SRID=n; names another CRS). Empty: the data of the project, else the visible map"
      },
      "filter": {
       "default": "",
@@ -3907,7 +3907,7 @@
      },
      "extent_wkt": {
       "default": "",
-      "description": "extent_wkt of find_place or map_context; empty: the map",
+      "description": "extent_wkt of find_place or map_context; empty: the data of the project, else the visible map",
       "maxLength": 100000,
       "type": "string"
      },
