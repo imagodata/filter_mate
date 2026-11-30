@@ -14,7 +14,7 @@ import re
 import zipfile
 from contextlib import contextmanager
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ...core.agent.basemaps import (
     DEFAULT_ZMAX, access_problem, default_title, is_image, known, sample_tiles, template_problem, xyz_uri,
@@ -673,15 +673,43 @@ def _gzip_source(path: str) -> str:
     """A text file compressed whole (``.json.gz``) as GDAL reads it, in place, through ``/vsigzip/``.
 
     What it unpacks to is counted before GDAL is let read it, as the declared sizes of a zip are (a layer is read on
-    the main thread, and a compressed bomb would freeze it): the stream is unpacked here, member after member, counted
-    and dropped, and stopped as soon as it passes ``MAX_UNZIPPED``. The size a gzip declares in its last four bytes is
-    not trusted. A file a server gave already unpacked (``Content-Encoding: gzip``, which Qt undoes) is plain text under
-    a ``.gz`` name: it is renamed and read as it is.
+    the main thread, and a compressed bomb would freeze it): the stream is unpacked, member after member, counted and
+    dropped, and stopped as soon as it passes ``MAX_UNZIPPED``. The count runs in a worker thread while the event loop
+    turns, so that Stop ends it between two blocks of a mebibyte (2026-11-30: up to 2 GiB were unpacked on the main
+    thread, with no Stop). The size a gzip declares in its last four bytes is not trusted. A file a server gave
+    already unpacked (``Content-Encoding: gzip``, which Qt undoes) is plain text under a ``.gz`` name: it is renamed
+    and read as it is.
 
     Raises:
-        ValueError: A file that is not gzip nor text, a truncated one, or one that would unpack to more than
-            ``MAX_UNZIPPED``; the copy is removed.
+        ValueError: A file that is not gzip nor text, a truncated one, one that would unpack to more than
+            ``MAX_UNZIPPED``, or a count stopped by the user or too long; the copy is removed.
     """
+    from .terrain import _TOO_LONG, STOPPED as READ_STOPPED, _in_background
+    try:
+        problem, plain = _in_background('gzip count', lambda ended: _count_gzip(path, ended))
+    except ValueError as exc:  # stopped, too long, or what the count raised
+        said = str(exc)
+        problem = {READ_STOPPED: "the reading of the file was stopped",
+                   _TOO_LONG: f"the file took too long to read: {_SMALLER}"}.get(said, said)
+        plain = False
+    if problem:
+        _discard(path)  # after the file is closed: Windows keeps an open file
+        raise ValueError(problem)
+    if plain:
+        renamed = path[:-3]
+        try:
+            os.replace(path, renamed)
+        except OSError:
+            _discard(path)
+            raise ValueError("the file could not be written in the temporary folder of QGIS") from None
+        return renamed
+    return '/vsigzip/' + path.replace('\\', '/')
+
+
+def _count_gzip(path: str, ended: Callable[[], str]) -> Tuple[str, bool]:
+    """``(problem, plain)`` of the file at ``path``: what is wrong with it ('' when nothing), and whether it is plain
+    text rather than gzip. Asks ``ended()`` between two blocks and raises ``ValueError`` with its reason once it says
+    the count must end (``_in_background``)."""
     import zlib
     problem = ''
     unpacked = 0
@@ -696,6 +724,9 @@ def _gzip_source(path: str) -> str:
                 stream.seek(0)
                 inflater, unfinished = zlib.decompressobj(wbits=31), True  # a member is open until its trailer is read
                 while not problem:
+                    reason = ended()
+                    if reason:
+                        raise ValueError(reason)
                     chunk = stream.read(1 << 20)
                     if not chunk:
                         break
@@ -716,18 +747,7 @@ def _gzip_source(path: str) -> str:
                     problem = "its server sent a gzip file that stops before its end"
     except (OSError, zlib.error):
         problem = "its server sent something that is not a gzip file"
-    if problem:
-        _discard(path)  # after the file is closed: Windows keeps an open file
-        raise ValueError(problem)
-    if plain:
-        renamed = path[:-3]
-        try:
-            os.replace(path, renamed)
-        except OSError:
-            _discard(path)
-            raise ValueError("the file could not be written in the temporary folder of QGIS") from None
-        return renamed
-    return '/vsigzip/' + path.replace('\\', '/')
+    return problem, plain
 
 
 def _looks_like_text(head: bytes) -> bool:

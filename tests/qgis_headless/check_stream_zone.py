@@ -420,6 +420,26 @@ def check_gzip():
     finally:
         project_control.MAX_UNZIPPED = kept
     check("a bomb after a first member is counted too", "unpack to more than" in refused, refused)
+    # Stop during the count (2026-11-30): it runs in a worker while the event loop turns, Stop ends it.
+    from qgis.PyQt.QtCore import QTimer
+    from filter_mate.adapters.agent import bounded_http
+    big = os.path.join(folder, "big.json.gz")
+    with gzip.open(big, "wb", compresslevel=1) as stream:
+        for _ in range(1500):
+            stream.write(b"0" * 1_000_000)  # 1.5 GB of one character, counted in some seconds
+    QTimer.singleShot(150, bounded_http.abort_active)
+    started = time.monotonic()
+    project_control.MAX_UNZIPPED = 10 ** 12  # Stop ends it, not the bound
+    try:
+        project_control._local_source(big, "vector")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    finally:
+        project_control.MAX_UNZIPPED = kept
+    took = time.monotonic() - started
+    check("Stop ends the count of a large gzip at once (it runs while the event loop turns)",
+          "stopped" in refused and took < 1.5, (refused, round(took, 2)))
     cut = os.path.join(folder, "cut.json.gz")
     open(cut, "wb").write(open(path, "rb").read()[:200])
     try:
