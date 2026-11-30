@@ -8,6 +8,7 @@ def choose_export_folder(parent):
     from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
     from ...filtermate_api.config import EXPORT_FOLDER_KEY, _default_export_root
     from ...filtermate_api.export_root import ExportRootError, assert_export_destination
+
     def tr(text):
         return QCoreApplication.translate('AgentExports', text)
     folder = QFileDialog.getExistingDirectory(parent, tr('Choose the default agent export folder'), str(_default_export_root()))

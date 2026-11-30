@@ -27,8 +27,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
-from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
@@ -141,7 +141,8 @@ RULES: Tuple[Rule, ...] = (
     _r("select", r"\b(?:selectionn(?:e|er|ez)|select|surligne|highlight)\b", "select_features"),
     # --- the map and the layer tree
     _r("tree", r"\b(?:group(?:e|er|ez|ement)?|range\w*|ordre des couches|layer order|reorder|reordonn\w*|au[- ]dessus|au[- ]dessous|"
-       r"en dessous|(?:sous|under|dessous|devant|derriere|behind|in front of) (?:celle|ceux|la couche|les couches|the layer|those|that)|first position|premiere position|(?:above|below|on top of|underneath) the|arbre des couches|layer tree|"
+       r"en dessous|(?:sous|under|dessous|devant|derriere|behind|in front of) (?:celle|ceux|la couche|les couches|the layer|those|that)|"
+       r"first position|premiere position|(?:above|below|on top of|underneath) the|arbre des couches|layer tree|"
        r"deplace\w* .{0,30}couche|move .{0,30}layer)\b", "group_layers",
        not_words=r"\b(?:au[- ]dessus|au[- ]dessous|en dessous|above|below|over|under) (?:de |d'|of )?\d|\bne change rien\b"),
     _r("rename", r"\b(?:renomm\w*|rename)\b", "rename_layer"),
@@ -235,7 +236,8 @@ RULES: Tuple[Rule, ...] = (
     _r("population_place", raw=r"\b(?:vivent|live|living|habitants|inhabitants|people)\b.{0,15}\b(?i:a|à|in|de|of)\s+[A-ZÉÈÀ]", tools="find_place"),
     _r("osm", r"\b(?:openstreetmap|osm\b|overpass)", "add_osm_features", skill="open-data", needs="source", also=_ADD,
        not_words=r"\bfonds? |\bbasemap|\btuiles|\bcoupe|\bdesactiv|\bconnecteur|\bconnector"),
-    _r("data_of_place", raw=r"(?i:\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch|get|affich\w*|show|voudrais|veux|want|would like|give me|donne(?:-moi)?|trouve\w*|find|need|besoin de)\s+)(?:\S+\s+){1,8}"
+    _r("data_of_place", raw=r"(?i:\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch|get|"
+       r"affich\w*|show|voudrais|veux|want|would like|give me|donne(?:-moi)?|trouve\w*|find|need|besoin de)\s+)(?:\S+\s+){1,8}"
        r"(?i:(?:de|du|des|d'|of|in|for|autour de|around|near))\s*['\"]?[A-ZÉÈÀ]", tools="find_place add_osm_features",
        skill="open-data", needs="source", not_words=r"https?://|\.gpkg|\bfichier|\bfile\b|\btable\b|\bsentinel|\bimage\b|\bmnt\b|\bdem\b|\bbase\b|\bgeoplateforme\b|\bwfs\b|"
        r"\b(?:couche|layer|champ|field|valeurs?|values?|statistiques?|statistics|colonne|column|attribut\w*)\b"),
@@ -287,10 +289,13 @@ RULES: Tuple[Rule, ...] = (
        also=r"\b(?:sources?|connect\w+|plateformes?|platforms?|data\.gouv|osm|mcp|recherche web|web search|pour l'agent|for the agent)\b",
        not_words=r"\b(?:j'ai|i have|i've|deja|already|est active|is (?:enabled|on)|ne l'active pas|don't (?:enable|activate)|n'active rien)\b"),
     _r("sources_read", r"\b(?:quelles? sources?|which sources|what sources)\b", "agent_options"),
-    _r("settings_link", r"\b(?:ouvre|open|lien vers|link to|montre|show|ou (?:l'active|activer)|where to (?:enable|activate))\b .{0,25}\b(?:reglages|parametres|settings|configuration|activer|enable)\b",
+    _r("settings_link", r"\b(?:ouvre|open|lien vers|link to|montre|show|ou (?:l'active|activer)|where to (?:enable|activate))\b "
+       r".{0,25}\b(?:reglages|parametres|settings|configuration|activer|enable)\b",
        "show_settings_link"),
     _r("panel_options", r"\b(?:exploring|pipette|eyedropper|tracking|linking|panneau (?:exploring|filtering|exporting)|(?:options?|reglages?) (?:de la couche|d'export|exploring|filtering)|"
-       r"champ d'affichage|display (?:name|field)|au lieu de l'identifiant|instead of the id|bouton de suivi|(?:l')?exploration des|options? (?:de )?filtermate|filtermate options?|options? .{0,25}(?:suivi|lien|tracking|linking))", "layer_options set_layer_options set_exploring",
+       r"champ d'affichage|display (?:name|field)|au lieu de l'identifiant|instead of the id|bouton de suivi|(?:l')?exploration des|"
+       r"options? (?:de )?filtermate|filtermate options?|options? .{0,25}(?:suivi|lien|tracking|linking))",
+       "layer_options set_layer_options set_exploring",
        skill="panels", needs="layer"),
     _r("panel_export", r"\b(?:prepare l'export|prepare the export|options? d'export|export options?|format d'export|export format)\b", "export_options set_export_options",
        skill="panels", needs="layer"),

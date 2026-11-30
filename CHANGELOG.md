@@ -9,6 +9,14 @@ All notable changes to FilterMate will be documented in this file.
   (`ui/widgets/agent_area_menu.py`) says what it is now in its title (`Area: Project (automatic)`, `Area: Map`) and
   offers automatic, the data of the project, the visible map or one layer. Nothing changes for the tools or for the
   choice kept in the project file. No new string: the 34 catalogs already hold them. Test: `check_agent_area_menu.py`.
+- Agent, the activity mark moves without a restart: its points in orbit and its ring are painted over the still mark
+  (QPainter, about 60 frames a second while something moves, no timer once it is still) from a motion that carries its
+  angle and its breath from one state to the next; a change of state, of pace (the reasoning effort), of theme or of
+  hover speeds up, slows down, turns back and fades smoothly instead of starting the animation again; the still
+  picture of the old state fades into the new one. Under the pointer its center disk and the mark of the state grow
+  smoothly to 1.6 times their size, without a new picture. Its menu is a bubble pointing at the mark (above or under it as the
+  screen allows) with the state of the agent as its header. The menu button ⋯ is drawn larger in a framed square.
+  Tests: `tests/unit/ui/widgets/test_agent_activity_qt.py`, `tests/qgis_headless/check_agent_activity_states.py`.
 
 ## [5.1.4] - 2026-11-30
 

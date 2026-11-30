@@ -56,9 +56,9 @@ def _transition_class():
             a, b, t = self.start, self.target, float(fraction)
             x = a.center().x() + (b.center().x() - a.center().x()) * t
             y = a.center().y() + (b.center().y() - a.center().y()) * t
-            width = math.exp(math.log(a.width()) * (1-t) + math.log(b.width()) * t)
-            height = math.exp(math.log(a.height()) * (1-t) + math.log(b.height()) * t)
-            extent = QgsRectangle(x-width/2, y-height/2, x+width/2, y+height/2)
+            width = math.exp(math.log(a.width()) * (1 - t) + math.log(b.width()) * t)
+            height = math.exp(math.log(a.height()) * (1 - t) + math.log(b.height()) * t)
+            extent = QgsRectangle(x - width / 2, y - height / 2, x + width / 2, y + height / 2)
             self.writing = True
             try:
                 if self.history_written:
@@ -134,7 +134,7 @@ def navigate_extent(canvas, extent, *, feature_margin=False, wait=False, duratio
     start = canvas.extent() if native else None
     usable = native and not canvas.scaleLocked() and not canvas.isFrozen() and canvas.renderFlag() and all(
         math.isfinite(value) and value > 0 for value in (
-        start.width(), start.height(), target.width(), target.height()))
+            start.width(), start.height(), target.width(), target.height()))
     # Avoid a flight across the entire geographic map when crossing the date line.
     crosses_date_line = usable and canvas.mapSettings().destinationCrs().isGeographic() and abs(
         start.center().x() - target.center().x()) > 180

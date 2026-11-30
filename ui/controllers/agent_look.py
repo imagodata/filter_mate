@@ -17,7 +17,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QTimer
 
 from ...adapters.agent.qt_transport import QtTransport
 from ...core.agent import look_turn
-from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_DONE, OUTCOME_FAILED, ChatEngine, ChatOutcome
+from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_FAILED, ChatEngine, ChatOutcome
 from ...core.agent.messages import ToolCallPart, ToolResultPart
 from ...core.agent.permissions import PermissionPolicy
 from ...core.agent.postures import RESPOND, posture_level
