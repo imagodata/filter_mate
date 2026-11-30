@@ -5,15 +5,16 @@ from __future__ import annotations
 import json
 import logging
 import time
-from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from dataclasses import dataclass, replace
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from .json_schema import validate
+from .families import SKILL_NOTE
+from .json_schema import coerced, validate
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import ToolCallPart, ToolResultPart
 from .permissions import ADVISOR_REFUSAL, ASK, CONNECTOR_DECLINED, PROTECTED, REFUSE, RUN, TURNED_OFF, PermissionPolicy
 from .skills import CONNECTOR_PREFIX, MAX_BODY
-from .tool_catalog import LOAD_SKILL, ToolSpec, alias_conflicts
+from .tool_catalog import LOAD_SKILL, MAX_USE_TOOLS, ToolSpec, alias_conflicts
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -27,6 +28,9 @@ DECLINED = "The user declined this action. Nothing was done; do not try again un
 HELD = '{} is not offered yet: call use_tools with "{}" first'
 NOT_LOADED = ("{} is a tool of an external connector that is not loaded in this conversation: call load_skill with "
               "its connector-… entry first (its list says which), then call it again.")
+# Invalid arguments of a tool offered since the last request (by the call itself, use_tools or load_skill of the same
+# turn): the model guessed them, it had never been sent the schema (2026-11-30: sample_features with "limit": "5").
+UNSEEN_SCHEMA = " ({} was not described to you before this call; its input schema: {})"
 
 
 class ToolFailure(Exception):
@@ -94,6 +98,22 @@ def bounded_json(value: Any, limit: int = MAX_RESULT_CHARS) -> str:
                       ensure_ascii=False)
 
 
+def skill_noted(result: ToolResultPart, skills: Sequence[str]) -> ToolResultPart:
+    """``result`` of the first call that ran of a tool its call offered (``ToolExecutor.offer_called``), with what
+    use_tools answers when it adds a tool: the skills that bring it and ``SKILL_NOTE`` (their rules are not in the
+    index). ``result`` itself for an error, no skill, or an answer that is not a JSON object."""
+    if result.is_error or not skills:
+        return result
+    try:
+        answer = json.loads(result.content)
+    except ValueError:
+        return result
+    if not isinstance(answer, dict):
+        return result
+    answer["how_to_use_it"] = {"skills": list(skills), "note": SKILL_NOTE}
+    return replace(result, content=_dumps(answer))
+
+
 def connector_gate(call: ToolCallPart) -> Optional[ToolSpec]:
     """What the policy judges for a call of load_skill that loads a connector: the connector itself, under its own
     name, so a yes or a no holds for that connector alone. None for any other call."""
@@ -123,6 +143,7 @@ class ToolExecutor:
         self._handlers = dict(handlers)
         self._held: Dict[str, Tuple[str, ...]] = {}
         self._skills: Dict[str, Tuple[str, ...]] = {}  # the skills of every tool held once, for a tool held again
+        self._unseen: Set[str] = set()  # offered since the last request: the model has not been sent their schema
 
     def offer(self, tools: Sequence[ToolSpec], handlers: Optional[Mapping[str, Handler]] = None) -> None:
         """Tools run from now on: a family of tools once its skill is loaded (its handlers were given already), or
@@ -130,8 +151,42 @@ class ToolExecutor:
         for name, handler in (handlers or {}).items():
             self._handlers.setdefault(name, handler)
         for tool in tools:
+            if tool.name not in self._tools:
+                self._unseen.add(tool.name)
             self._tools.setdefault(tool.name, tool)
             self._held.pop(tool.name, None)
+
+    def offer_called(self, calls: Sequence[ToolCallPart], auto_offer: Callable[[str], bool]) -> Dict[str, Tuple[str, ...]]:
+        """Offer the tools held for the token diet that ``calls`` name, before any of them runs: the call asks for its
+        tool, as use_tools would, and as many in one turn (``MAX_USE_TOOLS``; a call past them keeps its answer "call
+        use_tools first"). 2026-11-30: five to seven failed lines a conversation, each called again at once.
+
+        ``auto_offer`` offers one, True when it did; it says no to a tool turned off, and while use_tools is set to ask.
+        An offered call then goes the way of any other, from the start: its verdict (the mode, the rules, the protected
+        layers), its card, its arguments checked. Returns the skills that bring each tool offered, for ``skill_noted``."""
+        offered: Dict[str, Tuple[str, ...]] = {}
+        names = [name for name in dict.fromkeys(call.name for call in calls) if name in self._held][:MAX_USE_TOOLS]
+        for name in names:
+            skills = self._held[name]
+            if auto_offer(name) and name not in self._held:
+                offered[name] = skills
+        return offered
+
+    def sent(self) -> None:
+        """A request leaves with every tool offered so far: the model knows their schemas from now on."""
+        self._unseen.clear()
+
+    def typed(self, call: ToolCallPart) -> ToolCallPart:
+        """``call`` with the texts its schema expects as an array or a number made one (``json_schema.coerced``):
+        ``"limit": "5"`` is 5. ``call`` itself when nothing changes, or its tool is not offered.
+
+        Made before anything reads the call (the policy, the protected layers, the cards, the undo point), as the
+        aliases are (``tool_catalog.ARGUMENT_ALIASES``): what is judged is what runs."""
+        tool = self._tools.get(call.name)
+        if tool is None or call.parse_error or not isinstance(call.arguments, dict):
+            return call
+        arguments = coerced(call.arguments, tool.input_schema)
+        return call if arguments is call.arguments else replace(call, arguments=arguments)
 
     def hold(self, names) -> None:
         """Tools offered later, with the skill of their task: a call of one says so instead of "unknown". ``names``
@@ -232,7 +287,13 @@ class ToolExecutor:
             return failure(f"The arguments were not valid JSON: {call.parse_error}")
         problems = _problems(call, tool)
         if problems:
-            return failure("Invalid arguments: " + "; ".join(problems))
+            text = "Invalid arguments: " + "; ".join(problems)
+            if call.name in self._unseen:  # once a request: a second call of the turn has the first answer to read
+                unseen = UNSEEN_SCHEMA.format(call.name, _dumps(tool.input_schema))
+                if len(text) + len(unseen) <= MAX_RESULT_CHARS:
+                    text += unseen
+                    self._unseen.discard(call.name)
+            return failure(text[:MAX_RESULT_CHARS])
         certain = self.certain_failure(call)
         self._read.clear()  # the call runs now (or is answered): what was read for it is not read again
         if certain:

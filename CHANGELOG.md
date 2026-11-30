@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent: a tool of the index called before `use_tools` added it now runs at once instead of answering "not offered
+  yet" and being called again: the call asks for its tool, which is offered for the rest of the conversation as
+  `use_tools` offers it (as many in one turn, its first answer naming the skills that bring it), then goes through the
+  mode, the rules of the Tools tab, the protected layers and its card like any other call. A tool set to *Never*, or
+  `use_tools` set to ask, still keeps the old answer. Invalid arguments of a tool the model was never sent come back
+  with its schema, once a request. Arguments a model writes as text where the schema wants a JSON array or a number
+  (`"limit": "5"`, `"layers": "[\"Relief\"]"`) are read as that array or number before anything judges the call, and
+  the summary of a compacted conversation reads such a list too; a text any branch of the schema takes as text stays
+  one, and nothing else is guessed. Six takes of the video with a real model showed five to seven failed lines a
+  conversation from these two causes.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.

@@ -19,7 +19,7 @@ from .messages import (
 from .providers.base import HttpRequest
 from .session import CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_DONE, STATUS_RUN_TOOLS, AgentSession, TurnDecision
 from .permissions import ASK, MAX_ASKED_TOGETHER, PROTECTED, REFUSE, TURNED_OFF, PermissionPolicy, asked_alone
-from .tool_executor import Handler, ToolExecutor, connector_gate
+from .tool_executor import Handler, ToolExecutor, connector_gate, skill_noted
 from .skill_commands import requested_skill
 
 logger = logging.getLogger("FilterMate.agent")
@@ -129,7 +129,7 @@ class ChatEngine:
         # cannot be loaded now. Without it ``send`` joins nothing.
         self._preloader = preloader
         # Offers a tool the model called before it was offered (held for the token diet), True when offered:
-        # the call runs in this turn instead of waiting for the model to load its tools first.
+        # the call runs in this turn instead of waiting for the model to load its tools first (``offer_called``).
         self._auto_offer = auto_offer
         # Told the tools a compaction took out of the request (token diet, lot 1): use_tools may add them again.
         self._released = released
@@ -274,6 +274,7 @@ class ChatEngine:
             self._session.add_followup_text(text)
         self._streamed = False
         self._partial_answer = []
+        self._executor.sent()
         try:
             handle = self._transport.start(self._session.next_request(), self._session.new_parser(),
                                            lambda event: self._on_event(generation, event))
@@ -334,6 +335,10 @@ class ChatEngine:
     def _run_tools(self, generation: int, calls: Sequence[ToolCallPart], *, requested: bool = False) -> None:
         if not self._busy or generation != self._generation:
             return
+        offered = (self._executor.offer_called(calls, self._auto_offer)
+                   if self._auto_offer is not None and not self._pushed else {})
+        # Typed now for the question of the turn; again by _run_one, for a tool use_tools or load_skill of this turn offers.
+        calls = tuple(self._executor.typed(call) for call in calls)
         self._running_tools = True
         answers = []
         try:
@@ -341,21 +346,16 @@ class ChatEngine:
             for position, call in enumerate(calls):
                 if self._cancelled:
                     break
-                answers.append(ToolResultPart(call.call_id, PUSH_NOT_RUN, is_error=True) if self._pushed
-                               else self._run_one(call, answered.get(position)))
+                answer = (ToolResultPart(call.call_id, PUSH_NOT_RUN, is_error=True) if self._pushed
+                          else self._run_one(call, answered.get(position)))
+                if call.name in offered and not answer.is_error:  # what use_tools would have said of it, once
+                    answer = skill_noted(answer, offered.pop(call.name))
+                answers.append(answer)
         finally:
             self._running_tools = False
         if self._cancelled:  # the calls that ran stay, with their results; the others are answered as not run
             self._interrupt(OUTCOME_CANCELLED, CAUSE_STOPPED, answers)
             return
-        if self._auto_offer is not None and not self._pushed:
-            for position, call in enumerate(calls):
-                if self._cancelled or self._pushed:
-                    break
-                if answers[position].is_error and self._executor.is_held(call.name) and self._auto_offer(call.name):
-                    # Offered now: run at once, once per call (a call still held afterwards keeps its failure).
-                    # The panel shows both steps, the failure then the run, so nothing looks silently fixed.
-                    answers[position] = self._run_one(call, answered.get(position))
         self._session.add_tool_results(answers)
         if requested and any(answer.is_error for answer in answers):
             self._interrupt(OUTCOME_FAILED, CAUSE_FAILED,
@@ -402,6 +402,7 @@ class ChatEngine:
 
     def _run_one(self, call: ToolCallPart, answered: Optional[bool] = None) -> ToolResultPart:
         generation = self._generation
+        call = self._executor.typed(call)  # before anything reads it: what is judged is what runs
         verdict = self._executor.verdict(call, self._policy)
         if verdict in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)

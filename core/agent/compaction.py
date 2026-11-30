@@ -10,7 +10,7 @@ roles keep alternating, as every provider wants.
 from __future__ import annotations
 
 import json
-from typing import List, Sequence, Tuple
+from typing import Any, List, Sequence, Tuple
 
 from .messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
 from .skills import MAX_ACTIVE_SKILLS, loaded_skills
@@ -64,6 +64,18 @@ def _own_text(message: Message) -> str:
     return texts[0] if texts else ""
 
 
+def _listed(value: Any) -> Sequence[Any]:
+    """A list argument as the call ran: the history keeps it as the model wrote it, sometimes the JSON text of the
+    list (``ToolExecutor.typed`` read ``'["Relief"]'`` as ``["Relief"]``); a lone text is one item, never its letters."""
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value) if value.startswith("[") else None
+        except (ValueError, RecursionError):
+            parsed = None
+        return parsed if isinstance(parsed, list) else [value] if value else []
+    return value if isinstance(value, (list, tuple)) else []
+
+
 def _line(exchange: Sequence[Message], writes: Sequence[str]) -> str:
     request = _cut(_own_text(exchange[0]), MAX_REQUEST_CHARS)
     changes: List[str] = []
@@ -76,7 +88,7 @@ def _line(exchange: Sequence[Message], writes: Sequence[str]) -> str:
                     skills.append(_cut(call.arguments["name"], 40))
                 if call.name in writes:
                     target = call.arguments.get("layer_name") or call.arguments.get("layer") or \
-                        call.arguments.get("algorithm_id") or ", ".join(map(str, call.arguments.get("layers") or ()))
+                        call.arguments.get("algorithm_id") or ", ".join(map(str, _listed(call.arguments.get("layers"))))
                     changes.append(f"{call.name} {target}".strip())
             if message.text.strip():
                 answer = message.text
