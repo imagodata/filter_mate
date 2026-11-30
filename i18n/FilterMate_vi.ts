@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>lớp '{0}'</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>Không có lớp nào có phạm vi ở đây</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>Một lớp của dự án</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>Bản đồ đang hiển thị</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>Dữ liệu của dự án</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>Tự động (dự án, nếu không thì bản đồ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>Vùng làm việc của tác tử: {0}.
+Đây là nơi tác tử thêm hoặc sao chép dữ liệu khi yêu cầu không nêu địa điểm nào. Nhấp để thay đổi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (tự động)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (đã chọn)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>Vùng: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>chưa có: dự án không có dữ liệu và bản đồ không hiển thị gì</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>Không có</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>bản đồ đang hiển thị</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>Bản đồ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>dữ liệu của dự án</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>Dự án</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -333,6 +418,11 @@ Quý vị có đồng ý không?</translation>
         <translation>Gợi ý: không có gì thay đổi cho đến khi bạn nhấp vào một gợi ý.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Hiện chưa có gợi ý nào.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Gợi ý</translation>
@@ -610,6 +700,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Dịch vụ được đọc ở chế độ nền: có thể hủy việc sao chép. Bạn có đồng ý không?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Vùng: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1186,6 +1281,17 @@ Do you agree?</source>
 Bạn có đồng ý không?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Tác tử muốn thêm lớp này của một dịch vụ web vào dự án:
+{} · {}
+
+Trên vùng làm việc: lớp được sao chép vào các tệp tạm khi máy chủ có ít đối tượng ở đó, nếu không lớp vẫn nằm trên dịch vụ, được cắt theo vùng. Bạn có đồng ý không?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
@@ -1436,6 +1542,51 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Yêu cầu đã được đặt lại vào dòng bên dưới: gửi lại khi bạn sẵn sàng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Đã cho phép, và sẽ không hỏi lại nữa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Đã cho phép cho phần còn lại của yêu cầu này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Có cho {} trong mọi cuộc trò chuyện. Được ghi trong cài đặt, thẻ Quyền: hãy gỡ bỏ ở đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Có cho mọi câu hỏi khác của yêu cầu này có thể được cho phép: không gồm mã, cài đặt hoặc trình kết nối. Yêu cầu tiếp theo sẽ hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Có cho {} và cho mọi câu hỏi khác của yêu cầu này có thể được cho phép, trừ địa chỉ hoặc lớp khác. Yêu cầu tiếp theo sẽ hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Không hỏi lại nữa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Cho phép cho cuộc trò chuyện này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Cho phép phần còn lại của yêu cầu này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Có, và…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3241,6 +3392,26 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Mở cài đặt</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Những gì bạn đã cho phép từ một thẻ bằng “Không hỏi lại nữa”: tác tử thực hiện mà không hỏi, trong mọi cuộc trò chuyện, chỉ trong khung chat (công thức và các ứng dụng khác vẫn hỏi). Bỏ chọn một dòng để được hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Không hỏi lại nữa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>KHÔNG HỎI LẠI NỮA</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Tệp của máy tính này (thêm lớp)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3472,6 +3643,11 @@ Bật máy chủ MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Hoạt động của tác tử: các thao tác được đề xuất</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Một lần nhấp khiến tác tử xem bản đồ và đề xuất các thao tác: một vài yêu cầu được gửi đến mô hình, kèm ảnh bản đồ nếu mô hình đọc được ảnh. Nhấp chuột phải để xem các thao tác khác.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15878,6 +16054,11 @@ Thư mục: {6}</translation>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>Lớp đã được cắt theo phạm vi của bộ lọc bởi một lớp khác: bản sao giữ phạm vi đó, và việc cắt không còn là bộ lọc của lớp.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Bản sao chỉ giữ những gì bộ lọc của lớp đã giữ lại: xóa bộ lọc không đưa phần còn lại trở về, còn quay lại dịch vụ thì có.</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

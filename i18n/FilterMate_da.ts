@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>laget '{0}'</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>Intet lag har en udstrækning her</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>Et lag i projektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>Synligt kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>Projektets data</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>Automatisk (projektet, ellers kortet)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>Agentens arbejdsområde: {0}.
+Det er her, agenten tilføjer eller kopierer data, når forespørgslen ikke nævner noget sted. Klik for at ændre det.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (automatisk)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (valgt)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>Område: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>endnu ingen: projektet indeholder ingen data, og kortet viser intet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>Ingen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>det synlige kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>Kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>projektets data</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -333,6 +418,11 @@ Er du enig?</translation>
         <translation>Forslag: intet ændres, før du klikker på et af dem.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Intet forslag lige nu.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Forslag</translation>
@@ -610,6 +700,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Tjenesten læses i baggrunden: kopieringen kan annulleres. Accepterer du?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Zone: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1186,6 +1281,17 @@ Do you agree?</source>
 Accepterer du?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Agenten vil føje dette lag fra en webtjeneste til projektet:
+{} · {}
+
+Over arbejdszonen: laget kopieres til de midlertidige filer, når serveren har få objekter der, ellers bliver det på tjenesten, beskåret til zonen. Accepterer du?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
@@ -1436,6 +1542,51 @@ Dens værktøjer ser kun det af dit projekt, som agenten sender dem, og det, de 
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Anmodningen står igen i linjen nedenfor: send den igen, når du er klar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Tilladt, og der spørges aldrig igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Tilladt for resten af denne anmodning</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Ja til {} i alle samtaler. Gemt i indstillingerne, fanen Tilladelser: fjern det der.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Ja til alle andre spørgsmål i denne anmodning, som kan tillades: ikke kode, indstillinger eller forbindelser. Næste anmodning spørger igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Ja til {} og til alle andre spørgsmål i denne anmodning, som kan tillades, undtagen en anden adresse eller et andet lag. Næste anmodning spørger igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Spørg aldrig igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Tillad for denne samtale</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Tillad resten af denne anmodning</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Ja, og…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3241,6 +3392,26 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Åbn indstillingerne</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Det, du har tilladt fra et kort med “Spørg aldrig igen”: agenten gør det uden at spørge, i alle samtaler, kun i chatten (opskrifter og andre programmer spørger stadig). Fjern markeringen af en linje for at blive spurgt igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Spørg aldrig igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>SPØRG ALDRIG IGEN</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Filer på denne computer (tilføj et lag)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3472,6 +3643,11 @@ Slå MCP-serveren til?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Agentens aktivitet: foreslåede handlinger</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Et klik får agenten til at se på kortet og foreslå handlinger: nogle få anmodninger sendes til modellen, med et billede af kortet, hvis den kan læse billeder. Højreklik for de andre handlinger.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15878,6 +16054,11 @@ Mappe: {6}</translation>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>Laget blev afskåret efter udstrækningen af et filter fra et andet lag: kopien indeholder den udstrækning, og afskæringen er ikke længere et filter på laget.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopien indeholder kun det, som lagets filter beholdt: at fjerne filteret bringer ikke resten tilbage, men det gør tilbagevenden til tjenesten.</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

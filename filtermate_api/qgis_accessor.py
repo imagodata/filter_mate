@@ -741,11 +741,12 @@ class QGISFilterMateAccessor:
         return OpenDataResult(**self._control("search_imagery", bbox=bbox, start=start, end=end, max_cloud=max_cloud,
                                               collections=collections, limit=limit, platform=platform, extra_domains=extra))
 
-    def add_service_layer(self, platform: str, typename: str, name: str = "",
-                          extra_domains: Optional[str] = None) -> AddedServiceLayer:
+    def add_service_layer(self, platform: str, typename: str, name: str = "", extra_domains: Optional[str] = None,
+                          area: Optional[str] = None, filter: str = "") -> AddedServiceLayer:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return AddedServiceLayer(**self._control("add_service_layer", platform, typename, name=name,
-                                                 extra_domains=extra))
+                                                 extra_domains=extra, **({"area": area} if area else {}),
+                                                 **({"filter": filter} if filter else {})))
 
     def add_basemap(self, platform: str, name: str = "", extra_domains: Optional[str] = None) -> LayerSummary:
         extra = self.configured_domains() if extra_domains is None else extra_domains
@@ -796,8 +797,10 @@ class QGISFilterMateAccessor:
     def duplicate_layer(self, layer: str, name: str = "") -> LayerSummary:
         return LayerSummary(**self._control("duplicate_layer", layer, name=name, changes={"layer": layer}))
 
-    def local_copy(self, layer: str, action: str = "copy", extent_wkt: str = "", crs: str = "") -> LocalCopyResult:
+    def local_copy(self, layer: str, action: str = "copy", extent_wkt: str = "", crs: str = "",
+                   area: Optional[str] = None) -> LocalCopyResult:
         return LocalCopyResult(**self._control("local_copy", layer, action=action, extent_wkt=extent_wkt, crs=crs,
+                                               **({"area": area} if area else {}),
                                                module="adapters.public_api.stream_copy", changes={"layer": layer}))
 
     def find_place(self, query: str, platform: str = "ign_geocoder", limit: int = 5,

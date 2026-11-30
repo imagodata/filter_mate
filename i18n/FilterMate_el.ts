@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>το επίπεδο «{0}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>Κανένα επίπεδο δεν έχει έκταση εδώ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>Ένα επίπεδο του έργου</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>Ορατός χάρτης</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>Δεδομένα του έργου</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>Αυτόματο (το έργο, αλλιώς ο χάρτης)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>Περιοχή εργασίας του πράκτορα: {0}.
+Είναι εκεί όπου ο πράκτορας προσθέτει ή αντιγράφει δεδομένα όταν το αίτημα δεν αναφέρει κάποιο μέρος. Κάντε κλικ για να την αλλάξετε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (αυτόματο)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (επιλεγμένο)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>Περιοχή: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>κανένα ακόμη: το έργο δεν περιέχει δεδομένα και ο χάρτης δεν εμφανίζει τίποτα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>Κανένα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>ο ορατός χάρτης</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>Χάρτης</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>τα δεδομένα του έργου</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>Έργο</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -333,6 +418,11 @@ Do you agree?</source>
         <translation>Προτάσεις: τίποτα δεν αλλάζει μέχρι να κάνεις κλικ σε μία.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Καμία πρόταση προς το παρόν.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Προτάσεις</translation>
@@ -610,6 +700,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 Η υπηρεσία διαβάζεται στο παρασκήνιο: η αντιγραφή μπορεί να ακυρωθεί. Συμφωνείτε;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>Ζώνη: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1186,6 +1281,17 @@ Do you agree?</source>
 Συμφωνείτε;</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>Ο πράκτορας θέλει να προσθέσει στο έργο αυτό το επίπεδο μιας υπηρεσίας ιστού:
+{} · {}
+
+Πάνω στη ζώνη εργασίας: το επίπεδο αντιγράφεται στα προσωρινά αρχεία όταν ο διακομιστής διαθέτει εκεί λίγες οντότητες, αλλιώς παραμένει στην υπηρεσία, περικομμένο στη ζώνη. Συμφωνείτε;</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
@@ -1436,6 +1542,51 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Το αίτημα επιστρέφει στη γραμμή παρακάτω: στείλτε το ξανά όταν θέλετε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Επιτρέπεται και δεν θα ξαναρωτηθεί</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Επιτρέπεται για το υπόλοιπο αυτού του αιτήματος</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Ναι για {} σε κάθε συζήτηση. Καταγράφεται στις ρυθμίσεις, καρτέλα Δικαιώματα: αφαιρέστε το από εκεί.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Ναι για κάθε άλλη ερώτηση αυτού του αιτήματος που μπορεί να επιτραπεί: όχι κώδικας, ρυθμίσεις ή συνδέτες. Το επόμενο αίτημα ρωτά ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Ναι για {} και για κάθε άλλη ερώτηση αυτού του αιτήματος που μπορεί να επιτραπεί, εκτός από άλλη διεύθυνση ή άλλο επίπεδο. Το επόμενο αίτημα ρωτά ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Να μη ρωτά ξανά</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Να επιτραπεί για αυτή τη συζήτηση</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Να επιτραπεί το υπόλοιπο αυτού του αιτήματος</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Ναι, και…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3241,6 +3392,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Άνοιγμα των ρυθμίσεων</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Ό,τι επιτρέψατε από μια κάρτα με «Να μη ρωτά ξανά»: ο πράκτορας το κάνει χωρίς να ρωτήσει, σε κάθε συζήτηση, μόνο στο chat (οι συνταγές και οι άλλες εφαρμογές ρωτούν πάντα). Αποεπιλέξτε μια γραμμή για να ερωτηθείτε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Να μη ρωτά ξανά</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>ΝΑ ΜΗ ΡΩΤΑ ΞΑΝΑ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Αρχεία αυτού του υπολογιστή (προσθήκη επιπέδου)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3472,6 +3643,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Δραστηριότητα του πράκτορα: προτεινόμενες ενέργειες</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Ένα κλικ κάνει τον πράκτορα να εξετάσει τον χάρτη και να προτείνει ενέργειες: μερικά αιτήματα στέλνονται στο μοντέλο, με εικόνα του χάρτη αν το μοντέλο μπορεί να διαβάσει εικόνες. Δεξί κλικ για τις υπόλοιπες ενέργειες.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15878,6 +16054,11 @@ Folder: {6}</source>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>Το επίπεδο αποκόπηκε με την έκταση ενός φίλτρου από άλλο επίπεδο: το αντίγραφο διατηρεί αυτή την έκταση και η αποκοπή δεν είναι πλέον φίλτρο του επιπέδου.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Το αντίγραφο περιέχει μόνο ό,τι κράτησε το φίλτρο του επιπέδου: η εκκαθάριση του φίλτρου δεν επαναφέρει τα υπόλοιπα, η επιστροφή στην υπηρεσία τα επαναφέρει.</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

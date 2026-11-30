@@ -1,7 +1,7 @@
 ---
 name: basemaps
 title: Find a basemap for this place
-description: regional, offline basemaps
+description: regional and offline basemaps
 metadata:
   version: 1
   plugin_min: 5.1.3

@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>เลเยอร์ '{0}'</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>ไม่มีเลเยอร์ใดมีขอบเขตที่นี่</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>เลเยอร์หนึ่งของโปรเจกต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>แผนที่ที่มองเห็น</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>ข้อมูลของโปรเจกต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>อัตโนมัติ (โปรเจกต์ ถ้าไม่มีใช้แผนที่)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>พื้นที่ทำงานของเอเจนต์: {0}
+เป็นที่ที่เอเจนต์เพิ่มหรือคัดลอกข้อมูลเมื่อคำขอไม่ระบุสถานที่ คลิกเพื่อเปลี่ยน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (อัตโนมัติ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (ที่เลือก)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>พื้นที่: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>ยังไม่มี: โปรเจกต์ไม่มีข้อมูลและแผนที่ไม่แสดงอะไรเลย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>ไม่มี</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>แผนที่ที่มองเห็น</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>แผนที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>ข้อมูลของโปรเจกต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>โปรเจกต์</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -333,6 +418,11 @@ Do you agree?</source>
         <translation>คำแนะนำ: จะไม่มีอะไรเปลี่ยนจนกว่าคุณจะคลิกข้อใดข้อหนึ่ง</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>ตอนนี้ยังไม่มีคำแนะนำ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>คำแนะนำ</translation>
@@ -610,6 +700,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
 {}
 
 ระบบอ่านบริการในเบื้องหลัง และสามารถยกเลิกการคัดลอกได้ คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="4981"/>
+        <source>Area: {}.</source>
+        <translation>โซน: {}.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2056"/>
@@ -1186,6 +1281,17 @@ Do you agree?</source>
 คุณยินยอมหรือไม่?</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>The agent wants to add this layer of a web service to the project:
+{} · {}
+
+Over the work area: the layer is copied to the temporary files when the server holds few features there, else it stays on the service, cut to the area. Do you agree?</source>
+        <translation>เอเจนต์ต้องการเพิ่มเลเยอร์นี้ของเว็บเซอร์วิสลงในโปรเจกต์:
+{} · {}
+
+บนโซนทำงาน: เลเยอร์จะถูกคัดลอกไปยังไฟล์ชั่วคราวเมื่อเซิร์ฟเวอร์มีฟีเจอร์ในโซนนั้นไม่มาก มิฉะนั้นจะอยู่บนบริการต่อไป โดยถูกตัดให้เหลือเฉพาะโซน คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
@@ -1436,6 +1542,51 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>คำขอกลับไปอยู่ในบรรทัดด้านล่างแล้ว: ส่งอีกครั้งเมื่อคุณพร้อม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>อนุญาตแล้ว และจะไม่ถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>อนุญาตสำหรับส่วนที่เหลือของคำขอนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>ใช่สำหรับ {} ในทุกการสนทนา บันทึกไว้ในการตั้งค่า แท็บสิทธิ์: ให้ลบออกจากที่นั่น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>ใช่สำหรับคำถามอื่นทั้งหมดของคำขอนี้ที่อนุญาตได้: ไม่รวมโค้ด การตั้งค่า หรือคอนเนคเตอร์ คำขอถัดไปจะถามอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>ใช่สำหรับ {} และสำหรับคำถามอื่นทั้งหมดของคำขอนี้ที่อนุญาตได้ ยกเว้นที่อยู่หรือเลเยอร์อื่น คำขอถัดไปจะถามอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>ไม่ต้องถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>อนุญาตสำหรับการสนทนานี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>อนุญาตส่วนที่เหลือของคำขอนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>ใช่ และ…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3241,6 +3392,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>เปิดการตั้งค่า</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>สิ่งที่คุณอนุญาตจากการ์ดด้วย “ไม่ต้องถามอีก”: เอเจนต์จะทำโดยไม่ถาม ในทุกการสนทนา เฉพาะในแชตเท่านั้น (สูตรและแอปพลิเคชันอื่นยังคงถาม) ยกเลิกเครื่องหมายที่แถวเพื่อให้ถามอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>ไม่ต้องถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>ไม่ต้องถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>ไฟล์ในคอมพิวเตอร์เครื่องนี้ (เพิ่มเลเยอร์)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3472,6 +3643,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>กิจกรรมของเอเจนต์: การดำเนินการที่แนะนำ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>การคลิกทำให้เอเจนต์ดูแผนที่และแนะนำการดำเนินการ: จะมีคำขอไม่กี่รายการส่งไปยังโมเดล พร้อมภาพของแผนที่หากโมเดลอ่านภาพได้ คลิกขวาเพื่อดูการดำเนินการอื่น</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15878,6 +16054,11 @@ Folder: {6}</source>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>เลเยอร์ถูกตัดตามขอบเขตของการกรองโดยเลเยอร์อื่น สำเนาเก็บขอบเขตนั้นไว้ และการตัดนี้ไม่ใช่ตัวกรองของเลเยอร์อีกต่อไป</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>สำเนามีเฉพาะสิ่งที่ตัวกรองของเลเยอร์เก็บไว้ การล้างตัวกรองไม่ได้นำส่วนที่เหลือกลับมา แต่การกลับไปที่บริการจะนำกลับมา</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

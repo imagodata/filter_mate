@@ -1,6 +1,6 @@
 ---
 name: filtermate-deliver
-description: "Deliver data as files through the MCP server of the FilterMate QGIS plugin: files of the user's layers: format for whom, CRS, styles, a zip. Use when the user asks for it in QGIS with FilterMate."
+description: "Deliver data as files through the MCP server of the FilterMate QGIS plugin: files for someone: format, CRS, styles, zip. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/deliver/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

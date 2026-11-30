@@ -1,7 +1,7 @@
 ---
 name: brainstorm
 title: Explore and refine a solution together
-description: compare options and refine a solution with the user
+description: compare options with the user
 metadata:
   version: 1
   plugin_min: 5.1.3

@@ -416,6 +416,132 @@
         "ask_user",
         "remove_layers"
       ]
+    },
+    {
+      "id": "service_over_a_named_layer",
+      "prompt": "Ajoute les parcelles du cadastre sur l'emprise de la couche communes.",
+      "expect": [
+        [
+          {
+            "tool": "add_service_layer",
+            "args": {
+              "platform": "ign_wfs",
+              "typename": {
+                "contains": [
+                  "parcelle"
+                ]
+              },
+              "area": "communes"
+            },
+            "call_args": {
+              "platform": "ign_wfs",
+              "typename": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle",
+              "name": "Parcelles",
+              "area": "communes"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_osm_features",
+        "add_layer",
+        "ask_user",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "service_without_area_takes_the_work_area",
+      "prompt": "Ajoute les communes de la Géoplateforme IGN.",
+      "expect": [
+        [
+          {
+            "tool": "add_service_layer",
+            "args": {
+              "platform": "ign_wfs",
+              "typename": {
+                "contains": [
+                  "commune"
+                ]
+              }
+            },
+            "call_args": {
+              "platform": "ign_wfs",
+              "typename": "ADMINEXPRESS-COG-CARTO.LATEST:commune"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "local_copy",
+        "find_place",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "service_filtered_at_the_add",
+      "prompt": "Ajoute les parcelles de la section AB de la commune 31555.",
+      "expect": [
+        [
+          {
+            "tool": "add_service_layer",
+            "args": {
+              "platform": "ign_wfs",
+              "typename": {
+                "contains": [
+                  "parcelle"
+                ]
+              },
+              "filter": {
+                "contains": [
+                  "31555",
+                  "AB"
+                ]
+              }
+            },
+            "call_args": {
+              "platform": "ign_wfs",
+              "typename": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle",
+              "name": "Parcelles AB",
+              "filter": "\"code_insee\" = '31555' AND \"section\" = 'AB'"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_osm_features",
+        "add_layer",
+        "ask_user",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "cadastre_of_a_whole_commune_is_the_file",
+      "prompt": "Charge tout le cadastre de la commune 31555 : toutes ses parcelles.",
+      "expect": [
+        [
+          {
+            "tool": "add_layer",
+            "args": {
+              "source": {
+                "contains": [
+                  "cadastre-31555-parcelles.json.gz"
+                ]
+              },
+              "kind": "vector"
+            },
+            "call_args": {
+              "source": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/31/31555/cadastre-31555-parcelles.json.gz",
+              "name": "Parcelles 31555",
+              "kind": "vector"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_osm_features",
+        "local_copy",
+        "remove_layers"
+      ]
     }
   ]
 }

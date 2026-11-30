@@ -226,7 +226,9 @@ class CopyPlan:
     resolution: float = 0.0
     estimate: Optional[rules.ImageEstimate] = None
     tiled: bool = False
+    area_words: str = ''  # which area the cascade of the work area took, for the answer of the chat
     clipped: bool = False  # the filter of the layer held a cut by extent: the area was reduced to it
+    server_filter: bool = False  # the filter of the layer is asked of the server: the copy holds what it keeps only
     wkb_type: Any = None
     fields: Any = None
     folder: str = ''
@@ -291,7 +293,7 @@ def _area_in_layer_crs(layer, extent, extent_crs):
 
 
 def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, project=None,
-              with_folder: bool = True, in_memory: bool = False) -> CopyPlan:
+              with_folder: bool = True, in_memory: bool = False, server_filter: bool = False) -> CopyPlan:
     """What copying ``layer`` over ``extent`` (the visible map by default) would read and write. Main thread.
 
     Nothing is read from the service: the levels of a tile service are those its capabilities gave when the layer
@@ -299,6 +301,7 @@ def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, projec
     """
     from qgis.core import QgsRectangle
     plan = CopyPlan(layer.id(), layer.name())
+    plan.server_filter = bool(server_filter)
     if is_local_copy(layer):
         plan.refusal = _tr("This layer already reads its local copy: go back to the service first, or copy it "
                            "again.")
@@ -438,6 +441,11 @@ class StreamCopyTask(QgsTask):
             self._feedback = QgsFeedback()
             # The whole service over the area, not only what its filter keeps: the filter is put back on the copy.
             self._snapshot = unfiltered_snapshot(layer)
+            if plan.server_filter:
+                # The agent counted what the filter keeps in the area and copies that, not the whole area: the filter
+                # goes to the server (the cut by extent a cut layer holds is the area of the plan, not a filter).
+                from dataclasses import replace
+                self._snapshot = replace(self._snapshot, subset=split_extent_subset(layer.subsetString())[0])
 
     def cancel(self) -> None:
         self._stop.set()
@@ -470,7 +478,8 @@ class StreamCopyTask(QgsTask):
         return rules.LocalCopy(
             kind=self.plan.kind, stream_source=self.plan.source, stream_provider=self.plan.provider,
             path=self.plan.path, extent=(area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum()), crs=crs,
-            captured=datetime.datetime.now().isoformat(timespec='seconds'), subset=self.plan.subset, **values)
+            captured=datetime.datetime.now().isoformat(timespec='seconds'), subset=self.plan.subset,
+            server_filter=bool(self.plan.server_filter and self.plan.kind == rules.KIND_FEATURES), **values)
 
     def _copy_image(self) -> rules.LocalCopy:
         from .coverage_layers.raster_materialization import materialize_web_map
@@ -577,6 +586,9 @@ class StreamCopyTask(QgsTask):
         if plan.clipped:
             notes.append(_tr("The layer was cut by the extent of a cross filter: the copy holds that extent, and "
                              "the cut is no longer a filter of the layer."))
+        if plan.server_filter:
+            notes.append(_tr("The copy holds only what the filter of the layer kept: clearing the filter does not bring "
+                             "the rest back, going back to the service does."))
         return self._record(complete=complete, features=written[0], notes=tuple(notes))
 
     def finished(self, result: bool) -> None:  # main thread
@@ -1087,7 +1099,8 @@ def recopy_plan(layer, in_memory: bool = False) -> Tuple[CopyPlan, Optional[rule
     area = QgsRectangle(*record.extent)
     # A WMS draws at any resolution: twice the detail of a screen as wide as the first copy gives its resolution.
     width = int(round(area.width() / (2 * record.resolution))) if record.resolution > 0 else 0
-    plan = plan_copy(layer, area, crs, width, in_memory=in_memory or data_store.is_managed(record.path))
+    plan = plan_copy(layer, area, crs, width, in_memory=in_memory or data_store.is_managed(record.path),
+                     server_filter=record.server_filter)  # a copy of what a filter kept is copied again under it
     if plan.refusal:
         back_to(layer, record)
         return plan, record

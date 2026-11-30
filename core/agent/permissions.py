@@ -24,12 +24,20 @@ there, for the chat only (``PermissionPolicy.sources``):
 - any other address (``add_layer`` elsewhere or of a local file, a platform the user did not enable, a local copy, whose
   size and file only its question shows): asked in Act, alone in Auto.
 
+The small copy that comes with a layer added from a service (5.1.4, ``core/agent/work_area.py``): ``add_service_layer`` of
+a platform ticked runs alone in Act and Auto, and when the server holds at most ``APP.OPTIONS.STREAM_COPY.auto_features``
+features (10,000 by default, never more than ``max_features``) in the work area, the layer is made a copy in the temporary
+files of the project with no further question: its data is the one the user already allowed to come in, kept in the
+temporary folder, taken back by Undo. An explicit ``local_copy`` stays asked in Act (its size and file are what its
+question shows), and so does ``add_service_layer`` of a platform not ticked, whose question says the layer may be copied.
+Above the threshold nothing is copied: the layer stays on its service, cut to the area.
+
 Code, the external connectors and the settings of FilterMate are asked in every mode. Other applications and the
 recipes are given no sources: what reaches outside is asked there as before.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional, Protocol, Sequence, Set
+from typing import Any, Dict, Iterable, List, Optional, Protocol, Sequence, Set, Tuple
 from urllib.parse import urlsplit
 
 from .open_data import (
@@ -266,6 +274,56 @@ def grant_key(name: str, arguments: Optional[Dict[str, Any]] = None) -> str:
     return name
 
 
+# The answers a card offers beyond Yes and No (2026-11-30), from the narrowest to the widest reach:
+# - ``rest``: Yes to this question and to the other questions of the request under way (not the next one);
+# - ``conversation``: Yes for this conversation, for this tool (or this host, this layer: ``grant_key``);
+# - ``always``: Yes in every conversation, written in the settings (``standing``), chat only: recipes and the MCP server
+#   of the plugin never read it.
+ANSWER_REST, ANSWER_CONVERSATION, ANSWER_ALWAYS = "rest", "conversation", "always"
+# The tools whose yes is for what the call reaches, not for the tool as a whole: an address read in a dataset must not
+# ride a yes given to another one, nor the deletion in a layer a yes given to another layer.
+KEY_BOUND_TOOLS = frozenset({"add_layer", "delete_features"})
+
+
+# Tools that "the rest" and "never ask again" never cover, beyond code, the settings and the connectors: the profile of the
+# settings of FilterMate is one of them (it replaces a file of the profile of QGIS, and is of the settings).
+NEVER_STANDING_TOOLS = frozenset({"export_settings_profile"})
+
+
+def standing_key(name: str, arguments: Optional[Dict[str, Any]] = None) -> str:
+    """What "never ask again" writes in the settings for a call, "" when it cannot be asked for.
+
+    A tool as a whole (its name), or, for ``add_layer``, the files of this computer (``add_layer@local``). Never an
+    address: a host the user allowed would also be where a redirection of its server leads (the tool follows them to any
+    public https address), and an address read in a dataset must not ride a durable yes: tick the source of data in the
+    Sources tab instead. Never ``delete_features`` (features lost for good once the edits are saved, and a name of layer
+    is no identity), code, the settings of FilterMate (the profile of them too), the tools of the connectors."""
+    if name in CODE_TOOLS or name in SETTINGS_TOOLS or name in AGENT_OWN or name in NEVER_STANDING_TOOLS \
+            or name == "delete_features":
+        return ""
+    if name.startswith(CONNECTOR_TOOL_PREFIX) or name.startswith(CONNECTOR_PREFIX):
+        return ""
+    if name == "add_layer":
+        source = str((arguments if isinstance(arguments, dict) else {}).get("source") or "").strip()
+        return "" if source.lower().startswith("https://") else "add_layer@local"
+    return name
+
+
+def clean_standing(value: Any) -> List[str]:
+    """The entries of "never ask again" as the settings keep them (``standing_key`` of each), what cannot be one left
+    out, in order."""
+    if not isinstance(value, (list, tuple)):
+        return []
+    kept: List[str] = []
+    for item in value:
+        if not isinstance(item, str) or item in kept:
+            continue
+        valid = item == "add_layer@local" or ("@" not in item and item != "add_layer" and standing_key(item) == item)
+        if valid:
+            kept.append(item)
+    return kept
+
+
 def https_host(address: Any) -> Optional[tuple]:
     """``(host, port)`` of an https address, port None for 443; None for anything else (a local file, http, junk)."""
     if not isinstance(address, str) or not address.strip().lower().startswith("https://"):
@@ -340,12 +398,17 @@ class PermissionPolicy:
         self.posture = ""
         self.sources: Optional[Dict[str, str]] = None
         self.hosts: frozenset = frozenset()
+        # What the user allowed beyond a yes (2026-11-30): for the request under way, and for good (the chat only).
+        self._rest = False
+        self._rest_keys: Set[str] = set()
+        self.standing: frozenset = frozenset()
 
     def set_posture(self, posture: str) -> None:
         from .postures import posture_or_default
         posture = posture_or_default(posture)
         if posture != self.posture:
             self._granted.clear()
+            self.end_rest()
         self.posture = posture
 
     def turned_off(self, name: str) -> bool:
@@ -439,6 +502,8 @@ class PermissionPolicy:
             return RUN
         if grant_key(spec.name, arguments) in self._granted and self.grantable(spec):
             return RUN
+        if self._rest_covers(spec, arguments) or self._standing_covers(spec, arguments):
+            return RUN
         return ASK
 
     def _network_alone(self, spec, risk: int, arguments: Optional[Dict[str, Any]]) -> bool:
@@ -500,6 +565,61 @@ class PermissionPolicy:
                 and self.posture != "propose"
                 and self.rules.get(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name))
 
+    def _chat_tool(self, spec) -> bool:
+        """A tool that "the rest" and "never ask again" may cover: grantable, and no tool of a connector (what it is
+        sent leaves QGIS, each action stays asked)."""
+        return (self.grantable(spec) and not spec.name.startswith((CONNECTOR_TOOL_PREFIX, CONNECTOR_PREFIX))
+                and spec.name not in NEVER_STANDING_TOOLS)
+
+    def _rest_covers(self, spec, arguments: Optional[Dict[str, Any]]) -> bool:
+        if not self._rest or not self._chat_tool(spec):
+            return False
+        if spec.name in KEY_BOUND_TOOLS:  # only what the user saw on a card: that address, that layer
+            return grant_key(spec.name, arguments) in self._rest_keys
+        return True
+
+    def _standing_covers(self, spec, arguments: Optional[Dict[str, Any]]) -> bool:
+        key = standing_key(spec.name, arguments)
+        return bool(key) and key in self.standing and self._chat_tool(spec)
+
+    def answers_offered(self, spec, arguments: Optional[Dict[str, Any]] = None) -> Tuple[str, ...]:
+        """The answers a card of this call offers beyond Yes and No, narrowest first: ``rest``, ``conversation``,
+        ``always``. None for what is always asked (code, the settings of FilterMate, a tool turned to "Always ask") and
+        in Propose (it exists to show everything); only ``conversation`` for the tool of a connector and the profile of the
+        settings. (At the advisor level nothing that changes the project is asked: it is refused.)"""
+        if not self.grantable(spec):
+            return ()
+        if spec.name.startswith(CONNECTOR_PREFIX):  # loading a connector: yes or no, the engine keeps the yes once loaded
+            return ()
+        if spec.name.startswith(CONNECTOR_TOOL_PREFIX) or spec.name in NEVER_STANDING_TOOLS:
+            return (ANSWER_CONVERSATION,)
+        offered = [ANSWER_REST, ANSWER_CONVERSATION]
+        if standing_key(spec.name, arguments):
+            offered.append(ANSWER_ALWAYS)
+        return tuple(offered)
+
+    def allow_rest(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> None:
+        """Yes to the other questions of the request under way: until the next request (not a "Continue" of this one),
+        another conversation, another mode. For the tools that are allowed by what they reach (an address, a layer),
+        only what was on this card."""
+        self._rest = True
+        if name in KEY_BOUND_TOOLS:
+            self._rest_keys.add(grant_key(name, arguments))
+
+    def end_rest(self) -> None:
+        self._rest = False
+        self._rest_keys.clear()
+
+    def begin_request(self, continues: bool = False) -> None:
+        """A request starts. "The rest" ends with its request: the next one asks again, unless it only goes on with the
+        one under way (Continue, Send it again)."""
+        if not continues:
+            self.end_rest()
+
+    @property
+    def rest(self) -> bool:
+        return self._rest
+
     def grant(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> None:
         """Allow ``name`` for the conversation, as far as ``grant_key`` says for a call with ``arguments``."""
         self._granted.add(grant_key(name, arguments))
@@ -521,6 +641,7 @@ class PermissionPolicy:
         """A new conversation, another project: what was allowed, or declined, is asked again."""
         self._granted.clear()
         self._declined.clear()
+        self.end_rest()
 
     def set_level(self, level: str) -> None:
         """Another level in the same conversation: what was allowed is asked again. A connector declined stays
@@ -529,3 +650,4 @@ class PermissionPolicy:
         if level != self.level:
             self.level = level
             self._granted.clear()
+            self.end_rest()

@@ -47,7 +47,7 @@ def _actions():
     return actions
 
 
-def _answer(layer, record, notes=()) -> Dict[str, Any]:
+def _answer(layer, record, notes=(), area: str = '') -> Dict[str, Any]:
     from ...adapters.qgis.stream_copy import copy_text
     answer: Dict[str, Any] = {'layer_id': layer.id(), 'name': layer.name(), 'reads': 'service'}
     if record is not None:
@@ -64,48 +64,56 @@ def _answer(layer, record, notes=()) -> Dict[str, Any]:
             notes = tuple(notes) + tuple(record.notes)
         if not record.complete:
             answer['advice'] = NOT_COMPLETE
+    if area:
+        answer['area'] = area
     if notes:
         answer['notes'] = list(notes)
     return answer
 
 
-def plan_for(layer, extent_wkt: str = '', crs: str = ''):
-    """The plan of the copy of ``layer`` (a project layer) over ``extent_wkt`` in ``crs``, the visible map when
-    empty; what the question of the chat shows before the copy. Nothing is read from the service.
+def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None, server_filter: bool = False):
+    """The plan of the copy of ``layer`` (a project layer) over the work area, what the question of the chat shows
+    before the copy. Nothing is read from the service. The area is what ``area`` (a layer, a box, a WKT) or
+    ``extent_wkt`` + ``crs`` says, else the extent a cross filter cut the layer by, else the cascade of the work area
+    (the data of the project, then the visible map): ``plan.area_words`` says which.
 
     Raises:
-        ValueError: ``extent_wkt`` or ``crs`` cannot be read.
+        ValueError: ``extent_wkt``, ``area`` or ``crs`` cannot be read, or there is no area to take.
     """
     from ...adapters.qgis import stream_copy
-    extent = extent_crs = None
-    if not (extent_wkt or '').strip():
-        # No area asked: the extent a cross filter cut the layer by, when it did (the copy then holds what the filter
-        # shows), else the visible map.
-        from ...core.domain.source_capability import split_extent_subset
+    from ...core.agent import work_area as rules
+    from ...core.domain.source_capability import split_extent_subset
+    from .work_area import resolve
+    given = bool((extent_wkt or '').strip()) or rules.parse_area(area)[0] != 'empty'
+    clip = None
+    if not given:
         _rest, clip, clean = split_extent_subset(layer.subsetString() if hasattr(layer, 'subsetString') else '')
-        if clean and clip is not None:
-            from qgis.core import QgsRectangle
-            return stream_copy.plan_copy(layer, QgsRectangle(*clip), layer.crs(), 1000, in_memory=True)
-    if (extent_wkt or '').strip():
-        from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry
-        geometry = QgsGeometry.fromWkt(extent_wkt)
-        if geometry is None or geometry.isEmpty():
-            raise ValueError("extent_wkt is not a geometry")
-        extent = geometry.boundingBox()
-        extent_crs = QgsCoordinateReferenceSystem(crs) if crs else None
-        if extent_crs is None:
-            from qgis.utils import iface
-            extent_crs = iface.mapCanvas().mapSettings().destinationCrs()
-        if not extent_crs.isValid():
-            raise ValueError(f"unknown CRS {crs!r}")
-    # An area given: a WMS is drawn at most at twice the detail of a map 1000 pixels wide over it.
-    return stream_copy.plan_copy(layer, extent, extent_crs, 1000 if extent is not None else 0, in_memory=True)
+        clip = clip if clean else None
+    if clip is not None:
+        from qgis.core import QgsRectangle
+        extent, extent_crs, words, screen = QgsRectangle(*clip), layer.crs(), "the extent this layer is cut to", 1000
+    else:
+        found = resolve(area=area, extent_wkt=extent_wkt, crs=crs)
+        words = found.words
+        if found.kind == rules.VIEW:  # the map as the window shows it: its own size gives the detail of a web map
+            extent = extent_crs = None
+            screen = 0
+        else:
+            extent, extent_crs, screen = found.rect, found.crs, 1000  # a WMS: at most twice the detail of 1000 pixels
+    plan = stream_copy.plan_copy(layer, extent, extent_crs, screen, in_memory=True, server_filter=server_filter)
+    plan.area_words = words
+    return plan
 
 
-def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str = '') -> Dict[str, Any]:
+def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str = '', area: Any = None,
+               server_filter: bool = False, counted: bool = False) -> Dict[str, Any]:
     """Copy ``layer`` (a web service) over the visible map, or ``extent_wkt``, and make it read the copy; with
     ``action`` back, make it read its service again (the file stays); with ``action`` again, copy the area of its
     copy anew at the same detail (the previous file replaced; read again when the new copy is not made).
+
+    For the code of the plugin only (not the tools): ``server_filter`` copies what the filter of the layer keeps, asked
+    of the server, instead of the whole area with the filter put back on the copy; ``counted`` says the caller counted
+    the area already, under that filter: it is not counted a second time.
 
     Raises:
         ValueError: An unknown layer, a layer that is no web service, a copy refused (terms of the server, nothing
@@ -118,11 +126,11 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
     found = resolve_layer(layer)
     if found is None:
         raise ValueError(f"layer {layer!r} not found")
-    if action != 'copy' and (extent_wkt or '').strip():
+    if action != 'copy' and ((extent_wkt or '').strip() or area):
         # 2026-11-29: a model that wanted other tiles of a layer was refused this and added the layer eight times.
-        raise ValueError(f"extent_wkt is for action copy: action {action} keeps the area of the copy. To copy another "
+        raise ValueError(f"area and extent_wkt are for action copy: action {action} keeps the area of the copy. To copy another "
                          f"area of '{found.name()}', call local_copy with action back (it reads its service again), "
-                         "then action copy with the new extent_wkt: one layer holds one area, never add the layer "
+                         "then action copy with the new area: one layer holds one area, never add the layer "
                          "again to copy it by pieces")
     actions = _actions()
     if action == 'back':
@@ -148,8 +156,8 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         raise ValueError(f"'{found.name()}' already reads its local copy: call local_copy with action again to copy "
                          "the same area anew, or back to read its service")
     else:
-        plan = plan_for(found, extent_wkt, crs)
-        if not plan.refusal:
+        plan = plan_for(found, extent_wkt, crs, area, server_filter)
+        if not plan.refusal and not counted:
             try:
                 _count_before_copying(found, plan)  # the area of a copy again was counted when it was first copied
             except ValueError:
@@ -230,7 +238,7 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
             raise ValueError(f"'{name}' was copied only partly and could not go back to its service: {exc}") from None
         actions._changed(found.id())
         raise ValueError(_not_kept(name, '; '.join(record.notes) or 'the service stopped answering'))
-    return _answer(found, record)
+    return _answer(found, record, area=getattr(plan, 'area_words', ''))
 
 
 def _count_before_copying(layer, plan) -> None:

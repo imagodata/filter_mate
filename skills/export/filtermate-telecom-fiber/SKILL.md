@@ -1,6 +1,6 @@
 ---
 name: filtermate-telecom-fiber
-description: "Telecom and fibre networks through the MCP server of the FilterMate QGIS plugin: FTTH/FTTx fibre: feeder to drop hierarchy, buildings served, cable dependencies, capacity, route variants. Use when the user asks for it in QGIS with FilterMate."
+description: "Telecom and fibre networks through the MCP server of the FilterMate QGIS plugin: FTTH fibre network studies. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/telecom-fiber/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

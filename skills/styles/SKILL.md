@@ -1,7 +1,7 @@
 ---
 name: styles
 title: Design a modern style
-description: finished styles from validated palettes, looks, SVG icons and variants
+description: finished styles: palettes, looks, icons
 metadata:
   version: 2
   plugin_min: 5.1.2

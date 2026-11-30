@@ -1,7 +1,7 @@
 ---
 name: cartograms
 title: Cartograms and maps out of the ordinary
-description: cartograms (areas that show a number), hexagon and grid maps
+description: cartograms, hexagon and grid maps
 metadata:
   version: 1
   plugin_min: 5.1.2

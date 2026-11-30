@@ -182,6 +182,34 @@ def drawn_from(base: str, typename: str) -> Optional[int]:
     return DRAWN_FROM.get(table.lower())
 
 
+def _opened(uri, title: str):
+    """``(layer, refused)``: the WFS layer opened, and whether its server refused the paged request QGIS made to read its
+    schema (a message of the provider about a natural order or a primary key, or an error of its provider)."""
+    from qgis.core import QgsApplication
+    from qgis.PyQt.QtCore import Qt
+    seen = []
+
+    def noted(message, tag, _level):
+        if tag.lower() == "wfs" and ("natural order" in message or "primary key" in message):
+            seen.append(True)
+
+    log = QgsApplication.messageLog()
+    log.messageReceived.connect(noted, Qt.ConnectionType.DirectConnection)
+    try:
+        layer = QgsVectorLayer(uri.uri(False), title, "WFS")
+    finally:
+        try:
+            log.messageReceived.disconnect(noted)
+        except (TypeError, RuntimeError):
+            pass
+    errors = []
+    try:
+        errors = [str(item) for item in layer.dataProvider().errors()] if layer.isValid() else []
+    except (RuntimeError, AttributeError):
+        pass
+    return layer, bool(seen or any("natural order" in text or "primary key" in text for text in errors))
+
+
 def open_layer(base: str, typename: str, title: str) -> QgsVectorLayer:
     """A layer of the service. The URI is built here, for a name the service really lists.
 
@@ -202,7 +230,14 @@ def open_layer(base: str, typename: str, title: str) -> QgsVectorLayer:
     # 2D-typed layer lacks: the lesser harm.
     if item["crs"]:
         uri.setParam("srsname", item["crs"])
-    layer = QgsVectorLayer(uri.uri(False), (title or item["title"] or typename)[:80], "WFS")
+    layer, refused = _opened(uri, (title or item["title"] or typename)[:80])
+    if refused:
+        # 2026-11-29 (IGN Géoplateforme, a table with no primary key): the server answers any STARTINDEX, even 0, by an
+        # HTTP 400 "Cannot do natural order without a primary key": a layer opened with paging drew nothing. Without paging
+        # the same server gives its features (a request of the map is bounded by what it shows).
+        uri.removeParam("pagingEnabled")
+        uri.setParam("pagingEnabled", "disabled")
+        layer, _refused = _opened(uri, (title or item["title"] or typename)[:80])
     scale = drawn_from(base, typename)
     if scale:
         layer.setScaleBasedVisibility(True)

@@ -386,3 +386,27 @@ def test_sweep_removes_only_empty_data_dirs(tmp_path):
     assert sweep_empty_data_dirs(str(tmp_path)) == 1
     assert sorted(path.name for path in tmp_path.iterdir()) == ["population-full", "something-else"]
     assert sweep_empty_data_dirs(str(tmp_path / "missing")) == 0
+
+
+class TestGzippedText:
+    """The cadastre of Etalab is a text file compressed whole: cadastre-31555-parcelles.json.gz (2026-11-29)."""
+
+    URL = "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/31/31555/cadastre-31555-parcelles.json.gz"
+
+    @pytest.mark.parametrize("headers", [{"content-type": "application/gzip", "content-length": "7800000"},
+                                         {"content-type": "application/octet-stream"}])
+    def test_it_keeps_both_extensions(self, headers):
+        from core.agent.open_data import remote_file
+        found = remote_file(self.URL, 200, headers)
+        assert found.name == "cadastre-31555-parcelles.json.gz" and not found.by_parts
+
+    def test_a_server_that_gives_parts_does_not_make_it_read_in_place(self):
+        from core.agent.open_data import remote_file, reads_in_place
+        found = remote_file(self.URL, 206, {"content-range": "bytes 0-0/7796918"})
+        assert found.by_parts and found.name.endswith(".json.gz")
+        assert not reads_in_place(self.URL, "vector", found)
+
+    def test_a_gzip_of_a_binary_is_not_taken_for_text(self):
+        from core.agent.open_data import remote_file
+        found = remote_file("https://example.org/data.tar.gz", 200, {"content-type": "application/gzip"})
+        assert ".gz" not in found.name

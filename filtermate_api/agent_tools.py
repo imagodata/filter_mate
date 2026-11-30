@@ -620,9 +620,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
 
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(
-            platform, args["typename"], name=args["name"], extra_domains=extra_domains)))
-        if not answer.get("existing"):
-            answer.pop("existing", None)  # said only when the layer was already there
+            platform, args["typename"], name=args["name"], extra_domains=extra_domains,
+            area=args.get("area") or None, filter=args.get("filter") or "")))
+        for key in ("existing", "mode", "area", "complete", "note", "filter"):  # said only when there is something to say
+            if answer.get(key) in ("", None, False) and not (key == "complete" and answer.get(key) is False):
+                answer.pop(key, None)
         return answer
 
     def find_place(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -665,8 +667,10 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return asdict(accessor.duplicate_layer(args["layer"], name=args["name"]))
 
     def local_copy(args: Dict[str, Any]) -> Dict[str, Any]:
-        return asdict(accessor.local_copy(args["layer"], action=args["action"], extent_wkt=args["extent_wkt"],
-                                          crs=args["crs"]))
+        answer = asdict(accessor.local_copy(args["layer"], action=args["action"],
+                                            extent_wkt=args.get("extent_wkt") or "", crs=args.get("crs") or "",
+                                            area=args.get("area") or None))
+        return {key: value for key, value in answer.items() if key != "area" or value}
 
     def export_layers(args: Dict[str, Any]) -> Dict[str, Any]:
         if not valid_subfolder(args["subfolder"]):  # before the export folder is asked for or made

@@ -342,5 +342,41 @@ def scope_of(key: str, name: str, label: str = "") -> str:
     return _tr("every later call of the tool {}").format(shorten(label or name, 100))
 
 
+# --- the answers beyond Yes: what each covers, written on the card -------------------------------------------------------
+
+def more_label() -> str:
+    return _tr("Yes, and…")
+
+
+def option_title(answer: str) -> str:
+    """The name of an option of "Yes, and…" (``answer``: rest, conversation or always)."""
+    if answer == "rest":
+        return _tr("Allow the rest of this request")
+    if answer == "conversation":
+        return _tr("Allow for this conversation")
+    return _tr("Never ask again")
+
+
+def option_note(answer: str, scope: str, bound: bool = False) -> str:
+    """What an option covers, in a sentence. ``scope``: the noun phrase of ``scope_of`` for this call; ``bound``: the
+    tool is allowed by what it reaches (an address, a layer), so "the rest" covers that and not another one."""
+    if answer == "rest":
+        if bound:
+            return _tr("Yes to {}, and to every other question of this request that can be allowed, except another "
+                       "address or layer. The next request asks again.").format(scope)
+        return _tr("Yes to every other question of this request that can be allowed: not code, settings or "
+                   "connectors. The next request asks again.")
+    if answer == "conversation":
+        return scope_line(scope)
+    return _tr("Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.").format(scope)
+
+
+def result_words() -> dict:
+    """What a card says once answered (``ConfirmCard._RESULT_WORDS``)."""
+    return {"allowed": _tr("Allowed"), "allowed_rest": _tr("Allowed for the rest of this request"),
+            "allowed_always": _tr("Allowed for this conversation"),
+            "allowed_standing": _tr("Allowed, and never asked again"), "refused": _tr("Refused")}
+
+
 def lines(parts: Iterable[str]) -> str:
     return "\n".join(part for part in parts if part)

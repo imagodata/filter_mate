@@ -1,6 +1,6 @@
 ---
 name: filtermate-projections
-description: "Choose the projection of the map through the MCP server of the FilterMate QGIS plugin: the CRS that suits the data and the purpose of the map, or one made for them. Use when the user asks for it in QGIS with FilterMate."
+description: "Choose the projection of the map through the MCP server of the FilterMate QGIS plugin: the CRS that suits the data, or one made for them. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/projections/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

@@ -27,6 +27,99 @@ All notable changes to FilterMate will be documented in this file.
   (*Enter: tell the agent now. Ctrl+Shift+Enter: send when it is done.*), the former sentence in its tooltip. A skill
   joined at once to the request shows as *Skill: filtering*, not *load skill*. 8 strings in the 34 languages.
 
+- Skills and tools by context, 2 of 2 (5.1.4). **A skill joined by its words and loaded again brings no family**: the
+  model that loads `cartography` after the request joined it gets the short answer ("already loaded") and the names of
+  the tools still to add with use_tools, not the 18,000 characters of tools the words left out on purpose (a skill the
+  model loaded itself, or in a conversation taken up again, brings its family as it always did). **The list sent with
+  load_skill is shorter**: one line of at most 66 characters for each skill (`open-data`, written by another change,
+  keeps 81), and the words one skill owns ("print layout" was in four summaries, the CRS in three, relief) in its line
+  only: 2,199 characters before, 1,606 now, the description of load_skill 2,331 to 1,738 (as a conversation sends it, the
+  expert mode off); the fixed part of a request falls from 21,297 to 20,750 characters. **`find-skills`** recommends from
+  the list the model already has (4,623 to 3,400 characters; the table of "typical matches" is gone) and keeps its rules
+  on external candidates. **No chain of "load the
+  skill X" for the common case**: layouts, charts, dashboards, designer, cartography and workflows no longer send the model
+  to another skill for what they do themselves (the connectors, a relief map, a domain trace and the model of a chain,
+  which are rare cases, still do). `cartography` loses its section on the background (the description of `add_basemap` and
+  the note on the sources say it) and its mention of the tool. Bench, `--families`, 317 cases: 738 requests to the model as
+  before, 19.98 M characters sent before this tranche, 19.52 M after (-2 %); ceilings of `scripts/agent_eval_budgets.json`
+  written again, none raised. Tests: `tests/unit/agent/test_skill_economy.py`,
+  `tests/unit/ui/controllers/test_agent_preoffer.py`.
+- Vector cadastre, filter at the add of a web layer, and the work area chip (5.1.4). **The cadastre as vectors** is found
+  by its words (cadastre, cadastral parcels, "parcelles de ..."): the request comes with `add_service_layer` and the
+  `open-data` skill. A district or a few streets: the WFS Parcellaire Express of the Géoplateforme
+  (`CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle`), over the work area. A whole commune: the file of Etalab,
+  `https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/{department}/{code}/cadastre-{code}-parcelles.json.gz`,
+  which `add_layer` reads in place through `/vsigzip/` (a text file compressed whole keeps both extensions; what it
+  unpacks to is counted before GDAL is let read it, never believed from its header, and a bomb is refused); the cadastre
+  of `cadastre.gouv.fr` stays an image to look at. **`add_service_layer` takes a `filter`** (WFS): a plain filter on the
+  fields of the layer, set before the layer is in the project and asked of the server: the count, the copy and the cut
+  are those of what it keeps (a copy reads only that, not the whole area), a filter the server cannot apply entirely adds
+  nothing, a layer the project already holds is answered as it is (the note names `apply_filter`), a WMS or WMTS layer
+  refuses it. **The work area chip**, on the row under the line after the mode and the effort (`ui/widgets/agent_area_chip.py`),
+  says the area the agent works in when a request names no place and lets the user change it: automatic, the data of the
+  project, the visible map or one layer; the choice is kept with the project and read by every tool that takes an area
+  after what the request names. Two rests of the work area: the area is counted once (the copy that follows the count of
+  `add_service_layer` does not ask the server again), and `POST /filters/apply` with no operator keeps the cut of a layer
+  cut to an area, as the tool of the agent does. Tests: `check_stream_zone.py` (filter, gzip), `check_agent_area_chip.py`,
+  unit tests of the words and of the choice, two cases of the evaluation bench.
+
+- Agent, two more answers on a permission card, in the chat only (5.1.4): **Allow the rest of this request** and **Never
+  ask again**, behind a "Yes, and…" button beside No and Yes, each with what it covers written under it, with "Allow for
+  this conversation". *The rest*: yes to this question and to every other question of the request under way that can be
+  allowed, without changing the mode; the next request asks again, a Continue or a Send it again of the same request
+  does not; it also ends when the request is done or stopped (an address or a layer is covered only as far as its
+  card showed it). *Never ask again*: yes in every conversation, written in the settings (`standing`) and listed, ticked,
+  in the Permissions tab under NEVER ASK AGAIN, where unticking it asks again: a tool as a whole, or the files of this
+  computer for `add_layer`; not an address (a server answers with a redirection to any public address: tick the source of
+  data in the Sources tab instead). Never covered, whatever the answer: a protected layer, a tool turned to Never or
+  Always ask, code, the settings of FilterMate (their profile too), the tools of the connectors and the loading of one;
+  `delete_features` has no "never ask again" (features lost for good once saved). Propose offers neither: it shows
+  everything. Recipes and the MCP server of the plugin never receive them: their policy reads the exceptions by tool and
+  nothing of these. Tests: `tests/unit/agent/test_permission_answers.py` (the matrix mode x answer x class of tool),
+  six cases of `scripts/agent_eval_modes.json` (the bench plays the answers `rest` and `always`),
+  `tests/qgis_headless/check_agent_cards.py`. Found on the way and fixed: the MCP server of the plugin built its policy
+  with the exceptions of the Tools tab as its *granted* parameter, so a tool set to "Always ask" ran without a question
+  for another application (`tests/unit/ui/controllers/test_agent_mcp_change_step.py`).
+- **A click on the network mark makes the agent look at the map, then propose** (5.1.4). At rest, with a provider set up
+  and something on the map, the click starts a small turn of its own: the agent looks at the map (an image through
+  `view_map` when the model is known to read images and the settings share what an image shows, else the text of the
+  map: `map_context` and the state of the project), then calls a tool only this turn is offered, `propose_actions`, with two
+  to four actions. **Nothing is changed**, whatever the mode picked (the rules of the Answer mode for this turn, the mode
+  of the user untouched, no card of permission; a call to a tool that changes the project is refused). The proposals come
+  out as the buttons the thread already has for the map's (the note *Suggestions: nothing changes until you click one.*
+  and a button each); a click sends its request as a message of the user, in the mode picked, with the usual permissions,
+  and the tooltip of a button is the request it sends. The proposals of the plugin itself (a better CRS, the order of the
+  layers, labels: `core/agent/map_advice.py`) come first, two at most, the model's after, none twice, four in all. What
+  the model writes is cleaned before it becomes a message of the user: one printable line, a label of 60 characters at
+  most, a request of 240, none that begins with `/` or `@`, none twice. **The cost is said**: the tooltip of the mark
+  tells the click sends one request to the model (with an image of the map when it can read one); the thread shows the turn
+  as the others (*Looking at the map…*), Stop ends it and shows nothing of it, and no second turn starts while it runs
+  (a second click opens the small menu, whose first entry is Stop). Without a provider, with nothing on the map, or while a
+  request runs, a click opens the small menu of the mark as before. The turn has its own instructions (a few sentences),
+  its own reads (`map_context`, `list_layers`, `describe_layer`, `filter_state`) and sends nothing of the chat's:
+  the instructions and the tools of an ordinary request are as they were. Tests: `tests/unit/agent/test_look_turn.py`,
+  `tests/unit/ui/widgets/test_agent_panel_ux_qt.py`, `tests/qgis_headless/check_agent_chat.py` (`check_look_at_the_map`).
+- Work area, copy or stream by size, and tools that answer on a web layer (5.1.4). **One cascade for every tool that takes
+  an area**: what the request names (a layer of the project, a box `[west, south, east, north]` in degrees, a WKT, a
+  place looked up with `find_place` first), else the extent of the data of the project (what its layers hold, never the
+  world a web service covers, nor a basemap), else what the map shows; the tool says which it took (`area`). It is the
+  new `area` argument of `add_service_layer` and `local_copy`; `extent_wkt` + `crs` stay accepted, and the elevation, the
+  population and OpenStreetMap read their default area from the same cascade. **`add_service_layer` of a WFS layer** asks
+  the server how many features it holds in that area (`resultType=hits`): up to `APP.OPTIONS.STREAM_COPY.auto_features`
+  (10,000) the layer is copied into the temporary files of the project (mode `copy`), above it stays on its service cut
+  to the area by a filter the server applies (mode `stream`: it is never read whole), and the answer says the count and
+  why. In Act and Auto this small copy is part of adding a layer from a source ticked, which runs without a question;
+  an explicit `local_copy` is still asked, and so is a platform not ticked (its question now says the layer may be
+  copied). An `apply_filter` on a layer cut to an area keeps the cut. **`field_values`, `preview_filter`,
+  `layer_statistics` and `sample_features` no longer refuse a layer left on its service**: they read the features of its
+  area, bounded (`APP.OPTIONS.REMOTE_MATERIALIZATION`: 20,000 features, 90 s), in a worker that Stop ends, and say the
+  area; an area that holds more than they read gives the first features with `complete: false` (values, samples, counts
+  "at least") and is refused for statistics, with what to do. The refusals that remain (styles, charts, widgets) name
+  `local_copy` with its area. A WFS **table with no primary key** added by `add_service_layer` (a layer of the
+  Géoplateforme answers any paged request by HTTP 400) is opened without paging and draws. Tests:
+  `tests/qgis_headless/check_stream_zone.py` (33 checks on LTR and stable, 14 on 3.22), unit tests of the cascade and of the
+  permission of the small copy, two offline cases.
+
 - Agent, the thread of the conversation has one grammar (5.1.4, first slice: the suggestions, the change cards, the
   step and error lines; `docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`). The three suggestions after a
   request are one strip, not a sentence and three outlined buttons that looked like the ones of the settings: a dashed
