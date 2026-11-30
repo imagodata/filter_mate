@@ -233,9 +233,24 @@ def vector_to_raster():
           not is_nodata(dem, cx, cy) and abs(inside - expected) < 1e-6
           and is_nodata(dem, m['dem_extent'][0] + 5, m['dem_extent'][1] + 5) and is_nodata(dem, xmax + 50, cy),
           f"inside={inside} expected={expected}")
+    pixels_kept_measure(dem, result)
     processing_run('filtermate:clear_filters', {'LAYERS': [dem]})
     check('clear_filters restores the raster target', same_path(dem.source(), m['dem']) and dem.providerType() == 'gdal'
           and dem.isValid(), f"source={dem.source()}")
+
+
+def pixels_kept_measure(dem, result):
+    """2026-11-30 (audit P11): the pixels a raster target keeps reach the model, in pixels, apart from features."""
+    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    answer = QGISFilterMateAccessor._cross_result(result)
+    measure = answer.measures.get('dem') or {}
+    size = int(round((info['m']['dem_extent'][2] - info['m']['dem_extent'][0]) / info['m']['pixel']))
+    block = dem.dataProvider().block(1, dem.extent(), dem.width(), dem.height())
+    valid = sum(1 for row in range(dem.height()) for column in range(dem.width()) if not block.isNoData(row, column))
+    check('vector source -> raster target: the answer counts the pixels kept, not as features',
+          (measure.get('unit'), measure.get('kept'), measure.get('of')) == ('pixels', valid, size * size)
+          and valid == 100 and 'dem' not in answer.kept,
+          f"measure={measure} valid pixels of the VRT={valid} kept={answer.kept}")
 
 
 def raster_alpha_band():
@@ -271,7 +286,8 @@ def point_clouds():
         reason = f"QGIS {Qgis.QGIS_VERSION} < 3.26: no point cloud subset string (FilterMate gate)"
         for name in ('point cloud loads', 'point cloud filter by class', 'point cloud subset honored by the provider',
                      'point cloud source -> vector target', 'point cloud selection made right after loading',
-                     'geometry -> point cloud target', 'clear_filters restores the point cloud'):
+                     'geometry -> point cloud target', 'geometry -> point cloud target: the answer counts the points kept',
+                     'clear_filters restores the point cloud'):
             report('SKIP', name, reason)
         return
     from qgis.core import QgsPointCloudLayer
@@ -328,8 +344,28 @@ def point_clouds():
           f"path={info['clip_path']} points={cloud.pointCount()} expected={m['points_east']} "
           f"failed={result['LAYERS_FAILED']} errors={info['errors']}", expected_failure=known)
     processing_run('filtermate:clear_filters', {'LAYERS': [cloud]})
+    points_kept_measure(cloud, known)
     check('clear_filters restores the point cloud', (cloud.source(), cloud.providerType()) == original
           and cloud.subsetString() == '' and cloud.pointCount() == m['points'], f"source={cloud.source()}")
+
+
+def points_kept_measure(cloud, known):
+    """2026-11-30 (audit P11): the points a point cloud target keeps reach the model, in points, apart from features."""
+    from filter_mate.adapters.public_api import operations
+    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    m = info['m']
+    xmin, ymin, xmax, ymax = m['dem_extent']
+    east = QgsGeometry.fromWkt(f"POLYGON(({m['east_x']} {ymin},{xmax} {ymin},{xmax} {ymax},{m['east_x']} {ymax},"
+                               f"{m['east_x']} {ymin}))")
+    result = operations.cross_filter_by_geometry(east, QgsCoordinateReferenceSystem(m['crs']), [cloud])
+    answer = QGISFilterMateAccessor._cross_result(result)
+    measure = answer.measures.get('cloud') or {}
+    check('geometry -> point cloud target: the answer counts the points kept',
+          (measure.get('unit'), measure.get('kept'), measure.get('of')) == ('points', m['points_east'], m['points'])
+          and cloud.pointCount() == m['points_east'] and 'cloud' not in answer.kept,
+          f"measure={measure} points={cloud.pointCount()} expected={m['points_east']} of {m['points']} "
+          f"error={result.error!r} failed={result.failed}", expected_failure=known)
+    operations.clear_filters([cloud])
 
 
 def dock_timing(cloud, zones, attempts=5):

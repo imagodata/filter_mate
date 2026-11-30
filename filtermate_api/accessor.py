@@ -129,6 +129,9 @@ class CrossFilterResult:
     warnings: Dict[str, str] = field(default_factory=dict)
     # Features each filtered layer keeps, when it was counted.
     kept: Dict[str, int] = field(default_factory=dict)
+    # What each filtered raster or point cloud keeps, in its own unit, never in ``kept`` (features, added up):
+    # {"unit": "pixels" | "points", "kept": n or None (not counted), "of": the total or None, "note": how, optional}.
+    measures: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

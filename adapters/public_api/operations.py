@@ -492,6 +492,9 @@ def _collect(task, project, report: OperationReport) -> OperationReport:
                 # A web map: a still image of the service at this resolution, maybe with holes.
                 per_layer[label]['captured'] = outcome.message
                 per_layer[label]['capture_grid'] = outcome.details.get('capture_grid')
+            if outcome.details.get('measure'):
+                # A raster or a point cloud: the pixels or points it keeps, never added to the features of "kept".
+                per_layer[label]['measure'] = dict(outcome.details['measure'])
         else:
             report.failed[label] = outcome.message or "failed"
             if outcome.details.get('internal_error'):
