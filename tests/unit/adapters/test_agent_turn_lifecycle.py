@@ -57,6 +57,9 @@ class Effects:
     def before_call(self, call, step=0):
         pass
 
+    def keep_widgets(self, attempt):
+        pass
+
     def finish(self):
         return (("notes", "", (), ("a note",)),) if self._turn else ()
 
@@ -199,6 +202,26 @@ def test_an_unrecorded_call_is_warned_where_operators_look(monkeypatch, checkpoi
         checkpoint_module.TurnCheckpoint().begin(
             types.SimpleNamespace(name="apply_filter", arguments={}))
     assert "apply_filter" in caplog.text and "undo restores the filters" in caplog.text
+
+
+def test_a_filter_let_run_hands_its_widgets_to_the_turn(monkeypatch, checkpoint_module):
+    """Audit of 2026-11-30 (L7): the capture of a filter dropped, the widgets it read (or not) stay the turn's, never
+    read again after the filter moved them."""
+    kept = []
+
+    class Failing(Effects):
+        def before_call(self, call, step=0):
+            self.read = "before"
+            raise ValueError("not serialisable")
+
+        def keep_widgets(self, attempt):
+            kept.append((self, getattr(attempt, "read", None)))
+
+    checkpoint_module._test_holder.project = Project([Layer("roads")])
+    monkeypatch.setattr(checkpoint_module, "EffectsRecorder", Failing)
+    checkpoint = checkpoint_module.TurnCheckpoint()
+    checkpoint.begin(types.SimpleNamespace(name="apply_filter", arguments={}))
+    assert kept == [(checkpoint._effects, "before")]
 
 
 def test_a_turn_kept_open_is_recorded(checkpoint_module):

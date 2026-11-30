@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent, undo and permissions (audit of 2026-11-30, the leftovers): an undo point begun for a call that Stop or a
+  pushed message kept from running is closed (the undo of the turn could take layers the user added since). The
+  widgets and the favorites are read before the first call that may change them, or the call is refused: read
+  later, they were what the call had already made of them, and its change was never undone; a favorite about to be
+  saved binds the project on screen first. Tools are no longer offered ahead of a request when `use_tools` is set
+  to "Always ask" or "Never". A new conversation, another provider or another project stops the look at the map
+  under way (its proposals came into the new thread). A dictation key of its own that is no longer used is deleted
+  from the authentication database of QGIS; a key typed in the microphone settings is no longer cleared when the
+  address is edited. The menu of the print layouts of a chart shows an `&` of a layout name and is deleted once
+  closed.
+
 - Agent panel (audit of 2026-11-30): the panel no longer freezes when its state changes. The colour of Send (Stop
   while the agent works and the line is empty) and of the microphone was written in the style sheet of the whole
   panel: a first letter typed while the agent works, the start and the end of every request and of a dictation

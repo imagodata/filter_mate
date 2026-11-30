@@ -268,14 +268,17 @@ def _same_favorite(favorite: Any, data: Dict[str, Any]) -> bool:
     return all(getattr(favorite, key, None) == data.get(key) for key in _FAVORITE_FIELDS)
 
 
+# The widgets of a turn when a filter ran without reading them: none of them is recorded for the turn.
+_WIDGETS_UNREAD = ""
+
+
 def _widgets_text(project: QgsProject) -> Optional[str]:
-    """The widgets of the project as text, to compare at the end of the turn; None when they cannot be read (the turn
-    then records nothing of them)."""
+    """The widgets of the project as text, to compare at the end of the turn; None when they cannot be read."""
     try:
         from .agent_widgets import read_widgets
         from ...core.agent.widgets import dumps
         return dumps(read_widgets(project))
-    except Exception:  # noqa: BLE001 - what the widgets did is no reason to refuse a call
+    except Exception:  # noqa: BLE001 - the call is refused by before_call
         logger.debug("Agent undo: widgets not read", exc_info=True)
         return None
 
@@ -549,7 +552,11 @@ class EffectsRecorder:
             arguments = {}
         try:
             if self._widgets is None:  # any call may move them: a filter that a widget no longer holds lets it go
+                # Read at the first call or never: read again at the next one, they would be what this call already
+                # made of them, and the undo would not put back its change (audit of 2026-11-30, L7).
                 self._widgets = _widgets_text(project)
+                if self._widgets is None:
+                    raise ValueError('the widgets could not be captured for undo')
             if name == "remove_layers":
                 for reference in _listed(arguments.get("layers")):
                     layer = _resolve(project, reference)
@@ -623,9 +630,16 @@ class EffectsRecorder:
                             self._current_styles[layer_id] = current_style(layer)
             elif name in FAVORITE_TOOLS:
                 known = _favorites_by_id()
-                if known is not None:
-                    self._favorite_call = set(known)
-                    self._favorites = self._favorites or set()
+                if known is None:
+                    # No project bound (Project > Close, then layers): the favorite about to be saved would bind the
+                    # one on screen. Bind it first, so that what is there before the call can be read.
+                    binder = getattr(_favorites_service(), "bind_if_needed", None)
+                    if callable(binder) and binder():
+                        known = _favorites_by_id()
+                if known is None:  # the favorite saved could not be told from the others, nor undone (L8)
+                    raise ValueError('the favorites could not be captured for undo')
+                self._favorite_call = set(known)
+                self._favorites = self._favorites or set()
             elif name in RECIPE_TOOLS:
                 if self._recipes is None:
                     from .recipes_store import read_recipes
@@ -704,6 +718,12 @@ class EffectsRecorder:
         except RuntimeError:
             logger.warning("Agent undo: a layer could not be read before a step", exc_info=True)
             raise
+
+    def keep_widgets(self, attempt: "EffectsRecorder") -> None:
+        """A filter runs though its capture ``attempt`` failed (``TurnCheckpoint.begin``): the widgets read before it
+        stay the turn's, or none is recorded (read at a later call, they would be what the filter made of them)."""
+        if self._widgets is None:
+            self._widgets = attempt._widgets if attempt._widgets is not None else _WIDGETS_UNREAD
 
     def _keep_layout_state(self, project: QgsProject, layout_name: str) -> None:
         layout = project.layoutManager().layoutByName(layout_name)
@@ -924,7 +944,7 @@ class EffectsRecorder:
                 after = current_style(layer) if layer is not None else before
                 if after != before and before is not None and after is not None:
                     effects.append(("current_style", layer_id, before, after))
-        if self._widgets is not None:
+        if self._widgets:  # neither None nor _WIDGETS_UNREAD
             after_widgets = _widgets_text(project)
             if after_widgets is not None and after_widgets != self._widgets:
                 effects.append(("widgets", "", self._widgets, after_widgets))
