@@ -5140,6 +5140,46 @@ MCP-Server einschalten?</translation>
         <translation>FilterMate-Farbe</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Automatic (QGIS, then your system)</source>
+        <translation>Automatisch (QGIS, dann Ihr System)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Custom color</source>
+        <translation>Benutzerdefinierte Farbe</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the custom accent color</source>
+        <translation>Benutzerdefinierte Akzentfarbe wählen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the accent color: {}</source>
+        <translation>Akzentfarbe wählen: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from the theme of QGIS</source>
+        <translation>aus dem QGIS-Theme</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from your system</source>
+        <translation>von Ihrem System</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color followed now: {} ({})</source>
+        <translation>Aktuell verwendete Farbe: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of QGIS or of your system is available here: the color of FilterMate is used.</source>
+        <translation>Hier ist keine Farbe von QGIS oder Ihrem System verfügbar: Die FilterMate-Farbe wird verwendet.</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>System accent color</source>
         <translation>System-Akzentfarbe</translation>

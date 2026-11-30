@@ -5140,6 +5140,46 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>FilterMaten väri</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Automatic (QGIS, then your system)</source>
+        <translation>Automaattinen (QGIS, sitten järjestelmäsi)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Custom color</source>
+        <translation>Oma väri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the custom accent color</source>
+        <translation>Valitse oma korostusväri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the accent color: {}</source>
+        <translation>Valitse korostusväri: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from the theme of QGIS</source>
+        <translation>QGIS:n teemasta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from your system</source>
+        <translation>järjestelmästäsi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color followed now: {} ({})</source>
+        <translation>Nyt seurattava väri: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of QGIS or of your system is available here: the color of FilterMate is used.</source>
+        <translation>QGIS:n tai järjestelmäsi väriä ei ole saatavilla täällä: käytetään FilterMaten väriä.</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>System accent color</source>
         <translation>Järjestelmän korostusväri</translation>

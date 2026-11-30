@@ -5140,6 +5140,46 @@ MCP sunucusu açılsın mı?</translation>
         <translation>FilterMate rengi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Automatic (QGIS, then your system)</source>
+        <translation>Otomatik (QGIS, sonra sisteminiz)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Custom color</source>
+        <translation>Özel renk</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the custom accent color</source>
+        <translation>Özel vurgu rengini seçin</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Pick the accent color: {}</source>
+        <translation>Vurgu rengini seçin: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from the theme of QGIS</source>
+        <translation>QGIS temasından</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>from your system</source>
+        <translation>sisteminizden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>The color followed now: {} ({})</source>
+        <translation>Şu anda izlenen renk: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>No color of QGIS or of your system is available here: the color of FilterMate is used.</source>
+        <translation>Burada QGIS'in veya sisteminizin rengi kullanılamıyor: FilterMate rengi kullanılır.</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>System accent color</source>
         <translation>Sistem vurgu rengi</translation>

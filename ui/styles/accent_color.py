@@ -1,21 +1,34 @@
 # -*- coding: utf-8 -*-
-"""The accent color of the AGENT section: FilterMate's blue, or the accent color of the system when the user asks.
+"""The accent color of the AGENT section: followed from QGIS then the system by default, FilterMate's blue or a color of
+the user's own on request.
 
-An option of the settings of the agent (Provider tab, ``filter_mate/agent/accent_source``): ``plugin`` (the
-default, so an update changes the look of nobody) or ``system``. With ``system`` the tokens of the thread and of the
-panel (``agent_tokens``) take the accent of the system, made to hold the contrast the grammar needs
-(``docs/AGENT_THREAD_GRAMMAR.md``) on the surfaces of the theme, whatever the color is (a bright yellow, a gray, a pink).
+An option of the settings of the agent (Provider tab, ``filter_mate/agent/accent_mode``), three modes:
 
-Where the color comes from, by system, most faithful first (every reader may fail; the color of FilterMate is then kept,
-silently):
+* ``auto`` (the default): follow QGIS first, then the system. Where the color comes from, most faithful first (every
+  reader may fail; the color of FilterMate is then kept, silently):
 
-* Windows: the accent the user picked in the settings of Windows, in the registry (``DWM\\AccentColor``,
-  ``Explorer\\Accent\\AccentColorMenu``, ``DWM\\ColorizationColor``). The palette of Qt 5 does not give it (its
-  ``Highlight`` is the classic selection blue), and QGIS may impose its own palette.
-* Elsewhere, and on Windows when the registry says nothing: the ``Accent`` role of the palette (Qt 6.6 and later, which
-  macOS and the Linux desktops that expose one fill), else its ``Highlight``.
+  1. QGIS, when the user runs a UI theme of QGIS other than ``default`` (Night Mapping, Blend of Gray...): such a theme
+     imposes its own palette on the application, so the ``Highlight`` of the palette is its color (the ``Accent`` role of
+     Qt 6.6 and later is only a fallback there: the themes set the highlight, not the accent, which then stays the
+     system's).
+  2. Windows: the accent the user picked in the settings of Windows, in the registry (``DWM\\AccentColor``,
+     ``Explorer\\Accent\\AccentColorMenu``, ``DWM\\ColorizationColor``). The palette of Qt 5 does not give it (its
+     ``Highlight`` is the classic selection blue).
+  3. Elsewhere, and on Windows when the registry says nothing: the ``Accent`` role of the palette (Qt 6.6 and later,
+     which macOS and the Linux desktops that expose one fill), else its ``Highlight``.
+* ``plugin``: the blue of FilterMate, always.
+* ``custom``: the color the user picked (``filter_mate/agent/accent_custom``, ``#rrggbb``); FilterMate's blue while there
+  is none or it is unreadable.
 
-Pure Python but for the two readers, which import Qt only when they run.
+Whatever the mode, the color goes through the same ``derive``/``bound`` rules: it is made to hold the contrast the grammar
+needs (``docs/AGENT_THREAD_GRAMMAR.md``) on the surfaces of the theme, whatever it is (a bright yellow, a gray, a pink).
+
+Migration: the option used to be ``filter_mate/agent/accent_source`` (``plugin`` or ``system``) and the settings
+dialog wrote it at every save, ``plugin`` included, even when the user never touched the combo: ``plugin`` stored cannot
+be told from "never chosen". The old key is therefore not read: with no ``accent_mode`` stored, the mode is ``auto``
+(which is what ``system`` meant, and what a user who merely saved the settings should have).
+
+Pure Python but for the readers, which import Qt only when they run.
 """
 from __future__ import annotations
 
@@ -28,8 +41,12 @@ from .mockup_design import tokens
 
 logger = logging.getLogger(__name__)
 
-PLUGIN, SYSTEM = "plugin", "system"
-SETTINGS_KEY = "filter_mate/agent/accent_source"
+AUTO, PLUGIN, CUSTOM = "auto", "plugin", "custom"
+MODES = (AUTO, PLUGIN, CUSTOM)
+SETTINGS_KEY = "filter_mate/agent/accent_mode"
+CUSTOM_KEY = "filter_mate/agent/accent_custom"
+LEGACY_KEY = "filter_mate/agent/accent_source"  # plugin | system, written at every save: not read (see above)
+QGIS, OPERATING_SYSTEM = "qgis", "system"  # where the color of the automatic mode came from
 MIN_TEXT = 4.5  # WCAG: small text against its surface
 MIN_BODY = 7.0  # the text of the theme against a surface tinted by the accent
 
@@ -143,20 +160,55 @@ def _windows() -> Optional[str]:
     return None
 
 
-def _palette() -> Optional[str]:
+def _palette(roles: Tuple[str, ...] = ("Accent", "Highlight")) -> Optional[str]:
+    """The first of ``roles`` the application palette gives as a color (``Accent`` exists in Qt 6.6 and later only)."""
     from qgis.PyQt.QtGui import QGuiApplication, QPalette
     application = QGuiApplication.instance()
     if application is None:
         return None
     palette = QGuiApplication.palette()
-    role = getattr(QPalette.ColorRole, "Accent", None)  # Qt 6.6 and later
-    for candidate in (role, QPalette.ColorRole.Highlight):
+    for name in roles:
+        candidate = getattr(QPalette.ColorRole, name, None)
         if candidate is None:
             continue
         color = valid(palette.color(candidate).name())
         if color:
             return color
     return None
+
+
+def qgis_theme() -> str:
+    """The UI theme of QGIS in use (``default`` when it cannot be read): ``QgsApplication.themeName()``, the theme as
+    applied, else the ``UI/UITheme`` setting."""
+    try:
+        from qgis.core import QgsApplication
+        name = str(QgsApplication.themeName() or "").strip()
+        if name:
+            return name
+    except Exception:  # noqa: BLE001 - an older or a missing QGIS: the setting
+        logger.debug("Accent color: theme of QGIS not read from the application", exc_info=True)
+    try:
+        from qgis.core import QgsSettings
+        return str(QgsSettings().value("UI/UITheme", "default") or "default").strip() or "default"
+    except Exception:  # noqa: BLE001
+        return "default"
+
+
+def _qgis() -> Optional[str]:
+    """The color of the palette that a UI theme of QGIS imposes: None under the ``default`` theme, which leaves the
+    palette to the system."""
+    if qgis_theme().lower() == "default":
+        return None
+    return _palette(("Highlight", "Accent"))  # the themes set the highlight; the accent role stays the system's
+
+
+def qgis_accent() -> Optional[str]:
+    """The accent color QGIS imposes through its UI theme as ``#rrggbb``, None under the default theme or when unreadable."""
+    try:
+        return valid(_qgis())
+    except Exception:  # noqa: BLE001 - a color is never worth an error
+        logger.debug("Accent color: QGIS failed", exc_info=True)
+        return None
 
 
 def system_accent() -> Optional[str]:
@@ -172,49 +224,89 @@ def system_accent() -> Optional[str]:
     return None
 
 
+def auto_accent() -> Optional[Tuple[str, str]]:
+    """What the automatic mode follows: ``(color, origin)`` with ``origin`` ``qgis`` or ``system``, QGIS first; None when
+    nothing can be read."""
+    found = qgis_accent()
+    if found:
+        return found, QGIS
+    found = system_accent()
+    return (found, OPERATING_SYSTEM) if found else None
+
+
 # --- the option -------------------------------------------------------------------------------------------------------
 
 _derived: Dict[Tuple[str, bool], Dict[str, str]] = {}  # (accent, dark) -> derived tokens: the same many times
-_state = {"system": None, "read": False, "source": None}
+_state = {"color": None, "read": False, "mode": None}
 
 
-def source() -> str:
-    """``plugin`` or ``system``: what the user chose (``plugin`` by default and whenever the setting is unreadable)."""
-    if _state["source"] is None:
-        try:
-            from qgis.PyQt.QtCore import QSettings
-            _state["source"] = SYSTEM if str(QSettings().value(SETTINGS_KEY, PLUGIN)) == SYSTEM else PLUGIN
-        except Exception:  # noqa: BLE001
-            return PLUGIN
-    return _state["source"]
-
-
-def set_source(value: str) -> None:
+def _settings():
     from qgis.PyQt.QtCore import QSettings
-    _state["source"] = SYSTEM if value == SYSTEM else PLUGIN
-    QSettings().setValue(SETTINGS_KEY, _state["source"])
+    return QSettings()
+
+
+def _stored(key: str, default: str = "") -> str:
+    try:
+        return str(_settings().value(key, default) or default)
+    except Exception:  # noqa: BLE001 - settings that cannot be read are settings that say nothing
+        return default
+
+
+def mode() -> str:
+    """``auto``, ``plugin`` or ``custom``: what the user chose. ``auto`` by default, when nothing is stored (which is
+    what a stored ``system`` of the former option meant) and whenever the setting is unreadable or unknown."""
+    if _state["mode"] is None:
+        stored = _stored(SETTINGS_KEY, AUTO).strip().lower()
+        _state["mode"] = stored if stored in MODES else AUTO
+    return _state["mode"]
+
+
+def custom_color() -> Optional[str]:
+    """The color the user picked for the ``custom`` mode, None when there is none or it is unreadable."""
+    return valid(_stored(CUSTOM_KEY))
+
+
+def set_mode(value: str, custom: Optional[str] = None) -> None:
+    """Store the mode and, when ``custom`` is a ``#rrggbb`` color, the color of the custom mode (kept while another mode
+    is chosen, so that coming back finds it)."""
+    settings = _settings()
+    chosen = value if value in MODES else AUTO
+    settings.setValue(SETTINGS_KEY, chosen)
+    color = valid(custom)
+    if color:
+        settings.setValue(CUSTOM_KEY, color)
+    _state["mode"] = chosen
+    _state["read"] = False
 
 
 def refresh() -> None:
-    """Forget what was read (a palette or a theme changed, the panel was shown, the option changed): the color of the
-    system and the option are read again the next time they are needed, so nothing is read for the default option."""
-    _state["system"], _state["read"], _state["source"] = None, False, None
+    """Forget what was read (a palette or a theme changed, the panel was shown, the option changed): the color the mode
+    follows and the option are read again the next time they are needed, so nothing is read for the ``plugin`` mode."""
+    _state["color"], _state["read"], _state["mode"] = None, False, None
 
 
-def current_system() -> Optional[str]:
-    """The color of the system as read since the last ``refresh`` (read when first needed)."""
+def current_color() -> Optional[str]:
+    """The color the mode asks for as read since the last ``refresh`` (read when first needed): the one followed by
+    ``auto``, the one picked for ``custom``; None for ``plugin`` and when there is none (the blue of FilterMate then)."""
     if not _state["read"]:
-        _state["system"], _state["read"] = system_accent(), True
-    return _state["system"]
+        chosen = mode()
+        if chosen == CUSTOM:
+            found = custom_color()
+        elif chosen == AUTO:
+            found = (auto_accent() or (None,))[0]
+        else:
+            found = None
+        _state["color"], _state["read"] = found, True
+    return _state["color"]
 
 
 def agent_tokens(dark: bool) -> Dict[str, str]:
-    """The tokens of the theme for the AGENT section: those of the plugin, with the accent of the system when the user
-    chose it and one can be read."""
+    """The tokens of the theme for the AGENT section: those of the plugin, with the accent of the mode (followed from QGIS
+    and the system, or picked) when there is one to use."""
     base = tokens(dark)
-    if source() != SYSTEM:
+    if mode() == PLUGIN:
         return base
-    accent = current_system()
+    accent = current_color()
     if not accent:
         return base
     try:

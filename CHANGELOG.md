@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent accent color: the new default mode **Automatic** follows QGIS first (the palette of a UI theme other than *default*, such as Night Mapping), then the Windows accent color, then the palette accent of macOS and Linux; **FilterMate color** stays an explicit choice and **Custom color** (a swatch next to the choice in the Provider tab) forces a color of your own. Every color keeps its contrast on the theme, and the look follows a change of palette or theme live. The former option is not read: with nothing chosen yet, everyone starts on Automatic.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.

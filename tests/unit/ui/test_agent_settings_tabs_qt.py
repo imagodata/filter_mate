@@ -184,15 +184,52 @@ def test_a_server_already_on_in_the_settings_is_not_asked_about_when_the_dialog_
     dialog.deleteLater()
 
 
-def test_the_accent_color_of_the_conversation_is_an_option_that_says_which_color_the_system_gives():
+def test_the_accent_color_of_the_conversation_follows_qgis_then_the_system_unless_asked_otherwise():
     dialog = _dialog()
-    assert dialog.chosen_accent() == "plugin"  # FilterMate's own, unless asked
-    assert "color of FilterMate is used" in dialog.accent_note.text()  # none can be read here
+    assert dialog.chosen_accent() == "auto"  # the default
+    assert "color of QGIS or of your system" in dialog.accent_note.text()  # none can be read here
+    assert dialog.chosen_custom_accent() is None
     dialog.deleteLater()
-    dialog = _dialog(accent="system", system_accent="#E3008C")
-    assert dialog.chosen_accent() == "system" and "#e3008c" in dialog.accent_note.text()
+    dialog = _dialog(accent="auto", auto_accent=("#E3008C", "system"))
+    assert dialog.chosen_accent() == "auto" and "#e3008c" in dialog.accent_note.text()
+    assert "your system" in dialog.accent_note.text()
     assert dialog.accent_choice.accessibleName() == "Accent color of the conversation"
-    dialog.accent_choice.setCurrentIndex(0)
-    assert dialog.chosen_accent() == "plugin"
     dialog.deleteLater()
-    assert _dialog(accent="nonsense").chosen_accent() == "plugin"
+    dialog = _dialog(auto_accent=("#112233", "qgis"))
+    assert "#112233" in dialog.accent_note.text() and "QGIS" in dialog.accent_note.text()
+    dialog.accent_choice.setCurrentIndex(dialog.accent_choice.findData("plugin"))
+    assert dialog.chosen_accent() == "plugin" and dialog.chosen_custom_accent() is None
+    dialog.deleteLater()
+    assert _dialog(accent="nonsense").chosen_accent() == "auto"
+    assert _dialog(accent="system").chosen_accent() == "auto"  # the name of the former option
+
+
+def test_the_swatch_of_the_custom_color_shows_in_the_custom_mode_only_and_picks_a_color():
+    asked = []
+    dialog = _dialog(color_picker=lambda current: asked.append(current) or "#E3008C")
+    dialog.show()
+    assert not dialog.accent_swatch.isVisible()
+    assert dialog.accent_note.isVisible()  # what the automatic mode follows
+    dialog.accent_choice.setCurrentIndex(dialog.accent_choice.findData("custom"))
+    assert asked and dialog.chosen_accent() == "custom"  # no color yet: the picker opens at once
+    assert dialog.chosen_custom_accent() == "#e3008c"
+    assert dialog.accent_swatch.isVisible() and not dialog.accent_note.isVisible()
+    assert "#e3008c" in dialog.accent_swatch.styleSheet()
+    dialog.accent_swatch.click()  # the swatch asks again, from the color in use
+    assert asked[-1] == "#e3008c"
+    dialog.accent_choice.setCurrentIndex(dialog.accent_choice.findData("plugin"))
+    assert not dialog.accent_swatch.isVisible() and dialog.chosen_custom_accent() == "#e3008c"  # kept
+    dialog.close()
+    dialog.deleteLater()
+
+
+def test_a_color_stored_for_the_custom_mode_is_shown_and_a_cancelled_picker_changes_nothing():
+    dialog = _dialog(accent="custom", custom_accent="#00AA55", color_picker=lambda current: None)
+    assert dialog.chosen_accent() == "custom" and dialog.chosen_custom_accent() == "#00aa55"
+    dialog.accent_swatch.click()  # cancelled
+    assert dialog.chosen_custom_accent() == "#00aa55"
+    dialog.deleteLater()
+    dialog = _dialog(color_picker=lambda current: None, auto_accent=("#112233", "qgis"))
+    dialog.accent_choice.setCurrentIndex(dialog.accent_choice.findData("custom"))  # cancelled at once
+    assert dialog.chosen_custom_accent() == "#112233"  # what the swatch shows is what is kept
+    dialog.deleteLater()
