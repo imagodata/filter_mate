@@ -319,6 +319,9 @@ class JsonView(QtWidgets.QTreeView):
     def _menu(self, position):
         """Show the actions of the DataType (if any)."""
         menu = QtWidgets.QMenu()
+        from ..bubble_menu import CURSOR, bubble
+        from ...styles.mockup_design import plugin_is_dark, tokens
+        bubble(menu, CURSOR, tokens(bool(plugin_is_dark(self))))  # no parent: the theme of this view
         index = self.indexAt(position)
         data = index.data(TypeRole)
         if data is None:

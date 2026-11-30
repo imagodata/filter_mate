@@ -1093,6 +1093,8 @@ class CoverageDockExtras(QObject):
         hidden = self.hidden_tools(kind)
         words = labels(kind)
         menu = QMenu(rail)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate
         title = menu.addAction(menu_title())  # a section title is not drawn by the native styles of Windows and macOS
         title.setEnabled(False)
         menu.addSeparator()
@@ -1535,6 +1537,8 @@ class CoverageDockExtras(QObject):
     # === More tools (menus of the "..." buttons) ===
 
     def _popup(self, button: Any, menu: Any) -> None:
+        from ..widgets.bubble_menu import bubble
+        bubble(menu, button)  # the bubble of the menus of FilterMate, its tail toward the button
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))  # PyQt5 and PyQt6 both spell it exec
 
     def _show_raster_more_menu(self, *_args) -> None:

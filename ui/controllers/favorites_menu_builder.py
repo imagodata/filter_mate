@@ -159,6 +159,8 @@ class FavoritesMenuBuilder:
         """
         menu = QMenu(parent)
         menu.setStyleSheet(FAVORITES_MENU_STYLESHEET)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate, over the sheet above
 
         favorites = controller.get_all_favorites()
         FavoritesMenuBuilder._add_quick_filter_section(menu, favorites, controller)

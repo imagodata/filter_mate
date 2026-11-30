@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""The menus of the AGENT panel drawn as speech bubbles.
+"""The menus of FilterMate drawn as speech bubbles (the AGENT panel first, 5.1.4; then the rest of the dock).
 
 A ``QMenu`` keeps its keyboard, its tooltips and its actions; only its frame changes: rounded, a soft shadow, and,
 for a menu opened from a button, a tail toward that button (above the menu when it hangs under the button, below it
 when it opens above). Submenus get the same bubble without a tail, also those a menu makes each time it opens.
 
-* ``bubble(menu, anchor)`` dresses any existing menu (the menu ⋯, the mode, the effort, a menu of the controller).
+* ``bubble(menu, anchor)`` dresses any existing menu: ``anchor`` the button that opens it, or ``CURSOR`` for a menu
+  opened at the pointer (a right click), whose tail points at the pointer; without a palette the colors are those of
+  the plugin theme of the dock that holds it, read each time it opens.
 * ``BubbleMenu`` is the menu of the agent's mark: it places itself with ``open_from`` and has a header that says
   what the agent does now. The header is painted, not an action, so ``actions()`` stays the list of what a click does.
 
@@ -18,11 +20,11 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
-from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, Qt
-from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
+from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt
+from qgis.PyQt.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import QMenu, QWidget
 
-from ..styles.mockup_design import tokens
+from ..styles.mockup_design import plugin_is_dark, tokens
 
 SHADOW = 8  # px around the bubble, for its shadow
 TAIL = 8  # px: the height of the tail
@@ -32,28 +34,36 @@ SUB_RADIUS = 10  # a submenu, without a tail
 INSET = 6  # px between the bubble and the rows
 HEADER_FONT = 11
 LOOK_NAME = "fm_bubble_look"
+CURSOR = "cursor"  # the anchor of a menu opened at the pointer
 
 
 def look_of(menu: QMenu) -> Optional["_Look"]:
-    """The bubble look of ``menu``, None when it has none."""
-    return menu.findChild(_Look, LOOK_NAME, Qt.FindChildOption.FindDirectChildrenOnly)
+    """The bubble look of ``menu``, None when it has none (its own child, not one of a submenu)."""
+    return next((child for child in menu.children() if isinstance(child, _Look)), None)
 
 
-def bubble(menu: QMenu, anchor: Optional[QWidget] = None, palette: Optional[Dict[str, str]] = None) -> "_Look":
-    """Draw ``menu`` as a bubble, with a tail toward ``anchor`` (the button that opens it) when given. Again on a menu
+def bubble(menu: QMenu, anchor=None, palette: Optional[Dict[str, str]] = None) -> Optional["_Look"]:
+    """Draw ``menu`` as a bubble, with a tail toward ``anchor`` (the button that opens it, or ``CURSOR``) when given.
+    Without ``palette`` the colors follow the plugin theme of the dock, read when the menu opens. Again on a menu
     already dressed, it only takes the colors of ``palette``."""
-    look = look_of(menu)
-    if look is None:
-        look = _Look(menu, anchor, palette)
-    elif palette is not None:
-        look.set_palette(palette)
-    return look
+    try:
+        look = look_of(menu)
+        if look is None:
+            look = _Look(menu, anchor, palette)
+        elif palette is not None:
+            look.set_palette(palette)
+            look.follows_theme = False  # colors given: the panel's own (the agent's accent), not the dock's theme
+        return look
+    except Exception:  # noqa: BLE001 - a look is never worth a menu that does not open: it stays a plain menu
+        import logging
+        logging.getLogger(__name__).debug("Bubble menu: not dressed", exc_info=True)
+        return None
 
 
 class _Look(QObject):
     """The frame of one menu: its margins, its sheet, its painting and its tail."""
 
-    def __init__(self, menu: QMenu, anchor: Optional[QWidget] = None, palette: Optional[Dict[str, str]] = None,
+    def __init__(self, menu: QMenu, anchor=None, palette: Optional[Dict[str, str]] = None,
                  tail: Optional[bool] = None) -> None:
         super().__init__(menu)
         self.setObjectName(LOOK_NAME)
@@ -65,7 +75,8 @@ class _Look(QObject):
         self.tail_x = SHADOW + RADIUS + TAIL_HALF + 2
         self.header = ""
         self.header_color = ""
-        self.palette: Dict[str, str] = dict(palette or tokens(False))
+        self.follows_theme = palette is None  # the colors of the dock's theme, read again when the menu opens
+        self.palette: Dict[str, str] = dict(palette or self.theme())
         menu.setWindowFlags(menu.windowFlags() | Qt.WindowType.FramelessWindowHint
                             | Qt.WindowType.NoDropShadowWindowHint)
         menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -73,6 +84,14 @@ class _Look(QObject):
         self.apply()
 
     # --- the frame ------------------------------------------------------------------------------------------------
+
+    def theme(self) -> Dict[str, str]:
+        """The tokens of the plugin theme of the dock that holds the menu (its parent, else its button)."""
+        holder = self.menu.parentWidget() or (self.anchor if isinstance(self.anchor, QWidget) else None)
+        try:
+            return tokens(bool(plugin_is_dark(holder))) if holder is not None else tokens(False)
+        except Exception:  # noqa: BLE001 - a look is never worth an error: the light theme
+            return tokens(False)
 
     @property
     def radius(self) -> int:
@@ -128,6 +147,8 @@ class _Look(QObject):
             if kind == QEvent.Type.Paint:
                 self.paint()  # under the rows, which the menu paints next on a transparent ground
             elif kind == QEvent.Type.Show:
+                if self.follows_theme:
+                    self.set_palette(self.theme())
                 self.dress_submenus()
                 if self.anchor is not None:
                     self.point_at(self.anchor)
@@ -141,30 +162,38 @@ class _Look(QObject):
             if sub is not None and sub is not self.menu:
                 look = look_of(sub)
                 if look is None:
-                    _Look(sub, None, self.palette)
+                    look = _Look(sub, None, self.palette)
                 else:
                     look.set_palette(self.palette)
+                look.follows_theme = False  # the colors of the menu it opens from
 
-    def point_at(self, anchor: QWidget) -> None:
-        """Turn the tail toward ``anchor`` from where the menu was put, and bring the menu so close that the tail
-        touches it; no tail when the menu is beside it."""
+    def point_at(self, anchor) -> None:
+        """Turn the tail toward ``anchor`` (a widget, or ``CURSOR``: the pointer) from where the menu was put, and
+        bring the menu so close that the tail touches it; no tail when the menu is beside it. A tail that would fall
+        on a rounded corner moves the menu sideways instead (a menu at the pointer starts at the pointer)."""
         try:
-            origin = anchor.mapToGlobal(QPoint(0, 0))
+            if anchor == CURSOR:
+                button = QRect(QCursor.pos(), QSize(1, 1))
+            else:
+                button = QRect(anchor.mapToGlobal(QPoint(0, 0)), anchor.size())
         except RuntimeError:  # the anchor went away
             return
-        button = QRect(origin, anchor.size())
         frame = self.menu.geometry()
-        below = frame.top() >= button.bottom() - SHADOW
-        above = frame.bottom() <= button.top() + SHADOW
+        below = frame.top() >= button.bottom() - SHADOW - TAIL
+        above = frame.bottom() <= button.top() + SHADOW + TAIL
         lowest = SHADOW + self.radius + TAIL_HALF
         center = button.center().x() - frame.x()
-        self.tail_shown = self.has_tail and (below or above) and lowest <= center <= frame.width() - lowest
+        shift = lowest - center if center < lowest else (frame.width() - lowest) - center if center > frame.width() - lowest else 0
+        self.tail_shown = self.has_tail and (below or above) and abs(shift) <= frame.width() // 2
         if not self.tail_shown:
             return
         self.tail_up = below
-        self.tail_x = center
-        step = SHADOW - 2  # the transparent shadow band, minus a hair of air: the tip touches the button
-        self.menu.move(frame.x(), frame.y() - step if below else frame.y() + step)
+        self.tail_x = center + shift
+        if below:  # the tip at the anchor: the shadow band and the empty tail band are transparent
+            y = button.bottom() + 2 - SHADOW
+        else:
+            y = button.top() - 2 - frame.height() + SHADOW
+        self.menu.move(frame.x() - shift, y)
 
     # --- the drawing ---------------------------------------------------------------------------------------------
 
@@ -251,6 +280,7 @@ class BubbleMenu(QMenu):
         self._look.tail_up = bool(value)
 
     def set_look(self, palette: Dict[str, str]) -> None:
+        self._look.follows_theme = False
         self._look.set_palette(palette)
         self.update()
 

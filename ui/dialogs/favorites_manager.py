@@ -1020,6 +1020,8 @@ class FavoritesManagerDialog(QDialog if HAS_QGIS else object):
         is_global = fav_id in self._global_ids
         is_orphan = fav_id in self._orphan_ids
         menu = QMenu(self)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate
         menu.addAction(self.tr("Apply")).triggered.connect(lambda: self._apply_favorite(fav_id))
         rename = menu.addAction(self.tr("Rename"))
         rename.setEnabled(not is_global and not is_orphan)

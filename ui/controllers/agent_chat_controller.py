@@ -4725,7 +4725,7 @@ class AgentChatController(QObject):
         for name in names:
             action = menu.addAction(name)
             action.triggered.connect(lambda _checked=False, name=name: self._chart_to_layout(chart_id, name))
-        from ..widgets.agent_bubble_menu import bubble
+        from ..widgets.bubble_menu import bubble
         bubble(menu, button, self.panel._tokens())  # the same bubble as the menus of the panel
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
 

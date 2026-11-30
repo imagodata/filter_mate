@@ -835,7 +835,10 @@ class RasterExploringPanel(QWidget):
         button.setAccessibleName(tip)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        button.setMenu(QMenu(button))
+        menu = QMenu(button)
+        button.setMenu(menu)
+        from ..bubble_menu import bubble
+        bubble(menu, button)  # the bubble of the menus of FilterMate
         return button
 
     def _build_ui(self) -> None:

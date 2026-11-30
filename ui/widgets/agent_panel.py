@@ -33,7 +33,7 @@ from qgis.PyQt.QtWidgets import (
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
-from .agent_bubble_menu import BubbleMenu, bubble
+from .bubble_menu import BubbleMenu, bubble
 from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
@@ -937,7 +937,7 @@ class AgentPanel(QFrame):
         self.more_button.setToolTip(_tr("More actions"))
         self.more_button.setAccessibleName(_tr("More actions"))
         self.more_button.setMenu(menu)
-        bubble(menu, self.more_button)  # a bubble from the button, its submenus too (agent_bubble_menu.py)
+        bubble(menu, self.more_button)  # a bubble from the button, its submenus too (bubble_menu.py)
         self.more_menu = menu
 
         ask = QHBoxLayout()
