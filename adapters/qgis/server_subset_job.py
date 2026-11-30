@@ -31,6 +31,14 @@ from .source_capability_probe import capability_for_layer
 _ACTIVE = ACTIVE_SERVER_FILTERS
 
 
+class ServerFilterTimeout(ServerFilterError):
+    """The server did not answer within the delay of the filter (``SERVER_FILTER``): the previous filter is unchanged.
+
+    Not a refusal: the same filter may be asked again (a service answering a first request late, 2026-11-30: the
+    Géoplateforme took 60 s to validate a filter over the whole country, then 2 to 5 s asked over an area).
+    """
+
+
 def transfer_mode_for_layer(layer):
     """ASYNC, SYNC or REFUSE for this layer's provider on the running QGIS."""
     declares_parallel = False
@@ -270,7 +278,14 @@ class ServerSubsetJob(QObject):
         self.timer.setSingleShot(True)
         # None: the configured delay (60 s for WFS / OGC API, 30 s otherwise).
         self.timer.setInterval(configured_timeout_ms(layer) if timeout_ms is None else timeout_ms)
-        self.timer.timeout.connect(self.cancel)
+        self.timed_out = False
+        self.timer.timeout.connect(self._expired)
+
+    def _expired(self):
+        """The delay is spent (a cancel by the user or by a newer request is no timeout)."""
+        if not self.done and not self.committing:
+            self.timed_out = True
+        self.cancel()
 
     def start(self):
         layer = self.layer_ref()
@@ -429,7 +444,7 @@ def apply_server_subset_wait(layer, subset, timeout_ms=None, *, trusted_restore=
     if not job.done:
         loop.exec()
     if not job.success:
-        raise ServerFilterError('{}: {}'.format(layer_name, job.message))
+        raise (ServerFilterTimeout if job.timed_out else ServerFilterError)('{}: {}'.format(layer_name, job.message))
     return True
 
 

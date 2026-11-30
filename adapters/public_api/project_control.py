@@ -986,7 +986,9 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     if not layer.isValid():
         raise ValueError(f"{typename} could not be opened")  # nothing more is read from an invalid layer
     if filter:
-        _filter_service_layer(layer, filter)  # before the layer is in the project: a filter refused adds nothing
+        # Before the layer is in the project: a filter refused adds nothing. Asked over the work area, not over the whole
+        # service (2026-11-30: validated over the whole country, the Géoplateforme took the 60 s it is given).
+        _filter_service_layer(layer, filter, _zone_cut(layer, zone))
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
     notes = []
@@ -1008,21 +1010,45 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     return answer
 
 
-def _filter_service_layer(layer, expression: str) -> None:
+def _zone_cut(layer, zone) -> str:
+    """The cut by extent (``intersects_bbox``) of ``zone`` in the CRS of ``layer``, as ``_cut_layer_to_rect`` writes it;
+    '' when there is no zone or it cannot be written there (the layer is then filtered over the whole service)."""
+    if zone is None:
+        return ''
+    from ...core.domain.source_capability import extent_expression
+    try:
+        rect = zone.rect_in(layer.crs())
+    except ValueError:
+        return ''
+    return extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()) or ''
+
+
+def _filter_service_layer(layer, expression: str, cut: str = '') -> None:
     """``expression`` as the filter of a service layer not yet in the project, which the server applies.
+
+    ``cut``: the cut by extent of the work area (:func:`_zone_cut`), set with the filter so that the server validates
+    both over the area, not the filter over the whole service; the cut alone refused, the filter is tried without it.
+    A server that does not answer in time is asked a second time (the first request of a service that wakes up).
 
     Raises:
         ValueError: The filter is not a plain filter, or the server cannot apply it entirely: nothing is added.
     """
     from ...core.agent.sql_guard import filter_problem
     from ...infrastructure.database.sql_utils import safe_set_subset_string
+    from ..qgis.server_filter_translation import last_server_filter_timed_out
     problem = filter_problem(expression)
     ok = False
     if not problem:
-        try:
-            ok = bool(safe_set_subset_string(layer, expression))
-        except Exception:  # a provider that refuses: nothing is added
-            ok = False
+        for attempt in ((f"({expression}) AND {cut}", expression) if cut else (expression,)):
+            for _again in range(2):  # a second request when the first one outlasted the delay of the server
+                try:
+                    ok = bool(safe_set_subset_string(layer, attempt))
+                except Exception:  # a provider that refuses: nothing is added
+                    ok = False
+                if ok or not last_server_filter_timed_out(layer):
+                    break
+            if ok or last_server_filter_timed_out(layer):
+                break  # without the cut it would be slower: a delay is not a refusal of the cut
     if not ok:
         reason = problem
         if not reason:

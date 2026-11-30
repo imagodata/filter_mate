@@ -15,6 +15,7 @@ apart from QGIS.
 * field_values, preview_filter, layer_statistics, sample_features on a layer left on its service: they answer in the area,
   bounded, or refuse with what to do;
 * a filter at the add of a WFS layer: asked of the server, counted and copied under it, refused when it is not plain;
+* a filter at the add of a WFS layer is validated over the area, and asked a second time when the delay was spent;
 * a table with no primary key, added with paging, still draws;
 * a text file compressed whole (``.json.gz``) is read through /vsigzip/, and a bomb is refused.
 
@@ -393,6 +394,66 @@ def check_tools_on_stream(introspection, port):
     clean(project)
 
 
+# --- a filter at the add of a WFS layer: over the area, and asked again after a delay (2026-11-30) -----------------------
+
+def check_filter_at_the_add(control, port):
+    from filter_mate.adapters.qgis import server_subset_job
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    project = QgsProject.instance()
+    if not supports_reply_validation():
+        return
+    clean(project)
+    zone = f"SRID=3857;{box(95, 95, 235, 215)}"
+    # The validation of the filter is asked with the cut by extent set at the same time: not over the whole service.
+    seen = []
+    original = server_subset_job.ServerSubsetJob.__init__
+
+    def noting(self, layer, expression, *args, **kwargs):
+        original(self, layer, expression, *args, **kwargs)
+        seen.append(self.subset)
+    server_subset_job.ServerSubsetJob.__init__ = noting
+    try:
+        answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Quartier filtré", area=zone, filter='"num" < 3000')
+    finally:
+        server_subset_job.ServerSubsetJob.__init__ = original
+    check("a filter at the add: the first request of the filter holds the cut by extent of the area",
+          seen and "intersects_bbox(" in seen[0] and '"num" < 3000' in seen[0], seen)
+    check("a filter at the add: the layer holds both once added", answer.get("filter") == '"num" < 3000'
+          and project.mapLayer(answer["layer_id"]) is not None, answer)
+    clean(project)
+    # The delay spent once (the first request of a service that wakes up): asked a second time, the layer is added.
+    delays = []
+    first = server_subset_job.configured_timeout_ms
+
+    def short_then_long(layer):
+        delays.append(1)
+        return 1 if len(delays) == 1 else 60000  # 1 ms: the preparation cannot be over
+    server_subset_job.configured_timeout_ms = short_then_long
+    try:
+        answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Après un délai", area=zone, filter='"num" < 3000')
+        refused = ""
+    except ValueError as exc:
+        answer, refused = {}, str(exc)
+    finally:
+        server_subset_job.configured_timeout_ms = first
+    check("a filter at the add: a delay spent once is asked a second time, and the layer is added",
+          not refused and answer.get("filter") == '"num" < 3000' and len(delays) >= 2, (refused, delays, answer))
+    clean(project)
+    # The delay spent twice: refused, with the same words as before, nothing added.
+    server_subset_job.configured_timeout_ms = lambda layer: 1
+    count = len(project.mapLayers())
+    try:
+        control.add_service_layer("ign_wfs", "fm:keyed", name="Jamais", area=zone, filter='"num" < 3000')
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    finally:
+        server_subset_job.configured_timeout_ms = first
+    check("a filter at the add: a delay spent twice refuses the add, nothing is added",
+          "not added" in refused and len(project.mapLayers()) == count, (refused, len(project.mapLayers())))
+    clean(project)
+
+
 # --- a text file compressed whole ---------------------------------------------------------------------------------------
 
 def check_gzip():
@@ -510,6 +571,7 @@ def main():
     check_cascade(control, server.server_port)
     check_empty_area(control, introspection, server.server_port)
     check_tools_on_stream(introspection, server.server_port)
+    check_filter_at_the_add(control, server.server_port)
     check_no_primary_key_added(control, server.server_port)
     check_gzip()
     check("the server refused no request", not fixture.REFUSED, fixture.REFUSED)

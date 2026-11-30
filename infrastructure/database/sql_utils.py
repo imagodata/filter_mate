@@ -344,7 +344,8 @@ def safe_set_subset_string(layer, subset_expression: str) -> bool:
             with feature_picker_guard(layer):
                 return apply_server_subset(layer, subset_expression)
         except ServerFilterError as exc:
-            remember_server_filter_error(layer, str(exc))
+            from ...adapters.qgis.server_subset_job import ServerFilterTimeout
+            remember_server_filter_error(layer, str(exc), timed_out=isinstance(exc, ServerFilterTimeout))
             logger.warning('%s', exc)
             from qgis.core import Qgis, QgsMessageLog
             QgsMessageLog.logMessage(str(exc), 'FilterMate', Qgis.MessageLevel.Warning)

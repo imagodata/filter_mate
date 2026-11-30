@@ -14,6 +14,22 @@ All notable changes to FilterMate will be documented in this file.
   the summary of a compacted conversation reads such a list too; a text any branch of the schema takes as text stays
   one, and nothing else is guessed. Six takes of the video with a real model showed five to seven failed lines a
   conversation from these two causes.
+- Agent data tools (six real takes of 2026-11-30):
+  - `add_elevation`, `add_population`, `add_osm_features` and `search_imagery` take `area` like `add_service_layer` and
+    `local_copy` (a layer of the project, a box in degrees or a WKT). `add_elevation {"area": <extent of find_place>}`
+    used to be accepted and ignored: the relief took the extent of the data of the project (258 km wide) instead of the
+    commune, and a card then asked to remove it. A WKT in degrees with no CRS on a projected map is read in EPSG:4326
+    (`work_area.wkt_crs`) and the answer says so; the tool schemas, the REST routes and the MCP server carry the argument.
+  - `layer_statistics`, `field_values` and `preview_filter` on a layer left on its service no longer end in "Unexpected
+    error in QGIS": their answers say `area` (and `features_read`, `complete`, `note`), which `LayerStatistics`,
+    `FieldValues` and `FilterPreview` did not hold (`TypeError ... unexpected keyword argument 'area'`). A test reads the
+    keys of each answer against the fields of its type.
+  - A state recorded while a layer read its web service (an undo of the agent, a history) put back on its local copy no
+    longer sets the cut by extent on the GeoPackage ("no such function: intersects_bbox", no feature read): the filter of
+    the user stays, the cut is left off, and it is the layer's again when it goes back to its service.
+  - The filter given to `add_service_layer` is validated with the cut by extent of the work area, not over the whole
+    service (the Géoplateforme took the 60 s it is given to validate `"contenance" >= 10000` over 94 million parcels, then
+    refused the add), and a delay spent is asked a second time before the add is refused.
 
 ## [5.1.4] - 2026-11-30
 
