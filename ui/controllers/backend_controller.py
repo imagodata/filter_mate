@@ -763,6 +763,11 @@ class BackendController(BaseController):
                 color: white;
             }
         """)
+        try:
+            from ..widgets.bubble_menu import CURSOR, bubble
+            bubble(menu, CURSOR)  # the bubble of the menus of FilterMate, over the sheet above
+        except ImportError:  # a package without its widgets (a test that loads the controller alone)
+            pass
 
         current_backend = ''
         if is_vector:

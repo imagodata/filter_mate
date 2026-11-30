@@ -2381,6 +2381,8 @@ class SectionPanels:
             menu = self.build_menu(key, parent)
             if menu is not None:
                 menu.aboutToHide.connect(menu.deleteLater)
+                from ..widgets.bubble_menu import CURSOR, bubble
+                bubble(menu, CURSOR)  # the bubble of the menus of FilterMate
                 menu.popup(place)
         except RuntimeError:
             pass

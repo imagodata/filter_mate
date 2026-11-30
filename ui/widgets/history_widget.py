@@ -404,6 +404,8 @@ class HistoryWidget(QWidget):
             global_pos: Position to show menu (defaults to cursor position)
         """
         menu = QMenu(self)
+        from .bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate
 
         # Undo action
         undo_action = menu.addAction("↶ " + self._tr("Undo"))

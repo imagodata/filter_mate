@@ -266,7 +266,7 @@ def test_the_motion_does_not_depend_on_the_frame_rate(activity):
 
 def test_the_menu_of_the_mark_is_a_bubble_whose_header_is_no_action(activity):
     app, parent, widget, _ = activity
-    bubble_module = importlib.import_module('_fm_activity_test.ui.widgets.agent_bubble_menu')
+    bubble_module = importlib.import_module('_fm_activity_test.ui.widgets.bubble_menu')
     parent.resize(300, 200)
     parent.show()
     menu = bubble_module.BubbleMenu(widget)

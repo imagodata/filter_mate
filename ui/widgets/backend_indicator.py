@@ -180,6 +180,8 @@ class BackendIndicatorWidget(QLabel if HAS_QGIS else object):
                 color: white;
             }
         """)
+        from .bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate, over the sheet above
 
         # Header
         header = menu.addAction(self.tr("Select Backend:"))

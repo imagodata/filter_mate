@@ -358,6 +358,8 @@ class QgsCheckableComboBoxLayer(QComboBox):
     def createMenuContext(self):
         """Create the context menu with selection actions."""
         self.context_menu = QMenu(self)
+        from .bubble_menu import CURSOR, bubble
+        bubble(self.context_menu, CURSOR)  # the bubble of the menus of FilterMate
 
         self.action_check_all = QAction(self.tr('Select All'), self)
         self.action_check_all.triggered.connect(self.select_all)
@@ -981,6 +983,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
         # Context menu
         self.context_menu = QMenu(self)
+        from .bubble_menu import CURSOR, bubble
+        bubble(self.context_menu, CURSOR)  # the bubble of the menus of FilterMate
         self.action_check_all = QAction(self.tr('Select All'), self)
         self.action_check_all.triggered.connect(lambda state, x='Select All': self.select_all(x))
         self.action_check_all_non_subset = QAction(self.tr('Select All (non subset)'), self)
