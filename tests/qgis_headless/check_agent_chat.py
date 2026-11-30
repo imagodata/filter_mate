@@ -824,7 +824,10 @@ def check_ask_user(panel, provider, ask):
           frozen.done and "Routes: Principales (Recommended)" in panel.thread.toPlainText(),
           panel.thread.toPlainText()[-300:])
 
-    # A request typed and sent while the card waits (2026-11-24): it waits in view, then goes once the turn ended.
+    # A request typed and sent while the card waits (2026-11-24): it waits in view, then goes once the turn ended. Enter
+    # pushes into the running request by default since 2026-11-27 (fe267b3ce): the queue is the other choice, set here.
+    check("follow-up: Enter pushes into the running request by default", panel.followup_mode == "push", panel.followup_mode)
+    panel.set_followup_mode("queue")
     provider.reset((200, {}, tool_turn("ask_user", {"questions": questions["questions"][:1]})),
                    (200, {}, text_turn("Entendu.")), (200, {}, text_turn("Et voici la suite.")))
 
@@ -843,6 +846,7 @@ def check_ask_user(panel, provider, ask):
                                                      and not panel._working, 10) and panel.queued == ""
           and len(provider.requests) == 3, (panel.queued, len(provider.requests), panel.thread.toPlainText()[-200:]))
     check("queue: its line is emptied once sent", panel.input.text() == "", panel.input.text())
+    panel.set_followup_mode("push")
 
     provider.reset((200, {}, tool_turn("ask_user", {"questions": questions["questions"][:1]})),
                    (200, {}, text_turn("Entendu.")))
@@ -1151,7 +1155,9 @@ def check_chat(provider, layer, authcfg, work):
     wait(lambda: False, 0.05)
     check("set up: examples, no set-up button", panel.example_buttons[0].isVisible() and not panel.configure_button.isVisible())
     check("set up: the line takes a request", panel.input.isEnabled() and panel.send_button.isEnabled())
-    check("says where requests go", "test-model" in panel.destination.text() and panel.destination.isVisible(), panel.destination.text())
+    # The label is cut to the room the row leaves (ElidedLabel): its whole text is what it says.
+    check("says where requests go", "test-model" in panel.destination.full_text() and panel.destination.isVisible(),
+          panel.destination.full_text())
     panel.example_buttons[1].click()
     check("an example fills the line", panel.input.text() == panel.example_buttons[1].request())
     panel.input.clear()
@@ -1585,6 +1591,7 @@ def check_chat(provider, layer, authcfg, work):
     check("the panel is usable again", panel.input.isEnabled())
 
     settings()
+    panel.set_followup_mode("queue")  # the next request waits (Push, the default, would guide the running one)
     provider.reset("hang")
     panel.input.setText("longue question")
     panel.input.returnPressed.emit()
@@ -1608,6 +1615,7 @@ def check_chat(provider, layer, authcfg, work):
     check("its cross puts it in the line, after the stopped one", panel.input.text() == "longue question\nla suivante"
           and not panel.queue_row.isVisibleTo(panel), panel.input.text())
     panel.input.clear()
+    panel.set_followup_mode("push")
     provider.release.set()
 
     settings()
@@ -1657,8 +1665,9 @@ def check_chat(provider, layer, authcfg, work):
     ask("salut")
     offered = [tool["function"]["name"] for tool in (provider.requests[0]["body"].get("tools") or [])] \
         if provider.requests else []
+    from filter_mate.core.agent.tool_catalog import FILTERING_TOOLS
     check("Ollama: the filtering tools only once the user asks, and the model is told so",
-          offered and "apply_filter" in offered and "run_algorithm" not in offered and len(offered) <= 23
+          offered and "apply_filter" in offered and "run_algorithm" not in offered and set(offered) <= FILTERING_TOOLS
           and "ask_user" in offered  # the questions stay, lot D: light, and a local model needs them as much
           and "every tool" in provider.requests[0]["body"]["messages"][0]["content"], offered)
     panel.input.clear()
