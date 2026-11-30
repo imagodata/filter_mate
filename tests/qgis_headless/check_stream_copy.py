@@ -34,6 +34,7 @@ RESULTS = fixture.RESULTS
 check = fixture.check
 CRS = QgsCoordinateReferenceSystem("EPSG:3857")
 SLOW = {"seconds": 0.0}  # each page of features the server of check_pieces answers after this long
+PAGES = []  # (bbox, filter) of every page of features asked of that server, when it arrives (before the wait)
 
 
 class SlowWfs(fixture.WfsHandler):
@@ -41,9 +42,10 @@ class SlowWfs(fixture.WfsHandler):
         query = {key.lower(): value[0] for key, value in parse_qs(urlsplit(self.path).query).items()}
         asked = int(query.get("count", query.get("maxfeatures", 1000)))
         # The counts and the probe of one feature QGIS sends when it opens a layer answer at once.
-        if (SLOW["seconds"] and query.get("request", "").lower() == "getfeature" and query.get("resulttype") != "hits"
-                and asked > 1):
-            time.sleep(SLOW["seconds"])
+        if query.get("request", "").lower() == "getfeature" and query.get("resulttype") != "hits" and asked > 1:
+            PAGES.append((query.get("bbox", ""), query.get("filter", "")))
+            if SLOW["seconds"]:
+                time.sleep(SLOW["seconds"])
         return super().do_GET()
 
 
@@ -426,8 +428,13 @@ def check_pieces(actions):
     layer = fixture.wfs_layer(server.server_port, "big")
     layer.setName("Grands")
     check("pieces: the layer of 24,000 points opens", layer.isValid())
-    # Every point of the service; the middle lines (x = 990, y = 590) are on the edges of two quarters.
-    area = "POLYGON((-10 -10, 1990 -10, 1990 1190, -10 1190, -10 -10))"
+    # The whole grid; the middle lines (x = 990, y = 590) are on the edges of two quarters. The truth is what the
+    # server holds there: check_wfs took five points out of it (fixture.REMOVED, a service that changed).
+    x1, y1, x2, y2 = -10, -10, 1990, 1190
+    area = f"POLYGON(({x1} {y1}, {x2} {y1}, {x2} {y2}, {x1} {y2}, {x1} {y1}))"
+    truth = sorted(n for n in range(fixture.BIG_TOTAL) if n not in fixture.REMOVED
+                   and x1 <= fixture.big_position(n)[0] <= x2 and y1 <= fixture.big_position(n)[1] <= y2)
+    print(f"   pieces: {len(truth)} points in the area", flush=True)
     del fixture.ASKED[:]
     started = time.monotonic()
     try:
@@ -440,16 +447,16 @@ def check_pieces(actions):
     counts = [entry for entry in fixture.ASKED if entry["hits"]]
     reads = [entry for entry in fixture.ASKED if not entry["hits"] and entry["sent"] > 1]
     notes = " ".join(answer.get("notes") or ())
-    check("pieces: 24,000 features over the limit of one read copied in four pieces, said complete",
-          answer.get("reads") == "local copy" and answer.get("feature_count") == fixture.BIG_TOTAL
+    check("pieces: the features of the area, over the limit of one read, copied in four pieces, said complete",
+          answer.get("reads") == "local copy" and answer.get("feature_count") == len(truth) > 10000
           and answer.get("complete") is True and "4 pieces" in notes and layer.providerType() == "ogr",
           (said, answer))
     copied = sorted(feature["num"] for feature in layer.getFeatures()) if layer.providerType() == "ogr" else []
     check("pieces: every point of the area once, none twice (those of the edges of two pieces neither)",
-          copied == list(range(fixture.BIG_TOTAL)), (len(copied), len(set(copied))))
+          copied == truth, (len(copied), len(set(copied)), len(truth)))
     check("pieces: the server counted the area and its quarters, and was read piece by piece, never more than the "
           "limit of one read at a time",
-          len(counts) >= 5 and counts[0]["matched"] == fixture.BIG_TOTAL
+          len(counts) >= 5 and counts[0]["matched"] == len(truth)
           and len({(entry["bbox"], entry["filter"]) for entry in reads}) >= 4
           and all(entry["matched"] <= 10000 for entry in reads),
           ([entry["matched"] for entry in counts], sorted({entry["matched"] for entry in reads})))
@@ -464,7 +471,7 @@ def check_pieces(actions):
         said = str(exc)
     sent = sum(entry["sent"] for entry in fixture.ASKED)
     check("pieces: above chat_max_features nothing is copied, the refusal gives the count, the ceiling and what to do",
-          "24,000 features" in said and "20,000 at most" in said and "in pieces" in said and "smaller extent_wkt" in said
+          f"{len(truth):,} features" in said and "20,000 at most" in said and "in pieces" in said and "smaller extent_wkt" in said
           and "Never add the layer again" in said and sent < 5 and layer.providerType() == "WFS", (said, sent))
     options["chat_max_features"] = {"value": 100000}
 
@@ -475,20 +482,35 @@ def check_pieces(actions):
 
     before = files()
     del fixture.ASKED[:]
-    SLOW["seconds"] = 1.5  # a piece then reads for some seconds, whatever the size of the pages QGIS asks
+    del PAGES[:]
+    SLOW["seconds"] = 1.5  # a page then waits: a piece reads for some seconds, whatever the size of the pages QGIS asks
+    # Stop once the second piece is being read (its first page asked and waiting), never later than 60 s.
     at_stop = []
-    QTimer.singleShot(4000, lambda: (at_stop.append(sum(1 for entry in fixture.ASKED if entry["hits"])),
-                                     bounded_http.abort_active()))
     started = time.monotonic()
+
+    def stop_in_a_piece():
+        if not at_stop and (len(set(PAGES)) >= 2 or time.monotonic() - started > 60):
+            at_stop.append((len(set(PAGES)), sum(1 for entry in fixture.ASKED if entry["hits"]), time.monotonic()))
+            bounded_http.abort_active()
+
+    watch = QTimer()
+    watch.setInterval(50)
+    watch.timeout.connect(stop_in_a_piece)
+    watch.start()
     try:
         tool.local_copy("Grands", extent_wkt=area, crs="EPSG:3857")
         said = "copied"
     except ValueError as exc:
         said = str(exc)
-    waited = time.monotonic() - started
-    check("pieces: Stop in the middle of the pieces gives the hand back within seconds, the layer on its service",
-          at_stop and at_stop[0] >= 2 and waited < 4 + 6 and "canceled" in said and layer.providerType() == "WFS"
-          and stream_copy.record_of(layer) is None, (at_stop, round(waited, 1), said))
+    watch.stop()
+    after_stop = time.monotonic() - at_stop[0][2] if at_stop else -1.0
+    # The counts QGIS may serve from its network cache (the same area as the first copy): said, not checked.
+    print(f"   pieces: Stop after {at_stop[0][2] - started:.1f} s, {at_stop[0][0]} pieces asked, {at_stop[0][1]} counts "
+          f"reached the server" if at_stop else "   pieces: never stopped", flush=True)
+    check("pieces: Stop while the second piece is read gives the hand back within seconds, the layer on its service",
+          at_stop and at_stop[0][0] >= 2 and 0 <= after_stop < 4 and "canceled" in said
+          and layer.providerType() == "WFS" and stream_copy.record_of(layer) is None,
+          (at_stop[:1] and at_stop[0][:2], round(after_stop, 1), said))
     wound_down = time.monotonic()
     ended = wait_for(lambda: layer.id() not in actions._tasks, 120)
     print(f"   pieces: the task ended {time.monotonic() - wound_down:.1f} s after the hand was given back", flush=True)
