@@ -1,6 +1,6 @@
 ---
 name: filtermate-cartograms
-description: "Cartograms and maps out of the ordinary through the MCP server of the FilterMate QGIS plugin: cartograms (areas that show a number), hexagon and grid maps. Use when the user asks for it in QGIS with FilterMate."
+description: "Cartograms and maps out of the ordinary through the MCP server of the FilterMate QGIS plugin: cartograms, hexagon and grid maps. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/cartograms/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

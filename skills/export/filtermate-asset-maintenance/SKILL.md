@@ -1,6 +1,6 @@
 ---
 name: filtermate-asset-maintenance
-description: "Infrastructure assets and maintenance through the MCP server of the FilterMate QGIS plugin: network assets: data quality, inspection and renewal priorities, work areas, maintenance access. Use when the user asks for it in QGIS with FilterMate."
+description: "Infrastructure assets and maintenance through the MCP server of the FilterMate QGIS plugin: network assets: inspection and renewal. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/asset-maintenance/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

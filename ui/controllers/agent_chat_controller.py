@@ -244,6 +244,7 @@ class AgentChatController(QObject):
         # The calls of the request under way, and the steps of the last request that changed something: a recipe.
         self._request_calls = []
         self._exploring_offered = False  # the button that opens EXPLORING was put in the thread for this request
+        self._joined_skills = set()  # the skills a request joined by its words in this conversation
         self._tuning_offered = set()  # the layers whose threshold the model was told to offer to tune, this conversation
         self._layers_before = ()  # the layer ids of the project when the tool under way started
         self._last_steps, self._last_steps_request = [], ""
@@ -3359,6 +3360,7 @@ class AgentChatController(QObject):
         self._connectors = None
         self._index_tools = []
         self._known_tools = None
+        self._joined_skills = set()  # the skills a request joined by its words in this conversation (_preoffer)
         self._later, self._by_name = {}, {}  # of an earlier conversation, they would offer what these settings left out
         if LOAD_SKILL not in {tool.name for tool in tools}:
             return tools, handlers, set()
@@ -3420,6 +3422,13 @@ class AgentChatController(QObject):
             if load is None:
                 raise ToolFailure(f"No skill {name!r}.")
             answer = load(arguments)
+            if name in self._joined_skills:
+                # Joined to a request by its words (core/agent/preoffer.py), which offered the tools of the words and
+                # left the others out on purpose (cartography names 18,000 characters of tools): loaded again by the
+                # model, it gets the short answer and the names of the tools still to add, not the whole family. A skill
+                # loaded by the model itself, or in a conversation taken up again, brings its family as it always did.
+                held = sorted(set(skill_registry.all_skills()[name].tools) & set(later)) if name in skill_registry.all_skills() else []
+                return dict(answer, tools_to_add_with_use_tools=held) if held else answer
             names = offer_family(name)
             return dict(answer, tools_now_offered=names) if names else answer
         kept = start if hidden else tools
@@ -3554,6 +3563,7 @@ class AgentChatController(QObject):
                 engine.offer_tools(now)
             logger.info("Agent: offered beforehand %s, joined %s (%s)", [tool.name for tool in now], list(offer.skills),
                         ", ".join(offer.why))
+            self._joined_skills.update(offer.skills)
             return offer.skills
         except Exception:  # the request goes as it did: the model asks for what it needs
             logger.debug("Agent: nothing offered beforehand", exc_info=True)

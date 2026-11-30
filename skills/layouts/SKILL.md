@@ -1,9 +1,9 @@
 ---
 name: layouts
 title: Print layouts and atlases
-description: print layouts, atlases (a page per feature) and their export
+description: print layouts, atlases and their export
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.2
   audience: chat
   tools: create_layout, describe_layout, edit_layout, set_atlas, export_layout, open_layout, preview_atlas, add_chart_to_layout, show_chart, map_context, zoom_to, apply_filter, preview_filter, describe_layer, field_values, set_layer_style, set_labels
@@ -21,8 +21,7 @@ chat only, never to external MCP clients.
 ## Method
 
 1. The map first: the filters, the style and the extent the page will show (apply_filter, set_layer_style,
-   zoom_to). A layout shows the layers as they are filtered when it is drawn. For the style itself, load the skill
-   styles.
+   zoom_to). A layout shows the layers as they are filtered when it is drawn.
 2. create_layout makes the page: a map, its title in the user's words, a legend, a scale bar and a north arrow,
    A4 landscape unless asked (A3, A5, Letter; portrait). extent_layer frames a layer; layers fixes those shown.
    template starts from a template of the profile instead (describe_layout lists them): its texts stay as they are.
@@ -41,8 +40,7 @@ chat only, never to external MCP clients.
    - add_page; move (x, y, width, height, page), remove, set_text, set_map (layers, extent_layer, scale) by ref.
    Places are in mm from the top left of a page: read describe_layout first and leave the map room.
 5. A chart on the page: show_chart, then add_chart_to_layout with its chart_id and a place (x, y, width in mm).
-   A chart of a layer is drawn again when the filter of that layer changes. For the chart itself, load the skill
-   charts.
+   A chart of a layer is drawn again when the filter of that layer changes.
 6. Export only when the user asks for a file (they confirm it, except in Auto): export_layout as pdf for paper (georeferenced by
    default), png or jpg for slides, tif (a world file beside a page with a map; georeference false leaves it out)
    or svg (to edit). An image or an SVG is one file per page. dpi 150 by default; 300 for print.

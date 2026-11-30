@@ -1,6 +1,6 @@
 ---
 name: filtermate-basemaps
-description: "Find a basemap for this place through the MCP server of the FilterMate QGIS plugin: regional, offline basemaps. Use when the user asks for it in QGIS with FilterMate."
+description: "Find a basemap for this place through the MCP server of the FilterMate QGIS plugin: regional and offline basemaps. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/basemaps/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

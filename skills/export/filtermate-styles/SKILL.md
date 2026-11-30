@@ -1,6 +1,6 @@
 ---
 name: filtermate-styles
-description: "Design a modern style through the MCP server of the FilterMate QGIS plugin: finished styles from validated palettes, looks, SVG icons and variants. Use when the user asks for it in QGIS with FilterMate."
+description: "Design a modern style through the MCP server of the FilterMate QGIS plugin: finished styles: palettes, looks, icons. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/styles/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

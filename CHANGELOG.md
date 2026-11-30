@@ -4,6 +4,23 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Skills and tools by context, 2 of 2 (5.1.4). **A skill joined by its words and loaded again brings no family**: the
+  model that loads `cartography` after the request joined it gets the short answer ("already loaded") and the names of
+  the tools still to add with use_tools, not the 18,000 characters of tools the words left out on purpose (a skill the
+  model loaded itself, or in a conversation taken up again, brings its family as it always did). **The list sent with
+  load_skill is shorter**: one line of at most 66 characters for each skill (`open-data`, written by another change,
+  keeps 81), and the words one skill owns ("print layout" was in four summaries, the CRS in three, relief) in its line
+  only: 2,199 characters before, 1,606 now, the description of load_skill 2,331 to 1,738 (as a conversation sends it, the
+  expert mode off); the fixed part of a request falls from 21,297 to 20,750 characters. **`find-skills`** recommends from
+  the list the model already has (4,623 to 3,400 characters; the table of "typical matches" is gone) and keeps its rules
+  on external candidates. **No chain of "load the
+  skill X" for the common case**: layouts, charts, dashboards, designer, cartography and workflows no longer send the model
+  to another skill for what they do themselves (the connectors, a relief map, a domain trace and the model of a chain,
+  which are rare cases, still do). `cartography` loses its section on the background (the description of `add_basemap` and
+  the note on the sources say it) and its mention of the tool. Bench, `--families`, 317 cases: 738 requests to the model as
+  before, 19.98 M characters sent before this tranche, 19.52 M after (-2 %); ceilings of `scripts/agent_eval_budgets.json`
+  written again, none raised. Tests: `tests/unit/agent/test_skill_economy.py`,
+  `tests/unit/ui/controllers/test_agent_preoffer.py`.
 - Vector cadastre, filter at the add of a web layer, and the work area chip (5.1.4). **The cadastre as vectors** is found
   by its words (cadastre, cadastral parcels, "parcelles de ..."): the request comes with `add_service_layer` and the
   `open-data` skill. A district or a few streets: the WFS Parcellaire Express of the Géoplateforme

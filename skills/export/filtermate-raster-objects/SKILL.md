@@ -1,6 +1,6 @@
 ---
 name: filtermate-raster-objects
-description: "Objects on a raster and SAM through the MCP server of the FilterMate QGIS plugin: objects drawn on a raster in the dock, SAM from guide features, objects like an example. Use when the user asks for it in QGIS with FilterMate."
+description: "Objects on a raster and SAM through the MCP server of the FilterMate QGIS plugin: objects drawn on a raster: SAM, objects like an example. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/raster-objects/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

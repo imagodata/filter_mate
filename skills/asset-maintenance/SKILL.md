@@ -1,7 +1,7 @@
 ---
 name: asset-maintenance
 title: Infrastructure assets and maintenance
-description: network assets: data quality, inspection and renewal priorities, work areas, maintenance access
+description: network assets: inspection and renewal
 metadata:
   version: 1
   plugin_min: 5.1.3

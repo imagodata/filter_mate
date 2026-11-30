@@ -1,9 +1,9 @@
 ---
 name: charts
 title: Draw charts and infographics
-description: charts in the chat, vector PDF and image exports, offline infographics and print layouts
+description: charts and infographics: chat, PDF, images
 metadata:
-  version: 4
+  version: 5
   plugin_min: 5.1.2
   audience: chat
   tools: show_chart, run_chart_code, export_chart, add_chart_to_layout, show_infographic, export_infographic, create_widget, create_layout, export_layout, describe_layer, field_values, layer_statistics, list_layers, map_context
@@ -54,7 +54,7 @@ numbers. Only run_chart_code needs QtWebEngine. create_widget kind chart gives l
    for paper, even in a dark chat. DPI does not change the size of a vector PDF.
 8. To put it in a print layout: create_layout first when the project has none (map_context lists them), then
    add_chart_to_layout with the chart_id and a place (its bottom right by default); export_layout writes the page.
-   For the page itself, load the skill layouts. A chart from a layer is drawn again when the filter of that layer
+   A chart from a layer is drawn again when the filter of that layer
    changes; say so. A chart of rows or of code stays as it was drawn.
 9. A save or an export shows the chart as its card shows it, drawn light: draw it again with show_chart to take a
    new filter into account.

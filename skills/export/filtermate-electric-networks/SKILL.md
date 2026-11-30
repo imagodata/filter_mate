@@ -1,6 +1,6 @@
 ---
 name: filtermate-electric-networks
-description: "Electricity distribution networks through the MCP server of the FilterMate QGIS plugin: electricity MV/LV (HTA/BT): asset inventories, substation and feeder dependencies, outage scenarios. Use when the user asks for it in QGIS with FilterMate."
+description: "Electricity distribution networks through the MCP server of the FilterMate QGIS plugin: electric MV/LV network studies. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/electric-networks/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

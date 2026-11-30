@@ -1,12 +1,12 @@
 ---
 name: cartography
 title: Make the map look right
-description: styles, labels, a simple print layout, the map CRS, the layer tree, map themes, bookmarks
+description: styles, labels, CRS, layer tree, themes, bookmarks
 metadata:
-  version: 9
+  version: 10
   plugin_min: 5.1.0
   audience: chat, mcp
-  tools: set_layer_style, set_labels, list_style_presets, apply_style_preset, describe_layer, field_values, layer_statistics, create_layout, export_layout, set_project_crs, suggest_crs, group_layers, rename_layer, map_theme, bookmark, zoom_to, map_context, view_map, flash_features, set_active_layer, show_message, ask_user, add_basemap, duplicate_layer
+  tools: set_layer_style, set_labels, list_style_presets, apply_style_preset, describe_layer, field_values, layer_statistics, create_layout, export_layout, set_project_crs, suggest_crs, group_layers, rename_layer, map_theme, bookmark, zoom_to, map_context, view_map, flash_features, set_active_layer, show_message, ask_user, duplicate_layer
   risk: change
   trust: builtin
 ---
@@ -82,7 +82,7 @@ text, layer_statistics for a number), and say in one sentence what you chose and
    - an elevation raster: pseudocolor with Terrain, Spectral inverted or Viridis.
 3. Colors people expect: water blue, vegetation green, built-up grey or red, a risk in red, what is allowed in green.
    A color is a name (red, steelblue) or #rrggbb.
-4. A neutral basemap under a colored layer; an opacity of 0.6 to 0.8 on filled polygons that hide it.
+4. A neutral basemap (when one is ticked in the sources) under a colored layer; an opacity of 0.6 to 0.8 on filled polygons that hide it.
 
 ## Labels that stay readable
 
@@ -95,12 +95,6 @@ text, layer_statistics for a number), and say in one sentence what you chose and
   around or perimeter; points around. callouts draws a line to a label moved away from its feature.
 - Long names: wrap at 12 to 20 characters. priority 8 to 10 for towns, lower for the rest; obstacle false on a
   background layer other labels may cover. font names an installed family.
-
-## A background under the map
-
-add_basemap puts a web basemap the user enabled under every layer: esri_light_gray or esri_dark_gray for a neutral
-background, osm_tiles for a street map, google_satellite for photographs anywhere, ign_plan or ign_ortho in
-France. When none is enabled, say that one can be ticked in the settings of the agent, Sources tab.
 
 ## The map you add to and look at
 
@@ -121,7 +115,7 @@ France. When none is enabled, say that one can be ticked in the settings of the 
 1. Set the map first: filters, style, zoom_to.
 2. create_layout makes a print layout of the map (title, legend, scale bar, north arrow), A4 by default.
 3. export_layout writes it (PDF, PNG, JPG, SVG or TIFF) only when the user asks. map_context lists the layouts.
-   An atlas, a chart on the page or an existing layout to read: load the skill layouts.
+   An atlas, a chart on the page or an existing layout to read: the skill layouts.
 
 ## The CRS of the map
 

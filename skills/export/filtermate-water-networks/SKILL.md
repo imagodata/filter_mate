@@ -1,6 +1,6 @@
 ---
 name: filtermate-water-networks
-description: "Drinking water networks through the MCP server of the FilterMate QGIS plugin: drinking water: pipes and valves, supply sectors, customer dependencies, isolation scenarios, extensions. Use when the user asks for it in QGIS with FilterMate."
+description: "Drinking water networks through the MCP server of the FilterMate QGIS plugin: drinking water network studies. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/water-networks/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

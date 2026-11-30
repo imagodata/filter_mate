@@ -1,7 +1,7 @@
 ---
 name: processing-models
 title: Processing models and designer
-description: reusable Processing chains and their QGIS editor
+description: reusable Processing models
 metadata:
   version: 3
   plugin_min: 5.1.3

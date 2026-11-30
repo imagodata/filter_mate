@@ -1058,12 +1058,16 @@ def fits(case: Dict[str, Any], names) -> bool:
 
 
 def skill_loader(load: Callable[[Dict[str, Any]], Any], hidden: Dict[str, Any],
-                 offer: Callable[[List[Any]], Any]) -> Callable[[Dict[str, Any]], Any]:
+                 offer: Callable[[List[Any]], Any], loaded: Sequence[str] = ()) -> Callable[[Dict[str, Any]], Any]:
     """load_skill as the chat wraps it with the families on: the tools the skill brings leave ``hidden`` and are
-    ``offer``-ed, and the answer names them (core/agent/families.py)."""
+    ``offer``-ed, and the answer names them (core/agent/families.py). A skill ``loaded`` (joined to the request by its words)
+    brings no family when the model loads it again: the short answer and the names of the tools left to add."""
     def load_and_offer(arguments):
         answer = load(arguments)
         skill = SKILLS.get(arguments.get("name", ""))
+        if arguments.get("name", "") in loaded:  # joined by its words: the short answer and what is left to add
+            held = sorted((set(skill.tools) if skill is not None else set()) & set(hidden))
+            return dict(answer, tools_to_add_with_use_tools=held) if held else answer
         names = sorted(unlocked(skill, set(hidden))) if skill is not None else []
         if names:
             offer([hidden.pop(name) for name in names])
@@ -1283,6 +1287,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     # A skill joined to the request counts as the load_skill the case expects: the model did not need to ask
     # (the ones really loaded: a skill that could not be loaded is no load_skill the case may count)
     joined_calls: List[Any] = []
+    joined_names: List[str] = []  # the same, by name: what a skill loaded again does not bring a family for
     plain_load = handlers_of_case["load_skill"]  # as it answers, with no tool of the skill offered
 
     def skill_text(name: str) -> Optional[str]:
@@ -1291,10 +1296,11 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         except ToolFailure:
             return None
         joined_calls.append(ToolCallPart(f"preload_{len(joined_calls)}", "load_skill", {"name": name}))
+        joined_names.append(name)
         return text
     if hidden:
         handlers_of_case["load_skill"] = skill_loader(
-            handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)))
+            handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)), joined_names)
         handlers_of_case[USE_TOOLS] = use_tools_handler(
             hidden, lambda now: (session.offer(now), executor.offer(now)), known=offered | {USE_TOOLS}, skills=held)
     executor = ToolExecutor(tools, handlers_of_case)
