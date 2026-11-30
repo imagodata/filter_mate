@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The work area submenu of the button "⋯" of the AGENT panel (5.1.5; a chip on the row under the line in 5.1.4).
+"""The work area submenu of the button "⋯" of the AGENT panel (5.1.4; it replaces a chip on the row under the line).
 
 It says which area the agent works in when a request names no place (``adapters/public_api/work_area.py``): the data
 of the project, else the visible map, or the one the user chose here: the data of the project, the map, or one layer.
