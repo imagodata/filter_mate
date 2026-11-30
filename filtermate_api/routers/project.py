@@ -692,7 +692,7 @@ class ImageryBody(BaseModel):
     limit: int = Field(default=5, ge=1, le=20)
     platform: str = Field(default="earth_search", max_length=200)
     area: Optional[str] = Field(default=None, max_length=100_000, description=(
-        "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))
+        "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over bbox"))
 
 
 @router.post("/open-data/imagery", response_model=OpenDataResult)

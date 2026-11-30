@@ -4230,7 +4230,7 @@
        }
       ],
       "default": null,
-      "description": "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"
+      "description": "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"
      }
     },
     "type": "object"

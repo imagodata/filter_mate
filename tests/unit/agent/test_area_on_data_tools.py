@@ -75,3 +75,15 @@ def test_the_accessors_agree_on_what_they_take():
     for name in ("add_elevation", "add_population", "add_osm_features", "search_imagery"):
         for cls in (FilterMateAccessor, InMemoryAccessor):
             assert "area" in inspect.signature(getattr(cls, name)).parameters, (cls.__name__, name)
+
+
+def test_crs_of_the_call_is_the_crs_of_extent_wkt_only():
+    """With an ``area`` (a WKT with no SRID) and a ``crs``, the area was read in the crs of the call: the extent of
+    find_place in degrees with ``crs="EPSG:2154"`` became a square of a few metres in the wrong place, in silence."""
+    resolve = _functions("adapters/public_api/work_area.py")["_resolve"]
+    reads = [node for node in ast.walk(resolve)
+             if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "wkt_crs"]
+    assert reads, "the WKT is read through rules.wkt_crs"
+    for call in reads:
+        names = {node.id for node in ast.walk(call.args[0]) if isinstance(node, ast.Name)}
+        assert "crs" not in names and "crs_of_wkt" in names, names

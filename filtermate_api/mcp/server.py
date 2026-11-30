@@ -1438,7 +1438,7 @@ def build_server(client: FilterMateClient) -> Any:
         limit: Annotated[int, Field(ge=1, le=20, description="Maximum number of scenes")] = 5,
         platform: Annotated[str, Field(max_length=200, description="STAC catalog the user allowed, e.g. earth_search")] = "earth_search",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
-            "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))] = None,
+            "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"))] = None,
     ) -> Dict[str, Any]:
         """Find satellite scenes over an area, newest first, with the GeoTIFF of each one.
 

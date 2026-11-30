@@ -927,9 +927,12 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     if kind != KIND_STAC:
         raise ValueError(f"{platform} is not a satellite imagery catalog")
     from ...core.agent import work_area as rules
+    taken, bbox_given = '', bool(bbox)
     if rules.parse_area(area)[0] != 'empty':
         from .work_area import resolve
-        bbox = resolve(area=area).degrees()
+        found = resolve(area=area)
+        bbox = found.degrees()
+        taken = f"; area: {found.words}" + (" (bbox was ignored: area wins)" if bbox_given else '')
     if not bbox:
         canvas = _canvas()
         wgs84 = QgsCoordinateReferenceSystem('EPSG:4326')
@@ -947,7 +950,7 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     body = stac_search_body(collections or default, list(bbox), start, end, max_cloud, limit)
     payload = _json_answer(platform, f"{base}/search", json.dumps(body).encode('utf-8'), 'application/geo+json')
     scenes = parse_stac_items(payload)
-    return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}", 'datasets': scenes, 'count': len(scenes)}
+    return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}", 'datasets': scenes, 'count': len(scenes)}
 
 
 def add_service_layer(platform: str, typename: str, name: str = '', extra_domains: str = '', area: Any = None,

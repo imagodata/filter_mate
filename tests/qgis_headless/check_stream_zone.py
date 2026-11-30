@@ -436,6 +436,20 @@ def check_area_on_data_tools():
         found = call()
         check(f"the area of the elevation, {label}: that extent, not the data of the project on a map in Lambert 93",
               all(abs(a - b) < 1e-5 for a, b in zip(found, box_wanted)), list(found))
+    # crs is the CRS of extent_wkt and of nothing else: with an area it does not move the extent (F12 of the review).
+    from filter_mate.adapters.public_api import work_area
+    both = work_area.resolve(area=CHATEAUNEUF, crs="EPSG:2154")
+    check("an area (a WKT with no SRID) is not read in the crs of the call: degrees stay degrees on a map in Lambert 93",
+          both.crs.authid() == "EPSG:4326" and abs(both.rect.xMinimum() - 5.892664) < 1e-6, (both.crs.authid(), both.rect.toString()))
+    wrong = work_area.resolve(extent_wkt="POLYGON((100000 6500000, 110000 6500000, 110000 6510000, 100000 6510000, 100000 6500000))",
+                              crs="EPSG:2154")
+    check("extent_wkt still takes the crs of the call", wrong.crs.authid() == "EPSG:2154" and wrong.rect.xMinimum() == 100000.0,
+          wrong.crs.authid())
+    ignored = terrain._area_in_degrees(CHATEAUNEUF, "EPSG:4326", CHATEAUNEUF)
+    check("area and extent_wkt together: the area is taken and the answer says extent_wkt was ignored",
+          "extent_wkt was ignored" in ignored.words and "area wins" in ignored.words, ignored.words)
+    alone = terrain._area_in_degrees(CHATEAUNEUF, "EPSG:4326")
+    check("extent_wkt alone says nothing of the kind", "ignored" not in alone.words, alone.words)
     said = terrain._area_in_degrees("", "", CHATEAUNEUF).words
     check("the answer says the numbers were read in degrees", "degrees" in said and "EPSG:4326" in said, said)
     kept = terrain._area_in_degrees("", "")
