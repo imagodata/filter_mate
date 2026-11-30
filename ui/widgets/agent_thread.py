@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import re
+import sys
 import time
 from typing import Any, Callable, List, Optional, Sequence
 
@@ -164,6 +165,19 @@ class ElidedButton(QPushButton):
 
 
 TYPING_GRACE_S = 1.5  # a key in the line of the agent this recently: the user is writing, a card does not interrupt
+
+
+def types_a_character(text: str, ctrl: bool, alt: bool, meta: bool, mac: bool) -> bool:
+    """Whether a key press writes ``text`` rather than calls a shortcut. AltGr reaches Qt as Ctrl+Alt on Windows (it
+    types @ { [ € \\ on a French or a German keyboard), and Option on macOS as Alt alone: both write. Ctrl alone (Cmd on
+    macOS), Meta, and Alt with a letter elsewhere (a mnemonic) do not."""
+    if not text or not text.isprintable() or meta:
+        return False
+    if ctrl and alt:
+        return True
+    if alt:
+        return mac
+    return not ctrl
 
 
 class ElidedLabel(QLabel):
@@ -473,10 +487,10 @@ class ConfirmCard(QFrame):
         line = self._previous_focus
         if (event.type() == QEvent.Type.KeyPress and not self._done and line is not None
                 and line.objectName() == "lineEdit_agent_input"):
-            text = event.text()
-            chord = event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
-                                         | Qt.KeyboardModifier.MetaModifier)
-            if text and text.isprintable() and not chord:
+            text, modifiers = event.text(), event.modifiers()
+            if types_a_character(text, bool(modifiers & Qt.KeyboardModifier.ControlModifier),
+                                 bool(modifiers & Qt.KeyboardModifier.AltModifier),
+                                 bool(modifiers & Qt.KeyboardModifier.MetaModifier), sys.platform == "darwin"):
                 writing = time.monotonic() - float(getattr(line, "last_key_time", 0.0) or 0.0) < TYPING_GRACE_S
                 if text != " " or writing:
                     try:

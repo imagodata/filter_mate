@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Agent panel (audit of 2026-11-30): the panel no longer freezes when its state changes. The colour of Send (Stop
+  while the agent works and the line is empty) and of the microphone was written in the style sheet of the whole
+  panel: a first letter typed while the agent works, the start and the end of every request and of a dictation
+  polished every answer of the thread again. Measured with answers that hold a table, PyQt6 offscreen: 3.4 s with
+  20 answers, now 0.06 s (a request starting: 2.9 s, now 0.1 s). These colours are in the sheet of their own button.
+- Bubble menus: a menu opened elsewhere than at the pointer (the Menu key, Shift+F10, a point given to `popup`)
+  stays where it was put instead of jumping to the mouse; a bubble near an edge stays on the screen; the menu of
+  Compare opens where the right click is; the screen is read without `QWidget.screen()` (Qt 5.12). A character
+  typed with AltGr (`@`, `{`, `[`, `€`) on a card that took the focus goes back to the line of the agent like any
+  letter. The effort gauge follows the accent colour of the section. The activity mark paints no frame in a
+  minimised window.
 - Agent mark: every state whose points turn shows three of them, as thinking and working do (reading the map after a
   click on the mark, searching, exporting, transcribing had two; responding, editing, navigating and retry one);
   a retry turns its three points in amber.

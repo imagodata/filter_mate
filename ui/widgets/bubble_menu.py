@@ -21,7 +21,9 @@ from __future__ import annotations
 from typing import Dict, Optional
 
 from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from qgis.PyQt.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
+from qgis.PyQt.QtGui import (
+    QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QPainter, QPainterPath, QPen, QPolygonF,
+)
 from qgis.PyQt.QtWidgets import QMenu, QWidget
 
 from ..styles.mockup_design import plugin_is_dark, tokens
@@ -31,10 +33,18 @@ TAIL = 8  # px: the height of the tail
 TAIL_HALF = 7  # px: half the width of the tail at its base
 RADIUS = 12
 SUB_RADIUS = 10  # a submenu, without a tail
+NEAR = SHADOW + TAIL + 4  # px: a menu this close to the pointer was opened at the pointer
 INSET = 6  # px between the bubble and the rows
 HEADER_FONT = 11
 LOOK_NAME = "fm_bubble_look"
 CURSOR = "cursor"  # the anchor of a menu opened at the pointer
+
+
+def screen_area(point: QPoint) -> Optional[QRect]:
+    """The usable rectangle of the screen ``point`` is on; None when Qt knows no screen. Not ``QWidget.screen()``,
+    which QGIS 3.22 on Qt 5.12 does not have."""
+    screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
+    return screen.availableGeometry() if screen is not None else None
 
 
 def look_of(menu: QMenu) -> Optional["_Look"]:
@@ -171,14 +181,20 @@ class _Look(QObject):
         """Turn the tail toward ``anchor`` (a widget, or ``CURSOR``: the pointer) from where the menu was put, and
         bring the menu so close that the tail touches it; no tail when the menu is beside it. A tail that would fall
         on a rounded corner moves the menu sideways instead (a menu at the pointer starts at the pointer)."""
+        frame = self.menu.geometry()
         try:
             if anchor == CURSOR:
-                button = QRect(QCursor.pos(), QSize(1, 1))
+                pointer = QCursor.pos()
+                # Opened elsewhere than at the pointer (the Menu key, Shift+F10, a point given to popup): the menu
+                # stays where it was put, with no tail. It was brought to the mouse, away from what it is the menu of.
+                if not frame.adjusted(-NEAR, -NEAR, NEAR, NEAR).contains(pointer):
+                    self.tail_shown = False
+                    return
+                button = QRect(pointer, QSize(1, 1))
             else:
                 button = QRect(anchor.mapToGlobal(QPoint(0, 0)), anchor.size())
         except RuntimeError:  # the anchor went away
             return
-        frame = self.menu.geometry()
         below = frame.top() >= button.bottom() - SHADOW - TAIL
         above = frame.bottom() <= button.top() + SHADOW + TAIL
         lowest = SHADOW + self.radius + TAIL_HALF
@@ -193,7 +209,16 @@ class _Look(QObject):
             y = button.bottom() + 2 - SHADOW
         else:
             y = button.top() - 2 - frame.height() + SHADOW
-        self.menu.move(frame.x() - shift, y)
+        x = frame.x() - shift
+        area = screen_area(button.center())
+        if area is not None and frame.width() - 2 * SHADOW <= area.width():
+            # The bubble stays on the screen (its shadow may hang out of it): near an edge the tail leaves the centre
+            # of the anchor instead, as far as the rounded corner lets it.
+            bounded = max(area.left() - SHADOW, min(x, area.right() + 1 + SHADOW - frame.width()))
+            if bounded != x:
+                self.tail_x = max(lowest, min(frame.width() - lowest, button.center().x() - bounded))
+                x = bounded
+        self.menu.move(x, y)
 
     # --- the drawing ---------------------------------------------------------------------------------------------
 
@@ -303,7 +328,7 @@ class BubbleMenu(QMenu):
         look = self._look
         origin = anchor.mapToGlobal(QPoint(0, 0))
         center_x = origin.x() + anchor.width() // 2
-        screen = anchor.screen().availableGeometry() if hasattr(anchor, "screen") and anchor.screen() else None
+        screen = screen_area(QPoint(center_x, origin.y()))
         size = self.sizeHint()
         look.tail_up = not (screen is not None
                             and origin.y() + anchor.height() + size.height() - SHADOW - TAIL > screen.bottom())

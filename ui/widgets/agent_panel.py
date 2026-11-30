@@ -1871,15 +1871,12 @@ class AgentPanel(QFrame):
             f"QPushButton#pushButton_agent_queued_push {{ border: none; background: transparent;"
             f" color: {palette['fm_accent']}; padding: 0 4px; min-height: 0; min-width: 0; }}"
             f"QToolButton#toolButton_agent_send {{ min-width: {INPUT_HEIGHT}px; max-width: {INPUT_HEIGHT}px;"
-            f" min-height: {INPUT_HEIGHT}px; max-height: {INPUT_HEIGHT}px; border: none; border-radius: 6px;"
-            f" background: {send_color}; }}"
+            f" min-height: {INPUT_HEIGHT}px; max-height: {INPUT_HEIGHT}px; border: none; border-radius: 6px; }}"
             "QToolButton#widget_agent_activity { min-width: 32px; max-width: 32px; min-height: 32px;"
             " max-height: 32px; border: none; background: transparent; }"
             f"QToolButton#toolButton_agent_microphone {{ min-width: {INPUT_HEIGHT - 2}px; max-width: {INPUT_HEIGHT - 2}px;"
-            f" min-height: {INPUT_HEIGHT - 2}px; max-height: {INPUT_HEIGHT - 2}px; border: 1px solid {mic_color};"
+            f" min-height: {INPUT_HEIGHT - 2}px; max-height: {INPUT_HEIGHT - 2}px;"
             f" border-radius: 6px; background: {palette['fm_field']}; }}"
-            f"QToolButton#toolButton_agent_microphone:focus {{ border-color: {palette['fm_accent']}; }}"
-            f"QLabel#label_agent_speech {{ color: {mic_color}; }}"
             f"QFrame#frame_agent_speech {{ background: {palette['fm_group']}; border: 1px solid"
             f" {palette['fm_group_border']}; border-radius: 6px; padding: 0; }}"
             "QLabel#label_agent_speech { border: none; background: transparent; }"
@@ -2000,6 +1997,18 @@ class AgentPanel(QFrame):
                 self.setStyleSheet(sheet)
             finally:
                 self._styling = False
+        # What changes with the state (Send or Stop, the microphone at rest, recording, transcribing) is in the sheet
+        # of its own widget: in the sheet of the panel, a first letter typed while the agent works, each start and end
+        # of a request or of a dictation polished every answer of the thread again (5 s with 20 answers, 2026-11-30).
+        # A widget's own sheet wins over the panel's whatever the state: the focus ring of the microphone is here too.
+        for widget, own in (
+                (self.send_button, f"QToolButton#toolButton_agent_send {{ background: {send_color}; }}"),
+                (self.microphone_button,
+                 f"QToolButton#toolButton_agent_microphone {{ border: 1px solid {mic_color}; }}"
+                 f"QToolButton#toolButton_agent_microphone:focus {{ border-color: {palette['fm_accent']}; }}"),
+                (self.speech_label, f"QLabel#label_agent_speech {{ color: {mic_color}; }}")):
+            if widget.styleSheet() != own:
+                widget.setStyleSheet(own)
         self.thread.refresh_look()
         send = render_icon("agent_stop" if stopping else "agent_send", dark, palette["fm_accent_text"])
         if send is not None:
@@ -2129,7 +2138,7 @@ class AgentPanel(QFrame):
         self.effort_button.setAccessibleDescription(tooltip)
         dark = self._dark()
         # The gauge shows the level: filled up to it, its needle there; dashed for the default of the model.
-        color = tokens(dark)["fm_accent" if self._effort else "fm_icon"]
+        color = self._tokens()["fm_accent" if self._effort else "fm_icon"]  # the accent of the section, as Send
         icon = render_icon(effort_icon_key(self._effort), dark, color)
         self.effort_button.setIcon(icon if icon is not None else self.style().standardIcon(
             QStyle.StandardPixmap.SP_ComputerIcon))
