@@ -40,6 +40,8 @@ def test_every_color_holds_its_contrast_on_the_surfaces_of_the_theme(color, dark
         assert accent.contrast(derived["fm_accent"], base[surface]) >= accent.MIN_TEXT, (color, surface)
     assert accent.contrast(derived["fm_accent_text"], derived["fm_accent"]) >= accent.MIN_TEXT  # a primary button
     assert accent.contrast(base["fm_text"], derived["fm_active"]) >= accent.MIN_BODY  # the bubble
+    assert accent.contrast(base["fm_text_muted"], derived["fm_active"]) >= accent.MIN_TEXT  # a selected row's subtitle
+    assert accent.contrast(derived["fm_accent"], derived["fm_active"]) >= 3  # the accent as the border of a chip
 
 
 @pytest.mark.parametrize("dark", [False, True])
@@ -71,6 +73,20 @@ def test_a_color_is_read_only_as_rrggbb():
     assert accent.valid(None) is None
 
 
+def test_nothing_is_read_for_the_default_option(monkeypatch):
+    reads = []
+    monkeypatch.setattr(accent, "system_accent", lambda: reads.append(1) or "#e3008c")
+    accent.refresh()
+    monkeypatch.setitem(accent._state, "source", accent.PLUGIN)
+    accent.agent_tokens(False)
+    accent.refresh()
+    assert reads == []
+    monkeypatch.setattr(accent, "source", lambda: accent.SYSTEM)
+    accent.agent_tokens(False)
+    accent.agent_tokens(True)
+    assert reads == [1]  # read once, whatever the number of calls
+
+
 def test_the_color_of_the_plugin_by_default_and_whenever_nothing_can_be_read(monkeypatch):
     plugin = design.tokens(False)
     monkeypatch.setitem(accent._state, "source", accent.PLUGIN)
@@ -95,5 +111,6 @@ def test_a_reader_that_fails_gives_none_not_an_error(monkeypatch):
 def test_a_derivation_that_fails_falls_back_on_the_plugin(monkeypatch):
     monkeypatch.setitem(accent._state, "source", accent.SYSTEM)
     monkeypatch.setattr(accent, "current_system", lambda: "#e3008c")
+    monkeypatch.setattr(accent, "_derived", {})
     monkeypatch.setattr(accent, "derive", lambda *args: 1 / 0)
     assert accent.agent_tokens(True) == design.tokens(True)

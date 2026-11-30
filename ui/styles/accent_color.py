@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The accent color of the AGENT section: FilterMate's blue, or the accent color of the system when the user asks.
 
-An option of the settings of the agent (Provider > Advanced, ``filter_mate/agent/accent_source``): ``plugin`` (the
+An option of the settings of the agent (Provider tab, ``filter_mate/agent/accent_source``): ``plugin`` (the
 default, so an update changes the look of nobody) or ``system``. With ``system`` the tokens of the thread and of the
 panel (``agent_tokens``) take the accent of the system, made to hold the contrast the grammar needs
 (``docs/AGENT_THREAD_GRAMMAR.md``) on the surfaces of the theme, whatever the color is (a bright yellow, a gray, a pink).
@@ -104,7 +104,8 @@ def derive(accent: str, base: Dict[str, str], dark: bool) -> Dict[str, str]:
     text = max((_LIGHT_TEXT, _DARK_TEXT), key=lambda candidate: contrast(candidate, chosen))
     share = 0.30 if dark else 0.20
     tint = mix(base["fm_list"], chosen, share)
-    while contrast(base["fm_text"], tint) < MIN_BODY and share > 0.04:
+    while share > 0.04 and (contrast(base["fm_text"], tint) < MIN_BODY or contrast(base["fm_text_muted"], tint) < MIN_TEXT
+                            or contrast(chosen, tint) < 3):  # text, muted text on selected rows, accent as a border
         share -= 0.02
         tint = mix(base["fm_list"], chosen, share)
     return {"fm_accent": chosen, "fm_accent_text": text, "fm_active": tint,
@@ -173,6 +174,7 @@ def system_accent() -> Optional[str]:
 
 # --- the option -------------------------------------------------------------------------------------------------------
 
+_derived: Dict[Tuple[str, bool], Dict[str, str]] = {}  # (accent, dark) -> derived tokens: the same many times
 _state = {"system": None, "read": False, "source": None}
 
 
@@ -193,15 +195,17 @@ def set_source(value: str) -> None:
     QSettings().setValue(SETTINGS_KEY, _state["source"])
 
 
-def refresh() -> Optional[str]:
-    """Read the color of the system again (a palette or a theme changed, the panel was shown); the color found."""
-    _state["system"], _state["read"], _state["source"] = system_accent(), True, None  # the option is read again too
-    return _state["system"]
+def refresh() -> None:
+    """Forget what was read (a palette or a theme changed, the panel was shown, the option changed): the color of the
+    system and the option are read again the next time they are needed, so nothing is read for the default option."""
+    _state["system"], _state["read"], _state["source"] = None, False, None
 
 
 def current_system() -> Optional[str]:
-    """The color of the system as last read (read once if never)."""
-    return _state["system"] if _state["read"] else refresh()
+    """The color of the system as read since the last ``refresh`` (read when first needed)."""
+    if not _state["read"]:
+        _state["system"], _state["read"] = system_accent(), True
+    return _state["system"]
 
 
 def agent_tokens(dark: bool) -> Dict[str, str]:
@@ -214,7 +218,12 @@ def agent_tokens(dark: bool) -> Dict[str, str]:
     if not accent:
         return base
     try:
-        base.update(derive(accent, base, dark))
+        key = (accent, dark)
+        if key not in _derived:
+            if len(_derived) > 64:
+                _derived.clear()
+            _derived[key] = derive(accent, base, dark)
+        base.update(_derived[key])
     except Exception:  # noqa: BLE001 - the color of the plugin, never an error
         logger.debug("Accent color: not derived", exc_info=True)
         return tokens(dark)

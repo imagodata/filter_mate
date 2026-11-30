@@ -333,16 +333,15 @@ Rules worth keeping:
   detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and a local model
   has none. While a request runs, the line at the foot of the thread says what Enter and Ctrl+Shift+Enter do
   (*Enter: tell the agent now…*); the longer sentence is its tooltip.
-- **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Provider >
-  Advanced): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
+- **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Provider tab,
+  under the choice of what Enter does): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
   panel and of the thread (`AgentPanel._tokens`) then take the accent of the system: on Windows the one the user picked in
   the Windows settings, read in the registry (`DWM\AccentColor`, then `Explorer\Accent\AccentColorMenu`, then
   `DWM\ColorizationColor`: the palette of Qt 5 only gives the classic selection blue); elsewhere the `Accent` role of the
   palette (Qt 6.6 and later), else its `Highlight`. Whatever the color (yellow, gray, pink), `derive` keeps its
   lightness only as far as needed for 4.5:1 against the surfaces of the theme, picks black or white for the text of a
   primary button, tints the bubble so that the text keeps 7:1; a reader that fails gives the color of FilterMate,
-  silently. It applies at once to the open thread, and again when the panel is shown or Qt reports a palette or theme
-  change. The setting says which color the system gives. Scope: this section (bubbles, cards that hold the turn,
+  silently. It applies at once to the open thread, and again when the panel is shown or Qt reports a change of palette. The setting says which color the system gives. Scope: this section (bubbles, cards that hold the turn,
   primary buttons, links, the send button); the rest of the dock keeps its colors.
 - **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*).
 - **A source that is not ticked**: the notes of the prompt tell the model to say so and to call `show_settings_link`
@@ -361,7 +360,7 @@ Rules worth keeping:
   asks only missing questions that change the choice, preserves prior decisions and refines a concrete proposal.
   Selecting an option does not apply it. An existing explicit implementation request still follows its normal
   permissions without another redundant approval loop. The skill works with only `ask_user` available.
-  The setting **Advanced Designer workspace** (Settings > Provider > Advanced) remembers an independent preference.
+  The setting **Advanced Designer workspace** (Settings > Provider tab) remembers an independent preference.
   The commands of the line, `/ideas`, `/styles`, `/layout` and `/themes` (type `/` in the line: they are listed with
   the skills), write an editable request in place of what was typed, without sending it or changing
   Answer/Propose/Act; `/brainstorm` loads the skill. The switch is applied when the settings are saved, which is not

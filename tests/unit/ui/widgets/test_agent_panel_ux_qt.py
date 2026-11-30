@@ -977,15 +977,16 @@ def test_the_pace_after_a_request_is_the_effort_then_and_a_static_mark_is_not_re
 
 def test_the_system_accent_colors_the_thread_at_once_and_the_plugin_color_comes_back(monkeypatch):
     accent = panel_module.accent_color
+    monkeypatch.setattr(accent, "source", lambda: accent.PLUGIN)  # not the settings of this computer
+    monkeypatch.setattr(accent, "refresh", lambda: None)
+    monkeypatch.setattr(accent, "current_system", lambda: None)
     panel = _ready_panel()
     panel.add_user("une demande")
-    monkeypatch.setitem(accent._state, "source", accent.PLUGIN)
     panel.refresh_accent()
     bubble = panel.thread.findChild(QtWidgets.QLabel, "label_agent_request")
     plugin_sheet = bubble.styleSheet()
-    monkeypatch.setitem(accent._state, "source", accent.SYSTEM)
-    monkeypatch.setattr(accent, "refresh", lambda: "#e3008c")  # what the system gives now
-    monkeypatch.setattr(accent, "current_system", lambda: "#e3008c")
+    monkeypatch.setattr(accent, "source", lambda: accent.SYSTEM)
+    monkeypatch.setattr(accent, "current_system", lambda: "#e3008c")  # what the system gives now
     panel.refresh_accent()
     derived = accent.derive("#e3008c", panel._tokens(), panel._dark())["fm_active"]
     assert bubble.styleSheet() != plugin_sheet and derived in bubble.styleSheet()

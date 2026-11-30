@@ -5,12 +5,12 @@ All notable changes to FilterMate will be documented in this file.
 ## [Unreleased]
 
 - Agent, the accent color of the conversation can be the accent color of the system (5.1.4; setting *Accent color of the
-  conversation* in Provider > Advanced: *FilterMate color*, the default, or *System accent color*). On Windows it is the
+  conversation* in Provider tab: *FilterMate color*, the default, or *System accent color*). On Windows it is the
   color picked in the Windows settings, read in the registry; elsewhere the accent of the palette of Qt (6.6 and later) or
   its highlight; a color that cannot be read gives FilterMate's, silently. The color is made to hold 4.5:1 on the
   surfaces of the theme whatever it is (a yellow is darkened on the light theme, a dark blue lightened on the dark
   one, its hue kept), the text of a button of the accent is black or white as the color needs, the bubble is tinted so
-  that its text keeps 7:1. It applies at once to the open thread and follows a change of palette or theme. Bubbles,
+  that its text keeps 7:1. It applies at once to the open thread and follows a change of palette. Bubbles,
   cards that hold the turn, buttons, links and the send button follow it; the rest of the dock does not. 5 strings in
   the 34 languages. Tests: `tests/unit/ui/styles/test_agent_accent_color.py` (the contrast of 29 typical colors in both
   themes, the registry values, the fallbacks).

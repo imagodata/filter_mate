@@ -2549,6 +2549,7 @@ class AgentPanel(QFrame):
         self.status.setStyleSheet(f"color: {danger};" if error else "")
         self.status.setText(text)
         self.status.setToolTip(plain_tooltip(tooltip))
+        self.status.setAccessibleDescription(tooltip)  # a tooltip is not read by a screen reader
         self.status.setVisible(bool(text))
         self.fix_button.setVisible(offer_settings)
 

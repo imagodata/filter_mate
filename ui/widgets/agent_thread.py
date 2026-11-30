@@ -578,6 +578,8 @@ class MemoryCard(QFrame):
             role = (look_of.PRIMARY if rank == 0 else look_of.REFUSE if key in self.REFUSALS else look_of.NEUTRAL)
             _sheet(button, look_of.button(role, palette, dark))
         _sheet(self.undo_button, look_of.button(look_of.LINK, palette, dark))
+
+
 class QuestionCard(QFrame):
     """The questions of ``ask_user`` in the thread: choices to click (one, or several when the question says so),
     a free "Other" the panel always adds, and Answer once each question has one. The controller waits for
@@ -1042,8 +1044,8 @@ class ChartView(QWidget):
 
 class ChartCard(QFrame):
     """A chart the agent drew (level DONE): its title, the chart, where its data comes from, and under it the user's own
-    actions: *Save as* PNG, JPG, SVG or PDF on the left, *Add to a layout* on the right (links, so they do not read as
-    the next step of the request)."""
+    actions: *Save as* PNG, JPG, SVG or PDF, then *Add to a layout* under them (links, so they do not read as the next step of
+    the request)."""
 
     def __init__(self, title: str, svg: str, caption: str, palette: dict, dark: bool, parent: QWidget,
                  on_save: Optional[Callable[[str], None]] = None,
@@ -1077,6 +1079,8 @@ class ChartCard(QFrame):
             self._buttons.append(button)
             row.addWidget(button)
         row.addStretch(1)
+        layout_row = QHBoxLayout()  # a row of its own: the longest translations (French, German) do not fit beside the formats
+        layout_row.setContentsMargins(0, 0, 0, 0)
         layout_button = QPushButton(_tr("Add to a layout"), self)
         layout_button.setObjectName("pushButton_agent_chart_layout")
         layout_button.setToolTip(plain_tooltip(_tr("Put the chart in a print layout of the project; it is drawn again "
@@ -1086,8 +1090,10 @@ class ChartCard(QFrame):
         else:
             layout_button.setVisible(False)
         self._buttons.append(layout_button)
-        row.addWidget(layout_button)
+        layout_row.addWidget(layout_button)
+        layout_row.addStretch(1)
         column.addLayout(row)
+        column.addLayout(layout_row)
         self.restyle(palette, dark)
 
     def restyle(self, palette: dict, dark: bool) -> None:
@@ -1438,6 +1444,7 @@ class AgentThread(QScrollArea):
         the whole of it for who wants more than the line says."""
         self._hint.setText(text)
         self._hint.setToolTip(plain_tooltip(tooltip))
+        self._hint.setAccessibleDescription(tooltip)
         _sheet(self._hint, look_of.text("consequence", self._palette_of()))
         self._hint.setVisible(bool(text))
         self._fit_timer.start()
