@@ -18,8 +18,23 @@ accepted, not of what is refused:
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
+# The providers whose algorithms run inside QGIS, in code FilterMate knows: QGIS itself, and FilterMate. A model runs
+# through its steps, each checked as its own algorithm. Every other provider (GDAL, GRASS, SAGA, OTB, PDAL, R, the
+# scripts of the user, the provider of another plugin) hands its parameters to a command line, a shell script or code
+# nobody read here: a text written by a model would be part of that command. Seen in QGIS 3.44 (audit of 2026-11-30):
+# grass:v.extract writes "where" between double quotes in a /bin/sh script, unescaped; gdal:contour splits FIELD_NAME
+# into arguments; gdal:buffervectors puts GEOMETRY in a -sql.
+IN_PROCESS_PROVIDERS = frozenset({"native", "qgis", "3d", "filtermate"})
+MODEL_PROVIDERS = frozenset({"model", "project"})  # the models of the profile, and those kept in the project
+# What may be handed to a program outside QGIS besides a number and a flag: a simple name. No space (an argument of
+# its own), no quote, no $ ` \ % & | ; < > ( ), and never a leading "-" (an option).
+_INERT = re.compile(r"[A-Za-z0-9_#][A-Za-z0-9_.:+#-]{0,127}\Z")
+OUTSIDE_TEXT = ("it would be handed to a program outside QGIS, which takes only a number, true or false, or a simple "
+                "name there (letters, digits and _ . : + - #, no space). Prepare the data inside QGIS first: a filter, "
+                "or a native algorithm such as native:extractbyexpression")
 # Known in-process raster writers. Other providers' vector memory capability is read from their provider flag.
 MEMORY_PROVIDERS = frozenset({"native", "qgis"})
 # What makes a layer: FilterMate gives each a managed destination, never a path from the model.
@@ -106,6 +121,26 @@ def refusal(algorithm_id: str, provider_id: str, parameters: Sequence[Parameter]
     if not any(kind in LAYER_DESTINATIONS for _, kind, _ in parameters) and algorithm_id not in VALUE_ALGORITHMS:
         return "it makes no layer: it acts on the project or on a data source in place"
     return ""
+
+
+def runs_outside(provider_id: str) -> bool:
+    """Whether the algorithms of this provider run outside the code of QGIS and FilterMate. A model does not, as a
+    provider: its steps are asked one by one."""
+    return provider_id not in IN_PROCESS_PROVIDERS and provider_id not in MODEL_PROVIDERS
+
+
+def outside_value_problem(value: Any) -> str:
+    """Why ``value`` cannot be given to an algorithm that runs outside QGIS; "" when it can.
+
+    A number, a flag, nothing, a simple name, or a list of those (the rows of a matrix, several fields, a range).
+    """
+    if value is None or isinstance(value, (bool, int, float)):
+        return ""
+    if isinstance(value, str):
+        return "" if value == "" or _INERT.match(value) else OUTSIDE_TEXT
+    if isinstance(value, (list, tuple)):
+        return next((problem for problem in map(outside_value_problem, value) if problem), "")
+    return OUTSIDE_TEXT
 
 
 def forced_values(algorithm_id: str) -> Dict[str, Any]:
