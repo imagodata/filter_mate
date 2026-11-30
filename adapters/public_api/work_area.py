@@ -267,7 +267,8 @@ def resolve(area: Any = None, extent_wkt: str = "", crs: str = "", bbox: Optiona
     Args:
         area: A layer of the project (name or id), a WKT (``SRID=2154;POLYGON(...)`` names its CRS), a box
             ``[west, south, east, north]`` in degrees, or the words ``project`` / ``view`` to force a rung.
-        extent_wkt, crs: The older way to give a WKT and its CRS (the map's CRS when ``crs`` is empty).
+        extent_wkt, crs: The older way to give a WKT and its CRS. With no CRS said, a WKT is in the CRS of the map,
+            unless the map is projected and the numbers are degrees (``rules.wkt_crs``: the extent of find_place).
         bbox: The older box in degrees (``search_imagery``).
 
     Raises:
@@ -289,10 +290,15 @@ def resolve(area: Any = None, extent_wkt: str = "", crs: str = "", bbox: Optiona
         geometry = QgsGeometry.fromWkt(wkt)
         if geometry.isNull() or geometry.isEmpty():
             raise ValueError("the WKT of the area could not be read")
-        source = _given_crs(authid or crs, _map_crs())
+        rect, map_crs = geometry.boundingBox(), _map_crs()
+        read_in = rules.wkt_crs(authid or crs, (rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()),
+                                map_crs.isValid(), map_crs.isValid() and map_crs.isGeographic())
+        source = _given_crs(read_in, map_crs)
         if not source.isValid():
             raise ValueError("give the crs of the area: the map has none")
-        return _checked(ResolvedArea(rules.GIVEN, "the area given", geometry.boundingBox(), source))
+        guessed = bool(read_in) and not (authid or crs or "").strip()  # said, so that a wrong guess can be seen
+        words = "the area given, read in degrees (EPSG:4326)" if guessed else "the area given"
+        return _checked(ResolvedArea(rules.GIVEN, words, rect, source))
     if kind == "box":
         west, south, east, north = value
         if not (-180 <= west <= east <= 180 and -90 <= south <= north <= 90):

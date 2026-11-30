@@ -98,3 +98,33 @@ class TestTheAreaTheUserChose:
 
     def test_a_kind_it_does_not_know_is_not_kept(self):
         assert w.choice_text("given", "x") == "" and w.choice_text("layer", "") == ""
+
+
+class TestAWktWithNoCrs:
+    """find_place answers its extent in degrees, as a WKT with no SRID; given as ``area`` on a map in Lambert 93 or in
+    Web Mercator it was read in metres: an empty copy, or the wrong area (audit of 2026-11-30)."""
+
+    def test_the_extent_of_a_place_reads_as_degrees(self):
+        assert w.reads_as_degrees(1.35, 43.53, 1.52, 43.67)       # Toulouse, as find_place gives it
+        assert w.reads_as_degrees(-180, -90, 180, 90)
+        assert w.reads_as_degrees(2.35, 48.85, 2.35, 48.85)       # a point: the tool that needs an area says so
+
+    @pytest.mark.parametrize("box", [
+        (570000.0, 6270000.0, 580000.0, 6285000.0),               # the same city in EPSG:2154
+        (150000.0, 5400000.0, 170000.0, 5420000.0),               # in EPSG:3857
+        (1.52, 43.53, 1.35, 43.67), (1.35, 43.67, 1.52, 43.53),   # not a rectangle
+        (-181.0, 0.0, 0.0, 1.0), (0.0, 0.0, 1.0, 90.5),
+        (float("nan"), 0.0, 1.0, 1.0), (0.0, 0.0, float("inf"), 1.0),
+    ])
+    def test_anything_else_does_not(self, box):
+        assert not w.reads_as_degrees(*box)
+
+    @pytest.mark.parametrize("named, map_valid, map_geographic, box, expected", [
+        ("", True, False, (1.35, 43.53, 1.52, 43.67), "EPSG:4326"),   # a projected map: the place, in degrees
+        ("", False, False, (1.35, 43.53, 1.52, 43.67), "EPSG:4326"),  # an empty project has no CRS yet
+        ("", True, True, (1.35, 43.53, 1.52, 43.67), ""),             # a map in degrees: its own CRS, as before
+        ("", True, False, (570000.0, 6270000.0, 580000.0, 6285000.0), ""),  # the view of map_context
+        ("EPSG:2154", True, False, (1.0, 43.0, 2.0, 44.0), "EPSG:2154"),    # what the request says is never guessed
+    ])
+    def test_the_crs_a_wkt_is_read_in(self, named, map_valid, map_geographic, box, expected):
+        assert w.wkt_crs(named, box, map_valid, map_geographic) == expected

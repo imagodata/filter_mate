@@ -274,6 +274,31 @@ def check_cascade(control, port):
     check("the older extent_wkt + crs is accepted", wkt.kind == rules.GIVEN and wkt.crs.authid() == "EPSG:3857")
     ewkt = work_area.resolve(area=f"SRID=3857;{box(0, 0, 10, 10)}")
     check("a WKT with its SRID needs no crs", ewkt.crs.authid() == "EPSG:3857")
+    # The extent of find_place is a WKT in degrees with no SRID (audit of 2026-11-30: read in the metres of the map,
+    # the copy was empty). On a projected map its numbers say what it is; the view of map_context is far out of them.
+    from qgis.core import QgsCoordinateReferenceSystem
+    before = project.crs()
+    place = box(1.35, 43.53, 1.52, 43.67)  # Toulouse, as find_place gives it
+    for authid in ("EPSG:2154", "EPSG:3857"):
+        project.setCrs(QgsCoordinateReferenceSystem(authid))
+        found = work_area.resolve(area=place)
+        check(f"the extent of a place given as area on a map in {authid} is read in degrees, and said",
+              found.crs.authid() == "EPSG:4326" and "degrees" in found.words, (found.crs.authid(), found.words))
+        older = work_area.resolve(extent_wkt=place)
+        check(f"the same through the older extent_wkt with no crs ({authid})", older.crs.authid() == "EPSG:4326",
+              older.crs.authid())
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
+    lambert = work_area.resolve(area=box(570000, 6270000, 580000, 6285000))
+    check("a WKT in the metres of the map stays in the CRS of the map", lambert.crs.authid() == "EPSG:2154"
+          and "degrees" not in lambert.words, (lambert.crs.authid(), lambert.words))
+    west, south, east, north = work_area.resolve(area=place).degrees()
+    check("the tools of the globe get the place, not a few metres near the origin of the map",
+          abs(west - 1.35) < 1e-6 and abs(north - 43.67) < 1e-6, (west, south, east, north))
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:4171"))
+    geographic = work_area.resolve(area=place)
+    check("on a map in degrees, a WKT with no CRS is in the CRS of the map, as before",
+          geographic.crs.authid() == "EPSG:4171" and "degrees" not in geographic.words, geographic.crs.authid())
+    project.setCrs(before)
     degrees = work_area.resolve(area=[1.0, 43.0, 2.0, 44.0]).degrees()
     check("the same area in degrees for the tools of the globe", degrees == [1.0, 43.0, 2.0, 44.0], degrees)
     both = work_area.resolve(area="project")
