@@ -15916,6 +15916,11 @@ Carpeta: {6}</translation>
         <translation>La capa s'ha retallat per l'extensió d'un filtre per una altra capa: la còpia conserva aquesta extensió, i el retall ja no és un filtre de la capa.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>La còpia només conserva el que ha deixat el filtre de la capa: treure el filtre no recupera la resta, tornar al servei sí.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>El filtre de {0} barreja un retall per extensió amb altres condicions que una còpia no pot conservar: la capa es queda al seu servei. Desfiltra-la i després copia-la de nou.</translation>

@@ -15916,6 +15916,11 @@ Folder: {6}</translation>
         <translation>Pinutol ang layer ayon sa extent ng filter mula sa ibang layer: hawak ng kopya ang extent na iyon, at hindi na filter ng layer ang pagputol.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Ang kopya ay may hawak lang ng itinira ng filter ng layer: hindi ibinabalik ng pag-clear sa filter ang iba pa, pero ibinabalik ito ng pagbalik sa serbisyo.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Pinaghahalo ng filter ng {0} ang pagputol ayon sa extent at ang iba pang kondisyon na hindi maiingatan ng kopya: nananatili ang layer sa serbisyo nito. Alisin ang filter nito, pagkatapos ay kopyahin itong muli.</translation>

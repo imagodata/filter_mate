@@ -254,7 +254,7 @@ def _count_before_copying(layer, plan) -> None:
     if plan.kind != 'features' or plan.area is None:
         return
     from ...adapters.qgis import service_area
-    counted = service_area.count(layer, plan.area, filtered=bool(plan.server_filter))
+    counted = service_area.count(layer, plan.area, filtered=False)
     if counted.reason == 'canceled':  # Stop while the server was asked: nothing is copied
         raise ValueError(f"'{layer.name()}' was not copied: canceled")
     if counted.reason.startswith('it took more than'):

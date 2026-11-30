@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>Слоят беше изрязан по обхвата на филтър от друг слой: копието съдържа този обхват и изрязването вече не е филтър на слоя.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Копието съдържа само онова, което филтърът на слоя е оставил: изчистването на филтъра не връща останалото, а връщането към услугата го връща.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Филтърът на {0} смесва изрязване по обхват с други условия, които копието не може да запази: слоят остава на своята услуга. Премахнете му филтъра, след това го копирайте отново.</translation>

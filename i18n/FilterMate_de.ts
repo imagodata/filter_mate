@@ -15916,6 +15916,11 @@ Ordner: {6}</translation>
         <translation>Der Layer wurde auf die Ausdehnung eines Filters durch einen anderen Layer zugeschnitten: Die Kopie enthält diese Ausdehnung, und der Zuschnitt ist kein Filter des Layers mehr.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Die Kopie enthält nur das, was der Filter des Layers übrig ließ: Das Entfernen des Filters bringt den Rest nicht zurück, die Rückkehr zum Dienst schon.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Der Filter von {0} vermischt einen Zuschnitt nach Ausdehnung mit anderen Bedingungen, die eine Kopie nicht beibehalten kann: Der Layer bleibt auf seinem Dienst. Entfernen Sie den Filter und kopieren Sie den Layer dann erneut.</translation>

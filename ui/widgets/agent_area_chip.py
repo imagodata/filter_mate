@@ -48,6 +48,9 @@ class AreaChip(QToolButton):
         self._full = ""  # the text of the chip before it is cut to the room it has
         self._sheet = ""
         self._connected = False
+        self._made = []
+        self._stale = False
+        self._watched = set()
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(SETTLE_MS)
@@ -85,12 +88,24 @@ class AreaChip(QToolButton):
         return _tr("None"), _tr("none yet: the project holds no data and the map shows nothing")
 
     def refresh(self) -> None:
-        """Say the area in force now (read again when the project changes)."""
+        """Say the area in force now (read again when the project changes; a chip nobody sees waits to be shown)."""
+        if not self.isVisible() and self._full:
+            self._stale = True
+            return
+        self._stale = False
         kind, name, chosen = self.state()
         short, _long = self._words(kind, name)
         self._full = _tr("Area: {0}").format(short)
         self._fit_text()
-        self.setProperty("fm_chosen", bool(chosen))
+        if self.property("fm_chosen") != bool(chosen):
+            self.setProperty("fm_chosen", bool(chosen))
+            self.style().unpolish(self)  # the border of a choice is a rule on the property
+            self.style().polish(self)
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().showEvent(event)
+        if self._stale:
+            self.refresh()
 
     def event(self, event) -> bool:  # noqa: N802 - Qt name
         if event.type() == QEvent.Type.ToolTip:
@@ -107,13 +122,17 @@ class AreaChip(QToolButton):
     def _fill_menu(self) -> None:
         from ...adapters.public_api import work_area
         menu = self._menu
+        for old in self._made:  # what the last opening made: menu.clear() leaves the group and the submenu alive
+            old.deleteLater()
+        self._made = []
         menu.clear()
         kind, value = rules.parse_choice(work_area.choice())
         group = QActionGroup(menu)
         group.setExclusive(True)
+        self._made.append(group)
 
         def add(title: str, chosen: bool, kind_: str, value_: str = "", parent=None) -> None:
-            action = (parent or menu).addAction(title)
+            action = (parent or menu).addAction(title.replace("&", "&&"))  # a name is no shortcut
             action.setCheckable(True)
             action.setChecked(chosen)
             group.addAction(action)
@@ -122,8 +141,9 @@ class AreaChip(QToolButton):
         add(_tr("Automatic (the project, else the map)"), kind == rules.CHOSEN_AUTO, rules.CHOSEN_AUTO)
         add(_tr("Data of the project"), kind == rules.CHOSEN_PROJECT, rules.CHOSEN_PROJECT)
         add(_tr("Visible map"), kind == rules.CHOSEN_VIEW, rules.CHOSEN_VIEW)
-        layers: List[Tuple[str, str]] = work_area.layer_choices()
+        layers: List[Tuple[str, str]] = work_area.layer_choices(chosen=value if kind == rules.CHOSEN_LAYER else "")
         submenu = menu.addMenu(_tr("A layer of the project"))
+        self._made.append(submenu)
         if not layers:
             submenu.addAction(_tr("No layer has an extent here")).setEnabled(False)
         for layer_id, name in layers:
@@ -142,11 +162,26 @@ class AreaChip(QToolButton):
         try:
             from qgis.core import QgsProject
             project = QgsProject.instance()
-            for signal in (project.layersAdded, project.layersRemoved, project.readProject, project.cleared):
+            for signal in (project.layersRemoved, project.readProject, project.cleared):
                 signal.connect(self._later)
+            project.layersAdded.connect(self._watch)
+            self._watch(list(project.mapLayers().values()))
             self._connected = True
         except Exception:  # no project here (a test of the widget alone): the chip says it when it is opened
             self._connected = False
+
+    def _watch(self, layers) -> None:
+        """A layer added changes the area now and again when it is copied or cut (its source or its filter changes)."""
+        for layer in layers:
+            try:
+                if layer.id() not in self._watched:
+                    self._watched.add(layer.id())
+                    layer.dataSourceChanged.connect(self._later)
+                    if hasattr(layer, "subsetStringChanged"):
+                        layer.subsetStringChanged.connect(self._later)
+            except (RuntimeError, AttributeError):
+                continue
+        self._later()
 
     def _later(self, *_args) -> None:
         self._timer.start()
@@ -178,8 +213,9 @@ class AreaChip(QToolButton):
         self._fit_text()
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
-        hint = super().sizeHint()
-        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 26, CHIP_HEIGHT)  # the padding, the border, and a little room if self._full else hint
+        if not self._full:
+            return super().sizeHint()
+        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 26, CHIP_HEIGHT)  # the padding, the border, a little room
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
         return QSize(CHIP_HEIGHT, CHIP_HEIGHT)  # in a narrow row it shrinks to a few letters, never pushes the others out

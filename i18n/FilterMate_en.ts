@@ -15921,6 +15921,11 @@ Folder: {6}</translation>
         <translation>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</translation>

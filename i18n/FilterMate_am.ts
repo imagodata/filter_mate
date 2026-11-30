@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>ንብርብሩ በሌላ ንብርብር ማጣሪያ ክልል ተቆርጦ ነበር፦ ቅጂው ያንን ክልል ይይዛል፣ መቁረጡም ከንብርብሩ ማጣሪያ አይደለም።</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>ቅጂው የያዘው የንብርብሩ ማጣሪያ ያቆያቸውን ብቻ ነው፦ ማጣሪያውን ማጽዳት የቀሩትን አይመልስም፣ ወደ አገልግሎቱ መመለስ ግን ይመልሳል።</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>የ{0} ማጣሪያ በክልል መቁረጥን ቅጂ ሊይዛቸው ከማይችሉ ሌሎች ሁኔታዎች ጋር ቀላቅሏል፦ ንብርብሩ በአገልግሎቱ ላይ ይቆያል። ማጣሪያውን አንሱ፣ ከዚያ እንደገና ይቅዱት።</translation>

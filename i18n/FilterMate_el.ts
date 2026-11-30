@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>Το επίπεδο αποκόπηκε με την έκταση ενός φίλτρου από άλλο επίπεδο: το αντίγραφο διατηρεί αυτή την έκταση και η αποκοπή δεν είναι πλέον φίλτρο του επιπέδου.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Το αντίγραφο περιέχει μόνο ό,τι κράτησε το φίλτρο του επιπέδου: η εκκαθάριση του φίλτρου δεν επαναφέρει τα υπόλοιπα, η επιστροφή στην υπηρεσία τα επαναφέρει.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Το φίλτρο του {0} συνδυάζει μια αποκοπή κατά έκταση με άλλες συνθήκες που ένα αντίγραφο δεν μπορεί να διατηρήσει: το επίπεδο παραμένει στην υπηρεσία του. Αφαιρέστε το φίλτρο του και μετά αντιγράψτε το ξανά.</translation>

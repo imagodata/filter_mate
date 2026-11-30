@@ -181,7 +181,7 @@ def test_a_prefered_official_source_goes_to_the_service_not_to_osm():
     "Ajoute les parcelles cadastrales de Toulouse.",
     "Charge le cadastre de Blagnac.",
     "Add the cadastral parcels of Albi to the map.",
-    "Affiche les parcelles de la commune de Muret.",
+    "Charge les parcelles de la commune de Muret.",
     "Download the parcels in Colomiers.",
 ])
 def test_the_cadastre_and_its_parcels_bring_the_service_and_its_skill(text):
@@ -189,8 +189,18 @@ def test_the_cadastre_and_its_parcels_bring_the_service_and_its_skill(text):
     assert "add_service_layer" in offer.tools and "open-data" in offer.skills, text
 
 
-def test_a_parcel_layer_the_project_holds_is_not_a_request_for_the_service():
-    assert "add_service_layer" not in decide("Mets la couche des parcelles sous celle des routes.").tools
+@pytest.mark.parametrize("text", [
+    "Mets la couche des parcelles sous celle des routes.",
+    "Affiche les parcelles de plus de 500 m2 en rouge.",
+    "Montre les parcelles de la couche PCI qui touchent la route.",
+    "Show the parcels of my layer larger than one hectare.",
+    "Get the parcels in the selection and count them.",
+    "Affiche la référence cadastrale des parcelles sélectionnées.",
+    "Ajoute un champ surface aux parcelles de la couche.",
+    "Add a buffer of 10 m to the parcels of the layer.",
+])
+def test_a_parcel_layer_the_project_holds_is_not_a_request_for_the_service(text):
+    assert "add_service_layer" not in decide(text).tools, text
 
 
 def test_a_skill_of_a_connector_request_is_not_joined():

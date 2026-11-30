@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>Шар було обрізано за охопленням фільтра іншим шаром: копія містить це охоплення, а обрізання більше не є фільтром шару.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Копія містить лише те, що залишив фільтр шару: скидання фільтра решту не повертає, а повернення до сервісу повертає.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Фільтр шару {0} поєднує обрізання за охопленням з іншими умовами, які копія не може зберегти: шар залишається на своєму сервісі. Зніміть із нього фільтр, а потім скопіюйте його знову.</translation>

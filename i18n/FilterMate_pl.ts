@@ -15916,6 +15916,11 @@ Folder: {6}</translation>
         <translation>Warstwa została przycięta do zasięgu filtru przez inną warstwę: kopia zawiera ten zasięg, a przycięcie nie jest już filtrem warstwy.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopia zawiera tylko to, co zostawił filtr warstwy: wyczyszczenie filtru nie przywraca reszty, powrót do usługi — tak.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Filtr warstwy {0} łączy przycięcie do zasięgu z innymi warunkami, których kopia nie może zachować: warstwa pozostaje przy swojej usłudze. Usuń jej filtr, a następnie skopiuj ją ponownie.</translation>

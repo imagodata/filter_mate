@@ -15916,6 +15916,11 @@ Mappa: {6}</translation>
         <translation>A réteget egy másik réteg általi szűrés kiterjedésére vágták ki: a másolat ezt a kiterjedést tartalmazza, és a kivágás már nem a réteg szűrője.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>A másolat csak azt tartalmazza, amit a réteg szűrője meghagyott: a szűrő törlése nem hozza vissza a többit, a szolgáltatáshoz való visszatérés igen.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>A(z) {0} szűrője a kiterjedés szerinti kivágást olyan más feltételekkel keveri, amelyeket egy másolat nem tud megőrizni: a réteg a szolgáltatásán marad. Szüntesse meg a szűrését, majd másolja le újra.</translation>

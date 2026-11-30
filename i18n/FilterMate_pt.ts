@@ -15916,6 +15916,11 @@ Pasta: {6}</translation>
         <translation>A camada foi recortada pela extensão de um filtro por outra camada: a cópia guarda essa extensão, e o recorte já não é um filtro da camada.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>A cópia guarda apenas o que o filtro da camada manteve: limpar o filtro não traz o resto de volta, voltar ao serviço traz.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>O filtro de {0} mistura um recorte por extensão com outras condições que uma cópia não consegue manter: a camada fica no seu serviço. Desfiltre-a e depois copie-a de novo.</translation>

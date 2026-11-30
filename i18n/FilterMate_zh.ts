@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>该图层曾按另一个图层过滤的范围被裁剪：副本保留该范围，该裁剪不再是图层的过滤器。</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>副本只保留图层的过滤器留下的内容：清除过滤器不会恢复其余部分，返回服务则可以。</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>{0} 的过滤器将按范围裁剪与副本无法保留的其他条件混合在一起：该图层仍留在其服务上。请取消其过滤，然后重新复制。</translation>

@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>이 레이어는 다른 레이어에 의한 필터의 범위로 잘려 있었습니다. 복사본은 그 범위를 담고 있으며, 이 자르기는 더 이상 레이어의 필터가 아닙니다.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>복사본에는 레이어의 필터가 남긴 것만 들어 있습니다. 필터를 해제해도 나머지는 돌아오지 않으며, 서비스로 돌아가면 돌아옵니다.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>{0}의 필터는 범위로 자르기를 복사본이 유지할 수 없는 다른 조건과 섞고 있습니다. 레이어는 서비스에 그대로 남습니다. 필터를 해제한 다음 다시 복사하세요.</translation>

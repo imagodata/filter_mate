@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>परत को किसी दूसरी परत के फ़िल्टर के विस्तार से काटा गया था: प्रतिलिपि में वही विस्तार है, और यह कटाई अब परत का फ़िल्टर नहीं है।</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>प्रतिलिपि में केवल वही है जो परत के फ़िल्टर ने रखा: फ़िल्टर हटाने से बाकी वापस नहीं आता, सेवा पर वापस जाने से आता है।</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>{0} का फ़िल्टर विस्तार से कटाई को ऐसी अन्य शर्तों के साथ मिलाता है जिन्हें प्रतिलिपि सुरक्षित नहीं रख सकती: परत अपनी सेवा पर ही रहती है। इसका फ़िल्टर हटाएँ, फिर दोबारा प्रतिलिपि बनाएँ।</translation>

@@ -15916,6 +15916,11 @@ Map: {6}</translation>
         <translation>De laag was uitgesneden op de extent van een filter door een andere laag: de kopie bevat die extent en de uitsnede is geen filter van de laag meer.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>De kopie bevat alleen wat het filter van de laag heeft overgehouden: het filter wissen brengt de rest niet terug, terug naar de dienst gaan wel.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Het filter van {0} combineert een uitsnede op extent met andere voorwaarden die een kopie niet kan behouden: de laag blijft op zijn dienst. Verwijder het filter en kopieer de laag daarna opnieuw.</translation>

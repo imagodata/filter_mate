@@ -15826,6 +15826,11 @@ Dossier : {6}</translation>
         <translation>La couche a été découpée par l'emprise d'un filtre par une autre couche : la copie garde cette emprise, et la découpe n'est plus un filtre de la couche.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>La copie ne garde que ce que le filtre de la couche a retenu : effacer le filtre ne ramène pas le reste, revenir au service le ramène.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Le filtre de {0} mêle une découpe par emprise à d'autres conditions qu'une copie ne peut pas conserver : la couche reste sur son service. Défiltrez-la, puis copiez-la de nouveau.</translation>

@@ -15916,6 +15916,11 @@ Mappe: {6}</translation>
         <translation>Laget blev afskåret efter udstrækningen af et filter fra et andet lag: kopien indeholder den udstrækning, og afskæringen er ikke længere et filter på laget.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopien indeholder kun det, som lagets filter beholdt: at fjerne filteret bringer ikke resten tilbage, men det gør tilbagevenden til tjenesten.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Filteret på {0} blander en afskæring efter udstrækning med andre betingelser, som en kopi ikke kan bevare: laget bliver på sin tjeneste. Fjern filteret, og kopier det derefter igen.</translation>

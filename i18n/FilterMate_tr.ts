@@ -15916,6 +15916,11 @@ Klasör: {6}</translation>
         <translation>Katman, başka bir katmanla filtrelemenin kapsamına göre kesilmişti: kopya bu kapsamı tutar ve kesim artık katmanın filtresi değildir.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopya yalnızca katmanın filtresinin tuttuklarını içerir: filtreyi temizlemek geri kalanı getirmez, hizmete dönmek getirir.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>{0} katmanının filtresi kapsama göre kesmeyi bir kopyanın koruyamayacağı başka koşullarla karıştırıyor: katman hizmetinde kalır. Filtresini kaldırın, sonra yeniden kopyalayın.</translation>

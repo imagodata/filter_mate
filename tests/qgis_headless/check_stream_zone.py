@@ -173,6 +173,22 @@ def check_add_service(control, port):
           asked and sum(entry["sent"] for entry in asked) < 1000, [entry["sent"] for entry in fixture.ASKED])
     hits = [entry for entry in fixture.ASKED if entry["hits"]]
     check("a filter at the add: the area was counted once (not again by the copy)", len(hits) == 1, len(hits))
+    from filter_mate.adapters.qgis import stream_copy as copies
+    from filter_mate.adapters.public_api import stream_copy as copy_tool
+    record = copies.record_of(layer)
+    check("a filter at the add: the copy says it holds only what the filter kept", record is not None and record.server_filter
+          and any("only what the filter" in note for note in record.notes), record and (record.server_filter, record.notes))
+    again_answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Encore", area=f"SRID=3857;{large}",
+                                             filter='"num" < 900')
+    check("asking again: the note says the copy holds only what its filter kept, and how to read the rest",
+          again_answer.get("existing") and "only what its filter kept" in again_answer["note"]
+          and "action back" in again_answer["note"] and "local_copy with action back first" in again_answer["note"],
+          again_answer.get("note"))
+    del fixture.ASKED[:]
+    recopied = copy_tool.local_copy(layer.id(), action="again")
+    check("copy again: under the same filter, 800 features, not the whole area",
+          recopied.get("feature_count") == 800 and sum(entry["sent"] for entry in fixture.ASKED if not entry["hits"]) < 1000,
+          (recopied.get("feature_count"), [entry["sent"] for entry in fixture.ASKED]))
     clean(project)
     answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Filtrées en flux", area=f"SRID=3857;{large}",
                                        filter='"num" < 3000')
@@ -384,18 +400,48 @@ def check_gzip():
           "unpack to more than" in refused, refused)
     liar = os.path.join(folder, "liar.json.gz")
     data = bytearray(open(path, "rb").read())
-    data[-4:] = (0).to_bytes(4, "little")  # it says it unpacks to nothing: that is not believed
+    data[-4:] = (0).to_bytes(4, "little")  # a trailer that says it unpacks to nothing: not believed, not read
     open(liar, "wb").write(bytes(data))
-    check("the size a gzip declares is not trusted: it is counted", project_control._local_source(liar, "vector")
-          .startswith("/vsigzip/"))
-    plain = os.path.join(folder, "plain.json.gz")
-    open(plain, "wb").write(b"not gzip at all, but long enough to have a trailer")
     try:
-        project_control._local_source(plain, "vector")
+        project_control._local_source(liar, "vector")
         refused = ""
     except ValueError as exc:
         refused = str(exc)
-    check("a file that is not gzip is refused", "not a gzip" in refused, refused)
+    check("a gzip whose trailer lies is refused, never read", "not a gzip" in refused, refused)
+    two = os.path.join(folder, "two.json.gz")
+    first = gzip.compress(json.dumps({"type": "FeatureCollection", "features": []}).encode())
+    open(two, "wb").write(first + gzip.compress(b"0" * 40_000_000))  # a harmless member, then a bomb
+    project_control.MAX_UNZIPPED = 10_000_000
+    try:
+        project_control._local_source(two, "vector")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    finally:
+        project_control.MAX_UNZIPPED = kept
+    check("a bomb after a first member is counted too", "unpack to more than" in refused, refused)
+    cut = os.path.join(folder, "cut.json.gz")
+    open(cut, "wb").write(open(path, "rb").read()[:200])
+    try:
+        project_control._local_source(cut, "vector")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("a gzip that stops before its end is refused", "stops before its end" in refused, refused)
+    flat = os.path.join(folder, "flat.json.gz")
+    open(flat, "w").write(json.dumps(collection))  # a server that unpacked it on the way (Content-Encoding: gzip)
+    source = project_control._local_source(flat, "vector")
+    layer = QgsVectorLayer(source, "parcelles", "ogr")
+    check("a file already unpacked under a .gz name is read as it is", source.endswith("flat.json") and layer.isValid()
+          and layer.featureCount() == 37, (source, layer.isValid()))
+    binary = os.path.join(folder, "binary.json.gz")
+    open(binary, "wb").write(b"\x00\x01\x02 not gzip, not text")
+    try:
+        project_control._local_source(binary, "vector")
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    check("a file that is neither gzip nor text is refused", "not a gzip" in refused, refused)
 
 
 def main():

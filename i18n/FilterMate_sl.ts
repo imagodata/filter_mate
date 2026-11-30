@@ -15916,6 +15916,11 @@ Mapa: {6}</translation>
         <translation>Plast je bila obrezana po obsegu filtra z drugo plastjo: kopija vsebuje ta obseg, obrez pa ni več filter plasti.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopija vsebuje samo tisto, kar je filter plasti obdržal: odstranitev filtra preostalega ne vrne, vrnitev k storitvi pa ga vrne.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Filter plasti {0} meša obrez po obsegu z drugimi pogoji, ki jih kopija ne more ohraniti: plast ostane na svoji storitvi. Odstranite ji filter, nato jo znova kopirajte.</translation>

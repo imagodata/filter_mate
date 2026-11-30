@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>قُصّت الطبقة بامتداد تصفية بطبقة أخرى: تحتفظ النسخة بهذا الامتداد، ولم يعد القص تصفية للطبقة.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>تحتفظ النسخة فقط بما أبقته تصفية الطبقة: مسح التصفية لا يعيد الباقي، أما العودة إلى الخدمة فتعيده.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>تخلط تصفية {0} بين القص بامتداد وشروط أخرى لا تستطيع النسخة الاحتفاظ بها: تبقى الطبقة على خدمتها. ألغِ تصفيتها، ثم انسخها من جديد.</translation>

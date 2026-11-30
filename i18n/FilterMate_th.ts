@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>เลเยอร์ถูกตัดตามขอบเขตของการกรองโดยเลเยอร์อื่น สำเนาเก็บขอบเขตนั้นไว้ และการตัดนี้ไม่ใช่ตัวกรองของเลเยอร์อีกต่อไป</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>สำเนามีเฉพาะสิ่งที่ตัวกรองของเลเยอร์เก็บไว้ การล้างตัวกรองไม่ได้นำส่วนที่เหลือกลับมา แต่การกลับไปที่บริการจะนำกลับมา</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>ตัวกรองของ {0} ผสมการตัดตามขอบเขตเข้ากับเงื่อนไขอื่นที่สำเนาเก็บไว้ไม่ได้ เลเยอร์จึงยังอยู่กับบริการของมัน โปรดยกเลิกการกรองเลเยอร์ แล้วคัดลอกอีกครั้ง</translation>

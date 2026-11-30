@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>Слой был обрезан по экстенту фильтра другим слоем: копия содержит этот экстент, а обрезка больше не является фильтром слоя.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Копия содержит только то, что оставил фильтр слоя: сброс фильтра не вернёт остальное, а возврат к сервису вернёт.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Фильтр слоя {0} сочетает обрезку по экстенту с другими условиями, которые копия не может сохранить: слой остаётся на своём сервисе. Снимите с него фильтр, затем скопируйте его снова.</translation>

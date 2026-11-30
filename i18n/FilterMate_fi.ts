@@ -15916,6 +15916,11 @@ Kansio: {6}</translation>
         <translation>Taso rajattiin toisen tason suodatuksen laajuuteen: kopio sisältää sen laajuuden, eikä rajaus ole enää tason suodatus.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopio sisältää vain sen, minkä tason suodatus jätti: suodatuksen poistaminen ei tuo loppuja takaisin, mutta palaaminen palveluun tuo.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Tason {0} suodatus yhdistää laajuuteen rajaamisen muihin ehtoihin, joita kopio ei voi säilyttää: taso pysyy palvelussaan. Poista tason suodatus ja kopioi se sitten uudelleen.</translation>

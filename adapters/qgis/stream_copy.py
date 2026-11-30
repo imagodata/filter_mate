@@ -478,7 +478,8 @@ class StreamCopyTask(QgsTask):
         return rules.LocalCopy(
             kind=self.plan.kind, stream_source=self.plan.source, stream_provider=self.plan.provider,
             path=self.plan.path, extent=(area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum()), crs=crs,
-            captured=datetime.datetime.now().isoformat(timespec='seconds'), subset=self.plan.subset, **values)
+            captured=datetime.datetime.now().isoformat(timespec='seconds'), subset=self.plan.subset,
+            server_filter=bool(self.plan.server_filter and self.plan.kind == rules.KIND_FEATURES), **values)
 
     def _copy_image(self) -> rules.LocalCopy:
         from .coverage_layers.raster_materialization import materialize_web_map
@@ -585,6 +586,9 @@ class StreamCopyTask(QgsTask):
         if plan.clipped:
             notes.append(_tr("The layer was cut by the extent of a cross filter: the copy holds that extent, and "
                              "the cut is no longer a filter of the layer."))
+        if plan.server_filter:
+            notes.append(_tr("The copy holds only what the filter of the layer kept: clearing the filter does not bring "
+                             "the rest back, going back to the service does."))
         return self._record(complete=complete, features=written[0], notes=tuple(notes))
 
     def finished(self, result: bool) -> None:  # main thread
@@ -1095,7 +1099,8 @@ def recopy_plan(layer, in_memory: bool = False) -> Tuple[CopyPlan, Optional[rule
     area = QgsRectangle(*record.extent)
     # A WMS draws at any resolution: twice the detail of a screen as wide as the first copy gives its resolution.
     width = int(round(area.width() / (2 * record.resolution))) if record.resolution > 0 else 0
-    plan = plan_copy(layer, area, crs, width, in_memory=in_memory or data_store.is_managed(record.path))
+    plan = plan_copy(layer, area, crs, width, in_memory=in_memory or data_store.is_managed(record.path),
+                     server_filter=record.server_filter)  # a copy of what a filter kept is copied again under it
     if plan.refusal:
         back_to(layer, record)
         return plan, record

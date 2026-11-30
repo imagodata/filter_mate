@@ -15916,6 +15916,11 @@ Cartella: {6}</translation>
         <translation>Il layer è stato ritagliato con l'estensione di un filtro da un altro layer: la copia contiene quell'estensione e il ritaglio non è più un filtro del layer.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>La copia contiene solo ciò che il filtro del layer ha lasciato: rimuovere il filtro non riporta indietro il resto, tornare al servizio sì.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Il filtro di {0} mescola un ritaglio per estensione con altre condizioni che una copia non può mantenere: il layer resta sul suo servizio. Rimuovi il filtro, poi copialo di nuovo.</translation>

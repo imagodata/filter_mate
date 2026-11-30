@@ -15916,6 +15916,11 @@ Thư mục: {6}</translation>
         <translation>Lớp đã được cắt theo phạm vi của bộ lọc bởi một lớp khác: bản sao giữ phạm vi đó, và việc cắt không còn là bộ lọc của lớp.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Bản sao chỉ giữ những gì bộ lọc của lớp đã giữ lại: xóa bộ lọc không đưa phần còn lại trở về, còn quay lại dịch vụ thì có.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Bộ lọc của {0} trộn việc cắt theo phạm vi với các điều kiện khác mà bản sao không thể giữ lại: lớp vẫn ở trên dịch vụ của nó. Hãy bỏ lọc, rồi sao chép lại.</translation>

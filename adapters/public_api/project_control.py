@@ -673,36 +673,72 @@ def _gzip_source(path: str) -> str:
     """A text file compressed whole (``.json.gz``) as GDAL reads it, in place, through ``/vsigzip/``.
 
     What it unpacks to is counted before GDAL is let read it, as the declared sizes of a zip are (a layer is read on
-    the main thread, and a compressed bomb would freeze it): the stream is unpacked here, counted and dropped, and
-    stopped as soon as it passes ``MAX_UNZIPPED``. The size a gzip declares in its last four bytes is not trusted.
+    the main thread, and a compressed bomb would freeze it): the stream is unpacked here, member after member, counted
+    and dropped, and stopped as soon as it passes ``MAX_UNZIPPED``. The size a gzip declares in its last four bytes is
+    not trusted. A file a server gave already unpacked (``Content-Encoding: gzip``, which Qt undoes) is plain text under
+    a ``.gz`` name: it is renamed and read as it is.
 
     Raises:
-        ValueError: A file that is not gzip, or one that would unpack to more than ``MAX_UNZIPPED``; the copy is removed.
+        ValueError: A file that is not gzip nor text, a truncated one, or one that would unpack to more than
+            ``MAX_UNZIPPED``; the copy is removed.
     """
     import zlib
-    inflater = zlib.decompressobj(wbits=31)  # gzip only
+    problem = ''
     unpacked = 0
+    plain = False
     try:
         with open(path, 'rb') as stream:
-            while True:
-                chunk = stream.read(1 << 20)
-                if not chunk:
-                    break
-                while chunk:
-                    unpacked += len(inflater.decompress(chunk, 1 << 20))
-                    if unpacked > MAX_UNZIPPED:
-                        _discard(path)
-                        raise ValueError(f"this file would unpack to more than {megabytes(MAX_UNZIPPED)}: {_SMALLER}")
-                    chunk = inflater.unconsumed_tail
-                if inflater.eof:
-                    break
+            head = stream.read(4096)
+            plain = head[:2] != b'\x1f\x8b'
+            if plain:
+                problem = '' if _looks_like_text(head) else "its server sent something that is not a gzip file"
+            else:
+                stream.seek(0)
+                inflater, unfinished = zlib.decompressobj(wbits=31), True  # a member is open until its trailer is read
+                while not problem:
+                    chunk = stream.read(1 << 20)
+                    if not chunk:
+                        break
+                    while chunk and not problem:
+                        if not unfinished:
+                            chunk = chunk.lstrip(b'\0')  # the padding some tools leave after a member
+                            if not chunk:
+                                break
+                            inflater, unfinished = zlib.decompressobj(wbits=31), True
+                        unpacked += len(inflater.decompress(chunk, 1 << 20))
+                        if unpacked > MAX_UNZIPPED:
+                            problem = f"this file would unpack to more than {megabytes(MAX_UNZIPPED)}: {_SMALLER}"
+                        elif inflater.eof:
+                            chunk, unfinished = inflater.unused_data, False
+                        else:
+                            chunk = inflater.unconsumed_tail
+                if not problem and (unfinished or not unpacked):
+                    problem = "its server sent a gzip file that stops before its end"
     except (OSError, zlib.error):
-        _discard(path)
-        raise ValueError("its server sent something that is not a gzip file") from None
-    if not unpacked:
-        _discard(path)
-        raise ValueError("its server sent something that is not a gzip file")
+        problem = "its server sent something that is not a gzip file"
+    if problem:
+        _discard(path)  # after the file is closed: Windows keeps an open file
+        raise ValueError(problem)
+    if plain:
+        renamed = path[:-3]
+        try:
+            os.replace(path, renamed)
+        except OSError:
+            _discard(path)
+            raise ValueError("the file could not be written in the temporary folder of QGIS") from None
+        return renamed
     return '/vsigzip/' + path.replace('\\', '/')
+
+
+def _looks_like_text(head: bytes) -> bool:
+    """Whether the first bytes of a file are text (no NUL byte; UTF-8 up to a cut character at the end)."""
+    if not head or b'\0' in head:
+        return False
+    try:
+        head.decode('utf-8')
+    except UnicodeDecodeError as exc:
+        return exc.start >= len(head) - 3
+    return True
 
 
 @contextmanager
@@ -770,7 +806,7 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
         else:
             copy = _download(url, found, checked)
             opened = _local_source(copy, kind)
-        stem = found.name.rsplit('.', 1)[0]
+        stem = (found.name[:-3] if found.name.lower().endswith('.gz') else found.name).rsplit('.', 1)[0]
         title = title or (stem if stem != 'layer' else '')  # an export with no file name keeps the end of its link
     title = title or source.rsplit('/', 1)[-1].split('?', 1)[0][:80] or 'layer'
     with _gdal_time_limits(remote and not copy):
@@ -972,8 +1008,10 @@ def _filter_service_layer(layer, expression: str) -> None:
         if not reason:
             from ..qgis.server_filter_translation import last_server_filter_error
             reason = last_server_filter_error(layer) or "the server cannot apply it"
-        raise ValueError(f"the filter was not applied and the layer was not added: {reason}. Write it with the fields "
-                         "of the layer in double quotes, comparisons, AND / OR, IN, LIKE")
+        reason = reason.rstrip(' .')
+        advice = ("" if "QGIS" in reason else ". Write it with the fields of the layer in double quotes, comparisons, "
+                  "AND / OR, IN, LIKE")  # a QGIS too old to ask a server for a filter is not a filter badly written
+        raise ValueError(f"the filter was not applied and the layer was not added: {reason}{advice}")
 
 
 def _service_zone(area, extent_wkt: str, crs: str):
@@ -1123,9 +1161,18 @@ def _already_there(layer, area_asked: bool = False, filter_asked: bool = False) 
     answer = _summary(layer, count_features=False)
     answer['existing'] = True
     subset = layer.subsetString() if hasattr(layer, 'subsetString') else ''
-    held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
+    from ..qgis import stream_copy
+    record = stream_copy.record_of(layer)
+    kept = record is not None and record.server_filter  # a copy of what a filter kept: the rest is on the service only
+    if kept:
+        held = (f" It is a copy that holds only what its filter kept ({record.subset[:200]}): clear_filters does not "
+                "bring the rest back, local_copy with action back reads the whole service.")
+    else:
+        held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
     other = " The area asked was not applied to it." if area_asked else ''
-    other += " The filter asked was not applied to it: apply_filter does." if filter_asked else ''
+    if filter_asked:
+        other += (" The filter asked was not applied to it: local_copy with action back first, then apply_filter." if kept
+                  else " The filter asked was not applied to it: apply_filter does.")
     answer['note'] = (f"'{layer.name()}' already reads this layer of the service: it was not added again.{held}{other} One "
                       "layer holds one area: to work on another area of it, local_copy it (action back first when it is "
                       "a copy, then action copy with the area), never add it again.")

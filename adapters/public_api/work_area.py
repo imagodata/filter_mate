@@ -246,15 +246,18 @@ def _chosen_area(project) -> Optional[ResolvedArea]:
     return None
 
 
-def layer_choices(project=None, limit: int = 40) -> List[Tuple[str, str]]:
-    """``(id, name)`` of the layers of the project that hold data here (an extent to take), by name, at most ``limit``."""
+def layer_choices(project=None, limit: int = 40, chosen: str = "") -> List[Tuple[str, str]]:
+    """``(id, name)`` of the layers of the project that hold data here (an extent to take), by name, at most ``limit``;
+    the layer ``chosen`` (an id) is always among them."""
     from qgis.core import QgsProject
     project = project or QgsProject.instance()
     found = []
     for layer in project.mapLayers().values():
         if data_extent(layer) is not None:
             found.append((layer.id(), layer.name()))
-    return sorted(found, key=lambda item: item[1].lower())[:limit]
+    found.sort(key=lambda item: item[1].lower())
+    kept = found[:limit]
+    return kept + [item for item in found[limit:] if item[0] == chosen]
 
 
 def resolve(area: Any = None, extent_wkt: str = "", crs: str = "", bbox: Optional[List[float]] = None,

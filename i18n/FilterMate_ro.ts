@@ -15916,6 +15916,11 @@ Dosar: {6}</translation>
         <translation>Stratul a fost decupat după extinderea unui filtru prin alt strat: copia păstrează acea extindere, iar decuparea nu mai este un filtru al stratului.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Copia păstrează doar ce a reținut filtrul stratului: eliminarea filtrului nu readuce restul, întoarcerea la serviciu îl readuce.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Filtrul stratului {0} amestecă o decupare după extindere cu alte condiții pe care o copie nu le poate păstra: stratul rămâne pe serviciul său. Elimină-i filtrul, apoi copiază-l din nou.</translation>

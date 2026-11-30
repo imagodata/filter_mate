@@ -15916,6 +15916,11 @@ Folder: {6}</translation>
         <translation>Lapisan dipotong mengikut liputan penapis oleh lapisan lain: salinan menyimpan liputan itu, dan pemotongan tersebut bukan lagi penapis lapisan.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Salinan hanya menyimpan apa yang dikekalkan oleh penapis lapisan: mengalih keluar penapis tidak mengembalikan selebihnya, kembali ke perkhidmatan mengembalikannya.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Penapis {0} mencampurkan pemotongan mengikut liputan dengan syarat lain yang tidak dapat dikekalkan oleh salinan: lapisan kekal pada perkhidmatannya. Nyahtapiskannya, kemudian salin semula.</translation>

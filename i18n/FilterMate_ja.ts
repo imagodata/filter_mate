@@ -15916,6 +15916,11 @@ Folder: {6}</source>
         <translation>このレイヤーは、別のレイヤーによるフィルターの範囲で切り抜かれていました。コピーにはその範囲が含まれ、切り抜きはもうレイヤーのフィルターではありません。</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>コピーには、レイヤーのフィルターが残したものだけが含まれます。フィルターを解除しても残りは戻りませんが、サービスに戻すと戻ります。</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>{0} のフィルターは、範囲による切り抜きを、コピーでは保持できないほかの条件と組み合わせています。レイヤーはサービスのままです。フィルターを解除してから、もう一度コピーしてください。</translation>

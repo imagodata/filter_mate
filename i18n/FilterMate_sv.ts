@@ -15916,6 +15916,11 @@ Mapp: {6}</translation>
         <translation>Lagret beskars efter utbredningen av ett filter från ett annat lager: kopian innehåller den utbredningen, och beskärningen är inte längre ett filter för lagret.</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Kopian innehåller bara det som lagrets filter behöll: att ta bort filtret för inte tillbaka resten, men att gå tillbaka till tjänsten gör det.</translation>
+    </message>
+    <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>
         <source>The filter of {0} mixes a cut by extent with other conditions a copy cannot keep: it stays on its service. Unfilter it, then copy it again.</source>
         <translation>Filtret för {0} blandar en beskärning efter utbredning med andra villkor som en kopia inte kan behålla: lagret stannar kvar på sin tjänst. Ta bort filtret och kopiera sedan lagret igen.</translation>
