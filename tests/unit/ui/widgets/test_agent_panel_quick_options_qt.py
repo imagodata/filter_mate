@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The menu "⋯" of the AGENT panel (5.1.4), on real Qt5/Qt6 widgets (offscreen): six entries, the sources ticked, the
+"""The menu "⋯" of the AGENT panel (5.1.4), on real Qt5/Qt6 widgets (offscreen): six entries (the work area among them), the sources ticked, the
 providers set up with the current one checked, the reasoning effort under Model, the menu open during a turn.
 
 Loaded under a private package with ``qgis.PyQt`` pointing at the installed binding for the import only (the root
@@ -81,10 +81,13 @@ def _texts(menu):
     return [action.text() for action in menu.actions() if not action.isSeparator()]
 
 
-def test_the_menu_has_six_entries_and_two_levels():
+def test_the_menu_has_the_work_area_after_the_model_and_two_levels():
     panel = _filled()
     root = panel.more_button.menu()
-    assert _texts(root) == ["Sources", "Model", "Save project and layers…", "Settings…", "Help"]
+    texts = _texts(root)
+    assert len(texts) == 6 and texts[2].startswith("Area: ")  # the work area chip of the row, a submenu since 5.1.5
+    assert texts[:2] + texts[3:] == ["Sources", "Model", "Save project and layers…", "Settings…", "Help"]
+    assert panel.area_menu.menuAction() is root.actions()[2] and not hasattr(panel, "area_chip")
     assert _texts(panel.help_menu) == ["How FilterMate works", "Set up FilterMate…", "Give feedback…"]
     # what went to the row, the History and the settings is not repeated in the menu
     everything = _texts(root) + _texts(panel.help_menu) + _texts(panel.sources_menu) + _texts(panel.models_menu)
@@ -92,6 +95,22 @@ def test_the_menu_has_six_entries_and_two_levels():
                  "Brainstorm a solution…", "MCP server of the plugin", "Microphone settings…", "Agent settings"):
         assert gone not in everything
     assert not hasattr(panel, "mcp_action") and not hasattr(panel, "designer_action")
+
+
+def test_the_work_area_is_read_when_the_menu_opens_not_when_the_panel_is_built(monkeypatch):
+    from importlib import import_module
+    work_area = import_module(f"{_PKG}.adapters.public_api.work_area")
+    calls = []
+
+    def resolve(**_kwargs):
+        calls.append(1)
+        raise TypeError("a project that is not one")  # a mocked QgsProject: the menu must not crash on it
+
+    monkeypatch.setattr(work_area, "resolve", resolve)
+    panel = _filled()
+    assert calls == []
+    panel.more_button.menu().aboutToShow.emit()
+    assert calls and panel.area_menu.title() == "Area: None (automatic)"
 
 
 def test_the_network_mark_has_a_menu_of_its_own_that_is_not_the_menu_of_the_agent():

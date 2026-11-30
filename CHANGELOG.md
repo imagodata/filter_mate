@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The work area of the agent moves from the row under the line to the menu "⋯". The chip "Area: ..." is gone: the area is
+  automatic (the project, else the visible map) unless the user chooses, and the submenu **Area** of the menu "⋯"
+  (`ui/widgets/agent_area_menu.py`) says what it is now in its title (`Area: Project (automatic)`, `Area: Map`) and
+  offers automatic, the data of the project, the visible map or one layer. Nothing changes for the tools or for the
+  choice kept in the project file. No new string: the 34 catalogs already hold them. Test: `check_agent_area_menu.py`.
 - Agent, the activity mark moves without a restart: its points in orbit and its ring are painted over the still mark
   (QPainter, about 60 frames a second while something moves, no timer once it is still) from a motion that carries its
   angle and its breath from one state to the next; a change of state, of pace (the reasoning effort), of theme or of

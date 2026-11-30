@@ -47,84 +47,84 @@
 <context>
     <name>AgentAreaChip</name>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
         <source>the layer '{0}'</source>
         <translation>stratul '{0}'</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="128"/>
         <source>No layer has an extent here</source>
         <translation>Niciun strat nu are o extindere aici</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="126"/>
         <source>A layer of the project</source>
         <translation>Un strat al proiectului</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="124"/>
         <source>Visible map</source>
         <translation>Harta vizibilă</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="123"/>
         <source>Data of the project</source>
         <translation>Datele proiectului</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="122"/>
         <source>Automatic (the project, else the map)</source>
         <translation>Automată (proiectul, altfel harta)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="101"/>
         <source>Work area of the agent: {0}.
 It is where the agent adds or copies data when the request names no place. Click to change it.</source>
         <translation>Zona de lucru a agentului: {0}.
 Aici adaugă sau copiază agentul date atunci când cererea nu numește niciun loc. Faceți clic pentru a o schimba.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (automatic)</source>
         <translation>{0} (automată)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="100"/>
         <source>{0} (chosen)</source>
         <translation>{0} (aleasă)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="91"/>
         <source>Area: {0}</source>
         <translation>Zonă: {0}</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>none yet: the project holds no data and the map shows nothing</source>
         <translation>încă niciuna: proiectul nu conține date, iar harta nu arată nimic</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="85"/>
         <source>None</source>
         <translation>Niciuna</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>the visible map</source>
         <translation>harta vizibilă</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="84"/>
         <source>Map</source>
         <translation>Hartă</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>the data of the project</source>
         <translation>datele proiectului</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <location filename="../ui/widgets/agent_area_menu.py" line="82"/>
         <source>Project</source>
         <translation>Proiect</translation>
     </message>
