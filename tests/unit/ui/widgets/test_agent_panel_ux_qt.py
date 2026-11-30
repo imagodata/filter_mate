@@ -116,9 +116,9 @@ def test_network_icon_follows_drafts_voice_and_paused_queue_without_hiding_after
     panel.show()
     _APP.processEvents()
     icon = panel.activity_icon
-    assert icon.isVisible() and icon.display_phase == 'idle' and not icon._renderer.animated()
+    assert icon.isVisible() and icon.display_phase == 'idle' and not icon.animated
     panel.input.setText('my request')
-    assert icon.display_phase == 'drafting' and not icon._renderer.animated()
+    assert icon.display_phase == 'drafting' and not icon.animated
     panel.set_working(True)
     panel.set_activity_phase('exporting')
     panel.input.setText('a correction while exporting')
@@ -127,16 +127,16 @@ def test_network_icon_follows_drafts_voice_and_paused_queue_without_hiding_after
     panel.pause_queued()
     panel.input.clear()
     panel.set_working(False)
-    assert icon.display_phase == 'queued' and icon.isVisible() and not icon._renderer.animated()
+    assert icon.display_phase == 'queued' and icon.isVisible() and not icon.animated
     panel.cancel_queued()
     assert icon.display_phase == 'drafting'
     panel.input.clear()
     panel.set_speech_state('recording')
-    assert icon.display_phase == 'listening' and icon._renderer.animated()
+    assert icon.display_phase == 'listening' and icon.animated
     panel.set_speech_state('transcribing')
-    assert icon.display_phase == 'transcribing' and icon._renderer.animated()
+    assert icon.display_phase == 'transcribing' and icon.animated
     panel.set_speech_state('idle')
-    assert icon.display_phase == 'complete' and not icon._renderer.animated()
+    assert icon.display_phase == 'complete' and not icon.animated
     panel.close()
 
 
@@ -632,7 +632,7 @@ def test_the_menu_has_three_groups_settings_in_the_middle():
         else:
             current.append(action.text())
     groups.append(current)
-    assert groups == [["Sources", "Model"], ["Save project and layers…", "Settings…"], ["Help"]]
+    assert groups == [["Sources", "Model", "Area: …"], ["Save project and layers…", "Settings…"], ["Help"]]
 
 
 @pytest.mark.parametrize('keyboard', [False, True])
