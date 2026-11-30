@@ -80,3 +80,21 @@ class TestWords:
         assert "temporary files" in copy and "2 300" in copy
         assert "stays on its service" in stream and "480 000" in stream and "10 000" in stream
         assert "did not say" in unknown and "cut to that area" in unknown
+
+
+class TestTheAreaTheUserChose:
+    """The chip under the line of the panel keeps a choice with the project: parse_choice / choice_text."""
+
+    @pytest.mark.parametrize("kind, value, text", [
+        ("", "", ""), ("project", "", "project"), ("view", "", "view"), ("layer", "communes_1a2b", "layer:communes_1a2b"),
+    ])
+    def test_it_is_written_and_read_back(self, kind, value, text):
+        assert w.choice_text(kind, value) == text
+        assert w.parse_choice(text) == (kind, value)
+
+    @pytest.mark.parametrize("text", [None, 12, "", "  ", "layer:", "layer", "somewhere", "layer:" + "x" * 400, ["view"]])
+    def test_what_cannot_be_read_is_automatic(self, text):
+        assert w.parse_choice(text) == ("", "")
+
+    def test_a_kind_it_does_not_know_is_not_kept(self):
+        assert w.choice_text("given", "x") == "" and w.choice_text("layer", "") == ""

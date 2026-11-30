@@ -224,6 +224,7 @@ class AddServiceLayerBody(BaseModel):
     name: str = Field(default="", max_length=200)
     area: Optional[str] = Field(default=None, max_length=100_000, description=(
         "Layer name, WKT or box [west, south, east, north] bounding what is asked of the service"))
+    filter: str = Field(default="", max_length=10_000, description="Plain filter the server applies (WFS only)")
 
 
 @router.post("/layers/add-service", response_model=AddedServiceLayer)
@@ -231,7 +232,7 @@ def add_service_layer(payload: AddServiceLayerBody, request: Request) -> AddedSe
     """Add a layer of a WFS platform the user allowed."""
     try:
         return _accessor(request).add_service_layer(payload.platform, payload.typename, name=payload.name,
-                                                      area=payload.area)
+                                                      area=payload.area, filter=payload.filter)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 

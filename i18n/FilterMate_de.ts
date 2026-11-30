@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>der Layer '{0}'</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>Kein Layer hat hier eine Ausdehnung</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>Ein Layer des Projekts</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>Sichtbare Karte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>Daten des Projekts</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>Automatisch (das Projekt, sonst die Karte)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>Arbeitsbereich des Agenten: {0}.
+Dort fügt der Agent Daten hinzu oder kopiert sie, wenn die Anfrage keinen Ort nennt. Zum Ändern klicken.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (automatisch)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (gewählt)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>Bereich: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>noch keine: Das Projekt enthält keine Daten und die Karte zeigt nichts an</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>die sichtbare Karte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>Karte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>die Daten des Projekts</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -331,6 +416,11 @@ Sind Sie einverstanden?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
         <source>Suggestions: nothing changes until you click one.</source>
         <translation>Vorschläge: Nichts ändert sich, bis du auf einen klickst.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Im Moment kein Vorschlag.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
@@ -1427,6 +1517,51 @@ Seine Werkzeuge sehen von Ihrem Projekt nur das, was der Agent ihnen sendet, und
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>Die Anfrage steht wieder in der Zeile unten: Senden Sie sie erneut, wenn Sie bereit sind.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>Erlaubt, und nicht mehr gefragt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>Für den Rest dieser Anfrage erlaubt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>Ja zu {} in jeder Unterhaltung. In den Einstellungen im Tab Berechtigungen gespeichert: Entfernen Sie es dort.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>Ja zu allen anderen Fragen dieser Anfrage, die erlaubt werden können: nicht Code, Einstellungen oder Konnektoren. Die nächste Anfrage fragt erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>Ja zu {} und zu allen anderen Fragen dieser Anfrage, die erlaubt werden können, außer einer anderen Adresse oder einem anderen Layer. Die nächste Anfrage fragt erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>Nicht mehr fragen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>Für diese Unterhaltung erlauben</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>Den Rest dieser Anfrage erlauben</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>Ja, und…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3232,6 +3367,26 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <translation>Einstellungen öffnen</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>Was Sie über eine Karte mit „Nicht mehr fragen“ erlaubt haben: Der Agent tut es ohne Nachfrage, in jeder Unterhaltung, nur im Chat (Rezepte und andere Anwendungen fragen weiterhin). Entfernen Sie das Häkchen einer Zeile, um erneut gefragt zu werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>Nicht mehr fragen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>NICHT MEHR FRAGEN</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>Dateien dieses Computers (Layer hinzufügen)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3463,6 +3618,11 @@ MCP-Server einschalten?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Agent-Aktivität: vorgeschlagene Aktionen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Ein Klick lässt den Agenten die Karte ansehen und Aktionen vorschlagen: Einige Anfragen gehen an das Modell, mit einem Bild der Karte, wenn es Bilder lesen kann. Rechtsklick für die anderen Aktionen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15829,6 +15989,11 @@ Ordner: {6}</translation>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>Der Layer wurde auf die Ausdehnung eines Filters durch einen anderen Layer zugeschnitten: Die Kopie enthält diese Ausdehnung, und der Zuschnitt ist kein Filter des Layers mehr.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>Die Kopie enthält nur das, was der Filter des Layers übrig ließ: Das Entfernen des Filters bringt den Rest nicht zurück, die Rückkehr zum Dienst schon.</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

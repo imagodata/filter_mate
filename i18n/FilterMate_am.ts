@@ -45,6 +45,91 @@
     </message>
 </context>
 <context>
+    <name>AgentAreaChip</name>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="80"/>
+        <source>the layer '{0}'</source>
+        <translation>ንብርብር '{0}'</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="128"/>
+        <source>No layer has an extent here</source>
+        <translation>እዚህ ምንም ንብርብር ወሰን የለውም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="126"/>
+        <source>A layer of the project</source>
+        <translation>የፕሮጀክቱ ንብርብር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="124"/>
+        <source>Visible map</source>
+        <translation>የሚታየው ካርታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="123"/>
+        <source>Data of the project</source>
+        <translation>የፕሮጀክቱ ውሂብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="122"/>
+        <source>Automatic (the project, else the map)</source>
+        <translation>ራስ-ሰር (ፕሮጀክቱ፣ ካልሆነ ካርታው)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="101"/>
+        <source>Work area of the agent: {0}.
+It is where the agent adds or copies data when the request names no place. Click to change it.</source>
+        <translation>የወኪሉ የሥራ አካባቢ፦ {0}።
+ጥያቄው ቦታ ሳይጠቅስ ወኪሉ ውሂብ የሚጨምርበት ወይም የሚቀዳበት ቦታ ነው። ለመቀየር ጠቅ ያድርጉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (automatic)</source>
+        <translation>{0} (ራስ-ሰር)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="100"/>
+        <source>{0} (chosen)</source>
+        <translation>{0} (የተመረጠ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="91"/>
+        <source>Area: {0}</source>
+        <translation>አካባቢ፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>none yet: the project holds no data and the map shows nothing</source>
+        <translation>እስካሁን ምንም የለም፦ ፕሮጀክቱ ምንም ውሂብ የለውም፣ ካርታውም ምንም አያሳይም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="85"/>
+        <source>None</source>
+        <translation>ምንም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>the visible map</source>
+        <translation>የሚታየው ካርታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="84"/>
+        <source>Map</source>
+        <translation>ካርታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>the data of the project</source>
+        <translation>የፕሮጀክቱ ውሂብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_area_chip.py" line="82"/>
+        <source>Project</source>
+        <translation>ፕሮጀክት</translation>
+    </message>
+</context>
+<context>
     <name>AgentChat</name>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="636"/>
@@ -331,6 +416,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5352"/>
         <source>Suggestions: nothing changes until you click one.</source>
         <translation>ጥቆማዎች፦ አንዱን እስክትጫን ድረስ ምንም አይለወጥም።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>ለአሁን ምንም ጥቆማ የለም።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
@@ -1427,6 +1517,51 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="746"/>
         <source>The request is back in the line below: send it again when you are ready.</source>
         <translation>ጥያቄው ከታች ባለው መስመር ተመልሷል፦ ዝግጁ ሲሆኑ እንደገና ይላኩት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="378"/>
+        <source>Allowed, and never asked again</source>
+        <translation>ተፈቅዷል፣ ከእንግዲህ አይጠየቅም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="376"/>
+        <source>Allowed for the rest of this request</source>
+        <translation>ለዚህ ጥያቄ ቀሪ ክፍል ተፈቅዷል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="371"/>
+        <source>Yes to {} in every conversation. Written in the settings, tab Permissions: remove it there.</source>
+        <translation>አዎ ለ{} በሁሉም ውይይቶች። በቅንብሮች፣ በፈቃዶች ትር ውስጥ ተጽፏል፦ ከዚያ ያስወግዱት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="367"/>
+        <source>Yes to every other question of this request that can be allowed: not code, settings or connectors. The next request asks again.</source>
+        <translation>አዎ፣ ሊፈቀዱ ለሚችሉ የዚህ ጥያቄ ሌሎች የፈቃድ ጥያቄዎች ሁሉ፦ ኮድ፣ ቅንብሮች ወይም አገናኞች አይካተቱም። ቀጣዩ ጥያቄ እንደገና ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="365"/>
+        <source>Yes to {}, and to every other question of this request that can be allowed, except another address or layer. The next request asks again.</source>
+        <translation>አዎ ለ{}፣ እና ሊፈቀዱ ለሚችሉ የዚህ ጥያቄ ሌሎች የፈቃድ ጥያቄዎች ሁሉ፣ ከሌላ አድራሻ ወይም ንብርብር በስተቀር። ቀጣዩ ጥያቄ እንደገና ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="357"/>
+        <source>Never ask again</source>
+        <translation>ዳግመኛ አትጠይቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="356"/>
+        <source>Allow for this conversation</source>
+        <translation>ለዚህ ውይይት ፍቀድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="354"/>
+        <source>Allow the rest of this request</source>
+        <translation>የዚህን ጥያቄ ቀሪ ክፍል ፍቀድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="348"/>
+        <source>Yes, and…</source>
+        <translation>አዎ፣ እና…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="339"/>
@@ -3232,6 +3367,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ቅንብሮችን ክፈት</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
+        <translation>“ዳግመኛ አትጠይቅ” ካለው ካርድ የፈቀዱት፦ ወኪሉ ያለ ጥያቄ ያደርገዋል፣ በሁሉም ውይይቶች፣ በውይይት መስኮቱ ብቻ (ሬሲፒዎች እና ሌሎች መተግበሪያዎች አሁንም ይጠይቃሉ)። እንደገና እንዲጠየቁ አንዱን ምልክት ያንሱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3312"/>
+        <source>Never ask again</source>
+        <translation>ዳግመኛ አትጠይቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3307"/>
+        <source>NEVER ASK AGAIN</source>
+        <translation>ዳግመኛ አትጠይቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3297"/>
+        <source>Files of this computer (add a layer)</source>
+        <translation>የዚህ ኮምፒውተር ፋይሎች (ንብርብር መጨመር)</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto does everything without asking: it reads any address, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate and using connectors.
 
@@ -3463,6 +3618,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>የወኪሉ እንቅስቃሴ: የተጠቆሙ እርምጃዎች</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>ጠቅታ ወኪሉ ካርታውን እንዲመለከት እና እርምጃዎችን እንዲጠቁም ያደርገዋል፦ ጥቂት ጥያቄዎች ወደ ሞዴሉ ይላካሉ፣ ሞዴሉ ምስል ማንበብ ከቻለ የካርታው ምስልም አብሮ ይላካል። ለሌሎች እርምጃዎች በቀኝ ጠቅ ያድርጉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -15829,6 +15989,11 @@ Folder: {6}</source>
         <location filename="../../adapters/qgis/stream_copy.py" line="663"/>
         <source>The layer was cut by the extent of a cross filter: the copy holds that extent, and the cut is no longer a filter of the layer.</source>
         <translation>ንብርብሩ በሌላ ንብርብር ማጣሪያ ክልል ተቆርጦ ነበር፦ ቅጂው ያንን ክልል ይይዛል፣ መቁረጡም ከንብርብሩ ማጣሪያ አይደለም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/stream_copy.py" line="590"/>
+        <source>The copy holds only what the filter of the layer kept: clearing the filter does not bring the rest back, going back to the service does.</source>
+        <translation>ቅጂው የያዘው የንብርብሩ ማጣሪያ ያቆያቸውን ብቻ ነው፦ ማጣሪያውን ማጽዳት የቀሩትን አይመልስም፣ ወደ አገልግሎቱ መመለስ ግን ይመልሳል።</translation>
     </message>
     <message>
         <location filename="../../adapters/qgis/stream_copy.py" line="571"/>

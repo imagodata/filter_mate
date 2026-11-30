@@ -28,11 +28,13 @@ class ResolvedArea:
     label: str
     rect: Any
     crs: Any
+    chosen: bool = False  # the user chose it in the panel (the chip under the line), the request named none
 
     @property
     def words(self) -> str:
         """Which area was taken, for the answer of a tool."""
-        return rules.describe(self.kind, self.label)
+        words = rules.describe(self.kind, self.label)
+        return words + " (chosen in the panel)" if self.chosen else words
 
     def rect_in(self, crs, require_area: bool = True) -> Any:
         """The extent in ``crs`` (its bounding box once transformed); ``require_area`` False: a point or a line is allowed.
@@ -194,9 +196,73 @@ def _given_crs(authid: str, default):
     return default
 
 
+_SCOPE, _KEY = "FilterMate", "agent_work_area"
+
+
+def choice(project=None) -> str:
+    """What the user chose in the panel, as ``core.agent.work_area.choice_text`` writes it ('' for none)."""
+    from qgis.core import QgsProject
+    project = project or QgsProject.instance()
+    try:
+        text = project.readEntry(_SCOPE, _KEY, "")[0]
+    except (RuntimeError, AttributeError):
+        return ""
+    return rules.choice_text(*rules.parse_choice(text))
+
+
+def set_choice(kind: str, value: str = "", project=None) -> str:
+    """Keep the area the user chose with the project (``kind`` '' for automatic: the cascade); returns what was kept."""
+    from qgis.core import QgsProject
+    project = project or QgsProject.instance()
+    text = rules.choice_text(kind, value)
+    if text:
+        project.writeEntry(_SCOPE, _KEY, text)
+    else:
+        project.removeEntry(_SCOPE, _KEY)
+    return text
+
+
+def _chosen_area(project) -> Optional[ResolvedArea]:
+    """The area the user chose in the panel, when it can be taken now; None for the cascade (nothing chosen, or a choice
+    that cannot be satisfied now: a layer gone, a project without data, no map)."""
+    kind, value = rules.parse_choice(choice(project))
+    try:
+        if kind == rules.CHOSEN_LAYER:
+            layer = project.mapLayer(value)
+            found = data_extent(layer) if layer is not None else None
+            if found is None:
+                return None
+            return _checked(ResolvedArea(rules.GIVEN, f"layer '{layer.name()}'", found[0], found[1], chosen=True))
+        if kind == rules.CHOSEN_PROJECT:
+            found = project_extent(project)
+            if found is None:
+                return None
+            return _checked(ResolvedArea(rules.PROJECT, f"{found[2]} layer(s)", found[0], found[1], chosen=True))
+        if kind == rules.CHOSEN_VIEW:
+            rect, view_crs = view_extent()
+            return _checked(ResolvedArea(rules.VIEW, "", rect, view_crs, chosen=True))
+    except (ValueError, RuntimeError):
+        return None
+    return None
+
+
+def layer_choices(project=None, limit: int = 40, chosen: str = "") -> List[Tuple[str, str]]:
+    """``(id, name)`` of the layers of the project that hold data here (an extent to take), by name, at most ``limit``;
+    the layer ``chosen`` (an id) is always among them."""
+    from qgis.core import QgsProject
+    project = project or QgsProject.instance()
+    found = []
+    for layer in project.mapLayers().values():
+        if data_extent(layer) is not None:
+            found.append((layer.id(), layer.name()))
+    found.sort(key=lambda item: item[1].lower())
+    kept = found[:limit]
+    return kept + [item for item in found[limit:] if item[0] == chosen]
+
+
 def resolve(area: Any = None, extent_wkt: str = "", crs: str = "", bbox: Optional[List[float]] = None,
             project=None) -> ResolvedArea:
-    """The work area for a request: what it names, else the cascade.
+    """The work area for a request: what it names, else the area the user chose in the panel, else the cascade.
 
     Args:
         area: A layer of the project (name or id), a WKT (``SRID=2154;POLYGON(...)`` names its CRS), a box
@@ -214,6 +280,10 @@ def resolve(area: Any = None, extent_wkt: str = "", crs: str = "", bbox: Optiona
         kind, value = "wkt", (extent_wkt, "")
     elif kind == "empty" and bbox:
         kind, value = rules.parse_area(list(bbox))
+    if kind == "empty":
+        chosen = _chosen_area(project)
+        if chosen is not None:
+            return chosen
     if kind == "wkt":
         wkt, authid = value
         geometry = QgsGeometry.fromWkt(wkt)

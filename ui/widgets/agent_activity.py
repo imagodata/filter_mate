@@ -1,5 +1,5 @@
 """The agent's persistent network mark, static at rest and animated for visible work or dictation."""
-from qgis.PyQt.QtCore import QByteArray, QCoreApplication, Qt
+from qgis.PyQt.QtCore import QByteArray, QCoreApplication, QEvent, Qt
 from qgis.PyQt.QtGui import QPainter
 from qgis.PyQt.QtWidgets import QStyle, QStyleOptionFocusRect, QToolButton
 
@@ -31,7 +31,9 @@ class AgentActivityIcon(QToolButton):
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # by the keyboard; a click does not take the focus from the line
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAutoRaise(True)
-        self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        # What a click says it costs, asked when the tooltip shows or the mark takes the focus (the panel reads the project
+        # for it): empty when a click only opens its menu.
+        self.hint_provider = lambda: ""
         self.setAccessibleName(QCoreApplication.translate('AgentPanel', 'Agent activity: suggested actions'))
         self._working = False
         self._phase = 'idle'
@@ -108,6 +110,26 @@ class AgentActivityIcon(QToolButton):
         self._renderer.load(QByteArray(agent_activity_svg(tokens(self._dark)['fm_icon'], state[1], phase,
                                                         hovered=self._hovered, speed=state[4]).encode('utf-8')))
         self.update()
+
+    def _hint(self):
+        try:
+            return str(self.hint_provider() or "")
+        except Exception:  # a hint is never worth a failed tooltip
+            return ""
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip:
+            hint = self._hint()
+            label = QCoreApplication.translate('AgentActivity', PHASE_LABELS[self.display_phase])
+            self.setToolTip(label + '\n' + self.accessibleName() + (('\n' + hint) if hint else ''))
+        return super().event(event)
+
+    def focusInEvent(self, event):  # noqa: N802 - Qt virtual
+        super().focusInEvent(event)
+        hint = self._hint()
+        if hint:  # a screen reader hears what a click does and costs
+            self.setAccessibleDescription(QCoreApplication.translate('AgentActivity', PHASE_LABELS[self.display_phase])
+                                          + '. ' + hint)
 
     def enterEvent(self, event):  # noqa: N802 - Qt virtual
         super().enterEvent(event)

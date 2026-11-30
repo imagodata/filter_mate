@@ -101,6 +101,7 @@ def _r(key: str, words: str = "", tools: str = "", skill: str = "", needs: str =
 
 # A verb that adds data, and a layout noun, as the rules below use them.
 _ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extrai\w*|montre\w*|mets|met|add|load|download|import|fetch|get|pull|show|bring|display|put)\b"
+_BRING = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch)\b"
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
@@ -217,6 +218,11 @@ RULES: Tuple[Rule, ...] = (
     _r("service", r"\b(?:wfs|wms|wmts|geoplateforme|geoportail|georisques|zones? inondables?|flood (?:zones?|areas?)|bd ?topo|bd ?ortho|"
        r"cadastre|parcellaire|corine|inspire|de l'ign|from the ign|ign (?:data|layers?))", "add_service_layer", skill="open-data",
        needs="source", also=_ADD, not_words=r"\b(?:style|formulaire|form)\b|https?://"),
+    # The parcels and the cadastre by their other words ("les parcelles cadastrales de Blagnac"), for a request that brings
+    # data in: not a verb that looks (affiche, show), not a request about a layer the project holds (a field, a buffer).
+    _r("service_parcels", r"\b(?:cadastr\w*|parcel(?:le)?s? (?:de |d'|du |des |of |in |for ))", "add_service_layer",
+       skill="open-data", needs="source", also=_BRING,
+       not_words=r"\b(?:style|formulaire|form|champs?|fields?|colonnes?|columns?|buffer|tampon|selection\w*|selected|slectionn\w*)\b|https?://"),
     _r("imagery", r"\b(?:sentinel|landsat|imagerie|imagery|image satellite|satellite (?:image|scene)|scenes? satellite)", "search_imagery add_layer",
        skill="open-data", needs="source"),
     _r("basemap", r"\b(?:fonds? de carte|fonds? (?:neutre|sombre|clair|satellite|osm|carto|esri|ign)|basemaps?|base maps?|background map|"

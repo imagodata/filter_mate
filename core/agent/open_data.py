@@ -106,6 +106,8 @@ _CONTENT_TYPES = {
 }
 _EXPORT_WORDS = ("download", "export", "exports", "file")
 _WEB_PAGES = ("text/html", "application/xhtml+xml")
+# The text formats a server may give compressed whole (name.json.gz): GDAL reads them through /vsigzip/.
+GZIP_FORMATS = frozenset({"json", "geojson", "csv", "gml", "kml"})
 # Formats GDAL reads by parts: worth leaving on a server that gives parts, whatever their size.
 _READ_BY_PARTS = frozenset({"fgb", "gpkg", "shp", "tif", "tiff", "zip"})
 # A .json or a .csv next to the data is often its metadata (datapackage.json): they come last.
@@ -489,6 +491,12 @@ def remote_file(url: str, status: int, headers: Mapping[str, str]) -> RemoteFile
     stem, extension = "", ""
     for name in names:  # the extension is read before the name is made plain: 市区町村.zip is a zip
         base, dot, tail = name.rpartition(".")
+        inner, inner_dot, inner_extension = base.rpartition(".")
+        if dot and tail.lower() == "gz" and inner_dot and inner_extension.lower() in GZIP_FORMATS:
+            # A text format compressed whole (the cadastre of Etalab: cadastre-31555-parcelles.json.gz): it keeps
+            # both extensions, GDAL reads it through /vsigzip/ (project_control._local_source).
+            stem, extension = _plain_name(inner), inner_extension.lower() + ".gz"
+            break
         if dot and tail.lower() in LOCAL_FORMATS | {"zip"}:
             stem, extension = _plain_name(base), tail.lower()
             break

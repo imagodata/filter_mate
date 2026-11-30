@@ -3710,6 +3710,12 @@
       ],
       "default": null,
       "description": "WFS: bounds the request to the server: a layer of the project (its name), a box [west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map"
+     },
+     "filter": {
+      "default": "",
+      "description": "WFS only: a plain filter the server applies, with the fields in double quotes (\"commune\" = '31555' AND \"contenance\" > 500). Few features: the copy holds only what it keeps",
+      "maxLength": 10000,
+      "type": "string"
      }
     },
     "required": [

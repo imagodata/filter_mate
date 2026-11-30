@@ -158,7 +158,7 @@ def count(layer, rect, seconds: float = 45.0, filtered: bool = True) -> AreaCoun
         from .remote_materializer import _bbox_source, bounded_rectangle
         rect = bounded_rectangle(rect)
         snapshot = _snapshot(layer)
-        rest = layer.subsetString() if filtered else ""
+        rest = split_extent_subset(layer.subsetString())[0] if filtered else ""  # its filter, not a cut it holds
     except (ValueError, RuntimeError) as exc:
         return AreaCount(None, str(exc))
     box = extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())

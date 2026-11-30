@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QSettings, QSize, QStringListModel, Qt, QTimer,
+    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QPoint, QSettings, QSize, QStringListModel, Qt, QTimer,
     QUrl, pyqtSignal,
 )
 from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QTextCursor, QTextOption
@@ -32,6 +32,7 @@ from qgis.PyQt.QtWidgets import (
 
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_activity import AgentActivityIcon
+from .agent_area_chip import install as install_area_chip
 from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
@@ -821,7 +822,14 @@ class AgentPanel(QFrame):
         self.activity_menu.setObjectName("menu_agent_activity")
         self.activity_menu.setToolTipsVisible(True)
         self.activity_menu.aboutToShow.connect(self._fill_activity_menu)
-        self.activity_icon.setMenu(self.activity_menu)
+        # At rest with a provider and something on the map, a click makes the agent look at the map and propose
+        # (the controller sets ``look_starter``: True when the turn began); otherwise it opens the menu.
+        self.look_starter: Callable[[], bool] = lambda: False
+        self.activity_icon.clicked.connect(self._on_activity_clicked)
+        # A right click always opens the menu: the look at the map takes the click, and the menu is still within reach.
+        self.activity_icon.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.activity_icon.customContextMenuRequested.connect(lambda _position: self.open_activity_menu())
+        self.activity_icon.hint_provider = self._look_cost
         actions.addWidget(self.activity_icon)
         actions.addWidget(self.status, 1)
         actions.addWidget(self.fix_button)
@@ -1039,6 +1047,7 @@ class AgentPanel(QFrame):
         settings_buttons.setSpacing(6)
         settings_buttons.addWidget(self.mode_button)
         settings_buttons.addWidget(self.effort_button)
+        install_area_chip(self, settings_buttons)  # the work area in force, with the menu to change it
         under = QHBoxLayout()
         under.setContentsMargins(0, 0, 0, 0)
         under.setSpacing(6)
@@ -2573,6 +2582,35 @@ class AgentPanel(QFrame):
             self._send_stops = stopping
             self._refresh_look()
 
+    def look_possible(self) -> bool:
+        """A click on the mark can make the agent look at the map: a provider is set up, no request runs, no dictation,
+        and there is a layer to look at."""
+        if not self._ready or self._working or self._speech_state != "idle" or self.history_shown:
+            return False
+        facts = self._read_facts()
+        return bool(facts.known and facts.layers > 0)
+
+    def _look_cost(self) -> str:
+        """What a click on the mark does and costs, for its tooltip, when it makes the agent look."""
+        if not self.look_possible():
+            return ""
+        return _tr("A click makes the agent look at the map and propose actions: a few requests go to the model, with an "
+                   "image of the map when it can read one. Right-click for the other actions.")
+
+    def _on_activity_clicked(self) -> None:
+        try:
+            if self.look_possible() and self.look_starter():
+                return
+        except Exception:  # a look that fails to begin leaves the menu, never an error of Python in a slot
+            import logging
+            logging.getLogger(__name__).debug("Agent: the look at the map could not begin", exc_info=True)
+        self.open_activity_menu()
+
+    def open_activity_menu(self) -> None:
+        """The menu of the mark under it (it fills when it opens)."""
+        icon = self.activity_icon
+        self.activity_menu.popup(icon.mapToGlobal(QPoint(0, icon.height())))
+
     def activity_entries(self) -> List[Tuple[str, str, Callable[[], None]]]:
         """What a click on the activity mark proposes now, as ``(text, tooltip, what a click does)``; nothing is done
         before one is chosen.
@@ -2896,15 +2934,16 @@ class AgentPanel(QFrame):
         self._in_answer = False
         return card
 
-    def add_link(self, label: str, on_click) -> None:
-        """A button the agent puts in the thread: the user goes to a setting when they want."""
+    def add_link(self, label: str, on_click, tooltip: str = "") -> None:
+        """A button the agent puts in the thread: the user goes to a setting when they want. ``tooltip``: what a click
+        sends or does, when the label is shorter than it."""
         self._show_conversation()
-        self.thread.add_link(label, on_click)
+        self.thread.add_link(label, on_click, tooltip)
         self._in_answer = False
 
     def add_proposals(self, texts: dict, items) -> None:
-        """What the agent offers after a request: one strip under the answer, ``items`` as ``(label, on_click)``
-        (agent_thread.ProposalStrip). Nothing is applied by showing it."""
+        """What the agent offers after a request: one strip under the answer, ``items`` as ``(label, on_click)`` or
+        ``(label, on_click, tooltip)`` (agent_thread.ProposalStrip). Nothing is applied by showing it."""
         self._show_conversation()
         self.thread.add_proposals(texts, items)
         self._in_answer = False
@@ -3286,6 +3325,7 @@ class AgentSettingsDialog(QDialog):
         layout.addWidget(folder_title)
         layout.addLayout(folder_row)
         layout.addSpacing(10)
+        self._build_standing(page, layout, values)
         if self._tools:
             self._build_tool_rules(page, layout, values)
         layout.addStretch(1)
@@ -3296,6 +3336,47 @@ class AgentSettingsDialog(QDialog):
         if path is not None:
             self._export_folder = str(path)
             self.export_folder_label.set_full_text(self._export_folder)
+
+    def _standing_title(self, key: str) -> str:
+        """What an entry of "never ask again" reads as: the title of its tool, a file of this computer, an address."""
+        tool, _, _target = key.partition("@")
+        if tool == "add_layer":
+            return _tr("Files of this computer (add a layer)")
+        titles = {name: title for name, title, _risk in self._tools}
+        return titles.get(tool, tool)
+
+    def _build_standing(self, page, layout, values) -> None:
+        """What the user allowed from a card with "Never ask again": listed here, each one ticked, to untick (it is
+        asked again once saved). Nothing in the list: nothing shown. The chat only: recipes and the MCP server of the
+        plugin never read these."""
+        keys = list(getattr(values, "standing_keys", []) or [])
+        self._standing_title_label = QLabel(_tr("NEVER ASK AGAIN"), page)
+        self._standing_title_label.setObjectName("label_agent_settings_heading")
+        self.standing_list = QListWidget(page)
+        self.standing_list.setObjectName("listWidget_agent_standing")
+        self.standing_list.setMaximumHeight(110)
+        self.standing_list.setAccessibleName(_tr("Never ask again"))
+        for key in keys:
+            item = QListWidgetItem(self._standing_title(key), self.standing_list)
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            item.setToolTip(plain_tooltip(key))
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked)
+        self._standing_note = QLabel(_tr("What you allowed from a card with \u201cNever ask again\u201d: the agent does it "
+                                         "without asking, in every conversation, in the chat only (recipes and other "
+                                         "applications still ask). Untick one to be asked again."), page)
+        self._standing_note.setObjectName("label_agent_settings_sub")
+        self._standing_note.setWordWrap(True)
+        for widget in (self._standing_title_label, self.standing_list, self._standing_note):
+            widget.setVisible(bool(keys))
+            layout.addWidget(widget)
+        if keys:
+            layout.addSpacing(10)
+
+    def chosen_standing(self) -> list:
+        """The entries of "never ask again" still ticked."""
+        return [self.standing_list.item(row).data(Qt.ItemDataRole.UserRole) for row in range(self.standing_list.count())
+                if self.standing_list.item(row).checkState() == Qt.CheckState.Checked]
 
     def _build_tool_rules(self, page, layout, values) -> None:
         """Exceptions by tool: always ask, always allow or never, instead of what the mode says. Folded until asked

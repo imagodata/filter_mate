@@ -246,6 +246,7 @@ class LocalCopy:
     subset: str = ""  # the filter of the layer when its project was written: put back on the copy when it is read
     notes: Tuple[str, ...] = field(default_factory=tuple)
     opacity: float = -1.0  # of a web map: its service, offline, opens with no renderer to carry it
+    server_filter: bool = False  # the copy holds only what the filter of the layer kept (asked of the server at the copy)
 
     def to_json(self) -> str:
         data = asdict(self)
@@ -280,7 +281,8 @@ class LocalCopy:
                        bool(data.get("complete", True)), int(data.get("features", -1)),
                        float(data.get("resolution") or 0.0), int(data.get("holes") or 0), str(data.get("subset") or ""),
                        tuple(str(note) for note in notes) if isinstance(notes, (list, tuple)) else (),
-                       opacity if math.isfinite(opacity) and 0.0 <= opacity <= 1.0 else -1.0)
+                       opacity if math.isfinite(opacity) and 0.0 <= opacity <= 1.0 else -1.0,
+                       bool(data.get("server_filter", False)))
         except (TypeError, ValueError, OverflowError):
             return None
 

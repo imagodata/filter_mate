@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory(prefix='fm-edit-commit-') as folder:
     effects = recorder.finish()
     card = offer(layer)
     assert card.yes_button.text() == 'Enregistrer les modifications'
-    assert card.always_button is None and disk(path, 'agent_edits') == 1
+    assert card.more_button is None and disk(path, 'agent_edits') == 1
     card.no_button.click()
     assert layer.isEditable() and layer.isModified() and disk(path, 'agent_edits') == 1
     done, left = apply_effects(effects, undo=True)
