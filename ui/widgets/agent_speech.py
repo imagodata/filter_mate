@@ -273,9 +273,10 @@ class SpeechSettingsDialog(QDialog):
         self.reuse_key.setEnabled(matching)
         if not matching:
             self.reuse_key.setChecked(False)
-        if target != self._original.key_target:
-            self.key.setPlaceholderText('')
-            self.key.clear()
+        # The stored key belongs to its address: offered there only. A key typed is the user's: saved with the address
+        # it ends with, never wiped by a keystroke in the address (audit of 2026-11-30, W12: paste it, add /v1, gone).
+        stored = bool(self._original.authcfg) and not self.forget_key and target == self._original.key_target
+        self.key.setPlaceholderText(_tr('Stored key') if stored else '')
         self.note.setText(_tr('Audio stays in memory and is discarded after transcription. The text is inserted '
                              'in the draft; you review it and press Send yourself.') + '\n' +
             (_tr('Start your local OpenAI-compatible transcription server first. No audio leaves this computer.')

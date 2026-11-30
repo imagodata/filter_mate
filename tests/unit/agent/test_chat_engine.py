@@ -377,6 +377,19 @@ def test_stop_before_a_tool_starts_runs_nothing(setup):
     assert listener.outcomes[0].status == "cancelled"
 
 
+@pytest.mark.parametrize("interrupt", ["stop", "push"])
+def test_an_undo_point_begun_before_a_call_not_run_is_closed(setup, interrupt):
+    # Left open, the recorder would take every layer loaded after it (the user's too) as the turn's (audit L13).
+    engine, _session, transport, listener, checkpoint, seen = setup
+    ended = []
+    checkpoint.end_call = lambda call, result: ended.append((call.name, result.content))
+    listener.hook = engine.cancel if interrupt == "stop" else (lambda: engine.push("not that"))
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, call("write")))
+    assert seen == [] and checkpoint.begins == 1
+    assert ended == [("write", NOT_RUN if interrupt == "stop" else PUSH_NOT_RUN)]
+
+
 def test_a_layer_protected_while_confirming_is_checked_again(setup):
     from core.agent.permissions import CAREFUL
 
