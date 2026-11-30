@@ -523,6 +523,7 @@ class StreamCopyTask(QgsTask):
             layer_options.append('GEOMETRY_NAME=fm_geom')
         if layer_options:
             options.layerOptions = layer_options
+
         def open_writer():
             made = QgsVectorFileWriter.create(plan.path, QgsFields(snapshot.fields), plan.wkb_type, plan.crs,
                                               QgsCoordinateTransformContext(), options)  # an existing file is replaced
