@@ -508,6 +508,8 @@ def build_server(client: FilterMateClient) -> Any:
     ) -> Dict[str, Any]:
         """Filter layers of any kind (features, pixels, LiDAR points) by where they lie against the area of a source
         layer: a vector's selection, a raster's pixels, a point cloud's points. clear_filters reverts it.
+        Returns kept: the features of each vector target; measures: each raster or point cloud target in its unit,
+        {unit: pixels or points, kept (null: not counted), of: the total, note}.
         """
         return await call("POST", "/filters/cross", _body(
             source_layer=source_layer, target_layers=target_layers, predicates=predicates, buffer=buffer,

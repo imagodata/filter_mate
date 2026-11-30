@@ -1080,3 +1080,83 @@ def test_a_tool_still_held_after_the_offer_keeps_its_failure():
     answer = session.messages[2].parts[0]
     assert answer.is_error and 'use_tools with "elev" first' in answer.content
     transport.emit(turn(STOP_END, TextPart("done")))
+
+
+# --- a No stays a No, whatever is allowed afterwards (audit of 2026-11-30) ---------------------------------------------
+
+def _rest_engine(listener, policy):
+    basemap = ToolSpec("add_basemap", "Add a basemap.", {"type": "object", "properties": {}}, open_world=True)
+    remove = ToolSpec("remove_layers", "Remove layers.", {"type": "object", "properties": {}}, destructive=True)
+    export = ToolSpec("export_layers", "Export.", {"type": "object", "properties": {}}, destructive=True)
+    tools = [basemap, remove, export]
+    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    seen = []
+    handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {"ok": True})(tool.name) for tool in tools}
+    transport = Transport()
+    engine = ChatEngine(session, ToolExecutor(tools, handlers), transport, listener, Checkpoint(), policy=policy)
+    return engine, session, transport, seen
+
+
+def _act_policy():
+    from core.agent.permissions import PermissionPolicy
+
+    policy = PermissionPolicy(level="standard")
+    policy.set_posture("act")
+    policy.sources = {}
+    return policy
+
+
+def test_a_no_on_the_card_of_the_batch_is_not_undone_by_the_rest_allowed_on_a_later_card():
+    """The cards of a turn are answered together, then the calls asked alone one by one. "Allow the rest of this
+    request" on one of those made the verdict of the refused calls RUN, and their No was never read (5.1.4, f4c5f99d2)."""
+    policy = _act_policy()
+
+    class RestListener(Listener):
+        def confirm_each(self, calls):
+            self.log.append(("each", [c.name for c in calls]))
+            return {}  # No to every action of the batch
+
+        def confirm(self, c):
+            self.log.append(("confirm", c.name))
+            policy.allow_rest(c.name, c.arguments)  # "Yes, and allow the rest of this request" on the basemap
+            return True
+
+    listener = RestListener()
+    engine, session, transport, seen = _rest_engine(listener, policy)
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, call("add_basemap"), call("remove_layers", "c2"), call("export_layers", "c3")))
+    assert ("each", ["remove_layers", "export_layers"]) in listener.log
+    assert seen == ["add_basemap"]
+    results = session.messages[2].parts
+    assert [part.is_error for part in results] == [False, True, True]
+
+
+def test_a_call_refused_is_asked_again_when_the_model_comes_back_to_it_under_the_rest():
+    """The model sends the refused call again in the same request: the rest, allowed meanwhile, does not cover it."""
+    policy = _act_policy()
+    asked = []
+
+    class RestListener(Listener):
+        def confirm(self, c):
+            asked.append(c.name)
+            if c.name == "add_basemap":
+                policy.allow_rest(c.name, c.arguments)
+                return True
+            return False  # No to the removal, each time
+
+    engine, session, transport, seen = _rest_engine(RestListener(), policy)
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, call("remove_layers")))
+    transport.emit(turn(STOP_TOOL_USE, call("add_basemap", "c2")))
+    transport.emit(turn(STOP_TOOL_USE, call("remove_layers", "c3"), call("export_layers", "c4")))
+    assert asked == ["remove_layers", "add_basemap", "remove_layers"]
+    assert seen == ["add_basemap", "export_layers"]  # the rest covers what was never refused
+
+
+def test_the_call_of_a_skill_the_user_asked_for_has_an_id_every_provider_accepts(setup):
+    """Mistral answers 400 to an id that is not 9 letters and digits: "/skill" lost the request there."""
+    import re
+
+    _engine, session, *_ = setup
+    first, second = session.request_skill("cartography"), session.request_skill("export")
+    assert re.fullmatch(r"[A-Za-z0-9]{9}", first.call_id) and first.call_id != second.call_id

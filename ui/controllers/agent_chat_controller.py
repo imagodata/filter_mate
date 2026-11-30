@@ -63,7 +63,7 @@ from ...core.agent.postures import (
 )
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
-    RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
+    PROTECTED_REFUSAL, PROTECTION_UNREADABLE, RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
     ANSWER_ALWAYS, ANSWER_REST, KEY_BOUND_TOOLS, asked_alone, grant_key, https_host, risk_of, standing_key,
 )
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
@@ -80,7 +80,7 @@ from ...core.agent.messages import (
 from ...core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
 from ...core.agent.providers.effort import effort_levels
 from ...adapters.agent.settings import read_effort, write_effort
-from ...core.agent.providers.base import HttpRequest, encode_json, error_from_response, without_key
+from ...core.agent.providers.base import HttpRequest, encode_json, error_from_response, without_credentials, without_key
 from ...core.agent.providers.model_list import listing_url, models_from_listing
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
@@ -622,6 +622,7 @@ class AgentChatController(QObject):
     def stop(self) -> None:
         """The dock closes: it can reopen on this same conversation. A recipe stops before its next step."""
         self._look.cancel()
+        self._cancel_speech()  # a dictation under way would go on recording behind a closed dock, then be sent
         abort_active(CHAT_WAITS)  # not the call of another application the MCP server is answering
         self._replay_stop = True
         self._recipe_after = None  # a recipe the agent was asked to run does not start either
@@ -767,8 +768,11 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _session_context(values) -> str:
-        """The server, account and sharing choice this conversation belongs to; never the API key itself."""
-        target = str(getattr(values, "base_url", "") or PRESETS[values.preset][1]).strip().rstrip("/")
+        """The server, account and sharing choice this conversation belongs to; never the API key itself, nor what an
+        address may carry of one (``user:password@``, a ``?api-key=``): this text is written in the project and in the
+        archive of the conversations."""
+        target = str(getattr(values, "base_url", "") or PRESETS[values.preset][1]).strip()
+        target = without_credentials(target).split("?", 1)[0].split("#", 1)[0].rstrip("/")
         return json.dumps([target, getattr(values, "authcfg", ""), bool(values.send_values)], ensure_ascii=False)
 
     def _save_session(self) -> None:
@@ -2687,6 +2691,17 @@ class AgentChatController(QObject):
             widgets = without(before, widget_id)
         except WidgetError as exc:
             raise ToolFailure(str(exc)) from None
+        # Taking a widget away takes its conditions out of the filter of its layer: not of a layer the user protected
+        # from the agent (remove_widget names a widget, so the policy sees no layer in the call).
+        layer_id = next((widget["layer_id"] for widget in before if widget["id"] == widget_id), "")
+        if layer_id and agent_widgets.writes_filter(before, widgets, layer_id):
+            try:
+                protected = self._protection.name_of(layer_id)
+            except Exception:  # never let through unchecked
+                raise ToolFailure(PROTECTION_UNREADABLE) from None
+            if protected is not None:
+                raise ToolFailure(PROTECTED_REFUSAL.format(repr(protected))
+                                  + " The user can take this widget away with its cross.")
         agent_widgets.write_widgets(widgets)
         problem = self._release_filter(before, widgets, widget_id)
         self._refresh_widgets()

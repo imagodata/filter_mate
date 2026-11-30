@@ -81,6 +81,20 @@ def _checked(result: QgsGeometry, operation: str) -> QgsGeometry:
     return result if result.isEmpty() else make_valid(result)
 
 
+def _measure(unit: str, kept: Optional[int], of: Optional[int] = None, note: str = '') -> dict:
+    """What a raster or point cloud target keeps, in its own unit (``outcome.details['measure']``).
+
+    2026-11-30 (audit P11): a raster or point cloud target came back with no count, and the model could not check
+    what its cross filter did. Pixels and points are not features: they stay out of ``kept_count``, which a caller
+    adds up. ``kept`` None: not counted; ``of`` None: the total is not known; ``note`` says how it was counted when
+    that matters.
+    """
+    measure = {'unit': unit, 'kept': kept, 'of': of}
+    if note:
+        measure['note'] = note
+    return measure
+
+
 def _nothing_kept(extent: QgsRectangle) -> QgsGeometry:
     """Area kept when nothing is: a tiny polygon outside ``extent``.
 
@@ -840,6 +854,7 @@ class RasterTargetJob(TargetJob):
         self._input_source = self._base_source
         self._extent = QgsRectangle(layer.extent())
         self._nodata, self._float, self._pixel = [], True, 0.0
+        self._grid = (0, 0)  # columns, rows of the pixels clipped
         if not self._remote:
             self._read_metadata(_base_raster_layer(self.before, layer))
         self._derived_path = ''
@@ -849,6 +864,7 @@ class RasterTargetJob(TargetJob):
     def _read_metadata(self, base):
         """Read remote metadata only after opening the worker's private layer."""
         self._extent = QgsRectangle(base.extent())
+        self._grid = (base.width(), base.height())
         provider = base.dataProvider()
         self._nodata = []
         self._float = True
@@ -960,6 +976,31 @@ class RasterTargetJob(TargetJob):
         self.outcome.details['capture_resampled'] = (base.width(), base.height()) != native_size
         self.outcome.details['capture_cell_size'] = self._pixel
 
+    def _pixels_kept(self, geometry: QgsGeometry) -> dict:
+        """The pixels of the grid clipped that lie in ``geometry`` (the area kept), from its area.
+
+        No pixel is read (the VRT is not computed here): the NoData pixels of the area count too, and a pixel on
+        its edge counts for its share. A capture (a remote raster, a web map) is counted on its own grid, not
+        against the whole raster.
+        """
+        captured = self._input_source != self._base_source
+        columns, rows = self._grid
+        known = columns > 0 and rows > 0 and not self._extent.isEmpty()
+        total = columns * rows if known and not captured else None
+        if self.outcome.emptied:
+            return _measure('pixels', 0, total)
+        if not known:
+            return _measure('pixels', None, note='not counted: the grid of the raster is not known')
+        inside = geometry.intersection(QgsGeometry.fromRect(self._extent))
+        if inside.isNull():  # GEOS failed: the clip itself was made
+            return _measure('pixels', None, total, 'not counted')
+        cell = (self._extent.width() / columns) * (self._extent.height() / rows)
+        kept = min(columns * rows, int(round(inside.area() / cell)))
+        note = ('estimated from the area kept, NoData pixels included, on the grid of a capture made for the '
+                'filter (not against the whole raster)' if captured
+                else 'estimated from the area kept, NoData pixels included')
+        return _measure('pixels', kept, total, note)
+
     def compute(self, source_geometry, source_crs, context, request, is_canceled) -> None:
         self._started = time.perf_counter()
         if self._rendered and (not self._web_map or self._analysis_source is not None):
@@ -1033,6 +1074,7 @@ class RasterTargetJob(TargetJob):
             self.outcome.message = 'canceled'
             return
         self._derived_path = path
+        self.outcome.details['measure'] = self._pixels_kept(geometry)
         capture = self.outcome.details.get('web_map')
         if capture:
             self.outcome.details['captured'] = True
@@ -1099,6 +1141,8 @@ class PointCloudTargetJob(TargetJob):
         self._side = CoverageSide.INSIDE
         self._extent = QgsRectangle(layer.extent())
         self._unsupported = ''
+        # Points of the cloud the exact clip reads (its original), from its header: the total of what it keeps.
+        self._original_points = -1 if self.before.derived else derived_point_count(layer)
         if self.before.bounded_enrichment and (operator or '').upper() not in ('AND', 'AND NOT'):
             self._unsupported = translate('PointCloudTarget',
                                           'A bounded height-above-ground cloud only supports AND or AND NOT; Unfilter first')
@@ -1114,6 +1158,7 @@ class PointCloudTargetJob(TargetJob):
                 base = open_point_cloud(self._base_source, f"{self.layer_name}_base", self._base_provider)
                 if base.isValid():
                     self._extent = QgsRectangle(base.extent())
+                    self._original_points = derived_point_count(base)
         self._extent.grow(1.0)  # header rounding: keep the points on the edge
         self._exporter = None
         if self._mode == 'exact':
@@ -1188,6 +1233,7 @@ class PointCloudTargetJob(TargetJob):
                 return
             self._extent = QgsRectangle(base.extent())
             self._extent.grow(1.0)
+            self._original_points = derived_point_count(base)
             self._pending_extent_source = None
         geometry = self._target_geometry(source_geometry, source_crs, context)
         self._side = side
@@ -1280,6 +1326,11 @@ class PointCloudTargetJob(TargetJob):
                 self.outcome.success = False
                 self.outcome.message = f"point cloud subset rejected: {subset[:200]}"
                 return None
+            # A subset is applied to the points as they are read: counting them would read the whole area.
+            total = derived_point_count(layer)
+            self.outcome.details['measure'] = _measure(
+                'points', 0 if self.outcome.emptied else None, total if total >= 0 else None,
+                '' if self.outcome.emptied else 'not counted: the bbox clip mode filters the points as they are read')
             layer.triggerRepaint()
             return take_snapshot(layer, self.kind)
         from .snapshots import swap_source
@@ -1287,10 +1338,22 @@ class PointCloudTargetJob(TargetJob):
             self.outcome.success = False
             self.outcome.message = 'derived point cloud could not be opened'
             return None
-        if not self.outcome.emptied and derived_point_count(layer) == 0:
+        count = derived_point_count(layer)
+        if not self.outcome.emptied and count == 0:
             # 2026-10-18: an area over the cloud extent that holds no point (a gap, a
             # strip between flight lines) left an empty cloud reported as filtered.
             self.outcome.emptied = True
+        if self.outcome.emptied:
+            count = 0  # nothing kept by the area itself: no header needed to say it
+        total = self._original_points if self._original_points >= 0 else None
+        if count < 0:
+            measure = _measure('points', None, total, 'not counted: the clipped file gives no point count')
+        elif self._own_subset:
+            measure = _measure('points', count, total, "points of the area kept, before the layer's own filter, "
+                                                       "which may keep fewer")
+        else:
+            measure = _measure('points', count, total)
+        self.outcome.details['measure'] = measure
         if self._own_subset:
             if self._derived_provider == 'pdal':
                 try:

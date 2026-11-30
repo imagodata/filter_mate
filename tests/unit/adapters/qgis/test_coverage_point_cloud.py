@@ -357,6 +357,67 @@ class TestEmptyDerivedCloud:
         assert engine.derived_point_count(type('L', (), {'dataProvider': lambda self: None})()) == -1
 
 
+class TestPointsKept:
+    """2026-11-30 (audit P11): a point cloud target says the points it keeps, in points, never as features."""
+
+    class _Provider(TestEmptyDerivedCloud._Provider):
+        def identify(self, *args):
+            return []
+
+    def _exact(self, engine, pdal, monkeypatch, wkt=EAST, original=5000, derived=1234, subset=''):
+        source, _ = pdal
+        layer = FakeCloudLayer(source, subset=subset)
+        layer.provider = self._Provider(original)  # the header of the original cloud, read when the job is made
+        monkeypatch.setattr(snapshots, 'swap_source', lambda *args, **kw: True)
+        monkeypatch.setattr(engine, 'registry', lambda: type('R', (), {'record': lambda self, *a: None})())
+        layer.triggerRepaint = lambda: None
+        job = _compute(engine.PointCloudTargetJob(layer, None), wkt)
+        layer.provider = self._Provider(derived)  # the clipped file, swapped in
+        job.apply(layer)
+        return job.outcome
+
+    def test_exact_clip_counts_the_points_of_the_clipped_file(self, engine, pdal, monkeypatch):
+        outcome = self._exact(engine, pdal, monkeypatch)
+        assert outcome.details['measure'] == {'unit': 'points', 'kept': 1234, 'of': 5000}
+        assert outcome.kept_count is None  # not features
+
+    def test_no_point_in_the_area(self, engine, pdal, monkeypatch):
+        outcome = self._exact(engine, pdal, monkeypatch, derived=0)
+        assert outcome.emptied and outcome.details['measure']['kept'] == 0
+
+    def test_area_outside_the_cloud_needs_no_header(self, engine, pdal, monkeypatch):
+        far = "POLYGON((500 500,600 500,600 600,500 600,500 500))"
+        outcome = self._exact(engine, pdal, monkeypatch, wkt=far, derived=RuntimeError('no header'))
+        assert outcome.emptied and outcome.details['measure']['kept'] == 0
+
+    def test_unknown_counts_are_not_made_up(self, engine, pdal, monkeypatch):
+        outcome = self._exact(engine, pdal, monkeypatch, original=RuntimeError('no header'),
+                              derived=RuntimeError('no header'))
+        measure = outcome.details['measure']
+        assert measure['kept'] is None and measure['of'] is None and 'not counted' in measure['note']
+
+    def test_own_filter_said(self, engine, pdal, monkeypatch):
+        measure = self._exact(engine, pdal, monkeypatch, subset='Classification = 6').details['measure']
+        assert measure['kept'] == 1234 and "own filter" in measure['note']
+
+    def _bbox(self, engine, monkeypatch, wkt):
+        layer = FakeCloudLayer()
+        layer.provider = self._Provider(5000)
+        layer.triggerRepaint = lambda: None
+        job = _compute(engine.PointCloudTargetJob(layer, None, 'bbox'), wkt)
+        monkeypatch.setattr(engine, 'take_snapshot', lambda *args: None)  # the state after, not read here
+        job.apply(layer)
+        return job.outcome
+
+    def test_bbox_clip_is_not_counted(self, engine, monkeypatch):
+        measure = self._bbox(engine, monkeypatch, EAST).details['measure']
+        assert measure['kept'] is None and measure['of'] == 5000 and 'not counted' in measure['note']
+
+    def test_bbox_clip_outside_the_cloud_keeps_none(self, engine, monkeypatch):
+        outcome = self._bbox(engine, monkeypatch, "POLYGON((500 500,600 500,600 600,500 600,500 500))")
+        assert outcome.emptied and outcome.details['measure'] == {'unit': 'points', 'kept': 0, 'of': 5000}
+
+
 class TestVirtualPointCloud:
     def test_target_refused_without_exporter(self, engine, exporter):
         job = _compute(engine.PointCloudTargetJob(FakeCloudLayer('/data/tiles.vpc', 'vpc'), None), EAST)

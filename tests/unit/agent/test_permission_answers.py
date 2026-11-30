@@ -271,3 +271,19 @@ def test_the_key_of_a_call():
     assert standing_key("add_layer", {"source": "/home/u/a.gpkg"}) == "add_layer@local"
     assert standing_key("add_layer", ["not", "a", "dict"]) == "add_layer@local"  # never raises
     assert standing_key("remove_layers") == "remove_layers"
+
+
+def test_the_rest_does_not_cover_what_was_refused_in_the_request():
+    """A No is for the call; the rest allowed on another card, before or after, leaves it asked. The next request
+    starts clean, and a yes with the rest on the card of the refused call itself takes the No back."""
+    policy = policy_for(ACT)
+    policy.refuse("remove_layers", {"layers": ["Parcels"]})
+    policy.allow_rest("export_layers", {"layers": ["Parcels"]})
+    assert verdict(policy, "removal") == ASK
+    assert policy.verdict(modes.spec("export_layers"), {"layers": ["Parcels"]}) == RUN
+    policy.allow_rest("remove_layers", {"layers": ["Parcels"]})
+    assert verdict(policy, "removal") == RUN
+    policy.refuse("remove_layers", {"layers": ["Parcels"]})
+    policy.begin_request()
+    policy.allow_rest("export_layers", {"layers": ["Parcels"]})
+    assert verdict(policy, "removal") == RUN

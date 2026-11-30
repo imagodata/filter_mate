@@ -922,6 +922,21 @@ class TestCaptureDetails:
         assert report.details["layers"]["batiment"]["resampled"] is True
         assert report.details["layers"]["batiment"]["capture_grid"] == "128x128"
 
+    def test_pixels_or_points_kept_survive_collection_apart_from_features(self, vector_world):
+        """2026-11-30 (audit P11): what a raster or a point cloud keeps reaches the caller in its own unit."""
+        task = _CrossTask("S", ["T"])
+        original_apply = task.apply_results
+
+        def apply(result):
+            original_apply(result)
+            task.outcomes[0].kept_count = None
+            task.outcomes[0].details["measure"] = {"unit": "points", "kept": 1234, "of": 5000}
+        task.apply_results = apply
+        report = operations.cross_filter(vector_world.source, ["batiment"], project=vector_world.project,
+                                         service=_Service(task))
+        layer = report.details["layers"]["batiment"]
+        assert layer["kept"] is None and layer["measure"] == {"unit": "points", "kept": 1234, "of": 5000}
+
 
 class TestWorkerServiceLease:
     @pytest.fixture(params=["dock", "api"])

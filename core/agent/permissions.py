@@ -406,6 +406,8 @@ class PermissionPolicy:
         # What the user allowed beyond a yes (2026-11-30): for the request under way, and for good (the chat only).
         self._rest = False
         self._rest_keys: Set[str] = set()
+        # What the user said no to in the request under way: "the rest" never turns one of them into a yes.
+        self._refused_keys: Set[str] = set()
         self.standing: frozenset = frozenset()
 
     def set_posture(self, posture: str) -> None:
@@ -579,6 +581,8 @@ class PermissionPolicy:
     def _rest_covers(self, spec, arguments: Optional[Dict[str, Any]]) -> bool:
         if not self._rest or not self._chat_tool(spec):
             return False
+        if grant_key(spec.name, arguments) in self._refused_keys:  # a No of this request: asked again, not covered
+            return False
         if spec.name in KEY_BOUND_TOOLS:  # only what the user saw on a card: that address, that layer
             return grant_key(spec.name, arguments) in self._rest_keys
         return True
@@ -608,12 +612,20 @@ class PermissionPolicy:
         another conversation, another mode. For the tools that are allowed by what they reach (an address, a layer),
         only what was on this card."""
         self._rest = True
+        self._refused_keys.discard(grant_key(name, arguments))  # a yes on its own card takes an earlier No back
         if name in KEY_BOUND_TOOLS:
             self._rest_keys.add(grant_key(name, arguments))
+
+    def refuse(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> None:
+        """The user said no to this call. "The rest of this request", allowed on another card before or after, does not
+        cover it (as far as ``grant_key`` says: the tool, or what the call reaches): the model that comes back to it
+        is asked again. Forgotten with the request, as the rest is."""
+        self._refused_keys.add(grant_key(name, arguments))
 
     def end_rest(self) -> None:
         self._rest = False
         self._rest_keys.clear()
+        self._refused_keys.clear()
 
     def begin_request(self, continues: bool = False) -> None:
         """A request starts. "The rest" ends with its request: the next one asks again, unless it only goes on with the
