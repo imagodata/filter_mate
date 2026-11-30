@@ -207,8 +207,8 @@ class CompareController(QObject):
         button.toggled.connect(self._on_toggled)
         # No room for another button in the action bar: the pin is in the menu of this one.
         menu = QMenu(button)
-        from ..widgets.bubble_menu import bubble
-        bubble(menu, button)  # the bubble of the menus of FilterMate
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)  # the bubble of the menus of FilterMate; opened by a right click, where the click is
         self.pin_action = menu.addAction(_tr("Pin the current state"))
         self.pin_action.triggered.connect(self.pin)
         self.unpin_action = menu.addAction(_tr("Remove the pin"))

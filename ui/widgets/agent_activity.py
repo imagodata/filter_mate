@@ -175,6 +175,7 @@ class AgentActivityIcon(QToolButton):
         self._network_state = None  # the theme of the network drawn by ``_network``
         self._hover = 0.0  # 0 at rest, 1 under the pointer: eased, it scales the center
         self._animated = False
+        self._paused = False  # the frames stopped in a minimised window; the next paint starts them again
         self.motion = ActivityMotion()
         self._previous = None  # the renderer of the picture fading out while ``_fade`` goes from 0 to 1
         self._fade = 1.0
@@ -257,7 +258,7 @@ class AgentActivityIcon(QToolButton):
         if self._renderer is None:
             return
         active = self._working or self._interaction in ('listening', 'transcribing')
-        self._animated = active and self.isVisible() and phase not in STATIC_AGENT_PHASES
+        self._animated = active and self._on_screen() and phase not in STATIC_AGENT_PHASES
         color = tokens(self._dark)['fm_icon']
         self.motion.aim(phase, self._animated, self._speed, color)
         if self._network_state != self._dark:
@@ -279,6 +280,14 @@ class AgentActivityIcon(QToolButton):
         self._run()
         self.update()
 
+    def _on_screen(self) -> bool:
+        """Shown, in a window that is not minimised: ``isVisible`` stays true there, and the mark painted its sixty
+        frames a second for nobody (audit of 2026-11-30)."""
+        try:
+            return self.isVisible() and not self.window().isMinimized()
+        except RuntimeError:  # the window is going away
+            return False
+
     def _run(self):
         """Paint frames while something moves; none while hidden (the motion waits where it was)."""
         if not self.isVisible():
@@ -297,6 +306,10 @@ class AgentActivityIcon(QToolButton):
         self._fade = 1.0
 
     def _tick(self):
+        if not self._on_screen():  # minimised meanwhile: wait for the paint that follows the window coming back
+            self._timer.stop()
+            self._paused = True
+            return
         dt = min(self._clock.restart() / 1000.0, 0.1)  # a stalled event loop does not make the points jump
         self.motion.step(dt)
         hover = 1.0 if self._hovered else 0.0
@@ -353,6 +366,9 @@ class AgentActivityIcon(QToolButton):
         if self._renderer is None:
             super().paintEvent(event)
             return
+        if self._paused:  # the window is back: go on from where the motion waited
+            self._paused = False
+            self._sync_animation()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._network.render(painter)

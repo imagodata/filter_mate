@@ -1009,3 +1009,21 @@ class TestUndoCard:
         assert same("Filter on communes: population > 10000", '"population" > 10000')
         assert not same("Filter on roads: id = 12", '"id" = 1')
         assert not same("Filter on roads: nom = 'Paris'", "\"nom\" = 'paris'")
+
+
+@pytest.mark.parametrize("text, ctrl, alt, meta, mac, typed", [
+    ("a", False, False, False, False, True),
+    ("@", True, True, False, False, True),    # AltGr on Windows is Ctrl+Alt: @ { [ € \ start a request too
+    ("{", True, True, False, False, True),
+    ("@", False, True, False, True, True),    # Option on macOS types a character
+    ("a", False, True, False, False, False),  # Alt+letter elsewhere: a mnemonic
+    ("c", True, False, False, False, False),  # Ctrl+C
+    ("c", True, False, False, True, False),   # Cmd+C (Qt names it Control on macOS)
+    ("a", False, False, True, False, False),
+    ("", False, False, False, False, False), ("\r", False, False, False, False, False),
+    ("\x03", True, False, False, False, False),
+])
+def test_what_a_key_types_on_a_card_goes_back_to_the_line(text, ctrl, alt, meta, mac, typed):
+    """A card that took the focus sends the letters back to the line being written (#723); a character typed with
+    AltGr was dropped as a shortcut (audit of 2026-11-30)."""
+    assert thread_module.types_a_character(text, ctrl, alt, meta, mac) is typed
