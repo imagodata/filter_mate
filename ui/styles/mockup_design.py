@@ -503,14 +503,15 @@ def agent_activity_motion(phase: str, speed: float = 1.0) -> dict:
 
 
 def agent_activity_svg(color: str, animated: bool = False, phase: str = 'thinking', hovered: bool = False,
-                       speed: float = 1.0, orbit_points: bool = True) -> str:
+                       speed: float = 1.0, orbit_points: bool = True, center: bool = True) -> str:
     """Network mark with Qt 5/6 compatible pulse and orbit animations.
 
     The supplied artwork uses animate/animateMotion, which QtSvg ignores. animateTransform works in both
     supported Qt versions. Keep this renderer out of the QIcon cache: it belongs to one visible activity widget.
     Hover enlarges the central disk and its phase mark together, around their shared center. ``speed`` shortens
     (above 1) or lengthens (below 1) the two durations: the renderer repaints at the same pace, only the step changes.
-    ``orbit_points`` False leaves out the moving points, for a painter that draws them itself (the widget of the mark).
+    ``orbit_points`` False leaves out the moving points, ``center`` False the center disk and its phase mark: for a
+    painter that draws them itself (the widget of the mark, ``agent_activity_center_svg`` for the center).
     """
     phase = phase if phase in AGENT_ACTIVITY_STYLES else 'thinking'
     animated = animated and phase not in STATIC_AGENT_PHASES
@@ -548,10 +549,26 @@ def agent_activity_svg(color: str, animated: bool = False, phase: str = 'thinkin
         for x, y, fill in points[:count]:
             pulse += f'<circle cx="{x}" cy="{y}" r="{radius}" fill="{fill}" stroke="none"/>'
         pulse += '</g>'
+    if not center:
+        return document.replace(f'<circle cx="12" cy="12" r="3.1" fill="{accent}" stroke="none"/>', '').replace(
+            '</svg>', pulse + '</svg>')
     if mark:
         ink = '#202020' if accent == '#ba7b1e' else '#ffffff'
         pulse += f'<g{center_transform} stroke="{ink}" stroke-width=".7" fill="none">{mark}</g>'
     return document.replace('</svg>', pulse + '</svg>')
+
+
+def agent_activity_center_svg(color: str, phase: str = 'thinking') -> str:
+    """The center disk of the network mark and its phase mark alone, on the same 24-unit grid: what grows under the
+    pointer, drawn over ``agent_activity_svg(..., center=False)``."""
+    phase = phase if phase in AGENT_ACTIVITY_STYLES else 'thinking'
+    accent, mark = _AGENT_PHASE_MARKS.get(phase, (color, ''))
+    body = f'<circle cx="12" cy="12" r="3.1" fill="{accent}" stroke="none"/>'
+    if mark:
+        ink = '#202020' if accent == '#ba7b1e' else '#ffffff'
+        body += f'<g stroke="{ink}" stroke-width=".7" fill="none">{mark}</g>'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" '
+            f'stroke-linecap="round" stroke-linejoin="round">{body}</svg>')
 
 
 _ICON_CACHE: Dict[tuple, object] = {}

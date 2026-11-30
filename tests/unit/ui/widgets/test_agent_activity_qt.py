@@ -286,3 +286,32 @@ def test_the_menu_of_the_mark_is_a_bubble_whose_header_is_no_action(activity):
     assert menu.sizeHint().height() == up  # the tail changes side, not the size: a style sheet would pad both ends
     assert menu.bubble_path().boundingRect().bottom() > menu.height() - bubble_module.SHADOW - 1
     menu.hide()
+
+
+def test_the_center_grows_smoothly_under_the_pointer_without_a_new_picture(activity):
+    app, parent, widget, module = activity
+    parent.show()
+    app.processEvents()
+    _wait_until(app, lambda: not widget.moving)
+    rest = widget.grab().toImage()
+    loads = []
+    real = widget._renderer.load
+    widget._renderer.load = lambda data: loads.append(1) or real(data)
+    widget.enterEvent(QtCore.QEvent(QtCore.QEvent.Type.Enter))
+    assert widget._hover == 0.0 and widget.moving  # it starts from where it is
+    _wait(app, 40)
+    assert 0.0 < widget._hover < 1.0
+    _wait_until(app, lambda: not widget.moving)  # idle: the frames stop once it is grown
+    assert widget._hover == 1.0 and not loads
+    grown = widget.grab().toImage()
+    assert grown != rest
+    widget.leaveEvent(QtCore.QEvent(QtCore.QEvent.Type.Leave))
+    _wait_until(app, lambda: not widget.moving)
+    assert widget._hover == 0.0 and widget.grab().toImage() == rest and not loads
+
+
+def test_the_still_network_and_its_center_make_the_whole_mark(activity):
+    _app, _parent, _widget, module = activity
+    network = module.agent_activity_svg('#2e2e2e', False, 'editing', orbit_points=False, center=False)
+    center = module.agent_activity_center_svg('#2e2e2e', 'editing')
+    assert 'r="3.1"' not in network and 'r="3.1"' in center and '#ba7b1e' in center

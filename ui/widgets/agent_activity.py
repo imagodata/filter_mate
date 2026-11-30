@@ -13,7 +13,7 @@ from qgis.PyQt.QtWidgets import QStyle, QStyleOptionFocusRect, QToolButton
 
 from ..styles.mockup_design import (
     AGENT_ACTIVITY_STYLES, AGENT_ORBIT_RADIUS, AGENT_ORBIT_SLOTS, AGENT_PULSE_RADIUS, AGENT_PULSE_SCALES,
-    STATIC_AGENT_PHASES, agent_activity_motion, agent_activity_svg, tokens,
+    STATIC_AGENT_PHASES, agent_activity_center_svg, agent_activity_motion, agent_activity_svg, tokens,
 )
 
 PHASE_LABELS = {
@@ -39,6 +39,8 @@ FRAME_MS = 16  # about 60 frames a second while something moves; no timer at all
 SPIN_EASE = 0.4  # seconds: the time constant of a change of pace (start, stop, effort, direction)
 LOOK_EASE = 0.18  # seconds: the time constant of the colors, sizes and appearances of the moving parts
 CROSSFADE = 0.22  # seconds: the static picture of the old phase fades into the new one
+HOVER_SCALE = 1.6  # the center disk and its phase mark grow this much under the pointer
+HOVER_EASE = 0.07  # seconds: the time constant of that growth, quick but never a jump
 
 
 def _ease(value, target, dt, constant):
@@ -168,8 +170,10 @@ class AgentActivityIcon(QToolButton):
         self._speed = 1.0  # the pace of the animation: the reasoning effort of the request under way
         self._dark = False
         self._hovered = False
-        self._document_state = None
+        self._document_state = None  # (theme, phase) of the center drawn by ``_renderer``
         self._document_bytes = b''
+        self._network_state = None  # the theme of the network drawn by ``_network``
+        self._hover = 0.0  # 0 at rest, 1 under the pointer: eased, it scales the center
         self._animated = False
         self.motion = ActivityMotion()
         self._previous = None  # the renderer of the picture fading out while ``_fade`` goes from 0 to 1
@@ -185,7 +189,8 @@ class AgentActivityIcon(QToolButton):
             self._renderer = None  # QtSvg is optional, as for the other icons of the panel.
             self.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_TitleBarMenuButton))
         else:
-            self._renderer = QSvgRenderer(self)
+            self._renderer = QSvgRenderer(self)  # the center disk and its phase mark, which grow under the pointer
+            self._network = QSvgRenderer(self)  # the network around it, the same in every phase
         self._sync_animation()
         self.motion.settle()  # the first picture is still: nothing to ease from
 
@@ -255,7 +260,11 @@ class AgentActivityIcon(QToolButton):
         self._animated = active and self.isVisible() and phase not in STATIC_AGENT_PHASES
         color = tokens(self._dark)['fm_icon']
         self.motion.aim(phase, self._animated, self._speed, color)
-        state = (self._dark, phase, self._hovered)
+        if self._network_state != self._dark:
+            self._network_state = self._dark
+            self._network.load(QByteArray(agent_activity_svg(color, False, phase, orbit_points=False,
+                                                             center=False).encode('utf-8')))
+        state = (self._dark, phase)
         if state != self._document_state:
             if self._document_state is not None and self.isVisible():
                 # The old picture fades out under the new one instead of a cut.
@@ -265,8 +274,7 @@ class AgentActivityIcon(QToolButton):
                     self._previous.deleteLater()
                 self._previous, self._fade = previous, 0.0
             self._document_state = state
-            self._document_bytes = agent_activity_svg(color, False, phase, hovered=self._hovered,
-                                                      orbit_points=False).encode('utf-8')
+            self._document_bytes = agent_activity_center_svg(color, phase).encode('utf-8')
             self._renderer.load(QByteArray(self._document_bytes))
         self._run()
         self.update()
@@ -276,6 +284,7 @@ class AgentActivityIcon(QToolButton):
         if not self.isVisible():
             self._timer.stop()
             self._end_fade()
+            self._hover = 1.0 if self._hovered else 0.0
             return
         if not self._timer.isActive():
             self._clock.start()
@@ -290,11 +299,13 @@ class AgentActivityIcon(QToolButton):
     def _tick(self):
         dt = min(self._clock.restart() / 1000.0, 0.1)  # a stalled event loop does not make the points jump
         self.motion.step(dt)
+        hover = 1.0 if self._hovered else 0.0
+        self._hover = hover if abs(self._hover - hover) < 0.002 else _ease(self._hover, hover, dt, HOVER_EASE)
         if self._previous is not None:
             self._fade = min(1.0, self._fade + dt / CROSSFADE)
             if self._fade >= 1.0:
                 self._end_fade()
-        if not self._animated and self._previous is None and self.motion.settled:
+        if not self._animated and self._previous is None and self._hover == hover and self.motion.settled:
             self.motion.settle()
             self._timer.stop()
         self.update()
@@ -344,11 +355,19 @@ class AgentActivityIcon(QToolButton):
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self._network.render(painter)
+        self._paint_ring(painter)
+        painter.save()
+        scale = 1.0 + (HOVER_SCALE - 1.0) * self._hover
+        painter.translate(self.width() / 2.0, self.height() / 2.0)
+        painter.scale(scale, scale)
+        painter.translate(-self.width() / 2.0, -self.height() / 2.0)
         if self._previous is not None:
             painter.drawImage(0, 0, self._crossfade())
         else:
             self._renderer.render(painter)
-        self._paint_motion(painter)
+        painter.restore()
+        self._paint_points(painter)
         if self.hasFocus():
             focus = QStyleOptionFocusRect()
             focus.initFrom(self)
@@ -374,18 +393,26 @@ class AgentActivityIcon(QToolButton):
         painter.end()
         return image
 
-    def _paint_motion(self, painter):
-        """The ring and the points, on the 24-unit grid of the document."""
+    def _paint_ring(self, painter):
+        """The breathing ring, under the center that may grow over it, on the 24-unit grid of the document."""
+        motion = self.motion
+        if motion.ring <= ActivityMotion.EPSILON:
+            return
+        painter.save()
+        painter.scale(self.width() / 24.0, self.height() / 24.0)
+        pen = QPen(QColor.fromRgbF(*motion.accent, 0.5 * motion.ring))
+        pen.setWidthF(0.7)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        radius = AGENT_PULSE_RADIUS * motion.ring_scale()
+        painter.drawEllipse(QPointF(12.0, 12.0), radius, radius)
+        painter.restore()
+
+    def _paint_points(self, painter):
+        """The points in orbit, over everything else."""
         motion = self.motion
         painter.save()
         painter.scale(self.width() / 24.0, self.height() / 24.0)
-        if motion.ring > ActivityMotion.EPSILON:
-            pen = QPen(QColor.fromRgbF(*motion.accent, 0.5 * motion.ring))
-            pen.setWidthF(0.7)
-            painter.setPen(pen)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            radius = AGENT_PULSE_RADIUS * motion.ring_scale()
-            painter.drawEllipse(QPointF(12.0, 12.0), radius, radius)
         painter.setPen(Qt.PenStyle.NoPen)
         for x, y, radius, rgb, alpha in motion.points():
             painter.setBrush(QColor.fromRgbF(*rgb, alpha))

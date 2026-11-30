@@ -8,7 +8,8 @@ All notable changes to FilterMate will be documented in this file.
   (QPainter, about 60 frames a second while something moves, no timer once it is still) from a motion that carries its
   angle and its breath from one state to the next; a change of state, of pace (the reasoning effort), of theme or of
   hover speeds up, slows down, turns back and fades smoothly instead of starting the animation again; the still
-  picture of the old state fades into the new one. Its menu is a bubble pointing at the mark (above or under it as the
+  picture of the old state fades into the new one. Under the pointer its center disk and the mark of the state grow
+  smoothly to 1.6 times their size, without a new picture. Its menu is a bubble pointing at the mark (above or under it as the
   screen allows) with the state of the agent as its header. The menu button ⋯ is drawn larger in a framed square.
   Tests: `tests/unit/ui/widgets/test_agent_activity_qt.py`, `tests/qgis_headless/check_agent_activity_states.py`.
 
