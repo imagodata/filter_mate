@@ -333,6 +333,11 @@ Do you agree?</source>
         <translation>建议：点击其中一项之前，不会有任何更改。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>暂时没有建议。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>建议</translation>
@@ -3463,6 +3468,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>智能体活动：建议的操作</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>点击一下，智能体会查看地图并建议操作：向模型发送几次请求；如果模型能读取图像，还会附上地图图像。右键单击可使用其他操作。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

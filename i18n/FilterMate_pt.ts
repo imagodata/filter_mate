@@ -333,6 +333,11 @@ Concorda?</translation>
         <translation>Sugestões: nada muda até clicares numa.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Nenhuma sugestão por agora.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Sugestões</translation>
@@ -3463,6 +3468,11 @@ Ativar o servidor MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Atividade do agente: ações sugeridas</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Um clique faz o agente olhar para o mapa e propor ações: são enviados alguns pedidos ao modelo, com uma imagem do mapa se o modelo souber ler imagens. Clique com o botão direito para as outras ações.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

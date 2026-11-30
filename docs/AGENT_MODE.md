@@ -566,10 +566,22 @@ handlers accept, and their kind):
   `max`, and `effort_auto` for the default of the model), the same in the menu of the chip and in Model > Reasoning
   effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
   model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
-  begins (`set_working(True)`). A click on the mark opens `activity_menu`, filled by `activity_entries()` when it
-  opens: a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
+  begins (`set_working(True)`). A click on the mark opens `activity_menu` (by hand: `activity_icon.menu()` is `None`), filled by
+  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
   works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
   (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
+- **Look at the map, then propose** (a click on the mark at rest, `core/agent/look_turn.py`, `ui/controllers/agent_look.py`):
+  a second `ChatEngine` beside the one of the chat, with its own session. Instructions of a few sentences
+  (`look_prompt`), reads `map_context`, `list_layers`, `describe_layer`, `filter_state`, `view_map` only when
+  `reads_images(preset, model)` (anthropic `claude-*`, the vision models of openai, mistral and ollama listed there) and
+  `send_values` is on, and `propose_actions`, which is not in the catalog and is offered to this turn only. The policy is
+  the Answer mode's (`PermissionPolicy(posture_level(RESPOND))`), `confirm` answers no: nothing changes and no card is
+  asked, and the mode picked is not touched. Its messages are not in the conversation of the chat, nor in its
+  transcript, nor sent to the model of the chat. What `propose_actions` returns goes through `clean_actions` (one
+  printable line, 60 and 240 characters, no `/` or `@` at the start, no repeat) and `merge` with the map advice of the
+  plugin (two first), then `panel.add_note` and `panel.add_link` (with the request as the tooltip). `chat_busy()` is true
+  during the turn, Stop (`_on_stop`), a project closing and the dock closing cancel it. Without a provider, with no layer
+  or during a request a click opens the menu of the mark (`open_activity_menu`, `activity_entries`).
 - For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
   `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
   `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),

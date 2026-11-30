@@ -4,6 +4,25 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A click on the network mark makes the agent look at the map, then propose** (5.1.4). At rest, with a provider set up
+  and something on the map, the click starts a small turn of its own: the agent looks at the map (an image through
+  `view_map` when the model is known to read images and the settings share what an image shows, else the text of the
+  map: `map_context` and the state of the project), then calls a tool only this turn is offered, `propose_actions`, with two
+  to four actions. **Nothing is changed**, whatever the mode picked (the rules of the Answer mode for this turn, the mode
+  of the user untouched, no card of permission; a call to a tool that changes the project is refused). The proposals come
+  out as the buttons the thread already has for the map's (the note *Suggestions: nothing changes until you click one.*
+  and a button each); a click sends its request as a message of the user, in the mode picked, with the usual permissions,
+  and the tooltip of a button is the request it sends. The proposals of the plugin itself (a better CRS, the order of the
+  layers, labels: `core/agent/map_advice.py`) come first, two at most, the model's after, none twice, four in all. What
+  the model writes is cleaned before it becomes a message of the user: one printable line, a label of 60 characters at
+  most, a request of 240, none that begins with `/` or `@`, none twice. **The cost is said**: the tooltip of the mark
+  tells the click sends one request to the model (with an image of the map when it can read one); the thread shows the turn
+  as the others (*Looking at the map…*), Stop ends it and shows nothing of it, and no second turn starts while it runs
+  (a second click opens the small menu, whose first entry is Stop). Without a provider, with nothing on the map, or while a
+  request runs, a click opens the small menu of the mark as before. The turn has its own instructions (a few sentences),
+  its own reads (`map_context`, `list_layers`, `describe_layer`, `filter_state`) and sends nothing of the chat's:
+  the instructions and the tools of an ordinary request are as they were. Tests: `tests/unit/agent/test_look_turn.py`,
+  `tests/unit/ui/widgets/test_agent_panel_ux_qt.py`, `tests/qgis_headless/check_agent_chat.py` (`check_look_at_the_map`).
 - Work area, copy or stream by size, and tools that answer on a web layer (5.1.4). **One cascade for every tool that takes
   an area**: what the request names (a layer of the project, a box `[west, south, east, north]` in degrees, a WKT, a
   place looked up with `find_place` first), else the extent of the data of the project (what its layers hold, never the

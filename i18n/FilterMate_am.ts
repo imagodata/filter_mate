@@ -333,6 +333,11 @@ Do you agree?</source>
         <translation>ጥቆማዎች፦ አንዱን እስክትጫን ድረስ ምንም አይለወጥም።</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>ለአሁን ምንም ጥቆማ የለም።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>ጥቆማዎች</translation>
@@ -3463,6 +3468,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>የወኪሉ እንቅስቃሴ: የተጠቆሙ እርምጃዎች</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>ጠቅታ ወኪሉ ካርታውን እንዲመለከት እና እርምጃዎችን እንዲጠቁም ያደርገዋል፦ ጥቂት ጥያቄዎች ወደ ሞዴሉ ይላካሉ፣ ሞዴሉ ምስል ማንበብ ከቻለ የካርታው ምስልም አብሮ ይላካል። ለሌሎች እርምጃዎች በቀኝ ጠቅ ያድርጉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

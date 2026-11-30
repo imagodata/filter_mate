@@ -333,6 +333,11 @@ Do you agree?</source>
         <translation>सुझाव: जब तक आप किसी एक पर क्लिक नहीं करते, कुछ नहीं बदलता।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>अभी कोई सुझाव नहीं है।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>सुझाव</translation>
@@ -3463,6 +3468,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>एजेंट की गतिविधि: सुझाई गई कार्रवाइयाँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>एक क्लिक से एजेंट मानचित्र देखता है और कार्रवाइयाँ सुझाता है: मॉडल को कुछ अनुरोध भेजे जाते हैं, और यदि मॉडल छवि पढ़ सकता है तो मानचित्र की छवि भी साथ जाती है। अन्य कार्रवाइयों के लिए राइट-क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

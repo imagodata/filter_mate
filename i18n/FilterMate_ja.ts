@@ -333,6 +333,11 @@ Do you agree?</source>
         <translation>候補：どれかをクリックするまで何も変わりません。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>今のところ候補はありません。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>候補</translation>
@@ -3463,6 +3468,11 @@ MCP サーバーをオンにしますか?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>エージェントのアクティビティ：提案された操作</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>クリックすると、エージェントが地図を見て操作を提案します。モデルに数件のリクエストが送信され、モデルが画像を読める場合は地図の画像も付きます。他の操作は右クリックで選べます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

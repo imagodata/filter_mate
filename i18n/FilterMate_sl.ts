@@ -333,6 +333,11 @@ Se strinjate?</translation>
         <translation>Predlogi: nič se ne spremeni, dokler ne klikneš enega od njih.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Trenutno ni predloga.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Predlogi</translation>
@@ -3463,6 +3468,11 @@ Vklopiti strežnik MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Dejavnost agenta: predlagana dejanja</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Klik povzroči, da agent pogleda zemljevid in predlaga dejanja: modelu se pošlje nekaj zahtev, s sliko zemljevida, če model zna brati slike. Desni klik za druga dejanja.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

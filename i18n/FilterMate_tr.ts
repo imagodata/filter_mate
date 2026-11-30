@@ -333,6 +333,11 @@ Onaylıyor musunuz?</translation>
         <translation>Öneriler: birine tıklayana kadar hiçbir şey değişmez.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Şimdilik öneri yok.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Öneriler</translation>
@@ -3463,6 +3468,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Aracı etkinliği: önerilen işlemler</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Bir tıklama aracının haritaya bakmasını ve işlemler önermesini sağlar: modele birkaç istek gönderilir, model görüntü okuyabiliyorsa haritanın görüntüsü de eklenir. Diğer işlemler için sağ tıklayın.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

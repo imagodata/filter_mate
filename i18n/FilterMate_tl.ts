@@ -333,6 +333,11 @@ Sumasang-ayon po ba kayo?</translation>
         <translation>Mga mungkahi: walang magbabago hangga't hindi ka nagki-click ng isa.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Wala pang mungkahi sa ngayon.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Mga mungkahi</translation>
@@ -3463,6 +3468,11 @@ I-on ang MCP server?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Aktibidad ng agent: mga iminumungkahing pagkilos</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Ang isang click ay magpapatingin sa agent sa mapa at magmumungkahi ng mga pagkilos: ilang kahilingan ang ipapadala sa model, kasama ang larawan ng mapa kung nakakabasa ng larawan ang model. I-right-click para sa iba pang pagkilos.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

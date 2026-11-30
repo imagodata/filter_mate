@@ -333,6 +333,11 @@ Quý vị có đồng ý không?</translation>
         <translation>Gợi ý: không có gì thay đổi cho đến khi bạn nhấp vào một gợi ý.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Hiện chưa có gợi ý nào.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Gợi ý</translation>
@@ -3463,6 +3468,11 @@ Bật máy chủ MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Hoạt động của tác tử: các thao tác được đề xuất</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Một lần nhấp khiến tác tử xem bản đồ và đề xuất các thao tác: một vài yêu cầu được gửi đến mô hình, kèm ảnh bản đồ nếu mô hình đọc được ảnh. Nhấp chuột phải để xem các thao tác khác.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

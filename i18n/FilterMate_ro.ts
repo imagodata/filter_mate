@@ -333,6 +333,11 @@ Sunteți de acord?</translation>
         <translation>Sugestii: nimic nu se schimbă până nu faci clic pe una.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Nicio sugestie deocamdată.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Sugestii</translation>
@@ -3463,6 +3468,11 @@ Activați serverul MCP?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Activitatea agentului: acțiuni sugerate</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Un clic face agentul să se uite la hartă și să propună acțiuni: câteva solicitări pleacă spre model, cu o imagine a hărții dacă modelul poate citi imagini. Clic dreapta pentru celelalte acțiuni.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

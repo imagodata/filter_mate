@@ -333,6 +333,11 @@ Oletteko samaa mieltä?</translation>
         <translation>Ehdotukset: mikään ei muutu, ennen kuin napsautat jotakin.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5666"/>
+        <source>No suggestion for now.</source>
+        <translation>Ei ehdotusta toistaiseksi.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5593"/>
         <source>Suggestions</source>
         <translation>Ehdotukset</translation>
@@ -3463,6 +3468,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../../ui/widgets/agent_activity.py" line="29"/>
         <source>Agent activity: suggested actions</source>
         <translation>Agentin toiminta: ehdotetut toiminnot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
+        <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
+        <translation>Napsautus saa agentin katsomaan karttaa ja ehdottamaan toimintoja: malliin lähetetään muutama pyyntö, ja mukana on kuva kartasta, jos malli osaa lukea kuvia. Napsauta hiiren kakkospainikkeella nähdäksesi muut toiminnot.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

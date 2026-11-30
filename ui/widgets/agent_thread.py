@@ -931,7 +931,8 @@ class ProposalStrip(QFrame):
     one line saying nothing changes until a click, and one neutral button per proposal. Compact (a few lines), and
     folded to its heading when the next request starts: it is about the map as the last request left it.
 
-    ``items``: ``(label, on_click)``. The clicks are the controller's: it sends the request of the proposal."""
+    ``items``: ``(label, on_click)`` or ``(label, on_click, tooltip)``, the tooltip being the request the button sends
+    when the label says less. The clicks are the controller's: it sends the request of the proposal."""
 
     def __init__(self, texts: dict, items: Sequence, palette: dict, dark: bool, parent: QWidget) -> None:
         super().__init__(parent)
@@ -968,9 +969,12 @@ class ProposalStrip(QFrame):
         self.note = _plain_label(texts["note"], self.body)
         body.addWidget(self.note)
         self.buttons: List[ElidedButton] = []
-        for label, on_click in items:
+        for item in items:
+            label, on_click = item[0], item[1]
             button = ElidedButton(label, self.body)
             button.setObjectName("pushButton_agent_proposal")
+            if len(item) > 2 and item[2]:
+                button.setToolTip(plain_tooltip(item[2]))
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(on_click)
             row = QHBoxLayout()
@@ -1363,7 +1367,7 @@ class AgentThread(QScrollArea):
         strip.toggle.toggled.connect(lambda _opened: self._fit_timer.start())
         if self.viewport().height() < PROPOSALS_MIN_VIEW:
             strip.set_folded(True)
-        plain = "\n".join([f"{texts['heading']}: {texts['note']}", *(f"→ {label}" for label, _click in items)])
+        plain = "\n".join([f"{texts['heading']}: {texts['note']}", *(f"→ {item[0]}" for item in items)])
         item = _Item(strip, plain, "proposals", strip.restyle)
         strip.dismiss.clicked.connect(lambda: self._remove(item))
         self._append(item)
@@ -1422,13 +1426,16 @@ class AgentThread(QScrollArea):
     def _close_question_item(item: "_Item", card: "QuestionCard") -> None:
         item.plain += "".join(f"\n   {line}" for line in card.summary_lines())
 
-    def add_link(self, label: str, on_click: Callable[[], None]) -> None:
-        """A button of the agent that takes the user somewhere (a tab of the settings, a setting)."""
+    def add_link(self, label: str, on_click: Callable[[], None], tooltip: str = "") -> None:
+        """A button of the agent that takes the user somewhere (a tab of the settings, a setting); ``tooltip``: what a
+        click sends or does, when the label says less."""
         row = QWidget(self._content)
         layout = QHBoxLayout(row)
         layout.setContentsMargins(0, 0, 0, 0)
         button = ElidedButton(label, row)
         button.setObjectName("pushButton_agent_link")
+        if tooltip:
+            button.setToolTip(plain_tooltip(tooltip))
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(on_click)
         layout.addWidget(button)
