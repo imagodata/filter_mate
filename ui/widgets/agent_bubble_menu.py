@@ -1,15 +1,24 @@
 # -*- coding: utf-8 -*-
-"""The menu of the agent's mark, drawn as a speech bubble that points at the mark.
+"""The menus of the AGENT panel drawn as speech bubbles.
 
-A ``QMenu`` keeps its keyboard, its tooltips and its actions; only its frame changes: rounded, with a tail toward
-the mark (above it when there is room under the mark, below it otherwise), a soft shadow, and a header that says
-what the agent does now. The header is painted, not an action, so ``actions()`` stays the list of what a click does.
+A ``QMenu`` keeps its keyboard, its tooltips and its actions; only its frame changes: rounded, a soft shadow, and,
+for a menu opened from a button, a tail toward that button (above the menu when it hangs under the button, below it
+when it opens above). Submenus get the same bubble without a tail, also those a menu makes each time it opens.
+
+* ``bubble(menu, anchor)`` dresses any existing menu (the menu ⋯, the mode, the effort, a menu of the controller).
+* ``BubbleMenu`` is the menu of the agent's mark: it places itself with ``open_from`` and has a header that says
+  what the agent does now. The header is painted, not an action, so ``actions()`` stays the list of what a click does.
+
+The look is a ``_Look`` object, child of the menu, that paints the bubble under the rows (an event filter on the
+paint event) and points the tail when the menu shows. A menu opened from a button keeps a band as tall as the tail
+above and below its rows, transparent on the side the tail is not: the tail can change side when the menu shows,
+where its size and its rows are already laid out.
 """
 from __future__ import annotations
 
 from typing import Dict, Optional
 
-from qgis.PyQt.QtCore import QPoint, QPointF, QRectF, Qt
+from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import QMenu, QWidget
 
@@ -19,139 +28,263 @@ SHADOW = 8  # px around the bubble, for its shadow
 TAIL = 8  # px: the height of the tail
 TAIL_HALF = 7  # px: half the width of the tail at its base
 RADIUS = 12
+SUB_RADIUS = 10  # a submenu, without a tail
 INSET = 6  # px between the bubble and the rows
 HEADER_FONT = 11
+LOOK_NAME = "fm_bubble_look"
 
 
-class BubbleMenu(QMenu):
-    """A menu drawn as a bubble; ``open_from(anchor)`` places its tail on the anchor."""
+def look_of(menu: QMenu) -> Optional["_Look"]:
+    """The bubble look of ``menu``, None when it has none."""
+    return menu.findChild(_Look, LOOK_NAME, Qt.FindChildOption.FindDirectChildrenOnly)
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self.setWindowFlags(self.windowFlags() | Qt.WindowType.FramelessWindowHint
-                            | Qt.WindowType.NoDropShadowWindowHint)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+
+def bubble(menu: QMenu, anchor: Optional[QWidget] = None, palette: Optional[Dict[str, str]] = None) -> "_Look":
+    """Draw ``menu`` as a bubble, with a tail toward ``anchor`` (the button that opens it) when given. Again on a menu
+    already dressed, it only takes the colors of ``palette``."""
+    look = look_of(menu)
+    if look is None:
+        look = _Look(menu, anchor, palette)
+    elif palette is not None:
+        look.set_palette(palette)
+    return look
+
+
+class _Look(QObject):
+    """The frame of one menu: its margins, its sheet, its painting and its tail."""
+
+    def __init__(self, menu: QMenu, anchor: Optional[QWidget] = None, palette: Optional[Dict[str, str]] = None,
+                 tail: Optional[bool] = None) -> None:
+        super().__init__(menu)
+        self.setObjectName(LOOK_NAME)
+        self.menu = menu
+        self.anchor = anchor
+        self.has_tail = anchor is not None if tail is None else bool(tail)  # a band for it above and below the rows
+        self.tail_shown = self.has_tail
+        self.tail_up = True  # the bubble hangs under what opened it
+        self.tail_x = SHADOW + RADIUS + TAIL_HALF + 2
         self.header = ""
         self.header_color = ""
-        self.tail_up = True  # the bubble hangs under its anchor
-        self.tail_x = SHADOW + RADIUS + TAIL_HALF + 2
-        self._palette: Dict[str, str] = tokens(False)
-        self._apply_sheet()
+        self.palette: Dict[str, str] = dict(palette or tokens(False))
+        menu.setWindowFlags(menu.windowFlags() | Qt.WindowType.FramelessWindowHint
+                            | Qt.WindowType.NoDropShadowWindowHint)
+        menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        menu.installEventFilter(self)
+        self.apply()
 
-    def set_look(self, palette: Dict[str, str]) -> None:
-        self._palette = dict(palette)
-        self._apply_sheet()
-        self.update()
+    # --- the frame ------------------------------------------------------------------------------------------------
 
-    def set_header(self, text: str, color: str = "") -> None:
-        if (text, color) != (self.header, self.header_color):
-            self.header, self.header_color = text, color
-            self._apply_sheet()
+    @property
+    def radius(self) -> int:
+        return RADIUS if self.has_tail or self.header else SUB_RADIUS
 
-    def _header_height(self) -> int:
-        if not self.header:
-            return 0
-        return QFontMetrics(self._header_font()).height() + 10
-
-    def _header_font(self) -> QFont:
-        font = QFont(self.font())
+    def header_font(self) -> QFont:
+        font = QFont(self.menu.font())
         font.setPixelSize(HEADER_FONT)
         font.setWeight(QFont.Weight.DemiBold)
         return font
 
-    def _apply_sheet(self) -> None:
-        palette = self._palette
-        # A style sheet pads a menu by its top padding at the bottom as well: the uneven part (the tail, the header)
-        # goes in the contents margins, which the menu honors side by side.
-        self.setContentsMargins(0, SHADOW + (TAIL if self.tail_up else 0) + self._header_height(), 0,
-                                SHADOW + (0 if self.tail_up else TAIL))
-        name = self.objectName()
-        menu = f"QMenu#{name}" if name else "QMenu"
-        self.setStyleSheet(
-            f"{menu} {{ background: transparent; border: none; padding: {INSET}px {SHADOW + INSET}px;"
+    def header_height(self) -> int:
+        return QFontMetrics(self.header_font()).height() + 10 if self.header else 0
+
+    def apply(self) -> None:
+        """Margins and sheet. A style sheet pads a menu by its top padding at the bottom as well: the uneven part (the
+        header) goes in the contents margins, which the menu honors side by side."""
+        band = TAIL if self.has_tail else 0
+        self.menu.setContentsMargins(0, SHADOW + band + self.header_height(), 0, SHADOW + band)
+        palette = self.palette
+        name = self.menu.objectName()
+        selector = f"QMenu#{name}" if name else "QMenu"
+        self.menu.setStyleSheet(
+            f"{selector} {{ background: transparent; border: none; padding: {INSET}px {SHADOW + INSET}px;"
             f" color: {palette['fm_text']}; font-size: 13px; }}"
-            f"{menu}::item {{ background: transparent; padding: 7px 14px; margin: 1px 0; border-radius: 8px; }}"
-            f"{menu}::item:selected {{ background: {palette['fm_active']}; color: {palette['fm_text']}; }}"
-            f"{menu}::item:disabled {{ color: {palette['fm_text_disabled']}; }}"
-            f"{menu}::separator {{ height: 1px; background: {palette['fm_group_border']}; margin: 4px 10px; }}"
+            f"{selector}::item {{ background: transparent; padding: 7px 24px 7px 14px; margin: 1px 0;"
+            f" border-radius: 8px; }}"
+            f"{selector}::item:selected {{ background: {palette['fm_active']}; color: {palette['fm_text']}; }}"
+            f"{selector}::item:disabled {{ color: {palette['fm_text_disabled']}; }}"
+            f"{selector}::separator {{ height: 1px; background: {palette['fm_group_border']}; margin: 4px 10px; }}"
+            # A row ticked that has an icon shows it in a frame (the mode in force, the model chosen): a sheet must
+            # draw that frame itself.
+            f"{selector}::icon:checked {{ background: {palette['fm_active']}; border: 1px solid"
+            f" {palette['fm_active_border']}; border-radius: 4px; }}"
         )
 
-    def setObjectName(self, name: str) -> None:  # noqa: N802 - Qt virtual name
-        super().setObjectName(name)
-        self._apply_sheet()  # the rules name the menu, so the dock's own QMenu rules do not win over them
+    def set_palette(self, palette: Dict[str, str]) -> None:
+        if dict(palette) != self.palette:
+            self.palette = dict(palette)
+            self.apply()
+            self.menu.update()
 
-    def open_from(self, anchor: QWidget) -> None:
-        """Pop up under ``anchor`` with the tail on its center, or above it when the screen has no room under it."""
-        origin = anchor.mapToGlobal(QPoint(0, 0))
-        center_x = origin.x() + anchor.width() // 2
-        screen = anchor.screen().availableGeometry() if hasattr(anchor, "screen") and anchor.screen() else None
-        self.tail_up = True
-        self._apply_sheet()
-        size = self.sizeHint()
-        if screen is not None and origin.y() + anchor.height() + size.height() - SHADOW > screen.bottom():
-            self.tail_up = False
-            self._apply_sheet()
-            size = self.sizeHint()
-        x = center_x - (SHADOW + RADIUS + TAIL_HALF + 2)  # the tail as near the corner as its base fits
-        if screen is not None:
-            x = max(screen.left(), min(x, screen.right() - size.width()))
-        self.tail_x = max(SHADOW + RADIUS + TAIL_HALF, min(center_x - x, size.width() - SHADOW - RADIUS - TAIL_HALF))
-        if self.tail_up:
-            y = origin.y() + anchor.height() - SHADOW + 2
-        else:
-            y = origin.y() - size.height() + SHADOW - 2
-        self.popup(QPoint(x, y))
+    def set_header(self, text: str, color: str = "") -> None:
+        if (text, color) != (self.header, self.header_color):
+            self.header, self.header_color = text, color
+            self.apply()
 
-    def bubble_path(self) -> QPainterPath:
+    # --- what it reacts to ---------------------------------------------------------------------------------------
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt name
+        if watched is self.menu:
+            kind = event.type()
+            if kind == QEvent.Type.Paint:
+                self.paint()  # under the rows, which the menu paints next on a transparent ground
+            elif kind == QEvent.Type.Show:
+                self.dress_submenus()
+                if self.anchor is not None:
+                    self.point_at(self.anchor)
+        return False
+
+    def dress_submenus(self) -> None:
+        """The submenus of the rows as bubbles too, with the colors of this one; made now, they are dressed before
+        they can show (a menu may make its submenus each time it opens)."""
+        for action in self.menu.actions():
+            sub = action.menu()
+            if sub is not None and sub is not self.menu:
+                look = look_of(sub)
+                if look is None:
+                    _Look(sub, None, self.palette)
+                else:
+                    look.set_palette(self.palette)
+
+    def point_at(self, anchor: QWidget) -> None:
+        """Turn the tail toward ``anchor`` from where the menu was put, and bring the menu so close that the tail
+        touches it; no tail when the menu is beside it."""
+        try:
+            origin = anchor.mapToGlobal(QPoint(0, 0))
+        except RuntimeError:  # the anchor went away
+            return
+        button = QRect(origin, anchor.size())
+        frame = self.menu.geometry()
+        below = frame.top() >= button.bottom() - SHADOW
+        above = frame.bottom() <= button.top() + SHADOW
+        lowest = SHADOW + self.radius + TAIL_HALF
+        center = button.center().x() - frame.x()
+        self.tail_shown = self.has_tail and (below or above) and lowest <= center <= frame.width() - lowest
+        if not self.tail_shown:
+            return
+        self.tail_up = below
+        self.tail_x = center
+        step = SHADOW - 2  # the transparent shadow band, minus a hair of air: the tip touches the button
+        self.menu.move(frame.x(), frame.y() - step if below else frame.y() + step)
+
+    # --- the drawing ---------------------------------------------------------------------------------------------
+
+    def body(self) -> QRectF:
+        band = TAIL if self.has_tail else 0
+        return QRectF(self.menu.rect()).adjusted(SHADOW + 0.5, SHADOW + band + 0.5, -SHADOW - 0.5, -SHADOW - band - 0.5)
+
+    def path(self) -> QPainterPath:
         """The outline of the bubble with its tail, in the menu's coordinates."""
-        body = QRectF(self.rect()).adjusted(SHADOW + 0.5, SHADOW + 0.5 + (TAIL if self.tail_up else 0),
-                                            -SHADOW - 0.5, -SHADOW - 0.5 - (0 if self.tail_up else TAIL))
-        path = QPainterPath()
-        path.addRoundedRect(body, RADIUS, RADIUS)
+        body = self.body()
+        outline = QPainterPath()
+        outline.addRoundedRect(body, self.radius, self.radius)
+        if not self.tail_shown:
+            return outline
         x = float(self.tail_x)
         if self.tail_up:
-            tail = QPolygonF([QPointF(x - TAIL_HALF, body.top() + 1), QPointF(x, body.top() - TAIL),
-                              QPointF(x + TAIL_HALF, body.top() + 1)])
+            tip = QPolygonF([QPointF(x - TAIL_HALF, body.top() + 1), QPointF(x, body.top() - TAIL),
+                             QPointF(x + TAIL_HALF, body.top() + 1)])
         else:
-            tail = QPolygonF([QPointF(x - TAIL_HALF, body.bottom() - 1), QPointF(x, body.bottom() + TAIL),
-                              QPointF(x + TAIL_HALF, body.bottom() - 1)])
-        tip = QPainterPath()
-        tip.addPolygon(tail)
-        tip.closeSubpath()
-        return path.united(tip)
+            tip = QPolygonF([QPointF(x - TAIL_HALF, body.bottom() - 1), QPointF(x, body.bottom() + TAIL),
+                             QPointF(x + TAIL_HALF, body.bottom() - 1)])
+        tail = QPainterPath()
+        tail.addPolygon(tip)
+        tail.closeSubpath()
+        return outline.united(tail)
 
-    def paintEvent(self, event) -> None:  # noqa: N802 - Qt virtual
-        palette = self._palette
-        painter = QPainter(self)
+    def paint(self) -> None:
+        palette = self.palette
+        painter = QPainter(self.menu)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        path = self.bubble_path()
+        outline = self.path()
         dark = QColor(palette['fm_bg']).lightnessF() < 0.5
         painter.save()
         painter.translate(0, 2)
         for width, alpha in ((14, 10), (9, 14), (5, 20), (2, 26)):  # a soft shadow, thicker and fainter outward
             painter.setPen(QPen(QColor(0, 0, 0, alpha * (2 if dark else 1)), width))
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawPath(path)
+            painter.drawPath(outline)
         painter.restore()
         painter.setPen(QPen(QColor(palette['fm_group_border_on' if dark else 'fm_group_border']), 1))
         painter.setBrush(QColor(palette['fm_list'] if dark else palette['fm_group_on']))
-        painter.drawPath(path)
+        painter.drawPath(outline)
         if self.header:
-            top = SHADOW + (TAIL if self.tail_up else 0) + INSET
-            left = SHADOW + INSET + 14
-            height = self._header_height()
-            font = self._header_font()
-            painter.setFont(font)
-            dot = QColor(self.header_color or palette['fm_accent'])
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(dot)
-            painter.drawEllipse(QPointF(left + 3, top + height / 2.0 - 1), 3.5, 3.5)
-            painter.setPen(QColor(palette['fm_text_muted']))
-            text_rect = QRectF(left + 12, top, self.width() - left - 12 - SHADOW - INSET, height - 2)
-            text = QFontMetrics(font).elidedText(self.header, Qt.TextElideMode.ElideRight, int(text_rect.width()))
-            painter.drawText(text_rect, int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
-            painter.setPen(QPen(QColor(palette['fm_group_border']), 1))
-            painter.drawLine(QPointF(SHADOW + INSET + 8, top + height - 1.5),
-                             QPointF(self.width() - SHADOW - INSET - 8, top + height - 1.5))
+            self._paint_header(painter)
         painter.end()
-        super().paintEvent(event)
+
+    def _paint_header(self, painter: QPainter) -> None:
+        palette = self.palette
+        top = self.body().top() + INSET - 0.5
+        left = SHADOW + INSET + 14
+        height = self.header_height()
+        font = self.header_font()
+        painter.setFont(font)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(self.header_color or palette['fm_accent']))
+        painter.drawEllipse(QPointF(left + 3, top + height / 2.0 - 1), 3.5, 3.5)
+        painter.setPen(QColor(palette['fm_text_muted']))
+        width = self.menu.width() - left - 12 - SHADOW - INSET
+        text = QFontMetrics(font).elidedText(self.header, Qt.TextElideMode.ElideRight, int(width))
+        painter.drawText(QRectF(left + 12, top, width, height - 2),
+                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
+        painter.setPen(QPen(QColor(palette['fm_group_border']), 1))
+        painter.drawLine(QPointF(SHADOW + INSET + 8, top + height - 1.5),
+                         QPointF(self.menu.width() - SHADOW - INSET - 8, top + height - 1.5))
+
+
+class BubbleMenu(QMenu):
+    """The menu of the agent's mark: a bubble with a header; ``open_from(anchor)`` places its tail on the anchor."""
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._look = _Look(self, None, None, tail=True)
+
+    # The state of the look, read by the panel and the tests as the menu's own.
+    header = property(lambda self: self._look.header)
+    tail_x = property(lambda self: self._look.tail_x)
+
+    @property
+    def tail_up(self) -> bool:
+        return self._look.tail_up
+
+    @tail_up.setter
+    def tail_up(self, value: bool) -> None:
+        self._look.tail_up = bool(value)
+
+    def set_look(self, palette: Dict[str, str]) -> None:
+        self._look.set_palette(palette)
+        self.update()
+
+    def set_header(self, text: str, color: str = "") -> None:
+        self._look.set_header(text, color)
+
+    def _apply_sheet(self) -> None:
+        self._look.apply()
+
+    def setObjectName(self, name: str) -> None:  # noqa: N802 - Qt virtual name
+        super().setObjectName(name)
+        if getattr(self, "_look", None) is not None:
+            self._look.apply()  # the rules name the menu, so the dock's own QMenu rules do not win over them
+
+    def bubble_path(self) -> QPainterPath:
+        return self._look.path()
+
+    def open_from(self, anchor: QWidget) -> None:
+        """Pop up under ``anchor`` with the tail on its center, or above it when the screen has no room under it."""
+        look = self._look
+        origin = anchor.mapToGlobal(QPoint(0, 0))
+        center_x = origin.x() + anchor.width() // 2
+        screen = anchor.screen().availableGeometry() if hasattr(anchor, "screen") and anchor.screen() else None
+        size = self.sizeHint()
+        look.tail_up = not (screen is not None
+                            and origin.y() + anchor.height() + size.height() - SHADOW - TAIL > screen.bottom())
+        x = center_x - (SHADOW + RADIUS + TAIL_HALF + 2)  # the tail as near the corner as its base fits
+        if screen is not None:
+            x = max(screen.left(), min(x, screen.right() - size.width()))
+        lowest = SHADOW + RADIUS + TAIL_HALF
+        look.tail_x = max(lowest, min(center_x - x, size.width() - lowest))
+        look.tail_shown = True
+        if look.tail_up:
+            y = origin.y() + anchor.height() - SHADOW + 2
+        else:
+            y = origin.y() - size.height() + SHADOW - 2
+        self.popup(QPoint(x, y))
