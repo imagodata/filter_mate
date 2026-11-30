@@ -1046,17 +1046,18 @@ class AgentPanel(QFrame):
         navigation_buttons.addWidget(self.more_button)
 
         # The mode and the effort on the left, History, New and the menu on the right, with equal gaps inside each
-        # group. The work area chip of the streams comes after the effort button of ``settings_buttons``.
+        # group. The work area chip of the streams comes after the effort button, in the row itself: it shares what is
+        # left with the destination, so that in a narrow dock neither pushes the buttons out.
         settings_buttons = QHBoxLayout()
         settings_buttons.setContentsMargins(0, 0, 0, 0)
         settings_buttons.setSpacing(6)
         settings_buttons.addWidget(self.mode_button)
         settings_buttons.addWidget(self.effort_button)
-        install_area_chip(self, settings_buttons)  # the work area in force, with the menu to change it
         under = QHBoxLayout()
         under.setContentsMargins(0, 0, 0, 0)
         under.setSpacing(6)
         under.addLayout(settings_buttons)
+        install_area_chip(self, under)  # the work area in force, with the menu to change it
         under.addWidget(self.destination, 1)
         under.addLayout(navigation_buttons)
 
@@ -1603,6 +1604,9 @@ class AgentPanel(QFrame):
         needed = sum(button.sizeHint().width() for button in always)
         needed += sum(metrics.horizontalAdvance(text) + extra for text in words.values())
         needed += spacing * (len(always) + len(words)) + 8  # the destination, if any, takes what is left
+        chip = getattr(self, "area_chip", None)
+        if chip is not None:  # the work area chip takes what is left too, above its few letters
+            needed += chip.minimumWidth() + spacing
         full = needed <= self.width()
         self._row_labels = full
         for button, text in words.items():
