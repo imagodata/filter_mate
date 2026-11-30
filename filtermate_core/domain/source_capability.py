@@ -345,7 +345,7 @@ def _unwrap(text: str) -> str:
 def _and_terms(text: str) -> list:
     """The terms of ``text`` joined by AND at its top level, parentheses opened where they hold an AND."""
     text = _unwrap(text)
-    cuts, previous = [], 0
+    cuts = []
     top_or = False
     for index, char, depth in _scan(text):
         if depth == 0 and char in 'aAoO' and (index == 0 or text[index - 1].isspace() or text[index - 1] == ')'):
