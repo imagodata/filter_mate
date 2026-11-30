@@ -254,7 +254,8 @@ class AgentSession:
         This only builds the call: the executor still validates availability, permissions and user-skill review.
         It costs no model turn and grants no permission.
         """
-        call = ToolCallPart(f'user_skill_{self._requests}_{len(self._messages)}', 'load_skill', {'name': name})
+        # 9 letters and digits, as preload_skills: Mistral refuses any other form of id (a 400, and the request is lost)
+        call = ToolCallPart('us' + uuid.uuid4().hex[:7], 'load_skill', {'name': name})
         self._messages.append(Message(ROLE_ASSISTANT, (call,)))
         return call
 

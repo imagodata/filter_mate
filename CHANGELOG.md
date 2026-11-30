@@ -16,7 +16,13 @@ All notable changes to FilterMate will be documented in this file.
   still refused, with the count, the ceiling and what to do (a smaller area, or the filters of the service). A copy
   again of a copy made in pieces is counted and made in pieces again. Up to 10,000 nothing changes. Counts are no
   longer asked under the read cap of a layer (`maxNumFeatures`). Skill `open-data` v10; `check_stream_copy.py`
-  (`check_pieces`: 24,000 points in four pieces against the truth, the ceiling, Stop in the middle).
+  (`check_pieces`: the points of an area of 24,000 in four pieces against the truth, the ceiling, Stop in a piece).
+- Agent, the skills `configuration`, `workflows`, `charts`, `terrain`, `basemaps` and `datasets` shortened in depth, as
+  #713 did for the others: every rule, guard, limit and refusal kept; cut what the descriptions of their tools already
+  say, repeated prose, examples that said the same, and the references to other skills where the skill is enough
+  (terrain no longer sends to analysis and cartography, workflows no longer to open-data for the tags, configuration no
+  longer to panels). Bodies 42,904 → 35,141 characters (−18 %); versions raised; `skills/export/` regenerated.
+  `agent_eval.py --families` sends 20,597,315 → 20,566,920 characters, 325/325 as before.
 
 ## [5.1.4] - 2026-11-30
 

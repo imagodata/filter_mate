@@ -126,6 +126,13 @@ def filter_of(layer) -> str:
     return asked if held == answered and asked else held
 
 
+def writes_filter(before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]], layer_id: str) -> bool:
+    """Whether the widgets of a layer write other conditions into its filter once ``before`` becomes ``after``: what
+    ``apply_layer`` would then change in the filter of the layer."""
+    return (layer_conditions(before, layer_id, quote_field, quote_value)
+            != layer_conditions(after, layer_id, quote_field, quote_value))
+
+
 def apply_layer(before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]], layer_id: str,
                 public_api=None, unique: bool = False) -> str:
     """Filter a layer as its widgets say now, once they were ``before``: "" when done, else why not (for the user).
