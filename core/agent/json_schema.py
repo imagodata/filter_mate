@@ -148,20 +148,36 @@ def _from_text(text: str, schema: Dict[str, Any]) -> Any:
     return None
 
 
+def _branch(schema: Dict[str, Any], key: str) -> Any:
+    """What ``key`` (``properties`` of an object, ``items`` of an array) says in ``schema``, or in the first option of its
+    ``anyOf`` that says it: ``{"anyOf": [{"type": "object", "properties": ...}, {"type": "null"}]}``."""
+    for option in _options(schema):
+        if isinstance(option.get(key), dict):
+            return option[key]
+    return None
+
+
 def _coerced(value: Any, schema: Any) -> Any:
     if not isinstance(schema, dict):
         return value
     if isinstance(value, str):
         if not validate(value, schema):  # a text the schema takes stays a text
             return value
+        if any("string" in _kinds(option) for option in _options(schema)):
+            return value  # a text refused for its length, its pattern or its values: a text all the same
         converted = _from_text(value, schema)
         return value if converted is None else converted
-    if isinstance(value, dict) and isinstance(schema.get("properties"), dict):
-        properties = schema["properties"]
+    if isinstance(value, dict):
+        properties = _branch(schema, "properties")
+        if properties is None:
+            return value
         changed = {name: _coerced(item, properties.get(name)) for name, item in value.items()}
         return changed if any(changed[name] is not item for name, item in value.items()) else value
-    if isinstance(value, list) and isinstance(schema.get("items"), dict):
-        changed_items = [_coerced(item, schema["items"]) for item in value]
+    if isinstance(value, list):
+        items = _branch(schema, "items")
+        if items is None:
+            return value
+        changed_items = [_coerced(item, items) for item in value]
         return changed_items if any(new is not old for new, old in zip(changed_items, value)) else value
     return value
 

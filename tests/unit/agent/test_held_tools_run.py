@@ -351,3 +351,101 @@ def test_the_executor_types_a_call_and_keeps_the_same_call_when_nothing_changes(
     assert executor.typed(held) is held  # not offered: no schema to read it by
     broken = ToolCallPart("c", "sample_features", {}, parse_error="bad")
     assert executor.typed(broken) is broken
+
+
+# --- review of 5445d8562 ----------------------------------------------------------------------------------------------
+
+def test_a_tool_use_tools_offers_in_the_same_turn_is_typed_too():
+    """use_tools set to ask: the gate leaves the tool held, use_tools of the same turn offers it once allowed, and its
+    call, typed when it is handled, runs with 5 and not "5"."""
+    from core.agent.families import use_tools_handler
+    from core.agent.tool_catalog import USE_TOOLS_TOOL
+    policy = policy_of("act", rules={"use_tools": "ask"})
+    engine, session, executor, transport, listener, ran, _offered = chat(policy)
+    later = {name: TOOLS[name] for name in HELD}
+    executor.offer([USE_TOOLS_TOOL], {"use_tools": use_tools_handler(later, engine.offer_tools, known=set(later))})
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c0", "use_tools", {"names": ["sample_features"]}), sample("5")))
+    answers = session.messages[2].parts
+    assert [entry[:2] for entry in listener.log if entry[0] == "confirm"] == [("confirm", "use_tools")]
+    assert not answers[1].is_error and ran[0] == ("sample_features", {
+        "layer": "Parcelles", "limit": 5, "fields": None, "expression": "", "selected_only": False, "geometry": False})
+
+
+def test_the_first_answer_of_a_tool_offered_by_its_call_says_its_skills_as_use_tools_does():
+    from core.agent.families import SKILL_NOTE
+    answers, _ran, _listener, _offered, _session, _transport = play(policy_of("act"), sample(5), sample(3, "c2"))
+    first, second = json.loads(answers[0].content), json.loads(answers[1].content)
+    assert first["how_to_use_it"] == {"skills": ["open-data"], "note": SKILL_NOTE}
+    assert "how_to_use_it" not in second  # once
+    # What it adds, once a conversation for each tool offered this way, with one skill (2026-11-30): 197 characters.
+    assert len(answers[0].content) - len(json.dumps({"ok": True})) == 197
+
+
+def test_no_skill_note_on_an_error():
+    answers, _ran, _listener, _offered, _session, _transport = play(policy_of("respond"), remove(["Relief"]))
+    assert answers[0].content == ADVISOR_REFUSAL
+
+
+def test_no_more_tools_offered_in_a_turn_than_use_tools_takes():
+    from core.agent.tool_catalog import MAX_USE_TOOLS, ToolSpec
+    names = [f"t{index}" for index in range(MAX_USE_TOOLS + 1)]
+    executor = ToolExecutor([], {})
+    executor.hold({name: [] for name in names})
+
+    def offer(name):
+        executor.offer([ToolSpec(name, "A tool.", {"type": "object"})])
+        return True
+    assert list(executor.offer_called([ToolCallPart(name, name, {}) for name in names], offer)) == names[:MAX_USE_TOOLS]
+    assert executor.is_held(names[-1])
+
+
+def test_the_schema_is_given_once_a_request_and_the_answer_stays_bounded():
+    from core.agent.tool_catalog import ToolSpec
+    from core.agent.tool_executor import MAX_RESULT_CHARS
+    answers, _ran, _listener, _offered, _session, _transport = play(policy_of("act"), sample("lots"),
+                                                                    sample("many", "c2"))
+    assert "its input schema" in answers[0].content
+    assert answers[1].content == "Invalid arguments: $.limit: expected integer"
+    letters = "bcdefghijklmnopqrstuvwxyzBCDEFGHIJKLMNOPQRSTUVWXYZ"
+    huge = ToolSpec("huge", "A tool.", {"type": "object", "required": ["a"], "properties": {
+        name: {"type": "string", "description": "x" * 200} for name in letters}})
+    executor = ToolExecutor([], {"huge": lambda arguments: {}})
+    executor.offer([huge])
+    content = executor.execute(ToolCallPart("c", "huge", {})).content
+    assert content == "Invalid arguments: $.a: required"  # a schema past the bound is left out, not cut
+    many = ToolSpec("many", "A tool.", {"type": "object", "properties": {
+        name: {"enum": ["v" * 1000]} for name in "abcdefghij"}})
+    executor.offer([many], {"many": lambda arguments: {}})
+    long = executor.execute(ToolCallPart("c", "many", {name: "w" for name in "abcdefghij"})).content
+    assert long.startswith("Invalid arguments: $.a: expected one of") and len(long) == MAX_RESULT_CHARS
+
+
+def test_an_object_or_array_branch_of_any_of_is_typed():
+    raster = coerced({"source_layer": "Relief", "target_layers": ["P"], "raster_selection": {"minimum": "100"}},
+                     TOOLS["cross_filter"].input_schema)
+    assert raster["raster_selection"] == {"minimum": 100}
+    rules = coerced({"layer": "P", "mode": "rules", "rules": [{"color": "#f00", "width": "0.5"}]},
+                    TOOLS["set_layer_style"].input_schema)
+    assert rules["rules"] == [{"color": "#f00", "width": 0.5}]
+    assert coerced({"raster_selection": None}, TOOLS["cross_filter"].input_schema)["raster_selection"] is None
+
+
+def test_a_text_a_branch_of_any_of_takes_as_text_is_never_converted():
+    """A schema of a connector: "4053" refused by the minLength of its text branch is still a text, not 4053."""
+    schema = {"type": "object", "properties": {
+        "code": {"anyOf": [{"type": "string", "minLength": 5}, {"type": "integer"}]},
+        "both": {"type": ["string", "integer"], "maxLength": 2}}}
+    given = {"code": "4053", "both": "4053"}
+    assert coerced(given, schema) is given
+
+
+def test_the_summary_of_a_compaction_reads_a_list_written_as_text():
+    from core.agent.compaction import _line
+    from core.agent.messages import ROLE_USER
+    exchange = [Message(ROLE_USER, (TextPart("enlève le relief"),)),
+                Message(ROLE_ASSISTANT, (ToolCallPart("c1", "remove_layers", {"layers": '["Relief", "Pente"]'}),
+                                         ToolCallPart("c2", "remove_layers", {"layers": "Ombrage"}),
+                                         ToolCallPart("c3", "remove_layers", {"layers": ["Fond"]})))]
+    line = _line(exchange, ["remove_layers"])
+    assert "changed: remove_layers Relief, Pente; remove_layers Ombrage; remove_layers Fond" in line

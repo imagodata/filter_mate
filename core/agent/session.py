@@ -20,7 +20,7 @@ from .messages import (
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
 from .tool_catalog import ToolSpec, documented_arguments
-from .tool_executor import ToolExecutor
+from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
 STATUS_DONE = "done"
@@ -516,13 +516,14 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
                     return executor.declined(call)
             return executor.execute(call)
 
-        if auto_offer is not None:  # offered before any call runs, as ChatEngine does: the call asks for its tool
-            for name in dict.fromkeys(call.name for call in decision.calls):
-                if executor.is_held(name):
-                    auto_offer(name)
+        # Offered before any call runs, as ChatEngine does: the call asks for its tool.
+        offered = executor.offer_called(decision.calls, auto_offer) if auto_offer is not None else {}
         answers = []
         for call in decision.calls:
             call = executor.typed(call)
             result.calls.append(call)
-            answers.append(run(call))
+            answer = run(call)
+            if call.name in offered and not answer.is_error:
+                answer = skill_noted(answer, offered.pop(call.name))
+            answers.append(answer)
         session.add_tool_results(answers)

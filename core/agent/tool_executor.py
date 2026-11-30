@@ -8,12 +8,13 @@ import time
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from .families import SKILL_NOTE
 from .json_schema import coerced, validate
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import ToolCallPart, ToolResultPart
 from .permissions import ADVISOR_REFUSAL, ASK, CONNECTOR_DECLINED, PROTECTED, REFUSE, RUN, TURNED_OFF, PermissionPolicy
 from .skills import CONNECTOR_PREFIX, MAX_BODY
-from .tool_catalog import LOAD_SKILL, ToolSpec, alias_conflicts
+from .tool_catalog import LOAD_SKILL, MAX_USE_TOOLS, ToolSpec, alias_conflicts
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -97,6 +98,22 @@ def bounded_json(value: Any, limit: int = MAX_RESULT_CHARS) -> str:
                       ensure_ascii=False)
 
 
+def skill_noted(result: ToolResultPart, skills: Sequence[str]) -> ToolResultPart:
+    """``result`` of the first call that ran of a tool its call offered (``ToolExecutor.offer_called``), with what
+    use_tools answers when it adds a tool: the skills that bring it and ``SKILL_NOTE`` (their rules are not in the
+    index). ``result`` itself for an error, no skill, or an answer that is not a JSON object."""
+    if result.is_error or not skills:
+        return result
+    try:
+        answer = json.loads(result.content)
+    except ValueError:
+        return result
+    if not isinstance(answer, dict):
+        return result
+    answer["how_to_use_it"] = {"skills": list(skills), "note": SKILL_NOTE}
+    return replace(result, content=_dumps(answer))
+
+
 def connector_gate(call: ToolCallPart) -> Optional[ToolSpec]:
     """What the policy judges for a call of load_skill that loads a connector: the connector itself, under its own
     name, so a yes or a no holds for that connector alone. None for any other call."""
@@ -138,6 +155,22 @@ class ToolExecutor:
                 self._unseen.add(tool.name)
             self._tools.setdefault(tool.name, tool)
             self._held.pop(tool.name, None)
+
+    def offer_called(self, calls: Sequence[ToolCallPart], auto_offer: Callable[[str], bool]) -> Dict[str, Tuple[str, ...]]:
+        """Offer the tools held for the token diet that ``calls`` name, before any of them runs: the call asks for its
+        tool, as use_tools would, and as many in one turn (``MAX_USE_TOOLS``; a call past them keeps its answer "call
+        use_tools first"). 2026-11-30: five to seven failed lines a conversation, each called again at once.
+
+        ``auto_offer`` offers one, True when it did; it says no to a tool turned off, and while use_tools is set to ask.
+        An offered call then goes the way of any other, from the start: its verdict (the mode, the rules, the protected
+        layers), its card, its arguments checked. Returns the skills that bring each tool offered, for ``skill_noted``."""
+        offered: Dict[str, Tuple[str, ...]] = {}
+        names = [name for name in dict.fromkeys(call.name for call in calls) if name in self._held][:MAX_USE_TOOLS]
+        for name in names:
+            skills = self._held[name]
+            if auto_offer(name) and name not in self._held:
+                offered[name] = skills
+        return offered
 
     def sent(self) -> None:
         """A request leaves with every tool offered so far: the model knows their schemas from now on."""
@@ -254,9 +287,13 @@ class ToolExecutor:
             return failure(f"The arguments were not valid JSON: {call.parse_error}")
         problems = _problems(call, tool)
         if problems:
-            schema = _dumps(tool.input_schema)
-            unseen = UNSEEN_SCHEMA.format(call.name, schema) if call.name in self._unseen and len(schema) <= MAX_RESULT_CHARS else ""
-            return failure("Invalid arguments: " + "; ".join(problems) + unseen)
+            text = "Invalid arguments: " + "; ".join(problems)
+            if call.name in self._unseen:  # once a request: a second call of the turn has the first answer to read
+                unseen = UNSEEN_SCHEMA.format(call.name, _dumps(tool.input_schema))
+                if len(text) + len(unseen) <= MAX_RESULT_CHARS:
+                    text += unseen
+                    self._unseen.discard(call.name)
+            return failure(text[:MAX_RESULT_CHARS])
         certain = self.certain_failure(call)
         self._read.clear()  # the call runs now (or is answered): what was read for it is not read again
         if certain:
