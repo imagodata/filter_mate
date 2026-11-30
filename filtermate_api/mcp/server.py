@@ -1248,7 +1248,8 @@ def build_server(client: FilterMateClient) -> Any:
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: its title)")] = "",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
             "WFS: bounds the request to the server: a layer of the project (its name), a box "
-            "[west, south, east, north] in degrees or a WKT. Empty: the data of the project, else the visible map"))] = None,
+            "[west, south, east, north] in degrees or a WKT (the extent_wkt of find_place as it is; SRID=n; names another "
+            "CRS). Empty: the data of the project, else the visible map"))] = None,
         filter: Annotated[str, Field(max_length=10_000, description=(
             "WFS only: a plain filter the server applies, with the fields in double quotes (\"commune\" = '31555' AND "
             "\"contenance\" > 500). Few features: the copy holds only what it keeps"))] = "",
@@ -1341,7 +1342,7 @@ def build_server(client: FilterMateClient) -> Any:
         tags: Annotated[List[OsmTag], Field(min_length=1, max_length=10, description=(
             'Features with ONE of these tags: [{"key": "amenity", "value": "hospital"}], [{"key": "building"}]'))],
         extent_wkt: Annotated[str, Field(max_length=100_000, description=(
-            "extent_wkt of find_place or map_context; empty: the map"))] = "",
+            "extent_wkt of find_place or map_context; empty: the data of the project, else the visible map"))] = "",
         crs: Annotated[str, Field(max_length=64, description=(
             "CRS of extent_wkt: EPSG:4326 for find_place; the CRS of the map when empty"))] = "",
         geometry: Annotated[Literal["as_mapped", "points", "lines", "polygons"], Field(description=(

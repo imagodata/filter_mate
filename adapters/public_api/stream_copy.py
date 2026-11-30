@@ -151,7 +151,13 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         if not stream_copy.is_local_copy(found):
             raise ValueError(f"'{found.name()}' does not read a local copy: call local_copy with action copy")
         try:
-            plan, previous = stream_copy.recopy_plan(found, in_memory=True)
+            # The new copy goes where the one it replaces is. A copy the user made from the dock is kept next to
+            # the project: sent to the temporary files of QGIS, it was gone with them once QGIS closed, the
+            # durable one deleted as "replaced" (audit of 2026-11-30).
+            from ..agent import data_store
+            record = stream_copy.record_of(found)
+            plan, previous = stream_copy.recopy_plan(
+                found, in_memory=record is None or data_store.is_managed(record.path))
         except RuntimeError as exc:
             raise ValueError(str(exc)) from None
         actions._changed(found.id())

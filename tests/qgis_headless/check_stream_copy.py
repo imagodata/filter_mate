@@ -286,6 +286,20 @@ def check_wfs(actions, folder):
     check("WFS: its filter is on the copy", layer.subsetString() == '"num" < 3000'
           and sorted(f["num"] for f in layer.getFeatures()) == [n for n in expected if n < 3000],
           layer.subsetString())
+    # A copy the user made from the dock is kept next to the project: copied again by the agent, it stays there
+    # (audit of 2026-11-30: the new copy went to the temporary files of QGIS and the durable one was deleted).
+    from filter_mate.adapters.agent import data_store
+    from filter_mate.adapters.public_api import stream_copy as tool
+    kept_in = os.path.dirname(record.path) if record is not None else ""
+    try:
+        answer = tool.local_copy(layer.name(), action="again")
+    except ValueError as exc:
+        answer = str(exc)
+    anew = stream_copy.record_of(layer)
+    check("WFS: a copy of the dock copied again by the agent stays next to the project",
+          anew is not None and not data_store.is_managed(anew.path) and os.path.dirname(anew.path) == kept_in
+          and os.path.isfile(anew.path) and anew.features == len(expected) and layer.subsetString() == '"num" < 3000',
+          (answer, anew and anew.path, kept_in))
     path = os.path.join(folder, "etude.qgz")
     project.write(path)
     xml = project_xml(path)
