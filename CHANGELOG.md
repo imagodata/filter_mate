@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Web layers, a WFS table with no primary key is copied on QGIS 3.44 too: QGIS reads its answers and then flags the
+  HTTP 400 of its paged requests, so the copy was refused; what was written is now thrown away and the layer read
+  again once without paging, as on QGIS 4 (`read_bounded_features(restart=…)`). `check_stream_chain.py` asks for the
+  copy on every version (861 features on LTR).
+
 - Agent, every menu of the panel is a bubble like the menu of the mark: the menu ⋯ and its submenus (Sources, Model,
   Area, Help, and those made when they open), the mode, the effort, the print layouts of a chart. Rounded, a soft
   shadow, a tail toward the button that opened it (above or below as the menu opens), the colors of the theme; the
