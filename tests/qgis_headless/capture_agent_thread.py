@@ -46,6 +46,18 @@ REQUEST = "Keep the communes of more than 10,000 people, then the buildings insi
 ACCENTS = {"windows-blue": "#0078d4", "pink": "#e3008c", "yellow": "#ffb900", "gray": "#767676", "mac-purple": "#9a57a3"}
 
 
+def paint_panel(panel, palette):
+    """The dock gives the panel its background and its text color; here the panel gets them itself, so the line under the
+    thread (a plain label) is read in the theme as it is in the dock."""
+    from qgis.PyQt.QtGui import QColor, QPalette
+    colors = QPalette(panel.palette())
+    colors.setColor(QPalette.ColorRole.Window, QColor(palette["fm_bg"]))
+    colors.setColor(QPalette.ColorRole.WindowText, QColor(palette["fm_text"]))
+    colors.setColor(QPalette.ColorRole.Text, QColor(palette["fm_text"]))
+    panel.setAutoFillBackground(True)
+    panel.setPalette(colors)
+
+
 def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
     """The thread in several accent colors of the system, both themes, and the option in the settings dialog."""
     from filter_mate.ui.styles import accent_color as accents
@@ -61,6 +73,7 @@ def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
             for name in wanted:
                 reset()
                 host.setStyleSheet(f"QToolBox {{ background: {tokens(dark['on'])['fm_bg']}; }}")
+                paint_panel(panel, tokens(dark["on"]))
                 panel._refresh_look()
                 build_scenes[name]()
                 panel._refresh_look()
@@ -355,6 +368,7 @@ def main():
                     continue
                 reset()
                 host.setStyleSheet(f"QToolBox {{ background: {tokens(dark['on'])['fm_bg']}; }}")
+                paint_panel(panel, tokens(dark["on"]))
                 panel._refresh_look()
                 build()
                 panel._refresh_look()
