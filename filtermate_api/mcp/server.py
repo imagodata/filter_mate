@@ -1302,6 +1302,8 @@ def build_server(client: FilterMateClient) -> Any:
             "A CRS in metres to write in (default: the project's when its projection keeps angles, as UTM, Lambert "
             "conformal or a stereographic does, else the UTM zone)"))] = "",
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project")] = "",
+        area: Annotated[Optional[str], Field(max_length=100_000, description=(
+            "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))] = None,
     ) -> Dict[str, Any]:
         """Add the elevation of an area to the project as a raster layer (a digital elevation model), read from an elevation source the user allowed.
 
@@ -1312,7 +1314,7 @@ def build_server(client: FilterMateClient) -> Any:
         """
         return await call("POST", "/layers/add-elevation", _body(
             platform=platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, target_crs=target_crs,
-            name=name), timeout=ADD_LAYER_TIMEOUT)
+            name=name, area=area), timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add the population of an area", readOnlyHint=False,
                                           destructiveHint=False, idempotentHint=False, openWorldHint=True))
@@ -1326,6 +1328,8 @@ def build_server(client: FilterMateClient) -> Any:
         resolution: Annotated[Optional[float], Field(ge=30, le=10_000, description=(
             "Pixel size in metres: 100 by default (a street), 1000 for a region"))] = None,
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project")] = "",
+        area: Annotated[Optional[str], Field(max_length=100_000, description=(
+            "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))] = None,
     ) -> Dict[str, Any]:
         """Add the people of an area to the project as a raster of people per pixel, read from a population source the user allowed: how many live there, where they are dense.
 
@@ -1333,7 +1337,7 @@ def build_server(client: FilterMateClient) -> Any:
         maximum (in one pixel), resolution and note.
         """
         return await call("POST", "/layers/add-population", _body(
-            platform=platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, name=name),
+            platform=platform, extent_wkt=extent_wkt, crs=crs, resolution=resolution, name=name, area=area),
             timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add OpenStreetMap features", readOnlyHint=False,
@@ -1350,6 +1354,8 @@ def build_server(client: FilterMateClient) -> Any:
         platform: Annotated[str, Field(min_length=1, max_length=200, description=(
             "A server the user allowed"))] = "overpass_fr",
         name: Annotated[str, Field(max_length=180)] = "",
+        area: Annotated[Optional[str], Field(max_length=100_000, description=(
+            "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))] = None,
     ) -> Dict[str, Any]:
         """Add the OpenStreetMap features that carry given tags in an area (buildings, roads, hospitals, shops,
         parks...), anywhere, in EPSG:4326 with osm_id, name and a column per key (addr:street: addr_street). A town
@@ -1360,7 +1366,7 @@ def build_server(client: FilterMateClient) -> Any:
         """
         return await call("POST", "/layers/add-osm", _body(
             tags=[tag.model_dump() for tag in tags], platform=platform, extent_wkt=extent_wkt, crs=crs,
-            geometry=geometry, name=name), timeout=ADD_LAYER_TIMEOUT)
+            geometry=geometry, name=name, area=area), timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=_write("Draw contour lines", idempotent=False))
     async def contour_lines(
@@ -1431,6 +1437,8 @@ def build_server(client: FilterMateClient) -> Any:
             "STAC collections (default sentinel-2-l2a)"))] = None,
         limit: Annotated[int, Field(ge=1, le=20, description="Maximum number of scenes")] = 5,
         platform: Annotated[str, Field(max_length=200, description="STAC catalog the user allowed, e.g. earth_search")] = "earth_search",
+        area: Annotated[Optional[str], Field(max_length=100_000, description=(
+            "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))] = None,
     ) -> Dict[str, Any]:
         """Find satellite scenes over an area, newest first, with the GeoTIFF of each one.
 
@@ -1438,7 +1446,8 @@ def build_server(client: FilterMateClient) -> Any:
         format visual is the natural colour image. Then add_layer with its url and kind raster.
         """
         return await call("POST", "/open-data/imagery", _body(
-            bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections, limit=limit, platform=platform))
+            bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections, limit=limit, platform=platform,
+            area=area))
 
     @mcp.tool(annotations=_write("Remove layers", idempotent=True, destructive=True))
     async def remove_layers(

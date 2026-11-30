@@ -623,7 +623,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return _asked(args, lambda platform: asdict(accessor.search_imagery(
             bbox=args.get("bbox"), start=args["start"], end=args["end"], max_cloud=args["max_cloud"],
             collections=args.get("collections"), limit=args["limit"], platform=platform,
-            extra_domains=extra_domains)))
+            extra_domains=extra_domains, area=args.get("area") or None)))
 
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(
@@ -645,19 +645,20 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     def add_elevation(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_elevation(
             platform, extent_wkt=args["extent_wkt"], crs=args["crs"], resolution=args.get("resolution"),
-            target_crs=args["target_crs"], name=args["name"], extra_domains=extra_domains)))
+            target_crs=args["target_crs"], name=args["name"], extra_domains=extra_domains,
+            area=args.get("area") or None)))
         return {key: value for key, value in answer.items() if value not in (None, "")}
 
     def add_population(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_population(
             platform, extent_wkt=args["extent_wkt"], crs=args["crs"], resolution=args.get("resolution"),
-            name=args["name"], extra_domains=extra_domains)))
+            name=args["name"], extra_domains=extra_domains, area=args.get("area") or None)))
         return {key: value for key, value in answer.items() if value not in (None, "")}
 
     def add_osm_features(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_osm_features(
             platform, args["tags"], extent_wkt=args["extent_wkt"], crs=args["crs"], geometry=args["geometry"],
-            name=args["name"], extra_domains=extra_domains)))
+            name=args["name"], extra_domains=extra_domains, area=args.get("area") or None)))
         answer["feature_count"] = sum(row.get("feature_count", 0) for row in answer["layers"])  # the card shows it
         return {key: value for key, value in answer.items() if value not in (None, "")}
 

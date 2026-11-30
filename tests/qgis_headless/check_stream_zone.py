@@ -15,6 +15,8 @@ apart from QGIS.
 * field_values, preview_filter, layer_statistics, sample_features on a layer left on its service: they answer in the area,
   bounded, or refuse with what to do;
 * a filter at the add of a WFS layer: asked of the server, counted and copied under it, refused when it is not plain;
+* the tools that bring data in (elevation, population, OpenStreetMap, imagery) take ``area`` like the others: a WKT in
+  degrees with no CRS on a projected map is that extent read in EPSG:4326, not the data of the project (2026-11-30);
 * a table with no primary key, added with paging, still draws;
 * a text file compressed whole (``.json.gz``) is read through /vsigzip/, and a bomb is refused.
 
@@ -33,7 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import check_stream_extent_clip as fixture  # noqa: E402  (the servers and the plugin link)
 from qgis.core import (  # noqa: E402
-    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorLayer,
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorLayer,
 )
 
 RESULTS = fixture.RESULTS
@@ -393,6 +395,40 @@ def check_tools_on_stream(introspection, port):
     clean(project)
 
 
+# --- the tools that bring data in take the area like the others (2026-11-30) ---------------------------------------------
+
+CHATEAUNEUF = ("POLYGON((5.892664 44.038867, 5.992664 44.038867, 5.992664 44.138867, 5.892664 44.138867, "
+               "5.892664 44.038867))")  # the extent find_place answers: degrees, no CRS said
+
+
+def check_area_on_data_tools():
+    """``add_elevation {"area": <find_place extent>}`` took the data of the project (258 km) in the take of 2026-11-30."""
+    import inspect
+    from filter_mate.adapters.public_api import osm_features, population, project_control, terrain
+    project = QgsProject.instance()
+    clean(project)
+    wide = local_points(project, "Une couche très large", points=((-5000000.0, 3000000.0), (5000000.0, 8000000.0)))
+    del wide
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
+    for module, name in ((terrain, "add_elevation"), (population, "add_population"), (osm_features, "add_osm_features"),
+                         (project_control, "search_imagery")):
+        check(f"{name} takes an area", "area" in inspect.signature(getattr(module, name)).parameters, name)
+    box_wanted = [5.892664, 44.038867, 5.992664, 44.138867]
+    for label, call in (("by area", lambda: terrain._area_in_degrees("", "", CHATEAUNEUF)),
+                        ("by extent_wkt with no CRS", lambda: terrain._area_in_degrees(CHATEAUNEUF, "")),
+                        ("by extent_wkt and its CRS", lambda: terrain._area_in_degrees(CHATEAUNEUF, "EPSG:4326")),
+                        ("by area and a box", lambda: terrain._area_in_degrees("", "", [5.892664, 44.038867, 5.992664,
+                                                                                          44.138867]))):
+        found = call()
+        check(f"the area of the elevation, {label}: that extent, not the data of the project on a map in Lambert 93",
+              all(abs(a - b) < 1e-5 for a, b in zip(found, box_wanted)), list(found))
+    said = terrain._area_in_degrees("", "", CHATEAUNEUF).words
+    check("the answer says the numbers were read in degrees", "degrees" in said and "EPSG:4326" in said, said)
+    kept = terrain._area_in_degrees("", "")
+    check("with no area at all the data of the project is still the default", kept.words and (kept[2] - kept[0]) > 5.0, (list(kept), kept.words))
+    clean(project)
+
+
 # --- a text file compressed whole ---------------------------------------------------------------------------------------
 
 def check_gzip():
@@ -510,6 +546,7 @@ def main():
     check_cascade(control, server.server_port)
     check_empty_area(control, introspection, server.server_port)
     check_tools_on_stream(introspection, server.server_port)
+    check_area_on_data_tools()
     check_no_primary_key_added(control, server.server_port)
     check_gzip()
     check("the server refused no request", not fixture.REFUSED, fixture.REFUSED)

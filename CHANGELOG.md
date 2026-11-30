@@ -14,6 +14,12 @@ All notable changes to FilterMate will be documented in this file.
   the summary of a compacted conversation reads such a list too; a text any branch of the schema takes as text stays
   one, and nothing else is guessed. Six takes of the video with a real model showed five to seven failed lines a
   conversation from these two causes.
+- Agent data tools (six real takes of 2026-11-30):
+  - `add_elevation`, `add_population`, `add_osm_features` and `search_imagery` take `area` like `add_service_layer` and
+    `local_copy` (a layer of the project, a box in degrees or a WKT). `add_elevation {"area": <extent of find_place>}`
+    used to be accepted and ignored: the relief took the extent of the data of the project (258 km wide) instead of the
+    commune, and a card then asked to remove it. A WKT in degrees with no CRS on a projected map is read in EPSG:4326
+    (`work_area.wkt_crs`) and the answer says so; the tool schemas, the REST routes and the MCP server carry the argument.
 
 ## [5.1.4] - 2026-11-30
 

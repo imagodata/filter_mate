@@ -986,7 +986,7 @@ class FilterMateAccessor(Protocol):
 
     def add_elevation(self, platform: str = "copernicus_dem", extent_wkt: str = "", crs: str = "",
                       resolution: Optional[float] = None, target_crs: str = "", name: str = "",
-                      extra_domains: Optional[str] = None) -> ElevationResult:
+                      extra_domains: Optional[str] = None, area: Optional[str] = None) -> ElevationResult:
         """Add the elevation of an area as a raster layer; raises FilterRejected when it cannot be read."""
         ...
 
@@ -996,7 +996,7 @@ class FilterMateAccessor(Protocol):
 
     def add_population(self, platform: str = "meta_population", extent_wkt: str = "", crs: str = "",
                        resolution: Optional[float] = None, name: str = "",
-                       extra_domains: Optional[str] = None) -> PopulationResult:
+                       extra_domains: Optional[str] = None, area: Optional[str] = None) -> PopulationResult:
         """Add the people of an area as a raster of people per pixel; raises FilterRejected when it cannot be read."""
         ...
 
@@ -1006,7 +1006,7 @@ class FilterMateAccessor(Protocol):
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None) -> OsmResult:
+                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
         """Add the OpenStreetMap features that carry given tags in an area; raises FilterRejected when refused."""
         ...
 
@@ -1041,7 +1041,7 @@ class FilterMateAccessor(Protocol):
 
     def search_imagery(self, bbox: Optional[List[float]] = None, start: str = "", end: str = "", max_cloud: float = 20.0,
                        collections: Optional[List[str]] = None, limit: int = 5, platform: str = "earth_search",
-                       extra_domains: Optional[str] = None) -> OpenDataResult:
+                       extra_domains: Optional[str] = None, area: Optional[str] = None) -> OpenDataResult:
         """Scenes of a STAC catalog; raises FilterRejected on a catalog not allowed or unreachable."""
         ...
 
@@ -1601,7 +1601,7 @@ class InMemoryAccessor:
 
     def search_imagery(self, bbox: Optional[List[float]] = None, start: str = "", end: str = "", max_cloud: float = 20.0,
                        collections: Optional[List[str]] = None, limit: int = 5, platform: str = "earth_search",
-                       extra_domains: Optional[str] = None) -> OpenDataResult:
+                       extra_domains: Optional[str] = None, area: Optional[str] = None) -> OpenDataResult:
         return OpenDataResult(platform, "imagery", [], 0)
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
@@ -1621,7 +1621,7 @@ class InMemoryAccessor:
 
     def add_elevation(self, platform: str = "copernicus_dem", extent_wkt: str = "", crs: str = "",
                       resolution: Optional[float] = None, target_crs: str = "", name: str = "",
-                      extra_domains: Optional[str] = None) -> ElevationResult:
+                      extra_domains: Optional[str] = None, area: Optional[str] = None) -> ElevationResult:
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or "Elevation", provider_type="gdal",
                                layer_kind="raster")
         self.layers.append(summary)
@@ -1634,7 +1634,7 @@ class InMemoryAccessor:
 
     def add_population(self, platform: str = "meta_population", extent_wkt: str = "", crs: str = "",
                        resolution: Optional[float] = None, name: str = "",
-                       extra_domains: Optional[str] = None) -> PopulationResult:
+                       extra_domains: Optional[str] = None, area: Optional[str] = None) -> PopulationResult:
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or "Population", provider_type="gdal",
                                layer_kind="raster")
         self.layers.append(summary)
@@ -1647,7 +1647,7 @@ class InMemoryAccessor:
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None) -> OsmResult:
+                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
         shown = [f"{tag['key']}={tag['value']}" if tag.get("value") else tag["key"] for tag in tags]
         kinds = ["points", "polygons"] if geometry == "as_mapped" else [geometry]
         made = []

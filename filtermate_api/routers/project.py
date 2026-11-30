@@ -265,6 +265,8 @@ class AddElevationBody(BaseModel):
     resolution: Optional[float] = Field(default=None, ge=10, le=5000, description="Pixel size in metres")
     target_crs: str = Field(default="", max_length=64, description="CRS in metres the raster is written in")
     name: str = Field(default="", max_length=200)
+    area: Optional[str] = Field(default=None, max_length=100_000, description=(
+        "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))
 
 
 @router.post("/layers/add-elevation", response_model=ElevationResult)
@@ -276,7 +278,7 @@ def add_elevation(payload: AddElevationBody, request: Request) -> ElevationResul
     try:
         return _accessor(request).add_elevation(
             payload.platform, extent_wkt=payload.extent_wkt, crs=payload.crs, resolution=payload.resolution,
-            target_crs=payload.target_crs, name=payload.name)
+            target_crs=payload.target_crs, name=payload.name, area=payload.area)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -289,6 +291,8 @@ class AddPopulationBody(BaseModel):
     crs: str = Field(default="", max_length=64, description="CRS of extent_wkt (default: the CRS of the map)")
     resolution: Optional[float] = Field(default=None, ge=30, le=10_000, description="Pixel size in metres")
     name: str = Field(default="", max_length=200)
+    area: Optional[str] = Field(default=None, max_length=100_000, description=(
+        "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))
 
 
 @router.post("/layers/add-population", response_model=PopulationResult)
@@ -300,7 +304,7 @@ def add_population(payload: AddPopulationBody, request: Request) -> PopulationRe
     try:
         return _accessor(request).add_population(
             payload.platform, extent_wkt=payload.extent_wkt, crs=payload.crs, resolution=payload.resolution,
-            name=payload.name)
+            name=payload.name, area=payload.area)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -321,6 +325,8 @@ class AddOsmBody(BaseModel):
     crs: str = Field(default="", max_length=64, description="CRS of extent_wkt (default: the CRS of the map)")
     geometry: Literal["as_mapped", "points", "lines", "polygons"] = "as_mapped"
     name: str = Field(default="", max_length=180)
+    area: Optional[str] = Field(default=None, max_length=100_000, description=(
+        "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))
 
 
 @router.post("/layers/add-osm", response_model=OsmResult)
@@ -332,7 +338,7 @@ def add_osm_features(payload: AddOsmBody, request: Request) -> OsmResult:
     try:
         return _accessor(request).add_osm_features(
             payload.platform, [tag.model_dump() for tag in payload.tags], extent_wkt=payload.extent_wkt,
-            crs=payload.crs, geometry=payload.geometry, name=payload.name)
+            crs=payload.crs, geometry=payload.geometry, name=payload.name, area=payload.area)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -685,6 +691,8 @@ class ImageryBody(BaseModel):
     collections: Optional[List[str]] = Field(default=None, max_length=5)
     limit: int = Field(default=5, ge=1, le=20)
     platform: str = Field(default="earth_search", max_length=200)
+    area: Optional[str] = Field(default=None, max_length=100_000, description=(
+        "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over extent_wkt"))
 
 
 @router.post("/open-data/imagery", response_model=OpenDataResult)
@@ -693,6 +701,6 @@ def search_imagery(payload: ImageryBody, request: Request) -> OpenDataResult:
     try:
         return _accessor(request).search_imagery(bbox=payload.bbox, start=payload.start, end=payload.end,
                                                  max_cloud=payload.max_cloud, collections=payload.collections,
-                                                 limit=payload.limit, platform=payload.platform)
+                                                 limit=payload.limit, platform=payload.platform, area=payload.area)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None

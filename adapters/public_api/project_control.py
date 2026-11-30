@@ -913,12 +913,23 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
 
 def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str = '', max_cloud: float = 20.0,
                    collections: Optional[List[str]] = None, limit: int = 5, platform: str = 'earth_search',
-                   extra_domains: str = '') -> Dict[str, Any]:
-    """Scenes of a STAC catalog over an area (default: the map), with the GeoTIFF of each one for ``add_layer``."""
+                   extra_domains: str = '', area: Any = None) -> Dict[str, Any]:
+    """Scenes of a STAC catalog over an area (default: the map), with the GeoTIFF of each one for ``add_layer``.
+
+    ``area`` (a layer, a box in degrees or a WKT: read in EPSG:4326 when it says no CRS and its numbers are degrees on
+    a projected map, as for every tool of the work area) is the area searched; it wins over ``bbox``.
+
+    Raises:
+        ValueError: An unknown catalog, an area or dates that cannot be read.
+    """
     from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsProject
     kind, base = resolve_platform(platform, extra_domains)
     if kind != KIND_STAC:
         raise ValueError(f"{platform} is not a satellite imagery catalog")
+    from ...core.agent import work_area as rules
+    if rules.parse_area(area)[0] != 'empty':
+        from .work_area import resolve
+        bbox = resolve(area=area).degrees()
     if not bbox:
         canvas = _canvas()
         wgs84 = QgsCoordinateReferenceSystem('EPSG:4326')
