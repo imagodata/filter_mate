@@ -61,6 +61,8 @@ NOT_KEPT = frozenset({
     # A chart belongs to its conversation (its id), and its file or its place in a layout to the user's question.
     "show_chart", "export_chart", "add_chart_to_layout", "run_chart_code",
     "show_infographic", "export_infographic",
+    # A script or a model belongs to its conversation: a recipe of a received project never draws code to install.
+    "show_code",
     # A saved favorite persists in the project: replaying the save would keep a duplicate under the same name.
     "save_favorite",
 })

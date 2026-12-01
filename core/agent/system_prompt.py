@@ -39,6 +39,7 @@ may be wrong.
 - A failed call: never report it as done.
 - apply_favorite applies a saved filter: never apply its expression again.
 - Export only when asked.
+- A script or a model the user asks for goes through show_code, never as code in your text.
 - When the user asks to undo or cancel what you just did, call undo_agent_step first, and say what it undid.
 - If a request is ambiguous in a way that changes the result, ask with ask_user when the choices can be named, in \
 your answer when they cannot; an answer decides, it never authorizes a change.

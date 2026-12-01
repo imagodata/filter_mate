@@ -452,6 +452,21 @@ class TestThread:
         assert clicked == ["batiments"]
         assert thread.toPlainText().endswith('`batiments`.')  # the transcription keeps what the model wrote
 
+    def test_the_code_links_of_an_answer_call_on_code(self, thread):
+        calls = []
+        thread.on_code = lambda action, language, code: calls.append((action, language, code))
+        thread.add_text("```python\na = 1\nb = 2\nc = 3\n```\n\nand\n\n```sql\nselect 1\nfrom t\nwhere x\n```")
+        thread.end_answer()
+        label = thread._items[-1].widget
+        assert 'href="fm-code:copy:0"' in label.text() and 'href="fm-code:save:1"' in label.text()
+        label.linkActivated.emit("fm-code:copy:0")
+        label.linkActivated.emit("fm-code:save:1")
+        for forged in ("fm-code:save:2", "fm-code:save:-1", "fm-code:run:0", "fm-code:copy:0x"):
+            label.linkActivated.emit(forged)  # not a block of the answer, not an action of ours: nothing happens
+        assert calls == [("copy", "python", "a = 1\nb = 2\nc = 3"), ("save", "sql", "select 1\nfrom t\nwhere x")]
+        label.linkHovered.emit("fm-code:save:1")
+        assert label.toolTip()
+
     def test_a_confirm_card_answers_once_then_freezes(self, thread):
         options = [{"key": key, "title": title, "note": "note " + key} for key, title in (
             (thread_module.ANSWER_REST, "Allow the rest of this request"),

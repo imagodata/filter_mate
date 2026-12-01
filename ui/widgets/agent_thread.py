@@ -11,7 +11,7 @@ import html
 import re
 import sys
 import time
-from typing import Any, Callable, List, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Callable, List, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics, QKeyEvent
@@ -25,8 +25,11 @@ from ...core.agent.project_notes import MAX_NOTE_CHARS
 from ...core.agent.questions import MAX_OTHER
 from ..styles.mockup_design import TOKENS
 from . import thread_style as look_of
-from .agent_markdown import (FileReference, LayerReference, anchor_html, answer_html, file_reference, layer_href,
-                             layer_of_link, layer_reference, table_columns, web_url)
+from .agent_markdown import (CODE_SCHEME, FileReference, LayerReference, anchor_html, answer_html, code_blocks,
+                             file_reference, layer_href, layer_of_link, layer_reference, table_columns, web_url)
+
+if TYPE_CHECKING:
+    from .agent_code import CodeCard  # imported for real inside add_code: that module imports this one
 
 BUBBLE_SHARE = 0.88  # of the width of the thread
 PROPOSALS_MIN_VIEW = 300  # px of thread under which a strip of proposals arrives folded
@@ -55,6 +58,9 @@ def _as_copied(text: str) -> str:
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentPanel", text)
+
+
+_CODE_LINK = re.compile(re.escape(CODE_SCHEME) + r"(copy|save):(\d{1,4})")
 
 
 def plain_markdown(text: str) -> str:
@@ -1235,6 +1241,8 @@ class AgentThread(QScrollArea):
         self.file_references: Callable[[], Sequence[FileReference]] = lambda: ()
         self.on_layer: Optional[Callable[[str], None]] = None
         self.on_file: Optional[Callable[[str], None]] = None
+        # on_code(action, language, code): "copy" or "save" for a code block of an answer (its Copy / Save as links)
+        self.on_code: Optional[Callable[[str, str, str], None]] = None
         self.on_web: Callable[[str], None] = self._open_web
         self._undo_possible = False
         self._compare_possible = False  # Compare on the cards: the dock can compare, and the agent does not work
@@ -1389,6 +1397,17 @@ class AgentThread(QScrollArea):
         card = ChartCard(title, svg, caption, self._palette_of(), self._is_dark(), self._content, on_save, on_layout)
         self._append(_Item(card, "▦ " + (title or _tr("Chart")) + (f"\n   {caption}" if caption else ""), "chart",
                            card.restyle))
+        self.end_answer()
+        return card
+
+    def add_code(self, title: str, kind: str, summary: str, code: str, outline: Sequence[Any],
+                 on_install: Optional[Callable[[], None]], on_save: Callable[[], None],
+                 on_copy: Callable[[], None]) -> "CodeCard":
+        """A script or a Processing model the agent wrote, in a card of its own (returned: it shows the install)."""
+        from .agent_code import CodeCard, kind_words  # imported here: that module imports this one
+        card = CodeCard(title, kind, summary, code, outline, self._palette_of(), self._is_dark(), self._content,
+                        on_install, on_save, on_copy)
+        self._append(_Item(card, f"</> {title} ({kind_words(kind)})", "code", card.restyle))
         self.end_answer()
         return card
 
@@ -1619,7 +1638,7 @@ class AgentThread(QScrollArea):
                 item.layers = ()  # type: ignore[attr-defined]
                 item.files = ()  # type: ignore[attr-defined]
             label.linkActivated.connect(lambda link, shown=item: self._layer_clicked(link, shown.names, shown.layers,
-                                                                                   shown.files))
+                                                                                   shown.files, shown.plain))
             label.linkHovered.connect(lambda link, shown=item: self._link_hovered(link, shown))
 
             def look(palette: dict, _dark: bool, shown=item) -> None:
@@ -1650,7 +1669,8 @@ class AgentThread(QScrollArea):
         try:
             try:
                 shown = answer_html(item.plain.strip("\n"), getattr(item, "names", ()), colors, breakable,
-                                    layers=getattr(item, 'layers', ()), files=getattr(item, 'files', ()), width=width)
+                                    layers=getattr(item, 'layers', ()), files=getattr(item, 'files', ()), width=width,
+                                    code_labels=(_tr("Copy"), _tr("Save as…")))
             except RecursionError:  # never expected (MAX_DEPTH): the answer is shown whole, as plain text
                 shown = f'<p style="white-space: pre-wrap;">{html.escape(breakable(item.plain))}</p>'
             item.widget.setText(shown)
@@ -1659,7 +1679,10 @@ class AgentThread(QScrollArea):
             pass
 
     def _layer_clicked(self, link: str, names: Sequence[str], layers: Sequence[LayerReference] = (),
-                       files: Sequence[FileReference] = ()) -> None:
+                       files: Sequence[FileReference] = (), answer: str = '') -> None:
+        if link.startswith(CODE_SCHEME):
+            self._code_clicked(link, answer)
+            return
         reference = layer_reference(link, layers)
         file = file_reference(link, files)
         target = reference.layer_id if reference is not None else (layer_of_link(link, names) if not layers else '')
@@ -1670,7 +1693,21 @@ class AgentThread(QScrollArea):
         elif web_url(link):
             self.on_web(link)
 
+    def _code_clicked(self, link: str, answer: str) -> None:
+        """Copy or Save as of a code block: only ``fm-code:copy:<n>`` / ``fm-code:save:<n>``, n a block of the answer."""
+        match = _CODE_LINK.fullmatch(link)
+        blocks = code_blocks(answer.strip("\n")) if match and self.on_code is not None else []
+        number = int(match[2]) if match else -1
+        if 0 <= number < len(blocks):
+            language, code = blocks[number]
+            self.on_code(match[1], language, code)
+
     def _link_hovered(self, link: str, item: _Item) -> None:
+        match = _CODE_LINK.fullmatch(link)
+        if match:
+            item.widget.setToolTip(plain_tooltip(_tr("Copy the code") if match[1] == "copy" else
+                                                 _tr("Save the code in a file")))
+            return
         reference = layer_reference(link, getattr(item, 'layers', ()))
         file = file_reference(link, getattr(item, 'files', ()))
         if reference is not None:

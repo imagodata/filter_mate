@@ -59,3 +59,8 @@ def test_one_rule_chooses_between_one_tool_and_a_task():
     assert "its tools and skill loaded: use them" in SYSTEM_PROMPT
     assert "A task of several steps: load_skill" in USE_TOOLS_TOOL.description
     assert "its tools come with it" in skill_tool().description
+
+
+def test_a_script_or_a_model_goes_through_show_code_never_in_the_text():
+    """2026-12-01 (agent code cards): one sentence, the card does the rest; the tool is not described one by one."""
+    assert "A script or a model the user asks for goes through show_code, never as code in your text." in SYSTEM_PROMPT

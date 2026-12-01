@@ -265,8 +265,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return asdict(accessor.describe_algorithm(args["algorithm_id"]))
 
     def run_algorithm(args: Dict[str, Any]) -> Dict[str, Any]:
+        # The policy of the chat and of the MCP server of the plugin asked the user before a run of a script the
+        # agent wrote (core/agent/permissions.py): the accessor refuses it to any other caller.
         answer = asdict(accessor.run_algorithm(args["algorithm_id"], parameters=args.get("parameters") or {},
-                                               names=args.get("names"), share_values=share_values))
+                                               names=args.get("names"), share_values=share_values,
+                                               agent_scripts_asked=True))
         counts = [row.get("feature_count") for row in answer["layers"]]
         if len(counts) == 1 and isinstance(counts[0], int):
             answer["feature_count"] = counts[0]  # what the card of the chat shows

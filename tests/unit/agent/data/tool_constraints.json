@@ -4200,6 +4200,41 @@
   ],
   "type": "object"
  },
+ "show_code": {
+  "additionalProperties": false,
+  "properties": {
+   "code": {
+    "maxLength": 60000,
+    "type": "string"
+   },
+   "definition": {
+    "type": "object"
+   },
+   "kind": {
+    "enum": [
+     "pyqgis",
+     "processing_script",
+     "model"
+    ],
+    "type": "string"
+   },
+   "name": {
+    "maxLength": 80,
+    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$",
+    "type": "string"
+   },
+   "summary": {
+    "maxLength": 200,
+    "type": "string"
+   }
+  },
+  "required": [
+   "kind",
+   "name",
+   "summary"
+  ],
+  "type": "object"
+ },
  "show_infographic": {
   "additionalProperties": false,
   "properties": {
