@@ -116,19 +116,19 @@ class TestCode:
         assert "fold" not in _shown(card)
 
     def test_a_long_script_is_folded(self):
-        lines = ["x = %d" % index for index in range(1500)]
-        lines[3] = "y = '" + "a" * 5000 + "'"
+        lines = [("x%04d = 1" % index).ljust(39) for index in range(1376)]  # 60,000 characters in all
+        lines[3] = "y = '" + "a" * 4994 + "'"  # one line of 5,000 characters, among the first ones shown
         code = "\n".join(lines)
-        assert len(code) > 10000
+        assert len(code) >= 60000 and max(map(len, lines)) == 5000
         started = time.monotonic()
         card = _card(code=code)
         assert time.monotonic() - started < 1
         assert card.code_view.blockCount() == code_module.FOLD_LINES
         button = _buttons(card)["fold"]
-        assert not button.isHidden() and "1500" in button.text()
+        assert not button.isHidden() and "1376" in button.text()
         button.click()
-        assert card.code_view.blockCount() == 1500
-        assert "1500" not in button.text()
+        assert card.code_view.blockCount() == 1376
+        assert "1376" not in button.text()
         button.click()
         assert card.code_view.blockCount() == code_module.FOLD_LINES
 
@@ -147,6 +147,20 @@ class TestCode:
         middle = card.code_view.document().findBlockByNumber(1)
         formats = middle.layout().formats()
         assert len(formats) == 1 and formats[0].length == 1  # the whole line is the string
+
+
+class TestKind:
+    def test_a_script_always_has_its_code_view_even_empty(self):
+        for kind in ("pyqgis", "processing_script"):
+            assert _card(kind, code="", install=False).code_view is not None
+
+    def test_a_model_never_has_a_code_view_even_given_code_or_no_outline(self):
+        assert _card("model", code=SCRIPT, outline=OUTLINE).code_view is None
+        assert _card("model", code=SCRIPT).code_view is None
+        assert _card("model", code="").code_view is None
+
+    def test_a_script_shows_no_outline(self):
+        assert "native:buffer" not in _texts(_card("processing_script", outline=OUTLINE))
 
 
 class TestModel:

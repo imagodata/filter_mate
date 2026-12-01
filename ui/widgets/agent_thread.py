@@ -11,7 +11,7 @@ import html
 import re
 import sys
 import time
-from typing import Any, Callable, List, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Callable, List, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics, QKeyEvent
@@ -27,6 +27,9 @@ from ..styles.mockup_design import TOKENS
 from . import thread_style as look_of
 from .agent_markdown import (FileReference, LayerReference, anchor_html, answer_html, file_reference, layer_href,
                              layer_of_link, layer_reference, table_columns, web_url)
+
+if TYPE_CHECKING:
+    from .agent_code import CodeCard  # imported for real inside add_code: that module imports this one
 
 BUBBLE_SHARE = 0.88  # of the width of the thread
 PROPOSALS_MIN_VIEW = 300  # px of thread under which a strip of proposals arrives folded
@@ -1394,7 +1397,7 @@ class AgentThread(QScrollArea):
 
     def add_code(self, title: str, kind: str, summary: str, code: str, outline: Sequence[Any],
                  on_install: Optional[Callable[[], None]], on_save: Callable[[], None],
-                 on_copy: Callable[[], None]) -> QWidget:
+                 on_copy: Callable[[], None]) -> "CodeCard":
         """A script or a Processing model the agent wrote, in a card of its own (returned: it shows the install)."""
         from .agent_code import CodeCard, kind_words  # imported here: that module imports this one
         card = CodeCard(title, kind, summary, code, outline, self._palette_of(), self._is_dark(), self._content,

@@ -23,6 +23,7 @@ FOLD_LINES = 20  # a script longer than this is folded
 EXPANDED_LINES = 40  # the lines of the view once all of it is shown; more of it scrolls
 MAX_HIGHLIGHTED = 1000  # characters: a longer line is left plain (a minified or generated line would be slow to read)
 
+MONOSPACE_FAMILIES = ["Consolas", "Menlo", "Source Code Pro", "DejaVu Sans Mono", "Courier New", "monospace"]
 _KEYWORDS = frozenset(keyword.kwlist) | {"self", "cls"}
 _BUILTINS = frozenset(name for name in dir(builtins) if not name.startswith("_")) - _KEYWORDS
 _DEFINITIONS = frozenset({"def", "class"})  # the word after one of these is the name being defined
@@ -156,9 +157,10 @@ class CodeCard(QFrame):
         column.addWidget(self._summary)
         self._muted: List[QLabel] = []
         self._outline: List[QLabel] = []
-        if code and not outline:
+        is_model = kind == "model"  # a model is shown as its outline, whatever else it was given; a script as its code
+        if not is_model:
             self._add_code_view(column, dark)
-        for section, lines in outline:
+        for section, lines in (outline if is_model else ()):
             heading = _plain_label(_section_words(section), self)
             body = _plain_label("\n".join(lines), self)
             self._muted.append(heading)
@@ -203,7 +205,8 @@ class CodeCard(QFrame):
         view.setObjectName("plainTextEdit_agent_code")
         view.setReadOnly(True)
         view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        mono = QFont("monospace")
+        mono = QFont()
+        mono.setFamilies(MONOSPACE_FAMILIES)  # the first one installed; the hint picks a real monospace if none is
         mono.setStyleHint(QFont.StyleHint.Monospace)
         view.setFont(mono)
         view.setTabStopDistance(view.fontMetrics().horizontalAdvance(" ") * 4)
