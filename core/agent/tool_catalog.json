@@ -1066,7 +1066,7 @@
   {
    "name": "clear_filters",
    "title": "Clear filters",
-   "description": "Put layers back on their source with no filter (the dock's Unfilter): reverts cross_filter, geometry_filter, point_cloud_filter and apply_favorite.",
+   "description": "Put layers back on their source with no filter (the dock's Unfilter): reverts cross_filter, geometry_filter, point_cloud_filter and apply_favorite. For a vague request with several filtered layers, list them (filter_state) and ask which first; \"all\" or named layers: act.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
