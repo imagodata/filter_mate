@@ -874,6 +874,11 @@ Usługa jest odczytywana w tle: kopiowanie można anulować. Czy się zgadzasz?<
         <translation>Nie udało się zapisać kodu: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing odczytuje ten folder i wczytałby plik bez pytania: wybierz inny folder. Aby dodać skrypt do przybornika, użyj opcji Zainstaluj, która najpierw pyta.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

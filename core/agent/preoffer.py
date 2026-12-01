@@ -273,6 +273,11 @@ RULES: Tuple[Rule, ...] = (
     _r("model", r"\b(?:modeles? (?:processing|graphique|reutilisable)|processing models?|graphical model\w*|model builder|editeur de modeles|"
        r"model editor|reusable model|modele (?:vide|reutilisable)|editeur graphique de modeles)", "show_code", skill="processing-models", needs="layer",
        not_words=r"\bfiltres?\b"),
+    # A script to keep (the model rule of the chat: a script the user asks for goes through show_code, never as text).
+    _r("script", r"\b(?:scripts? (?:pyqgis|python|processing|qgis|de traitement)|(?:pyqgis|python|processing) scripts?|"
+       r"(?:ecri\w*|redige\w*|fai\w*|cree\w*|genere\w*|donne\w*|prepare\w*|write|make|create|generate|give|build|code)\b"
+       r".{0,25}\bscripts?)\b", "show_code",
+       not_words=r"\b(?:execute\w*|lance\w*|run|fai\w* tourner) (?:(?:ce|le|mon|this|the|my) )?scripts?\b"),
     _r("objects", r"\b(?:sam\b|segment\w*|ressemblent|look like|similar|similaire\w*|redessine\w*|toits? qui)", "segment_objects similar_objects",
        skill="raster-objects", needs="raster"),
     # --- FilterMate itself and QGIS

@@ -874,6 +874,11 @@ Dịch vụ được đọc ở chế độ nền: có thể hủy việc sao ch
         <translation>Không thể lưu mã: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing đọc thư mục này và sẽ tải tệp mà không hỏi: hãy chọn thư mục khác. Để thêm một tập lệnh vào hộp công cụ, hãy dùng Cài đặt, chức năng này sẽ hỏi trước.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

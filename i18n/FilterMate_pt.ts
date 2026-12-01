@@ -874,6 +874,11 @@ O serviço é lido em segundo plano: a cópia pode ser cancelada. Concorda?</tra
         <translation>Não foi possível guardar o código: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>O Processing lê esta pasta e carregaria o ficheiro sem perguntar: escolha outra pasta. Para adicionar um script à caixa de ferramentas, use Instalar, que pergunta primeiro.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

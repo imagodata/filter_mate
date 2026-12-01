@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from core.agent.code_checks import KINDS, MAX_CODE, NAME_PATTERN, code_problem, model_outline
+from core.agent.code_checks import KINDS, MAX_CODE, NAME_PATTERN, code_problem, model_outline, reserved_name
 from core.agent.families import CORE
 from core.agent.tool_catalog import FAMILY_OUTSIDE, chat_tools, family_of
 
@@ -122,3 +122,31 @@ def test_a_warning_of_the_code_is_not_ours_to_print(recwarn):
     assert code_problem("pyqgis", code) == ""
     assert code_problem("processing_script", code + ALGORITHM_CLASS) == ""
     assert len(recwarn) == 0
+
+
+@pytest.mark.parametrize("character", ["\u202a", "\u202b", "\u202c", "\u202d", "\u202e", "\u2066", "\u2067", "\u2068",
+                                       "\u2069", "\u200b", "\u200c", "\u200d", "\u200e", "\u200f", "\u2060", "\ufeff"])
+@pytest.mark.parametrize("kind", ["pyqgis", "processing_script"])
+def test_a_character_that_makes_code_read_otherwise_than_it_runs_is_refused_with_its_line(kind, character):
+    """"Trojan Source": a bidirectional control or a character of no width shows the code otherwise than it runs."""
+    code = ALGORITHM_CLASS.replace('return "buffer10"', f'return "buffer10{character}"')
+    problem = code_problem(kind, code)
+    assert problem.startswith("line 6: U+%04X" % ord(character)), problem
+
+
+def test_a_hidden_character_in_a_comment_is_refused_too():
+    assert code_problem("pyqgis", "x = 1\n# admin\u202e \u2066\n").startswith("line 2: U+202E")
+
+
+def test_plain_unicode_is_fine():
+    assert code_problem("pyqgis", "nom = 'Bâtiments — île de Ré'  # é, ü, ß, 東京\n") == ""
+
+
+@pytest.mark.parametrize("name", ["CON", "con", "Prn", "AUX", "nul", "COM1", "com9", "LPT1", "lpt9", "COM0", "LPT0"])
+def test_the_names_windows_keeps_for_its_devices(name):
+    assert re.fullmatch(NAME_PATTERN, name) and reserved_name(name)
+
+
+@pytest.mark.parametrize("name", ["console", "CON1", "com10", "lpt", "nul_points", "buffered", "auxiliary"])
+def test_other_names_are_not_reserved(name):
+    assert not reserved_name(name)

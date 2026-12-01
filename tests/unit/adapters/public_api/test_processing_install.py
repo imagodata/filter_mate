@@ -267,7 +267,9 @@ def test_qgis_4_makes_the_default_models_folder_of_a_new_profile(world, tmp_path
 
 
 @pytest.mark.parametrize("kind, name", [("processing_script", "1abc"), ("processing_script", "a b"),
-                                        ("processing_script", "../up"), ("pyqgis", "fine"), ("model", "")])
+                                        ("processing_script", "../up"), ("pyqgis", "fine"), ("model", ""),
+                                        ("processing_script", "CON"), ("model", "nul"), ("processing_script", "Com1"),
+                                        ("model", "LPT9"), ("processing_script", "aux"), ("processing_script", "prn")])
 def test_a_bad_name_or_kind_is_refused(world, kind, name):
     with pytest.raises(ValueError):
         install.target_path(kind, name)
@@ -354,13 +356,44 @@ def test_an_exception_raised_elsewhere_during_the_reload_reaches_the_hook_of_qgi
     assert shown == [KeyError]  # one reload, shown by QGIS, not taken as the reason
 
 
-def test_a_failed_replace_puts_the_previous_file_back(world):
+def test_a_failed_replace_puts_the_previous_file_back_and_keeps_it_recorded(world):
     existing = world.scripts_default / "count_points.py"
     existing.write_text("NAME = 'mine'\n", encoding="utf-8")
     with pytest.raises(ValueError, match="did not load"):
         install.install_script("count_points", "RAISE\n", replace=True)
     assert existing.read_text(encoding="utf-8") == "NAME = 'mine'\n"
-    assert _recorded() == []
+    assert _recorded() == [str(existing)]  # the safe side: each run of the file put back is asked
+
+
+def test_the_script_is_recorded_before_its_code_first_runs(world, monkeypatch):
+    """A crash while the module loads: the file stays, and loads at the next start; it is the agent's already."""
+    def crash(provider):
+        assert _recorded() == [str(world.scripts_default / "count_points.py")]  # recorded before the load
+        raise RuntimeError("QGIS went away while the script loaded")
+    monkeypatch.setattr(world, "refresh", crash)
+    with pytest.raises(RuntimeError):
+        install.install_script("count_points", SCRIPT)
+    assert (world.scripts_default / "count_points.py").exists()
+    assert install._recorded() == [str(world.scripts_default / "count_points.py")]
+
+
+def test_a_script_that_cannot_be_removed_after_a_failed_load_stays_recorded(world, monkeypatch):
+    """Locked on Windows: the removal fails, the file loads at the next start, and each run of it is asked."""
+    def locked(path, previous):
+        raise PermissionError(f"the file is used by another process: {path}")
+    monkeypatch.setattr(install, "_undo", locked)
+    with pytest.raises(PermissionError):
+        install.install_script("count_points", "RAISE\n")
+    assert (world.scripts_default / "count_points.py").exists()
+    assert install._recorded() == [str(world.scripts_default / "count_points.py")]
+
+
+def test_a_script_whose_folder_is_out_of_reach_stays_recorded(world, tmp_path):
+    """A network share offline, a removable drive taken out: the file may come back with it, still the agent's."""
+    offline = str(tmp_path / "share" / "scripts" / "count_points.py")  # its folder is not there now
+    _Settings.store[install.RECORD_KEY] = [offline]
+    assert install._recorded() == [offline]
+    assert _recorded() == [offline]
 
 
 def test_a_name_already_in_the_toolbox_from_another_file_is_not_installed(world):
@@ -498,6 +531,41 @@ def test_model_text_is_the_file_install_writes(world, monkeypatch):
     monkeypatch.setattr(install, "build_model", lambda definition: _Built(definition["name"]))
     assert install.model_text({"name": "buffered"}) == "<!DOCTYPE model>\n<model name='buffered'/>\n"
     assert list(world.models_default.iterdir()) == []
+
+
+def test_model_text_says_a_file_it_could_not_write(world, monkeypatch):
+    built = _Built("buffered")
+    built.toFile = lambda path: False
+    monkeypatch.setattr(install, "build_model", lambda definition: built)
+    with pytest.raises(OSError, match="could not be written"):
+        install.model_text({"name": "buffered"})
+
+
+@pytest.mark.parametrize("parts, read", [
+    (("scripts", "mine.py"), True), (("scripts", "sub", "deeper", "mine.py"), True), (("scripts", "MINE.PY"), True),
+    (("scripts", "notes.txt"), False), (("scripts", "mine.model3"), False), (("models", "chain.model3"), True),
+    (("models", "sub", "chain.model3"), True), (("models", "mine.py"), False), (("elsewhere", "mine.py"), False),
+    (("scripts_old", "mine.py"), False)])
+def test_read_by_processing_says_what_processing_would_load_unasked(world, tmp_path, parts, read):
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "models").mkdir()
+    world.scripts_setting = ";".join([str(tmp_path / "missing"), "", str(tmp_path / "scripts")])
+    world.models_setting = str(tmp_path / "models")
+    assert install.read_by_processing(str(tmp_path.joinpath(*parts))) is read
+
+
+def test_read_by_processing_reads_the_default_scripts_folder_and_links(world, tmp_path):
+    assert install.read_by_processing(str(world.scripts_default / "mine.py")) is True
+    link = tmp_path / "link"
+    link.symlink_to(world.scripts_default, target_is_directory=True)
+    assert install.read_by_processing(str(link / "mine.py")) is True
+
+
+def test_read_by_processing_without_processing_raises(world, monkeypatch):
+    monkeypatch.setitem(sys.modules, "processing", None)
+    monkeypatch.setitem(sys.modules, "processing.script", None)
+    with pytest.raises(ImportError):
+        install.read_by_processing("/somewhere/mine.py")
 
 
 def test_a_model_step_whose_algorithm_is_missing_is_counted_as_the_agents(world):

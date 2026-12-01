@@ -874,6 +874,11 @@ Palvelua luetaan taustalla: kopioinnin voi peruuttaa. Hyväksytkö?</translation
         <translation>Koodia ei voitu tallentaa: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing lukee tämän kansion ja lataisi tiedoston kysymättä: valitse toinen kansio. Lisää skripti työkalupakkiin Asenna-toiminnolla, joka kysyy ensin.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

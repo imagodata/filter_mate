@@ -97,7 +97,7 @@ from ...core.agent.memory import (
     UNDECLINE as MEMORY_UNDECLINE, UnreadableMemory, chosen as memory_chosen, memory_block, note_of, proposal_problem,
 )
 from ...core.agent.code_checks import (
-    KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME, code_problem, model_outline,
+    KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME, code_problem, model_outline, reserved_name,
 )
 from ...core.agent.project_notes import added as note_added, notes_block, removed as note_removed
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
@@ -187,6 +187,19 @@ def _agent_script(algorithm_id: str) -> bool:
     imported when a call is judged. What cannot be read raises: the policy asks it (core/agent/permissions.py)."""
     from ...adapters.public_api.processing_install import is_agent_script
     return is_agent_script(algorithm_id)
+
+
+def _read_by_processing(path: str) -> bool:
+    """Whether Processing would load the file at ``path`` without asking (processing_install.read_by_processing).
+    Without Processing no folder is read; a check that fails otherwise (Processing half loaded) counts as read."""
+    try:
+        from ...adapters.public_api.processing_install import read_by_processing
+        return read_by_processing(path)
+    except ImportError:
+        return False
+    except Exception:  # noqa: BLE001 - the safe side: the file goes elsewhere
+        logger.debug("Agent: the folders Processing reads were not read", exc_info=True)
+        return True
 
 
 def _style_of(digest, layer) -> str:
@@ -3209,7 +3222,7 @@ class AgentChatController(QObject):
                     answered = None  # installed since the list was asked: asked alone, with what it is
                 # A live run asks nothing: a step that would ask stops it.
                 if verdict != RUN and (live or verdict == REFUSE or not (
-                        answered if answered is not None else self._confirm(call, title))):
+                        answered if answered is not None else self._confirm_as_it_runs(call, title, policy))):
                     stop = _tr("Step {} was not run: {}.").format(number, step["label"])
                     break
                 try:
@@ -4869,6 +4882,8 @@ class AgentChatController(QObject):
             raise ToolFailure(f"kind is one of {', '.join(CODE_KINDS)}")
         if not re.fullmatch(CODE_NAME, name):
             raise ToolFailure("name: letters, digits and underscores, starting with a letter, 80 at most")
+        if reserved_name(name):
+            raise ToolFailure(f"name: {name} is the name of a device on Windows, choose another")
         code, definition = "", None
         if kind == "model":
             definition = arguments.get("definition")
@@ -4887,12 +4902,20 @@ class AgentChatController(QObject):
             problem = code_problem(kind, code)
             if problem:
                 raise ToolFailure(f"the code is not shown: {problem}. Fix it and call show_code again")
-        from ...adapters.public_api.processing_install import processing_available
-        installable = kind != "pyqgis" and processing_available()
+        from ...adapters.public_api.processing_install import processing_available, target_path
+        installable, why_not = kind != "pyqgis" and processing_available(), ""
+        if installable:
+            try:
+                target_path(kind, name)  # a folder Processing reads can be written: else Install would only fail
+            except (ValueError, ImportError) as exc:
+                installable, why_not = False, str(exc)
         self._code_pending = {"kind": kind, "name": name, "summary": one_line(str(arguments.get("summary", "")), 200),
                               "code": code, "definition": definition, "installable": installable}
-        return {"shown": True, "kind": kind, "name": name, "installable": installable,
-                "note": "The card shows it with Install / Save as / Copy: do not repeat the code in your answer."}
+        answer = {"shown": True, "kind": kind, "name": name, "installable": installable,
+                  "note": "The card shows it with Install / Save as / Copy: do not repeat the code in your answer."}
+        if why_not:
+            answer["not_installable"] = why_not
+        return answer
 
     def _show_code_card(self, call: ToolCallPart, result: ToolResultPart) -> None:
         """What show_code checked, in a card of the thread; the transcript keeps a line of it.
@@ -4929,10 +4952,29 @@ class AgentChatController(QObject):
                 installing.clear()
         on_install = install if shown["installable"] else None
         self._flush_answer()
-        cards.append(self.panel.add_code(name, kind, shown["summary"], shown["code"], outline, on_install,
-                                         lambda: self._save_code(name, suffix, text_of),
-                                         lambda: self._copy_code(text_of)))
+        try:
+            cards.append(self.panel.add_code(name, kind, shown["summary"], shown["code"], outline, on_install,
+                                             lambda: self._save_code(name, suffix, text_of),
+                                             lambda: self._copy_code(text_of)))
+        except Exception:  # noqa: BLE001 - the model was told the code is shown: it is, as a block of the answer
+            logger.exception("Agent: the code card of %s could not be drawn", name)
+            self._show_code_as_text(shown)
+            return
         self._record("note", _tr("Code: {} ({})").format(name, kind_words(kind)))
+
+    def _show_code_as_text(self, shown: dict) -> None:
+        """The code of a card that could not be drawn, as a code block of the answer: its Copy and Save as links stay,
+        Install does not (that code is not checked again there)."""
+        if shown["kind"] == "model":
+            body, language = json.dumps(shown["definition"], ensure_ascii=False, indent=2, default=str), "json"
+        else:
+            body, language = shown["code"], "python"
+        fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", body)), default=0))
+        block = f"\n\n**{shown['name']}**\n\n{fence}{language}\n{body.rstrip()}\n{fence}\n"
+        self.panel.end_answer()
+        self.panel.add_text(block)
+        self.panel.end_answer()
+        self._record("text", block)
 
     def _install_code(self, card, shown: dict) -> None:
         """Install of a code card. A script is asked first (the agent wrote it, it runs with the user's rights), a file
@@ -4984,7 +5026,7 @@ class AgentChatController(QObject):
 
     def _save_code(self, stem: str, suffix: str, text_of) -> None:
         """Save as… of a code card or of a code block of an answer: a file where the user chooses (never inside a QGIS
-        profile), in the folder chosen last time."""
+        profile, nor where Processing would load it unasked), in the folder chosen last time."""
         from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
         from qgis.core import QgsSettings
         settings = QgsSettings()
@@ -4995,12 +5037,20 @@ class AgentChatController(QObject):
                                               names.get(suffix, names[".txt"]))
         if not path:
             return
-        if not os.path.splitext(path)[1]:
+        completed = not os.path.splitext(path)[1]
+        if completed:
             path += suffix
-            # The dialog asked about the name without its suffix: a file of the full name is replaced only on Yes.
-            if os.path.exists(path) and not self._ask_user(_tr("Save the code"), _tr(
-                    "{} is already in {}. Replace it?").format(os.path.basename(path), os.path.dirname(path))):
-                return
+        if _read_by_processing(path):
+            # Processing would load it at its next start, unasked: a script there would run with no question and no
+            # record of the agent (the top-level code of a pyqgis card or of a code block of an answer as it loads).
+            QMessageBox.warning(self.panel, _tr("Save the code"), _tr(
+                "Processing reads this folder and would load the file without asking: choose another folder. To add a "
+                "script to the toolbox, use Install, which asks first."))
+            return
+        # The dialog asked about the name without its suffix: a file of the full name is replaced only on Yes.
+        if completed and os.path.exists(path) and not self._ask_user(_tr("Save the code"), _tr(
+                "{} is already in {}. Replace it?").format(os.path.basename(path), os.path.dirname(path))):
+            return
         try:
             from ...filtermate_api.export_root import assert_export_destination
             assert_export_destination(path)
@@ -5501,6 +5551,16 @@ class AgentChatController(QObject):
         elif answer == ANSWER_ALWAYS:
             self._allow_for_good(call)
         return answer in (ANSWER_ONCE, ANSWER_CONVERSATION, ANSWER_REST, ANSWER_ALWAYS)
+
+    def _confirm_as_it_runs(self, call: ToolCallPart, title: str, policy) -> bool:
+        """``_confirm`` of a step of a recipe, asked again with its warning when Install of the script it runs was
+        clicked while its question waited: that yes did not know it runs a script the agent wrote. ``policy``: the one
+        the recipe judges its steps with."""
+        before = policy.runs_agent_script(call.name, call.arguments)
+        yes = self._confirm(call, title)
+        if yes and not before and policy.runs_agent_script(call.name, call.arguments):
+            yes = self._confirm(call, title)
+        return yes
 
     def _confirm(self, call: ToolCallPart, title: str) -> bool:
         if call.name in ("change_settings", "apply_settings_profile"):

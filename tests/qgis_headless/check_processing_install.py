@@ -184,6 +184,23 @@ def main(install, scripts, models):
     text = install.model_text(BUFFERED)
     check("the .model3 text of a model", text.lstrip().startswith("<!DOCTYPE model") and "native:buffer" in text,
           text[:120])
+    written = os.path.join(tempfile.mkdtemp(prefix="fm_model_text_"), "fm_buffered.model3")
+    install.build_model(BUFFERED).toFile(written)
+    with open(written, encoding="utf-8") as stream:
+        on_disk = stream.read()
+    check("the .model3 text is the file toFile writes", text == on_disk,
+          f"{len(text)} vs {len(on_disk)} characters")
+    check("a broken script removed is no longer recorded", not any(
+        os.path.basename(path).startswith(("fm_broken", "fm_missing", "z_mine")) for path in install._recorded()),
+        install._recorded())
+    check("Processing reads its scripts folder and the subfolders", install.read_by_processing(
+        os.path.join(scripts, "x.py")) and install.read_by_processing(os.path.join(scripts, "sub", "x.py")))
+    check("Processing reads its models folder for models", install.read_by_processing(
+        os.path.join(models, "x.model3")) and not install.read_by_processing(os.path.join(models, "x.py")))
+    check("Processing reads its default scripts folder", install.read_by_processing(
+        os.path.join(ScriptUtils.defaultScriptsFolder(), "x.py")))
+    check("Processing does not read another folder", not install.read_by_processing(
+        os.path.join(tempfile.gettempdir(), "fm_elsewhere", "x.py")))
     model = install.install_model(BUFFERED)
     check("a model of native:buffer installs", model.algorithm_ids == ("model:fm_buffered",)
           and model.path == os.path.join(models, "fm_buffered.model3"), model)

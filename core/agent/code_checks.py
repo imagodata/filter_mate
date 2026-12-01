@@ -5,15 +5,37 @@ Plain Python. The code is read as text: ``compile`` to an AST and a walk of the 
 of the code. The first time a script runs is when the user clicks Install and QGIS loads it.
 """
 import ast
+import re
 import warnings
 from typing import Any, List, Tuple
 
 KINDS = ("pyqgis", "processing_script", "model")
 MAX_CODE = 60_000
 NAME_PATTERN = r"^[A-Za-z][A-Za-z0-9_]{0,79}$"  # the same as the names of a model (processing_models._IDENTIFIER)
+# Names Windows keeps for its devices, in any case and whatever follows the dot: CON.py is no file there.
+RESERVED_NAMES = frozenset(["con", "prn", "aux", "nul"] + [f"{port}{number}" for port in ("com", "lpt")
+                                                           for number in range(10)])
+# Characters that make code read otherwise than it runs ("Trojan Source"): the bidirectional controls, and the
+# characters of no width.
+HIDDEN = re.compile("[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")
 
 BASE_CLASS = "QgsProcessingAlgorithm"
 ALGORITHM_METHODS = ("name", "createInstance", "initAlgorithm", "processAlgorithm")
+
+
+def reserved_name(name: str) -> bool:
+    """Whether ``name`` (of a file, before its suffix) is one Windows keeps for a device (``RESERVED_NAMES``)."""
+    return str(name).lower() in RESERVED_NAMES
+
+
+def _hidden_problem(code: str) -> str:
+    """"" when the code holds no character of ``HIDDEN``, else ``line N: U+XXXX ...`` for the first one."""
+    found = HIDDEN.search(code)
+    if found is None:
+        return ""
+    line = code.count("\n", 0, found.start()) + 1
+    return (f"line {line}: U+{ord(found.group()):04X}, a character that is not seen and makes the code read otherwise "
+            "than it runs: remove it")
 
 
 def _registers_alg(node: ast.AST) -> bool:
@@ -73,6 +95,9 @@ def code_problem(kind: str, code: str) -> str:
         return "the code is empty"
     if len(code) > MAX_CODE:
         return f"the code is {len(code):,} characters; {MAX_CODE:,} at most"
+    hidden = _hidden_problem(code)
+    if hidden:
+        return hidden
     tree, problem = _syntax_problem(code)
     if problem or kind == "pyqgis":
         return problem

@@ -418,7 +418,8 @@ class ChatEngine:
             answered = None
         # A No given on the card of the batch stays a No: "allow the rest of this request", answered since on the card
         # of another call, turns the verdict of this one into RUN, and its answer was then never read (5.1.4).
-        if answered is False or (verdict == ASK and not (answered if answered is not None else self._confirmed(call))):
+        if answered is False or (verdict == ASK and not (answered if answered is not None
+                                                          else self._confirmed_as_it_runs(call))):
             refuse = getattr(self._policy, "refuse", None)
             if refuse is not None:
                 refuse(call.name, call.arguments)
@@ -472,6 +473,15 @@ class ChatEngine:
             end_call(call, result) if end_call is not None else end()
         except Exception:
             logger.exception("Agent undo point could not close its step")
+
+    def _confirmed_as_it_runs(self, call: ToolCallPart) -> bool:
+        """The answer to the question of ``call``, asked again when it turned into a run of a script the agent wrote
+        while it waited (Install clicked meanwhile): that yes was given to a question without its warning."""
+        before = self._runs_agent_script(call)
+        yes = self._confirmed(call)
+        if yes and not before and self._runs_agent_script(call):
+            yes = self._confirmed(call)
+        return yes
 
     def _confirmed(self, call: ToolCallPart) -> bool:
         try:

@@ -1254,6 +1254,11 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>Le code n'a pas pu être enregistré : {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing lit ce dossier et y chargerait le fichier sans rien demander : choisissez un autre dossier. Pour ajouter un script à la boîte à outils, utilisez Installer, qui demande d'abord.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

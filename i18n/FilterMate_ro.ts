@@ -874,6 +874,11 @@ Serviciul este citit în fundal: copia poate fi anulată. Ești de acord?</trans
         <translation>Codul nu a putut fi salvat: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing citește acest dosar și ar încărca fișierul fără să întrebe: alegeți alt dosar. Pentru a adăuga un script în caseta de instrumente, folosiți Instalează, care întreabă mai întâi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

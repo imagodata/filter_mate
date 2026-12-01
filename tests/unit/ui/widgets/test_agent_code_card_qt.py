@@ -108,6 +108,23 @@ class TestButtons:
         assert "Processing model" in _texts(_card("model", "", OUTLINE))
 
 
+class _FontOfQt512(QtGui.QFont):
+    """QFont of Qt 5.12 (some builds of QGIS 3.22): no setFamilies, which came with Qt 5.13."""
+
+    def __getattribute__(self, name):
+        if name == "setFamilies":
+            raise AttributeError(name)
+        return super().__getattribute__(name)
+
+
+def test_the_card_draws_with_the_qfont_of_qt_5_12(monkeypatch):
+    monkeypatch.setattr(code_module, "QFont", _FontOfQt512)
+    card = _card()
+    font = card.code_view.font()
+    assert font.styleHint() == QtGui.QFont.StyleHint.Monospace
+    assert card.code_view.toPlainText() == SCRIPT.rstrip("\n")
+
+
 class TestCode:
     def test_a_short_script_is_shown_whole_and_read_only(self):
         card = _card()
