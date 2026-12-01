@@ -271,7 +271,7 @@ RULES: Tuple[Rule, ...] = (
     _r("edit_add", r"\b(?:ajoute|add)\w* (?:un |une |a |an )?(?:point|puits|entite|feature|ligne|polygone|well)\b .{0,30}\b(?:nomme|named|en|at|a la couche|to the)",
        "add_features", skill="editing", needs="vector"),
     _r("model", r"\b(?:modeles? (?:processing|graphique|reutilisable)|processing models?|graphical model\w*|model builder|editeur de modeles|"
-       r"model editor|reusable model|modele (?:vide|reutilisable)|editeur graphique de modeles)", "open_model", skill="processing-models", needs="layer",
+       r"model editor|reusable model|modele (?:vide|reutilisable)|editeur graphique de modeles)", "show_code", skill="processing-models", needs="layer",
        not_words=r"\bfiltres?\b"),
     _r("objects", r"\b(?:sam\b|segment\w*|ressemblent|look like|similar|similaire\w*|redessine\w*|toits? qui)", "segment_objects similar_objects",
        skill="raster-objects", needs="raster"),

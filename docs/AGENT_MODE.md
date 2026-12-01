@@ -1513,8 +1513,9 @@ Microphone dictation:
   and a loopback HTTP service; an actual microphone and paid transcription services are not exercised by CI.
 
 Model editor integration (`adapters/public_api/processing_models.py`) is disabled in 5.1.3 because it is unstable.
-The agent menu entry and `open_model` handler are removed, the `processing-models` skill is not offered, and agent
-settings cannot enable this integration. Registered models can still be discovered and run through Processing.
+The agent menu entry and `open_model` handler are removed, and agent settings cannot enable this integration.
+Registered models can still be discovered and run through Processing. The `processing-models` skill requires
+`show_code` instead: a model is written as a JSON definition and drawn as a card the user installs in the toolbox.
 
 Style (`adapters/public_api/layer_style.py`): `set_layer_style` (vector: single, categorized on a field of 100 values
 at most, graduated in 2 to 12 classes by quantile, equal interval, Jenks, pretty breaks or standard deviation, or
@@ -1589,8 +1590,8 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-334 cases in French and English (54 shared, 175 with the skills, 71 of the modes and permissions, 34 of coverage; 330
-run, the 4 of a skill whose tool is disabled left out), on a simulated project with attribute, spatial, raster, LiDAR,
+333 cases in French and English (54 shared, 174 with the skills, 71 of the modes and permissions, 34 of coverage; 333
+run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
 `--json` writes, for each case, the tools called and their arguments (on the simulated project, no data of a user), to
