@@ -839,6 +839,56 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
         <translation>Инсталирано: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="213"/>
+        <source>Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Не е инсталирано: няма папка със скриптове, четена от обработката, в която да може да се пише. Изберете една в опциите на обработката.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="215"/>
+        <source>Not installed: no models folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Не е инсталирано: няма папка с модели, четена от обработката, в която да може да се пише. Изберете една в опциите на обработката.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="218"/>
+        <source>Not installed: the Processing plugin is not loaded.</source>
+        <translation>Не е инсталирано: добавката за обработка не е заредена.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="221"/>
+        <source>Not installed: an algorithm named {} is already in the toolbox, from {}.</source>
+        <translation>Не е инсталирано: алгоритъм с име {} вече е в кутията с инструменти, от {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="224"/>
+        <source>Not installed: QGIS could not load {}.</source>
+        <translation>Не е инсталирано: QGIS не успя да зареди {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="226"/>
+        <source>QGIS said: {}</source>
+        <translation>QGIS съобщи: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="227"/>
+        <source>The file was removed and the previous one put back.</source>
+        <translation>Файлът беше премахнат и предишният беше върнат на мястото му.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
+        <source>The file was removed.</source>
+        <translation>Файлът беше премахнат.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="230"/>
+        <source>Not installed: the file could not be written ({}).</source>
+        <translation>Не е инсталирано: файлът не можа да бъде записан ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="231"/>
+        <source>Not installed: {}</source>
+        <translation>Не е инсталирано: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
         <source>Processing model (*.model3)</source>
         <translation>Модел за обработка (*.model3)</translation>

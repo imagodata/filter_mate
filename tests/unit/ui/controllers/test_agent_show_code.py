@@ -325,15 +325,52 @@ def test_the_card_installs_after_the_turn_ended(chat):
     assert SCRIPT in chat.state.asked[0]
 
 
-@pytest.mark.parametrize("failure", [ValueError("did not load: buffered.py (SyntaxError); the file was removed"),
-                                     OSError("disk full"), ImportError("no processing")])
-def test_a_failed_install_is_shown_on_the_card_and_not_told(chat, failure):
+class InstallError(ValueError):
+    """As processing_install.InstallError: an English text, a reason and the values its sentence names."""
+
+    def __init__(self, text, reason, **details):
+        super().__init__(text)
+        self.reason, self.details = reason, details
+
+
+@pytest.mark.parametrize("failure, words", [
+    (InstallError("did not load: buffered.py (SyntaxError at line 3); the file was removed", "did_not_load",
+                  file="buffered.py", why="SyntaxError at line 3", restored=False),
+     "Not installed: QGIS could not load buffered.py. QGIS said: SyntaxError at line 3 The file was removed."),
+    (InstallError("did not load: buffered.py; the file was removed and the previous one put back", "did_not_load",
+                  file="buffered.py", why="", restored=True),
+     "Not installed: QGIS could not load buffered.py. The file was removed and the previous one put back."),
+    (InstallError("did not load: buffered.py (an algorithm named 'buffered' is already in the toolbox, from "
+                  "/s/mine.py); the file was removed", "name_taken", file="buffered.py", algorithm="buffered",
+                  source="/s/mine.py", restored=False),
+     "Not installed: an algorithm named buffered is already in the toolbox, from /s/mine.py. The file was removed."),
+    (InstallError("no scripts folder Processing reads can be written: /ro", "no_folder", kind="processing_script",
+                  folders=("/ro",)),
+     "Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options."),
+    (InstallError("the Processing provider 'script' is not loaded", "provider_missing"),
+     "Not installed: the Processing plugin is not loaded."),
+    (ImportError("no processing"), "Not installed: the Processing plugin is not loaded."),
+    (OSError(28, "No space left on device"), "Not installed: the file could not be written (No space left on device)."),
+    (OSError("the model could not be written to /m/x.model3"),
+     "Not installed: the file could not be written (the model could not be written to /m/x.model3)."),
+    (ValueError("the code of a script is a text"), "Not installed: the code of a script is a text"),
+])
+def test_a_failed_install_is_said_on_the_card_in_the_users_words_and_not_told(chat, failure, words):
+    """2026-12-01: the card showed the English text of the adapter; it says each failure through _tr now."""
     chat.show(script())
     chat.state.fails = failure
     card = chat.state.cards[0]
     card.install()
-    assert card.card.failed == [str(failure)] and card.card.installed == []
+    assert card.card.failed == [words] and card.card.installed == []
     assert chat.controller._settings_outcomes == []
+
+
+def test_the_words_of_a_failure_are_translated(chat, monkeypatch):
+    seen = []
+    monkeypatch.setattr(chat.module, "_tr", lambda text: seen.append(text) or "«" + text + "»")
+    words = chat.module._install_failure_words(InstallError("x", "did_not_load", file="a.py", why="", restored=False))
+    assert words == "«Not installed: QGIS could not load {}.» «The file was removed.»".replace("{}", "a.py")
+    assert "Not installed: QGIS could not load {}." in seen
 
 
 def test_save_as_writes_where_the_user_chose_and_remembers_the_folder(chat):

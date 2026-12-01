@@ -559,6 +559,56 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
         <translation>Installed: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="213"/>
+        <source>Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="215"/>
+        <source>Not installed: no models folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Not installed: no models folder read by Processing can be written. Choose one in the Processing options.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="218"/>
+        <source>Not installed: the Processing plugin is not loaded.</source>
+        <translation>Not installed: the Processing plugin is not loaded.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="221"/>
+        <source>Not installed: an algorithm named {} is already in the toolbox, from {}.</source>
+        <translation>Not installed: an algorithm named {} is already in the toolbox, from {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="224"/>
+        <source>Not installed: QGIS could not load {}.</source>
+        <translation>Not installed: QGIS could not load {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="226"/>
+        <source>QGIS said: {}</source>
+        <translation>QGIS said: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="227"/>
+        <source>The file was removed and the previous one put back.</source>
+        <translation>The file was removed and the previous one put back.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
+        <source>The file was removed.</source>
+        <translation>The file was removed.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="230"/>
+        <source>Not installed: the file could not be written ({}).</source>
+        <translation>Not installed: the file could not be written ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="231"/>
+        <source>Not installed: {}</source>
+        <translation>Not installed: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
         <source>Processing model (*.model3)</source>
         <translation>Processing model (*.model3)</translation>

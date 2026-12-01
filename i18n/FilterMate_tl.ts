@@ -839,6 +839,56 @@ Binabasa ang serbisyo sa background: maaaring kanselahin ang pagkopya. Sumasang-
         <translation>Na-install: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="213"/>
+        <source>Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Hindi na-install: walang folder ng script na binabasa ng Processing ang maaaring sulatan. Pumili ng isa sa mga opsyon ng Processing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="215"/>
+        <source>Not installed: no models folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Hindi na-install: walang folder ng modelo na binabasa ng Processing ang maaaring sulatan. Pumili ng isa sa mga opsyon ng Processing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="218"/>
+        <source>Not installed: the Processing plugin is not loaded.</source>
+        <translation>Hindi na-install: hindi nai-load ang plugin ng Processing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="221"/>
+        <source>Not installed: an algorithm named {} is already in the toolbox, from {}.</source>
+        <translation>Hindi na-install: may algorithm nang pinangalanang {} sa toolbox, mula sa {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="224"/>
+        <source>Not installed: QGIS could not load {}.</source>
+        <translation>Hindi na-install: hindi nai-load ng QGIS ang {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="226"/>
+        <source>QGIS said: {}</source>
+        <translation>Sabi ng QGIS: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="227"/>
+        <source>The file was removed and the previous one put back.</source>
+        <translation>Inalis ang file at ibinalik ang dating file.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
+        <source>The file was removed.</source>
+        <translation>Inalis ang file.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="230"/>
+        <source>Not installed: the file could not be written ({}).</source>
+        <translation>Hindi na-install: hindi maisulat ang file ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="231"/>
+        <source>Not installed: {}</source>
+        <translation>Hindi na-install: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
         <source>Processing model (*.model3)</source>
         <translation>Modelo ng Processing (*.model3)</translation>

@@ -839,6 +839,56 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
         <translation>ተጭኗል: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="213"/>
+        <source>Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>አልተጫነም፦ በሂደት የሚነበብ ሊጻፍበት የሚችል የስክሪፕት አቃፊ የለም። በሂደት አማራጮች ውስጥ አንዱን ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="215"/>
+        <source>Not installed: no models folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>አልተጫነም፦ በሂደት የሚነበብ ሊጻፍበት የሚችል የሞዴል አቃፊ የለም። በሂደት አማራጮች ውስጥ አንዱን ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="218"/>
+        <source>Not installed: the Processing plugin is not loaded.</source>
+        <translation>አልተጫነም፦ የሂደት ፕለጊን አልተጫነም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="221"/>
+        <source>Not installed: an algorithm named {} is already in the toolbox, from {}.</source>
+        <translation>አልተጫነም፦ {} የተባለ አልጎሪዝም በመሣሪያ ሳጥኑ ውስጥ አስቀድሞ አለ፣ ከ{}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="224"/>
+        <source>Not installed: QGIS could not load {}.</source>
+        <translation>አልተጫነም፦ QGIS {}ን መጫን አልቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="226"/>
+        <source>QGIS said: {}</source>
+        <translation>QGIS እንዲህ አለ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="227"/>
+        <source>The file was removed and the previous one put back.</source>
+        <translation>ፋይሉ ተወግዶ የቀድሞው ተመልሷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
+        <source>The file was removed.</source>
+        <translation>ፋይሉ ተወግዷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="230"/>
+        <source>Not installed: the file could not be written ({}).</source>
+        <translation>አልተጫነም፦ ፋይሉን መጻፍ አልተቻለም ({})።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="231"/>
+        <source>Not installed: {}</source>
+        <translation>አልተጫነም፦ {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
         <source>Processing model (*.model3)</source>
         <translation>የሂደት ሞዴል (*.model3)</translation>
