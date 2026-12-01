@@ -799,6 +799,105 @@ Palvelua luetaan taustalla: kopioinnin voi peruuttaa. Hyväksytkö?</translation
         <translation>Python-koodi (asiantuntija, ei kumota)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4560"/>
+        <source>Code: {}</source>
+        <translation>Koodi: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4935"/>
+        <source>Code: {} ({})</source>
+        <translation>Koodi: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>Copied</source>
+        <translation>Kopioitu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5025"/>
+        <source>Copy</source>
+        <translation>Kopioi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4972"/>
+        <source>In the Processing toolbox: {}</source>
+        <translation>Processing-työkalupakissa: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4944"/>
+        <source>Install a script written by the agent</source>
+        <translation>Asenna agentin kirjoittama skripti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4959"/>
+        <source>Install in the toolbox</source>
+        <translation>Asenna työkalupakkiin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4976"/>
+        <source>Installed: {}</source>
+        <translation>Asennettu: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
+        <source>Processing model (*.model3)</source>
+        <translation>Processing-malli (*.model3)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
+        <source>Python script (*.py)</source>
+        <translation>Python-skripti (*.py)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4994"/>
+        <source>Save the code</source>
+        <translation>Tallenna koodi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5015"/>
+        <source>Saved: {}</source>
+        <translation>Tallennettu: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4993"/>
+        <source>Text file (*.txt)</source>
+        <translation>Tekstitiedosto (*.txt)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5025"/>
+        <source>The code could not be copied: {}</source>
+        <translation>Koodia ei voitu kopioida: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5012"/>
+        <source>The code could not be saved: {}</source>
+        <translation>Koodia ei voitu tallentaa: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
+        <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
+
+Install it in the Processing toolbox?</source>
+        <translation>Agentti on kirjoittanut tämän Processing-skriptin. Asennettuna se suoritetaan oikeuksillasi, kun QGIS lataa sen ja jokaisella ajolla; agentti kysyy sinulta ennen jokaista ajoa.
+
+Asennetaanko se Processing-työkalupakkiin?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5820"/>
+        <source>This is a script the agent wrote: it runs with your rights.</source>
+        <translation>Tämän skriptin on kirjoittanut agentti: se suoritetaan oikeuksillasi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4959"/>
+        <source>{} is already in {}. Replace it?</source>
+        <translation>{} on jo kansiossa {}. Korvataanko se?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
+        <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
+        <translation>⚠ Kumoa poistaa sen luomat tasot, mutta ei sitä, mitä skriptin koodi teki.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -5073,6 +5172,86 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="727"/>
         <source>Processing model designer…</source>
         <translation>Processing-mallintaja…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="188"/>
+        <source>Copy</source>
+        <translation>Kopioi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="183"/>
+        <source>Install in the toolbox</source>
+        <translation>Asenna työkalupakkiin</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="184"/>
+        <source>Add it to the Processing toolbox, to run it from there</source>
+        <translation>Lisää se Processing-työkalupakkiin, jotta voit ajaa sen sieltä</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="188"/>
+        <source>Copy it to the clipboard</source>
+        <translation>Kopioi se leikepöydälle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_thread.py" line="1708"/>
+        <source>Copy the code</source>
+        <translation>Kopioi koodi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="230"/>
+        <source>Fold</source>
+        <translation>Tiivistä</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="292"/>
+        <source>Inputs</source>
+        <translation>Syötteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="292"/>
+        <source>Outputs</source>
+        <translation>Tulosteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="287"/>
+        <source>Processing model</source>
+        <translation>Processing-malli</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="286"/>
+        <source>Processing script</source>
+        <translation>Processing-skripti</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="286"/>
+        <source>PyQGIS script</source>
+        <translation>PyQGIS-skripti</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="186"/>
+        <source>Save as…</source>
+        <translation>Tallenna nimellä…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="186"/>
+        <source>Save it as a file, in a folder you choose</source>
+        <translation>Tallenna se tiedostona valitsemaasi kansioon</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_thread.py" line="1709"/>
+        <source>Save the code in a file</source>
+        <translation>Tallenna koodi tiedostoon</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="230"/>
+        <source>Show all ({} lines)</source>
+        <translation>Näytä kaikki ({} riviä)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="292"/>
+        <source>Steps</source>
+        <translation>Vaiheet</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3263"/>

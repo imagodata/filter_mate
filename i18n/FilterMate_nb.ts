@@ -799,6 +799,105 @@ Tjenesten leses i bakgrunnen: kopieringen kan avbrytes. Godtar du?</translation>
         <translation>Python-kode (ekspert, angres ikke)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4560"/>
+        <source>Code: {}</source>
+        <translation>Kode: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4935"/>
+        <source>Code: {} ({})</source>
+        <translation>Kode: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5028"/>
+        <source>Copied</source>
+        <translation>Kopiert</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5025"/>
+        <source>Copy</source>
+        <translation>Kopier</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4972"/>
+        <source>In the Processing toolbox: {}</source>
+        <translation>I verktøykassen Processing: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4944"/>
+        <source>Install a script written by the agent</source>
+        <translation>Installer et skript skrevet av agenten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4959"/>
+        <source>Install in the toolbox</source>
+        <translation>Installer i verktøykassen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4976"/>
+        <source>Installed: {}</source>
+        <translation>Installert: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
+        <source>Processing model (*.model3)</source>
+        <translation>Processing-modell (*.model3)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
+        <source>Python script (*.py)</source>
+        <translation>Python-skript (*.py)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4994"/>
+        <source>Save the code</source>
+        <translation>Lagre koden</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5015"/>
+        <source>Saved: {}</source>
+        <translation>Lagret: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4993"/>
+        <source>Text file (*.txt)</source>
+        <translation>Tekstfil (*.txt)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5025"/>
+        <source>The code could not be copied: {}</source>
+        <translation>Koden kunne ikke kopieres: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5012"/>
+        <source>The code could not be saved: {}</source>
+        <translation>Koden kunne ikke lagres: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
+        <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
+
+Install it in the Processing toolbox?</source>
+        <translation>Dette Processing-skriptet er skrevet av agenten. Når det er installert, kjører det med dine rettigheter når QGIS laster det og ved hver kjøring; agenten spør deg før hver kjøring.
+
+Skal det installeres i verktøykassen Processing?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5820"/>
+        <source>This is a script the agent wrote: it runs with your rights.</source>
+        <translation>Dette er et skript agenten har skrevet: det kjører med dine rettigheter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4959"/>
+        <source>{} is already in {}. Replace it?</source>
+        <translation>{} finnes allerede i {}. Skal den erstattes?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
+        <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
+        <translation>⚠ Angre fjerner lagene den har laget, ikke det koden i skriptet gjorde.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -5073,6 +5172,86 @@ Slå på MCP-serveren?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="727"/>
         <source>Processing model designer…</source>
         <translation>Modellbygger for Processing…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="188"/>
+        <source>Copy</source>
+        <translation>Kopier</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="183"/>
+        <source>Install in the toolbox</source>
+        <translation>Installer i verktøykassen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="184"/>
+        <source>Add it to the Processing toolbox, to run it from there</source>
+        <translation>Legg det til i verktøykassen Processing, så du kan kjøre det derfra</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="188"/>
+        <source>Copy it to the clipboard</source>
+        <translation>Kopier det til utklippstavlen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_thread.py" line="1708"/>
+        <source>Copy the code</source>
+        <translation>Kopier koden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="230"/>
+        <source>Fold</source>
+        <translation>Brett sammen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="292"/>
+        <source>Inputs</source>
+        <translation>Inndata</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="292"/>
+        <source>Outputs</source>
+        <translation>Utdata</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="287"/>
+        <source>Processing model</source>
+        <translation>Processing-modell</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="286"/>
+        <source>Processing script</source>
+        <translation>Processing-skript</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="286"/>
+        <source>PyQGIS script</source>
+        <translation>PyQGIS-skript</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="186"/>
+        <source>Save as…</source>
+        <translation>Lagre som…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="186"/>
+        <source>Save it as a file, in a folder you choose</source>
+        <translation>Lagre det som en fil i en mappe du velger</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_thread.py" line="1709"/>
+        <source>Save the code in a file</source>
+        <translation>Lagre koden i en fil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="230"/>
+        <source>Show all ({} lines)</source>
+        <translation>Vis alt ({} linjer)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_code.py" line="292"/>
+        <source>Steps</source>
+        <translation>Trinn</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3263"/>
