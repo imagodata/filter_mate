@@ -25,7 +25,7 @@ def test_index_lists_the_tools_in_order():
 
 
 def test_index_of_every_tool_stays_small():
-    assert len(index_block(chat_tools())) <= MAX_INDEX == 5500  # 5,100 until 2026-11-26: visible tools since
+    assert len(index_block(chat_tools())) <= MAX_INDEX == 5600  # 5,100 until 2026-11-26, 5,500 until 2026-12-01 (show_code)
 
 
 def test_no_index_without_tool():
