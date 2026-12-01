@@ -5,6 +5,7 @@ Plain Python. The code is read as text: ``compile`` to an AST and a walk of the 
 of the code. The first time a script runs is when the user clicks Install and QGIS loads it.
 """
 import ast
+import warnings
 from typing import Any, List, Tuple
 
 KINDS = ("pyqgis", "processing_script", "model")
@@ -15,11 +16,10 @@ BASE_CLASS = "QgsProcessingAlgorithm"
 ALGORITHM_METHODS = ("name", "createInstance", "initAlgorithm", "processAlgorithm")
 
 
-def _root_name(node: ast.AST) -> str:
-    """The name at the start of ``alg``, ``alg.input`` or ``alg(...)``; "" for anything else."""
-    while isinstance(node, (ast.Call, ast.Attribute)):
-        node = node.func if isinstance(node, ast.Call) else node.value
-    return node.id if isinstance(node, ast.Name) else ""
+def _registers_alg(node: ast.AST) -> bool:
+    """Whether a decorator is ``@alg`` or ``@alg(...)``: what QGIS registers. ``@alg.input(...)`` alone is not."""
+    node = node.func if isinstance(node, ast.Call) else node
+    return isinstance(node, ast.Name) and node.id == "alg"
 
 
 def _base_name(node: ast.AST) -> str:
@@ -32,8 +32,10 @@ def _base_name(node: ast.AST) -> str:
 def _syntax_problem(code: str) -> Tuple[Any, str]:
     """``(tree, "")`` for code that compiles, else ``(None, "line N: message")`` or a sentence."""
     try:
-        tree = ast.parse(code, filename="<code>")
-        compile(tree, "<code>", "exec")  # what the parser alone lets through (a return outside a function...)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # a SyntaxWarning (an invalid escape) is the code's, not a line of our log
+            tree = ast.parse(code, filename="<code>")
+            compile(tree, "<code>", "exec")  # what the parser alone lets through (a return outside a function...)
     except SyntaxError as exc:
         return None, f"line {exc.lineno or 1}: {exc.msg}"
     except (ValueError, RecursionError, MemoryError) as exc:
@@ -46,7 +48,7 @@ def _algorithm_problem(tree: ast.AST) -> str:
     missing = ""
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if any(_root_name(decorator) == "alg" for decorator in node.decorator_list):
+            if any(_registers_alg(decorator) for decorator in node.decorator_list):
                 return ""
         elif isinstance(node, ast.ClassDef) and any(_base_name(base).endswith(BASE_CLASS) for base in node.bases):
             defined = {item.name for item in node.body if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))}

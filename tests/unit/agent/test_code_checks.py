@@ -108,3 +108,17 @@ def test_the_schema_of_show_code_takes_what_the_checks_expect():
     assert schema["properties"]["summary"]["maxLength"] == 200 and schema["properties"]["code"]["maxLength"] == 60000
     assert re.fullmatch(NAME_PATTERN, "a" * 80) and not re.fullmatch(NAME_PATTERN, "a" * 81)
     assert not re.fullmatch(NAME_PATTERN, "1abc") and not re.fullmatch(NAME_PATTERN, "a-b")
+
+
+def test_an_alg_function_needs_alg_itself_not_only_its_helpers():
+    assert code_problem("processing_script", ALG_DECORATED.replace('@alg(name="hello", label="Hello", group="demo", '
+                                                                   'group_label="Demo")\n', "")) != ""
+    assert code_problem("processing_script", "@alg\ndef f():\n    pass\n") == ""
+
+
+def test_a_warning_of_the_code_is_not_ours_to_print(recwarn):
+    code = 'import re\nre.compile("\\d+")\n'  # the text holds a plain string with an invalid escape: "\d+"
+    assert "\\d" in code
+    assert code_problem("pyqgis", code) == ""
+    assert code_problem("processing_script", code + ALGORITHM_CLASS) == ""
+    assert len(recwarn) == 0
