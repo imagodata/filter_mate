@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
@@ -95,13 +96,16 @@ from ...core.agent.memory import (
     KEPT as MEMORY_KEPT, REMOVE as MEMORY_REMOVE, RESTORE as MEMORY_RESTORE, SCOPE_SOURCE, SCOPE_USER,
     UNDECLINE as MEMORY_UNDECLINE, UnreadableMemory, chosen as memory_chosen, memory_block, note_of, proposal_problem,
 )
+from ...core.agent.code_checks import (
+    KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME, code_problem, model_outline,
+)
 from ...core.agent.project_notes import added as note_added, notes_block, removed as note_removed
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
 from ...core.agent.tool_catalog import (
     ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, RUN_CHART_CODE, SHOW_CHART,
-    LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, UNDO_AGENT_STEP,
-    LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool, AGENT_OPTIONS,
-    TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
+    LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
+    UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
+    AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
 from ...core.agent.widgets import (
     CHART, RANGE, SHOWING, STAT, VALUES, WidgetError, range_counts, range_reading_holds, replaced as widget_replaced,
@@ -161,6 +165,21 @@ MAX_LISTED = 20
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
+
+
+def _toolbox_names(algorithm_ids) -> List[str]:
+    """How the toolbox shows each algorithm, "group / name" (the id when the registry cannot say)."""
+    names = []
+    for algorithm_id in algorithm_ids:
+        try:
+            from qgis.core import QgsApplication
+            algorithm = QgsApplication.processingRegistry().algorithmById(algorithm_id)
+            group, name = str(algorithm.group() or ""), str(algorithm.displayName() or "")
+        except Exception:  # noqa: BLE001 - no registry, no algorithm: the id still names it
+            names.append(algorithm_id)
+            continue
+        names.append(f"{group} / {name}" if group and name else name or algorithm_id)
+    return names
 
 
 def _agent_script(algorithm_id: str) -> bool:
@@ -418,6 +437,8 @@ class AgentChatController(QObject):
         self._charts = AgentCharts(lambda: self.panel._dark(), self)  # the theme of the dock, as the thread draws it
         from .agent_outputs import AgentOutputsController
         self._outputs = AgentOutputsController(self)
+        self._code_pending = None  # what show_code checked, drawn as a card when the tool ends (_show_code_card)
+        self.panel.thread.on_code = self._code_of_answer  # Copy and Save as of a code block of an answer
         self._restore_transcript()
         self._refresh_history()
         self._mcp = AgentMcpBridge(self, self)
@@ -2051,6 +2072,7 @@ class AgentChatController(QObject):
         handlers["show_infographic"] = lambda arguments: self._charts.show_infographic(
             arguments, share_values=values.send_values)
         handlers["export_infographic"] = lambda arguments: self._charts.export_infographic(arguments, self._agent_export_root)
+        handlers[SHOW_CODE] = self._show_code_tool
         handlers[SAVE_RECIPE] = self._save_recipe_tool
         handlers[REMOVE_RECIPE] = self._remove_recipe_tool
         handlers[RUN_RECIPE] = self._run_recipe_tool
@@ -4535,6 +4557,7 @@ class AgentChatController(QObject):
             CHART_TO_LAYOUT: lambda: _tr("Chart {} put in the layout {}").format(args.get("chart_id", ""),
                                                                                   args.get("layout", "")),
             RUN_PYTHON: lambda: _tr("Python code (expert, not undone)"),
+            SHOW_CODE: lambda: _tr("Code: {}").format(one_line(str(args.get("name", "")), 80)),
             ADD_NOTE: lambda: _tr("Note kept for this project"),
             "show_infographic": lambda: _tr("Infographic: {}").format(args.get("title", "")),
             "export_infographic": lambda: _tr("Infographic {} saved as {}").format(
@@ -4713,6 +4736,7 @@ class AgentChatController(QObject):
         self._log_action(call, result, self._describe(call))
         self._show_chart_card(call, result)
         self._show_infographic_card(call, result)
+        self._show_code_card(call, result)
         self._offer_exploring(call, result)
         made = [] if result.is_error else made_layers(self._layers_before, self._project_layers())
         arguments = call.arguments
@@ -4829,6 +4853,189 @@ class AgentChatController(QObject):
         self.panel.add_note(_tr("Chart saved: {}").format(os.path.basename(path)))
         self._outputs.show(path)
         self._save_transcript()
+
+    # --- scripts and models the agent shows (show_code) ------------------------------------------------------------
+
+    def _show_code_tool(self, arguments: dict) -> dict:
+        """show_code: a script or a Processing model checked without running it, drawn as a card when the tool ends
+        (_show_code_card).
+
+        Raises:
+            ToolFailure: The code does not compile or defines no algorithm (the line says where), or the model is
+                refused: the model fixes it, the user sees no broken card.
+        """
+        kind, name = str(arguments.get("kind", "")), str(arguments.get("name", ""))
+        if kind not in CODE_KINDS:
+            raise ToolFailure(f"kind is one of {', '.join(CODE_KINDS)}")
+        if not re.fullmatch(CODE_NAME, name):
+            raise ToolFailure("name: letters, digits and underscores, starting with a letter, 80 at most")
+        code, definition = "", None
+        if kind == "model":
+            definition = arguments.get("definition")
+            if not isinstance(definition, dict):
+                raise ToolFailure("a model is given as its definition: name, inputs, steps and outputs")
+            definition = {**definition, "name": name}  # the name on the card is the name of the model and its file
+            if len(json.dumps(definition, ensure_ascii=False, default=str)) > MAX_CODE:
+                raise ToolFailure(f"the definition is longer than {MAX_CODE:,} characters")
+            from ...adapters.public_api.processing_models import build_model
+            try:
+                build_model(definition)  # built in memory: no step runs
+            except (ValueError, ImportError) as exc:
+                raise ToolFailure(f"the model is refused: {exc}") from exc
+        else:
+            code = arguments.get("code")
+            problem = code_problem(kind, code)
+            if problem:
+                raise ToolFailure(f"the code is not shown: {problem}. Fix it and call show_code again")
+        from ...adapters.public_api.processing_install import processing_available
+        installable = kind != "pyqgis" and processing_available()
+        self._code_pending = {"kind": kind, "name": name, "summary": one_line(str(arguments.get("summary", "")), 200),
+                              "code": code, "definition": definition, "installable": installable}
+        return {"shown": True, "kind": kind, "name": name, "installable": installable,
+                "note": "The card shows it with Install / Save as / Copy: do not repeat the code in your answer."}
+
+    def _show_code_card(self, call: ToolCallPart, result: ToolResultPart) -> None:
+        """What show_code checked, in a card of the thread; the transcript keeps a line of it.
+
+        Install, Save as… and Copy find what they need in their closures, never in the state of the turn: the user may
+        click long after it ended."""
+        shown, self._code_pending = getattr(self, "_code_pending", None), None
+        if call.name != SHOW_CODE or result.is_error or shown is None:
+            return
+        from ..widgets.agent_code import kind_words
+        kind, name = shown["kind"], shown["name"]
+        if kind == "model":
+            definition = shown["definition"]
+
+            def text_of() -> str:
+                from ...adapters.public_api.processing_install import model_text
+                return model_text(definition)
+            outline, suffix = model_outline(definition), ".model3"
+        else:
+            def text_of() -> str:
+                return shown["code"]
+            outline, suffix = [], ".py"
+        cards = []  # the card, once drawn: Install writes on it
+        installing = []  # while an install of this card waits for a question, a second click does nothing
+
+        def install() -> None:
+            # A question asked during a turn is a card of the thread in an event loop: Install stays clickable.
+            if installing:
+                return
+            installing.append(True)
+            try:
+                self._install_code(cards[0], shown)
+            finally:
+                installing.clear()
+        on_install = install if shown["installable"] else None
+        self._flush_answer()
+        cards.append(self.panel.add_code(name, kind, shown["summary"], shown["code"], outline, on_install,
+                                         lambda: self._save_code(name, suffix, text_of),
+                                         lambda: self._copy_code(text_of)))
+        self._record("note", _tr("Code: {} ({})").format(name, kind_words(kind)))
+
+    def _install_code(self, card, shown: dict) -> None:
+        """Install of a code card. A script is asked first (the agent wrote it, it runs with the user's rights), a file
+        of that name is replaced only on Yes; the model is told on its next request what is in the toolbox now. A
+        failure is said on the card, and the model is told nothing."""
+        from ...adapters.public_api import processing_install as processing
+        kind, name = shown["kind"], shown["name"]
+        if kind == "processing_script" and not self._ask_code(
+                _tr("Install a script written by the agent"),
+                _tr("This Processing script was written by the agent. Once installed, it runs with your rights when "
+                    "QGIS loads it and at each run; the agent asks you before each run of it.\n\nInstall it in the "
+                    "Processing toolbox?"), shown["code"]):
+            return
+
+        def install(replace: bool):
+            if kind == "model":
+                return processing.install_model(shown["definition"], replace=replace)
+            return processing.install_script(name, shown["code"], replace=replace)
+        try:
+            try:
+                installed = install(False)
+            except FileExistsError as exc:
+                path = str(exc.args[0]) if exc.args else name
+                if not self._ask_user(_tr("Install in the toolbox"), _tr("{} is already in {}. Replace it?").format(
+                        os.path.basename(path), os.path.dirname(path))):
+                    return
+                installed = install(True)
+        except (ValueError, OSError, ImportError) as exc:
+            logger.info("Agent: %s %s not installed: %s", kind, name, exc)
+            try:
+                card.set_failed(str(exc))
+            except RuntimeError:  # the card went with its conversation
+                pass
+            return
+        ids = ", ".join(installed.algorithm_ids)
+        try:
+            card.set_installed(_tr("In the Processing toolbox: {}").format(", ".join(
+                _toolbox_names(installed.algorithm_ids))))
+        except RuntimeError:
+            pass
+        said = _tr("Installed: {}").format(installed.path)
+        self.panel.add_note(said)
+        self._record("note", said)
+        told = f"{kind} {name} installed by the user as {ids}"
+        if installed.runnable:
+            told += f"; run_algorithm would refuse it: {installed.runnable}"
+        self._settings_outcomes.append(told)
+        self._save_transcript()
+
+    def _save_code(self, stem: str, suffix: str, text_of) -> None:
+        """Save as… of a code card or of a code block of an answer: a file where the user chooses (never inside a QGIS
+        profile), in the folder chosen last time."""
+        from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
+        from qgis.core import QgsSettings
+        settings = QgsSettings()
+        folder = settings.value("FilterMate/agent/code_folder", str(_default_export_root()), type=str)
+        names = {".py": _tr("Python script (*.py)"), ".model3": _tr("Processing model (*.model3)"),
+                 ".txt": _tr("Text file (*.txt)")}
+        path, _ = QFileDialog.getSaveFileName(self.panel, _tr("Save the code"), os.path.join(folder, stem + suffix),
+                                              names.get(suffix, names[".txt"]))
+        if not path:
+            return
+        if not os.path.splitext(path)[1]:
+            path += suffix
+            # The dialog asked about the name without its suffix: a file of the full name is replaced only on Yes.
+            if os.path.exists(path) and not self._ask_user(_tr("Save the code"), _tr(
+                    "{} is already in {}. Replace it?").format(os.path.basename(path), os.path.dirname(path))):
+                return
+        try:
+            from ...filtermate_api.export_root import assert_export_destination
+            assert_export_destination(path)
+            text = text_of()
+            with open(path, "w", encoding="utf-8") as stream:
+                stream.write(text)
+        except (RuntimeError, ValueError, OSError, ImportError) as exc:  # a profile, a model refused, a disk
+            logger.warning("Code not saved: %s", exc)
+            QMessageBox.warning(self.panel, _tr("Save the code"), _tr("The code could not be saved: {}").format(exc))
+            return
+        settings.setValue("FilterMate/agent/code_folder", os.path.dirname(path))
+        self.panel.add_note(_tr("Saved: {}").format(os.path.basename(path)))
+        self._outputs.show(path)
+        self._save_transcript()
+
+    def _copy_code(self, text_of) -> None:
+        """Copy of a code card (the code, or the .model3 of a model) or of a code block of an answer."""
+        from qgis.PyQt.QtWidgets import QApplication, QMessageBox
+        try:
+            text = text_of()
+        except (ValueError, OSError, ImportError) as exc:
+            QMessageBox.warning(self.panel, _tr("Copy"), _tr("The code could not be copied: {}").format(exc))
+            return
+        QApplication.clipboard().setText(text)
+        self.panel.set_status(_tr("Copied"))
+
+    def _code_of_answer(self, action: str, language: str, code: str) -> None:
+        """The Copy and Save as links of a code block of an answer (thread.on_code). Never Install: that code was not
+        checked."""
+        if action == "copy":
+            self._copy_code(lambda: code)
+        elif action == "save":
+            from ..widgets.agent_markdown import code_suffix
+            suffix = code_suffix(language, code)
+            self._save_code({".py": "script", ".model3": "model"}.get(suffix, "code"), suffix, lambda: code)
 
     def _chart_layout_menu(self, chart_id: str, button) -> None:
         """The print layouts of the project, to put a chart in one."""
