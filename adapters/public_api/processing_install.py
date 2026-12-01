@@ -2,12 +2,14 @@
 """Install a Processing script or model the agent wrote, on the user's click, where Processing reads them.
 
 The file goes to the first scripts (or models) folder Processing reads that exists and can be written, else to the
-default folder of the profile; the provider reloads, and the install counts only when an algorithm from that file is
+default folder of the profile only when Processing reads it (else Install is refused: the file would never load);
+the provider reloads, and the install counts only when an algorithm from that file is
 in the toolbox. If none is, the file is removed (a replaced file is put back) and the error says why, with the last
 message QGIS gave. Loading is the first time the code of a script runs.
 
-The paths of the scripts installed here are kept in the settings of QGIS: a script at such a path is one the agent
-wrote, even after the user edits it, and the agent asks before each run of it (or of a model with such a step).
+The paths of the scripts installed here are kept in the settings of QGIS: a script loaded from such a path (as the
+registry of ScriptUtils says, or as the file its code was read from says) is one the agent wrote, even after the user
+edits it, and the agent asks before each run of it (or of a model with such a step).
 Models are not recorded: they chain installed algorithms and hold no code.
 
 Every ``processing`` import is guarded: without the Processing plugin, ``processing_available()`` is False.
@@ -18,6 +20,7 @@ import os
 import sys
 import tempfile
 import traceback
+import types
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
@@ -26,7 +29,6 @@ from . import processing_tools as tools
 from .processing_models import _identifier, build_model
 
 RECORD_KEY = 'FilterMate/agent/installed_scripts'
-MAX_MODEL_DEPTH = 5  # models within models read for a step the agent wrote; deeper counts as one
 _SUFFIXES = {'processing_script': '.py', 'model': '.model3'}
 _MAX_REASON = 400
 
@@ -56,7 +58,8 @@ def processing_available() -> bool:
 
 
 def _folders(kind: str) -> Tuple[List[str], str]:
-    """The folders Processing reads for ``kind``, in order, and the default folder of the profile."""
+    """The folders Processing reads for ``kind``, in order, and the default folder of the profile (read only when
+    it is in that list: the models provider reads only the folders of its setting once it is set)."""
     if kind == 'processing_script':
         scripts = _script_utils()
         default = scripts.defaultScriptsFolder()
@@ -72,16 +75,26 @@ def _folders(kind: str) -> Tuple[List[str], str]:
 def target_path(kind: str, name: str) -> str:
     """The file Install would write for ``name``: ``<folder>/<name>.py`` or ``<folder>/<name>.model3``.
 
+    The first folder Processing reads that exists and can be written; else the default folder of the profile when
+    Processing reads it and it is not made yet (Install makes it). A file anywhere else would never load.
+
     Raises:
-        ValueError: A kind that is not installed, or a name that is not a plain identifier.
+        ValueError: A kind that is not installed, a name that is not a plain identifier, or no folder Processing
+            reads can be written.
         ImportError: Processing is not loaded.
     """
     if kind not in _SUFFIXES:
         raise ValueError(f'only a processing_script or a model is installed, not {kind!r}')
     _identifier(name, 'name')
     folders, default = _folders(kind)
-    folders = [str(item or '').strip() for item in folders]
-    folder = next((item for item in folders if item and os.path.isdir(item) and os.access(item, os.W_OK)), default)
+    folders = [item for item in (str(item or '').strip() for item in folders) if item]
+    folder = next((item for item in folders if os.path.isdir(item) and os.access(item, os.W_OK)), None)
+    if folder is None and default and not os.path.exists(default) and any(_same(default, item) for item in folders):
+        folder = default
+    if folder is None:
+        what = 'scripts' if kind == 'processing_script' else 'models'
+        raise ValueError(f'no {what} folder Processing reads can be written: ' + ('; '.join(folders) or 'none is set')
+                         + '. Choose one in the Processing options')
     return os.path.join(os.path.abspath(folder), name + _SUFFIXES[kind])
 
 
@@ -124,7 +137,8 @@ def _record(path: str) -> None:
 
 def is_agent_script(algorithm_id: str) -> bool:
     """Whether running ``algorithm_id`` runs a script the agent installed: the script itself, or a model with such
-    a step (models within models are read to a depth of 5; deeper, or a cycle, counts as such a step)."""
+    a step. What cannot be read counts as such a step: a step whose algorithm is missing, a cycle, models nested
+    deeper than ``processing_tools._MAX_MODEL_DEPTH``."""
     try:
         algorithm = tools._registry().algorithmById(str(algorithm_id or ''))
         if algorithm is None:
@@ -136,17 +150,32 @@ def is_agent_script(algorithm_id: str) -> bool:
 
 def _holds_agent_script(algorithm, recorded: List[str], ancestors: Tuple[str, ...]) -> bool:
     if tools._is_model(algorithm):
-        if algorithm.id() in ancestors or len(ancestors) >= MAX_MODEL_DEPTH:
+        if algorithm.id() in ancestors or len(ancestors) >= tools._MAX_MODEL_DEPTH:
             return True  # what cannot be read is asked
         for child in tools._children(algorithm).values():
             resolved = tools._child_algorithm(child)
-            if resolved is not None and _holds_agent_script(resolved, recorded, ancestors + (algorithm.id(),)):
+            if resolved is None or _holds_agent_script(resolved, recorded, ancestors + (algorithm.id(),)):
                 return True
         return False
     if not algorithm.id().startswith('script:'):
         return False
-    source = _script_source(algorithm.name())
-    return any(_same(source, path) for path in recorded)
+    # The registry of ScriptUtils names the last file that defined this name, the toolbox runs the first one: both
+    # are read, and either recorded makes it a script of the agent.
+    files = _code_files(algorithm) | {_script_source(algorithm.name())}
+    return any(_same(source, path) for source in files for path in recorded)
+
+
+def _code_files(algorithm) -> set:
+    """The files the Python code of ``algorithm`` was read from: the methods of its classes, and a function it holds
+    (``@alg`` keeps the decorated function on the instance)."""
+    found = set()
+    holders = [vars(klass) for klass in type(algorithm).__mro__] + [getattr(algorithm, '__dict__', {})]
+    for holder in holders:
+        for value in list(holder.values()):
+            function = getattr(value, '__func__', value)  # a staticmethod or a classmethod
+            if isinstance(function, types.FunctionType):
+                found.add(function.__code__.co_filename)
+    return found
 
 
 # --- install -------------------------------------------------------------------------------------------------------
@@ -162,11 +191,15 @@ def _heard(path: str):
     def message(text, *_):
         heard['messages'].append(str(text))
 
+    hook = sys.excepthook
+
     def caught(kind, value, trace):
         lines = [frame.lineno for frame in traceback.extract_tb(trace) if _same(frame.filename, path)]
-        heard['errors'].append(kind.__name__ + (f' at line {lines[-1]}' if lines else '') + f': {value}')
+        if not lines:  # raised elsewhere (a slot of another plugin, another script): QGIS shows it as usual
+            hook(kind, value, trace)
+            return
+        heard['errors'].append(f'{kind.__name__} at line {lines[-1]}: {value}')
 
-    hook = sys.excepthook
     log.messageReceived.connect(message)
     sys.excepthook = caught
     try:
@@ -209,6 +242,7 @@ def _write(path: str, write, replace: bool) -> Optional[bytes]:
             raise FileExistsError(path)
         with open(path, 'rb') as stream:
             previous = stream.read()
+    os.makedirs(os.path.dirname(path), exist_ok=True)  # the default folder of a new profile (QGIS 4 models)
     write(path)
     return previous
 

@@ -81,6 +81,23 @@ class CopyFeatures(QgsProcessingAlgorithm):
         return {"OUTPUT": destination}
 '''
 
+# A script written with @alg: its code is the decorated function the algorithm keeps.
+DECORATED = '''
+from qgis.processing import alg
+
+
+@alg(name="fm_decorated", label="Decorated", group="filtermate", group_label="FilterMate")
+@alg.input(type=alg.SOURCE, name="INPUT", label="Input")
+@alg.input(type=alg.SINK, name="OUTPUT", label="Copy")
+def fm_decorated(instance, parameters, context, feedback, inputs):
+    """Copies the features of its input."""
+    source = instance.parameterAsSource(parameters, "INPUT", context)
+    sink, destination = instance.parameterAsSink(parameters, "OUTPUT", context, source.fields(), source.wkbType(),
+                                                 source.sourceCrs())
+    sink.addFeatures(list(source.getFeatures()))
+    return {"OUTPUT": destination}
+'''
+
 BUFFERED = {
     "name": "fm_buffered", "group": "FilterMate",
     "inputs": [{"name": "zone", "step": "buffer", "parameter": "INPUT", "description": "Zone"}],
@@ -132,6 +149,15 @@ def main(install, scripts, models):
           raises(lambda: install.install_script("fm_copy", SCRIPT), FileExistsError) is not None)
     again = install.install_script("fm_copy", SCRIPT + "\n# again\n", replace=True)
     check("replace writes over it", again.algorithm_ids == ("script:copied_otherwise",), again)
+    # The toolbox runs the first file of a name, the registry of ScriptUtils names the last: the file the code of
+    # the algorithm was read from is read too.
+    code = install._code_files(registry.algorithmById("script:copied_otherwise"))
+    check("the code of a script class is read from its file", any(install._same(item, again.path) for item in code),
+          code)
+    decorated = install.install_script("fm_decorated", DECORATED)
+    code = install._code_files(registry.algorithmById("script:fm_decorated"))
+    check("the code of an @alg script is read from its file", decorated.algorithm_ids == ("script:fm_decorated",)
+          and any(install._same(item, decorated.path) for item in code), (decorated, code))
 
     error = raises(lambda: install.install_script("fm_broken", 'raise RuntimeError("broken on purpose")\n'),
                    ValueError)
@@ -170,8 +196,19 @@ def main(install, scripts, models):
     made = made if isinstance(made, QgsVectorLayer) else QgsVectorLayer(str(made), "made", "ogr")
     check("the installed model runs with processing.run", made.featureCount() == 3
           and made.geometryType() != points(0).geometryType(), made.featureCount())
-    check("a model is not recorded",
-          QgsSettings().value(install.RECORD_KEY) in ([installed.path], installed.path))
+    check("a model is not recorded", sorted(install._recorded()) == sorted([installed.path, decorated.path]),
+          install._recorded())
+
+    from processing.core.ProcessingConfig import ProcessingConfig
+    missing = os.path.join(models, "missing")  # a folder of the options deleted since (the options refuse it)
+    for folder in (missing, models):
+        if "MODELS_FOLDER" in ProcessingConfig.settings:  # QGIS 3
+            ProcessingConfig.settings["MODELS_FOLDER"].value = folder
+        QgsSettings().setValue("Processing/Configuration/MODELS_FOLDER", folder)
+        if folder == missing:
+            error = raises(lambda: install.target_path("model", "fm_other"), ValueError)
+            check("a models folder Processing reads that cannot be written refuses Install (no default fallback)",
+                  error is not None and "no models folder" in str(error), error)
 
     install.install_model(WRAPS)
     check("is_agent_script: the script", install.is_agent_script("script:copied_otherwise"))
@@ -180,7 +217,7 @@ def main(install, scripts, models):
     check("is_agent_script: not a native algorithm", not install.is_agent_script("native:buffer"))
     os.remove(installed.path)
     check("a gone file is forgotten", not install.is_agent_script("script:copied_otherwise")
-          and not install._recorded(), QgsSettings().value(install.RECORD_KEY))
+          and install._recorded() == [decorated.path], QgsSettings().value(install.RECORD_KEY))
 
 
 if __name__ == "__main__":

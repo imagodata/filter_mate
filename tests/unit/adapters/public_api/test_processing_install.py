@@ -68,9 +68,13 @@ class _Algorithm:
 
 
 class _Model(_Algorithm):
+    """A model; a child given as a text is a step whose algorithm is missing from this QGIS."""
+
     def childAlgorithms(self):
-        return {f"step{index}": SimpleNamespace(isActive=lambda: True, algorithm=lambda child=child: child,
-                                                algorithmId=lambda child=child: child.id())
+        return {f"step{index}": SimpleNamespace(
+                    isActive=lambda: True,
+                    algorithm=lambda child=child: None if isinstance(child, str) else child,
+                    algorithmId=lambda child=child: child if isinstance(child, str) else child.id())
                 for index, child in enumerate(self.children)}
 
 
@@ -119,8 +123,12 @@ class _World:
                         continue
                     found = _NAMED.search(text)
                     name = found.group(1) if found else path.stem
-                    self.sources[name] = str(path)
-                    self.algorithms.setdefault(f"script:{name}", _Algorithm(f"script:{name}", name))
+                    self.sources[name] = str(path)  # the last file of that name, as scriptsRegistry
+                    loaded = _Algorithm(f"script:{name}", name)
+                    namespace = {}
+                    exec(compile("def processAlgorithm(): pass", str(path), "exec"), namespace)
+                    loaded._func = namespace["processAlgorithm"]  # its code comes from that file, as with @alg
+                    self.algorithms.setdefault(loaded.id(), loaded)  # the toolbox keeps the first one
         else:
             for folder in self.modelsFolders():
                 for path in sorted(pathlib.Path(folder).glob("*.model3")) if os.path.isdir(folder) else ():
@@ -217,8 +225,25 @@ def test_a_model_goes_to_the_first_models_folder_read_that_exists(world, tmp_pat
     (tmp_path / "models").mkdir()
     world.models_setting = ";".join([str(tmp_path / "missing"), str(tmp_path / "models")])
     assert install.target_path("model", "buffered") == str(tmp_path / "models" / "buffered.model3")
+
+
+def test_no_models_folder_read_can_be_written_refuses_install(world, tmp_path):
+    # QGIS 3: once the setting is set, the models provider reads only its folders, never the default one.
     world.models_setting = str(tmp_path / "missing")
-    assert install.target_path("model", "buffered") == str(world.models_default / "buffered.model3")
+    with pytest.raises(ValueError, match="no models folder Processing reads can be written"):
+        install.target_path("model", "buffered")
+
+
+def test_no_scripts_folder_read_can_be_written_refuses_install(world, tmp_path):
+    world.scripts_setting = str(tmp_path / "missing")
+    world.scripts_default.chmod(0o555)
+    try:
+        if os.access(world.scripts_default, os.W_OK):
+            pytest.skip("this user writes in a read-only folder (root)")
+        with pytest.raises(ValueError, match="no scripts folder Processing reads can be written"):
+            install.target_path("processing_script", "count_points")
+    finally:
+        world.scripts_default.chmod(0o755)
 
 
 def test_qgis_4_reads_the_model_folders_of_qgis_itself(world, tmp_path, monkeypatch):
@@ -228,6 +253,17 @@ def test_qgis_4_reads_the_model_folders_of_qgis_itself(world, tmp_path, monkeypa
         raising=False)
     monkeypatch.setitem(sys.modules, "processing.modeler", None)  # QGIS 4.3: no Python modeler
     assert install.target_path("model", "buffered") == str(tmp_path / "models4" / "buffered.model3")
+
+
+def test_qgis_4_makes_the_default_models_folder_of_a_new_profile(world, tmp_path, monkeypatch):
+    fresh = tmp_path / "new_profile" / "models"  # QGIS 4 does not make it before a model is saved
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsProcessingUtils", SimpleNamespace(
+        modelFolders=lambda: [str(fresh)], defaultModelFolder=lambda: str(fresh)), raising=False)
+    monkeypatch.setitem(sys.modules, "processing.modeler", None)
+    monkeypatch.setattr(install, "build_model", lambda definition: _Built(definition["name"]))
+    monkeypatch.setattr(world, "modelsFolders", lambda: [str(fresh)])
+    installed = install.install_model({"name": "buffered"})
+    assert installed.path == str(fresh / "buffered.model3") and os.path.isfile(installed.path)
 
 
 @pytest.mark.parametrize("kind, name", [("processing_script", "1abc"), ("processing_script", "a b"),
@@ -286,18 +322,36 @@ def test_a_script_raising_out_of_the_provider_says_why(world, monkeypatch):
             world.refreshed.append(provider)
             world.algorithms = {key: value for key, value in world.algorithms.items() if not key.startswith("script:")}
             world.log.emit("Script folder /gone does not exist", "Processing", 1)  # said, but not the reason
+            path = world.scripts_default / "count_points.py"
             try:
-                1 / 0
+                exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), {})  # the script's own code
             except ZeroDivisionError:
                 sys.excepthook(*sys.exc_info())  # what SIP does with an exception of a Python virtual
             return
         loading(provider)
     monkeypatch.setattr(world, "refresh", raising)
     hook = sys.excepthook
-    with pytest.raises(ValueError, match="did not load.*ZeroDivisionError"):
+    with pytest.raises(ValueError, match="did not load.*ZeroDivisionError at line 1"):
         install.install_script("count_points", "1 / 0\n")
     assert sys.excepthook is hook
     assert not (world.scripts_default / "count_points.py").exists()
+
+
+def test_an_exception_raised_elsewhere_during_the_reload_reaches_the_hook_of_qgis(world, monkeypatch):
+    shown = []
+    monkeypatch.setattr(sys, "excepthook", lambda kind, value, trace: shown.append(kind))
+    loading = world.refresh
+
+    def slot_of_another_plugin(provider):
+        loading(provider)
+        try:
+            raise KeyError("not the script")
+        except KeyError:
+            sys.excepthook(*sys.exc_info())
+    monkeypatch.setattr(world, "refresh", slot_of_another_plugin)
+    installed = install.install_script("count_points", SCRIPT)
+    assert installed.algorithm_ids == ("script:count_points",)
+    assert shown == [KeyError]  # one reload, shown by QGIS, not taken as the reason
 
 
 def test_a_failed_replace_puts_the_previous_file_back(world):
@@ -336,6 +390,16 @@ def test_a_script_of_the_user_is_not_one_of_the_agent(world):
     assert install.is_agent_script("") is False
 
 
+def test_a_copy_of_the_agents_script_loaded_after_it_does_not_hide_it(world):
+    # The toolbox runs the first file of a name; the registry of ScriptUtils names the last one.
+    installed = install.install_script("a_agent", SCRIPT)
+    (world.scripts_default / "b_copy.py").write_text(SCRIPT, encoding="utf-8")
+    world.refresh("script")
+    assert world.sources["count_points"] == str(world.scripts_default / "b_copy.py")
+    assert installed.path == str(world.scripts_default / "a_agent.py")
+    assert install.is_agent_script("script:count_points") is True
+
+
 def test_a_script_edited_by_the_user_stays_one_of_the_agent(world):
     installed = install.install_script("count_points", SCRIPT)
     pathlib.Path(installed.path).write_text(SCRIPT + "# edited\n", encoding="utf-8")
@@ -357,7 +421,7 @@ def test_a_model_with_a_step_the_agent_wrote_is_one_of_the_agent(world):
 def test_models_nested_too_deep_are_counted_as_the_agents(world):
     native = _Algorithm("native:buffer", "buffer")
     model = _Model("model:m0", "m0", children=(native,))
-    for depth in range(1, 7):
+    for depth in range(1, install.tools._MAX_MODEL_DEPTH + 2):
         model = _Model(f"model:m{depth}", f"m{depth}", children=(model,))
     world.algorithms[model.id()] = model
     assert install.is_agent_script(model.id()) is True
@@ -414,3 +478,16 @@ def test_model_text_is_the_file_install_writes(world, monkeypatch):
     monkeypatch.setattr(install, "build_model", lambda definition: _Built(definition["name"]))
     assert install.model_text({"name": "buffered"}) == "<!DOCTYPE model>\n<model name='buffered'/>\n"
     assert list(world.models_default.iterdir()) == []
+
+
+def test_a_model_step_whose_algorithm_is_missing_is_counted_as_the_agents(world):
+    world.algorithms["model:lost"] = _Model("model:lost", "lost", children=("script:gone",))
+    assert install.is_agent_script("model:lost") is True
+
+
+def test_a_cycle_of_models_is_counted_as_the_agents(world):
+    first = _Model("model:first", "first")
+    second = _Model("model:second", "second", children=(first,))
+    first.children = (second,)
+    world.algorithms[first.id()] = first
+    assert install.is_agent_script(first.id()) is True
