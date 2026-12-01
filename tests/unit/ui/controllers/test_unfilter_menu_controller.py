@@ -122,7 +122,7 @@ def ctrl(dock, ops, bar, project, monkeypatch):
     monkeypatch.setattr(controller, "_rows", lambda: list(state.rows))
     monkeypatch.setattr(controller, "_last_turn_ids", lambda: list(state.last))
     monkeypatch.setattr(controller, "_filtering_open", lambda: state.open)
-    monkeypatch.setattr(controller, "_target_filtered", lambda: state.target)
+    monkeypatch.setattr(controller, "_target_filtered", lambda rows=None: state.target)
     controller.state = state
     yield controller
     controller.teardown()
@@ -164,10 +164,11 @@ def test_the_panel_open_on_a_target_not_filtered_opens_the_bubble(ctrl, monkeypa
     assert ctrl.handle_click() is True and opened == [[ROW1, ROW2]]
 
 
-def test_nothing_filtered_takes_the_click_and_refreshes(ctrl, ops, dock):
+def test_nothing_filtered_takes_the_click_says_so_and_greys(ctrl, ops, dock, bar):
     ctrl.state.rows = []
     assert ctrl.handle_click() is True
     ops.clear_filters.assert_not_called()
+    assert bar.said == [("info", "No active filter")]
     dock.pushButton_action_unfilter.setEnabled.assert_called_with(False)
 
 
@@ -269,10 +270,12 @@ def test_the_project_signals_are_watched_and_given_back(dock, ops, bar, project)
     project.mapLayers.return_value = {"id1": layer}
     controller = module.UnfilterMenuController(dock)
     layer.subsetStringChanged.connect.assert_called_once()
+    layer.dataSourceChanged.connect.assert_called_once()
     project.layersAdded.connect.assert_called_once()
     project.layersRemoved.connect.assert_called_once()
     controller.teardown()
     layer.subsetStringChanged.disconnect.assert_called_once()
+    layer.dataSourceChanged.disconnect.assert_called_once()
     project.layersAdded.disconnect.assert_called_once()
     project.layersRemoved.disconnect.assert_called_once()
 
@@ -497,3 +500,72 @@ def test_popup_dresses_the_menu_and_opens_it_under_the_button(ctrl, monkeypatch)
     bubble.assert_called_once_with(menu, button)
     deleted.assert_called_once_with(menu)
     menu.exec.assert_called_once_with(button.mapToGlobal.return_value)
+
+
+# --- the button follows what the signals of the layers do not tell -------------------------------------------------------
+
+class QgsVectorTileLayer(MagicMock):
+    """Named as the class of QGIS: the filter of a vector tile layer lives in its style rules."""
+
+
+def test_a_raster_clipped_in_place_wakes_the_button(dock, ops, bar, project):
+    raster = SimpleNamespace(id=lambda: "r1", dataSourceChanged=MagicMock())  # no subsetStringChanged
+    controller = module.UnfilterMenuController(dock)
+    controller._on_layers_added([raster])
+    raster.dataSourceChanged.connect.assert_called_once_with(controller._schedule_refresh)
+    controller.teardown()
+    raster.dataSourceChanged.disconnect.assert_called_once_with(controller._schedule_refresh)
+
+
+def test_a_vector_tile_layer_is_watched_through_its_style(dock, ops, bar, project):
+    tiles = QgsVectorTileLayer()
+    tiles.id.return_value = "t1"
+    plain = MagicMock()
+    plain.id.return_value = "v1"
+    controller = module.UnfilterMenuController(dock)
+    controller._on_layers_added([tiles, plain])
+    tiles.styleChanged.connect.assert_called_once_with(controller._schedule_refresh)
+    plain.styleChanged.connect.assert_not_called()  # a style change of any layer would read every layer again
+    controller.teardown()
+
+
+def test_a_layer_removed_gives_back_its_connections(dock, ops, bar, project):
+    controller = module.UnfilterMenuController(dock)
+    layer = MagicMock()
+    layer.id.return_value = "n1"
+    controller._on_layers_added([layer])
+    controller._on_layers_removed(["n1", "unknown"])
+    layer.subsetStringChanged.disconnect.assert_called_once_with(controller._schedule_refresh)
+    layer.subsetStringChanged.disconnect.side_effect = RuntimeError("deleted")
+    controller._on_layers_added([layer])
+    controller._on_layers_removed(["n1"])  # a layer already deleted: nothing raised
+    controller.teardown()
+
+
+def test_the_dock_enabling_its_widgets_does_not_leave_the_button_on_with_nothing_filtered(ctrl, dock):
+    button = dock.pushButton_action_unfilter
+    ctrl.state.rows = []
+    ctrl.set_dock_enabled(True)  # set_widgets_enabled_state(True) turned it on
+    button.setEnabled.assert_called_with(False)
+    button.setToolTip.assert_called_with("No active filter")
+
+
+def test_the_dock_enabling_its_widgets_leaves_it_on_when_layers_are_filtered(ctrl, dock):
+    ctrl.set_dock_enabled(True)
+    dock.pushButton_action_unfilter.setEnabled.assert_called_with(True)
+
+
+def test_the_dock_disabling_everything_wins_over_the_layers(ctrl, dock):
+    button = dock.pushButton_action_unfilter
+    ctrl.set_dock_enabled(False)
+    button.setEnabled.assert_called_with(False)
+    ctrl.refresh_enabled()  # a refresh of the timer, with layers filtered
+    button.setEnabled.assert_called_with(False)
+    ctrl.set_dock_enabled(True)
+    button.setEnabled.assert_called_with(True)
+
+
+def test_a_section_change_reads_the_button_again(ctrl):
+    ctrl._timer.stop()  # started with the controller
+    ctrl.refresh_later()
+    assert ctrl._timer.isActive()

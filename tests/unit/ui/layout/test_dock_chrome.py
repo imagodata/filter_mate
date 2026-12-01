@@ -204,3 +204,15 @@ def test_a_share_set_by_something_else_than_a_drag_rules(monkeypatch):
     sections._share = 0.5
     sections._share_room()
     assert sections._splitter.set == [[374, 375]]
+
+
+def test_a_section_opened_or_closed_tells_the_unfilter_button():
+    """The button is read again when what the stacks show changes (the section-change trigger of the spec)."""
+    told = []
+    sections = types.SimpleNamespace(on_opened=lambda: told.append("panels"),
+                                     _dock=types.SimpleNamespace(_unfilter_menu=types.SimpleNamespace(
+                                         refresh_later=lambda: told.append("unfilter"))))
+    chrome.DockSections._told_open(sections)
+    assert told == ["panels", "unfilter"]
+    sections._dock = types.SimpleNamespace()  # a dock without the controller: nothing to tell
+    chrome.DockSections._told_open(sections)

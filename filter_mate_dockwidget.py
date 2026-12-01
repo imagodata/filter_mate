@@ -2919,6 +2919,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     # v4.0.5: Apply state or force enabled
                     w.setEnabled(True if is_always_enabled else state)
         self._schedule_centroid_targets()  # re-enabled without signal: the centroid button is computed again
+        unfilter_menu = getattr(self, '_unfilter_menu', None)
+        if unfilter_menu is not None:  # enabled with every widget above: grey again when nothing is filtered
+            unfilter_menu.set_dock_enabled(bool(state))
 
     def connect_widgets_signals(self):
         """Connect all widget signals to their handlers.
@@ -7589,7 +7592,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             - Attempts to recover current_layer from saved ID or combobox if None
             - Export task syncs HAS_LAYERS_TO_EXPORT flag before execution
         """
-        if task_name == 'unfilter' and self._unfilter_menu is not None and self._unfilter_menu.handle_click():
+        unfilter_menu = getattr(self, '_unfilter_menu', None)  # (a stand-in dock in the tests has none)
+        if task_name == 'unfilter' and unfilter_menu is not None and unfilter_menu.handle_click():
             return  # one layer unfiltered, the bubble opened, or nothing to unfilter; False: the task below
         chat = getattr(self, '_agent_chat', None)
         # The same rule as the buttons, which show the history they walk (2026-11-17, review: with EXPLORING in its

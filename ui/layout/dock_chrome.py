@@ -566,6 +566,9 @@ class DockSections(QObject):
         changes nothing) and size the dock again when it changed."""
         if self.on_opened is not None:
             self.on_opened()
+        unfilter_menu = getattr(self._dock, "_unfilter_menu", None)  # its button is read again with the sections
+        if unfilter_menu is not None:
+            unfilter_menu.refresh_later()
 
     def _bottom_headers(self) -> list:
         """The headers QToolBox gives its pages, the one of "nothing open" left out."""

@@ -30,6 +30,10 @@ logger = logging.getLogger("FilterMate.unfilter_menu")
 BUTTON_NAME = "pushButton_action_unfilter"
 TOOLTIP_LENGTH = 200  # characters of an expression shown in the tooltip of a layer
 REFRESH_DELAY_MS = 150  # subset strings change in bursts (a filter on many layers): the button is read once after
+# What tells that a layer got, or lost, a filter: a subset string (vector), a new data source (a raster or a point
+# cloud is clipped with setDataSource on the same layer), the style rules (a vector tile filter lives there).
+LAYER_SIGNALS = ("subsetStringChanged", "dataSourceChanged")
+VECTOR_TILE_SIGNALS = ("styleChanged",)
 
 
 def _tr(text: str) -> str:
@@ -83,7 +87,8 @@ class UnfilterMenuController(QObject):
         super().__init__()
         self._dock = dock
         self._connections: list = []  # (signal, slot) of the button and the project, given back by ``teardown``
-        self._layer_connections: dict = {}  # layer id -> (signal, slot)
+        self._layer_connections: dict = {}  # layer id -> [(signal, slot)]
+        self._dock_enabled = True  # False while the dock disables all its widgets: the button stays off
         self._original_tip: Optional[str] = None
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -110,20 +115,44 @@ class UnfilterMenuController(QObject):
 
     def _on_layers_added(self, layers) -> None:
         for layer in layers or []:
-            signal = getattr(layer, "subsetStringChanged", None)  # a raster has none
+            names = LAYER_SIGNALS + (VECTOR_TILE_SIGNALS if type(layer).__name__ == "QgsVectorTileLayer" else ())
+            made = []
             try:
                 layer_id = layer.id()
-                if signal is None or layer_id in self._layer_connections:
+                if layer_id in self._layer_connections:
                     continue
-                signal.connect(self._schedule_refresh)
+                for name in names:
+                    signal = getattr(layer, name, None)  # not every kind of layer has every signal
+                    if signal is not None:
+                        signal.connect(self._schedule_refresh)
+                        made.append((signal, self._schedule_refresh))
             except RuntimeError:  # the layer is going
-                continue
-            self._layer_connections[layer_id] = (signal, self._schedule_refresh)
+                pass
+            if made:
+                self._layer_connections[layer_id] = made
         self._schedule_refresh()
 
     def _on_layers_removed(self, layer_ids) -> None:
         for layer_id in layer_ids or []:
-            self._layer_connections.pop(layer_id, None)  # the layer is gone with its connection
+            self._disconnect(self._layer_connections.pop(layer_id, ()))
+        self._schedule_refresh()
+
+    @staticmethod
+    def _disconnect(pairs) -> None:
+        for signal, slot in pairs:
+            try:
+                signal.disconnect(slot)
+            except (TypeError, RuntimeError):  # already disconnected, or the layer is deleted
+                pass
+
+    def set_dock_enabled(self, enabled: bool) -> None:
+        """The dock enables or disables all its widgets (no layer, project loading): the button follows it, and is
+        read again when they are enabled, which turned it on whatever the layers hold."""
+        self._dock_enabled = bool(enabled)
+        self.refresh_enabled()
+
+    def refresh_later(self) -> None:
+        """Read the button again soon (a section opened or closed)."""
         self._schedule_refresh()
 
     def _schedule_refresh(self, *_args) -> None:
@@ -138,11 +167,9 @@ class UnfilterMenuController(QObject):
             self._timer.stop()
         except RuntimeError:
             pass
-        for signal, slot in list(self._connections) + list(self._layer_connections.values()):
-            try:
-                signal.disconnect(slot)
-            except (TypeError, RuntimeError):  # already disconnected, or the object is deleted
-                pass
+        self._disconnect(self._connections)
+        for pairs in self._layer_connections.values():
+            self._disconnect(pairs)
         self._connections, self._layer_connections = [], {}
 
     # --- what is filtered -------------------------------------------------------------------------------------
@@ -152,15 +179,16 @@ class UnfilterMenuController(QObject):
         return [FilteredLayerRow(row["id"], row["name"], row.get("subset") or "", bool(row.get("derived")))
                 for row in _operations().filter_state()]
 
-    def _target_filtered(self) -> bool:
-        """The current layer, or a layer FILTERING would filter with it, has a filter now."""
+    def _target_filtered(self, rows: Optional[Sequence[FilteredLayerRow]] = None) -> bool:
+        """The current layer, or a layer FILTERING would filter with it, has a filter now (``rows``: the filtered
+        layers already read)."""
         current = getattr(self._dock, "current_layer", None)
         if current is None:
             return False
         subset = getattr(current, "subsetString", None)
         if callable(subset) and subset():
             return True
-        filtered = {row.layer_id for row in self._rows()}
+        filtered = {row.layer_id for row in (self._rows() if rows is None else rows)}
         try:
             if current.id() in filtered:  # a raster / point cloud on a derived source
                 return True
@@ -199,7 +227,7 @@ class UnfilterMenuController(QObject):
             return
         try:
             rows = self._rows()
-            button.setEnabled(bool(rows))
+            button.setEnabled(bool(rows) and self._dock_enabled)
             nothing = _tr("No active filter")
             shown = button.toolTip()
             if not rows and shown != nothing:
@@ -217,13 +245,14 @@ class UnfilterMenuController(QObject):
         try:
             rows = self._rows()
             opened = self._filtering_open()
-            mode = decide(opened, opened and self._target_filtered(), rows)
+            mode = decide(opened, opened and self._target_filtered(rows), rows)
         except Exception:  # never in the way of the historical path
             logger.warning("Unfilter choice not made, the historical path runs", exc_info=True)
             return False
         if mode is UnfilterMode.LEGACY:
             return False
-        if mode is UnfilterMode.NONE:
+        if mode is UnfilterMode.NONE:  # a button still on while nothing is filtered: say so, and grey it
+            _say("info", _tr("No active filter"))
             self.refresh_enabled()
         elif mode is UnfilterMode.DIRECT:
             self._unfilter([rows[0].layer_id])
