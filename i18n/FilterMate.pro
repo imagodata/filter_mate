@@ -91,6 +91,7 @@ SOURCES = \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_activity.py \
     ../ui/widgets/agent_area_menu.py \
+    ../ui/widgets/agent_code.py \
     ../ui/widgets/agent_speech.py \
     ../ui/widgets/agent_thread.py \
     ../ui/widgets/agent_widgets_strip.py \
