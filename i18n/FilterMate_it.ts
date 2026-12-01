@@ -839,6 +839,56 @@ Il servizio viene letto in background: la copia può essere annullata. Sei d'acc
         <translation>Installato: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="213"/>
+        <source>Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Non installato: nessuna cartella di script letta da processing è scrivibile. Sceglierne una nelle opzioni di processing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="215"/>
+        <source>Not installed: no models folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>Non installato: nessuna cartella di modelli letta da processing è scrivibile. Sceglierne una nelle opzioni di processing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="218"/>
+        <source>Not installed: the Processing plugin is not loaded.</source>
+        <translation>Non installato: il plugin di processing non è caricato.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="221"/>
+        <source>Not installed: an algorithm named {} is already in the toolbox, from {}.</source>
+        <translation>Non installato: nella casella degli strumenti c'è già un algoritmo chiamato {}, da {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="224"/>
+        <source>Not installed: QGIS could not load {}.</source>
+        <translation>Non installato: QGIS non è riuscito a caricare {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="226"/>
+        <source>QGIS said: {}</source>
+        <translation>QGIS ha risposto: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="227"/>
+        <source>The file was removed and the previous one put back.</source>
+        <translation>Il file è stato rimosso e quello precedente è stato rimesso al suo posto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
+        <source>The file was removed.</source>
+        <translation>Il file è stato rimosso.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="230"/>
+        <source>Not installed: the file could not be written ({}).</source>
+        <translation>Non installato: non è stato possibile scrivere il file ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="231"/>
+        <source>Not installed: {}</source>
+        <translation>Non installato: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
         <source>Processing model (*.model3)</source>
         <translation>Modello di processing (*.model3)</translation>

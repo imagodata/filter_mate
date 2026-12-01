@@ -839,6 +839,56 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
         <translation>설치됨: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="213"/>
+        <source>Not installed: no scripts folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>설치되지 않음: 프로세싱이 읽는 스크립트 폴더 중 쓸 수 있는 폴더가 없습니다. 프로세싱 옵션에서 하나를 선택하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="215"/>
+        <source>Not installed: no models folder read by Processing can be written. Choose one in the Processing options.</source>
+        <translation>설치되지 않음: 프로세싱이 읽는 모델 폴더 중 쓸 수 있는 폴더가 없습니다. 프로세싱 옵션에서 하나를 선택하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="218"/>
+        <source>Not installed: the Processing plugin is not loaded.</source>
+        <translation>설치되지 않음: 프로세싱 플러그인이 로드되지 않았습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="221"/>
+        <source>Not installed: an algorithm named {} is already in the toolbox, from {}.</source>
+        <translation>설치되지 않음: 도구상자에 이미 같은 이름의 알고리즘({})이 있습니다. 출처: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="224"/>
+        <source>Not installed: QGIS could not load {}.</source>
+        <translation>설치되지 않음: QGIS에서 {}을(를) 로드하지 못했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="226"/>
+        <source>QGIS said: {}</source>
+        <translation>QGIS 응답: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="227"/>
+        <source>The file was removed and the previous one put back.</source>
+        <translation>파일을 제거하고 이전 파일을 되돌려 놓았습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
+        <source>The file was removed.</source>
+        <translation>파일을 제거했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="230"/>
+        <source>Not installed: the file could not be written ({}).</source>
+        <translation>설치되지 않음: 파일을 쓸 수 없습니다({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="231"/>
+        <source>Not installed: {}</source>
+        <translation>설치되지 않음: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4992"/>
         <source>Processing model (*.model3)</source>
         <translation>처리 모델 (*.model3)</translation>

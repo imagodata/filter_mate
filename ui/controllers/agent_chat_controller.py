@@ -190,8 +190,9 @@ def _agent_script(algorithm_id: str) -> bool:
 
 
 def _read_by_processing(path: str) -> bool:
-    """Whether Processing would load the file at ``path`` without asking (processing_install.read_by_processing).
-    Without Processing no folder is read; a check that fails otherwise (Processing half loaded) counts as read."""
+    """Whether Processing would load the file at ``path`` without asking (processing_install.read_by_processing,
+    which reads the folders of the Processing options even with the plugin turned off). Without QGIS no folder is
+    read; a check that fails otherwise (Processing half loaded) counts as read."""
     try:
         from ...adapters.public_api.processing_install import read_by_processing
         return read_by_processing(path)
@@ -200,6 +201,34 @@ def _read_by_processing(path: str) -> bool:
     except Exception:  # noqa: BLE001 - the safe side: the file goes elsewhere
         logger.debug("Agent: the folders Processing reads were not read", exc_info=True)
         return True
+
+
+def _install_failure_words(exc: BaseException) -> str:
+    """What the code card says of an Install that failed, in the user's language (the adapter's text stays in the
+    log and for the model)."""
+    reason = getattr(exc, "reason", "")
+    details = getattr(exc, "details", None) or {}
+    if reason == "no_folder":
+        if details.get("kind") == "processing_script":
+            return _tr("Not installed: no scripts folder read by Processing can be written. Choose one in the "
+                       "Processing options.")
+        return _tr("Not installed: no models folder read by Processing can be written. Choose one in the "
+                   "Processing options.")
+    if reason == "provider_missing" or isinstance(exc, ImportError):
+        return _tr("Not installed: the Processing plugin is not loaded.")
+    if reason in ("name_taken", "did_not_load"):
+        if reason == "name_taken":
+            text = _tr("Not installed: an algorithm named {} is already in the toolbox, from {}.").format(
+                details.get("algorithm", ""), details.get("source", ""))
+        else:
+            text = _tr("Not installed: QGIS could not load {}.").format(details.get("file", ""))
+            if details.get("why"):
+                text += " " + _tr("QGIS said: {}").format(details["why"])
+        return text + " " + (_tr("The file was removed and the previous one put back.") if details.get("restored")
+                             else _tr("The file was removed."))
+    if isinstance(exc, OSError):
+        return _tr("Not installed: the file could not be written ({}).").format(exc.strerror or exc)
+    return _tr("Not installed: {}").format(exc)
 
 
 def _style_of(digest, layer) -> str:
@@ -5005,7 +5034,7 @@ class AgentChatController(QObject):
         except (ValueError, OSError, ImportError) as exc:
             logger.info("Agent: %s %s not installed: %s", kind, name, exc)
             try:
-                card.set_failed(str(exc))
+                card.set_failed(_install_failure_words(exc))
             except RuntimeError:  # the card went with its conversation
                 pass
             return
