@@ -16631,6 +16631,16 @@ Dossier : {6}</translation>
         <translation>Défiltré : {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>Défiltrage non fait : {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>Échec du défiltrage : voir le journal de FilterMate</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>Aucun filtre actif</translation>

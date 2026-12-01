@@ -16724,6 +16724,16 @@ Folder: {6}</source>
         <translation>Фильтр снят: {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>Фильтр не снят: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>Не удалось снять фильтр: см. журнал FilterMate</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>Нет активного фильтра</translation>

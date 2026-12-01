@@ -339,7 +339,10 @@ class DockwidgetSignalManager:
                 def make_handler(task):
                     """Factory function to create handler with properly captured task name."""
                     def handler(state=False):
-                        self.dockwidget.launchTaskEvent(state, task)
+                        if task == 'unfilter':  # the user's click: the controller of the button may choose the layers
+                            self.dockwidget.on_unfilter_clicked(state)
+                        else:
+                            self.dockwidget.launchTaskEvent(state, task)
                     return handler
 
                 handler = make_handler(task_name)

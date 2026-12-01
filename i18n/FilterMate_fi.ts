@@ -16724,6 +16724,16 @@ Kansio: {6}</translation>
         <translation>Suodatus poistettu: {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>Suodatusta ei poistettu: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>Suodatuksen poisto epäonnistui: katso FilterMaten loki</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>Ei aktiivista suodatinta</translation>

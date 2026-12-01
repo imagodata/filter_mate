@@ -16724,6 +16724,16 @@ Papka: {6}</translation>
         <translation>Filtr olib tashlandi: {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>Filtr olib tashlanmadi: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>Filtrni olib tashlab bo'lmadi: FilterMate jurnaliga qarang</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>Faol filtr yo'q</translation>

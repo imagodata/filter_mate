@@ -2995,7 +2995,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 def make_handler(task):
                     """Factory function to create handler with properly captured task name."""
                     def handler(state=False):
-                        self.launchTaskEvent(state, task)
+                        if task == 'unfilter':  # the user's click: its controller may choose the layers
+                            self.on_unfilter_clicked(state)
+                        else:
+                            self.launchTaskEvent(state, task)
                     return handler
 
                 handler = make_handler(task_name)
@@ -3602,10 +3605,17 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         #    FILTER     UNDO       REDO       UNFILT     EXPORT     QFCLOUD
         s = (filtering, filtering, filtering, filtering, exporting, exporting)
         logger.info(f"select_tabTools_index: index={self.tabTools_current_index}, EXPORT enabled={s[4]}")
+        # Unfilter belongs to its controller (what is filtered, the dock enabled or not), with FILTERING off too: the
+        # rule of the section greyed it while layers were filtered, and woke it with nothing to unfilter (2026-12-01).
+        unfilter_menu = getattr(self, '_unfilter_menu', None)
         for i, name in enumerate(['FILTER', 'UNDO_FILTER', 'REDO_FILTER', 'UNFILTER', 'EXPORT', 'QFIELDCLOUD']):
+            if name == 'UNFILTER' and unfilter_menu is not None:
+                continue
             widget_info = self.widgets["ACTION"].get(name)
             if widget_info and widget_info.get("WIDGET"):
                 widget_info["WIDGET"].setEnabled(s[i])
+        if unfilter_menu is not None:
+            unfilter_menu.refresh_enabled()
         if self._action_bar_manager:  # the bar of the open section; a button that came late goes to its section
             self._action_bar_manager.sync_sections()
         self.set_exporting_properties()
@@ -7256,6 +7266,14 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 except (TypeError, RuntimeError, AttributeError):  # none left / view deleted
                     break
         self._layer_tree_view_signal_connected = False
+        # The Unfilter controller's connections to the project and its layers: also when the controller integration,
+        # which tears it down too, was never set up (its teardown then returns at once). Its teardown can run twice.
+        unfilter_menu, self._unfilter_menu = getattr(self, '_unfilter_menu', None), None
+        if unfilter_menu is not None:
+            try:
+                unfilter_menu.teardown()
+            except Exception as e:  # catch-all safety net: teardown goes on
+                logger.debug(f"Unfilter menu not torn down: {e}")
         global _active_dockwidget
         if _active_dockwidget is self:
             _active_dockwidget = None
@@ -7576,6 +7594,15 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             logger.warning("Unfilter menu not set up", exc_info=True)
             self._unfilter_menu = None
 
+    def on_unfilter_clicked(self, state=False) -> None:
+        """The user clicked Unfilter: its controller takes the click (one layer, the bubble, nothing to unfilter), or
+        leaves the historical task to run. Scripts and checks call ``launchTaskEvent('unfilter')``: the task, never
+        a menu waiting for a click."""
+        unfilter_menu = getattr(self, '_unfilter_menu', None)
+        if unfilter_menu is not None and unfilter_menu.handle_click():
+            return
+        self.launchTaskEvent(state, 'unfilter')
+
     def launchTaskEvent(self, state: str, task_name: str) -> None:
         """Emit signal to launch a FilterMate task.
 
@@ -7592,9 +7619,6 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             - Attempts to recover current_layer from saved ID or combobox if None
             - Export task syncs HAS_LAYERS_TO_EXPORT flag before execution
         """
-        unfilter_menu = getattr(self, '_unfilter_menu', None)  # (a stand-in dock in the tests has none)
-        if task_name == 'unfilter' and unfilter_menu is not None and unfilter_menu.handle_click():
-            return  # one layer unfiltered, the bubble opened, or nothing to unfilter; False: the task below
         chat = getattr(self, '_agent_chat', None)
         # The same rule as the buttons, which show the history they walk (2026-11-17, review: with EXPLORING in its
         # own panel they showed the filters, and a click undid a step of the agent).
