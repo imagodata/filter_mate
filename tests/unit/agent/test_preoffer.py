@@ -77,6 +77,9 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
     ("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ?", "projections", {"suggest_crs"}),
     ("Corrige la valeur du champ nom pour la commune de Foix", "editing", {"update_features"}),
     ("Je veux un curseur pour filtrer par année de construction", "dashboards", {"create_widget"}),
+    # 2026-12-01: a model is a card of show_code (open_model is disabled), written with the skill processing-models
+    ("Fais-moi un modèle Processing réutilisable avec un buffer puis les centroïdes.", "processing-models", {"show_code"}),
+    ("Keep my working chain as a reusable model I can install in the toolbox.", "processing-models", {"show_code"}),
 ])
 def test_a_task_of_several_steps_joins_its_skill_and_offers_the_tools_of_its_words(text, skill, tools):
     offer = decide(text)

@@ -3,44 +3,46 @@ name: processing-models
 title: Processing models and designer
 description: reusable Processing models
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.3
   audience: chat
-  tools: open_model, find_algorithms, describe_algorithm, run_algorithm, describe_layer
+  tools: show_code, find_algorithms, describe_algorithm, run_algorithm, describe_layer
   risk: change
   trust: builtin
-  requires: open_model
+  requires: show_code
 ---
 
 # Processing models
 
-## Open, inspect and run
+## Find, inspect and run
 
-- open_model with no arguments opens a blank QGIS graphical model designer.
 - find_algorithms with query model finds registered models, including project and installed provider models.
   Search a provider name (GDAL, GRASS, SAGA, PDAL) and task words for its algorithms.
 - describe_algorithm gives the real parameter names, provider, model steps and requires_disk. Never invent ids,
   parameter names or output names. Missing providers and unsupported steps are not executable through the agent.
-- open_model with algorithm_id opens a copy in the native editor. Opening it neither runs its steps nor changes
-  the original file. Save asks for a location; Save in project embeds it in the current project.
 - run_algorithm runs a registered model like an ordinary algorithm. Inputs are project layers by name or id,
-  and plain values. Outputs are added to the project and undone with the turn.
+  and plain values. Outputs are added to the project and undone with the turn. It refuses an algorithm that makes
+  no layer or writes a file output.
 - Outputs and working files, file-only providers included (also inside a model), are files in QGIS' temporary
   folder, lost when the project closes; Save project and layers in the agent menu keeps them. Never choose a
   folder for the user.
 
-## Build a reusable chain
+## Write a model
 
-Build only when the user asks for a model, or accepts an offer to keep a working chain. A request to open the
-editor alone needs no definition. Creating a draft executes nothing and writes no file. Expert mode is not needed.
+Write a model only when the user asks for one, or accepts an offer to keep a working chain. Nothing is executed and
+no file is written until the user clicks on the card.
 
 1. Keep the working Processing steps of the conversation; exclude exploratory or failed calls. Ask which chain
    when several are possible. Filters and styles outside Processing stay outside the model: say so when relevant.
-2. describe_algorithm for any step whose inputs or outputs are unclear.
-3. open_model with definition containing name, optional group, inputs, steps and outputs.
-4. The user reviews the graph in QGIS and saves it to a chosen .model3 location or in the project. Do not report a
-   saved model before that user action. File saves appear as clickable outputs in the chat; saved models are
-   available through find_algorithms for the project session. Running it needs its own user request.
+2. describe_algorithm for every step first: real algorithm ids, parameter names and output names. Never guess them.
+3. Write the definition from what it returned (name, optional group, inputs, steps, outputs; format below).
+4. show_code with kind model, name, a one-sentence summary and the definition. It checks the definition like a
+   model is built, and refuses what is wrong with the reason: fix it and call again, once.
+5. The card shows the inputs, steps and outputs. The user installs it in the Processing toolbox, or saves a
+   .model3 file. Do not repeat the definition in your answer, and do not say it is installed before the user's
+   click. An installed model is told to you on the next request: offer to run it, and run it only if the user asks.
+
+Never write .model3 XML nor Python for a model: the definition is the only form.
 
 Definition format (no source code or file paths):
 

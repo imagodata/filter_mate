@@ -44,6 +44,24 @@ def test_load_skill_lists_every_skill_and_loads_its_body():
     assert LOAD_SKILL in {tool.name for tool in chat_tools()}
 
 
+def test_processing_models_teaches_show_code_and_needs_it_not_the_disabled_open_model():
+    """2026-12-01: a model is a card (show_code) the user installs; open_model stays disabled."""
+    skill = SKILLS["processing-models"]
+    assert skill.requires == ("show_code",) and "show_code" in skill.tools
+    assert "open_model" not in skill.tools and "open_model" not in skill.body
+    assert "describe_algorithm" in skill.body and "kind model" in skill.body
+    assert load("processing-models", offered={"show_code"})["skill"] == "processing-models"
+    with pytest.raises(KeyError):
+        load("processing-models", offered={"run_algorithm"})
+    assert "processing-models" in skill_tool({"show_code"}).input_schema["properties"]["name"]["enum"]
+
+
+def test_pyqgis_sends_the_code_to_keep_to_show_code_and_the_code_to_run_to_run_pyqgis():
+    body = SKILLS["pyqgis"].body
+    assert "show_code" in body and "show_code" in SKILLS["pyqgis"].tools
+    assert "run_algorithm" in body and "no file output" in body
+
+
 def test_the_skill_never_tells_the_model_to_change_the_settings_of_the_agent():
     body = SKILLS["configuration"].body
     assert "never change" in body.lower() and "APP.OPTIONS.AGENT" in body and "run_pyqgis" in body

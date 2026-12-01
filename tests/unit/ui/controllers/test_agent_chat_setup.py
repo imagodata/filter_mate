@@ -50,10 +50,11 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # 2026-11-29 (5.1.4, skills and context): one rule in place of two "first": a request may arrive with its tools and
     # skill loaded (core/agent/preoffer.py), and a task of several steps goes to load_skill (+54 here; the index title
     # and the descriptions of use_tools and load_skill lose as much: the fixed part stays at 21,322).
-    "default": (3830, "87aded2be280dd467a6e063041845bc8c43df20bf28907928cb7e486eb6860ef"),
-    "no_values_local": (4314, "6fb042a961a076bda2bdf8a5a8da9c0bb4868f6c03763f392e228746cd063147"),
+    # 2026-12-01 (agent code cards): one sentence, "A script or a model ... goes through show_code" (+92 each).
+    "default": (3922, "9f205ea429d8cdb30bf6d628002036347d118697505dc6019d012800a51a3992"),
+    "no_values_local": (4406, "9e8e2394358e20b531fefd0415e9fabc509971eecd5bebc8b72ff0d89a13a904"),
     # 2026-11-27: the optional web-search source adds its explicit scope; default sources remain unchanged.
-    "every_source": (6710, "b4c10d3282690da940446790105c764d754ad0e3a3e66fc292d43f80c6372886"),
+    "every_source": (6802, "957618bcd8d6a1f254fb4ed1c1bf6f152f712305fa4ca71c87b1ef0489b5abac"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {
