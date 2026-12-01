@@ -34,8 +34,8 @@ no file is written until the user clicks on the card.
 
 1. Keep the working Processing steps of the conversation; exclude exploratory or failed calls. Ask which chain
    when several are possible. Filters and styles outside Processing stay outside the model: say so when relevant.
-2. Write the definition (name, optional group, inputs, steps, outputs; format below).
-3. describe_algorithm for every step: real algorithm ids, parameter names and output names. Never guess them.
+2. describe_algorithm for every step first: real algorithm ids, parameter names and output names. Never guess them.
+3. Write the definition from what it returned (name, optional group, inputs, steps, outputs; format below).
 4. show_code with kind model, name, a one-sentence summary and the definition. It checks the definition like a
    model is built, and refuses what is wrong with the reason: fix it and call again, once.
 5. The card shows the inputs, steps and outputs. The user installs it in the Processing toolbox, or saves a
