@@ -368,15 +368,16 @@ class ChatEngine:
 
         ``{position in calls: yes}``, by position and not by call id: a server may give two calls the same id, and
         the answer to the listed ones then reached a call that was not listed (code, run without its dialog).
-        Code and the other tools asked alone (``asked_alone``) are left out: each is read in a dialog of its own;
-        so are the actions past ``MAX_ASKED_TOGETHER``, which the question would not list. Loading a connector is
-        judged as the connector (``connector_gate``): it reaches outside, so it is always asked alone.
+        Code, the other tools asked alone (``asked_alone``) and a run of a script the agent wrote are left out: each
+        is read in a question of its own; so are the actions past ``MAX_ASKED_TOGETHER``, which the question would not
+        list. Loading a connector is judged as the connector (``connector_gate``): it reaches outside, so it is always
+        asked alone.
         A listener without ``confirm_many`` is asked call by call, as before.
         """
         asked = [(position, call) for position, call in enumerate(calls)
                  if self._executor.verdict(call, self._policy) == ASK
                  and not asked_alone(call.name, connector_gate(call) or self._executor.spec(call.name))
-                 ][:MAX_ASKED_TOGETHER]
+                 and not self._runs_agent_script(call)][:MAX_ASKED_TOGETHER]
         # One tick per action when the listener offers it (the thread asks Allow or Refuse of each):
         # None means it could not ask, and the grouped question below takes over; {} refuses everything.
         confirm_each = getattr(self._listener, "confirm_each", None)
@@ -399,6 +400,11 @@ class ChatEngine:
             logger.exception("Agent confirmation failed")
             yes = False
         return {position: yes for position, _call in asked}
+
+    def _runs_agent_script(self, call: ToolCallPart) -> bool:
+        """A run of a script the agent wrote: its question says so, so it is asked alone (core/agent/permissions.py)."""
+        check = getattr(self._policy, "runs_agent_script", None)
+        return bool(check is not None and check(call.name, call.arguments))
 
     def _run_one(self, call: ToolCallPart, answered: Optional[bool] = None) -> ToolResultPart:
         generation = self._generation
