@@ -182,6 +182,13 @@ def _toolbox_names(algorithm_ids) -> List[str]:
     return names
 
 
+def _agent_script(algorithm_id: str) -> bool:
+    """Whether running ``algorithm_id`` runs a script the agent wrote (adapters/public_api/processing_install.py),
+    imported when a call is judged. What cannot be read raises: the policy asks it (core/agent/permissions.py)."""
+    from ...adapters.public_api.processing_install import is_agent_script
+    return is_agent_script(algorithm_id)
+
+
 def _style_of(digest, layer) -> str:
     """How a layer is drawn, in a few words; "" when it cannot be read: one odd layer must not cost the request its
     state of the project."""
@@ -299,6 +306,7 @@ class AgentChatController(QObject):
         self._policy = PermissionPolicy(posture_level(posture_or_default(read_posture())), protector=self._protection,
                                         rules=load_settings().rules)
         self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes and MCP read none
+        self._policy.agent_script = _agent_script  # each run of a script the agent wrote is asked
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
                           else (lambda title, text, code: ask_user(title, text + "\n\n" + code)))
@@ -3097,6 +3105,7 @@ class AgentChatController(QObject):
             level = STANDARD
         policy = PermissionPolicy(STANDARD if level == AUTONOMOUS else level, protector=self._protection,
                                   rules=values.rules)
+        policy.agent_script = _agent_script  # a step that runs a script the agent wrote is asked at each run
         title = (_tr("Live recipe: {} (its source was saved)") if live else _tr("Recipe: {}")).format(recipe["name"])
         steps = recipe["steps"]
         # number: the step at hand; executed: the last step whose tool returned without an error; asking: before any
@@ -3134,7 +3143,8 @@ class AgentChatController(QObject):
                 # more than one line of a list can (the address of a source, the features deleted).
                 on_made = stale_reference(call.name, call.arguments, ahead_ids, ahead_names)
                 if (verdict == ASK or (level == ADVISOR and verdict == REFUSE)) and not on_made \
-                        and not asked_alone(call.name, executor.spec(call.name)) and len(asked) < MAX_ASKED_TOGETHER:
+                        and not asked_alone(call.name, executor.spec(call.name)) and len(asked) < MAX_ASKED_TOGETHER \
+                        and not policy.runs_agent_script(call.name, call.arguments):  # its question says so
                     asked.append((number, call))
                 ahead_ids.update(old["id"] for old in step.get("made", ()))
                 ahead_names.update(old["name"] for old in step.get("made", ()))
@@ -3195,6 +3205,8 @@ class AgentChatController(QObject):
                 if level == ADVISOR and verdict == REFUSE:
                     verdict = ASK
                 answered = together.get(call.call_id)
+                if answered and policy.runs_agent_script(call.name, call.arguments):
+                    answered = None  # installed since the list was asked: asked alone, with what it is
                 # A live run asks nothing: a step that would ask stops it.
                 if verdict != RUN and (live or verdict == REFUSE or not (
                         answered if answered is not None else self._confirm(call, title))):
@@ -5475,7 +5487,7 @@ class AgentChatController(QObject):
                 plugin_settings.defer(call.name, call.arguments)  # the tool then says it is proposed
             return True  # nothing changes now: the card applies, or nothing to show (already set, or refused)
         spec = self._tools.get(call.name)
-        if spec is None or not self._policy.grantable(spec):  # code is read in its own dialog, at every run
+        if spec is None or not self._policy.grantable(spec, call.arguments):  # code, a script: asked at every run
             return bool(self._confirm(call, title))
         text = self._confirm_text(call)
         if self._card_questions:  # the card shows the layers and how reversible the call is
@@ -5700,6 +5712,9 @@ class AgentChatController(QObject):
             return card_texts.export_undo()
         if call.name == "export_layout":
             return card_texts.export_layout_undo()
+        policy = getattr(self, "_policy", None)
+        if policy is not None and policy.runs_agent_script(call.name, call.arguments):
+            return _tr("⚠ Undo removes the layers it made, not what the code of the script did.")
         risk = risk_of(spec) if spec is not None else OUTSIDE
         if risk == PROJECT:
             return _tr("↩ Undoable: Undo this turn takes it back.")
@@ -5800,6 +5815,9 @@ class AgentChatController(QObject):
                 one_line(self._describe(call), 200), self._call_detail(call))
             while "\n\n\n" in text:
                 text = text.replace("\n\n\n", "\n\n")
+        policy = getattr(self, "_policy", None)
+        if policy is not None and policy.runs_agent_script(call.name, call.arguments):
+            text = "{}\n\n{}".format(text, _tr("This is a script the agent wrote: it runs with your rights."))
         if call.name != "delete_features":  # its own wording already says the edit buffer
             reversible = self._reversibility_text(call)
             if reversible:

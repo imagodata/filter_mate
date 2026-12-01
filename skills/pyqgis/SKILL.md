@@ -3,10 +3,10 @@ name: pyqgis
 title: Write PyQGIS for the expert mode
 description: Python for run_pyqgis (expert mode)
 metadata:
-  version: 1
+  version: 2
   plugin_min: 5.1.0
   audience: chat
-  tools: run_pyqgis, apply_filter, list_layers, describe_layer, map_context, zoom_to, set_layers_visibility, group_layers, set_layer_style, create_widget, change_settings
+  tools: run_pyqgis, show_code, run_algorithm, apply_filter, list_layers, describe_layer, map_context, zoom_to, set_layers_visibility, group_layers, set_layer_style, create_widget, change_settings
   risk: change
   trust: builtin
   requires: run_pyqgis
@@ -16,6 +16,15 @@ metadata:
 
 run_pyqgis runs your code in the QGIS of the user, with their rights. They read all of it and say yes at every run,
 and it is NOT undone with the turn. Use it last.
+
+## Code to keep, code to run
+
+- Code the user wants to keep (a script to save, a Processing script to install in the toolbox): show_code. It draws a
+  card and runs nothing. Never write it in your text.
+- Code to run now: run_pyqgis, as described here.
+- A Processing script the user wants you to run later: write it so run_algorithm can run it. It makes a layer and
+  writes no file output (run_algorithm refuses an algorithm that does either). The user is asked at every run of a
+  script you wrote.
 
 ## Before writing code
 

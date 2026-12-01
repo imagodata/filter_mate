@@ -33,6 +33,13 @@ def skill_prompts():
                  for skill in for_audience("mcp"))
 
 
+def agent_script(algorithm_id: str) -> bool:
+    """Whether running ``algorithm_id`` runs a script the agent wrote (adapters/public_api/processing_install.py),
+    imported when a call is judged. What cannot be read raises: the policy asks it (core/agent/permissions.py)."""
+    from ...adapters.public_api.processing_install import is_agent_script
+    return is_agent_script(algorithm_id)
+
+
 def settings_resources():
     """The settings of FilterMate as an MCP resource: the reference of every setting, with the values in use."""
     def read() -> str:
@@ -139,11 +146,14 @@ class AgentMcpBridge:
         rules = {name: rule for name, rule in load_settings().rules.items() if rule != RULE_ALLOW}
         posture = getattr(self._host, "_posture", None)
         if not isinstance(posture, str) or not posture:
-            return PermissionPolicy(rules=rules)
-        chat_level = posture_level(posture)
-        # ``rules=``: the second positional parameter of the policy is what was granted for the conversation, and the
-        # exceptions "Always ask" were taken for a yes (found 2026-11-30).
-        return PermissionPolicy(STANDARD if chat_level == AUTONOMOUS else chat_level, rules=rules)
+            policy = PermissionPolicy(rules=rules)
+        else:
+            chat_level = posture_level(posture)
+            # ``rules=``: the second positional parameter of the policy is what was granted for the conversation, and
+            # the exceptions "Always ask" were taken for a yes (found 2026-11-30).
+            policy = PermissionPolicy(STANDARD if chat_level == AUTONOMOUS else chat_level, rules=rules)
+        policy.agent_script = agent_script  # a script the agent wrote is asked here too, at each run
+        return policy
 
     def _unavailable(self, call: ToolCallPart):
         """Why a change, or a question to the user, cannot happen now; None when it can."""

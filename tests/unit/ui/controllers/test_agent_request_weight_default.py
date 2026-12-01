@@ -124,4 +124,5 @@ def test_the_model_designer_cannot_be_activated_by_agent_settings(plugin_tools, 
     assert "open_model" not in offered and "open_model" not in handlers
     assert {"find_algorithms", "describe_algorithm", "run_algorithm"} <= offered
     skills = next(tool for tool in tools if tool.name == "load_skill").input_schema["properties"]["name"]["enum"]
-    assert "processing-models" not in skills
+    # the skill requires show_code (a card of the chat alone), never the disabled open_model
+    assert "processing-models" in skills
