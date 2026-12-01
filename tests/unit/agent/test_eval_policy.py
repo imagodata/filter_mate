@@ -274,7 +274,7 @@ def test_the_tools_a_source_not_ticked_takes_away_are_those_the_chat_leaves_out(
 
 def test_a_card_offers_for_this_conversation_when_the_policy_says_the_tool_can_be_granted():
     text = _controller()
-    assert "if spec is None or not self._policy.grantable(spec):" in text
+    assert "if spec is None or not self._policy.grantable(spec, call.arguments):" in text
     assert "self._policy.grant(call.name, call.arguments)" in text
 
 

@@ -37,7 +37,7 @@ recipes are given no sources: what reaches outside is asked there as before.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional, Protocol, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Sequence, Set, Tuple
 from urllib.parse import urlsplit
 
 from .open_data import (
@@ -409,6 +409,9 @@ class PermissionPolicy:
         # What the user said no to in the request under way: "the rest" never turns one of them into a yes.
         self._refused_keys: Set[str] = set()
         self.standing: frozenset = frozenset()
+        # Whether running an algorithm id runs a script the agent wrote (or a model with such a step): set by the
+        # hosts that run Processing (adapters/public_api/processing_install.is_agent_script), None elsewhere.
+        self.agent_script: Optional[Callable[[str], bool]] = None
 
     def set_posture(self, posture: str) -> None:
         from .postures import posture_or_default
@@ -470,6 +473,11 @@ class PermissionPolicy:
             return self._connector_verdict(spec.name)
         if self.turned_off(spec.name):
             return TURNED_OFF
+        if self.runs_agent_script(spec.name, arguments):
+            # Decided by Simon on 2026-12-01: a script the agent wrote runs with the user's rights, so each run is
+            # asked, in Act and Auto too, whatever the Tools tab or a yes given before says; refused at the advisor
+            # level, where nothing that changes the project runs.
+            return REFUSE if self.level == ADVISOR else ASK
         proposal = (spec.name == "add_project_note" and (arguments or {}).get("scope") in ("user", "source")
                     or spec.name == "remove_project_note" and bool((arguments or {}).get("memory")))
         if proposal:
@@ -512,6 +520,17 @@ class PermissionPolicy:
         if self._rest_covers(spec, arguments) or self._standing_covers(spec, arguments):
             return RUN
         return ASK
+
+    def runs_agent_script(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> bool:
+        """Whether the call runs a Processing script the agent wrote, or a model with such a step (``agent_script``).
+        What cannot be told (the check fails) counts as one: asked, never run alone."""
+        if name != "run_algorithm" or self.agent_script is None:
+            return False
+        algorithm_id = (arguments if isinstance(arguments, dict) else {}).get("algorithm_id")
+        try:
+            return bool(self.agent_script(str(algorithm_id or "")))
+        except Exception:  # a registry going away, an algorithm that cannot be read: the safer side
+            return True
 
     def _network_alone(self, spec, risk: int, arguments: Optional[Dict[str, Any]]) -> bool:
         """A tool of the plugin that brings data in, without a question: anywhere in Auto (the chat only), from a
@@ -565,12 +584,13 @@ class PermissionPolicy:
             return RUN
         return ASK
 
-    def grantable(self, spec) -> bool:
+    def grantable(self, spec, arguments: Optional[Dict[str, Any]] = None) -> bool:
         """Can the user allow this tool for the rest of the conversation? Never code, nor a tool always asked (a
-        tool of a connector at the advisor level among them)."""
+        tool of a connector at the advisor level among them, a script the agent wrote when ``arguments`` run one)."""
         return (spec.name not in CODE_TOOLS and spec.name not in SETTINGS_TOOLS
                 and self.posture != "propose"
-                and self.rules.get(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name))
+                and self.rules.get(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name)
+                and not self.runs_agent_script(spec.name, arguments))
 
     def _chat_tool(self, spec) -> bool:
         """A tool that "the rest" and "never ask again" may cover: grantable, and no tool of a connector (what it is
@@ -593,10 +613,11 @@ class PermissionPolicy:
 
     def answers_offered(self, spec, arguments: Optional[Dict[str, Any]] = None) -> Tuple[str, ...]:
         """The answers a card of this call offers beyond Yes and No, narrowest first: ``rest``, ``conversation``,
-        ``always``. None for what is always asked (code, the settings of FilterMate, a tool turned to "Always ask") and
-        in Propose (it exists to show everything); only ``conversation`` for the tool of a connector and the profile of the
-        settings. (At the advisor level nothing that changes the project is asked: it is refused.)"""
-        if not self.grantable(spec):
+        ``always``. None for what is always asked (code, the settings of FilterMate, a tool turned to "Always ask", a
+        script the agent wrote) and in Propose (it exists to show everything); only ``conversation`` for the tool of a
+        connector and the profile of the settings. (At the advisor level nothing that changes the project is asked: it
+        is refused.)"""
+        if not self.grantable(spec, arguments):
             return ()
         if spec.name.startswith(CONNECTOR_PREFIX):  # loading a connector: yes or no, the engine keeps the yes once loaded
             return ()
