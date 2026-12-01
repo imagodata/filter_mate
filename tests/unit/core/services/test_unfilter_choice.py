@@ -33,3 +33,19 @@ def test_several_filtered_layers_open_the_menu():
 def test_last_turn_rows_keeps_only_still_filtered_in_order():
     rows = [ROW(1), ROW(2), ROW(3)]
     assert last_turn_rows(rows, ["id3", "gone", "id1"]) == [ROW(1), ROW(3)]
+
+
+def test_filtering_open_target_filtered_single_layer_is_legacy():
+    assert decide(True, True, [ROW(1)]) is UnfilterMode.LEGACY
+
+
+def test_filtering_open_target_not_filtered_two_layers_is_menu():
+    assert decide(True, False, [ROW(1), ROW(2)]) is UnfilterMode.MENU
+
+
+def test_target_filtered_with_no_filtered_layer_is_none():
+    assert decide(True, True, []) is UnfilterMode.NONE
+
+
+def test_last_turn_rows_with_no_ids_is_empty():
+    assert last_turn_rows([ROW(1), ROW(2)], []) == []

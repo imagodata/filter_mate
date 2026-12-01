@@ -16466,6 +16466,39 @@ Složka: {6}</translation>
     </message>
 </context>
 <context>
+    <name>UnfilterMenuController</name>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="264"/>
+        <source>Last agent request ({names})</source>
+        <translation>Poslední požadavek agenta ({names})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="295"/>
+        <source>derived source</source>
+        <translation>odvozený zdroj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="308"/>
+        <source>Unfiltered: {names}</source>
+        <translation>Filtr zrušen: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
+        <source>No active filter</source>
+        <translation>Žádný aktivní filtr</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="279"/>
+        <source>Unfilter the selection</source>
+        <translation>Zrušit filtr u výběru</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
+        <source>All filtered layers ({count})</source>
+        <translation>Všechny filtrované vrstvy ({count})</translation>
+    </message>
+</context>
+<context>
     <name>UrlType</name>
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="572"/>

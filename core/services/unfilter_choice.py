@@ -19,7 +19,8 @@ class FilteredLayerRow:
         layer_id: QGIS id of the layer.
         name: Display name of the layer.
         subset: Current subset string (filter expression) of the layer.
-        derived: True when the filter was derived from another layer.
+        derived: True when the layer reads a derived (clipped) source instead of a
+            subset string: a raster or a point cloud.
     """
 
     layer_id: str
