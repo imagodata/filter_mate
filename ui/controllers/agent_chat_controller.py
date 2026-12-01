@@ -180,6 +180,8 @@ MAP_CHANGING_TOOLS = frozenset({
     "add_database_table", "contour_lines", "make_cartogram", "run_algorithm", "duplicate_layer", "local_copy",
     "set_layer_style", "design_style", "apply_style_preset", "group_layers", "set_layers_visibility", "map_theme",
     "remove_layers"})
+PLACE_TOOLS = (SERVICE_TOOL, OSM_TOOL, ELEVATION_TOOL, POPULATION_TOOL)
+"""The tools that add a layer for a place: the map is zoomed on it once the layer is there (``_showing_place``)."""
 MAX_SUGGESTED_NAME = 60  # characters of a layer name in a button or in the request it sends
 
 
@@ -2064,7 +2066,33 @@ class AgentChatController(QObject):
             handlers["zoom_to"] = self._basemap_first("zoom_to", handlers["zoom_to"], adder, adding, basemaps)
             if "bookmark" in handlers:
                 handlers["bookmark"] = self._basemap_first("bookmark", handlers["bookmark"], adder, adding, basemaps)
+            zooming = next((tool for tool in tools if tool.name == "zoom_to"), None)
+            for name in PLACE_TOOLS:
+                if name in handlers and zooming is not None:
+                    handlers[name] = self._showing_place(name, handlers[name], zooming)
         return tools, handlers, active
+
+    def _showing_place(self, tool, add, zoom_spec):
+        """A tool that adds a layer for a place (``PLACE_TOOLS``), zooming the map on that place once the layer is
+        there when the map does not show it yet: the user sees the next layers come in, not the map of before
+        (2026-12-01). Not when the user turned zoom_to off or has it asked; a zoom that fails leaves the layer and its
+        answer as they are. The answer tells the model, which then needs no zoom_to."""
+        from ...adapters.public_api.project_control import show_place
+
+        def run(arguments):
+            answer = add(arguments)
+            if not isinstance(answer, dict) or answer.get("existing") or self._policy.verdict(zoom_spec, {}) != RUN:
+                return answer
+            try:
+                shown = show_place(arguments.get("area"), arguments.get("extent_wkt") or "", arguments.get("crs") or "")
+            except Exception:  # noqa: BLE001 - the layer is added: a zoom that fails is no failure of the tool
+                logger.exception("Agent zoom on the place of %s failed", tool)
+                return answer
+            if not shown:
+                return answer
+            note = f"The map was zoomed on {shown} so the user sees the layers come in: no zoom_to is needed for it."
+            return dict(answer, note=" ".join(part for part in (answer.get("note"), note) if part))
+        return run
 
     def _basemap_first(self, tool, zoom, add_basemap, spec, basemaps):
         """zoom_to, or bookmark zoom (``tool``), on a project without any layer: QGIS would show nothing there and move

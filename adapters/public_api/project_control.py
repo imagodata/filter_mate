@@ -253,6 +253,49 @@ def zoom_to(layer: Optional[str] = None, extent_wkt: Optional[str] = None, crs: 
     return answer
 
 
+SHOWN_SHARE = 0.1
+"""The least share of the map a place covers, inside it, for the map to be said to show it already."""
+
+
+def show_place(area: Any = None, extent_wkt: str = '', crs: str = '') -> str:
+    """Zoom the map on the place a layer was just added for, when the map does not show it yet, so that the user sees
+    the layers that follow come in (2026-12-01). Returns the words of the place zoomed on; '' when nothing was zoomed.
+
+    A place is what the call named (``area``: a WKT, a box or a layer; ``extent_wkt``) or the area the user chose in the
+    panel: never the cascade (the data of the project, the map), which the map shows already. A map that already shows
+    the place (inside it, covering at least ``SHOWN_SHARE`` of it) is not moved: the second layer of a place, or a place
+    the model or the user zoomed on.
+    """
+    from ...core.agent import work_area as rules
+    from .work_area import choice, resolve
+    kind = rules.parse_area(area)[0]
+    if kind == 'word' or (kind == 'empty' and not (extent_wkt or '').strip() and not choice()):
+        return ''
+    try:
+        zone = resolve(area=area, extent_wkt=extent_wkt, crs=crs)
+    except ValueError:
+        return ''
+    if zone.kind != rules.GIVEN:
+        return ''
+    canvas = _canvas()
+    _settle_canvas()  # the CRS and the extent the first layer of an empty project gives the map, before they are read
+    if blank_map_problem():
+        return ''
+    try:
+        rect = zone.rect_in(canvas.mapSettings().destinationCrs())
+    except ValueError:  # a point, a line, or a place the CRS of the map cannot hold
+        return ''
+    coordinates = (rect.xMinimum(), rect.xMaximum(), rect.yMinimum(), rect.yMaximum())
+    if not all(math.isfinite(value) and abs(value) <= MAX_COORDINATE for value in coordinates) or rect.isEmpty():
+        return ''
+    view = canvas.extent()
+    if view.contains(rect) and rect.width() * rect.height() >= SHOWN_SHARE * view.width() * view.height():
+        return ''
+    from ..qgis.navigation import navigate_extent
+    navigate_extent(canvas, rect, wait=True)
+    return zone.words
+
+
 _GRID_ADDRESS = re.compile(r'(?:://|/vsi[a-z]*[/\\]|\\)', re.IGNORECASE)
 """A CRS definition reaching the network (an address, /vsicurl/...) or a shared drive (a UNC path)."""
 _GRID_FILE = re.compile(r'\+[a-z_]*(?:nadgrids|geoidgrids|grids?)\s*=\s*[^,\s]*[/\\]', re.IGNORECASE)
