@@ -138,14 +138,18 @@ def _record(path: str) -> None:
 def is_agent_script(algorithm_id: str) -> bool:
     """Whether running ``algorithm_id`` runs a script the agent installed: the script itself, or a model with such
     a step. What cannot be read counts as such a step: a step whose algorithm is missing, a cycle, models nested
-    deeper than ``processing_tools._MAX_MODEL_DEPTH``."""
-    try:
-        algorithm = tools._registry().algorithmById(str(algorithm_id or ''))
-        if algorithm is None:
-            return False
-        return _holds_agent_script(algorithm, _recorded(), ())
-    except ImportError:
+    deeper than ``processing_tools._MAX_MODEL_DEPTH``.
+
+    With no script recorded, no script of the agent can run: False. Otherwise a check that cannot complete (Processing
+    half loaded, a registry going away, the record unreadable) raises, ImportError included: the policy of the chat
+    then asks, and the REST API refuses (fail closed)."""
+    recorded = _recorded()
+    if not recorded:
         return False
+    algorithm = tools._registry().algorithmById(str(algorithm_id or ''))
+    if algorithm is None:
+        return False
+    return _holds_agent_script(algorithm, recorded, ())
 
 
 def _holds_agent_script(algorithm, recorded: List[str], ancestors: Tuple[str, ...]) -> bool:
@@ -161,7 +165,8 @@ def _holds_agent_script(algorithm, recorded: List[str], ancestors: Tuple[str, ..
         return False
     # The registry of ScriptUtils names the last file that defined this name, the toolbox runs the first one: both
     # are read, and either recorded makes it a script of the agent.
-    files = _code_files(algorithm) | {_script_source(algorithm.name())}
+    # Read here without _script_source, which turns a missing Processing into None: the check must not pass for it.
+    files = _code_files(algorithm) | {_script_utils().findAlgorithmSource(algorithm.name())}
     return any(_same(source, path) for source in files for path in recorded)
 
 

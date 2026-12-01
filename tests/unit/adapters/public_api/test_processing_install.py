@@ -382,7 +382,26 @@ def test_a_gone_file_is_forgotten(world):
     assert _recorded() == []
 
 
+def test_a_check_that_cannot_complete_raises_once_a_script_of_the_agent_is_recorded(world, monkeypatch):
+    """Fail closed: Processing gone half way (the scripts of ScriptUtils, the registry) never reads as "not the
+    agent's" while a script of the agent may be loaded; the policy then asks, the REST API refuses."""
+    install.install_script("count_points", SCRIPT)
+    monkeypatch.setitem(sys.modules, "processing", None)
+    monkeypatch.setitem(sys.modules, "processing.script", None)
+    with pytest.raises(ImportError):
+        install.is_agent_script("script:count_points")
+    monkeypatch.setattr(install.tools, "_registry", lambda: (_ for _ in ()).throw(ImportError("no registry")))
+    with pytest.raises(ImportError):
+        install.is_agent_script("native:buffer")
+
+
+def test_with_no_script_recorded_nothing_is_the_agents_even_unchecked(world, monkeypatch):
+    monkeypatch.setattr(install.tools, "_registry", lambda: (_ for _ in ()).throw(ImportError("no registry")))
+    assert install.is_agent_script("script:count_points") is False
+
+
 def test_a_script_of_the_user_is_not_one_of_the_agent(world):
+    install.install_script("count_points", SCRIPT)  # a script of the agent is recorded: the files are compared
     (world.scripts_default / "theirs.py").write_text("NAME = 'theirs'\n", encoding="utf-8")
     world.refresh("script")
     assert install.is_agent_script("script:theirs") is False
@@ -419,6 +438,7 @@ def test_a_model_with_a_step_the_agent_wrote_is_one_of_the_agent(world):
 
 
 def test_models_nested_too_deep_are_counted_as_the_agents(world):
+    install.install_script("count_points", SCRIPT)  # with none recorded, nothing is the agent's
     native = _Algorithm("native:buffer", "buffer")
     model = _Model("model:m0", "m0", children=(native,))
     for depth in range(1, install.tools._MAX_MODEL_DEPTH + 2):
@@ -481,11 +501,15 @@ def test_model_text_is_the_file_install_writes(world, monkeypatch):
 
 
 def test_a_model_step_whose_algorithm_is_missing_is_counted_as_the_agents(world):
+    install.install_script("count_points", SCRIPT)  # with none recorded, nothing is the agent's
     world.algorithms["model:lost"] = _Model("model:lost", "lost", children=("script:gone",))
     assert install.is_agent_script("model:lost") is True
+    os.remove(str(world.scripts_default / "count_points.py"))  # the record forgets it: no script of the agent left
+    assert install.is_agent_script("model:lost") is False
 
 
 def test_a_cycle_of_models_is_counted_as_the_agents(world):
+    install.install_script("count_points", SCRIPT)  # with none recorded, nothing is the agent's
     first = _Model("model:first", "first")
     second = _Model("model:second", "second", children=(first,))
     first.children = (second,)

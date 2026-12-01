@@ -232,6 +232,13 @@ busy to read it back (`GET /filters/state` reads the state).
 added its last step. Nothing the API changes is recorded there: neither `POST /filters/apply` nor the FilterMate 5
 operations (cross, geometry, point cloud, clear, favorites); revert those with `POST /filters/clear`.
 
+`POST /processing/run` refuses a Processing script the agent of the chat wrote and the user installed from its card,
+and a model with such a step (`400`: *"'script:…' is a script the agent wrote, or a model with such a step: it runs
+only from the Processing toolbox of QGIS, or from the FilterMate chat, where the user is asked before each run."*).
+Such a script is Python code that runs with the user's rights, and the API asks nobody: the chat asks before each run
+of one, in every mode. When FilterMate cannot tell whether an algorithm is such a script, it refuses it too. The MCP
+server built on the API (`python -m filtermate_api.mcp`) gets the same answer.
+
 `POST /export` only writes below the export root of the server (`FILTERMATE_API_EXPORT_ROOT`, or `API.export_root`
 in `config.json`; default: the user's selected agent export folder, otherwise `~/Documents/FilterMate/exports`).
 The chat asks for a folder on its first actual export and remembers the choice; the agent settings (tab

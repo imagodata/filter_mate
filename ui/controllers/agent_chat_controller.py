@@ -3183,6 +3183,8 @@ class AgentChatController(QObject):
                 if level == ADVISOR and verdict == REFUSE:
                     verdict = ASK
                 answered = together.get(call.call_id)
+                if answered and policy.runs_agent_script(call.name, call.arguments):
+                    answered = None  # installed since the list was asked: asked alone, with what it is
                 # A live run asks nothing: a step that would ask stops it.
                 if verdict != RUN and (live or verdict == REFUSE or not (
                         answered if answered is not None else self._confirm(call, title))):

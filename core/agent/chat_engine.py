@@ -412,6 +412,10 @@ class ChatEngine:
         verdict = self._executor.verdict(call, self._policy)
         if verdict in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)
+        if answered and self._runs_agent_script(call):
+            # A script the agent wrote, installed since the question for several actions (Install clicked while it
+            # waited): that yes did not show what it is, so it is asked alone, in its own words.
+            answered = None
         # A No given on the card of the batch stays a No: "allow the rest of this request", answered since on the card
         # of another call, turns the verdict of this one into RUN, and its answer was then never read (5.1.4).
         if answered is False or (verdict == ASK and not (answered if answered is not None else self._confirmed(call))):

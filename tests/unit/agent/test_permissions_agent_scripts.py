@@ -13,7 +13,7 @@ from core.agent.postures import ACT, AUTO, RESPOND, posture_level
 from core.agent.tool_catalog import chat_tools
 from core.agent.tool_executor import ToolExecutor
 
-from .test_permissions import ManyListener, run_tools
+from .test_permissions import ManyListener, YesTogetherNoAlone, run_tools
 
 pytestmark = pytest.mark.unit
 
@@ -118,3 +118,23 @@ def test_it_is_asked_alone_never_in_the_question_for_several_actions(policy):
     assert listener.many == [["run_algorithm", "apply_filter"]]
     assert [entry for entry in listener.log if entry[0] == "confirm"] == [("confirm", "run_algorithm")]
     assert seen == ["run_algorithm", "run_algorithm", "apply_filter"]
+
+
+def test_a_script_installed_while_the_list_was_asked_is_asked_again_alone(policy):
+    """The user clicked Install while the question for several actions waited: the yes to the list did not say what
+    the call is, so it is asked alone, in its own words, before it runs."""
+    installed = []
+    chat = policy(CAREFUL, check=lambda algorithm_id: bool(installed) and algorithm_id == "script:mine")
+
+    class InstallsMeanwhile(YesTogetherNoAlone):
+        def confirm_many(self, calls):
+            installed.append(True)
+            return super().confirm_many(calls)
+
+    listener = InstallsMeanwhile(True)
+    seen, _ = run_tools(listener, chat, [RUN_ALGORITHM, APPLY_FILTER],
+                        ToolCallPart("c1", "run_algorithm", MINE),
+                        ToolCallPart("c2", "apply_filter", {"layer_name": "a", "expression": "1"}))
+    assert listener.many == [["run_algorithm", "apply_filter"]]
+    assert [entry for entry in listener.log if entry[0] == "confirm"] == [("confirm", "run_algorithm")]
+    assert seen == ["apply_filter"]  # the script was declined on its own question; the other kept its yes
