@@ -1392,6 +1392,17 @@ class AgentThread(QScrollArea):
         self.end_answer()
         return card
 
+    def add_code(self, title: str, kind: str, summary: str, code: str, outline: Sequence[Any],
+                 on_install: Optional[Callable[[], None]], on_save: Callable[[], None],
+                 on_copy: Callable[[], None]) -> QWidget:
+        """A script or a Processing model the agent wrote, in a card of its own (returned: it shows the install)."""
+        from .agent_code import CodeCard, kind_words  # imported here: that module imports this one
+        card = CodeCard(title, kind, summary, code, outline, self._palette_of(), self._is_dark(), self._content,
+                        on_install, on_save, on_copy)
+        self._append(_Item(card, f"</> {title} ({kind_words(kind)})", "code", card.restyle))
+        self.end_answer()
+        return card
+
     def add_note(self, text: str) -> None:
         label = _plain_label(text, self._content)
         self._append(_Item(label, text, "note",

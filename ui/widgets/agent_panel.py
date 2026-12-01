@@ -2946,6 +2946,13 @@ class AgentPanel(QFrame):
         self._in_answer = False
         return card
 
+    def add_code(self, title: str, kind: str, summary: str, code: str, outline, on_install, on_save, on_copy):
+        """A script or a Processing model the agent wrote (returned), with buttons to install it, save it or copy it."""
+        self._show_conversation()
+        card = self.thread.add_code(title, kind, summary, code, outline, on_install, on_save, on_copy)
+        self._in_answer = False
+        return card
+
     def add_output(self, path: str, name: str, is_dir: bool = False) -> None:
         self._show_conversation()
         self.thread.add_output(path, name, is_dir)
