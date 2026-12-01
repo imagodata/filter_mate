@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
@@ -135,6 +136,7 @@ QGIS_CAPABILITIES = 'qgis_capabilities'
 CONTROL_QGIS = 'control_qgis'
 PREVIEW_ATLAS = "preview_atlas"
 RUN_PYTHON = "run_pyqgis"
+SHOW_CODE = "show_code"
 CREATE_WIDGET = "create_widget"
 REMOVE_WIDGET = "remove_widget"
 SHOW_CHART = "show_chart"
@@ -276,6 +278,21 @@ CHAT_ONLY = (
             "code": {"type": "string", "minLength": 1, "maxLength": 20000, "description": "Python code"}},
             "required": ["purpose", "code"], "additionalProperties": False},
         destructive=True, chat_only=True),
+    ToolSpec(
+        name=SHOW_CODE, title="Show a script or a model as a card",
+        description=("Show code the user asked for as a card they install in the Processing toolbox or save as a "
+                     "file, instead of writing it in your answer. Checked, never run. kind pyqgis (console script), "
+                     "processing_script (QgsProcessingAlgorithm class or @alg function) or model (a JSON definition; "
+                     "load processing-models). Do not repeat the code in your answer."),
+        input_schema={"type": "object", "properties": {
+            "kind": {"type": "string", "enum": list(CODE_KINDS)},
+            "name": {"type": "string", "pattern": CODE_NAME_PATTERN, "maxLength": 80,
+                     "description": "Letters, digits, underscores; starts with a letter. The file name"},
+            "summary": {"type": "string", "maxLength": 200, "description": "What it does, in one sentence"},
+            "code": {"type": "string", "maxLength": MAX_CODE, "description": "pyqgis, processing_script: Python code"},
+            "definition": {"type": "object", "description": "model: name, inputs, steps, outputs"}},
+            "required": ["kind", "name", "summary"], "additionalProperties": False},
+        read_only=True, chat_only=True),
     ToolSpec(
         name=VIEW_MAP, title="Look at the map",
         description=("See the map as an image: the view of the user by default, or an extent, or the whole of a "
@@ -877,8 +894,8 @@ for _name in ("update_features", "delete_features", "add_features", "add_field",
 for _name in ("create_layout", "export_layout", "edit_layout", "set_atlas", "open_layout", "preview_atlas",
               "add_chart_to_layout", "show_chart", "export_chart", "show_infographic", "export_infographic"):
     _FAMILY_OF[_name] = FAMILY_LAYOUT
-for _name in ("search_open_data", "search_imagery", "find_place", "run_pyqgis", "run_chart_code", "load_skill",
-              "change_settings", "apply_settings_profile", "turn_on_agent_options", "describe_settings",
+for _name in ("search_open_data", "search_imagery", "find_place", "run_pyqgis", "show_code", "run_chart_code",
+              "load_skill", "change_settings", "apply_settings_profile", "turn_on_agent_options", "describe_settings",
               "get_setting", "diagnose_performance", "export_settings_profile", "show_settings_link",
               "agent_options", "turn_off_agent_options"):
     _FAMILY_OF[_name] = FAMILY_OUTSIDE

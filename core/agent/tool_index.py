@@ -12,8 +12,8 @@ MAX_SUMMARY = 60
 # Every tool of the chat (the worst case): 4,322 on 2026-11-16 (lot 2), 3,100 for the default settings; on 2026-11-22
 # the layouts, projections, cartograms, forms, styles and official styles of the agent brought it near 5,000; on
 # 2026-11-26 the five visible-automation tools (open_layout, preview_atlas, flash_features, set_active_layer and
-# show_message) bring it near 5,300.
-MAX_INDEX = 5500
+# show_message) bring it near 5,300; on 2026-12-01 show_code brings it to 5,532.
+MAX_INDEX = 5600
 INDEX_TITLE = "\n\nOne tool more: use_tools. Before saying a thing cannot be done, look here:"
 
 SUMMARIES = {
@@ -135,6 +135,7 @@ SUMMARIES = {
     "add_chart_to_layout": "A chart in a layout",
     "run_chart_code": "A chart drawn by your d3 code",
     "run_pyqgis": "Run approved Python in QGIS (expert)",
+    "show_code": "A script or a model as a card to install or save",
 }
 
 
