@@ -16674,6 +16674,16 @@ Dosar: {6}</translation>
         <translation>Filtru eliminat: {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>Filtrul nu a fost eliminat: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>Eliminarea filtrului a eșuat: consultați jurnalul FilterMate</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>Niciun filtru activ</translation>

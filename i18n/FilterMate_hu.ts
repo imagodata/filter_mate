@@ -16674,6 +16674,16 @@ Mappa: {6}</translation>
         <translation>Szűrés megszüntetve: {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>A szűrés nem szűnt meg: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>A szűrés megszüntetése nem sikerült: lásd a FilterMate naplóját</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>Nincs aktív szűrő</translation>

@@ -16674,6 +16674,16 @@ Folder: {6}</source>
         <translation>フィルタを解除しました: {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>フィルタを解除できませんでした: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>フィルタの解除に失敗しました: FilterMate のログを参照してください</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>有効なフィルタはありません</translation>

@@ -16674,6 +16674,16 @@ Folder: {6}</source>
         <translation>Το φίλτρο αφαιρέθηκε: {names}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="365"/>
+        <source>Unfilter not done: {reason}</source>
+        <translation>Το φίλτρο δεν αφαιρέθηκε: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/unfilter_menu_controller.py" line="371"/>
+        <source>Unfilter failed: see the FilterMate log</source>
+        <translation>Η αφαίρεση του φίλτρου απέτυχε: δείτε το αρχείο καταγραφής του FilterMate</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
         <source>No active filter</source>
         <translation>Κανένα ενεργό φίλτρο</translation>

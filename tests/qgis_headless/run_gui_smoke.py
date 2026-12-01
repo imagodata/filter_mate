@@ -802,10 +802,13 @@ def s_setup_wizard_check():
           and d.frame_exploring.isAncestorOf(auto) and not combo.isHidden() and not d.FILTERING.isAncestorOf(combo),
           f"shown={d._fm_sections.section_shown('filtering')} combo parent={combo.parentWidget().objectName()} "
           f"unfilter hidden={d.pushButton_action_unfilter.isHidden()}")
-    check('unfilter button: greyed while nothing is filtered (after the debounce of its refresh)',
+    # The tooltip: only the controller of the button writes it, so the button is greyed for the reason named
+    # (select_tabTools_index greyed it too with FILTERING off, review 2026-12-01).
+    unfilter = d.pushButton_action_unfilter
+    check('unfilter button: greyed while nothing is filtered, by its controller (after the debounce of its refresh)',
           not any(layer_filtered(item) for item in project.mapLayers().values())
-          and not d.pushButton_action_unfilter.isEnabled(),
-          f"enabled={d.pushButton_action_unfilter.isEnabled()}")
+          and not unfilter.isEnabled() and unfilter.toolTip() == 'No active filter',
+          f"enabled={unfilter.isEnabled()} tip={unfilter.toolTip()!r}")
 
 
 def layer_filtered(item):
@@ -813,10 +816,11 @@ def layer_filtered(item):
 
 
 def s_unfilter_off_setup():
-    """FILTERING is still off: a second vector layer, so that two layers can carry a filter."""
-    second = QgsVectorLayer(M['zones'] + '|layername=zones', 'zones_b', 'ogr')
+    """FILTERING is still off: a second vector layer, so that two layers can carry a filter. An ``&`` in its name: a
+    menu entry would take the letter after it for a shortcut."""
+    second = QgsVectorLayer(M['zones'] + '|layername=zones', 'zones & b', 'ogr')
     project.addMapLayer(second)
-    return lambda: registered('zones_b') and tasks_idle()
+    return lambda: registered('zones & b') and tasks_idle()
 
 
 def s_unfilter_off_filter():
@@ -829,18 +833,28 @@ def s_unfilter_off_check():
     button, menu_controller = d.pushButton_action_unfilter, d._unfilter_menu
     check('unfilter button: wakes up once a layer is filtered (subsetStringChanged)', button.isEnabled(),
           f"enabled={button.isEnabled()} tip={button.toolTip()!r}")
-    layer('zones_b').setSubsetString('"name" IS NOT NULL')
+    # select_tabTools_index runs at the end of every project-layers update, dock task and QFieldCloud registration:
+    # it must leave the button to its controller (review 2026-12-01: it greyed it with FILTERING off).
+    d.select_tabTools_index()
+    check('unfilter button: FILTERING off, a layer filtered, still on after select_tabTools_index', button.isEnabled(),
+          f"enabled={button.isEnabled()} tip={button.toolTip()!r}")
+    STATE['unfilter_reload'] = d._updating_layers
+    d.get_project_layers_from_app(d.PROJECT_LAYERS, d.PROJECT)  # a project-layers update, as a project read does
+    check('unfilter button: FILTERING off, a layer filtered, still on after a project-layers update',
+          button.isEnabled(), f"enabled={button.isEnabled()} updating before={STATE['unfilter_reload']}")
+    layer('zones & b').setSubsetString('"name" IS NOT NULL')
     rows = menu_controller._rows()
     menu = menu_controller._build_menu(rows, [], parent=None)
     texts = [action.text() for action in menu.actions() if not action.isSeparator()]
     boxes = [action for action in menu.actions() if action.isCheckable()]
-    check('FILTERING off, two layers filtered: the menu lists both, with "All filtered layers (2)"',
+    check('FILTERING off, two layers filtered: the menu lists both, with "All filtered layers (2)", "&" shown as is',
           len(rows) == 2 and len(boxes) == 2 and 'All filtered layers (2)' in texts
-          and {box.text() for box in boxes} == {'zones', 'zones_b'}, f"rows={len(rows)} texts={texts}")
+          and {box.text() for box in boxes} == {'zones', 'zones && b'}
+          and {box.iconText() for box in boxes} == {'zones', 'zones & b'}, f"rows={len(rows)} texts={texts}")
     menu.deleteLater()
-    for name in ('zones', 'zones_b'):  # the project as the next steps expect it
+    for name in ('zones', 'zones & b'):  # the project as the next steps expect it
         layer(name).setSubsetString('')
-    project.removeMapLayer(layer('zones_b').id())
+    project.removeMapLayer(layer('zones & b').id())
     STATE['wizard_reverted'] = agent_chat()._wizard.revert()  # the link after Apply puts FILTERING back
     return waits(0.5, tasks_idle)
 
@@ -857,6 +871,19 @@ def s_setup_wizard_back_check():
     d._fm_sections.open_top('exploring')  # the setup opened AGENT, which folds EXPLORING and FILTERING
     d.toolBox_tabTools.setCurrentWidget(d.FILTERING)  # the steps that follow filter (Undo walks FILTERING only)
     return waits(0.3)
+
+
+def s_unfilter_on_check():
+    """FILTERING open, nothing filtered: select_tabTools_index must not turn the button back on (review 2026-12-01)."""
+    d = dock()
+    button = d.pushButton_action_unfilter
+    d.select_tabTools_index()
+    rows = d._unfilter_menu._rows()
+    check('unfilter button: FILTERING open, nothing filtered, still greyed after select_tabTools_index',
+          d.section_active('filtering') and not rows and not button.isEnabled()
+          and button.toolTip() == 'No active filter',
+          f"filtering={d.section_active('filtering')} rows={[row.name for row in rows]} enabled={button.isEnabled()} "
+          f"tip={button.toolTip()!r}")
 
 
 def s_qt6_enums_check():
@@ -941,6 +968,11 @@ def s_vector_filter():
     features, expression = dock().get_current_features()
     print(f"   EXPLORING selection at filter time: {len(features or [])} feature(s), expression={expression!r}",
           flush=True)
+    dem = layer('dem')
+    if dem is not None and 'dem_source_seen' not in STATE:  # the clip of the raster is a dataSourceChanged
+        STATE['dem_source_seen'] = []
+        STATE['dem_source_slot'] = lambda: STATE['dem_source_seen'].append(dem.source())
+        dem.dataSourceChanged.connect(STATE['dem_source_slot'])
     ctrl = coverage()
     if not getattr(ctrl, '_smoke_traced', False):
         original = ctrl.run_vector_source_task
@@ -963,11 +995,29 @@ def s_unfilter_clip_wait():
 
 
 def s_unfilter_clip_check():
-    """The clip of the raster (setDataSource on the same layer: dataSourceChanged, no subset string) wakes the button."""
-    button = dock().pushButton_action_unfilter
-    check('unfilter button: wakes up once a raster is clipped (dataSourceChanged, no subset string)',
-          layer('dem').source().endswith('.vrt') and button.isEnabled(),
-          f"source={layer('dem').source()[-30:]} enabled={button.isEnabled()}")
+    """The clip of the raster (setDataSource on the same layer: dataSourceChanged, no subset string) wakes the button.
+
+    The filter also gave the source vector layer a subset string, which turns the button on by itself: each link is
+    checked apart (review 2026-12-01). The clip fires dataSourceChanged, that signal starts the refresh of the button,
+    and the refresh counts the clipped raster as filtered (a derived source).
+    """
+    d = dock()
+    button, menu_controller, dem = d.pushButton_action_unfilter, d._unfilter_menu, layer('dem')
+    seen = STATE.get('dem_source_seen', [])
+    slot = STATE.pop('dem_source_slot', None)
+    if slot is not None:
+        dem.dataSourceChanged.disconnect(slot)
+    menu_controller._timer.stop()
+    dem.dataSourceChanged.emit()
+    scheduled = menu_controller._timer.isActive()
+    rows = {row.layer_id: row for row in menu_controller._rows()}
+    row = rows.get(dem.id())
+    check('unfilter button: a raster clipped is a filtered layer (dataSourceChanged starts its refresh, the raster '
+          'counted as a derived source)',
+          dem.source().endswith('.vrt') and any(source.endswith('.vrt') for source in seen) and scheduled
+          and row is not None and row.derived and not row.subset and button.isEnabled(),
+          f"source={dem.source()[-30:]} seen={[source[-12:] for source in seen]} scheduled={scheduled} "
+          f"row={row} enabled={button.isEnabled()}")
 
 
 def s_compare_check():
@@ -2894,7 +2944,13 @@ def s_section_bars():
           and max(gaps[1:-1]) - min(gaps[1:-1]) <= 3 and abs(gaps[0] - gaps[-1]) <= 3, str(gaps))
     below = d.height() - (bar.mapTo(d, QPoint(0, 0)).y() + bar.height())
     check('sections: the bar is at the bottom of the dock, where the bar for all was', 0 <= below <= 12, str(below))
-    check('sections: the buttons of FILTERING act', all(action_button(name).isEnabled() for name in ('filter', 'unfilter')))
+    # Unfilter follows what is filtered, not the section (its controller, review 2026-12-01): greyed with nothing to
+    # unfilter, FILTERING open or not.
+    filtered = bool(d._unfilter_menu._rows())
+    check('sections: the buttons of FILTERING act (Unfilter while a layer is filtered)',
+          action_button('filter').isEnabled() and action_button('unfilter').isEnabled() == filtered,
+          f"filter={action_button('filter').isEnabled()} unfilter={action_button('unfilter').isEnabled()} "
+          f"filtered={filtered}")
     open_section(d.EXPORTING)
     grab('sections_exporting')
     expected = [name for name in ('export', 'qfieldcloud') if name in SECTION['all']]
@@ -8940,7 +8996,7 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          s_agent_settings_card_check, s_agent_settings_link_check, s_agent_settings_profile_check,
          s_agent_skill_from_profile_check,
          s_agent_setup_offer_check, s_setup_wizard, s_setup_wizard_apply, s_setup_wizard_check,
-         s_unfilter_off_setup, s_unfilter_off_filter, s_unfilter_off_check, s_setup_wizard_back_check,
+         s_unfilter_off_setup, s_unfilter_off_filter, s_unfilter_off_check, s_setup_wizard_back_check, s_unfilter_on_check,
          s_qt6_enums_check, s_pick_before_late_refresh,
          s_late_refresh_check,
          s_vector_source, s_vector_select, s_vector_filter, s_unfilter_clip_wait, s_unfilter_clip_check, s_compare_check, s_compare_off_check, s_compare_pin,

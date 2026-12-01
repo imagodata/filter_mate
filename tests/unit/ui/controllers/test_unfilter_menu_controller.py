@@ -194,13 +194,14 @@ def test_right_click_with_one_layer_still_opens_the_bubble(ctrl, monkeypatch):
     assert opened == [[ROW1]]
 
 
-def test_right_click_with_nothing_filtered_opens_nothing(ctrl, monkeypatch, dock):
+def test_right_click_with_nothing_filtered_opens_nothing(ctrl, monkeypatch, dock, bar):
     opened = []
     monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
     ctrl.state.rows = []
     ctrl.show_menu()
     assert opened == []
     dock.pushButton_action_unfilter.setEnabled.assert_called_with(False)
+    assert bar.said == [("info", "No active filter")]  # as a left click says it (review 2026-12-01)
 
 
 # --- unfiltering -----------------------------------------------------------------------------------------------------
@@ -209,7 +210,24 @@ def test_busy_unfilters_nothing_and_says_why(ctrl, ops, bar):
     ops.busy_reason.return_value = "export running"
     ctrl._unfilter(["id1"])
     ops.clear_filters.assert_not_called()
-    assert "export running" in bar.last_text and bar.said[-1][0] == "warning"
+    # The reason comes from the API in English: a translated sentence comes first.
+    assert bar.said == [("warning", "Unfilter not done: export running")]
+
+
+def test_a_refusal_of_the_operation_is_not_called_no_active_filter(ctrl, ops, bar):
+    """A task started between busy_reason and clear_filters: the operation refuses, the user is told why."""
+    ops.clear_filters.return_value = SimpleNamespace(done={}, skipped={}, error="a filter is still running",
+                                                     details={"busy": True})
+    ctrl._unfilter(["id1"])
+    assert bar.said == [("warning", "Unfilter not done: a filter is still running")]
+
+
+def test_an_error_of_the_operation_is_logged_and_said_not_raised(ctrl, ops, bar, caplog):
+    ops.clear_filters.side_effect = RuntimeError("provider gone")
+    with caplog.at_level("WARNING", logger="FilterMate.unfilter_menu"):
+        ctrl._unfilter(["id1"])  # must not raise into the Python error dialog of QGIS
+    assert bar.said == [("warning", "Unfilter failed: see the FilterMate log")]
+    assert any(record.exc_info and "provider gone" in str(record.exc_info[1]) for record in caplog.records)
 
 
 def test_the_layers_unfiltered_are_named(ctrl, ops, bar):
@@ -272,12 +290,39 @@ def test_the_project_signals_are_watched_and_given_back(dock, ops, bar, project)
     layer.subsetStringChanged.connect.assert_called_once()
     layer.dataSourceChanged.connect.assert_called_once()
     project.layersAdded.connect.assert_called_once()
+    project.layersWillBeRemoved.connect.assert_called_once_with(controller._on_layers_will_be_removed)
     project.layersRemoved.connect.assert_called_once()
     controller.teardown()
     layer.subsetStringChanged.disconnect.assert_called_once()
     layer.dataSourceChanged.disconnect.assert_called_once()
     project.layersAdded.disconnect.assert_called_once()
+    project.layersWillBeRemoved.disconnect.assert_called_once_with(controller._on_layers_will_be_removed)
     project.layersRemoved.disconnect.assert_called_once()
+
+
+def test_a_layer_about_to_be_removed_gives_back_its_connections_while_it_lives(dock, ops, bar, project):
+    layer = MagicMock()
+    layer.id.return_value = "id1"
+    project.mapLayers.return_value = {"id1": layer}
+    controller = module.UnfilterMenuController(dock)
+    controller._on_layers_will_be_removed(["id1", "unknown"])
+    layer.subsetStringChanged.disconnect.assert_called_once_with(controller._schedule_refresh)
+    layer.dataSourceChanged.disconnect.assert_called_once_with(controller._schedule_refresh)
+    assert "id1" not in controller._layer_connections
+    controller._on_layers_removed(["id1"])  # then layersRemoved: nothing touched again
+    controller.teardown()
+    assert layer.subsetStringChanged.disconnect.call_count == 1
+
+
+def test_teardown_twice_is_harmless_and_stops_the_button(ctrl, dock, project):
+    ctrl.teardown()
+    ctrl.teardown()  # the controller integration, then the dock (release_qgis_connections)
+    assert project.layersAdded.disconnect.call_count == 1
+    dock.pushButton_action_unfilter.setEnabled.reset_mock()
+    ctrl.refresh_later()  # a section change during the unload
+    assert not ctrl._timer.isActive()
+    ctrl.refresh_enabled()
+    dock.pushButton_action_unfilter.setEnabled.assert_not_called()
 
 
 def test_a_layer_removed_is_forgotten_without_touching_its_signals(dock, ops, bar, project):
@@ -401,14 +446,27 @@ def test_a_derived_current_layer_counts_as_filtered(dock, ops, bar, project):
     controller.teardown()
 
 
+def _snapshot(layer_id, subset="", derived=False):
+    return SimpleNamespace(layer_id=layer_id, subset=subset, derived=derived)
+
+
 def test_last_turn_ids_are_the_layers_the_last_turn_changed(dock, ops, bar, project, monkeypatch):
-    def snapshot(layer_id):
-        return SimpleNamespace(layer_id=layer_id)
-    older = SimpleNamespace(changes=[(snapshot("old"), snapshot("old"))])
-    newer = SimpleNamespace(changes=[(snapshot("id1"), snapshot("id1")), (snapshot("id3"), snapshot("id3"))])
+    older = SimpleNamespace(changes=[(_snapshot("old"), _snapshot("old", "a = 1"))])
+    newer = SimpleNamespace(changes=[(_snapshot("id1"), _snapshot("id1", "x = 1")),
+                                     (_snapshot("id3"), _snapshot("id3", derived=True))])
     monkeypatch.setattr(module, "_turn_checkpoint", lambda: SimpleNamespace(applied=lambda: (older, newer)))
     controller = module.UnfilterMenuController(dock)
     assert controller._last_turn_ids() == ["id1", "id3"]
+    controller.teardown()
+
+
+def test_last_turn_ids_leave_out_the_layers_the_turn_unfiltered(dock, ops, bar, project, monkeypatch):
+    """A layer the turn emptied is not "filtered by the last request", even when a later filter came on it."""
+    turn = SimpleNamespace(changes=[(_snapshot("id1", "x = 1"), _snapshot("id1")),
+                                    (_snapshot("id2"), _snapshot("id2", "y = 2"))])
+    monkeypatch.setattr(module, "_turn_checkpoint", lambda: SimpleNamespace(applied=lambda: (turn,)))
+    controller = module.UnfilterMenuController(dock)
+    assert controller._last_turn_ids() == ["id2"]
     controller.teardown()
 
 
@@ -431,6 +489,30 @@ def test_menu_lists_last_turn_only_when_still_filtered(ctrl):
     assert not any(label.startswith("Last agent request") for label in labels)
     labels = _labels(ctrl._build_menu(rows=[ROW1, ROW2, ROW3], last=["id1", "id3", "gone"]))
     assert labels[0] == "Last agent request (L1, L3)"
+
+
+def test_the_last_request_names_three_layers_at_most(ctrl):
+    rows = [FilteredLayerRow(f"id{n}", f"L{n}", "x = 1", False) for n in range(1, 7)]
+    labels = _labels(ctrl._build_menu(rows=rows, last=["id1", "id2", "id3", "id4", "id5"]))
+    assert labels[0] == "Last agent request (L1, L2, L3, …)"
+    labels = _labels(ctrl._build_menu(rows=rows, last=["id1", "id2", "id3"]))
+    assert labels[0] == "Last agent request (L1, L2, L3)"
+
+
+def test_the_last_request_is_left_out_when_it_is_every_filtered_layer(ctrl):
+    labels = _labels(ctrl._build_menu(rows=[ROW1, ROW2], last=["id2", "id1"]))
+    assert labels[0] == "All filtered layers (2)"
+    assert not any(label.startswith("Last agent request") for label in labels)
+
+
+def test_an_ampersand_in_a_layer_name_is_shown_not_taken_as_a_shortcut(ctrl, ops):
+    roads = FilteredLayerRow("id7", "Roads & Rails", "x = 1", False)
+    menu = ctrl._build_menu(rows=[roads, ROW1, ROW2], last=["id7"])
+    box = next(action for action in menu.actions() if action.isCheckable() and action.data() == "id7")
+    assert box.text() == "Roads && Rails" and box.iconText() == "Roads & Rails"
+    assert _labels(menu)[0] == "Last agent request (Roads && Rails)"
+    _action(menu, "Unfilter the selection").trigger()
+    ops.clear_filters.assert_called_once_with(["id7", "id1", "id2"])
 
 
 def test_menu_entries_in_order(ctrl):

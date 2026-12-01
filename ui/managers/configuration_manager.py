@@ -244,7 +244,8 @@ class ConfigurationManager(QObject):
             "UNFILTER": {
                 "TYPE": "PushButton",
                 "WIDGET": d.pushButton_action_unfilter,
-                "SIGNALS": [("clicked", lambda state, x='unfilter': d.launchTaskEvent(state, x))],
+                # The user's click: the controller of the button may choose the layers (on_unfilter_clicked).
+                "SIGNALS": [("clicked", lambda state: d.on_unfilter_clicked(state))],
                 "ICON": None
             },
             "EXPORT": {
