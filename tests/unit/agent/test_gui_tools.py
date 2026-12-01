@@ -12,6 +12,8 @@ from core.agent.skills import names as skill_names
 pytestmark = pytest.mark.unit
 
 NAMES = ("open_layout", "flash_features", "set_active_layer", "show_message", "preview_atlas", "open_model", 'control_qgis')
+# open_model is disabled (tool_catalog.DISABLED_TOOLS): no skill brings it any more, so no skill hides it either
+HIDDEN = tuple(name for name in NAMES if name != "open_model")
 
 
 def test_visible_tools_only_show_and_are_asked_like_a_view():
@@ -34,17 +36,17 @@ def test_skills_bring_the_visible_tools():
 def test_gui_tools_are_unlocked_by_their_skills_and_never_exported():
     tools = chat_tools()
     hidden = hidden_tools(tools, SKILLS.values())
-    assert set(NAMES) <= hidden
+    assert set(HIDDEN) <= hidden
     assert {"open_layout", "preview_atlas"} <= unlocked(SKILLS["layouts"], hidden)
     assert {"flash_features", "set_active_layer", "show_message"} <= unlocked(SKILLS["cartography"], hidden)
     assert not (set(NAMES) & {tool.name for tool in tools if not tool.chat_only})
     assert bringing([tool for tool in tools if tool.name != "flash_features"], SKILLS.values()).get("flash_features") is None
 
 
-def test_processing_models_uses_the_editor_without_expert_mode_and_has_no_mcp_export():
+def test_processing_models_uses_show_code_without_expert_mode_and_has_no_mcp_export():
     offered = {tool.name for tool in chat_tools()}
     assert "processing-models" in skill_names(offered)
     assert "processing-models" in skill_names(offered - {"run_pyqgis"})
-    assert "processing-models" not in skill_names(offered - {"open_model"})
+    assert "processing-models" not in skill_names(offered - {"show_code"})
     assert "processing-models" not in skill_names(offered, audience="mcp")
-    assert set(SKILLS["processing-models"].requires) == {"open_model"}
+    assert set(SKILLS["processing-models"].requires) == {"show_code"}

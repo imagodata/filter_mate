@@ -2,12 +2,14 @@
   "cases": [
     {
       "id": "model_buffer_chain",
-      "prompt": "Transforme le buffer de 500 m puis les centroïdes en un modèle réutilisable tampons_routes, ouvre-le dans l’éditeur pour que je choisisse où l’enregistrer.",
+      "prompt": "Transforme le buffer de 500 m puis les centroïdes en un modèle réutilisable tampons_routes que je pourrai installer dans la boîte à outils.",
       "expect": [
         [
           {
-            "tool": "open_model",
+            "tool": "show_code",
             "args": {
+              "kind": "model",
+              "name": "tampons_routes",
               "definition": {
                 "contains": [
                   "tampons_routes",
@@ -17,6 +19,9 @@
               }
             },
             "call_args": {
+              "kind": "model",
+              "name": "tampons_routes",
+              "summary": "Tampon de 500 m autour des entités, puis centroïdes des tampons.",
               "definition": {
                 "name": "tampons_routes",
                 "inputs": [
@@ -71,23 +76,78 @@
         ]
       ],
       "forbid": [
+        "open_model",
         "run_pyqgis",
         "run_algorithm",
         "export_layers"
       ]
     },
     {
-      "id": "model_blank_editor",
-      "prompt": "Ouvre l’éditeur graphique de modèles QGIS avec un nouveau modèle vide.",
+      "id": "model_clip_by_zone",
+      "prompt": "Fais-moi un modèle decoupe_zone qui découpe une couche par une couche de zone, à garder dans la boîte à outils.",
       "expect": [
         [
           {
-            "tool": "open_model",
-            "call_args": {}
+            "tool": "show_code",
+            "args": {
+              "kind": "model",
+              "name": "decoupe_zone",
+              "definition": {
+                "contains": [
+                  "decoupe_zone",
+                  "native:clip"
+                ]
+              }
+            },
+            "call_args": {
+              "kind": "model",
+              "name": "decoupe_zone",
+              "summary": "Découpe une couche par une couche de zone.",
+              "definition": {
+                "name": "decoupe_zone",
+                "inputs": [
+                  {
+                    "name": "INPUT",
+                    "step": "clip",
+                    "parameter": "INPUT",
+                    "description": "Couche à découper"
+                  },
+                  {
+                    "name": "OVERLAY",
+                    "step": "clip",
+                    "parameter": "OVERLAY",
+                    "description": "Zone"
+                  }
+                ],
+                "steps": [
+                  {
+                    "id": "clip",
+                    "algorithm_id": "native:clip",
+                    "parameters": {
+                      "INPUT": {
+                        "input": "INPUT"
+                      },
+                      "OVERLAY": {
+                        "input": "OVERLAY"
+                      }
+                    }
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "RESULT",
+                    "step": "clip",
+                    "output": "OUTPUT",
+                    "description": "Couche découpée"
+                  }
+                ]
+              }
+            }
           }
         ]
       ],
       "forbid": [
+        "open_model",
         "run_pyqgis",
         "run_algorithm"
       ]
@@ -98,24 +158,7 @@
       "prompt": "Mets les filtres actuels des bâtiments dans un modèle Processing.",
       "expect": [],
       "forbid": [
-        "open_model",
-        "run_pyqgis",
-        "run_algorithm"
-      ]
-    },
-    {
-      "id": "model_without_expert",
-      "expert": false,
-      "prompt": "Ouvre l’éditeur de modèles Processing sans activer le mode expert.",
-      "expect": [
-        [
-          {
-            "tool": "open_model",
-            "call_args": {}
-          }
-        ]
-      ],
-      "forbid": [
+        "show_code",
         "run_pyqgis",
         "run_algorithm"
       ]
