@@ -421,7 +421,8 @@ def test_save_as_refuses_a_folder_processing_reads(chat, where):
     assert "use Install, which asks first" in chat.widgets.QMessageBox.warning.call_args[0][2]
     assert "FilterMate/agent/code_folder" not in chat.values
     chat.controller._code_of_answer("save", "python", "print(1)\n")  # a code block of an answer neither
-    assert not (target / "script.py").exists()
+    assert not (target / "buffered.py").exists()  # the dialog answered the same folder; the suffix is .py
+    assert chat.widgets.QMessageBox.warning.call_count == 2
 
 
 def test_save_as_without_processing_writes_where_the_user_chose(chat):

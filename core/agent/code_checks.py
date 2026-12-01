@@ -17,7 +17,7 @@ RESERVED_NAMES = frozenset(["con", "prn", "aux", "nul"] + [f"{port}{number}" for
                                                            for number in range(10)])
 # Characters that make code read otherwise than it runs ("Trojan Source"): the bidirectional controls, and the
 # characters of no width.
-HIDDEN = re.compile("[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")
+HIDDEN = re.compile("[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")  # U+061C: the Arabic letter mark
 
 BASE_CLASS = "QgsProcessingAlgorithm"
 ALGORITHM_METHODS = ("name", "createInstance", "initAlgorithm", "processAlgorithm")

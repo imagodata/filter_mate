@@ -125,7 +125,8 @@ def test_a_warning_of_the_code_is_not_ours_to_print(recwarn):
 
 
 @pytest.mark.parametrize("character", ["\u202a", "\u202b", "\u202c", "\u202d", "\u202e", "\u2066", "\u2067", "\u2068",
-                                       "\u2069", "\u200b", "\u200c", "\u200d", "\u200e", "\u200f", "\u2060", "\ufeff"])
+                                       "\u2069", "\u200b", "\u200c", "\u200d", "\u200e", "\u200f", "\u2060", "\ufeff",
+                                       "\u061c"])
 @pytest.mark.parametrize("kind", ["pyqgis", "processing_script"])
 def test_a_character_that_makes_code_read_otherwise_than_it_runs_is_refused_with_its_line(kind, character):
     """"Trojan Source": a bidirectional control or a character of no width shows the code otherwise than it runs."""
