@@ -99,6 +99,14 @@ def chat(ctrl_module, controller, monkeypatch, tmp_path):  # noqa: F811
     settings = types.SimpleNamespace(value=lambda key, default="", **kwargs: values.get(key, default),
                                      setValue=lambda key, value: values.update({key: value}))
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsSettings", lambda: settings, raising=False)
+    # The toolbox: what the user sees of an installed algorithm (its group and name); an unknown id is None.
+    state.toolbox = {"script:buffered": ("Vector", "Buffered")}
+
+    def algorithm_by_id(algorithm_id):
+        known = state.toolbox.get(algorithm_id)
+        return types.SimpleNamespace(group=lambda: known[0], displayName=lambda: known[1]) if known else None
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsApplication", types.SimpleNamespace(
+        processingRegistry=lambda: types.SimpleNamespace(algorithmById=algorithm_by_id)), raising=False)
     widgets = sys.modules["qgis.PyQt.QtWidgets"]
 
     def save_name(parent, title, default, names):
@@ -242,7 +250,7 @@ def test_an_installed_script_is_told_to_the_model_next_request(chat):
     chat.controller.panel.add_note.reset_mock()
     card = chat.state.cards[0]
     card.install()
-    assert card.card.installed == ["In the Processing toolbox: script:buffered"]
+    assert card.card.installed == ["In the Processing toolbox: Vector / Buffered"]
     chat.controller.panel.add_note.assert_called_once_with("Installed: " + chat.state.installed.path)
     assert chat.controller._settings_outcomes == [
         "processing_script buffered installed by the user as script:buffered; run_algorithm would refuse it: it "
@@ -343,3 +351,54 @@ def test_show_code_runs_at_every_level(chat, posture):
     chat.controller._policy.set_posture(posture)
     spec = next(tool for tool in chat.module.chat_tools() if tool.name == "show_code")
     assert chat.controller._policy.verdict(spec, script()) == chat.module.RUN
+
+
+def test_the_card_shows_the_id_when_the_toolbox_does_not_know_it(chat):
+    chat.state.toolbox = {}
+    chat.show(script())
+    card = chat.state.cards[0]
+    card.install()
+    assert card.card.installed == ["In the Processing toolbox: script:buffered"]
+    assert chat.controller._settings_outcomes == [
+        "processing_script buffered installed by the user as script:buffered"]
+
+
+def test_a_second_click_while_install_waits_for_a_question_does_nothing(chat):
+    """During a turn the question is a card of the thread in an event loop: Install can be clicked again."""
+    chat.show(script())
+    card = chat.state.cards[0]
+    questions = []
+
+    def ask_code(title, text, code):
+        questions.append(text)
+        card.install()  # the second click, while the first waits
+        return True
+    chat.controller._ask_code = ask_code
+    card.install()
+    assert len(questions) == 1 and chat.state.installs == [("script", False)]
+    assert len(chat.controller._settings_outcomes) == 1
+    card.install()  # once it ended, Install works again
+    assert len(questions) == 2
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_save_as_asks_before_replacing_a_file_of_the_name_with_its_suffix(chat, replace):
+    """The user typed "buffered": the dialog asked nothing of buffered.py, which is there."""
+    existing = chat.tmp / "chosen" / "buffered.py"
+    existing.write_text("kept\n", encoding="utf-8")
+    chat.show(script())
+    chat.state.answers = [replace]
+    chat.state.cards[0].save()
+    assert "buffered.py" in chat.state.asked[-1]
+    assert existing.read_text(encoding="utf-8") == (SCRIPT if replace else "kept\n")
+    assert ("FilterMate/agent/code_folder" in chat.values) is replace
+
+
+def test_save_as_with_the_suffix_typed_asks_nothing_more(chat):
+    """The dialog itself asks about a name the user typed in full."""
+    existing = chat.tmp / "chosen" / "buffered.py"
+    existing.write_text("old\n", encoding="utf-8")
+    chat.state.saved_as = str(existing)
+    chat.show(script())
+    chat.state.cards[0].save()
+    assert chat.state.asked == [] and existing.read_text(encoding="utf-8") == SCRIPT

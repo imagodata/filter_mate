@@ -167,6 +167,21 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
 
 
+def _toolbox_names(algorithm_ids) -> List[str]:
+    """How the toolbox shows each algorithm, "group / name" (the id when the registry cannot say)."""
+    names = []
+    for algorithm_id in algorithm_ids:
+        try:
+            from qgis.core import QgsApplication
+            algorithm = QgsApplication.processingRegistry().algorithmById(algorithm_id)
+            group, name = str(algorithm.group() or ""), str(algorithm.displayName() or "")
+        except Exception:  # noqa: BLE001 - no registry, no algorithm: the id still names it
+            names.append(algorithm_id)
+            continue
+        names.append(f"{group} / {name}" if group and name else name or algorithm_id)
+    return names
+
+
 def _style_of(digest, layer) -> str:
     """How a layer is drawn, in a few words; "" when it cannot be read: one odd layer must not cost the request its
     state of the project."""
@@ -4889,7 +4904,18 @@ class AgentChatController(QObject):
                 return shown["code"]
             outline, suffix = [], ".py"
         cards = []  # the card, once drawn: Install writes on it
-        on_install = (lambda: self._install_code(cards[0], shown)) if shown["installable"] else None
+        installing = []  # while an install of this card waits for a question, a second click does nothing
+
+        def install() -> None:
+            # A question asked during a turn is a card of the thread in an event loop: Install stays clickable.
+            if installing:
+                return
+            installing.append(True)
+            try:
+                self._install_code(cards[0], shown)
+            finally:
+                installing.clear()
+        on_install = install if shown["installable"] else None
         self._flush_answer()
         cards.append(self.panel.add_code(name, kind, shown["summary"], shown["code"], outline, on_install,
                                          lambda: self._save_code(name, suffix, text_of),
@@ -4931,7 +4957,8 @@ class AgentChatController(QObject):
             return
         ids = ", ".join(installed.algorithm_ids)
         try:
-            card.set_installed(_tr("In the Processing toolbox: {}").format(ids))
+            card.set_installed(_tr("In the Processing toolbox: {}").format(", ".join(
+                _toolbox_names(installed.algorithm_ids))))
         except RuntimeError:
             pass
         said = _tr("Installed: {}").format(installed.path)
@@ -4958,6 +4985,10 @@ class AgentChatController(QObject):
             return
         if not os.path.splitext(path)[1]:
             path += suffix
+            # The dialog asked about the name without its suffix: a file of the full name is replaced only on Yes.
+            if os.path.exists(path) and not self._ask_user(_tr("Save the code"), _tr(
+                    "{} is already in {}. Replace it?").format(os.path.basename(path), os.path.dirname(path))):
+                return
         try:
             from ...filtermate_api.export_root import assert_export_destination
             assert_export_destination(path)
