@@ -838,6 +838,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._setup_backend_indicator()
         from .ui.layout.dock_chrome import install_dock_chrome
         install_dock_chrome(self)  # favorites in the title bar, two stacks of sections
+        self._install_unfilter_menu()  # the Unfilter button reads the layers that are filtered, and may ask
         from .ui.layout.section_panels import install_section_panels
         install_section_panels(self)  # a section can go to its own QGIS panel
         self._setup_action_bar_layout()
@@ -2918,6 +2919,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     # v4.0.5: Apply state or force enabled
                     w.setEnabled(True if is_always_enabled else state)
         self._schedule_centroid_targets()  # re-enabled without signal: the centroid button is computed again
+        unfilter_menu = getattr(self, '_unfilter_menu', None)
+        if unfilter_menu is not None:  # enabled with every widget above: grey again when nothing is filtered
+            unfilter_menu.set_dock_enabled(bool(state))
 
     def connect_widgets_signals(self):
         """Connect all widget signals to their handlers.
@@ -7556,6 +7560,22 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             text, error = said[-1]
             (show_warning if error else show_info)(f"{label}: {text}" if label else text)
 
+    # The Unfilter button's controller (ui/controllers/unfilter_menu_controller.py): None until installed, and when it
+    # could not be (the historical Unfilter then runs alone).
+    _unfilter_menu = None
+
+    def _install_unfilter_menu(self) -> None:
+        """Put the Unfilter button under its controller; a failure is logged and leaves the button as it was."""
+        previous, self._unfilter_menu = self._unfilter_menu, None
+        if previous is not None:
+            previous.teardown()
+        try:
+            from .ui.controllers.unfilter_menu_controller import UnfilterMenuController
+            self._unfilter_menu = UnfilterMenuController(self)
+        except Exception:
+            logger.warning("Unfilter menu not set up", exc_info=True)
+            self._unfilter_menu = None
+
     def launchTaskEvent(self, state: str, task_name: str) -> None:
         """Emit signal to launch a FilterMate task.
 
@@ -7572,6 +7592,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             - Attempts to recover current_layer from saved ID or combobox if None
             - Export task syncs HAS_LAYERS_TO_EXPORT flag before execution
         """
+        unfilter_menu = getattr(self, '_unfilter_menu', None)  # (a stand-in dock in the tests has none)
+        if task_name == 'unfilter' and unfilter_menu is not None and unfilter_menu.handle_click():
+            return  # one layer unfiltered, the bubble opened, or nothing to unfilter; False: the task below
         chat = getattr(self, '_agent_chat', None)
         # The same rule as the buttons, which show the history they walk (2026-11-17, review: with EXPLORING in its
         # own panel they showed the filters, and a click undid a step of the agent).

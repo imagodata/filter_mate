@@ -16652,6 +16652,39 @@ Pasta: {6}</translation>
     </message>
 </context>
 <context>
+    <name>UnfilterMenuController</name>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="264"/>
+        <source>Last agent request ({names})</source>
+        <translation>Último pedido do agente ({names})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="295"/>
+        <source>derived source</source>
+        <translation>fonte derivada</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="308"/>
+        <source>Unfiltered: {names}</source>
+        <translation>Desfiltrado: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
+        <source>No active filter</source>
+        <translation>Sem filtro ativo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="279"/>
+        <source>Unfilter the selection</source>
+        <translation>Desfiltrar a seleção</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
+        <source>All filtered layers ({count})</source>
+        <translation>Todas as camadas filtradas ({count})</translation>
+    </message>
+</context>
+<context>
     <name>UrlType</name>
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="572"/>

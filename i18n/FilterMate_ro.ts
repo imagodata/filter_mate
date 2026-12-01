@@ -16652,6 +16652,39 @@ Dosar: {6}</translation>
     </message>
 </context>
 <context>
+    <name>UnfilterMenuController</name>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="264"/>
+        <source>Last agent request ({names})</source>
+        <translation>Ultima cerere a agentului ({names})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="295"/>
+        <source>derived source</source>
+        <translation>sursă derivată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="308"/>
+        <source>Unfiltered: {names}</source>
+        <translation>Filtru eliminat: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
+        <source>No active filter</source>
+        <translation>Niciun filtru activ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="279"/>
+        <source>Unfilter the selection</source>
+        <translation>Elimină filtrul din selecție</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
+        <source>All filtered layers ({count})</source>
+        <translation>Toate straturile filtrate ({count})</translation>
+    </message>
+</context>
+<context>
     <name>UrlType</name>
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="572"/>

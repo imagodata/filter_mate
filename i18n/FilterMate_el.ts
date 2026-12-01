@@ -16652,6 +16652,39 @@ Folder: {6}</source>
     </message>
 </context>
 <context>
+    <name>UnfilterMenuController</name>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="264"/>
+        <source>Last agent request ({names})</source>
+        <translation>Τελευταίο αίτημα του πράκτορα ({names})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="295"/>
+        <source>derived source</source>
+        <translation>παράγωγη πηγή</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="308"/>
+        <source>Unfiltered: {names}</source>
+        <translation>Το φίλτρο αφαιρέθηκε: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
+        <source>No active filter</source>
+        <translation>Κανένα ενεργό φίλτρο</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="279"/>
+        <source>Unfilter the selection</source>
+        <translation>Αφαίρεση φίλτρου από την επιλογή</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
+        <source>All filtered layers ({count})</source>
+        <translation>Όλα τα φιλτραρισμένα επίπεδα ({count})</translation>
+    </message>
+</context>
+<context>
     <name>UrlType</name>
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="572"/>
