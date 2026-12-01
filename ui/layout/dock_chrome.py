@@ -32,8 +32,9 @@ from .section_bars import _hidden_by_code  # noqa: E402 - plain Python, no Qt at
 
 SECTION_PAGES = {"filtering": "FILTERING", "exporting": "EXPORTING"}
 SECTION_ACTIONS = {
-    # Undo and Redo stay: they walk the steps of the agent too, and open the history of the project.
-    "filtering": ("pushButton_action_filter", "pushButton_action_unfilter"),
+    # Undo and Redo stay: they walk the steps of the agent too, and open the history of the project. Unfilter stays
+    # too: without FILTERING it chooses its layers itself, from the layers that are filtered (UnfilterMenuController).
+    "filtering": ("pushButton_action_filter",),
     "exporting": ("pushButton_action_export", "pushButton_action_qfieldcloud"),
 }
 # The source layer chooser of FILTERING, which EXPLORING follows: at the top of EXPLORING without FILTERING.

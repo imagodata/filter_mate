@@ -280,6 +280,19 @@ def test_the_project_signals_are_watched_and_given_back(dock, ops, bar, project)
     project.layersRemoved.disconnect.assert_called_once()
 
 
+def test_a_layer_removed_is_forgotten_without_touching_its_signals(dock, ops, bar, project):
+    """layersRemoved comes after the C++ layer is deleted: disconnecting then crashed QGIS (smoke, 2026-12-01)."""
+    layer = MagicMock()
+    layer.id.return_value = "id1"
+    project.mapLayers.return_value = {"id1": layer}
+    controller = module.UnfilterMenuController(dock)
+    controller._on_layers_removed(["id1"])
+    layer.subsetStringChanged.disconnect.assert_not_called()
+    layer.dataSourceChanged.disconnect.assert_not_called()
+    assert "id1" not in controller._layer_connections
+    controller.teardown()
+
+
 def test_a_layer_added_is_watched_once(dock, ops, bar, project):
     controller = module.UnfilterMenuController(dock)
     layer = MagicMock()
@@ -313,15 +326,36 @@ def test_rows_come_from_the_filter_state(dock, ops, bar, project):
 
 
 def test_filtering_open_needs_the_section_shown_and_open(dock, ops, bar, project):
+    """FILTERING is a page of the lower stack: ``is_open`` knows the upper pages only (smoke, 2026-12-01)."""
     controller = module.UnfilterMenuController(dock)
     sections = dock._fm_sections
-    sections.section_shown.return_value, sections.is_open.return_value = True, True
+    sections.detached = set()
+    sections.section_shown.return_value, sections.bottom_key.return_value = True, "filtering"
     assert controller._filtering_open() is True
-    sections.is_open.return_value = False
+    sections.bottom_key.return_value = "exporting"
     assert controller._filtering_open() is False
-    sections.section_shown.return_value, sections.is_open.return_value = False, True
+    sections.bottom_key.return_value = None
+    assert controller._filtering_open() is False
+    sections.section_shown.return_value, sections.bottom_key.return_value = False, "filtering"
     assert controller._filtering_open() is False
     dock._fm_sections = None
+    assert controller._filtering_open() is False
+    controller.teardown()
+
+
+def test_filtering_open_in_its_own_panel_needs_it_on_screen(dock, ops, bar, project):
+    controller = module.UnfilterMenuController(dock)
+    sections = dock._fm_sections
+    sections.detached = {"filtering"}
+    sections.section_shown.return_value = True
+    page = dock.FILTERING
+    page.isVisible.return_value = True
+    page.visibleRegion.return_value.isEmpty.return_value = False
+    assert controller._filtering_open() is True
+    page.visibleRegion.return_value.isEmpty.return_value = True  # behind another tab
+    assert controller._filtering_open() is False
+    page.isVisible.return_value = False
+    page.visibleRegion.return_value.isEmpty.return_value = False
     assert controller._filtering_open() is False
     controller.teardown()
 
@@ -529,16 +563,14 @@ def test_a_vector_tile_layer_is_watched_through_its_style(dock, ops, bar, projec
     controller.teardown()
 
 
-def test_a_layer_removed_gives_back_its_connections(dock, ops, bar, project):
+def test_a_layer_removed_can_be_watched_again_when_it_comes_back(dock, ops, bar, project):
     controller = module.UnfilterMenuController(dock)
     layer = MagicMock()
     layer.id.return_value = "n1"
     controller._on_layers_added([layer])
     controller._on_layers_removed(["n1", "unknown"])
-    layer.subsetStringChanged.disconnect.assert_called_once_with(controller._schedule_refresh)
-    layer.subsetStringChanged.disconnect.side_effect = RuntimeError("deleted")
-    controller._on_layers_added([layer])
-    controller._on_layers_removed(["n1"])  # a layer already deleted: nothing raised
+    controller._on_layers_added([layer])  # undo of a removal: watched again
+    assert layer.subsetStringChanged.connect.call_count == 2
     controller.teardown()
 
 

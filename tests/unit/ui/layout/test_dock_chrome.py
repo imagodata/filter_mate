@@ -216,3 +216,9 @@ def test_a_section_opened_or_closed_tells_the_unfilter_button():
     assert told == ["panels", "unfilter"]
     sections._dock = types.SimpleNamespace()  # a dock without the controller: nothing to tell
     chrome.DockSections._told_open(sections)
+
+
+def test_unfilter_stays_with_filtering_turned_off():
+    """Without FILTERING, Unfilter chooses its layers itself (the bubble): only Filter goes with the section."""
+    assert chrome.SECTION_ACTIONS["filtering"] == ("pushButton_action_filter",)
+    assert "pushButton_action_unfilter" not in sum(chrome.SECTION_ACTIONS.values(), ())

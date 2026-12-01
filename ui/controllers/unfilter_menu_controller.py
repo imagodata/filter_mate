@@ -134,7 +134,9 @@ class UnfilterMenuController(QObject):
 
     def _on_layers_removed(self, layer_ids) -> None:
         for layer_id in layer_ids or []:
-            self._disconnect(self._layer_connections.pop(layer_id, ()))
+            # ``layersRemoved`` comes after QGIS deleted the layers: touching their signals (even to disconnect them)
+            # crashes QGIS 3.x. Qt drops the connections of a deleted sender, so only the bookkeeping is released.
+            self._layer_connections.pop(layer_id, None)
         self._schedule_refresh()
 
     @staticmethod
@@ -201,7 +203,14 @@ class UnfilterMenuController(QObject):
         sections = getattr(self._dock, "_fm_sections", None)
         if sections is None:
             return False
-        return bool(sections.section_shown("filtering") and sections.is_open("filtering"))
+        if not sections.section_shown("filtering"):
+            return False
+        # FILTERING is a page of the lower stack (``is_open`` knows the pages of the upper one only), or a panel of
+        # its own that must be on screen.
+        if "filtering" in getattr(sections, "detached", ()):
+            page = getattr(self._dock, "FILTERING", None)
+            return bool(page is not None and page.isVisible() and not page.visibleRegion().isEmpty())
+        return sections.bottom_key() == "filtering"
 
     def _last_turn_ids(self) -> List[str]:
         """The layers the last turn of the agent still applied changed; ``[]`` when there is none."""
