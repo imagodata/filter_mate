@@ -80,10 +80,10 @@ quand la section est désactivée, avec le comportement « cible non évidente �
 - Outil `clear_filters` : la description dit qu'avec plusieurs ensembles possibles et une demande vague
   (« défiltre », « enlève les filtres »), l'agent liste les couches filtrées (`filter_state`) et demande
   lesquelles avant d'agir ; une demande explicite (« tout », une couche nommée) agit directement.
-- Contradiction réglée : `ALL_WHEN_NONE` (`core/agent/permissions.py:96`) annonce « sans couche = toutes »,
-  alors que le schéma exige au moins une couche et que l'opération refuse une liste vide. On garde
-  l'exigence d'une liste et on retire `ALL_WHEN_NONE` et le commentaire de `qgis_accessor.py:944`
-  (« tout » = l'agent passe la liste de `filter_state`).
+- `ALL_WHEN_NONE` (`core/agent/permissions.py:96`) reste tel quel (corrigé après relecture, 2026-12-01) :
+  ce n'est pas une contradiction mais une garde de protection — un appel sans couche (REST) est traité
+  comme touchant toutes les couches, pour refuser les couches protégées (`tests/unit/agent/test_permissions.py:405`).
+  « Tout » pour l'agent = la liste de `filter_state`.
 
 ## Laissé au constructeur
 
