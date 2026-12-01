@@ -556,7 +556,9 @@ def build_server(client: FilterMateClient) -> Any:
         layers: Annotated[LayerList, Field(description="Of any kind")],
     ) -> Dict[str, Any]:
         """Put layers back on their source with no filter (the dock's Unfilter): reverts cross_filter,
-        geometry_filter, point_cloud_filter and apply_favorite."""
+        geometry_filter, point_cloud_filter and apply_favorite. For a vague request with several filtered
+        layers, list them (filter_state) and ask which first; "all" or named layers: act.
+        """
         return await call("POST", "/filters/clear", _body(layers=layers))
 
     @mcp.tool(annotations=_write("Apply a favorite", idempotent=True))
