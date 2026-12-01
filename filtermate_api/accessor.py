@@ -783,8 +783,12 @@ class FilterMateAccessor(Protocol):
         ...
 
     def run_algorithm(self, algorithm_id: str, parameters: Optional[Dict[str, Any]] = None,
-                      names: Optional[Dict[str, str]] = None, share_values: bool = True) -> AlgorithmRun:
-        """Run an algorithm on project layers, its layers added to the project; raises FilterRejected when refused."""
+                      names: Optional[Dict[str, str]] = None, share_values: bool = True,
+                      agent_scripts_asked: bool = False) -> AlgorithmRun:
+        """Run an algorithm on project layers, its layers added to the project; raises FilterRejected when refused.
+
+        A script the agent wrote (or a model with such a step) is refused unless ``agent_scripts_asked``: only a caller
+        whose policy asks the user before each run of one (the chat, the MCP server of the plugin) says so."""
         ...
 
     def set_layer_style(self, layer: str, mode: str, **options: Any) -> StyleResult:
@@ -1226,7 +1230,8 @@ class InMemoryAccessor:
             {"name": "OUTPUT", "type": "sink", "description": "Buffered", "optional": False, "destination": "..."}])
 
     def run_algorithm(self, algorithm_id: str, parameters: Optional[Dict[str, Any]] = None,
-                      names: Optional[Dict[str, str]] = None, share_values: bool = True) -> AlgorithmRun:
+                      names: Optional[Dict[str, str]] = None, share_values: bool = True,
+                      agent_scripts_asked: bool = False) -> AlgorithmRun:
         self.describe_algorithm(algorithm_id)
         source = self._find(str((parameters or {}).get("INPUT", "")))
         if source is None:

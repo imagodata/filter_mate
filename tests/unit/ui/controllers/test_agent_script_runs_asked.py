@@ -38,6 +38,17 @@ def test_its_question_says_it_is_a_script_the_agent_wrote(ctrl_module, controlle
     assert WARNING not in controller._confirm_text(_call("run_algorithm", BUFFER))
 
 
+def test_its_card_never_says_undo_takes_it_back(ctrl_module, controller):  # noqa: F811
+    """Undo removes the layers the run made; what the code of the script did (files, settings, data) stays."""
+    controller._policy.agent_script = written_by_the_agent
+    mine = _call("run_algorithm", MINE)
+    assert "Undoable" not in controller._reversibility_text(mine)
+    assert "not what the code of the script did" in controller._reversibility_text(mine)
+    text = controller._confirm_text(mine)
+    assert "Undoable" not in text and "not what the code of the script did" in text
+    assert "Undoable" in controller._reversibility_text(_call("run_algorithm", BUFFER))
+
+
 def test_its_card_offers_yes_and_no_only(ctrl_module, controller):  # noqa: F811
     controller._policy.agent_script = written_by_the_agent
     assert controller._card_options(_call("run_algorithm", MINE)) == []

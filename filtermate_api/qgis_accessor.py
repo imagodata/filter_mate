@@ -173,6 +173,22 @@ def _refuse_protected(tool: str, arguments: Dict[str, Any]) -> None:
         raise LayerProtected(refusal)
 
 
+AGENT_SCRIPT_REFUSED = ("{} is a script the agent wrote, or a model with such a step: it runs only from the Processing "
+                        "toolbox of QGIS, or from the FilterMate chat, where the user is asked before each run.")
+
+
+def _refuse_agent_script(algorithm_id: str) -> None:
+    """Raise :class:`FilterRejected` when running ``algorithm_id`` runs a script the agent wrote, or when that cannot
+    be told (adapters/public_api/processing_install.py). Main thread."""
+    try:
+        written = bool(_plugin_module("adapters.public_api.processing_install").is_agent_script(algorithm_id))
+    except Exception:  # a registry going away, an algorithm that cannot be read: refused rather than run unchecked
+        logger.warning("Scripts of the agent not read", exc_info=True)
+        written = True
+    if written:
+        raise FilterRejected(AGENT_SCRIPT_REFUSED.format(repr(str(algorithm_id))))
+
+
 def _shown_name(reference: str) -> str:
     """The name of the layer ``reference`` designates by its id; ``reference`` itself otherwise. Main thread."""
     try:
@@ -415,9 +431,25 @@ class QGISFilterMateAccessor:
         return AlgorithmDescription(**self._processing("describe_algorithm", algorithm_id))
 
     def run_algorithm(self, algorithm_id: str, parameters: Optional[Dict[str, Any]] = None,
-                      names: Optional[Dict[str, str]] = None, share_values: bool = True) -> AlgorithmRun:
-        return AlgorithmRun(**self._processing("run_algorithm", algorithm_id, parameters=parameters, names=names,
-                                               share_values=share_values))
+                      names: Optional[Dict[str, str]] = None, share_values: bool = True,
+                      agent_scripts_asked: bool = False) -> AlgorithmRun:
+        """Run an algorithm; a script the agent wrote (or a model with such a step) only when ``agent_scripts_asked``.
+
+        Decided by Simon on 2026-12-01: such a script runs with the user's rights, so it runs from the Processing
+        toolbox, or from the chat (and the MCP server of the plugin), whose policy asks the user before each run and
+        says so here. A REST client, and the MCP server built on this API, are refused it; what cannot be told is
+        refused too. Checked on the main thread, in the same call as the run.
+        """
+        def call():
+            if not agent_scripts_asked:
+                _refuse_agent_script(algorithm_id)
+            tools = _plugin_module("adapters.public_api.processing_tools")
+            try:
+                return tools.run_algorithm(algorithm_id, parameters=parameters, names=names,
+                                           share_values=share_values)
+            except ValueError as exc:
+                raise FilterRejected(str(exc)) from None
+        return AlgorithmRun(**run_on_main_thread(call))
 
     def preview_filter(self, layer_name: str, expression: str) -> Optional[FilterPreview]:
         preview = self._introspect("preview_filter", layer_name, expression)

@@ -5503,6 +5503,9 @@ class AgentChatController(QObject):
             return card_texts.export_undo()
         if call.name == "export_layout":
             return card_texts.export_layout_undo()
+        policy = getattr(self, "_policy", None)
+        if policy is not None and policy.runs_agent_script(call.name, call.arguments):
+            return _tr("⚠ Undo removes the layers it made, not what the code of the script did.")
         risk = risk_of(spec) if spec is not None else OUTSIDE
         if risk == PROJECT:
             return _tr("↩ Undoable: Undo this turn takes it back.")
