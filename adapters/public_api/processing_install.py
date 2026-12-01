@@ -44,6 +44,25 @@ class Installed:
     runnable: str  # "" when the agent can run it
 
 
+NO_FOLDER, PROVIDER_MISSING, DID_NOT_LOAD, NAME_TAKEN = 'no_folder', 'provider_missing', 'did_not_load', 'name_taken'
+_SETTING_KEYS = {'processing_script': 'Processing/Configuration/SCRIPTS_FOLDERS',
+                 'model': 'Processing/Configuration/MODELS_FOLDER'}
+_PROFILE_FOLDERS = {'processing_script': 'scripts', 'model': 'models'}
+
+
+class InstallError(ValueError):
+    """A refusal or a failure of Install that the card says in the user's language.
+
+    ``reason`` is ``NO_FOLDER``, ``PROVIDER_MISSING``, ``DID_NOT_LOAD`` or ``NAME_TAKEN``; ``details`` the values its
+    sentence names. ``str()`` stays the English text the log and the model read.
+    """
+
+    def __init__(self, text: str, reason: str, **details: Any) -> None:
+        super().__init__(text)
+        self.reason = reason
+        self.details = details
+
+
 def _script_utils():
     from processing.script import ScriptUtils
     return ScriptUtils
@@ -97,8 +116,8 @@ def target_path(kind: str, name: str) -> str:
         folder = default
     if folder is None:
         what = 'scripts' if kind == 'processing_script' else 'models'
-        raise ValueError(f'no {what} folder Processing reads can be written: ' + ('; '.join(folders) or 'none is set')
-                         + '. Choose one in the Processing options')
+        raise InstallError(f'no {what} folder Processing reads can be written: ' + ('; '.join(folders) or 'none is set')
+                           + '. Choose one in the Processing options', NO_FOLDER, kind=kind, folders=tuple(folders))
     return os.path.join(os.path.abspath(folder), name + _SUFFIXES[kind])
 
 
@@ -117,15 +136,23 @@ def read_by_processing(path: str) -> bool:
     in a folder it reads for scripts, a ``.model3`` in one it reads for models, subfolders included. Loading a script
     runs its code: Save as… refuses such a file, Install is the way that asks first.
 
+    The folders of the Processing options are also read from the settings of QGIS, with the default folders of the
+    profile: with the Processing plugin turned off, or before it read its options, the folders it will read once it
+    starts are refused as well (2026-12-01).
+
     Raises:
-        ImportError: Processing is not loaded.
+        Exception: The folders could be read neither from Processing nor from the settings (the caller refuses).
     """
     suffix = os.path.splitext(str(path or ''))[1].lower()
     kind = next((kind for kind, known in _SUFFIXES.items() if known == suffix), None)
     if kind is None:
         return False
     target = _resolved(path)
-    for folder in _folders(kind)[0]:
+    try:
+        folders = list(_folders(kind)[0])
+    except ImportError:  # the plugin turned off: its options are still in the settings of QGIS
+        folders = []
+    for folder in folders + _setting_folders(kind):
         folder = str(folder or '').strip()
         if not folder:
             continue
@@ -136,6 +163,20 @@ def read_by_processing(path: str) -> bool:
         except ValueError:  # on another drive (Windows)
             continue
     return False
+
+
+def _setting_folders(kind: str) -> List[str]:
+    """The folders of the Processing options for ``kind`` as the settings of QGIS hold them (what the plugin reads
+    when it starts), and the default folder of the profile."""
+    from qgis.core import QgsApplication, QgsSettings
+    value = QgsSettings().value(_SETTING_KEYS[kind], '')
+    items = value if isinstance(value, (list, tuple)) else str(value or '').split(';')
+    folders = [str(item).strip() for item in items if str(item or '').strip()]
+    profile = getattr(QgsApplication, 'qgisSettingsDirPath', None)
+    base = profile() if callable(profile) else ''
+    if base:
+        folders.append(os.path.join(base, 'processing', _PROFILE_FOLDERS[kind]))
+    return folders
 
 
 def _script_source(name: str) -> Optional[str]:
@@ -261,7 +302,7 @@ def _heard(path: str):
 def _refresh(provider_id: str, path: str) -> Dict[str, List[str]]:
     provider = tools._registry().providerById(provider_id)
     if provider is None:
-        raise ValueError(f'the Processing provider {provider_id!r} is not loaded')
+        raise InstallError(f'the Processing provider {provider_id!r} is not loaded', PROVIDER_MISSING)
     with _heard(path) as heard:
         provider.refreshAlgorithms()
     return heard
@@ -304,15 +345,22 @@ def _undo(path: str, previous: Optional[bytes]) -> None:
             stream.write(previous)
 
 
-def _failed(provider_id: str, path: str, previous: Optional[bytes], why: str) -> ValueError:
+def _failed(provider_id: str, path: str, previous: Optional[bytes], why: str, algorithm: str = '',
+            source: str = '') -> InstallError:
     """Take the file back, reload without it, and say why it did not load. A script file removed leaves the record
-    (``_recorded`` forgets it); one put back stays recorded: asked at each run, the safe side."""
+    (``_recorded`` forgets it); one put back stays recorded: asked at each run, the safe side.
+
+    ``algorithm`` and ``source``: the name already in the toolbox and the file it comes from (``NAME_TAKEN``)."""
     _undo(path, previous)
     _recorded()
     _refresh(provider_id, path)
     name = os.path.basename(path)
-    return ValueError(f'did not load: {name}' + (f' ({why})' if why else '') + '; the file was removed'
-                      + (' and the previous one put back' if previous is not None else ''))
+    text = (f'did not load: {name}' + (f' ({why})' if why else '') + '; the file was removed'
+            + (' and the previous one put back' if previous is not None else ''))
+    if algorithm:
+        return InstallError(text, NAME_TAKEN, file=name, algorithm=algorithm, source=source,
+                            restored=previous is not None)
+    return InstallError(text, DID_NOT_LOAD, file=name, why=why, restored=previous is not None)
 
 
 def _runnable(algorithms) -> str:
@@ -332,7 +380,7 @@ def install_script(name: str, code: str, replace: bool = False) -> Installed:
     path = target_path('processing_script', name)
     provider = tools._registry().providerById('script')
     if provider is None:
-        raise ValueError("the Processing provider 'script' is not loaded")
+        raise InstallError("the Processing provider 'script' is not loaded", PROVIDER_MISSING)
     # Which file each algorithm of the toolbox came from, before: a name taken by another script is not ours.
     before = {algorithm.id(): _script_source(algorithm.name()) for algorithm in provider.algorithms()}
 
@@ -351,7 +399,7 @@ def install_script(name: str, code: str, replace: bool = False) -> Installed:
                   if before.get(algorithm.id()) and not _same(before[algorithm.id()], path)), None)
     if taken:
         raise _failed('script', path, previous, f'an algorithm named {loaded[0].name()!r} is already in the toolbox, '
-                      f'from {taken}')
+                      f'from {taken}', algorithm=loaded[0].name(), source=str(taken))
     return Installed(path, tuple(algorithm.id() for algorithm in loaded), _runnable(loaded))
 
 
@@ -375,10 +423,11 @@ def install_model(definition: Dict[str, Any], replace: bool = False) -> Installe
     heard = _refresh('model', path)
     algorithm = tools._registry().algorithmById('model:' + model.name())
     source = getattr(algorithm, 'sourceFilePath', None) if algorithm is not None else None
-    if algorithm is None or (callable(source) and source() and not _same(source(), path)):
-        why = (f'a model named {model.name()!r} is already in the toolbox, from {source()}' if algorithm is not None
-               else _reason(heard, path))
-        raise _failed('model', path, previous, why)
+    if algorithm is None:
+        raise _failed('model', path, previous, _reason(heard, path))
+    if callable(source) and source() and not _same(source(), path):
+        raise _failed('model', path, previous, f'a model named {model.name()!r} is already in the toolbox, from '
+                      f'{source()}', algorithm=model.name(), source=str(source()))
     return Installed(path, (algorithm.id(),), _runnable([algorithm]))
 
 

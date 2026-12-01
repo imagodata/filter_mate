@@ -230,8 +230,9 @@ def test_a_model_goes_to_the_first_models_folder_read_that_exists(world, tmp_pat
 def test_no_models_folder_read_can_be_written_refuses_install(world, tmp_path):
     # QGIS 3: once the setting is set, the models provider reads only its folders, never the default one.
     world.models_setting = str(tmp_path / "missing")
-    with pytest.raises(ValueError, match="no models folder Processing reads can be written"):
+    with pytest.raises(install.InstallError, match="no models folder Processing reads can be written") as caught:
         install.target_path("model", "buffered")
+    assert caught.value.reason == install.NO_FOLDER and caught.value.details["kind"] == "model"
 
 
 def test_no_scripts_folder_read_can_be_written_refuses_install(world, tmp_path):
@@ -308,8 +309,11 @@ def test_replace_writes_over_the_existing_file(world):
 
 
 def test_a_script_that_does_not_load_is_removed_and_says_why(world):
-    with pytest.raises(ValueError, match="did not load.*boom"):
+    with pytest.raises(install.InstallError, match="did not load.*boom") as caught:
         install.install_script("count_points", "RAISE\n")
+    assert caught.value.reason == install.DID_NOT_LOAD
+    assert caught.value.details["file"] == "count_points.py" and "boom" in caught.value.details["why"]
+    assert caught.value.details["restored"] is False
     assert not (world.scripts_default / "count_points.py").exists()
     assert world.refreshed == ["script", "script"]  # once with it, once without it
     assert _recorded() == []
@@ -359,8 +363,9 @@ def test_an_exception_raised_elsewhere_during_the_reload_reaches_the_hook_of_qgi
 def test_a_failed_replace_puts_the_previous_file_back_and_keeps_it_recorded(world):
     existing = world.scripts_default / "count_points.py"
     existing.write_text("NAME = 'mine'\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="did not load"):
+    with pytest.raises(install.InstallError, match="did not load") as caught:
         install.install_script("count_points", "RAISE\n", replace=True)
+    assert caught.value.details["restored"] is True
     assert existing.read_text(encoding="utf-8") == "NAME = 'mine'\n"
     assert _recorded() == [str(existing)]  # the safe side: each run of the file put back is asked
 
@@ -401,8 +406,10 @@ def test_a_name_already_in_the_toolbox_from_another_file_is_not_installed(world)
     other.write_text("NAME = 'count'\n", encoding="utf-8")
     world.refresh("script")
     world.refreshed.clear()
-    with pytest.raises(ValueError, match="did not load.*already.*a_theirs.py"):
+    with pytest.raises(install.InstallError, match="did not load.*already.*a_theirs.py") as caught:
         install.install_script("z_mine", "NAME = 'count'\n")
+    assert caught.value.reason == install.NAME_TAKEN
+    assert caught.value.details["algorithm"] == "count" and caught.value.details["source"] == str(other)
     assert not (world.scripts_default / "z_mine.py").exists()
     assert world.sources["count"] == str(other)  # the reload without it gives the toolbox back to theirs
     assert _recorded() == []
@@ -561,10 +568,45 @@ def test_read_by_processing_reads_the_default_scripts_folder_and_links(world, tm
     assert install.read_by_processing(str(link / "mine.py")) is True
 
 
-def test_read_by_processing_without_processing_raises(world, monkeypatch):
+def test_read_by_processing_without_processing_reads_the_options_kept_in_the_settings(world, monkeypatch, tmp_path):
+    """2026-12-01: with the plugin turned off, its folders are those it will read once it starts."""
     monkeypatch.setitem(sys.modules, "processing", None)
     monkeypatch.setitem(sys.modules, "processing.script", None)
-    with pytest.raises(ImportError):
+    monkeypatch.setitem(sys.modules, "processing.modeler", None)
+    monkeypatch.setitem(sys.modules, "processing.modeler.ModelerUtils", None)
+    (tmp_path / "team" / "sub").mkdir(parents=True)
+    _Settings.store["Processing/Configuration/SCRIPTS_FOLDERS"] = str(tmp_path / "missing") + ";" + str(tmp_path / "team")
+    _Settings.store["Processing/Configuration/MODELS_FOLDER"] = str(tmp_path / "chains")
+    assert install.read_by_processing(str(tmp_path / "team" / "sub" / "mine.py")) is True
+    assert install.read_by_processing(str(tmp_path / "chains" / "a.model3")) is True
+    assert install.read_by_processing(str(tmp_path / "elsewhere" / "mine.py")) is False
+    assert install.read_by_processing(str(tmp_path / "team" / "notes.txt")) is False
+
+
+def test_read_by_processing_before_processing_read_its_options_still_sees_them(world, tmp_path):
+    """The plugin not started yet: ScriptUtils gives only its default folder; the settings name the others."""
+    (tmp_path / "team").mkdir()
+    _Settings.store["Processing/Configuration/SCRIPTS_FOLDERS"] = [str(tmp_path / "team")]  # a list, as QSettings may
+    assert install.read_by_processing(str(tmp_path / "team" / "mine.py")) is True
+
+
+def test_read_by_processing_reads_the_default_folders_of_the_profile(world, monkeypatch, tmp_path):
+    core = sys.modules["qgis.core"]
+    monkeypatch.setattr(core, "QgsApplication", SimpleNamespace(
+        messageLog=core.QgsApplication.messageLog, qgisSettingsDirPath=lambda: str(tmp_path / "profile2")),
+        raising=False)
+    monkeypatch.setitem(sys.modules, "processing", None)
+    monkeypatch.setitem(sys.modules, "processing.script", None)
+    monkeypatch.setitem(sys.modules, "processing.modeler", None)
+    monkeypatch.setitem(sys.modules, "processing.modeler.ModelerUtils", None)
+    assert install.read_by_processing(str(tmp_path / "profile2" / "processing" / "scripts" / "mine.py")) is True
+    assert install.read_by_processing(str(tmp_path / "profile2" / "processing" / "models" / "m.model3")) is True
+
+
+def test_read_by_processing_that_cannot_read_anything_raises(world, monkeypatch):
+    """Processing half loaded and the settings unreadable: the caller refuses (agent_chat_controller)."""
+    monkeypatch.setattr(install, "_folders", lambda kind: (_ for _ in ()).throw(RuntimeError("half loaded")))
+    with pytest.raises(RuntimeError):
         install.read_by_processing("/somewhere/mine.py")
 
 
