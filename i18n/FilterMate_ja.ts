@@ -16657,6 +16657,39 @@ Folder: {6}</source>
     </message>
 </context>
 <context>
+    <name>UnfilterMenuController</name>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="264"/>
+        <source>Last agent request ({names})</source>
+        <translation>エージェントの直近のリクエスト ({names})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="295"/>
+        <source>derived source</source>
+        <translation>派生ソース</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="308"/>
+        <source>Unfiltered: {names}</source>
+        <translation>フィルタを解除しました: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="203"/>
+        <source>No active filter</source>
+        <translation>有効なフィルタはありません</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="279"/>
+        <source>Unfilter the selection</source>
+        <translation>選択したレイヤのフィルタを解除</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
+        <source>All filtered layers ({count})</source>
+        <translation>フィルタ済みのすべてのレイヤ ({count})</translation>
+    </message>
+</context>
+<context>
     <name>UrlType</name>
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="572"/>

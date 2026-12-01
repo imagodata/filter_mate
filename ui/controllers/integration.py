@@ -220,6 +220,13 @@ class ControllerIntegration:
             except Exception as e:  # never in the way of the rest of the teardown
                 logger.error(f"Error during history teardown: {e}")
 
+        unfilter_menu = getattr(self._dockwidget, "_unfilter_menu", None)
+        if unfilter_menu is not None:  # its connections to the project and the button
+            try:
+                unfilter_menu.teardown()
+            except Exception as e:  # never in the way of the rest of the teardown
+                logger.error(f"Error during unfilter menu teardown: {e}")
+
         compare = getattr(self, "_compare_controller", None)
         self._compare_controller = None
         if compare is not None:

@@ -796,13 +796,53 @@ def s_setup_wizard_check():
           any(chips[-1:] == ['Project'] for chips in STATE['wizard_asked'])
           and 'Remember "Do not ask again for this project"' in STATE['wizard_labels']
           and not any('remember_answers' in row for row in STATE['wizard_rows']), str(STATE['wizard_asked']))
-    check('FILTERING off: its header and buttons hidden, the source layer chooser at the top of EXPLORING',
+    check('FILTERING off: its header and Filter hidden, Unfilter kept, the source layer chooser at the top of EXPLORING',
           not d._fm_sections.section_shown('filtering') and d.pushButton_action_filter.isHidden()
-          and d.pushButton_action_unfilter.isHidden() and d.frame_exploring.isAncestorOf(combo)
+          and not d.pushButton_action_unfilter.isHidden() and d.frame_exploring.isAncestorOf(combo)
           and d.frame_exploring.isAncestorOf(auto) and not combo.isHidden() and not d.FILTERING.isAncestorOf(combo),
-          f"shown={d._fm_sections.section_shown('filtering')} combo parent={combo.parentWidget().objectName()}")
+          f"shown={d._fm_sections.section_shown('filtering')} combo parent={combo.parentWidget().objectName()} "
+          f"unfilter hidden={d.pushButton_action_unfilter.isHidden()}")
+    check('unfilter button: greyed while nothing is filtered (after the debounce of its refresh)',
+          not any(layer_filtered(item) for item in project.mapLayers().values())
+          and not d.pushButton_action_unfilter.isEnabled(),
+          f"enabled={d.pushButton_action_unfilter.isEnabled()}")
+
+
+def layer_filtered(item):
+    return bool(getattr(item, 'subsetString', lambda: '')())
+
+
+def s_unfilter_off_setup():
+    """FILTERING is still off: a second vector layer, so that two layers can carry a filter."""
+    second = QgsVectorLayer(M['zones'] + '|layername=zones', 'zones_b', 'ogr')
+    project.addMapLayer(second)
+    return lambda: registered('zones_b') and tasks_idle()
+
+
+def s_unfilter_off_filter():
+    layer('zones').setSubsetString('"name" IS NOT NULL')  # the real subsetStringChanged path
+    return waits(0.4)
+
+
+def s_unfilter_off_check():
+    d = dock()
+    button, menu_controller = d.pushButton_action_unfilter, d._unfilter_menu
+    check('unfilter button: wakes up once a layer is filtered (subsetStringChanged)', button.isEnabled(),
+          f"enabled={button.isEnabled()} tip={button.toolTip()!r}")
+    layer('zones_b').setSubsetString('"name" IS NOT NULL')
+    rows = menu_controller._rows()
+    menu = menu_controller._build_menu(rows, [], parent=None)
+    texts = [action.text() for action in menu.actions() if not action.isSeparator()]
+    boxes = [action for action in menu.actions() if action.isCheckable()]
+    check('FILTERING off, two layers filtered: the menu lists both, with "All filtered layers (2)"',
+          len(rows) == 2 and len(boxes) == 2 and 'All filtered layers (2)' in texts
+          and {box.text() for box in boxes} == {'zones', 'zones_b'}, f"rows={len(rows)} texts={texts}")
+    menu.deleteLater()
+    for name in ('zones', 'zones_b'):  # the project as the next steps expect it
+        layer(name).setSubsetString('')
+    project.removeMapLayer(layer('zones_b').id())
     STATE['wizard_reverted'] = agent_chat()._wizard.revert()  # the link after Apply puts FILTERING back
-    return waits(0.5)
+    return waits(0.5, tasks_idle)
 
 
 def s_setup_wizard_back_check():
@@ -916,6 +956,18 @@ def s_vector_filter():
         ctrl._smoke_traced = True
     run_task('filter')
     return lambda: layer('dem').source().endswith('.vrt') and tasks_idle()
+
+
+def s_unfilter_clip_wait():
+    return waits(0.4)  # the button reads the layers 150 ms after the last signal
+
+
+def s_unfilter_clip_check():
+    """The clip of the raster (setDataSource on the same layer: dataSourceChanged, no subset string) wakes the button."""
+    button = dock().pushButton_action_unfilter
+    check('unfilter button: wakes up once a raster is clipped (dataSourceChanged, no subset string)',
+          layer('dem').source().endswith('.vrt') and button.isEnabled(),
+          f"source={layer('dem').source()[-30:]} enabled={button.isEnabled()}")
 
 
 def s_compare_check():
@@ -2975,8 +3027,9 @@ def s_section_detach():
     filtering = [name for name in FILTERING_ACTIONS if action_button(name) is not None]
     check('panels: its buttons went with it', all(panel.isAncestorOf(action_button(name)) for name in filtering)
           and all(action_button(name).isVisible() for name in filtering))
+    # Unfilter is greyed while no layer is filtered (UnfilterMenuController): it acts once one is.
     check('panels: they act with nothing open in the dock', action_button('filter').isEnabled()
-          and action_button('unfilter').isEnabled() and d.filtering_detached)
+          and action_button('unfilter').isEnabled() == bool(d._unfilter_menu._rows()) and d.filtering_detached)
     # The remaining export actions need no bar while EXPORTING is folded.
     check('panels: the other buttons stay in the bar of the dock, not shown while none of them acts',
           not d.frame_actions.isVisible() and action_button('export').parentWidget() is d.frame_actions
@@ -3607,14 +3660,14 @@ def s_section_off():
           changed == ['filtering'] and panels.detached() == () and not bottom_header(d.FILTERING).isVisible()
           and QSettings().value(DETACHED_KEY) == 'filtering' and not panels.can_detach('filtering')
           and d.isAncestorOf(d.FILTERING), f"changed={changed} apart={panels.detached()}")
-    check('off: Filter and Unfilter go, Undo and Redo stay in the bar of the dock',
-          not action_button('filter').isVisible() and not action_button('unfilter').isVisible()
+    check('off: Filter goes, Unfilter, Undo and Redo stay in the bar of the dock',
+          not action_button('filter').isVisible() and action_button('unfilter').isVisible()
           and action_button('undo_filter').isVisible() and action_button('undo_filter').parentWidget() is d.frame_actions,
           str(actions_shown()))
     manager.set_position('sections')
     QApplication.processEvents()
-    kept = [name for name in ('undo_filter', 'redo_filter', 'compare') if name in SECTION['all']]
-    check('off: with the buttons under their section, Undo, Redo and Compare stay in a bar', d.frame_actions.isVisible()
+    kept = [name for name in ('undo_filter', 'redo_filter', 'unfilter', 'compare') if name in SECTION['all']]
+    check('off: with the buttons under their section, Undo, Redo, Unfilter and Compare stay in a bar', d.frame_actions.isVisible()
           and actions_shown() == kept, str(actions_shown()))
     manager.set_position(SECTION['position'])
     QApplication.processEvents()
@@ -8887,10 +8940,10 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          s_agent_settings_card_check, s_agent_settings_link_check, s_agent_settings_profile_check,
          s_agent_skill_from_profile_check,
          s_agent_setup_offer_check, s_setup_wizard, s_setup_wizard_apply, s_setup_wizard_check,
-         s_setup_wizard_back_check,
+         s_unfilter_off_setup, s_unfilter_off_filter, s_unfilter_off_check, s_setup_wizard_back_check,
          s_qt6_enums_check, s_pick_before_late_refresh,
          s_late_refresh_check,
-         s_vector_source, s_vector_select, s_vector_filter, s_compare_check, s_compare_off_check, s_compare_pin,
+         s_vector_source, s_vector_select, s_vector_filter, s_unfilter_clip_wait, s_unfilter_clip_check, s_compare_check, s_compare_off_check, s_compare_pin,
          s_compare_pin_check, s_history_check, s_vector_check,
          s_vector_undo_check,
          s_user_pick_after_undo_check,
