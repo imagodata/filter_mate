@@ -410,9 +410,11 @@ class _Blocks:
         self.codes: List[Tuple[str, str]] = []
 
     def _code(self, lines: List[str], language: str = '') -> str:
+        while lines and not lines[-1].strip():  # blank lines after the code are not part of it
+            lines = lines[:-1]
         shown_language = html.escape(language[:32])
         links = ''
-        if len(lines) >= MIN_CODE_LINES:
+        if sum(1 for line in lines if line.strip()) >= MIN_CODE_LINES:
             number = len(self.codes)
             self.codes.append((language, '\n'.join(lines)))
             accent = self.colors.get('accent', '')

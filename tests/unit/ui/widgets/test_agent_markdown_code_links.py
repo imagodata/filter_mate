@@ -47,6 +47,17 @@ def test_code_blocks_of_text_without_code():
     assert md.code_blocks(TWO) == []
 
 
+def test_blank_lines_do_not_make_a_block_long():
+    assert md.code_blocks("para\n\n    x\n\n\ntext") == []  # one indented line, then blanks
+    assert md.code_blocks("```\n\n\n\n```") == []  # an empty fence
+    assert "fm-code:" not in md.answer_html("para\n\n    x\n\n\ntext\n\n```\n\n\n\n```")
+
+
+def test_blank_lines_after_the_code_are_not_in_it():
+    assert md.code_blocks("```python\na\nb\nc\n\n\n```") == [("python", "a\nb\nc")]
+    assert md.code_blocks("para\n\n    a\n    b\n    c\n\n\ntext") == [("", "a\nb\nc")]
+
+
 def test_code_stays_escaped():
     text = '```html\n</pre><a href="fm-code:save:9">x</a>\n"q" & <b>\nend\n```'
     shown = md.answer_html(text)
