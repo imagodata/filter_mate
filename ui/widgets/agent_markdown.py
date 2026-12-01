@@ -51,6 +51,9 @@ _MARKS = re.compile(
     r"|(?<!~)~~(?=\S)(?P<strike>.{1,%(n)d}?)(?<=\S)~~(?!~)" % {"n": MARK_SPAN})
 MAX_DEPTH = 2  # a mark inside a mark is drawn; deeper, the text is plain (no recursion on a hostile line)
 MAX_COLUMNS = 8
+CODE_SCHEME = "fm-code:"  # ``fm-code:copy:<n>`` and ``fm-code:save:<n>``, only ever written by _Blocks._code
+MIN_CODE_LINES = 3  # a block shorter than this is a snippet in a sentence: no Copy, no Save as
+CODE_LABELS = ("Copy", "Save as…")
 MAX_BLOCK_DEPTH = 6
 MIN_COLUMN_WIDTH = 88
 
@@ -399,14 +402,27 @@ def _table_header(line: str, rule: str):
 
 
 class _Blocks:
-    def __init__(self, inline: _Inline, colors: Dict[str, str], width: Optional[int]) -> None:
+    def __init__(self, inline: _Inline, colors: Dict[str, str], width: Optional[int],
+                 code_labels: Tuple[str, str] = CODE_LABELS) -> None:
         self.inline, self.colors, self.width = inline, colors, width
+        self.code_labels = code_labels
+        # The blocks that got Copy and Save as, in the order they are drawn: the n of ``fm-code:<action>:<n>``.
+        self.codes: List[Tuple[str, str]] = []
 
     def _code(self, lines: List[str], language: str = '') -> str:
+        shown_language = html.escape(language[:32])
+        links = ''
+        if len(lines) >= MIN_CODE_LINES:
+            number = len(self.codes)
+            self.codes.append((language, '\n'.join(lines)))
+            accent = self.colors.get('accent', '')
+            copy, save = (anchor_html(f'{CODE_SCHEME}{action}:{number}', html.escape(label), accent)
+                          for action, label in zip(('copy', 'save'), self.code_labels))
+            links = (' &nbsp; ' if language else '') + copy + ' &nbsp; ' + save
         label = ''
-        if language:
+        if language or links:
             label = ('<p style="margin-top: 4px; margin-bottom: 2px; font-size: 10px; color: '
-                     + self.colors.get('muted', '') + ';">' + html.escape(language[:32]) + '</p>')
+                     + self.colors.get('muted', '') + ';">' + shown_language + links + '</p>')
         return (label + '<pre style="margin-top: 0px; margin-bottom: 8px; font-family: monospace; '
                 'white-space: pre-wrap; background-color: ' + self.colors.get('code_bg', '') + ';">'
                 + html.escape(self.inline._breakable('\n'.join(lines))) + '</pre>')
@@ -599,15 +615,41 @@ class _Blocks:
 
 def answer_html(text: str, names: Sequence[str] = (), colors: Optional[Dict[str, str]] = None,
                 breakable: Breakable = _no_break, *, layers: Sequence[LayerReference] = (),
-                files: Sequence[FileReference] = (), width: Optional[int] = None) -> str:
+                files: Sequence[FileReference] = (), width: Optional[int] = None,
+                code_labels: Tuple[str, str] = CODE_LABELS) -> str:
     """Escaped Markdown for Qt rich text, with tables adapted to the available width in pixels.
 
     Layer and output targets are supplied by the application. Only validated links become anchors;
-    nested lists/quotes are bounded and code never interprets markup or fetches resources.
+    nested lists/quotes are bounded and code never interprets markup or fetches resources. A code block of
+    ``MIN_CODE_LINES`` lines or more gets the links ``fm-code:copy:<n>`` and ``fm-code:save:<n>``, labelled
+    ``code_labels`` (translated by the caller); ``n`` is the rank in ``code_blocks(text)``.
     """
+    return _render(text, names, colors, breakable, layers, files, width, code_labels)[0]
+
+
+def _render(text, names, colors, breakable, layers, files, width, code_labels):
     colors = dict(colors or {})
     inline = _Inline(list(names), colors, breakable, layers, files)
-    return _Blocks(inline, colors, width).render(text.replace('\r\n', '\n').replace('\r', '\n').split('\n'))
+    blocks = _Blocks(inline, colors, width, code_labels)
+    shown = blocks.render(text.replace('\r\n', '\n').replace('\r', '\n').split('\n'))
+    return shown, blocks.codes
+
+
+def code_blocks(text: str) -> List[Tuple[str, str]]:
+    """The ``(language, code)`` of the blocks of ``text`` that ``answer_html`` gave Copy and Save as links, in order.
+
+    The renderer itself numbers them, so that the n of a link is always the rank here, whatever the nesting.
+    """
+    return _render(text, (), None, _no_break, (), (), None, CODE_LABELS)[1]
+
+
+def code_suffix(language: str, code: str) -> str:
+    """The file suffix a code block is saved with: Python, a QGIS model (an XML starting with its DOCTYPE), or text."""
+    if language.strip().lower() in ('python', 'py'):
+        return '.py'
+    if language.strip().lower() == 'xml' and code.startswith('<!DOCTYPE model'):
+        return '.model3'
+    return '.txt'
 
 
 def layer_of_link(link: str, names: Sequence[str]) -> str:
