@@ -7,7 +7,8 @@ the provider reloads, and the install counts only when an algorithm from that fi
 in the toolbox. If none is, the file is removed (a replaced file is put back) and the error says why, with the last
 message QGIS gave. Loading is the first time the code of a script runs.
 
-The paths of the scripts installed here are kept in the settings of QGIS: a script loaded from such a path (as the
+The paths of the scripts installed here are kept in the settings of QGIS, from before the script first loads, and
+forgotten only once their file is surely gone: a script loaded from such a path (as the
 registry of ScriptUtils says, or as the file its code was read from says) is one the agent wrote, even after the user
 edits it, and the agent asks before each run of it (or of a model with such a step).
 Models are not recorded: they chain installed algorithms and hold no code.
@@ -25,6 +26,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
+from ...core.agent.code_checks import reserved_name
 from . import processing_tools as tools
 from .processing_models import _identifier, build_model
 
@@ -86,6 +88,8 @@ def target_path(kind: str, name: str) -> str:
     if kind not in _SUFFIXES:
         raise ValueError(f'only a processing_script or a model is installed, not {kind!r}')
     _identifier(name, 'name')
+    if reserved_name(name):
+        raise ValueError(f'name: {name} is the name of a device on Windows, choose another')
     folders, default = _folders(kind)
     folders = [item for item in (str(item or '').strip() for item in folders) if item]
     folder = next((item for item in folders if os.path.isdir(item) and os.access(item, os.W_OK)), None)
@@ -101,7 +105,37 @@ def target_path(kind: str, name: str) -> str:
 def _same(first: Optional[str], second: Optional[str]) -> bool:
     if not first or not second:
         return False
-    return os.path.normcase(os.path.realpath(first)) == os.path.normcase(os.path.realpath(second))
+    return _resolved(first) == _resolved(second)
+
+
+def _resolved(path: str) -> str:
+    return os.path.normcase(os.path.realpath(path))
+
+
+def read_by_processing(path: str) -> bool:
+    """Whether Processing loads the file at ``path`` at its next start or refresh, without asking anything: a ``.py``
+    in a folder it reads for scripts, a ``.model3`` in one it reads for models, subfolders included. Loading a script
+    runs its code: Save as… refuses such a file, Install is the way that asks first.
+
+    Raises:
+        ImportError: Processing is not loaded.
+    """
+    suffix = os.path.splitext(str(path or ''))[1].lower()
+    kind = next((kind for kind, known in _SUFFIXES.items() if known == suffix), None)
+    if kind is None:
+        return False
+    target = _resolved(path)
+    for folder in _folders(kind)[0]:
+        folder = str(folder or '').strip()
+        if not folder:
+            continue
+        folder = _resolved(folder)
+        try:
+            if os.path.commonpath([target, folder]) == folder:
+                return True
+        except ValueError:  # on another drive (Windows)
+            continue
+    return False
 
 
 def _script_source(name: str) -> Optional[str]:
@@ -114,15 +148,22 @@ def _script_source(name: str) -> Optional[str]:
 
 # --- the record of the scripts the agent wrote -------------------------------------------------------------------
 
+def _gone(path: str) -> bool:
+    """Whether the file is surely gone: its folder can be read and the file is not in it. A folder out of reach (a
+    network share offline, a removable drive taken out) says nothing: the file may come back with it."""
+    folder = os.path.dirname(path)
+    return os.path.isdir(folder) and os.access(folder, os.R_OK | os.X_OK) and not os.path.isfile(path)
+
+
 def _recorded() -> List[str]:
-    """The paths of the scripts installed here whose file is still there; the others are forgotten."""
+    """The paths of the scripts installed here, but those whose file is surely gone (``_gone``): they are forgotten."""
     from qgis.core import QgsSettings
     settings = QgsSettings()
     value = settings.value(RECORD_KEY, [])
     if isinstance(value, str):  # QSettings gives a list of one as its only text
         value = [value] if value else []
     paths = [str(item) for item in value or [] if item]
-    kept = [path for path in paths if os.path.isfile(path)]
+    kept = [path for path in paths if not _gone(path)]
     if kept != paths:
         settings.setValue(RECORD_KEY, kept)
     return kept
@@ -264,8 +305,10 @@ def _undo(path: str, previous: Optional[bytes]) -> None:
 
 
 def _failed(provider_id: str, path: str, previous: Optional[bytes], why: str) -> ValueError:
-    """Take the file back, reload without it, and say why it did not load."""
+    """Take the file back, reload without it, and say why it did not load. A script file removed leaves the record
+    (``_recorded`` forgets it); one put back stays recorded: asked at each run, the safe side."""
     _undo(path, previous)
+    _recorded()
     _refresh(provider_id, path)
     name = os.path.basename(path)
     return ValueError(f'did not load: {name}' + (f' ({why})' if why else '') + '; the file was removed'
@@ -297,6 +340,9 @@ def install_script(name: str, code: str, replace: bool = False) -> Installed:
         with open(target, 'w' if replace else 'x', encoding='utf-8') as stream:
             stream.write(code)
     previous = _write(path, write, replace)
+    # Recorded before its code first runs (the reload): a crash while it loads, or a file that cannot be removed
+    # after (locked on Windows), leaves a script that loads at the next start, and each run of it is asked.
+    _record(path)
     heard = _refresh('script', path)
     loaded = [algorithm for algorithm in provider.algorithms() if _same(_script_source(algorithm.name()), path)]
     if not loaded:
@@ -306,7 +352,6 @@ def install_script(name: str, code: str, replace: bool = False) -> Installed:
     if taken:
         raise _failed('script', path, previous, f'an algorithm named {loaded[0].name()!r} is already in the toolbox, '
                       f'from {taken}')
-    _record(path)
     return Installed(path, tuple(algorithm.id() for algorithm in loaded), _runnable(loaded))
 
 
@@ -340,8 +385,14 @@ def install_model(definition: Dict[str, Any], replace: bool = False) -> Installe
 def model_text(definition: Dict[str, Any]) -> str:
     """The ``.model3`` XML of the definition, as Install writes it (for Copy and Save as…).
 
+    Written by ``QgsProcessingModelAlgorithm.toFile`` in a temporary folder, then read back: the same document made in
+    memory from Python (``QgsXmlUtils.writeVariant(model.toVariant(), …)``) is not the same on QGIS 4, where PyQt6
+    turns some values of the variant map into invalid ones (``qgis_version``, ``outputGroup``; checked 2026-12-01).
+
     Raises:
         ValueError: The definition is refused by ``build_model``.
+        OSError: The temporary file could not be written or read (no room, a temporary folder that cannot be
+            written).
     """
     model = build_model(definition)
     with tempfile.TemporaryDirectory(prefix='filtermate_model_') as folder:

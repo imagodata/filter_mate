@@ -874,6 +874,11 @@ Il servizio viene letto in background: la copia può essere annullata. Sei d'acc
         <translation>Impossibile salvare il codice: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing legge questa cartella e caricherebbe il file senza chiedere: scegli un'altra cartella. Per aggiungere uno script alla casella degli strumenti, usa Installa, che chiede prima.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

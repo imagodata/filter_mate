@@ -874,6 +874,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
         <translation>코드를 저장할 수 없습니다: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing은 이 폴더를 읽으며 묻지 않고 파일을 불러옵니다. 다른 폴더를 선택하세요. 도구상자에 스크립트를 추가하려면 먼저 확인하는 설치를 사용하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

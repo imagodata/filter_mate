@@ -874,6 +874,11 @@ Tjänsten läses i bakgrunden: kopieringen kan avbrytas. Godkänner du det?</tra
         <translation>Koden kunde inte sparas: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing läser den här mappen och skulle läsa in filen utan att fråga: välj en annan mapp. Använd Installera, som frågar först, för att lägga till ett skript i verktygslådan.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

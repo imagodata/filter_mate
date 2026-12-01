@@ -874,6 +874,11 @@ The service is read in the background: the copy can be cancelled. Do you agree?<
         <translation>कोड सहेजा नहीं जा सका: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing इस फ़ोल्डर को पढ़ता है और फ़ाइल को बिना पूछे लोड कर देगा: कोई दूसरा फ़ोल्डर चुनें। टूलबॉक्स में स्क्रिप्ट जोड़ने के लिए इंस्टॉल का उपयोग करें, जो पहले पूछता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

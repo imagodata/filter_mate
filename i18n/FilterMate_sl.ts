@@ -874,6 +874,11 @@ Storitev se bere v ozadju: kopiranje je mogoče preklicati. Se strinjate?</trans
         <translation>Kode ni bilo mogoče shraniti: {}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="5046"/>
+        <source>Processing reads this folder and would load the file without asking: choose another folder. To add a script to the toolbox, use Install, which asks first.</source>
+        <translation>Processing bere to mapo in bi datoteko naložil brez vprašanja: izberite drugo mapo. Če želite skript dodati v orodjarno, uporabite Namesti, ki najprej vpraša.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4945"/>
         <source>This Processing script was written by the agent. Once installed, it runs with your rights when QGIS loads it and at each run; the agent asks you before each run of it.
 

@@ -206,8 +206,11 @@ class CodeCard(QFrame):
         view.setReadOnly(True)
         view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         mono = QFont()
-        mono.setFamilies(MONOSPACE_FAMILIES)  # the first one installed; the hint picks a real monospace if none is
-        mono.setStyleHint(QFont.StyleHint.Monospace)
+        if hasattr(mono, "setFamilies"):  # Qt 5.13: the first one installed
+            mono.setFamilies(MONOSPACE_FAMILIES)
+        else:  # Qt 5.12 (some builds of QGIS 3.22)
+            mono.setFamily("monospace")
+        mono.setStyleHint(QFont.StyleHint.Monospace)  # a real monospace when none of the families is installed
         view.setFont(mono)
         view.setTabStopDistance(view.fontMetrics().horizontalAdvance(" ") * 4)
         self._highlighter = PythonHighlighter(view.document(), dark)

@@ -115,6 +115,34 @@ def test_a_recipe_asks_again_a_script_installed_while_its_list_was_asked(ctrl_mo
     assert "script:mine" in alone and WARNING in alone
 
 
+def test_a_recipe_asks_again_a_script_installed_while_its_own_question_waited(ctrl_module, controller,  # noqa: F811
+                                                                            monkeypatch):
+    from .test_agent_chat_lifecycle import SETTINGS
+    installed = []
+
+    def check(algorithm_id):
+        return bool(installed) and algorithm_id == "script:mine"
+
+    monkeypatch.setattr(ctrl_module, "_agent_script", check)
+    controller._policy.agent_script = check
+    monkeypatch.setattr(SETTINGS, "rules", {"run_algorithm": "ask"})
+    asked, ran = [], []
+
+    def answer(title, text):
+        asked.append(text)
+        installed.append(True)  # Install clicked while the question waited
+        return len(asked) == 1  # yes to the question without its warning, no to the one with it
+
+    controller._ask_user = answer
+    _recipe_tools(monkeypatch, controller, ran, names=("run_algorithm",))
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [
+        {"tool": "run_algorithm", "arguments": dict(MINE), "label": "z"}]}]
+    controller.run_recipe("r1")
+    assert ran == []
+    first, again = asked
+    assert WARNING not in first and WARNING in again
+
+
 def test_another_application_is_asked_it_too(monkeypatch):
     from core.agent.permissions import ASK, REFUSE, RUN
     from core.agent.tool_catalog import chat_tools

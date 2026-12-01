@@ -6,6 +6,7 @@ Install asks first for a script (the agent wrote it: it runs with the user's rig
 file, and the model is told on its next request what was installed. Save as… writes where the user chooses, never
 in a QGIS profile. The Copy and Save as links of a code block of an answer use the same ways, never Install.
 """
+import os
 import sys
 import types
 from unittest.mock import MagicMock
@@ -58,6 +59,7 @@ def chat(ctrl_module, controller, monkeypatch, tmp_path):  # noqa: F811
     module = ctrl_module
     state = types.SimpleNamespace(available=True, installs=[], exists=False, fails=None, refused=None, cards=[],
                                   clipboard=[], saved_as=str(tmp_path / "chosen" / "buffered"), folders=[],
+                                  read=[], read_fails=None, no_target=None,
                                   installed=Installed(str(tmp_path / "scripts" / "buffered.py"),
                                                       ("script:buffered",), ""))
     (tmp_path / "chosen").mkdir()
@@ -76,7 +78,19 @@ def chat(ctrl_module, controller, monkeypatch, tmp_path):  # noqa: F811
         if state.refused:
             raise ValueError(state.refused)
         return object()
+
+    def target_path(kind, name):
+        if state.no_target is not None:
+            raise ValueError(state.no_target)
+        return str(tmp_path / "scripts" / (name + ".py"))
+
+    def read_by_processing(path):
+        """The folders Processing reads (state.read), subfolders included, as processing_install says."""
+        if state.read_fails is not None:
+            raise state.read_fails
+        return any(os.path.commonpath([path, folder]) == folder for folder in map(str, state.read))
     _module(monkeypatch, ".adapters.public_api.processing_install", processing_available=lambda: state.available,
+            target_path=target_path, read_by_processing=read_by_processing,
             install_script=lambda name, code, replace=False: install("script")(name, code, replace=replace),
             install_model=lambda definition, replace=False: install("model")(definition, replace=replace),
             model_text=lambda definition: "<!DOCTYPE model>\n<Option/>")
@@ -185,6 +199,43 @@ def test_show_code_without_processing_is_not_installable(chat):
     assert answer["installable"] is False
     card, = chat.state.cards
     assert card.install is None and card.save is not None and card.copy is not None
+
+
+def test_a_script_no_folder_of_processing_can_take_is_not_installable_and_says_why(chat):
+    chat.state.no_target = "no scripts folder Processing reads can be written: /ro. Choose one in the Processing options"
+    answer = chat.show(script())
+    assert answer["installable"] is False and "no scripts folder" in answer["not_installable"]
+    assert chat.state.cards[0].install is None
+
+
+@pytest.mark.parametrize("name", ["CON", "nul", "Com1", "lpt9", "aux", "PRN"])
+def test_a_name_windows_keeps_for_a_device_draws_no_card(chat, name):
+    with pytest.raises(chat.module.ToolFailure, match="device on Windows"):
+        chat.show(script(name=name))
+    assert chat.state.cards == []
+
+
+def test_a_card_that_cannot_be_drawn_shows_the_code_as_a_block_of_the_answer(chat):
+    """The model was told the code is shown: when the card fails (an old Qt), the code is shown all the same."""
+    def broken(*arguments):
+        raise AttributeError("'QFont' object has no attribute 'setFamilies'")
+    chat.controller.panel.add_code = broken
+    chat.controller.panel.add_text.reset_mock()
+    chat.show(script())
+    shown = "".join(call.args[0] for call in chat.controller.panel.add_text.call_args_list)
+    assert "```python\n" + SCRIPT.rstrip() + "\n```" in shown and "buffered" in shown
+    assert chat.controller._transcript[-1]["text"] == shown
+    assert chat.state.installs == []
+
+
+def test_a_model_card_that_cannot_be_drawn_shows_its_definition(chat):
+    def broken(*arguments):
+        raise RuntimeError("no card")
+    chat.controller.panel.add_code = broken
+    chat.controller.panel.add_text.reset_mock()
+    chat.show({"kind": "model", "name": "buffer_centroids", "summary": "Buffers", "definition": MODEL})
+    shown = "".join(call.args[0] for call in chat.controller.panel.add_text.call_args_list)
+    assert "```json\n" in shown and '"native:buffer"' in shown
 
 
 def test_a_refused_model_draws_no_card(chat):
@@ -315,6 +366,40 @@ def test_save_as_refuses_the_profile(chat):
     assert not (profile / "buffered.py").exists()
     chat.widgets.QMessageBox.warning.assert_called_once()
     assert "FilterMate/agent/code_folder" not in chat.values
+
+
+@pytest.mark.parametrize("where", [(), ("sub", "deeper")])
+def test_save_as_refuses_a_folder_processing_reads(chat, where):
+    """Processing loads every script of its folders (subfolders included) at its next start: saved there, the code
+    would run with no question and no record. Install is the way that asks."""
+    scripts = chat.tmp / "my_scripts"
+    target = scripts.joinpath(*where)
+    target.mkdir(parents=True)
+    chat.state.read = [scripts]
+    chat.show(script())
+    chat.state.saved_as = str(target / "buffered")
+    chat.state.cards[0].save()
+    assert not (target / "buffered.py").exists()
+    chat.widgets.QMessageBox.warning.assert_called_once()
+    assert "use Install, which asks first" in chat.widgets.QMessageBox.warning.call_args[0][2]
+    assert "FilterMate/agent/code_folder" not in chat.values
+    chat.controller._code_of_answer("save", "python", "print(1)\n")  # a code block of an answer neither
+    assert not (target / "script.py").exists()
+
+
+def test_save_as_without_processing_writes_where_the_user_chose(chat):
+    chat.state.read_fails = ImportError("no processing")
+    chat.show(script())
+    chat.state.cards[0].save()
+    assert (chat.tmp / "chosen" / "buffered.py").read_text(encoding="utf-8") == SCRIPT
+
+
+def test_save_as_refuses_when_the_folders_of_processing_cannot_be_read(chat):
+    chat.state.read_fails = RuntimeError("wrapped C/C++ object has been deleted")
+    chat.show(script())
+    chat.state.cards[0].save()
+    assert not (chat.tmp / "chosen" / "buffered.py").exists()
+    chat.widgets.QMessageBox.warning.assert_called_once()
 
 
 def test_save_as_cancelled_writes_nothing(chat):
