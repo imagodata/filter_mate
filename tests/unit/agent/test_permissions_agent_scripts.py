@@ -138,3 +138,32 @@ def test_a_script_installed_while_the_list_was_asked_is_asked_again_alone(policy
     assert listener.many == [["run_algorithm", "apply_filter"]]
     assert [entry for entry in listener.log if entry[0] == "confirm"] == [("confirm", "run_algorithm")]
     assert seen == ["apply_filter"]  # the script was declined on its own question; the other kept its yes
+
+
+@pytest.mark.parametrize("second, ran", [(False, []), (True, ["run_algorithm"])])
+def test_a_script_installed_while_its_own_question_waited_is_asked_again(policy, second, ran):
+    """Install clicked while the question of a run waited: that question had no warning (the algorithm was not yet a
+    script of the agent), so its yes is not taken; the run is asked again, now in the words of a script the agent
+    wrote, and that answer decides."""
+    installed = []
+    chat = policy(CAREFUL, check=lambda algorithm_id: bool(installed) and algorithm_id == "script:mine")
+
+    class InstallsMeanwhile(ManyListener):
+        def confirm(self, c):
+            super().confirm(c)
+            if not installed:
+                installed.append(True)
+                return True
+            return second
+
+    listener = InstallsMeanwhile(True)
+    seen, _ = run_tools(listener, chat, [RUN_ALGORITHM], ToolCallPart("c1", "run_algorithm", MINE))
+    assert [entry for entry in listener.log if entry[0] == "confirm"] == [("confirm", "run_algorithm")] * 2
+    assert seen == ran
+
+
+def test_a_question_that_was_already_about_a_script_of_the_agent_is_asked_once(policy):
+    listener = ManyListener(True)
+    seen, _ = run_tools(listener, policy(CAREFUL), [RUN_ALGORITHM], ToolCallPart("c1", "run_algorithm", MINE))
+    assert [entry for entry in listener.log if entry[0] == "confirm"] == [("confirm", "run_algorithm")]
+    assert seen == ["run_algorithm"]

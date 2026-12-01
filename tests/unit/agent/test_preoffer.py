@@ -58,6 +58,13 @@ def decide(text, facts=VECTOR, held=HELD, **kwargs):
     ("Ajoute un fond de carte sombre", "add_basemap"),
     ("Fais une anamorphose des communes selon leur population.", "make_cartogram"),
     ("Calcule un buffer de 100 m autour des cours d'eau dans une nouvelle couche", "run_algorithm"),
+    # 2026-12-01: a script to keep is a card of show_code, as the instructions of the chat say
+    ("Écris-moi un script PyQGIS qui compte les entités de chaque couche.", "show_code"),
+    ("Fais un script Processing qui calcule la surface des parcelles.", "show_code"),
+    ("Peux-tu me générer un script python pour renommer mes couches ?", "show_code"),
+    ("Write a PyQGIS script that lists the layers and their feature count", "show_code"),
+    ("Give me a Processing script to count points in polygons", "show_code"),
+    ("Create a script that exports every layer to GeoPackage", "show_code"),
 ])
 def test_the_words_of_one_action_offer_its_tool(text, tool):
     assert tool in decide(text).tools
@@ -84,6 +91,21 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
 def test_a_task_of_several_steps_joins_its_skill_and_offers_the_tools_of_its_words(text, skill, tools):
     offer = decide(text)
     assert offer.skills == (skill,) and tools <= set(offer.tools), offer
+
+
+def test_a_script_of_analysis_offers_show_code_and_still_joins_analysis():
+    offer = decide("Write a Processing script that clips a layer by the commune boundaries and buffers it.")
+    assert "show_code" in offer.tools and offer.skills == ("analysis",), offer
+    offer = decide("Écris un script Processing qui découpe la couche des routes par les communes.")
+    assert "show_code" in offer.tools and offer.skills == ("analysis",), offer
+
+
+@pytest.mark.parametrize("text", ["Lance le script de nettoyage sur la couche des routes.",
+                                  "Run the script on the roads layer, please.",
+                                  "Fais tourner le script de calcul des pentes.",
+                                  "Le script de Paul ne marche plus depuis hier."])
+def test_running_or_talking_about_a_script_does_not_offer_show_code(text):
+    assert "show_code" not in decide(text).tools
 
 
 def test_a_skill_brings_the_tools_of_the_words_not_every_tool_it_mentions():
