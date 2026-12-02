@@ -3745,7 +3745,10 @@ class CoverageModeController(BaseController):
             self._call(self._app(), 'update_undo_redo_buttons')
             return
         # Same rule as FilterMateApp.update_undo_redo_buttons: Undo / Redo only on the FILTERING tab.
-        on_filtering = (getattr(dw, 'tabTools_current_index', 0) == 0
+        sections = getattr(dw, '_fm_sections', None)
+        current_filtering = (sections.bottom_key() == 'filtering' if sections is not None
+                             else getattr(dw, 'tabTools_current_index', 0) == 0)
+        on_filtering = (current_filtering
                         or getattr(dw, 'filtering_detached', False) is True)  # FILTERING in its own panel
         undo, redo = getattr(dw, 'pushButton_action_undo_filter', None), getattr(dw, 'pushButton_action_redo_filter', None)
         self._call(undo, 'setEnabled', on_filtering and self.can_undo())

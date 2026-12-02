@@ -13,6 +13,7 @@ See docs/architecture.md for migration guide.
 from .config.config import ENV_VARS
 import os
 import weakref
+from typing import Optional
 
 # Import logging for error handling
 from .infrastructure.logging import get_app_logger
@@ -775,7 +776,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def _fix_toolbox_icons(self):
         """v4.0 S18: Fix toolBox_tabTools icons with absolute paths."""
-        for idx, icon_file in {0: "filter_multi.png", 1: "save.png", 2: "parameters.png"}.items():
+        for key, icon_file in {"FILTERING": "filter_multi.png", "EXPORTING": "save.png", "CONFIGURATION": "parameters.png"}.items():
+            page = getattr(self, key, None)
+            idx = self.toolBox_tabTools.indexOf(page) if page is not None else -1
+            if idx < 0:
+                continue
             p = os.path.join(self.plugin_dir, "icons", icon_file)
             if os.path.exists(p): self.toolBox_tabTools.setItemIcon(idx, QtGui.QIcon(p))
 
@@ -3586,8 +3591,17 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 logger.debug(f"✓ Widget {widget_name} set to always enabled")
 
     def _section_index(self, toolbox):
-        """0 FILTERING, 1 EXPORTING, 2 CONFIGURATION whatever comes before them; -1 on any other (AGENT)."""
-        return {self.FILTERING: 0, self.EXPORTING: 1, self.CONFIGURATION: 2}.get(toolbox.currentWidget(), -1)
+        """Legacy index of a plugin page; custom pages behave like CONFIGURATION, -1 means none."""
+        known = {self.FILTERING: 0, self.EXPORTING: 1, self.CONFIGURATION: 2}
+        current = toolbox.currentWidget()
+        sections = getattr(self, '_fm_sections', None)
+        custom = sections is not None and current in getattr(sections, '_pages', {}).values() and current not in known
+        return known.get(current, 2 if custom else -1)
+
+    def open_bottom_key(self) -> Optional[str]:
+        """The section open below, including custom tabs; None without the sections."""
+        sections = getattr(self, '_fm_sections', None)
+        return sections.bottom_key() if sections is not None else None
 
     def select_tabTools_index(self, index=None):
         """v4.0 S18: Update action buttons based on active tab.
@@ -3632,7 +3646,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def section_active(self, key: str) -> bool:
         """The buttons of the section ``key`` act: it is the one open below, or it is in its own panel."""
         from .ui.layout.section_bars import section_active
-        open_key = {0: 'filtering', 1: 'exporting', 2: 'configuration'}.get(self.tabTools_current_index)
+        sections = getattr(self, '_fm_sections', None)
+        open_key = (sections.bottom_key() if sections is not None
+                    else {0: 'filtering', 1: 'exporting', 2: 'configuration'}.get(self.tabTools_current_index))
         return section_active(key, open_key, self.detached_sections())
 
     @property
@@ -7472,9 +7488,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         Not while AGENT or FILTERING is in its own panel: the steps of the agent are undone from its own panel then.
         Nor with EXPORTING or CONFIGURATION open below: Undo and Redo are off there (FilterMateApp)."""
         sections = getattr(self, '_fm_sections', None)
+        bottom = getattr(sections, 'bottom_key', None)
+        follows = (bottom() in ('filtering', None) if callable(bottom)
+                   else getattr(self, 'tabTools_current_index', 0) in (0, -1))
         return (getattr(self, '_agent_chat', None) is not None and sections is not None
                 and not _apart(sections, 'agent', 'filtering')
-                and getattr(self, 'tabTools_current_index', 0) in (0, -1))
+                and follows)
 
     def undo_walks_agent(self, redo: bool = False) -> bool:
         """Undo (``redo``: Redo) of the action bar, and Ctrl+Z (Ctrl+Y), take a step of the agent: AGENT has the focus
