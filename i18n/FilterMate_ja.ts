@@ -11071,6 +11071,36 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <source>Delete</source>
         <translation>削除</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Custom tabs</source>
+        <translation>カスタムタブ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Filter applied · {count} layer(s)</source>
+        <translation>フィルター適用済み · {count} レイヤ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The layers no longer carry this filter</source>
+        <translation>レイヤにはこのフィルターが適用されていません</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Left as they are: {names}</source>
+        <translation>変更せずに維持：{names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This may take a while on {names}. Filter?</source>
+        <translation>{names} の処理には時間がかかる場合があります。フィルターしますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>フィルター解除</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

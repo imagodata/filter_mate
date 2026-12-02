@@ -233,6 +233,7 @@ class WidgetsDriver(QObject):
 
     def _on_layer_changed(self, layer_id):
         self._layer_changes[layer_id] = self._layer_changes.get(layer_id, 0) + 1
+        self.layer_changed.emit(layer_id)
         self._stat_timer.start()
 
     def host_shown(self, host_id):

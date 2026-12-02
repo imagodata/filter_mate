@@ -11071,6 +11071,36 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Delete</source>
         <translation>Διαγραφή</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Custom tabs</source>
+        <translation>Προσαρμοσμένες καρτέλες</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Filter applied · {count} layer(s)</source>
+        <translation>Εφαρμόστηκε φίλτρο · {count} επίπεδα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The layers no longer carry this filter</source>
+        <translation>Τα επίπεδα δεν έχουν πλέον αυτό το φίλτρο</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Left as they are: {names}</source>
+        <translation>Παραμένουν ως έχουν: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This may take a while on {names}. Filter?</source>
+        <translation>Αυτό μπορεί να αργήσει για {names}. Φιλτράρισμα;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>Κατάργηση φίλτρου</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

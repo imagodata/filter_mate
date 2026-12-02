@@ -11071,6 +11071,36 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <source>Delete</source>
         <translation>Hapus</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Custom tabs</source>
+        <translation>Tab khusus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Filter applied · {count} layer(s)</source>
+        <translation>Filter diterapkan · {count} lapisan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The layers no longer carry this filter</source>
+        <translation>Lapisan tidak lagi memiliki filter ini</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Left as they are: {names}</source>
+        <translation>Dibiarkan tetap: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This may take a while on {names}. Filter?</source>
+        <translation>Ini mungkin memerlukan waktu pada {names}. Filter?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>Hapus filter</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

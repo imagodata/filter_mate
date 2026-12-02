@@ -11071,6 +11071,36 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <source>Delete</source>
         <translation>Ta bort</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Custom tabs</source>
+        <translation>Egna flikar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Filter applied · {count} layer(s)</source>
+        <translation>Filter tillämpat · {count} lager</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The layers no longer carry this filter</source>
+        <translation>Lagren har inte längre detta filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Left as they are: {names}</source>
+        <translation>Lämnade oförändrade: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This may take a while on {names}. Filter?</source>
+        <translation>Detta kan ta tid för {names}. Filtrera?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>Ta bort filter</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

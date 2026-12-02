@@ -50,6 +50,7 @@ NOT_KEPT = frozenset({
     "undo_agent_step", "run_pyqgis", "add_project_note", "remove_project_note", "view_map", "open_layout",
     "flash_features", "set_active_layer", "show_message", "preview_atlas", "create_widget", "open_model",
     "remove_widget", "save_recipe", "remove_recipe", "run_recipe",
+    "create_module", "set_module", "remove_module",
     # The settings of FilterMate belong to this machine, not to a project: a recipe from another .qgz never sets them.
     "change_settings", "export_settings_profile", "apply_settings_profile",
     # The other tools of the chat alone (ToolSpec.chat_only): the options of the agent (a recipe from a received project

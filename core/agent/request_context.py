@@ -20,6 +20,7 @@ class ContextParts:
     notes: str = ""
     memory: str = ""  # core/agent/memory.py: the notes kept from one project to the next, for this project
     widgets: str = ""
+    modules: str = ""
     recipes: str = ""
     protected: str = ""
     decided: str = ""
@@ -36,6 +37,14 @@ def widgets_part(widgets: Sequence[Any]) -> str:
             if widgets else "")
 
 
+def modules_part(modules):
+    tabs = [{"id": tab["id"], "title": tab["title"], "place": tab["place"], "rows": [
+        {key: row.get(key, True if key == "on" else "") for key in
+         ("id", "kind", "title", "layer_name", "on")} for row in tab["rows"]]} for tab in modules]
+    return ("Custom tabs of the project (data, made with create_module and create_widget): "
+            + json.dumps(tabs, ensure_ascii=False)) if tabs else ""
+
+
 def protected_part(names: Sequence[str]) -> str:
     return ("Layers the user protected from the agent (read them, use them as a source, never change them): "
             + json.dumps(list(names), ensure_ascii=False) if names else "")
@@ -50,12 +59,13 @@ def decided_part(outcomes: Sequence[str]) -> str:
 REMOVED = {"notes": "The notes of this project were all removed.",
            "memory": "The notes kept from one project to the next are no longer sent: do not rely on them.",
            "widgets": "The widgets of the panel were all removed.",
+           "modules": "The custom tabs of this project were all removed.",
            "recipes": "No recipe is kept in this project any more.",
            "protected": "No layer is protected from the agent any more.",
            "level": ("Mode chosen by the user: Act again. The tools that change the project run as usual, so act "
                      "when asked instead of only describing the steps; the user confirms what needs it.")}
 # Sent again only when they changed; the state of the project (summary) and the settings decided are the caller's.
-_REPEATED = ("notes", "memory", "widgets", "recipes", "protected", "level")
+_REPEATED = ("notes", "memory", "widgets", "modules", "recipes", "protected", "level")
 
 
 class ContextMemory:

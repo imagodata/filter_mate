@@ -929,6 +929,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
     updatingCheckedItemList = pyqtSignal(list, bool)
     filteringCheckedItemList = pyqtSignal()
+    populationFinished = pyqtSignal()
 
     def __init__(self, config_data, parent=None):
         QWidget.__init__(self, parent)
@@ -1717,6 +1718,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
         restored_count = len([fid for fid in saved_checked_fids if fid in checked_fid_set]) if saved_checked_fids else 0
         logger.debug(f"Populated {len(features_data)} features (restored {restored_count} checked), visible={list_widget.isVisible()}")
+        self.populationFinished.emit()
 
     def _population_loading(self, loading):
         """Show loading feedback without replacing the last successful list."""

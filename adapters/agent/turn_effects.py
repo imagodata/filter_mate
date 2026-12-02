@@ -495,6 +495,7 @@ class EffectsRecorder:
         self._styles: Dict[str, str] = {}
         self._notes: Optional[Tuple[str, ...]] = None
         self._widgets: Optional[str] = None
+        self._modules: Optional[str] = None
         # The ids of the favorites when the save_favorite under way began, and those that came during such calls.
         self._favorite_call: Optional[Set[str]] = None
         self._favorites: Optional[Set[str]] = None
@@ -551,6 +552,14 @@ class EffectsRecorder:
         if not isinstance(arguments, dict):
             arguments = {}
         try:
+            if self._modules is None and (name in ("create_module", "set_module", "remove_module")
+                                         or name == "create_widget" and arguments.get("module")
+                                         or name == "remove_widget" and "." in str(arguments.get("widget_id", ""))):
+                from ..modules.store import read_modules, writable
+                from ...core.modules.model import dumps
+                if not writable(project):
+                    raise ValueError("The custom tabs use a newer format.")
+                self._modules = dumps(read_modules(project))
             if self._widgets is None:  # any call may move them: a filter that a widget no longer holds lets it go
                 # Read at the first call or never: read again at the next one, they would be what this call already
                 # made of them, and the undo would not put back its change (audit of 2026-11-30, L7).
@@ -948,6 +957,12 @@ class EffectsRecorder:
             after_widgets = _widgets_text(project)
             if after_widgets is not None and after_widgets != self._widgets:
                 effects.append(("widgets", "", self._widgets, after_widgets))
+        if self._modules is not None:
+            from ..modules.store import read_modules
+            from ...core.modules.model import dumps
+            after_modules = dumps(read_modules(project))
+            if after_modules != self._modules:
+                effects.append(("modules", "", self._modules, after_modules))
         if self._recipes is not None:
             from .recipes_store import read_recipes
             from ...core.agent.recipes import dumps as recipes_dumps
@@ -1298,6 +1313,39 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                     done.append(layer.name())
                 elif layer is not None:
                     left.append(layer.name())
+            elif kind == "modules":
+                from qgis.PyQt.QtCore import QCoreApplication
+                from ..modules import store
+                from ...core.modules import model
+                label = QCoreApplication.translate("Modules", "Custom tabs")
+                if not store.writable(project):
+                    left.append(label)
+                    continue
+                current = store.read_modules(project)
+                expected = model.parse(effect[3] if undo else effect[2])[0]
+                desired = model.parse(effect[2] if undo else effect[3])[0]
+                by_expected = {tab["id"]: tab for tab in expected}
+                by_desired = {tab["id"]: tab for tab in desired}
+                for module_id in dict.fromkeys([tab["id"] for tab in expected + desired]):
+                    before, after = by_expected.get(module_id), by_desired.get(module_id)
+                    if before == after:
+                        continue
+                    now = next((tab for tab in current if tab["id"] == module_id), None)
+                    if now != before and now != after:
+                        left.append((now or before or after)["title"])
+                        continue
+                    if after is None:
+                        current = [tab for tab in current if tab["id"] != module_id]
+                    else:
+                        current = model.with_module(current, after)
+                        current = model.changed_module(current, module_id, position=next(
+                            n for n, tab in enumerate(desired) if tab["id"] == module_id))
+                store.write_modules(current, project)
+                from ..public_api.panel_options import running_dock
+                controller = getattr(running_dock(), "_fm_modules", None)
+                if controller is not None:
+                    controller.reload()
+                done.append(label)
             elif kind == "widgets":
                 from . import agent_widgets
                 from ...core.agent.widgets import SHOWING, parse, rebased
@@ -1397,10 +1445,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             logger.debug("Agent undo: %s of %s not applied", kind, layer_id, exc_info=True)
             left.append(layer_id or kind)
         except Exception:  # noqa: BLE001 - one effect that fails must not stop the others
-            if kind not in ("widgets", "favorite"):
+            if kind not in ("widgets", "modules", "favorite"):
                 raise
             logger.warning("Agent undo: %s not put back", kind, exc_info=True)
-            left.append(_widgets_label() if kind == "widgets" else effect[4])
+            left.append(_widgets_label() if kind in ("widgets", "modules") else effect[4])
     label = _settings_label()  # one settings effect per step: their label once
     return _once(done, label), _once(left, label)
 

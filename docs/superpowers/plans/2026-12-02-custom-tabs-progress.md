@@ -36,7 +36,10 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 - Tâche 7 : implémentée dans `codex/custom-tabs-7-volumes`, worktree `codex-custom-tabs-7/filter_mate`,
   depuis `main` (`697d62e12`), commit `b2e6a939e`, [PR #765](https://github.com/imagodata/filter_mate/pull/765).
   API de source explicite et point représentatif par cible, barrière de volume franchie.
-- Tâches 8–17 : non implémentées.
+- Tâches 8 et 9 : implémentées dans `codex/custom-tabs-cross-agent` ; validations ci-dessous.
+- Tâche 11 : parcours agent implémenté pour `cross` et les quatre types historiques. Le type `action` et ses
+  paramètres restent attachés à la tâche 10, non incluse dans cette reprise (ordre demandé : 8 → 9 → 11).
+- Tâches 10 et 12–17 : restent à faire ; les validations globales ouvertes ne sont pas déclarées réussies.
 - À la demande de Simon du 2 décembre (« continuer et merger au fur et à mesure »), les quatre PR validées
   sont fusionnées dans `main`, dans l'ordre : [#759](https://github.com/imagodata/filter_mate/pull/759),
   [#760](https://github.com/imagodata/filter_mate/pull/760), [#761](https://github.com/imagodata/filter_mate/pull/761),
@@ -247,3 +250,32 @@ Les neuf fichiers de production modifiés dans l'archive sont identiques au sour
 2. Reprendre la tâche 8 : introduire la ligne `cross`, depuis `main` après fusion de la tâche 7.
 3. Valider chaque nouveau lot, mettre à jour ce suivi et les cases du plan, puis fusionner au fur et à mesure.
 4. Réutiliser `SLOW_KEPT = 100000` pour l'avertissement de la tâche 9, en conservant le banc reproductible.
+
+## Reprise : listes spatiales, barre et agent — tâches 8, 9 et 11
+
+- `cross` est inscrit dans les registres de données et de contrôles, hors du tableau de bord historique.
+  Une ligne conserve jusqu’à 200 clés et 50 cibles ; résolution par identifiant puis nom unique, validation
+  des champs, de l’expression d’affichage, des prédicats et du tampon. La sélection QGIS reste intacte.
+- Le contrôle réutilise le sélecteur d’EXPLORING et sa recherche au-delà des 1 000 premières lignes. Il se
+  replie sur une ligne ; ses coches survivent aux recherches et aux changements du filtre source.
+- Le lanceur applique les listes de haut en bas puis les conditions attributaires. Une opération produit
+  une seule étape d’historique ; les boutons de l’onglet filtrent, défiltrent, annulent et rétablissent.
+  Les couches en édition bloquent l’application ; une couche absente est nommée et ignorée.
+- Les empreintes sont calculées sur les filtres effectivement lus après application. Annuler et Défiltrer
+  laissent les couches modifiées depuis ; la ligne d’état les nomme. Supprimer l’onglet retire son filtre.
+- Calcul spatial dans les workers existants, progression et annulation. Un changement de projet invalide
+  les références et le retour du calcul. Les pages du projet suivant ne reçoivent aucun résultat ancien.
+- `create_module`, `set_module`, `remove_module` et `create_widget(module=...)` créent les descriptions
+  du projet, sans appliquer de filtre. Les suppressions respectent les couches protégées. Le contexte
+  de l’agent décrit les lignes sans transmettre les valeurs cochées ; ses tours enregistrent les onglets
+  pour Annuler/Rétablir et préservent les onglets modifiés depuis à la main.
+- Compétence `modules`, trois cas d’évaluation dont un piège Python ; outils hors du noyau. Index mesuré :
+  **5 532 → 5 589 caractères**, limite inchangée de 5 600. Schémas JSON : **76 079 → 79 110 octets** ;
+  les limites de poids par outil restent inchangées. Les contraintes des anciens outils sont conservées.
+- Six messages d’interface ajoutés dans les 34 langues, catalogues compilés. Vérification des contextes
+  et du nombre de cas du banc : **49/49**. Le banc compte désormais 336 cas, dont 177 avec les compétences.
+- Banc natif `check_modules_workflow.py` : **27/27 LTR**, dont recherche complète, état du projet,
+  filtre spatial et attributaire combiné, cascade de deux listes, annulation et fermeture pendant le calcul.
+- Dock réel ciblé : **43/43 LTR**, **44/44 Qt6 avec AGENT désactivé**. Le parcours du chat avec fournisseur
+  simulé : **98/98 LTR**, création d’une ligne spatiale comprise (aucun service d’IA payant sollicité).
+- Les contrôles Qt et le banc global sont suivis jusqu’à leur terme avant l’installation de cette reprise.

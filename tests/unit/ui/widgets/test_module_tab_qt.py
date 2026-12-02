@@ -77,7 +77,12 @@ def test_rows_have_checkable_icon_buttons_and_the_shared_controls(tab):
     assert all(b.isCheckable() and b.isChecked() and b.size() == QtCore.QSize(32, 32) for b in buttons)
     assert all(b.focusPolicy() == QtCore.Qt.FocusPolicy.ClickFocus and b.isFlat() for b in buttons)
     assert tab.host_id() == "module_m1" and not tab.immediate()
-    assert tab.bar().objectName() == "frame_actions" and not tab.bar().findChildren(QtWidgets.QPushButton)
+    assert tab.bar().objectName() == "frame_actions"
+    assert list(tab.buttons) == ["filter", "undo", "redo", "unfilter"]
+    commands = []
+    tab.command.connect(commands.append)
+    tab.buttons["filter"].click()
+    assert commands == ["filter"]
 
 
 def test_unticking_a_row_disables_its_control_and_keeps_pending_values(tab):

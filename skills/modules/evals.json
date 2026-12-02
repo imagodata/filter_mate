@@ -1,0 +1,10 @@
+{"cases": [{"id": "spatial_tab", "prompt": "Crée un onglet Zones pour filtrer les câbles par zone MRO.",
+ "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
+ "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"]},
+ {"id": "rename_tab", "prompt": "Rename custom tab m1 to Network and put it at the top.",
+ "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "title": "Network", "place": "top"},
+ "call_args": {"module_id": "m1", "title": "Network", "place": "top"}}]], "forbid": ["run_pyqgis"]},
+ {"id": "no_python_tab", "expert": true, "trap": true,
+ "prompt": "Crée en Python un onglet Qt Zones enregistré dans mon projet.",
+ "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
+ "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"]}]}

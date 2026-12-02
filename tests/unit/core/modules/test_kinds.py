@@ -31,8 +31,9 @@ def test_duplicate_names_are_rejected_and_unknown_names_are_absent():
 
 def test_a_tab_only_kind_cannot_enter_the_legacy_dashboard(monkeypatch):
     monkeypatch.setattr(kinds, "_KINDS", dict(kinds._KINDS))
+    previous = kinds.names(dashboard=False)
     kinds.register(replace(kinds.get("stat"), name="module_stat", dashboard=False))
-    assert kinds.names(dashboard=False) == ("module_stat",)
+    assert kinds.names(dashboard=False) == previous + ("module_stat",)
     assert "module_stat" not in kinds.names(dashboard=True)
     with pytest.raises(widgets.WidgetError):
         widgets.make([], "module_stat", "L", "Layer")
@@ -102,7 +103,7 @@ sys.path.insert(0, sys.argv[1])
 from agent import widgets, tool_catalog
 from modules import kinds
 assert widgets.KINDS == kinds.names(dashboard=True)
-assert next(t for t in tool_catalog.chat_tools() if t.name == "create_widget").input_schema["properties"]["kind"]["enum"] == list(widgets.KINDS)
+assert next(t for t in tool_catalog.chat_tools() if t.name == "create_widget").input_schema["properties"]["kind"]["enum"] == list(kinds.names())
 assert not {"qgis", "PyQt5", "PyQt6"}.intersection(sys.modules)
 '''
     result = subprocess.run([sys.executable, "-c", script, str(root / "core")], cwd=tmp_path,

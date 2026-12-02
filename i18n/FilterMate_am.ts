@@ -11071,6 +11071,36 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <source>Delete</source>
         <translation>ሰርዝ</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Custom tabs</source>
+        <translation>ብጁ ትሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Filter applied · {count} layer(s)</source>
+        <translation>ማጣሪያ ተተግብሯል · {count} ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The layers no longer carry this filter</source>
+        <translation>ንብርብሮቹ ይህን ማጣሪያ ከእንግዲህ የላቸውም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Left as they are: {names}</source>
+        <translation>እንዳሉ የቀሩ፦ {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This may take a while on {names}. Filter?</source>
+        <translation>በ{names} ላይ ይህ ጊዜ ሊወስድ ይችላል። ይጣራ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>ማጣሪያውን አስወግድ</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

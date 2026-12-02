@@ -1,6 +1,6 @@
 """A project's custom tab: shared row controls, a key column and its own action bar."""
 from qgis.PyQt.QtCore import QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from ...core.modules import kinds, model
 from ...core.modules.model import _copy
@@ -15,6 +15,8 @@ BAR_NAME = "frame_actions"
 class ModuleTab(QWidget):
     changed = pyqtSignal(dict)
     shown = pyqtSignal()
+    command = pyqtSignal(str)
+    cancel_requested = pyqtSignal()
 
     def __init__(self, module, icons, parent=None):
         super().__init__(parent)
@@ -61,7 +63,27 @@ class ModuleTab(QWidget):
         layout.addWidget(self._status)
         self._bar = QFrame(self)
         self._bar.setObjectName(BAR_NAME)
-        QHBoxLayout(self._bar).setContentsMargins(0, 0, 0, 0)
+        actions = QHBoxLayout(self._bar)
+        actions.setContentsMargins(0, 0, 0, 0)
+        self.buttons = {}
+        from qgis.PyQt.QtCore import QCoreApplication
+        for name, icon, text in (("filter", "filter.png", "Filter"), ("undo", "undo.png", "Undo"),
+                                 ("redo", "redo.png", "Redo"), ("unfilter", "unfilter.png", "Unfilter")):
+            button = QPushButton(self._bar)
+            button.setObjectName("pushButton_module_" + name)
+            button.setToolTip(QCoreApplication.translate("Modules" if name == "unfilter" else "FilterMateDockWidget", text))
+            if icons is not None:
+                icons.set_button_icon(button, icon)
+            button.clicked.connect(lambda _checked=False, key=name: self.command.emit(key))
+            actions.addWidget(button)
+            self.buttons[name] = button
+        self.progress = QProgressBar(self._bar)
+        self.progress.hide()
+        actions.addWidget(self.progress)
+        self.cancel = QPushButton(QCoreApplication.translate("Modules", "Cancel"), self._bar)
+        self.cancel.clicked.connect(self.cancel_requested)
+        self.cancel.hide()
+        actions.addWidget(self.cancel)
         layout.addWidget(self._bar)
         self._aligner = _ColumnAligner(self, self._keys, [], self._values)
         self.set_module(module)
@@ -99,6 +121,16 @@ class ModuleTab(QWidget):
         self._status.setText(text)
         self._status.setProperty("error", bool(error))
         self._status.setVisible(bool(text))
+
+    def set_busy(self, busy):
+        self.keys.setEnabled(not busy)
+        self.values.setEnabled(not busy)
+        for button in self.buttons.values():
+            button.setEnabled(not busy)
+        self.progress.setVisible(busy)
+        self.cancel.setVisible(busy)
+        if busy:
+            self.progress.setValue(0)
 
     def control(self, row_id):
         return self._views[row_id][1]

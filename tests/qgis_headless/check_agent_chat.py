@@ -1152,6 +1152,10 @@ def check_chat(provider, layer, authcfg, work):
         check_undo_leftovers(chat, provider, settings, ask, layer)
         host.close()
         return
+    if os.environ.get("FM_ONLY") == "modules":
+        check_modules(chat, provider, settings, ask, layer)
+        host.close()
+        return
     wait(lambda: False, 0.05)
     check("set up: examples, no set-up button", panel.example_buttons[0].isVisible() and not panel.configure_button.isVisible())
     check("set up: the line takes a request", panel.input.isEnabled() and panel.send_button.isEnabled())
@@ -2440,6 +2444,61 @@ def check_protected(chat, provider, settings, ask, layer):
     chat._ask_user = lambda title, text: False
     settings()
     chat.panel.clear_thread()
+
+
+def check_modules(chat, provider, settings, ask, layer):
+    """The real chat executes custom-tab tools and undoes their project data with the turn."""
+    from filter_mate.adapters.modules import store
+    from filter_mate.core.modules import model
+    import types
+    host = chat._parent_widget
+    old_controller = getattr(host, "_fm_modules", None)
+    host._fm_modules = types.SimpleNamespace(save=lambda tabs: store.write_modules(tabs))
+    settings()
+    layer.setSubsetString("")
+    target = QgsVectorLayer(layer.source(), "module targets", "ogr")
+    QgsProject.instance().addMapLayer(target)
+    store.write_modules([])
+    try:
+        provider.reset((200, {}, tool_turn("create_module", {"title": "Zones"})),
+                       (200, {}, tool_turn("create_widget", {"module": "m1", "kind": "range",
+                                                             "layer": "communes", "field": "pop"}, "row")),
+                       (200, {}, tool_turn("create_widget", {"module": "m1", "kind": "cross",
+                                                             "layer": "communes", "targets": ["module targets"]}, "cross")),
+                       (200, {}, text_turn("Choose the range and click Filter.")))
+        ask("Crée un onglet sur mesure Zones avec un curseur de population.")
+        tabs = store.read_modules()
+        check("modules agent: tab and scoped row created", len(tabs) == 1 and len(tabs[0]["rows"]) == 2
+              and tabs[0]["rows"][0]["id"] == "m1.w1", tabs)
+        check("modules agent: cross row describes its targets", tabs[0]["rows"][1]["kind"] == "cross"
+              and tabs[0]["rows"][1]["targets"][0]["layer_id"] == target.id())
+        check("modules agent: creation leaves filters intact", layer.subsetString() == "")
+        chat._on_undo()
+        check("modules agent: turn undo removes its tab", store.read_modules() == [], store.read_modules())
+        chat._on_redo()
+        check("modules agent: turn redo restores its tab", store.read_modules() == tabs, store.read_modules())
+        store.write_modules(model.changed_module(tabs, "m1", title="Manual"))
+        chat._on_undo()
+        check("modules agent: undo preserves a tab edited since", store.read_modules()[0]["title"] == "Manual")
+        store.write_modules(tabs)
+        chat._on_redo()
+        provider.reset((200, {}, tool_turn("set_module", {"module_id": "m1", "title": "Population", "place": "top"})),
+                       (200, {}, text_turn("ok")))
+        ask("Renomme cet onglet Population et place-le en haut.")
+        changed = store.read_modules()
+        check("modules agent: rename and placement", changed[0]["title"] == "Population" and changed[0]["place"] == "top")
+        chat._on_undo()
+        check("modules agent: rename undone", store.read_modules() == tabs)
+        provider.reset((200, {}, tool_turn("remove_module", {"module_id": "m1"})), (200, {}, text_turn("ok")))
+        ask("Supprime cet onglet personnalisé.")
+        check("modules agent: tab removed", not store.read_modules())
+        chat._on_undo()
+        check("modules agent: removal undone", store.read_modules() == tabs)
+        check("modules agent: context has tab descriptions", "Custom tabs of the project" in chat._project_context(True))
+    finally:
+        store.write_modules([])
+        host._fm_modules = old_controller
+        QgsProject.instance().removeMapLayer(target.id())
 
 
 def check_widgets(chat, provider, settings, ask, layer):

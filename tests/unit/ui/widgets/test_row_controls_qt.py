@@ -47,7 +47,8 @@ _APP, controls, strip, model, kinds, catalog = _load()
 
 def test_the_core_ui_and_tool_schema_agree_on_the_dashboard_kinds():
     schema = next(tool.input_schema for tool in catalog.chat_tools() if tool.name == "create_widget")
-    assert tuple(schema["properties"]["kind"]["enum"]) == kinds.names(dashboard=True)
+    assert tuple(schema["properties"]["kind"]["enum"]) == kinds.names()
+    assert model.KINDS == kinds.names(dashboard=True)
     assert controls.kinds() == kinds.names()
     with pytest.raises(ValueError):
         controls.register("range", lambda row, parent: QtWidgets.QWidget(parent))

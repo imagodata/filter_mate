@@ -199,6 +199,8 @@ RULES: Tuple[Rule, ...] = (
     _r("atlas", r"\b(?:atlas|une page par|one page per)", "create_layout set_atlas", skill="layouts", needs="vector"),
     _r("atlas_preview", r"\b(?:page suivante|next page|apercu de l'atlas|preview the atlas)", "preview_atlas", also=r"\batlas"),
     # --- charts and widgets
+    _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|module\w*)", "create_module set_module remove_module create_widget",
+       skill="modules", needs="vector"),
     _r("chart", r"\b(?:graphique|chart|histogramm\w*|histogram|camembert|pie chart|treemap|diagramme|boxplot|boite a moustaches|"
        r"grands chiffres|big numbers|kpi\b|sunburst|sankey|radar chart|scatter ?plot|(?:line|area|bar) (?:chart|plot)|"
        r"en barres?|distribution des|trace une (?:aire|courbe|barre)|plot (?:the|a))", "show_chart"),

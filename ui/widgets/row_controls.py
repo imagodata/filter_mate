@@ -407,3 +407,11 @@ register("range", RangeControl)
 register("values", ValuesControl)
 register("stat", StatControl)
 register("chart", ChartControl)
+
+
+def _cross_control(widget, parent):
+    from .cross_row import CrossRow
+    return CrossRow(widget, parent)
+
+
+register("cross", _cross_control)

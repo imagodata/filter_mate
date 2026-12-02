@@ -1,0 +1,39 @@
+"""A tab compiles only enabled, known and nonempty row conditions."""
+import pytest
+
+from core.modules import kinds, model
+from core.modules.apply_plan import plan, status
+from core.modules.cross import fingerprint
+
+pytestmark = pytest.mark.unit
+
+
+def test_plan_preserves_row_order_and_includes_previously_filtered_layers():
+    tab = model.make_module([], "Zones")
+    cross = kinds.get("cross").make(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
+                                     targets=[dict(layer_id="cables")])
+    cross["chosen"] = [7]
+    number = kinds.get("range").make(dict(id="m1.w2", kind="range", layer_id="cables", field="n"),
+                                      minimum=0, maximum=10)
+    number["low"] = 4
+    tab.update(rows=[cross, number, dict(number, id="m1.w3", on=False), {"id": "m1.w4", "kind": "future"}],
+               applied={"old": dict(print="abc", conditions=[])})
+    result = plan(tab, lambda s: '"' + s + '"', repr)
+    assert result.cross == (cross,)
+    assert result.conditions == {"cables": ('"n" >= 4.0',)}
+    assert result.layers == ("cables", "old")
+
+
+def test_empty_cross_and_wide_open_range_add_nothing():
+    row = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="L", field="n"), minimum=0, maximum=10)
+    tab = dict(model.make_module([], "T"), rows=[row])
+    assert plan(tab, repr, repr).layers == ()
+
+
+def test_status_is_derived_from_actual_layer_filters():
+    tab = model.make_module([], "T")
+    assert status(tab, {}) == "none"
+    tab["applied"] = {"L": dict(print=fingerprint("x"), conditions=[])}
+    assert status(tab, {"L": "x"}) == "applied"
+    assert status(tab, {"L": "y"}) == "changed"
+    assert status(tab, {}) == "changed"

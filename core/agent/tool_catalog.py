@@ -14,8 +14,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
     from modules import kinds as widget_kinds
+    from modules import model as module_model
+    from modules.cross import PREDICATES
 else:
     from ..modules import kinds as widget_kinds
+    from ..modules import model as module_model
+    from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .skills import Approved, names as skill_names, skill_list
 
@@ -143,6 +147,7 @@ RUN_PYTHON = "run_pyqgis"
 SHOW_CODE = "show_code"
 CREATE_WIDGET = "create_widget"
 REMOVE_WIDGET = "remove_widget"
+CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
 SHOW_CHART = "show_chart"
 EXPORT_CHART = "export_chart"
 CHART_TO_LAYOUT = "add_chart_to_layout"
@@ -410,9 +415,20 @@ CHAT_ONLY = (
                      "(ticked values, at most 50, filters), stat (a number kept up to date) or chart (bars or a "
                      "histogram, filters nothing). "
                      "The widgets of a layer narrow it together. For a widget, slider or dashboard asked; one per "
-                     "call; undone with the turn. Returns widget and widgets."),
+                     "call; undone with the turn. With module, add a row of that custom tab; cross lists its source "
+                     "features to filter targets when the user clicks Filter. Returns widget and widgets or module."),
         input_schema={"type": "object", "properties": {
-            "kind": {"type": "string", "enum": list(widget_kinds.names(dashboard=True))},
+            "kind": {"type": "string", "enum": list(widget_kinds.names())},
+            "module": {"type": "string", "maxLength": 20},
+            "display": {"type": "string", "maxLength": 1000},
+            "targets": {"type": "array", "minItems": 1, "maxItems": 50,
+                        "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
+            "centroid_targets": {"type": "array", "maxItems": 50,
+                                 "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
+            "predicates": {"type": "array", "minItems": 1, "maxItems": 8,
+                           "items": {"type": "string", "enum": list(PREDICATES)}},
+            "buffer": {"type": "number", "minimum": 0, "maximum": 1000000},
+            "position": {"type": "integer", "minimum": 0, "maximum": 11},
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
             "field": {"type": "string", "maxLength": 200,
                       "description": "Numeric for range and a stat but count; chart: a histogram when numeric"},
@@ -429,6 +445,30 @@ CHAT_ONLY = (
             "widget_id": {"type": "string", "minLength": 1, "maxLength": 20}},
             "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
+    ToolSpec(
+        name=CREATE_MODULE, title="Create a custom tab",
+        description="Create a tab saved with the project. Add its rows with create_widget(module=id). Filters nothing.",
+        input_schema={"type": "object", "properties": {
+            "title": {"type": "string", "minLength": 1, "maxLength": 24},
+            "place": {"type": "string", "enum": ["top", "bottom"], "default": "bottom"},
+            "icon": {"type": "string", "enum": list(module_model.ICONS)}},
+            "required": ["title"], "additionalProperties": False}, chat_only=True),
+    ToolSpec(
+        name=SET_MODULE, title="Change a custom tab",
+        description="Rename, move or change the icon of a custom tab. Filters nothing.",
+        input_schema={"type": "object", "properties": {
+            "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
+            "title": {"type": "string", "minLength": 1, "maxLength": 24},
+            "place": {"type": "string", "enum": ["top", "bottom"]},
+            "icon": {"type": "string", "enum": list(module_model.ICONS)},
+            "position": {"type": "integer", "minimum": 0, "maximum": 7}},
+            "required": ["module_id"], "additionalProperties": False}, chat_only=True),
+    ToolSpec(
+        name=REMOVE_MODULE, title="Remove a custom tab",
+        description="Remove a custom tab and release its filters. Undone with the turn.",
+        input_schema={"type": "object", "properties": {
+            "module_id": {"type": "string", "minLength": 1, "maxLength": 20}},
+            "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SHOW_CHART, title="Draw a chart in the chat",
         description=("Draw a Python chart in the thread (QGIS 3/Qt5 and QGIS 4/Qt6) from a layer as filtered now (FilterMate reads it: never type its "
@@ -885,7 +925,7 @@ for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "c
               "ask_user"):
     _FAMILY_OF[_name] = FAMILY_FILTER
 for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_style", "make_cartogram",
-              "create_widget", "remove_widget"):
+              "create_widget", "remove_widget", "create_module", "set_module", "remove_module"):
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",

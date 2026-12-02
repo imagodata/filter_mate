@@ -11071,6 +11071,36 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Delete</source>
         <translation>ลบ</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Custom tabs</source>
+        <translation>แท็บกำหนดเอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Filter applied · {count} layer(s)</source>
+        <translation>ใช้ตัวกรองแล้ว · {count} ชั้นข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The layers no longer carry this filter</source>
+        <translation>ชั้นข้อมูลไม่ได้ใช้ตัวกรองนี้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Left as they are: {names}</source>
+        <translation>คงไว้ตามเดิม: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This may take a while on {names}. Filter?</source>
+        <translation>การกรอง {names} อาจใช้เวลาสักครู่ ต้องการกรองหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>ยกเลิกตัวกรอง</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

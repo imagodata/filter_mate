@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Custom tabs: the agent can create, rename, move and remove project tabs, and add range, values, stat, chart
+  and spatial-list rows. A spatial list chooses source features by their stable keys and filters vector targets,
+  optionally by each target's point on surface. Each tab has Filter, Undo, Redo and Unfilter, one history step
+  per click, progress and cancellation. Filters changed elsewhere are preserved by Undo and Unfilter. Tabs
+  work with AGENT turned off and travel with the project; creating them changes no layer filter.
 - Agent: a tool of the index called before `use_tools` added it now runs at once instead of answering "not offered
   yet" and being called again: the call asks for its tool, which is offered for the rest of the conversation as
   `use_tools` offers it (as many in one turn, its first answer naming the skills that bring it), then goes through the

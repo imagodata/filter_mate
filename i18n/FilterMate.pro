@@ -77,6 +77,7 @@ SOURCES = \
     ../ui/controllers/widgets_driver.py \
     ../ui/controllers/modules_controller.py \
     ../ui/widgets/module_tab.py \
+    ../ui/widgets/cross_row.py \
     ../ui/controllers/agent_error_texts.py \
     ../ui/controllers/agent_look.py \
     ../ui/controllers/agent_card_texts.py \

@@ -59,3 +59,7 @@ for _name, _role, _icon in (
                 if _name == "stat" else {"field": {"type": "string", "maxLength": 200}}),
         dashboard=True,
     ))
+
+from .cross import clean_cross, make_cross, summary_cross  # noqa: E402
+
+register(Kind("cross", CROSS, "layers.png", make_cross, clean_cross, summary_cross))

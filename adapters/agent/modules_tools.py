@@ -1,0 +1,78 @@
+"""Agent tools create the same project descriptions the dock consumes."""
+from ...core.agent.tool_executor import ToolFailure
+from ...core.modules import kinds, model
+from ...core.modules.errors import WidgetError
+from ..modules import rows, runner, store
+
+
+def summary(modules, share_values=True):
+    return [dict(id=tab["id"], title=tab["title"], place=tab["place"], rows=[
+        dict({key: row.get(key, True if key == "on" else "") for key in
+              ("id", "kind", "title", "layer_name", "on")},
+             **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}))
+        for row in tab["rows"]]) for tab in modules]
+
+
+class ModuleTools:
+    def __init__(self, dock, protection):
+        self.dock, self.protection = dock, protection
+
+    def _save(self, modules):
+        controller = getattr(self.dock, "_fm_modules", None)
+        if controller is None:
+            raise ToolFailure("The custom tabs of the dock are unavailable.")
+        try:
+            controller.save(modules)
+            if store.read_modules() != modules:
+                raise ToolFailure("The custom tabs could not be saved in this project.")
+        except model.ModuleError as exc:
+            raise ToolFailure(str(exc)) from None
+
+    def _release(self, tab):
+        if not tab.get("applied"):
+            return
+        for layer_id in tab["applied"]:
+            name = self.protection.name_of(layer_id)
+            if name is not None:
+                raise ToolFailure(f"{name!r} is protected from the agent: its tab filter cannot be removed.")
+        result = runner.unfilter(tab)
+        if result.error:
+            raise ToolFailure(result.error)
+
+    def run(self, name, arguments, share_values=True):
+        modules = store.read_modules()
+        if not store.writable():
+            raise ToolFailure("This project uses a newer custom tab format.")
+        module_id = arguments.get("module_id", arguments.get("module", ""))
+        try:
+            if name == "create_module":
+                tab = model.make_module(modules, arguments.get("title", ""),
+                                        arguments.get("place", "bottom"), arguments.get("icon", model.DEFAULT_ICON))
+                modules = model.with_module(modules, tab)
+                module_id = tab["id"]
+            elif name == "set_module":
+                modules = model.changed_module(modules, module_id, **{
+                    key: value for key, value in arguments.items() if key != "module_id"})
+            elif name == "remove_module":
+                tab = next((tab for tab in modules if tab["id"] == module_id), None)
+                if tab is None:
+                    raise ToolFailure("No such custom tab.")
+                self._release(tab)
+                modules = model.without_module(modules, module_id)
+            elif name == "create_widget":
+                row = rows.create_row(modules, module_id, **{key: value for key, value in arguments.items()
+                                                            if key not in ("module", "position")})
+                modules = model.with_row(modules, module_id, row, arguments.get("position"))
+            elif name == "remove_widget":
+                module_id = arguments["widget_id"].split(".")[0]
+                modules = model.without_row(modules, arguments["widget_id"])
+            else:
+                raise ToolFailure("Unknown custom tab tool.")
+            self._save(modules)
+        except (WidgetError, model.ModuleError, ValueError) as exc:
+            raise ToolFailure(str(exc)) from None
+        descriptions = summary(modules, share_values)
+        answer = {"modules": descriptions}
+        if name != "remove_module":
+            answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)
+        return answer

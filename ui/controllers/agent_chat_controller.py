@@ -85,7 +85,7 @@ from ...core.agent.providers.base import HttpRequest, encode_json, error_from_re
 from ...core.agent.providers.model_list import listing_url, models_from_listing
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
-    ContextMemory, ContextParts, compose, decided_part, protected_part, widgets_part,
+    ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part, widgets_part,
 )
 from ...core.agent.messages import request_usage
 from ...core.agent.session import (
@@ -2092,6 +2092,8 @@ class AgentChatController(QObject):
                                                                                 share_values=values.send_values)
         handlers[REMOVE_WIDGET] = lambda arguments: self._remove_widget_tool(arguments,
                                                                               share_values=values.send_values)
+        for name in ("create_module", "set_module", "remove_module"):
+            handlers[name] = lambda arguments, tool=name: self._module_tool(tool, arguments, values.send_values)
         handlers[SHOW_CHART] = lambda arguments: self._charts.show_chart(arguments, share_values=values.send_values)
         handlers[RUN_CHART_CODE] = lambda arguments: self._charts.run_chart_code(arguments,
                                                                                  share_values=values.send_values)
@@ -2760,6 +2762,10 @@ class AgentChatController(QObject):
 
     def _create_widget_tool(self, arguments, share_values: bool = True) -> dict:
         """create_widget: a control in the panel, read from the layer, kept in the project."""
+        if arguments.get("module"):
+            return self._module_tool("create_widget", arguments, share_values)
+        if arguments.get("kind") == "cross":
+            raise ToolFailure("This kind lives in a custom tab: create one first (create_module), then pass its id as module.")
         try:
             widget = agent_widgets.create(arguments.get("kind", ""), arguments.get("layer", ""),
                                           field=arguments.get("field") or "", title=arguments.get("title") or "",
@@ -2772,6 +2778,8 @@ class AgentChatController(QObject):
 
     def _remove_widget_tool(self, arguments, share_values: bool = True) -> dict:
         widget_id = str(arguments.get("widget_id", ""))
+        if "." in widget_id:
+            return self._module_tool("remove_widget", arguments, share_values)
         before = agent_widgets.read_widgets()
         try:
             widgets = without(before, widget_id)
@@ -2795,6 +2803,10 @@ class AgentChatController(QObject):
         if problem:  # the widget is gone, its conditions are still in the filter of its layer
             answer["note"] = f"The filter of its layer was left as it is: {problem}"
         return answer
+
+    def _module_tool(self, name, arguments, share_values=True):
+        from ...adapters.agent.modules_tools import ModuleTools
+        return ModuleTools(self._parent_widget, self._protection).run(name, arguments, share_values)
 
     def _release_filter(self, before, after, widget_id: str) -> str:
         """The layer of a widget taken away loses the conditions of that widget, and only them; "" when done, else why not."""
@@ -4160,6 +4172,11 @@ class AgentChatController(QObject):
         except Exception:  # the request goes without them
             widgets = []
         try:
+            from ...adapters.modules.store import read_modules
+            modules = modules_part(read_modules())
+        except Exception:
+            modules = ""
+        try:
             recipes = recipes_block(read_recipes())
         except Exception:  # the request goes without them
             recipes = ""
@@ -4170,7 +4187,7 @@ class AgentChatController(QObject):
         outcomes, self._settings_outcomes = self._settings_outcomes, []  # the cards answered since the last request
         self._outcomes_sent = outcomes  # given back if the request is taken out of the conversation
         return compose(self._context_memory.delta(ContextParts(
-            summary=summary, notes=notes, memory=memory, widgets=widgets_part(widgets), recipes=recipes,
+            summary=summary, notes=notes, memory=memory, widgets=widgets_part(widgets), modules=modules, recipes=recipes,
             protected=protected_part(protected), decided=decided_part(outcomes), level=self._level_part()),
             full))
 

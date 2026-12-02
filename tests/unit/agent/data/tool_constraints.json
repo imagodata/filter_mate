@@ -892,6 +892,78 @@
   ],
   "type": "object"
  },
+ "create_module": {
+  "additionalProperties": false,
+  "properties": {
+   "icon": {
+    "enum": [
+     "add.png",
+     "add_multi.png",
+     "auto_layer_black.png",
+     "auto_layer_white.png",
+     "buffer_type.png",
+     "buffer_value.png",
+     "centroid.png",
+     "datatype.png",
+     "export.png",
+     "filter.png",
+     "filter_multi.png",
+     "folder_black.png",
+     "folder_white.png",
+     "geo_predicates.png",
+     "history.png",
+     "icon.png",
+     "identify.png",
+     "identify_alt.png",
+     "layer.png",
+     "layers.png",
+     "link.png",
+     "logo.png",
+     "map_black.png",
+     "map_white.png",
+     "old.png",
+     "parameters.png",
+     "pointing_black.png",
+     "pointing_white.png",
+     "projection_black.png",
+     "projection_white.png",
+     "qfield.png",
+     "redo.png",
+     "reset_properties.png",
+     "save.png",
+     "save_properties.png",
+     "select_black.png",
+     "selection_white.png",
+     "styles_black.png",
+     "styles_white.png",
+     "track.png",
+     "undo.png",
+     "unfilter.png",
+     "zip.png",
+     "zoom.png",
+     "zoom_alt1.png"
+    ],
+    "type": "string"
+   },
+   "place": {
+    "default": "bottom",
+    "enum": [
+     "top",
+     "bottom"
+    ],
+    "type": "string"
+   },
+   "title": {
+    "maxLength": 24,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "title"
+  ],
+  "type": "object"
+ },
  "create_widget": {
   "additionalProperties": false,
   "properties": {
@@ -906,6 +978,24 @@
     ],
     "type": "string"
    },
+   "buffer": {
+    "maximum": 1000000,
+    "minimum": 0,
+    "type": "number"
+   },
+   "centroid_targets": {
+    "items": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "maxItems": 50,
+    "type": "array"
+   },
+   "display": {
+    "maxLength": 1000,
+    "type": "string"
+   },
    "field": {
     "maxLength": 200,
     "type": "string"
@@ -915,7 +1005,8 @@
      "range",
      "values",
      "stat",
-     "chart"
+     "chart",
+     "cross"
     ],
     "type": "string"
    },
@@ -923,6 +1014,43 @@
     "maxLength": 1000,
     "minLength": 1,
     "type": "string"
+   },
+   "module": {
+    "maxLength": 20,
+    "type": "string"
+   },
+   "position": {
+    "maximum": 11,
+    "minimum": 0,
+    "type": "integer"
+   },
+   "predicates": {
+    "items": {
+     "enum": [
+      "Intersect",
+      "Contain",
+      "Disjoint",
+      "Equal",
+      "Touch",
+      "Overlap",
+      "Are within",
+      "Cross"
+     ],
+     "type": "string"
+    },
+    "maxItems": 8,
+    "minItems": 1,
+    "type": "array"
+   },
+   "targets": {
+    "items": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "maxItems": 50,
+    "minItems": 1,
+    "type": "array"
    },
    "title": {
     "maxLength": 60,
@@ -2375,6 +2503,7 @@
      "find-skills",
      "forms",
      "layouts",
+     "modules",
      "open-data",
      "panels",
      "projections",
@@ -2752,6 +2881,20 @@
   },
   "required": [
    "layers"
+  ],
+  "type": "object"
+ },
+ "remove_module": {
+  "additionalProperties": false,
+  "properties": {
+   "module_id": {
+    "maxLength": 20,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "module_id"
   ],
   "type": "object"
  },
@@ -4080,6 +4223,87 @@
   "required": [
    "layers",
    "visible"
+  ],
+  "type": "object"
+ },
+ "set_module": {
+  "additionalProperties": false,
+  "properties": {
+   "icon": {
+    "enum": [
+     "add.png",
+     "add_multi.png",
+     "auto_layer_black.png",
+     "auto_layer_white.png",
+     "buffer_type.png",
+     "buffer_value.png",
+     "centroid.png",
+     "datatype.png",
+     "export.png",
+     "filter.png",
+     "filter_multi.png",
+     "folder_black.png",
+     "folder_white.png",
+     "geo_predicates.png",
+     "history.png",
+     "icon.png",
+     "identify.png",
+     "identify_alt.png",
+     "layer.png",
+     "layers.png",
+     "link.png",
+     "logo.png",
+     "map_black.png",
+     "map_white.png",
+     "old.png",
+     "parameters.png",
+     "pointing_black.png",
+     "pointing_white.png",
+     "projection_black.png",
+     "projection_white.png",
+     "qfield.png",
+     "redo.png",
+     "reset_properties.png",
+     "save.png",
+     "save_properties.png",
+     "select_black.png",
+     "selection_white.png",
+     "styles_black.png",
+     "styles_white.png",
+     "track.png",
+     "undo.png",
+     "unfilter.png",
+     "zip.png",
+     "zoom.png",
+     "zoom_alt1.png"
+    ],
+    "type": "string"
+   },
+   "module_id": {
+    "maxLength": 20,
+    "minLength": 1,
+    "type": "string"
+   },
+   "place": {
+    "enum": [
+     "top",
+     "bottom"
+    ],
+    "type": "string"
+   },
+   "position": {
+    "maximum": 7,
+    "minimum": 0,
+    "type": "integer"
+   },
+   "title": {
+    "maxLength": 24,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "module_id"
   ],
   "type": "object"
  },

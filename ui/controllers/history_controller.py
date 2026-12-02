@@ -404,6 +404,9 @@ class HistoryController(QObject):
 
     @staticmethod
     def _name(layer_id: str) -> str:
+        if layer_id.startswith("filtermate_module:"):
+            from ...adapters.modules.store import read_modules
+            return next((tab["title"] for tab in read_modules() if tab["id"] == layer_id.split(":", 1)[1]), "")
         layer = QgsProject.instance().mapLayer(layer_id)
         try:
             return layer.name() if layer is not None else ""
@@ -844,6 +847,15 @@ class HistoryController(QObject):
         item = self._selected()
         if item is None:
             return None
+        if item.key.startswith("filtermate_module:"):
+            controller = getattr(self._dock, "_fm_modules", None)
+            if controller is None or not item.applied:
+                return None
+            from ...core.services.cross_filter_service import get_cross_filter_service
+            stack = get_cross_filter_service().history.undo_stack(item.key)
+            if not stack or stack[-1] is not item.ref:
+                return None
+            return controller.run(item.key.split(":", 1)[1], "undo")
         busy = self._busy()
         if busy:
             self._say(busy)

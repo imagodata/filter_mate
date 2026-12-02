@@ -9237,6 +9237,54 @@ def s_modules():
 
 STEPS.insert(-1, s_modules)
 
+
+def s_modules_workflow():
+    """The tab's own buttons run the spatial workflow on the real dock, without an AI provider."""
+    rows = importlib.import_module(f'{PACKAGE}.adapters.modules.rows')
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    store = importlib.import_module(f'{PACKAGE}.adapters.modules.store')
+    project.clear()
+    source = QgsVectorLayer(M['zones'] + '|layername=zones', 'tab zones', 'ogr')
+    target = QgsVectorLayer(M['zones'] + '|layername=zones', 'tab targets', 'ogr')
+    project.addMapLayers([source, target])
+    controller = dock()._fm_modules
+    first = next(source.getFeatures())
+    key_field = 'fid'
+    modules = [model.make_module([], 'Spatial')]
+    row = rows.create_row(modules, 'm1', 'cross', layer=source.id(), targets=[target.id()], centroid_targets=[target.id()])
+    modules = model.with_row(modules, 'm1', dict(row, chosen=[first[key_field]]))
+    controller.save(modules)
+    tab = controller.tab('m1')
+    dock()._fm_sections.open_section('module_m1')
+    pump(300)
+    before = target.featureCount()
+    tab.buttons['filter'].click()
+    pump(100)
+    check('modules workflow: Filter applies a spatial row', bool(target.subsetString()) and target.featureCount() < before,
+          (target.subsetString(), target.featureCount(), before, tab._status.text()))
+    check('modules workflow: row choices stay saved', store.read_modules()[0]['rows'][0]['chosen'] == [first[key_field]])
+    check('modules workflow: Undo is available', tab.buttons['undo'].isEnabled())
+    tab.buttons['undo'].click()
+    check('modules workflow: Undo restores the target', target.subsetString() == '')
+    tab.buttons['redo'].click()
+    check('modules workflow: Redo restores the filter', bool(target.subsetString()))
+    target.setSubsetString('"fid" = 9999')
+    tab.buttons['undo'].click()
+    check('modules workflow: Undo preserves external filter and names it', target.subsetString() == '"fid" = 9999'
+          and target.name() in tab._status.text(), tab._status.text())
+    target.setSubsetString('')
+    tab.buttons['filter'].click()
+    tab.buttons['unfilter'].click()
+    check('modules workflow: Unfilter restores the target', target.subsetString() == '')
+    tab.buttons['filter'].click()
+    controller.delete('m1')
+    check('modules workflow: deleting the tab releases its filter', not target.subsetString() and not controller.modules())
+    project.clear()
+    return settled()
+
+
+STEPS.insert(-1, s_modules_workflow)
+
 # --- the local copy of a web service layer: its button on the rail, one click, the layer on its copy (FM_ONLY=stream_copy)
 
 STREAM_COPY = {}
@@ -9370,7 +9418,7 @@ if os.environ.get('FM_ONLY') == 'sections':  # the buttons under their section, 
 if os.environ.get('FM_ONLY') == 'custom_sections':
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_custom_sections, s_finish]
 if os.environ.get('FM_ONLY') == 'modules':
-    STEPS = [s_setup, s_open_plugin, s_dock_ready, s_modules, s_finish]
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, s_modules, s_modules_workflow, s_finish]
 if os.environ.get('FM_ONLY') == 'sections_startup':  # the same, as the dock finds them when it opens
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_section_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'welcome':  # the tour and the layout step of the setup alone

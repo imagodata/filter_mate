@@ -1590,7 +1590,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-333 cases in French and English (54 shared, 174 with the skills, 71 of the modes and permissions, 34 of coverage; 333
+336 cases in French and English (54 shared, 177 with the skills, 71 of the modes and permissions, 34 of coverage; 336
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
@@ -1702,3 +1702,14 @@ Requests are served one at a time, on the Qt main thread, where the tools have t
 
 The token is kept in the QGIS settings, not in the authentication database: reading it at startup must not ask for the master
 password, and the client's own configuration holds a copy anyway. **New access token** replaces it.
+
+## Custom project tabs
+
+The built-in `modules` skill brings `create_module`, `set_module`, `remove_module` and `create_widget` with a
+`module` id. The agent first reads the actual layer fields, then creates a tab and its rows as project data.
+A `cross` row lists stable source keys and vector targets, with optional `centroid_targets`; the four existing
+widget kinds are also available. Creation filters nothing: the user chooses the zone or bounds and clicks the
+tab's Filter button. Rows run from top to bottom, followed by their attribute conditions. The tab owns its Undo,
+Redo and Unfilter; modified external filters are left alone. Its description travels with the QGIS project and
+its controls work with AGENT disabled. The turn records its tab edits for undo, preserving tabs changed since.
+Action buttons and the five additional widget kinds remain future work.

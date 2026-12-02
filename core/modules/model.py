@@ -100,6 +100,7 @@ def _applied(value):
     if not isinstance(value, dict):
         return {}
     return {layer_id: {"print": stamp["print"], "conditions": list(stamp["conditions"])}
+            | ({"spatial": True} if stamp.get("spatial") is True else {})
             for layer_id, stamp in value.items()
             if isinstance(layer_id, str) and layer_id and isinstance(stamp, dict)
             and isinstance(stamp.get("print"), str) and isinstance(stamp.get("conditions"), list)

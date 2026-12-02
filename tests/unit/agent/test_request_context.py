@@ -4,8 +4,20 @@ only what changed (token diet, lot 3)."""
 import pytest
 
 from core.agent.request_context import ContextParts, compose, decided_part, protected_part, widgets_part
+from core.agent.request_context import modules_part
 
 pytestmark = pytest.mark.unit
+
+
+def test_module_context_shares_controls_but_no_chosen_values():
+    tab = {"id": "m1", "title": "Zones", "place": "bottom", "rows": [
+        {"id": "m1.w1", "kind": "cross", "title": "Zone", "layer_name": "Areas", "chosen": ["private"]}]}
+    text = modules_part([tab])
+    assert '"id": "m1.w1"' in text and '"on": true' in text and "private" not in text
+    memory = ContextMemory()
+    memory.delta(ContextParts(modules=text), False)
+    memory.sent()
+    assert memory.delta(ContextParts(), False).modules == "The custom tabs of this project were all removed."
 
 
 def test_compose_keeps_the_order_and_drops_the_empty():
