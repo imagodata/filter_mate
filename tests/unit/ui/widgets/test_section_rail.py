@@ -15,7 +15,8 @@ _PKG = "fm_section_rail_test"
 
 
 def _load():
-    for name, path in (("", _ROOT), (".ui", _ROOT / "ui"), (".ui.widgets", _ROOT / "ui" / "widgets")):
+    for name, path in (("", _ROOT), (".ui", _ROOT / "ui"), (".ui.widgets", _ROOT / "ui" / "widgets"),
+                       (".ui.layout", _ROOT / "ui" / "layout")):
         if _PKG + name not in sys.modules:
             package = types.ModuleType(_PKG + name)
             package.__path__ = [str(path)]

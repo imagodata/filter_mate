@@ -35,13 +35,14 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from .section_registry import FieldView, KeysView, REGISTRY, Section  # noqa: F401 - shared with section owners
+
 logger = logging.getLogger("FilterMate")
 
-DETACHABLE = ("agent", "exploring", "filtering", "exporting", "configuration")
-BOTTOM = ("filtering", "exporting", "configuration")  # the sections of the lower stack: they go together
+DETACHABLE = KeysView()
+BOTTOM = KeysView("bottom")  # the sections of the lower stack: they go together
 STAYS = "exploring"  # the section "every section out" leaves in the dock, and the first to come back to an empty one
-TITLES = {"agent": "AGENT", "exploring": "EXPLORING", "filtering": "FILTERING", "exporting": "EXPORTING",
-          "configuration": "CONFIGURATION"}
+TITLES = FieldView("title")
 SETTINGS_KEY = "FilterMate/panels/detached"
 DOCK_AREA_KEY = "FilterMate/panels/dock_area"  # the area the dock was given the last time (DOCK_POSITION)
 PANEL_NAME = "FilterMatePanel_{}"  # the object name of a panel: QGIS saves and restores its place under it
@@ -59,8 +60,8 @@ def parse_groups(value: Any) -> Groups:
     a name alone is a panel of its own)."""
     if isinstance(value, str):
         names = [part.split("+") for part in value.split(",")]
-    elif isinstance(value, (list, tuple, set, frozenset)):
-        names = [list(part) if isinstance(part, (list, tuple)) else str(part).split("+") for part in value]
+    elif isinstance(value, (Sequence, set, frozenset)):
+        names = [list(part) if isinstance(part, Sequence) and not isinstance(part, str) else str(part).split("+") for part in value]
     else:
         return ()
     seen: set = set()
