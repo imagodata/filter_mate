@@ -41,6 +41,24 @@ def test_a_custom_section_is_never_kept_in_the_settings():
         panels.REGISTRY.remove("module_m1")
 
 
+def test_a_custom_panel_does_not_restore_a_workstation_layout(monkeypatch):
+    qt = types.SimpleNamespace(DockWidgetArea=types.SimpleNamespace(NoDockWidgetArea=0, RightDockWidgetArea=2))
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", types.SimpleNamespace(Qt=qt, QPoint=object))
+    monkeypatch.setattr(panels, "_list_panel", lambda *_args: None)
+    restored, placed = [], []
+    window = types.SimpleNamespace(dockWidgetArea=lambda _dock: 0,
+                                   restoreDockWidget=lambda panel: restored.append(panel) or True)
+    panel = types.SimpleNamespace(members=["module_m1"])
+    owner = types.SimpleNamespace(_dock=object(), _hidden_with_dock=False,
+                                  _place_new=lambda panel, *_args: placed.append(panel))
+    panels.REGISTRY.add(panels.Section("module_m1", "Zones", "filter_multi.png", "bottom", custom=True))
+    try:
+        panels.SectionPanels._place(owner, panel, window)
+        assert restored == [] and placed == [panel]
+    finally:
+        panels.REGISTRY.remove("module_m1")
+
+
 # --- which bar holds each button -------------------------------------------------
 
 def test_one_bar_holds_every_button_by_default():

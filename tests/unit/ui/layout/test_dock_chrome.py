@@ -163,6 +163,22 @@ def test_never_dragged_the_share_is_taken_as_5_1_1_takes_it():
     assert sections._splitter.set == [[262, 487]]
 
 
+def test_a_splitter_resize_during_sharing_does_not_share_recursively():
+    sections = _sections()
+    write = sections._splitter.setSizes
+    calls = []
+
+    def resized(sizes):
+        calls.append(sizes)
+        assert len(calls) == 1, "A synchronous Resize reentered splitter sizing"
+        write(sizes)
+        sections._share_room()
+
+    sections._splitter.setSizes = resized
+    sections._share_room()
+    assert calls == [[262, 487]]
+
+
 def test_a_handle_left_by_the_user_comes_back_to_the_pixel(monkeypatch):
     # 5.1.1: left at 319 px, the handle came back at 310 px with the next section opened.
     monkeypatch.setattr(chrome, "_save_share", lambda share: None)

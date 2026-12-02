@@ -1100,14 +1100,20 @@ class DockSections(QObject):
         Where the user left the handle, in a dock that kept its height since, the two stacks get the heights they
         were left at: the share is taken of a room that counts the margins of the splitter (16 px more than the
         stacks get), and a handle left at 319 px came back at 310 px with the next section opened."""
-        sizes = self._splitter.sizes()
-        total = self._room()
-        if len(sizes) == 2 and total > 0:
-            if self._left is not None and self._left[0] == self._share and sum(self._left[1]) == sum(sizes):
-                self._splitter.setSizes(self._left[1])
-                return
-            top = int(round(total * self._share))
-            self._splitter.setSizes([top, total - top])
+        if getattr(self, "_sharing", False):
+            return  # setSizes can deliver a synchronous Resize while a new panel's layout is activated
+        self._sharing = True
+        try:
+            sizes = self._splitter.sizes()
+            total = self._room()
+            if len(sizes) == 2 and total > 0:
+                if self._left is not None and self._left[0] == self._share and sum(self._left[1]) == sum(sizes):
+                    self._splitter.setSizes(self._left[1])
+                    return
+                top = int(round(total * self._share))
+                self._splitter.setSizes([top, total - top])
+        finally:
+            self._sharing = False
 
     def _on_handle_moved(self, _pos: int, _index: int) -> None:
         """The user dragged the handle: that share is kept, in this session and the next ones."""

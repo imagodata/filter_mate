@@ -925,7 +925,6 @@ class SectionPanels:
         was open stays in view: below the section that was open, FILTERING when none was; above AGENT when it
         was, the dock (EXPLORING) otherwise."""
         from qgis.PyQt.QtCore import QTimer
-        from .section_bars import SECTION_PAGES
         sections = self._sections()
         agent_open = bool(sections is not None and sections.is_open("agent"))
         try:  # behind the tab of another panel of QGIS (Layers), the dock stays there
@@ -935,7 +934,7 @@ class SectionPanels:
         toolbox = getattr(self._dock, "toolBox_tabTools", None)
         current = toolbox.currentWidget() if toolbox is not None else None
         below = next((key for key in BOTTOM if current is not None
-                      and current is getattr(self._dock, SECTION_PAGES[key], None)), "filtering")
+                      and current is self._page(key)), "filtering")
         left = [key for key in would_leave(self.in_dock()) if self.open_smart(key)]
         if left:
             self._open_first(below)
@@ -1318,7 +1317,7 @@ class SectionPanels:
             window.addDockWidget(target, panel)
             self._float(panel, place - QPoint(max(FLOATING_SIZE[0], dock.width()) // 2, 12), place)
             panel.show()
-        elif window.restoreDockWidget(panel):
+        elif all(not REGISTRY.get(key).custom for key in panel.members) and window.restoreDockWidget(panel):
             panel.show()
             if self._tabbed_with_ours(panel, window):
                 # The place QGIS kept is a tab of the dock or of another panel (it merged there once): a new one.
@@ -2282,11 +2281,10 @@ class SectionPanels:
 
     def _on_bottom_changed(self, index: int) -> None:
         """Something opened a section that is apart (a script, the agent): its panel comes forward instead."""
-        from .section_bars import SECTION_PAGES
         try:
             page = self._dock.toolBox_tabTools.widget(index)
             for key in BOTTOM:
-                if key in self._home and page is getattr(self._dock, SECTION_PAGES[key], None):
+                if key in self._home and page is self._page(key):
                     sections = self._sections()
                     self._dock.toolBox_tabTools.setCurrentWidget(sections._nothing)
                     self.raise_panel(key)
