@@ -29,8 +29,9 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 - Tâche 5 fusionnée par la [PR #763](https://github.com/imagodata/filter_mate/pull/763), commit de fusion
   `b19ef640d`, après les quatre PR précédentes.
 - Tâche 6 : implémentée dans `codex/custom-tabs-6-ui`, worktree `codex-custom-tabs-6/filter_mate`,
-  depuis `main` (`b19ef640d`). `ModuleTab` et `ModulesController` branchent les descriptions du projet
-  sur les sections dynamiques et les contrôles partagés.
+  depuis `main` (`b19ef640d`), commit `caf9ed6c2`, [PR #764](https://github.com/imagodata/filter_mate/pull/764).
+  `ModuleTab` et `ModulesController` branchent les descriptions du projet sur les sections dynamiques
+  et les contrôles partagés.
 - Tâches 7–17 : non implémentées.
 - À la demande de Simon du 2 décembre (« continuer et merger au fur et à mesure »), les quatre PR validées
   sont fusionnées dans `main`, dans l'ordre : [#759](https://github.com/imagodata/filter_mate/pull/759),
