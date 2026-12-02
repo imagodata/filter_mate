@@ -1,0 +1,154 @@
+"""The tab store owns only FilterMate/modules and protects future project formats."""
+import importlib
+import json
+from pathlib import Path
+import sys
+import types
+
+import pytest
+
+from core.modules import model
+
+pytestmark = pytest.mark.unit
+
+
+class FakeLayer:
+    def __init__(self, layer_id, name, valid=True):
+        self._id, self._name, self._valid = layer_id, name, valid
+
+    def id(self):
+        return self._id
+
+    def name(self):
+        return self._name
+
+    def isValid(self):
+        return self._valid
+
+
+class FakeProject:
+    def __init__(self, entries=None, layers=()):
+        self.entries, self.layers = dict(entries or {}), {layer.id(): layer for layer in layers}
+        self.writes, self.removes = 0, 0
+
+    def readEntry(self, scope, key, default=""):
+        return self.entries.get((scope, key), default), (scope, key) in self.entries
+
+    def writeEntry(self, scope, key, value):
+        self.entries[scope, key] = value
+        self.writes += 1
+        return True
+
+    def removeEntry(self, scope, key):
+        self.entries.pop((scope, key), None)
+        self.removes += 1
+        return True
+
+    def mapLayer(self, layer_id):
+        return self.layers.get(layer_id)
+
+    def mapLayersByName(self, name):
+        return [layer for layer in self.layers.values() if layer.name() == name]
+
+
+@pytest.fixture
+def store(monkeypatch):
+    root = Path(__file__).resolve().parents[4]
+    package_name = "fm_modules_store_test"
+    for suffix in ("", ".adapters", ".adapters.modules", ".core", ".core.modules"):
+        package = types.ModuleType(package_name + suffix)
+        package.__path__ = [str(root.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(root)]
+        monkeypatch.setitem(sys.modules, package.__name__, package)
+    monkeypatch.setitem(sys.modules, package_name + ".core.modules.model", model)
+    module_name = package_name + ".adapters.modules.store"
+    monkeypatch.delitem(sys.modules, module_name, raising=False)
+    module = importlib.import_module(module_name)
+    monkeypatch.setattr(module, "QgsVectorLayer", FakeLayer)
+    monkeypatch.setattr(module, "QgsProject", types.SimpleNamespace(instance=lambda: FakeProject()))
+    return module
+
+
+def test_nothing_is_written_when_nothing_changed(store):
+    project = FakeProject()
+    assert store.write_modules([], project) is False
+    assert project.writes == project.removes == 0
+    assert store.write_modules([model.make_module([], "Zones")], project) is True
+    assert store.write_modules(store.read_modules(project), project) is False
+    assert project.writes == 1
+    assert store.write_modules([], project) is True
+    assert project.removes == 1 and (store.SCOPE, store.KEY) not in project.entries
+    assert store.write_modules([], project) is False and project.removes == 1
+
+
+def test_a_newer_file_is_never_written_over_or_removed(store):
+    text = json.dumps({"version": 2, "modules": [{"id": "m1", "new": [1, 2]}]})
+    project = FakeProject({("FilterMate", "modules"): text})
+    assert store.read_modules(project) == [] and store.writable(project) is False
+    assert store.write_modules([model.make_module([], "Zones")], project) is False
+    assert store.write_modules([], project) is False
+    assert project.writes == project.removes == 0 and project.entries[store.SCOPE, store.KEY] == text
+
+
+def test_writability_is_rechecked_after_a_project_or_entry_changes(store):
+    project = FakeProject()
+    assert store.writable(project)
+    project.entries[store.SCOPE, store.KEY] = '{"version": 4, "modules": []}'
+    assert store.write_modules([model.make_module([], "Zones")], project) is False
+    project.entries.clear()
+    assert store.write_modules([model.make_module([], "Zones")], project) is True
+
+
+def test_two_stores_do_not_touch_each_other(store):
+    project = FakeProject({("FilterMateAgent", "widgets"): "[]", ("Other", "data"): "kept"})
+    store.write_modules([model.make_module([], "Zones")], project)
+    store.write_modules([], project)
+    assert project.entries == {("FilterMateAgent", "widgets"): "[]", ("Other", "data"): "kept"}
+
+
+def test_equivalent_json_does_not_dirty_the_project_and_unknown_rows_are_kept(store):
+    unknown = {"id": "m1.w1", "kind": "future", "new": {"flags": [1, 2]}}
+    modules = [dict(model.make_module([], "Zones"), rows=[unknown])]
+    text = json.dumps({"modules": modules, "version": 1}, indent=4)
+    project = FakeProject({("FilterMate", "modules"): text})
+    assert store.write_modules(store.read_modules(project), project) is False
+    assert project.writes == 0 and project.entries[store.SCOPE, store.KEY] == text
+    edited = model.changed_module(store.read_modules(project), "m1", title="Other")
+    store.write_modules(edited, project)
+    assert store.read_modules(project)[0]["rows"] == [unknown]
+
+
+def test_layer_is_found_by_id_then_unique_name_and_never_chosen_arbitrarily(store):
+    one, two, three = FakeLayer("id2", "Zones MRO"), FakeLayer("id3", "Cables"), FakeLayer("id4", "Cables")
+    project = FakeProject(layers=[one, two, three])
+    assert store.layer_of({"layer_id": "id3", "layer_name": "Zones MRO"}, project) is two
+    assert store.layer_of({"layer_id": "gone", "layer_name": "Zones MRO"}, project) is one
+    assert store.layer_of({"layer_id": "gone", "layer_name": "Cables"}, project) is None
+    assert store.layer_of({"layer_id": "gone", "layer_name": "Missing"}, project) is None
+
+
+def test_invalid_or_nonvector_layers_are_not_used_as_references(store):
+    invalid = FakeLayer("bad", "Zone", valid=False)
+    raster = types.SimpleNamespace(id=lambda: "raster", name=lambda: "Raster", isValid=lambda: True)
+    project = FakeProject(layers=[invalid, raster])
+    assert store.layer_of({"layer_id": "bad"}, project) is None
+    assert store.layer_of({"layer_name": "Zone"}, project) is None
+    assert store.layer_of({"layer_id": "raster"}, project) is None
+    assert store.layer_of({"layer_name": "Raster"}, project) is None
+    for reference in (None, {}, {"layer_id": []}, {"layer_name": []}):
+        assert store.layer_of(reference, project) is None
+
+
+def test_default_project_is_used_only_when_no_project_was_supplied(store, monkeypatch):
+    project = FakeProject()
+    monkeypatch.setattr(store.QgsProject, "instance", lambda: project)
+    assert store.write_modules([model.make_module([], "Zones")]) is True
+    assert store.read_modules()[0]["title"] == "Zones" and store.writable()
+
+
+def test_failed_project_writes_are_reported(store):
+    project = FakeProject()
+    project.writeEntry = lambda *args: False
+    assert store.write_modules([model.make_module([], "Zones")], project) is False
+    project.entries[store.SCOPE, store.KEY] = model.dumps([model.make_module([], "Zones")])
+    project.removeEntry = lambda *args: False
+    assert store.write_modules([], project) is False

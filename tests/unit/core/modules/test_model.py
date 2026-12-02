@@ -1,0 +1,192 @@
+"""Custom tabs are independent project data, with stable IDs and lossless unknown rows."""
+from copy import deepcopy
+from dataclasses import replace
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from core.modules import kinds, model
+
+pytestmark = pytest.mark.unit
+
+
+def tab(title="Zones"):
+    return model.make_module([], title)
+
+
+def row(row_id="m1.w1", **changes):
+    return dict(id=row_id, kind="stat", layer_id="L", layer_name="Layer", **changes)
+
+
+def test_new_modules_get_first_free_ids_and_defaults():
+    assert tab() == dict(id="m1", title="Zones", place="bottom", icon="filter_multi.png", rows=[], applied={})
+    assert model.make_module([{"id": "m1"}, {"id": "m3"}], "B")["id"] == "m2"
+    assert model.make_module([], " x " * 40)["title"] == (" x " * 40).strip()[:24]
+
+
+@pytest.mark.parametrize("changes", [{"title": "  "}, {"title": None}, {"place": "left"},
+                                      {"icon": "../secret.png"}, {"icon": "/filter.png"}])
+def test_invalid_module_options_are_refused(changes):
+    with pytest.raises(model.ModuleError):
+        model.make_module([], **dict({"title": "Zones"}, **changes))
+
+
+def test_module_and_row_limits_apply_to_additions_but_not_replacements():
+    modules = [dict(tab(str(n)), id=f"m{n}") for n in range(1, 9)]
+    with pytest.raises(model.ModuleError, match="8"):
+        model.make_module(modules, "Nine")
+    assert len(model.with_module(modules, dict(modules[0], title="Changed"))) == 8
+    with pytest.raises(model.ModuleError, match="8"):
+        model.with_module(modules, dict(tab(), id="m9"))
+    full = dict(tab(), rows=[row(f"m1.w{n}") for n in range(1, 13)])
+    with pytest.raises(model.ModuleError, match="12"):
+        model.with_row([full], "m1", row("m1.w13"))
+    assert len(model.with_row([full], "m1", row("m1.w1", title="Changed"))[0]["rows"]) == 12
+
+
+def test_row_ids_and_history_names_are_scoped_to_the_module():
+    assert model.new_row_id(dict(tab(), id="m2", rows=[row("m2.w1"), row("m2.w3")])) == "m2.w2"
+    assert model.section_key("m2") == "module_m2"
+    assert model.history_key("m2") == "filtermate_module:m2"
+    for bad in ("", "../m1", "m0", "m1.extra"):
+        with pytest.raises(model.ModuleError):
+            model.section_key(bad)
+    for bad in ("w1", "m2.w1", "m1.w0", "m1.w1.extra"):
+        with pytest.raises(model.ModuleError):
+            model.with_row([tab()], "m1", row(bad))
+
+
+def test_known_rows_use_registry_cleaner_and_row_defaults(monkeypatch):
+    kind = kinds.get("stat")
+    called = []
+
+    def clean(stored, base):
+        called.append(stored["id"])
+        return kind.clean(stored, base)
+    monkeypatch.setitem(kinds._KINDS, "stat", replace(kind, clean=clean))
+    modules = model.with_row([tab()], "m1", row())
+    saved = modules[0]["rows"][0]
+    assert called == ["m1.w1"]
+    assert saved["on"] is True and saved["icon"] == "identify_alt.png" and saved["aggregate"] == "count"
+    changed = model.replaced_row(modules, dict(saved, on=False, icon="zoom.png"))
+    assert changed[0]["rows"][0]["on"] is False
+    assert changed[0]["rows"][0]["icon"] == "zoom.png"
+
+
+def test_a_malformed_known_row_is_dropped_on_read_but_refused_on_edit():
+    invalid = dict(row(), kind="range", field="n", minimum=0, maximum="bad")
+    stored = dict(tab(), rows=[invalid, row("m1.w2")])
+    parsed, version = model.parse(json.dumps(dict(version=1, modules=[stored])))
+    assert version == 1 and [r["id"] for r in parsed[0]["rows"]] == ["m1.w2"]
+    with pytest.raises(model.ModuleError):
+        model.with_row([tab()], "m1", invalid)
+
+
+def test_unknown_kind_survives_unrelated_edits_and_serialization_exactly():
+    unknown = {"id": "m1.w1", "kind": "from_the_future", "x": {"nested": [1, False, None]}, "on": "future"}
+    modules, version = model.parse(json.dumps(dict(version=1, modules=[dict(tab(), rows=[unknown])])))
+    assert version == 1 and modules[0]["rows"] == [unknown]
+    modules = model.changed_module(modules, "m1", title="Other")
+    modules = model.with_row(modules, "m1", row("m1.w2"))
+    assert json.loads(model.dumps(modules))["modules"][0]["rows"][0] == unknown
+
+
+@pytest.mark.parametrize("text", ["", "{", "[]", "null", "true", '{"version": true, "modules": []}',
+                                  '{"version": "1", "modules": []}', '{"version": 1, "modules": {}}'])
+def test_unreadable_values_have_no_modules_or_version(text):
+    assert model.parse(text) == ([], 0)
+
+
+def test_newer_versions_are_identified_without_interpreting_their_modules():
+    assert model.parse('{"version": 2, "modules": [{"id": "m1"}]}') == ([], 2)
+    assert model.parse('{"version": 2}') == ([], 2)
+
+
+def test_nonfinite_json_and_excessive_nesting_do_not_break_project_reading():
+    assert model.parse('{"version": 1, "modules": [NaN]}') == ([], 0)
+    assert model.parse("[" * 2000 + "]" * 2000) == ([], 0)
+    unknown = {"id": "m1.w1", "kind": "future", "value": "end"}
+    for _ in range(600):
+        unknown["value"] = {"nested": unknown["value"]}
+    # json.loads can read more levels than deepcopy: valid future data must still survive unrelated edits.
+    modules, version = model.parse(json.dumps({"version": 1, "modules": [dict(tab(), rows=[unknown])]}))
+    assert version == 1 and modules[0]["rows"] == [unknown]
+    changed = model.changed_module(modules, "m1", title="Other")
+    assert json.loads(model.dumps(changed))["modules"][0]["rows"] == [unknown]
+    with pytest.raises(model.ModuleError):
+        model.dumps([dict(tab(), rows=[dict(row(), value=float("nan"))])])
+
+
+def test_reading_deduplicates_ids_and_discards_foreign_rows():
+    first = dict(tab(), rows=[row(), row(), row("m2.w1"), row("bad"), None])
+    modules, _version = model.parse(json.dumps(dict(version=1, modules=[None, first, first, dict(tab(), id="../m1")])))
+    assert len(modules) == 1 and [r["id"] for r in modules[0]["rows"]] == ["m1.w1"]
+
+
+def test_stored_limits_are_observed_and_invalid_icons_cannot_be_paths():
+    modules = [dict(tab(), id=f"m{n}", icon="../private.png", rows=[row(f"m{n}.w{r}") for r in range(1, 15)])
+               for n in range(1, 11)]
+    read, _ = model.parse(json.dumps(dict(version=1, modules=modules)))
+    assert len(read) == 8 and all(len(m["rows"]) == 12 for m in read)
+    assert all(m["icon"] == model.DEFAULT_ICON for m in read)
+
+
+def test_modules_and_rows_can_be_reordered_and_replaced_without_mutating_the_inputs():
+    modules = [tab("A")]
+    modules.append(model.make_module(modules, "B"))
+    original = deepcopy(modules)
+    moved = model.changed_module(modules, "m2", place="top", position=0)
+    assert [(m["id"], m["place"]) for m in moved] == [("m2", "top"), ("m1", "bottom")]
+    assert modules == original
+    rows = model.with_row(modules, "m1", row())
+    rows = model.with_row(rows, "m1", row("m1.w2"), position=0)
+    assert [r["id"] for r in rows[0]["rows"]] == ["m1.w2", "m1.w1"]
+    module, found = model.find_row(rows, "m1.w1")
+    changed = model.replaced_row(rows, dict(found, on=False))
+    assert changed[0]["rows"][1]["on"] is False and rows[0]["rows"][1]["on"] is True
+    removed = model.without_row(rows, "m1.w1")
+    assert len(removed[0]["rows"]) == 1 and len(rows[0]["rows"]) == 2
+    assert [m["id"] for m in model.without_module(rows, "m1")] == ["m2"]
+    # Even nested applied/unknown data of the returned values cannot mutate the saved state.
+    module["rows"].clear()
+    assert len(rows[0]["rows"]) == 2
+    assert model.with_module(rows, dict(rows[0], title="new"))[0]["title"] == "new"
+
+
+def test_applied_filters_survive_edits_and_round_trip_without_aliasing():
+    applied = {"L": {"print": "abc", "conditions": ['"n" > 5']}}
+    modules = [dict(tab(), applied=applied)]
+    changed = model.changed_module(modules, "m1", title="A")
+    changed[0]["applied"]["L"]["conditions"].append("other")
+    assert applied["L"]["conditions"] == ['"n" > 5']
+    assert model.parse(model.dumps(modules)) == (modules, 1)
+
+
+def test_missing_targets_and_invalid_positions_report_module_errors():
+    for call in (lambda: model.changed_module([tab()], "m2", title="A"),
+                 lambda: model.without_module([tab()], "m2"),
+                 lambda: model.without_row([tab()], "m1.w1"),
+                 lambda: model.replaced_row([tab()], row()),
+                 lambda: model.with_row([tab()], "m2", row("m2.w1")),
+                 lambda: model.changed_module([tab()], "m1", position=-1),
+                 lambda: model.changed_module([tab()], "m1", position=True)):
+        with pytest.raises(model.ModuleError):
+            call()
+
+
+def test_icons_are_an_explicit_sorted_allowlist_of_existing_png_files():
+    assert model.ICONS == tuple(sorted(set(model.ICONS)))
+    icons = Path(__file__).resolve().parents[4] / "icons"
+    assert all(name.endswith(".png") and (icons / name).is_file() for name in model.ICONS)
+    assert {"filter_multi.png", "filter.png", "layers.png", "identify_alt.png", "zoom.png"} <= set(model.ICONS)
+
+
+def test_the_model_imports_without_qgis_or_qt():
+    core = Path(__file__).resolve().parents[4] / "core"
+    result = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(core)!r}); "
+                             "from modules import model; assert 'qgis' not in sys.modules; "
+                             "assert model.make_module([], 'A')['id'] == 'm1'"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

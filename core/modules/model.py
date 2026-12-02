@@ -1,0 +1,285 @@
+"""Custom tabs kept as versioned project data; independent of QGIS, Qt and the chat.
+
+Readers tolerate damaged known entries and preserve unknown row kinds verbatim.
+Edits return independent copies and refuse invalid descriptions or exceeded limits.
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from . import kinds
+from .widget_types import MAX_TITLE as MAX_ROW_TITLE
+
+VERSION = 1
+MAX_MODULES, MAX_ROWS, MAX_TITLE = 8, 12, 24
+PLACES = ("top", "bottom")
+DEFAULT_ICON = "filter_multi.png"
+# Explicit filenames, never a path supplied by a project or a model.
+ICONS: Tuple[str, ...] = (
+    "add.png", "add_multi.png", "auto_layer_black.png", "auto_layer_white.png", "buffer_type.png",
+    "buffer_value.png", "centroid.png", "datatype.png", "export.png", "filter.png", "filter_multi.png",
+    "folder_black.png", "folder_white.png", "geo_predicates.png", "history.png", "icon.png", "identify.png",
+    "identify_alt.png", "layer.png", "layers.png", "link.png", "logo.png", "map_black.png", "map_white.png",
+    "old.png", "parameters.png", "pointing_black.png", "pointing_white.png", "projection_black.png",
+    "projection_white.png", "qfield.png", "redo.png", "reset_properties.png", "save.png", "save_properties.png",
+    "select_black.png", "selection_white.png", "styles_black.png", "styles_white.png", "track.png", "undo.png",
+    "unfilter.png", "zip.png", "zoom.png", "zoom_alt1.png",
+)
+
+
+class ModuleError(ValueError):
+    """An invalid tab edit; its explanation can be returned to the calling tool."""
+
+
+def _copy(value):
+    # JSON's encoder/decoder can copy deeper JSON trees than Python's recursive deepcopy. Unknown row data must
+    # survive as long as it is readable JSON, even when it contains more nested dictionaries than today's kinds.
+    try:
+        return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise ModuleError("Tabs must contain finite JSON data.") from exc
+
+
+def _module_id(value):
+    if not isinstance(value, str) or re.fullmatch(r"m[1-9][0-9]*", value) is None:
+        raise ModuleError("A module id must be m followed by a positive integer.")
+    return value
+
+
+def _title(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ModuleError("A tab needs a nonempty title.")
+    return value.strip()[:MAX_TITLE]
+
+
+def _place(value):
+    if value not in PLACES:
+        raise ModuleError("place must be top or bottom.")
+    return value
+
+
+def _icon(value):
+    if value not in ICONS:
+        raise ModuleError("Choose an existing plugin icon filename.")
+    return value
+
+
+def _position(value):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ModuleError("position must be an integer greater than or equal to zero.")
+    return value
+
+
+def _row(value, module_id):
+    if not isinstance(value, dict):
+        raise ModuleError("A row must be an object.")
+    row_id, name = value.get("id"), value.get("kind")
+    if not isinstance(row_id, str) or re.fullmatch(re.escape(module_id) + r"\.w[1-9][0-9]*", row_id) is None:
+        raise ModuleError("A row id must belong to its module (for example m1.w1).")
+    if not isinstance(name, str) or not name:
+        raise ModuleError("A row needs a kind.")
+    kind = kinds.get(name)
+    if kind is None:
+        return _copy(value)
+    if not isinstance(value.get("layer_id", ""), str):
+        raise ModuleError("layer_id must be a string.")
+    base = {"id": row_id, "kind": name, "layer_id": value.get("layer_id", ""),
+            "layer_name": str(value.get("layer_name") or ""), "title": str(value.get("title") or "")[:MAX_ROW_TITLE],
+            "field": str(value.get("field") or "")}
+    cleaned = kind.clean(_copy(value), base)
+    if cleaned is None:
+        raise ModuleError(f"Invalid {name} row {row_id}.")
+    cleaned["on"] = bool(value.get("on", True))
+    cleaned["icon"] = value.get("icon") if value.get("icon") in ICONS else kind.icon
+    return _copy(cleaned)
+
+
+def _applied(value):
+    if not isinstance(value, dict):
+        return {}
+    return {layer_id: {"print": stamp["print"], "conditions": list(stamp["conditions"])}
+            for layer_id, stamp in value.items()
+            if isinstance(layer_id, str) and layer_id and isinstance(stamp, dict)
+            and isinstance(stamp.get("print"), str) and isinstance(stamp.get("conditions"), list)
+            and all(isinstance(part, str) for part in stamp["conditions"])}
+
+
+def _read_module(value):
+    if not isinstance(value, dict):
+        raise ModuleError("A module must be an object.")
+    module_id = _module_id(value.get("id"))
+    title = _title(value.get("title"))
+    rows, seen = [], set()
+    for candidate in value.get("rows", []) if isinstance(value.get("rows", []), list) else []:
+        try:
+            row = _row(candidate, module_id)
+        except ModuleError:
+            continue
+        if row["id"] not in seen:
+            rows.append(row)
+            seen.add(row["id"])
+        if len(rows) == MAX_ROWS:
+            break
+    return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
+            "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
+            "rows": rows, "applied": _applied(value.get("applied"))}
+
+
+def _invalid_constant(value):
+    raise ValueError(f"Not a JSON number: {value}")
+
+
+def parse(text: str) -> Tuple[List[Dict[str, Any]], int]:
+    """Return readable tabs and their format version; an unrecognized newer format is left uninterpreted."""
+    try:
+        value = json.loads(text, parse_constant=_invalid_constant) if text else None
+    except (ValueError, TypeError, RecursionError):
+        return [], 0
+    if not isinstance(value, dict):
+        return [], 0
+    version = value.get("version")
+    if isinstance(version, bool) or not isinstance(version, int) or version < 1:
+        return [], 0
+    if version > VERSION:
+        return [], version
+    if not isinstance(value.get("modules"), list):
+        return [], 0
+    modules, seen = [], set()
+    for candidate in value["modules"]:
+        try:
+            module = _read_module(candidate)
+        except (ModuleError, RecursionError):
+            continue
+        if module["id"] not in seen:
+            modules.append(module)
+            seen.add(module["id"])
+        if len(modules) == MAX_MODULES:
+            break
+    return modules, version
+
+
+def dumps(modules: Sequence[Dict[str, Any]]) -> str:
+    """Serialize descriptions deterministically without changing them."""
+    try:
+        return json.dumps({"version": VERSION, "modules": list(modules)}, ensure_ascii=False, sort_keys=True, allow_nan=False)
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise ModuleError("Tabs must contain finite JSON data.") from exc
+
+
+def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON) -> Dict[str, Any]:
+    if len(modules) >= MAX_MODULES:
+        raise ModuleError(f"There are already {MAX_MODULES} tabs.")
+    taken = {module["id"] for module in modules}
+    number = 1
+    while f"m{number}" in taken:
+        number += 1
+    return {"id": f"m{number}", "title": _title(title), "place": _place(place), "icon": _icon(icon),
+            "rows": [], "applied": {}}
+
+
+def _index(modules, module_id):
+    for index, module in enumerate(modules):
+        if module["id"] == module_id:
+            return index
+    raise ModuleError(f"No module {module_id!r} in this project.")
+
+
+def with_module(modules, module) -> List[Dict[str, Any]]:
+    """Add or replace a validated tab, retaining its position when it already exists."""
+    if not isinstance(module, dict):
+        raise ModuleError("A module must be an object.")
+    module_id = _module_id(module.get("id"))
+    existing = any(item["id"] == module_id for item in modules)
+    if not existing and len(modules) >= MAX_MODULES:
+        raise ModuleError(f"There are already {MAX_MODULES} tabs.")
+    rows = module.get("rows", [])
+    if not isinstance(rows, list) or len(rows) > MAX_ROWS:
+        raise ModuleError(f"A tab can hold at most {MAX_ROWS} rows.")
+    cleaned = {"id": module_id, "title": _title(module.get("title")),
+               "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
+               "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied"))}
+    if len({row["id"] for row in cleaned["rows"]}) != len(rows):
+        raise ModuleError("Row ids must be unique within a tab.")
+    result = _copy(list(modules))
+    if existing:
+        result[_index(result, module_id)] = cleaned
+    else:
+        result.append(cleaned)
+    return result
+
+
+def without_module(modules, module_id: str) -> List[Dict[str, Any]]:
+    result = _copy(list(modules))
+    del result[_index(result, module_id)]
+    return result
+
+
+def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None) -> List[Dict[str, Any]]:
+    result = _copy(list(modules))
+    index = _index(result, module_id)
+    module = result[index]
+    for key, value, clean in (("title", title, _title), ("place", place, _place), ("icon", icon, _icon)):
+        if value is not None:
+            module[key] = clean(value)
+    if position is not None:
+        position = _position(position)
+        result.insert(min(position, len(result) - 1), result.pop(index))
+    return result
+
+
+def new_row_id(module: Dict[str, Any]) -> str:
+    module_id = _module_id(module.get("id"))
+    taken = {row["id"] for row in module.get("rows", [])}
+    number = 1
+    while f"{module_id}.w{number}" in taken:
+        number += 1
+    return f"{module_id}.w{number}"
+
+
+def with_row(modules, module_id: str, row: Dict[str, Any], position: Optional[int] = None) -> List[Dict[str, Any]]:
+    result = _copy(list(modules))
+    module = result[_index(result, module_id)]
+    rows = module["rows"]
+    row_id = row.get("id") if isinstance(row, dict) else None
+    index = next((index for index, saved in enumerate(rows) if saved["id"] == row_id), len(rows))
+    if index == len(rows) and len(rows) >= MAX_ROWS:
+        raise ModuleError(f"A tab can hold at most {MAX_ROWS} rows.")
+    cleaned = _row(row, module_id)
+    if index < len(rows):
+        rows.pop(index)
+    rows.insert(min(_position(position) if position is not None else index, len(rows)), cleaned)
+    return result
+
+
+def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    for module in modules:
+        for row in module["rows"]:
+            if row["id"] == row_id:
+                copied = _copy(module)
+                return copied, next(item for item in copied["rows"] if item["id"] == row_id)
+    raise ModuleError(f"No row {row_id!r} in this project.")
+
+
+def replaced_row(modules, row: Dict[str, Any]) -> List[Dict[str, Any]]:
+    if not isinstance(row, dict):
+        raise ModuleError("A row must be an object.")
+    module, _ = find_row(modules, row.get("id"))
+    return with_row(modules, module["id"], row)
+
+
+def without_row(modules, row_id: str) -> List[Dict[str, Any]]:
+    module, _ = find_row(modules, row_id)
+    result = _copy(list(modules))
+    rows = result[_index(result, module["id"])]["rows"]
+    rows[:] = [row for row in rows if row["id"] != row_id]
+    return result
+
+
+def section_key(module_id: str) -> str:
+    return "module_" + _module_id(module_id)
+
+
+def history_key(module_id: str) -> str:
+    return "filtermate_module:" + _module_id(module_id)

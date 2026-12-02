@@ -19,13 +19,21 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
   Les quatre types historiques sont partagés entre les cartes et les lignes autonomes ; le pilote des données
   est extrait à la tâche 4.
 - Tâche 4 : implémentée dans `codex/custom-tabs-4-driver`, worktree `codex-custom-tabs-4/filter_mate`,
-  commit `e8e823f36`, [PR #762](https://github.com/imagodata/filter_mate/pull/762) en brouillon au-dessus
-  de la [PR #761](https://github.com/imagodata/filter_mate/pull/761).
+  commit `e8e823f36`, livrée par la [PR #762](https://github.com/imagodata/filter_mate/pull/762)
+  après la [PR #761](https://github.com/imagodata/filter_mate/pull/761), toutes deux fusionnées.
   `WidgetsDriver` gère les hôtes, les connexions aux couches et les lectures ;
   `DashboardWidgetsHost` conserve le magasin et la bande AGENT existants.
-- Tâches 5–17 : non implémentées.
-- Le registre est poussé et proposé en [PR #759](https://github.com/imagodata/filter_mate/pull/759),
-  en brouillon tant que la vérification graphique complète reste ouverte. Aucune fusion à ce stade.
+- Tâche 5 : implémentée dans `codex/custom-tabs-5-model`, worktree `codex-custom-tabs-5/filter_mate`,
+  depuis `main` après fusion des quatre lots précédents. Modèle pur dans `core/modules/model.py`,
+  magasin indépendant dans `adapters/modules/store.py`.
+- Tâches 6–17 : non implémentées.
+- À la demande de Simon du 2 décembre (« continuer et merger au fur et à mesure »), les quatre PR validées
+  sont fusionnées dans `main`, dans l'ordre : [#759](https://github.com/imagodata/filter_mate/pull/759),
+  [#760](https://github.com/imagodata/filter_mate/pull/760), [#761](https://github.com/imagodata/filter_mate/pull/761),
+  [#762](https://github.com/imagodata/filter_mate/pull/762). Référence obtenue : `0ef87eb89`.
+  Chaque PR dépendante a été reciblée sur `main`, sans squash pour conserver l'ascendance de la pile.
+  La CI ne fournit aucun contrôle ; les validations locales sont les résultats consignés ci-dessous.
+  Les limites du banc graphique global restent ouvertes, indépendamment de ces fusions.
 
 ## Vérifications et limites
 
@@ -111,11 +119,31 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 - Archive vérifiée : le pilote empaqueté est identique au source ; `publish_qgis.py --validate-only` passe,
   avec grammaire Python 3.8, enums Qt, Bandit, detect-secrets et flake8.
 
+## Modèle et magasin du projet — tâche 5
+
+- Schéma `FilterMate/modules` version 1 : huit onglets, douze lignes par onglet, titres de 24 caractères,
+  positions haut/bas, identifiants `mN` et `mN.wN`, icônes PNG existantes dans une liste explicite.
+- Les lignes connues passent par le nettoyeur de leur type et reçoivent `on` et `icon`. Les lignes inconnues
+  sont conservées sans ajouter ni retirer de clés, y compris leurs données imbriquées. Les éditions copient
+  les données JSON ; aucune liste ni métadonnée partagée avec leur entrée n'est modifiée.
+- Le magasin vérifie la version à chaque écriture ou suppression. Un format futur reste intact et en lecture
+  seule ; un état identique ne réécrit pas le projet. Le magasin du tableau de bord AGENT est indépendant.
+  Les références de couches utilisent l'identifiant, puis le nom seulement s'il est unique et valide.
+- 37 nouveaux tests unitaires couvrent le modèle et le magasin (28 + 9) ; avec le registre existant,
+  les deux répertoires prévus par le plan passent **50/50**. Les widgets historiques passent aussi **114/114**.
+- Le banc `tests/qgis_headless/check_modules_store.py` passe **15/15** dans chacune des images QGIS 3.22,
+  LTR (3.44.15) et latest/Qt6 (4.3.0-Master). Il vérifie de vrais fichiers `.qgz`, les réglages,
+  les empreintes des filtres, les lignes inconnues, l'état propre du projet et le remplacement d'une couche.
+- Suite élargie finale : **4 115 PASS** (modèle, magasin, agent, pilote partagé et contrôles Qt),
+  avec les deux tests de serveur local exécutés hors du bac à sable qui bloque leur socket.
+- Archive validée par `publish_qgis.py --validate-only`, y compris syntaxe Python 3.8, enums Qt, Bandit,
+  detect-secrets et flake8. Les trois nouveaux modules empaquetés sont identiques au source.
+- Ce lot ne branche pas encore d'onglet dans le dock et n'applique aucun filtre ; cela commence à la tâche 6.
+
 ## Suite
 
-1. Reprendre les échecs du banc graphique complet et sa limite de douze minutes, puis achever cette vérification
-   sur LTR et latest. Les PR restent en brouillon jusque-là ; aucune fusion effectuée par cette reprise.
-2. Reprendre la tâche 5 : modèle pur des onglets et magasin de projet, en partant de
-   `codex/custom-tabs-4-driver`. La tâche 6 branchera les premiers onglets sur ce pilote.
-3. Mettre à jour ce suivi et les cases du plan avec les résultats effectifs avant toute fusion.
+1. Conserver le suivi des échecs préexistants du banc graphique complet et de sa limite de douze minutes.
+   Les fusions autorisées s'appuient sur les vérifications ciblées documentées ; le banc global n'est pas déclaré vert.
+2. Reprendre la tâche 6 : pages des onglets, lignes, puces et menus, depuis `main` après la tâche 5.
+3. Valider chaque nouveau lot, mettre à jour ce suivi et les cases du plan, puis fusionner au fur et à mesure.
 4. Conserver la barrière de volume de la tâche 7 : aucune ligne `cross` avant la mesure PostGIS/GeoPackage.
