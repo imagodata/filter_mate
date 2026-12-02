@@ -280,9 +280,15 @@ class WidgetsDriver(QObject):
 
 - `immediate()` vrai : un réglage s'applique au fil de l'eau (la bande AGENT, comportement actuel). Faux : le pilote ne filtre rien, il ne fait que lire (un onglet sur mesure, qui s'applique par sa barre).
 - Une couche suivie par plusieurs hôtes est suivie une fois, et lâchée quand le dernier hôte la quitte.
+- Détail du contrat implémenté : les hôtes immédiats exposent aussi `changed`, `remove_requested`,
+  `save_widgets(rows)` et `report_error(text)`. Les hôtes différés gardent leurs propres connexions d'édition ;
+  le pilote ne leur écrit rien. `destroyed` est facultatif. `host_shown(host_id)` reprend une lecture différée.
+- Le dock installe le pilote avant le panneau optionnel de l'agent ; son déchargement appelle `teardown()`.
+  Fermer le contrôleur du chat désinscrit seulement son hôte. Les caches des plages ouvertes sont indexés
+  par `(host_id, widget_id)` ; les lectures identiques sont partagées entre hôtes.
 - Le contrôleur de l'agent garde `_create_widget_tool` et `_remove_widget_tool`, qui appellent le pilote.
 
-- [ ] **Step 1: Test qui échoue** (hôtes et couches factices, à la manière de `tests/unit/ui/controllers/test_agent_guards.py`)
+- [x] **Step 1: Test qui échoue** (hôtes et couches factices, à la manière de `tests/unit/ui/controllers/test_agent_guards.py`)
 
 ```python
 def test_a_layer_two_hosts_show_is_followed_once_and_left_with_the_last():
@@ -303,10 +309,10 @@ def test_a_host_that_is_not_immediate_filters_nothing():
     assert applied == []
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec.**
-- [ ] **Step 3: Déplacer** les méthodes telles qu'elles sont dans `WidgetsDriver` ; chaque appel à `self.panel.widgets_strip` devient un appel à l'hôte ; le contrôleur de l'agent inscrit sa bande comme hôte `"agent"`, `immediate()` vrai.
-- [ ] **Step 4: Rien n'a changé** — `python3 -m pytest -q tests/unit/ui/controllers tests/unit/agent tests/unit/adapters -p no:cacheprovider` : aucun échec nouveau. `check_agent_chat.py` sur `ltr` : même compte PASS qu'avant (646 le 30/11), en particulier ses scénarios `create_widget`.
-- [ ] **Step 5: Commit** — `refactor(agent): the widgets are driven outside the chat controller`
+- [x] **Step 2: Lancer, voir l'échec.**
+- [x] **Step 3: Déplacer** les méthodes telles qu'elles sont dans `WidgetsDriver` ; chaque appel à `self.panel.widgets_strip` devient un appel à l'hôte ; le contrôleur de l'agent inscrit sa bande comme hôte `"agent"`, `immediate()` vrai.
+- [x] **Step 4: Rien n'a changé** — `python3 -m pytest -q tests/unit/ui/controllers tests/unit/agent tests/unit/adapters -p no:cacheprovider` : aucun échec nouveau. `check_agent_chat.py` sur `ltr` : même compte PASS qu'avant (646 le 30/11), en particulier ses scénarios `create_widget`.
+- [x] **Step 5: Commit** — `refactor(agent): the widgets are driven outside the chat controller`
 
 ### Task 5: Le modèle des onglets et son enregistrement
 

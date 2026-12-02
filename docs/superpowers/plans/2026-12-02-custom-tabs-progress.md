@@ -17,8 +17,13 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
   commit `04ac658e4`, depuis la dernière version de la tâche 2.
   `core/modules/kinds.py` décrit les types et `ui/widgets/row_controls.py` construit les contrôles.
   Les quatre types historiques sont partagés entre les cartes et les lignes autonomes ; le pilote des données
-  reste dans le contrôleur de l'agent jusqu'à la tâche 4.
-- Tâches 4–17 : non implémentées.
+  est extrait à la tâche 4.
+- Tâche 4 : implémentée dans `codex/custom-tabs-4-driver`, worktree `codex-custom-tabs-4/filter_mate`,
+  commit `e8e823f36`, [PR #762](https://github.com/imagodata/filter_mate/pull/762) en brouillon au-dessus
+  de la [PR #761](https://github.com/imagodata/filter_mate/pull/761).
+  `WidgetsDriver` gère les hôtes, les connexions aux couches et les lectures ;
+  `DashboardWidgetsHost` conserve le magasin et la bande AGENT existants.
+- Tâches 5–17 : non implémentées.
 - Le registre est poussé et proposé en [PR #759](https://github.com/imagodata/filter_mate/pull/759),
   en brouillon tant que la vérification graphique complète reste ouverte. Aucune fusion à ce stade.
 
@@ -76,11 +81,41 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 - Lint du plugin : zéro constat. Archive finale validée par `publish_qgis.py --validate-only`,
   y compris grammaire Python 3.8, enums Qt, Bandit, detect-secrets et flake8.
 
+## Pilotage partagé — tâche 4
+
+- Un pilote par dock, installé même avec AGENT désactivé ; l'API du plugin lui est transmise avant le panneau.
+  Le chat inscrit son hôte seulement après une initialisation réussie et le désinscrit à sa fermeture.
+  Le déchargement du dock nettoie le pilote entier, même sans panneau AGENT.
+- Une seule série de connexions par couche, jusqu'au départ du dernier hôte. Les lectures des mêmes données
+  sont partagées ; les plages lues entièrement restent propres à chaque couple hôte/widget.
+  Les couches remplacées à identifiant égal, les projets ouverts et les éditions invalident les caches concernés.
+- Les hôtes différés reçoivent les nombres et les barres, sans sauvegarde, filtrage ni réinterprétation de leurs
+  réglages lors d'un changement externe du filtre. La bande historique continue d'appliquer immédiatement.
+- Premier passage QGIS : un nettoyage via des `pyqtBoundSignal` conservés d'une couche déjà détruite provoquait
+  un SIGSEGV. Le pilote conserve maintenant le propriétaire et le nom du signal ; il accède à nouveau au wrapper
+  sip avant de déconnecter, ce qui lève une exception Python sûre si la couche est détruite. Même règle pour les
+  signaux de la bande Qt. Un test de régression couvre ce cas ; le banc widgets LTR corrigé passe **136/136**.
+- Les 14 tests dédiés couvrent le partage des connexions, les hôtes immédiats et différés, les caches,
+  les couches détruites/remplacées, les projets et le nettoyage idempotent. Les tests de cycle de vie du chat
+  et du dock vérifient aussi l'initialisation échouée, l'absence d'AGENT et la fermeture d'un seul hôte.
+- Suite finale prévue par le plan, augmentée du fichier de déchargement du dock : **8 709 PASS, 11 SKIP**
+  (267 s). Les serveurs locaux des tests sont exécutés hors du bac à sable.
+- Chat QGIS LTR final : **655/655**, même compte que la branche précédente, sans erreur de couche supprimée.
+  Un premier passage avait aussi échoué sur le défilement d'une question ; la relance complète passe et le
+  contrôle isolé de la branche précédente passe **96/96**. Ce défilement n'a pas été modifié dans ce lot.
+- QGIS latest/Qt6 final : widgets **136/136**, puis dock réel **18/18** en `FM_ONLY=custom_sections`
+  (17 s, QGIS 4.3.0-Master), sans erreur Python ni message critique du plugin.
+- Le texte d'erreur de couche conserve le contexte traduit `AgentChat` ; `widgets_driver.py` est déclaré dans
+  `FilterMate.pro`. Aucun nouveau libellé à traduire ni format de projet modifié ; présence de la chaîne
+  vérifiée dans les 34 catalogues.
+- Archive vérifiée : le pilote empaqueté est identique au source ; `publish_qgis.py --validate-only` passe,
+  avec grammaire Python 3.8, enums Qt, Bandit, detect-secrets et flake8.
+
 ## Suite
 
 1. Reprendre les échecs du banc graphique complet et sa limite de douze minutes, puis achever cette vérification
-   sur LTR et latest. Les deux PR restent en brouillon jusque-là ; aucune fusion effectuée par cette reprise.
-2. Reprendre la tâche 4 : extraire le pilote des widgets hors du contrôleur de l'agent, avec plusieurs hôtes
-   et un seul suivi de chaque couche. Partir de la branche `codex/custom-tabs-3-factory`.
+   sur LTR et latest. Les PR restent en brouillon jusque-là ; aucune fusion effectuée par cette reprise.
+2. Reprendre la tâche 5 : modèle pur des onglets et magasin de projet, en partant de
+   `codex/custom-tabs-4-driver`. La tâche 6 branchera les premiers onglets sur ce pilote.
 3. Mettre à jour ce suivi et les cases du plan avec les résultats effectifs avant toute fusion.
 4. Conserver la barrière de volume de la tâche 7 : aucune ligne `cross` avant la mesure PostGIS/GeoPackage.

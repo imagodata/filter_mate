@@ -108,8 +108,7 @@ from ...core.agent.tool_catalog import (
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
 from ...core.agent.widgets import (
-    CHART, RANGE, SHOWING, STAT, VALUES, WidgetError, range_counts, range_reading_holds, replaced as widget_replaced,
-    summary as widget_summary, unknown_bins, wide_open, without,
+    WidgetError, summary as widget_summary, without,
 )
 from ...core.domain.layer_kind import LayerKind
 from ...adapters.agent import agent_widgets
@@ -133,7 +132,7 @@ from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
     ask_with_conversation, preset_label, source_group_titles,
 )
-from ..widgets.agent_widgets_strip import number_text
+from .widgets_driver import DashboardWidgetsHost, install_widgets_driver
 
 logger = logging.getLogger("FilterMate.agent")
 # What on a layer changes the requests of the welcome: its selection, its filter, its source (a raster or a point cloud
@@ -458,20 +457,10 @@ class AgentChatController(QObject):
         self._speech = None  # multimedia is optional and loaded only when dictation/settings are opened
         self.panel.microphone_requested.connect(lambda: self._speech_controller().toggle())
         self.panel.microphone_cancel_requested.connect(self._cancel_speech)
-        self._stat_layers = {}  # layer id -> layer whose changes refresh the numbers of the widgets
-        self._opened = {}  # range widget id -> (what it was read for, its field read wide open): see _range_bars
-        self._readings = {}  # (layer id, field, bounds, subset, changes) -> its field read then: see _range_bars
-        self._layer_changes = {}  # layer id -> changes of its features or source seen
-        self._change_slots = {}  # layer id -> the slot its signals of changes call
-        self._subset_slots = {}  # layer id -> the slot its filter changing calls
-        self._widget_writing = None  # id of the layer a widget is filtering now: its own filter is not read back
-        self._stats_waiting = False  # a refresh asked while the section was not in view
-        self._stat_timer = QTimer(self)
-        self._stat_timer.setSingleShot(True)
-        self._stat_timer.setInterval(300)
-        self._stat_timer.timeout.connect(self._refresh_stats)
-        self.panel.widgets_strip.changed.connect(self._on_widget_changed)
-        self.panel.widgets_strip.remove_requested.connect(self._on_widget_removed)
+        self._widgets_driver = install_widgets_driver(parent_widget or self, plugin.get_public_api)
+        self._widgets_host = DashboardWidgetsHost(
+            self.panel.widgets_strip, lambda: self.panel.isVisible() and self._agent_shown(),
+            lambda problem: self._say(problem, error=True))
         self.panel.recipe_save_requested.connect(self._on_save_recipe)
         self.panel.recipe_run_requested.connect(self.run_recipe)
         self.panel.recipe_remove_requested.connect(self._on_remove_recipe)
@@ -496,7 +485,8 @@ class AgentChatController(QObject):
         except Exception:
             self._mcp.close()  # a controller that failed is never shut down: no server of it may stay listening
             raise
-        # Last: a controller that failed before is never shut down, and must not follow the project.
+        # Last: a controller that failed before is never shut down, and must not follow the project or own a host.
+        self._widgets_driver.add_host(self._widgets_host)
         QgsProject.instance().cleared.connect(self._on_project_cleared)
         QgsProject.instance().readProject.connect(self._on_project_read)
         QgsProject.instance().fileNameChanged.connect(self._on_file_name_changed)
@@ -727,10 +717,7 @@ class AgentChatController(QObject):
                 logger.exception("Agent panel: a step of its shutdown failed")
 
     def _unfollow_layers(self) -> None:
-        self._stat_timer.stop()
-        for layer_id, layer in self._stat_layers.items():
-            self._follow(layer_id, layer, False)
-        self._stat_layers = {}
+        self._widgets_driver.remove_host("agent", self._widgets_host)
         self._follow_sources([])
         self._live_timer.stop()
 
@@ -1389,8 +1376,7 @@ class AgentChatController(QObject):
             self._keep_setup_offered()
         elif self._setup_card is None and not self._setup_offer and self._agent_shown():
             self.offer_starter_sources_once()  # after the offer of the setup, never beside it
-        if self._stats_waiting:  # the widgets were not read while out of view
-            self._stat_timer.start()
+        self._widgets_driver.host_shown("agent")
 
     STARTER_OFFERED_KEY = "FilterMate/agent/starter_sources_offered"
     STARTER_SOURCES = ("overpass_fr", "osm_tiles", "photon")  # OpenStreetMap data, a basemap without a key, place search
@@ -2812,17 +2798,7 @@ class AgentChatController(QObject):
 
     def _release_filter(self, before, after, widget_id: str) -> str:
         """The layer of a widget taken away loses the conditions of that widget, and only them; "" when done, else why not."""
-        layer_id = next((widget["layer_id"] for widget in before if widget["id"] == widget_id), "")
-        if not layer_id or QgsProject.instance().mapLayer(layer_id) is None:
-            return ""
-        self._widget_writing = layer_id
-        try:
-            return agent_widgets.apply_layer(before, after, layer_id, self._plugin.get_public_api())
-        except Exception:  # the widget is gone either way
-            logger.exception("Agent widgets: the filter of a widget taken away not released")
-            return "its conditions could not be taken out."
-        finally:
-            self._widget_writing = None
+        return self._widgets_driver.release_filter(before, after, widget_id)
 
     # --- recipes ----------------------------------------------------------------
 
@@ -3337,173 +3313,7 @@ class AgentChatController(QObject):
     # --- widgets ----------------------------------------------------------------
 
     def _refresh_widgets(self) -> None:
-        """Draw the widgets of the project, and follow the layers their numbers are computed on. Their numbers and bars
-        are read at the next turn of the stat timer: a range may read up to MAX_STAT_FEATURES features."""
-        try:
-            widgets = agent_widgets.read_widgets()
-        except Exception:  # the panel works without them
-            logger.debug("Agent widgets not read", exc_info=True)
-            widgets = []
-        self.panel.widgets_strip.set_widgets(widgets)
-        wanted = {}
-        for widget in widgets:
-            layer = agent_widgets.widget_layer(widget)
-            if layer is None:
-                self.panel.widgets_strip.set_error(widget["id"], _tr("Its layer is no longer in the project."))
-            elif widget["kind"] in SHOWING + (RANGE, VALUES):  # a range shows the bars of its field; both filter
-                wanted[layer.id()] = layer
-        for layer_id in set(self._stat_layers) - set(wanted):
-            self._follow(layer_id, self._stat_layers.pop(layer_id), False)
-        for layer_id, layer in wanted.items():
-            if layer_id not in self._stat_layers:
-                self._stat_layers[layer_id] = layer
-                self._follow(layer_id, layer, True)
-        # What was read of a layer no longer followed would not know of its changes.
-        self._readings = {key: reading for key, reading in self._readings.items() if key[0] in self._stat_layers}
-        ids = {widget["id"] for widget in widgets}
-        self._opened = {key: kept for key, kept in self._opened.items() if key in ids and kept[0][0] in self._stat_layers}
-        self._stat_timer.start()
-
-    # The changes of the features of a layer, or of its source: what was read of it is stale. Not dataChanged: QGIS
-    # emits it at each new subset string too (3.22 to 4.3), and a range moved would forget what it read wide open.
-    CHANGES = ("featureAdded", "featuresDeleted", "attributeValueChanged", "afterRollBack", "afterCommitChanges",
-               "dataSourceChanged")
-
-    def _follow(self, layer_id: str, layer, on: bool) -> None:
-        if on:
-            self._change_slots[layer_id] = lambda *_args: self._on_layer_changed(layer_id)
-            self._subset_slots[layer_id] = lambda *_args: self._on_subset_changed(layer_id)
-        changed = self._change_slots.get(layer_id) if on else self._change_slots.pop(layer_id, None)
-        subset = self._subset_slots.get(layer_id) if on else self._subset_slots.pop(layer_id, None)
-        for signal in ("subsetStringChanged",) + self.CHANGES:
-            slot = subset if signal == "subsetStringChanged" else changed
-            try:
-                emitter = getattr(layer, signal, None)
-                if emitter is None or slot is None:
-                    continue
-                (emitter.connect if on else emitter.disconnect)(slot)
-            except (RuntimeError, TypeError):  # a layer deleted meanwhile, or never connected
-                pass
-
-    def _on_subset_changed(self, layer_id: str) -> None:
-        """The filter of a layer the widgets follow changed: the widgets that filtered it let go of the conditions it no
-        longer holds (a filter cleared, replaced, undone), unless a widget is writing it (its own text is not read back:
-        a backend may write it another way)."""
-        if layer_id != self._widget_writing:
-            try:
-                if agent_widgets.release_layer(layer_id):
-                    self._refresh_widgets()
-            except Exception:  # the panel works without them
-                logger.debug("Agent widgets: not read back from the filter", exc_info=True)
-        self._stat_timer.start()
-
-    def _on_layer_changed(self, layer_id: str) -> None:
-        self._layer_changes[layer_id] = self._layer_changes.get(layer_id, 0) + 1
-        self._stat_timer.start()
-
-    def _widgets_in_view(self) -> bool:
-        return self.panel.isVisible() and self._agent_shown()
-
-    def _refresh_stats(self) -> None:
-        if not self._widgets_in_view():  # read when the section comes in view (_on_panel_shown)
-            self._stats_waiting = True
-            return
-        self._stats_waiting = False
-        started = time.monotonic()
-        try:
-            widgets = agent_widgets.read_widgets()
-        except Exception:
-            return
-        used = set()
-        for widget in widgets:
-            if widget["kind"] == STAT:
-                value = agent_widgets.stat_value(widget)
-                self.panel.widgets_strip.set_value(widget["id"], number_text(value))
-            elif widget["kind"] == CHART:
-                self.panel.widgets_strip.set_bars(widget["id"], agent_widgets.chart_bars(widget))
-            elif widget["kind"] == RANGE:
-                self.panel.widgets_strip.set_bars(widget["id"], self._range_bars(widget, widgets, used))
-        self._readings = {key: reading for key, reading in self._readings.items() if key in used}
-        # Read on this thread, up to MAX_STAT_FEATURES features a widget: the next refresh waits three times as long as
-        # this one took (10 s at most), so a big layer being edited is not read again 300 ms after each change. One
-        # delay for all the widgets; a timer already counting is left alone (setInterval would start it again).
-        if not self._stat_timer.isActive():
-            self._stat_timer.setInterval(min(10_000, max(300, int((time.monotonic() - started) * 3000))))
-
-    def _range_bars(self, widget, widgets, used):
-        """The bars of a range widget: its field on its layer filtered by everything but itself, so that the bars
-        outside its bounds stay, greyed, to widen it again; None when they cannot be read.
-
-        Its layer filtered by itself holds nothing outside its bounds, and it is never filtered otherwise nor copied
-        to be read. So the numbers read while the range is wide open, with the layer filtered as its widgets say, are
-        kept here (not in the project, 8 bytes each), for the same layer, field, bounds, filter of the layer with the
-        range wide open and changes of its features or source seen (else forgotten at once). While the range is
-        narrower, their bars are shown as long as what its condition keeps of them falls in each bar as the features
-        read now (range_reading_holds); else they are forgotten, and the features read now are shown, the bars not
-        whole within the bounds hatched as unknown, until the range is wide open again. Left unseen: what changes the
-        data of the layer without a signal of this layer (another layer of the same source, a program writing to it).
-
-        A reading is kept for its layer, field, bounds, filter and changes: a refresh with nothing changed reads
-        nothing. ``used`` collects the readings this refresh needs.
-        """
-        layer = agent_widgets.widget_layer(widget)
-        if layer is None:
-            return None
-        changes = self._layer_changes.get(widget["layer_id"], 0)
-        subset = layer.subsetString() or ""
-        read_key = (widget["layer_id"], widget["field"], widget["minimum"], widget["maximum"], subset, changes)
-        if read_key not in self._readings:
-            self._readings[read_key] = agent_widgets.range_reading(widget)
-        used.add(read_key)
-        now = self._readings[read_key]
-        if now is None:
-            return None
-        key = read_key[:4] + (agent_widgets.other_filters(widget), changes)
-        kept = self._opened.get(widget["id"])
-        if kept is not None and kept[0] != key:
-            del self._opened[widget["id"]]
-            kept = None
-        if widget == wide_open(widget):
-            self._opened[widget["id"]] = (key, now)  # read with the layer filtered by all but this widget: its key
-            return self._range_shown(widget, now)
-        if kept is not None:
-            if range_reading_holds(kept[1].values, now.values, widget):
-                return self._range_shown(widget, kept[1])
-            del self._opened[widget["id"]]  # edited since: read again once wide open
-        return self._range_shown(widget, now, unknown_bins(widget))
-
-    @staticmethod
-    def _range_shown(widget, reading, unknown=None) -> dict:
-        """What the card of a range draws: its bars, those it cannot tell, the features left out of them."""
-        return {"counts": range_counts(reading.values, widget["minimum"], widget["maximum"]),
-                "unknown": unknown or [], "outside": reading.outside, "empty": reading.empty}
-
-    def _on_widget_changed(self, widget) -> None:
-        """The user moved a bound or ticked a value: kept in the project, and its layer filtered: what this widget asks
-        replaces what it asked before, whatever else filters the layer stays (core.agent.widgets.recomposed)."""
-        before = agent_widgets.read_widgets()
-        widgets = widget_replaced(before, widget)
-        agent_widgets.write_widgets(widgets)
-        self._widget_writing = widget["layer_id"]
-        try:
-            problem = agent_widgets.apply_layer(before, widgets, widget["layer_id"], self._plugin.get_public_api())
-        finally:
-            self._widget_writing = None
-        self.panel.widgets_strip.set_error(widget["id"], problem)
-        self._stat_timer.start()
-
-    def _on_widget_removed(self, widget_id: str) -> None:
-        before = agent_widgets.read_widgets()
-        try:
-            widgets = without(before, widget_id)
-        except WidgetError:
-            self._refresh_widgets()
-            return
-        agent_widgets.write_widgets(widgets)
-        problem = self._release_filter(before, widgets, widget_id)  # the cross takes its part out of the filter
-        self._refresh_widgets()
-        if problem:
-            self._say(problem, error=True)
+        self._widgets_driver.refresh("agent")
 
     def _undo_tool(self, _arguments) -> dict:
         """undo_agent_step: the last request of the agent taken back, as the Undo of the panel does it."""

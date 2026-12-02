@@ -234,6 +234,8 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.widgets.agent_panel", ANSWER_CONVERSATION="conversation", ANSWER_NO="no",
             ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str, preset_label=str)
     _module(monkeypatch, ".ui.widgets.agent_widgets_strip", number_text=str)
+    _module(monkeypatch, ".ui.widgets.row_controls", number_text=str)
+    _load(monkeypatch, "ui.controllers.widgets_driver", "ui/controllers/widgets_driver.py")
     bounded_http = _load(monkeypatch, "adapters.agent.bounded_http", "adapters/agent/bounded_http.py")
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
@@ -1128,7 +1130,10 @@ def test_a_controller_whose_page_failed_does_not_follow_the_project(ctrl_module,
     with pytest.raises(RuntimeError):
         ctrl_module.AgentChatController(add_page, MagicMock(), dock, ask_user=lambda title, text: True)
     project = FakeQgsProject.project
-    assert not (project.cleared.slots or project.readProject.slots or project.fileNameChanged.slots)
+    assert project.cleared.slots == [dock._fm_widgets_driver._project_reset]
+    assert project.readProject.slots == [dock._fm_widgets_driver._project_reset]
+    assert not project.fileNameChanged.slots
+    assert not dock._fm_widgets_driver._hosts
 
 
 def test_a_controller_failing_at_its_end_leaves_no_server_and_does_not_follow_the_project(ctrl_module, dock,
@@ -1140,7 +1145,10 @@ def test_a_controller_failing_at_its_end_leaves_no_server_and_does_not_follow_th
     with pytest.raises(RuntimeError):
         ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock, ask_user=lambda title, text: True)
     project = FakeQgsProject.project
-    assert not (project.cleared.slots or project.readProject.slots or project.fileNameChanged.slots)
+    assert project.cleared.slots == [dock._fm_widgets_driver._project_reset]
+    assert project.readProject.slots == [dock._fm_widgets_driver._project_reset]
+    assert not project.fileNameChanged.slots
+    assert not dock._fm_widgets_driver._hosts
     assert FakeBridge.made[-1].closed == 1
 
 
@@ -1151,8 +1159,23 @@ def test_shutdown_goes_on_when_a_step_fails(ctrl_module, controller):
     controller.shutdown()
     assert stopped == ["mcp client"]  # unloading, nothing may arrive afterwards
     assert controller._mcp.closed == 1
-    assert not (project.cleared.slots or project.readProject.slots or project.fileNameChanged.slots)
+    driver = controller._widgets_driver
+    assert project.cleared.slots == [driver._project_reset]
+    assert project.readProject.slots == [driver._project_reset]
+    assert not project.fileNameChanged.slots
+    assert not driver._hosts
     forget()
+
+
+def test_shutdown_leaves_other_hosts_of_the_dock_running(controller):
+    driver = controller._widgets_driver
+    module = types.SimpleNamespace(host_id=lambda: "module_m1", widgets=lambda: [], immediate=lambda: False,
+                                   in_view=lambda: True, set_widgets=MagicMock())
+    driver.add_host(module)
+    controller.shutdown()
+    assert driver._hosts == {"module_m1": module}
+    assert not driver._closed
+    assert FakeQgsProject.project.cleared.slots == [driver._project_reset]
 
 
 def _recipe_tools(monkeypatch, controller, ran, names=("add_layer", "remove_layers", "export_layers", "apply_filter")):
@@ -2064,37 +2087,37 @@ class TestRangeReadings:
         state, _model = setup
         controller._refresh_widgets()
         assert state.reads == 0  # at the next turn of the stat timer, not at once
-        controller._refresh_stats()
-        controller._refresh_stats()
+        controller._widgets_driver.refresh_stats()
+        controller._widgets_driver.refresh_stats()
         assert state.reads == 1
-        controller._on_layer_changed("L1")  # a feature edited
-        controller._refresh_stats()
+        controller._widgets_driver._on_layer_changed("L1")  # a feature edited
+        controller._widgets_driver.refresh_stats()
         assert state.reads == 2
         controller.panel.isVisible.return_value = False
-        controller._on_layer_changed("L1")
-        controller._refresh_stats()
-        assert state.reads == 2 and controller._stats_waiting
+        controller._widgets_driver._on_layer_changed("L1")
+        controller._widgets_driver.refresh_stats()
+        assert state.reads == 2 and "agent" in controller._widgets_driver._waiting
         controller.panel.isVisible.return_value = True
-        controller._stat_timer.start.reset_mock()
+        controller._widgets_driver._stat_timer.start.reset_mock()
         controller._on_panel_shown()
-        controller._stat_timer.start.assert_called()
-        controller._refresh_stats()
+        controller._widgets_driver._stat_timer.start.assert_called()
+        controller._widgets_driver.refresh_stats()
         assert state.reads == 3
 
     def test_narrowed_the_bars_read_wide_open_stay_until_a_feature_changes(self, controller, setup):
         state, model = setup
-        controller._refresh_stats()
+        controller._widgets_driver.refresh_stats()
         opened = self.shown(controller)
         assert sum(opened["counts"]) == 3 and opened["empty"] == 1 and opened["unknown"] == []
         state.widget = dict(state.widget, low=5.0)  # narrowed: the layer filtered by it
         state.subset, state.values = '"pop" >= 5.0', [9]
-        controller._refresh_stats()
+        controller._widgets_driver.refresh_stats()
         assert self.shown(controller) == opened
-        controller._on_layer_changed("L1")  # an edit: what was read wide open is forgotten
-        controller._refresh_stats()
+        controller._widgets_driver._on_layer_changed("L1")  # an edit: what was read wide open is forgotten
+        controller._widgets_driver.refresh_stats()
         now = self.shown(controller)
         assert sum(now["counts"]) == 1 and now["unknown"] == model.unknown_bins(state.widget)
-        assert "w1" not in controller._opened
+        assert ("agent", "w1") not in controller._widgets_driver._opened
 
 
 # --- the suggestions under the answer that changed the map (core/agent/map_advice.py) -----------------------------

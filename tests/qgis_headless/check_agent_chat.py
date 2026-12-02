@@ -2519,8 +2519,8 @@ def check_widgets(chat, provider, settings, ask, layer):
         layer.commitChanges()
     window = panel.window()
     try:
-        chat._refresh_stats()
-        chat._refresh_stats()
+        chat._widgets_driver.refresh_stats()
+        chat._widgets_driver.refresh_stats()
         check("widgets: a refresh with nothing changed reads nothing", reads == [], reads)
         window.hide()
         edit(1500, 1550)
@@ -2676,7 +2676,7 @@ def check_widget_composition(chat, provider, settings, ask, layer):
 
     # The tool and the cross take the widget away with its part of the filter, and nothing else.
     layer.setSubsetString('"pop" <= 5000')
-    chat._on_widget_changed(dict(the_range(), low=3000.0))
+    strip.changed.emit(dict(the_range(), low=3000.0))
     check("compose: a filter set by hand before, then the widget", shown() == truth(3000, 5000), layer.subsetString())
     provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})), (200, {}, text_turn("ok")))
     ask("retire le curseur")
@@ -2696,7 +2696,7 @@ def check_widget_composition(chat, provider, settings, ask, layer):
                    (200, {}, text_turn("ok")))
     ask("un curseur sur la population")
     layer.setSubsetString('"pop" >= 3000')
-    chat._on_widget_changed(dict(the_range(), low=3000.0))
+    strip.changed.emit(dict(the_range(), low=3000.0))
     check("compose: the same condition as the user's", shown() == truth(3000), (layer.subsetString(), shown()))
     provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})), (200, {}, text_turn("ok")))
     ask("retire le curseur")
