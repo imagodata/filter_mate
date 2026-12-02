@@ -279,7 +279,8 @@ Les neuf fichiers de production modifiés dans l'archive sont identiques au sour
   filtre spatial et attributaire combiné, cascade de deux listes, annulation et fermeture pendant le calcul.
 - Dock réel ciblé : **43/43 LTR**, **44/44 Qt6 avec AGENT désactivé**. Le parcours du chat avec fournisseur
   simulé passe sous Qt6 : **99/99**, création d’une ligne spatiale et conservation d’une édition manuelle comprises.
-  Le premier passage LTR sans ce dernier contrôle passait **98/98**. Aucun service d’IA payant sollicité.
+  Le passage LTR final passe également **99/99**, avec les libellés des nouveaux appels traduits.
+  Aucun service d’IA payant sollicité.
 - Suite unitaire : **14 608 PASS, 73 SKIP**, un avertissement de dépréciation existant ; contrôles Qt, modèle,
   pilote et poids des outils : **96/96**. Archive validée avec syntaxe Python 3.8, enums Qt, Bandit,
   detect-secrets et flake8.
@@ -296,3 +297,9 @@ Les neuf fichiers de production modifiés dans l'archive sont identiques au sour
   du profil ; configuration inchangée. Les **1 053 fichiers** sont vérifiés par empreinte. Les **33/33**
   contrôles du banc natif passent aussi avec le **QGIS 4.2.2 / Qt6 Windows** du poste, depuis le plugin installé.
   Le journal ouvert par la session QGIS existante reste en place ; aucun redémarrage forcé.
+
+- Banc complet du chat : **654/655 sur LTR et Qt6**. Le contrôle du menu « Save project and layers » échoue
+  sur les deux ; le même banc sur la référence `df31b0775` LTR reproduit exactement cet échec (**654/655**).
+  Ce contrôle reste ouvert ; les scénarios ciblés des nouveaux onglets passent.
+- Dernière retouche des libellés du chat : **21/21** tests de libellés, poids des outils et traductions,
+  puis **99/99** du parcours agent ciblé LTR.

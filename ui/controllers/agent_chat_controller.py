@@ -4443,6 +4443,11 @@ class AgentChatController(QObject):
             CREATE_WIDGET: lambda: _tr("Widget: {}").format(args.get("title") or args.get("field") or layer
                                                             or args.get("layer", "")),
             REMOVE_WIDGET: lambda: _tr("Widget {} removed").format(args.get("widget_id", "")),
+            "create_module": lambda: QCoreApplication.translate("Modules", "Custom tabs") + ": " + args.get("title", ""),
+            "set_module": lambda: QCoreApplication.translate("Modules", "Custom tabs") + ": "
+            + (args.get("title") or args.get("module_id", "")),
+            "remove_module": lambda: QCoreApplication.translate("Modules", "Delete this tab") + ": "
+            + args.get("module_id", ""),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
             RUN_RECIPE: lambda: _tr("Recipe: {}").format(self._recipe_name(str(args.get("recipe_id", "")))),
