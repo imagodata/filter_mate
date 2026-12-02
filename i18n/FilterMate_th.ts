@@ -5627,6 +5627,11 @@ Turn the MCP server on?</source>
         <translation>(ว่าง)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>ชนิดที่ไม่รู้จักในเวอร์ชันนี้</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>{} อยู่นอกช่วง</translation>

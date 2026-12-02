@@ -1,0 +1,110 @@
+# -*- coding: utf-8 -*-
+"""Widget kinds share their construction, stored state and expressions with every host."""
+from dataclasses import replace
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from core.agent import widgets
+from core.modules import kinds
+
+pytestmark = pytest.mark.unit
+
+
+def test_the_four_dashboard_kinds_keep_their_roles_and_icons():
+    assert kinds.names(dashboard=True) == widgets.KINDS == ("range", "values", "stat", "chart")
+    assert [kinds.get(name).role for name in widgets.KINDS] == [kinds.FIELD, kinds.FIELD, kinds.SHOWS, kinds.SHOWS]
+    assert kinds.get("range").icon == kinds.get("values").icon == "filter.png"
+    assert kinds.get("stat").icon == kinds.get("chart").icon == "identify_alt.png"
+    assert kinds.get("values").condition is not None and kinds.get("stat").condition is None
+    assert widgets.WidgetError is kinds.WidgetError
+
+
+def test_duplicate_names_are_rejected_and_unknown_names_are_absent():
+    with pytest.raises(ValueError):
+        kinds.register(kinds.get("range"))
+    assert kinds.get("from_the_future") is None
+
+
+def test_a_tab_only_kind_cannot_enter_the_legacy_dashboard(monkeypatch):
+    monkeypatch.setattr(kinds, "_KINDS", dict(kinds._KINDS))
+    kinds.register(replace(kinds.get("stat"), name="module_stat", dashboard=False))
+    assert kinds.names(dashboard=False) == ("module_stat",)
+    assert "module_stat" not in kinds.names(dashboard=True)
+    with pytest.raises(widgets.WidgetError):
+        widgets.make([], "module_stat", "L", "Layer")
+    assert widgets.parse(json.dumps([{"id": "w1", "kind": "module_stat", "layer_id": "L"}])) == []
+
+
+@pytest.mark.parametrize("name, args", [
+    ("range", {"field": "height", "minimum": 0.125, "maximum": 10.006}),
+    ("values", {"field": "status", "values": [None, "open", "closed"]}),
+    ("stat", {"field": "height", "aggregate": "mean"}),
+    ("chart", {"field": "height", "numeric": True}),
+])
+def test_kind_construction_and_cleaning_match_the_dashboard(name, args):
+    entry = {"id": "m1.w1", "kind": name, "layer_id": "L", "layer_name": "Layer", "title": "Title", "field": args["field"]}
+    original = dict(entry)
+    descriptor = kinds.get(name)
+    made = descriptor.make(entry, **args)
+    clean = descriptor.clean(made, entry)
+    dashboard = widgets.make([], name, "L", "Layer", "Title", **args)
+    assert clean == dict(dashboard, id="m1.w1")
+    assert entry == original  # a factory does not mutate a row the project already holds
+
+
+def test_the_facade_uses_registered_callbacks(monkeypatch):
+    monkeypatch.setattr(kinds, "_KINDS", dict(kinds._KINDS))
+    kind = kinds.get("stat")
+    called = []
+
+    def make(entry, **args):
+        called.append("make")
+        return kind.make(entry, **args)
+
+    def clean(stored, base):
+        called.append("clean")
+        return kind.clean(stored, base)
+
+    monkeypatch.setitem(kinds._KINDS, "stat", replace(kind, make=make, clean=clean,
+                        summary=lambda row, shared: {"from_registry": True},
+                        condition=lambda row, qf, qv: "registered condition"))
+    row = widgets.make([], "stat", "L", "Layer")
+    assert called == ["make", "clean"]
+    assert widgets.summary([row])[0]["from_registry"] is True
+    assert widgets.condition(row, repr, repr) == "registered condition"
+
+
+@pytest.mark.parametrize("name, field, args", [
+    ("range", "n", {"minimum": 10, "maximum": 0}),
+    ("range", "", {"minimum": 0, "maximum": 10}),
+    ("values", "", {"values": ["open"]}),
+])
+def test_direct_kind_construction_also_refuses_a_row_that_cannot_be_read(name, field, args):
+    entry = {"id": "m1.w1", "kind": name, "layer_id": "L", "layer_name": "Layer", "title": "", "field": field}
+    with pytest.raises(kinds.WidgetError):
+        kinds.get(name).make(entry, **args)
+
+
+def test_a_range_summary_keeps_its_values_private_when_not_shared():
+    row = widgets.make([], "range", "L", "Layer", field="n", minimum=0, maximum=100)
+    assert kinds.get("range").summary(row, False) == {}
+    assert kinds.get("range").summary(row, True) == {"low": 0.0, "high": 100.0}
+
+
+def test_standalone_agent_imports_the_same_kinds_without_loading_qgis(tmp_path):
+    root = Path(__file__).resolve().parents[4]
+    script = '''import sys
+sys.path.insert(0, sys.argv[1])
+from agent import widgets, tool_catalog
+from modules import kinds
+assert widgets.KINDS == kinds.names(dashboard=True)
+assert next(t for t in tool_catalog.chat_tools() if t.name == "create_widget").input_schema["properties"]["kind"]["enum"] == list(widgets.KINDS)
+assert not {"qgis", "PyQt5", "PyQt6"}.intersection(sys.modules)
+'''
+    result = subprocess.run([sys.executable, "-c", script, str(root / "core")], cwd=tmp_path,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr

@@ -5627,6 +5627,11 @@ Bật máy chủ MCP?</translation>
         <translation>(trống)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>Loại không xác định trong phiên bản này</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>{} ngoài khoảng</translation>
