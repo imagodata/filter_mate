@@ -14,13 +14,13 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterable, List, Optional, Sequence
 
+from ..layout.section_registry import FieldView
+
 SECTION_MIME = "application/x-filtermate-section"
 CHIP_NAME = "pushButton_rail_section"  # every chip bears this name: one rule of the style sheet for all
 RAIL_NAME = "widget_section_rail"
-TITLES = {"agent": "AGENT", "exploring": "EXPLORING", "filtering": "FILTERING", "exporting": "EXPORTING",
-          "configuration": "CONFIGURATION"}
-ICONS = {"agent": "agent", "exploring": "zoom", "filtering": "filter", "exporting": "export",
-         "configuration": "settings"}
+TITLES = FieldView("title")
+ICONS = FieldView("icon")
 RAIL_HEIGHT = 34  # as a section header
 CHIP_GAP = 6
 ICON_SIZE = 16

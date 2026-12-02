@@ -18,6 +18,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
+from .section_registry import KeysView
+
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QPainter, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import (
@@ -193,8 +195,8 @@ class SourceTag(QObject):
 QWIDGETSIZE_MAX = 16777215
 STACK_GAP = 8
 SHARE_KEY = "FilterMate/splitter_top_share"  # share of the splitter the upper stack gets when both are open
-TOP_KEYS = ("agent", "exploring")  # the sections of the upper stack, in their usual order
-BOTTOM_KEYS = ("filtering", "exporting", "configuration")  # those of the lower stack (the pages of the tool box)
+TOP_KEYS = KeysView("top")  # the sections of the upper stack, in their usual order
+BOTTOM_KEYS = KeysView("bottom")  # those of the lower stack (the pages of the tool box)
 TOP_ORDER_KEY = "FilterMate/sections/top_order"  # the order the chips of each rail were dragged into
 BOTTOM_ORDER_KEY = "FilterMate/sections/bottom_order"
 
