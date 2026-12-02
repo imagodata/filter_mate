@@ -846,6 +846,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._install_unfilter_menu()  # the Unfilter button reads the layers that are filtered, and may ask
         from .ui.layout.section_panels import install_section_panels
         install_section_panels(self)  # a section can go to its own QGIS panel
+        from .ui.controllers.widgets_driver import install_widgets_driver
+        install_widgets_driver(self)  # shared by custom sections, even with AGENT turned off
         self._setup_action_bar_layout()
         self._setup_exploring_tab_widgets()
         self._setup_filtering_tab_widgets()
@@ -7249,6 +7251,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         timers could still fire, and the module kept it as the active dock.
         """
         self._released = True  # shown again while the sections come back (showEvent): not the active dock any more
+        widgets_driver = getattr(self, '_fm_widgets_driver', None)
+        if widgets_driver is not None:
+            try:
+                widgets_driver.teardown()
+            except Exception as e:  # catch-all safety net: teardown goes on
+                logger.debug(f"Widgets driver not torn down: {e}")
         policy = getattr(self, '_cursor_policy', None)
         if policy is not None:
             policy.close()
@@ -7296,6 +7304,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def install_agent_panel(self, plugin):
         """Add the AGENT section before FILTERING when ``APP.OPTIONS.AGENT.enabled`` is on. Never blocks the dock."""
+        from .ui.controllers.widgets_driver import install_widgets_driver
+        install_widgets_driver(self, plugin.get_public_api)
         if getattr(self, '_agent_chat', None) is not None:
             return
         try:

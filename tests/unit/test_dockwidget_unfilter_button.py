@@ -198,3 +198,19 @@ def test_release_goes_on_when_the_controller_teardown_fails():
     dock = _released_dock(controller)
     dock.release_qgis_connections()
     assert dock._released is True and dock._unfilter_menu is None
+
+
+def test_release_tears_the_shared_widgets_driver_down_without_an_agent_panel():
+    dock = _released_dock(None)
+    dock._agent_chat = None
+    dock.release_qgis_connections()
+    dock._fm_widgets_driver.teardown.assert_called_once_with()
+
+
+def test_release_goes_on_when_the_widgets_driver_teardown_fails():
+    controller = MagicMock()
+    dock = _released_dock(controller)
+    dock._fm_widgets_driver.teardown.side_effect = RuntimeError("deleted")
+    dock.release_qgis_connections()
+    controller.teardown.assert_called_once_with()
+    assert dock._released is True and dock._unfilter_menu is None
