@@ -11025,6 +11025,54 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
     </message>
 </context>
 <context>
+    <name>Modules</name>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete this tab</source>
+        <translation>Lap törlése</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the top</source>
+        <translation>Áthelyezés felülre</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the bottom</source>
+        <translation>Áthelyezés alulra</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This project uses a newer custom tab format.</source>
+        <translation>Ez a projekt az egyéni lapok újabb formátumát használja.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The custom tabs could not be saved in this project.</source>
+        <translation>Az egyéni lapokat nem sikerült menteni ebbe a projektbe.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete “{title}”? Its filter is removed from the layers.</source>
+        <translation>Törli a(z) „{title}” lapot? A szűrője eltávolításra kerül a rétegekről.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Rename…</source>
+        <translation>Átnevezés…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Cancel</source>
+        <translation>Mégse</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete</source>
+        <translation>Törlés</translation>
+    </message>
+</context>
+<context>
     <name>OGRExpressionBuilder</name>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="502"/>

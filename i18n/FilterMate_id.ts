@@ -11025,6 +11025,54 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
     </message>
 </context>
 <context>
+    <name>Modules</name>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete this tab</source>
+        <translation>Hapus tab ini</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the top</source>
+        <translation>Pindahkan ke atas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the bottom</source>
+        <translation>Pindahkan ke bawah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This project uses a newer custom tab format.</source>
+        <translation>Proyek ini menggunakan format tab khusus yang lebih baru.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The custom tabs could not be saved in this project.</source>
+        <translation>Tab khusus tidak dapat disimpan dalam proyek ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete “{title}”? Its filter is removed from the layers.</source>
+        <translation>Hapus “{title}”? Filternya akan dihapus dari lapisan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Rename…</source>
+        <translation>Ganti nama…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete</source>
+        <translation>Hapus</translation>
+    </message>
+</context>
+<context>
     <name>OGRExpressionBuilder</name>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="502"/>

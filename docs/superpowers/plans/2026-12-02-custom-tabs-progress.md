@@ -26,7 +26,13 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 - Tâche 5 : implémentée dans `codex/custom-tabs-5-model`, worktree `codex-custom-tabs-5/filter_mate`,
   depuis `main` après fusion des quatre lots précédents. Modèle pur dans `core/modules/model.py`,
   magasin indépendant dans `adapters/modules/store.py`.
-- Tâches 6–17 : non implémentées.
+- Tâche 5 fusionnée par la [PR #763](https://github.com/imagodata/filter_mate/pull/763), commit de fusion
+  `b19ef640d`, après les quatre PR précédentes.
+- Tâche 6 : implémentée dans `codex/custom-tabs-6-ui`, worktree `codex-custom-tabs-6/filter_mate`,
+  depuis `main` (`b19ef640d`), commit `caf9ed6c2`, [PR #764](https://github.com/imagodata/filter_mate/pull/764).
+  `ModuleTab` et `ModulesController` branchent les descriptions du projet sur les sections dynamiques
+  et les contrôles partagés.
+- Tâches 7–17 : non implémentées.
 - À la demande de Simon du 2 décembre (« continuer et merger au fur et à mesure »), les quatre PR validées
   sont fusionnées dans `main`, dans l'ordre : [#759](https://github.com/imagodata/filter_mate/pull/759),
   [#760](https://github.com/imagodata/filter_mate/pull/760), [#761](https://github.com/imagodata/filter_mate/pull/761),
@@ -140,10 +146,49 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
   detect-secrets et flake8. Les trois nouveaux modules empaquetés sont identiques au source.
 - Ce lot ne branche pas encore d'onglet dans le dock et n'applique aucun filtre ; cela commence à la tâche 6.
 
+## Pages, lignes et menus des onglets — tâche 6
+
+- Un onglet par module, chargé sans AGENT, avec sa puce, son icône, son placement et sa page. Les menus
+  de puce permettent de renommer, déplacer et supprimer avec confirmation, dans des bulles non modales.
+  Les commandes des sections et le détachement restent disponibles.
+- Colonne des boutons cochables de 32 px, même bande et mêmes couleurs que FILTERING ; contrôles construits
+  par la fabrique et colonnes alignées par le même calcul. Le contenu défile dans un petit panneau, jusqu'à
+  douze lignes. Décocher enregistre aussi la valeur encore en attente, puis désactive le contrôle.
+- Les éditions sauvegardent le projet et gardent les contrôles inchangés en place. Elles n'appliquent aucun
+  filtre à ce stade. Une couche absente désactive sa ligne ; un type inconnu reste affiché et conservé.
+- Les références par nom sont résolues avant de fournir les lignes au pilote ; une couche retrouvée réactive
+  sa ligne. Les noms ambigus ne sont jamais choisis arbitrairement.
+- Un projet ouvert remplace les pages et les hôtes du précédent ; ses panneaux détachés et ses confirmations
+  sont fermés. Une génération et l'identité de la page empêchent une ancienne édition de toucher le nouveau
+  projet, même s'il réutilise `m1`. Le déchargement du dock nettoie le contrôleur avant le pilote.
+- Les puces glissées dans un rail du dock ou d'un panneau écrivent leur ordre dans le projet. Un renommage
+  garde la page et la saisie en cours ; un échec d'écriture restaure la description sauvegardée et montre l'erreur.
+- Un test a révélé que le scan d'icônes du dock n'atteint pas les boutons d'une page détachée. Chaque onglet
+  rafraîchit maintenant ses propres icônes à l'affichage et après un changement de style ou de palette,
+  avec un timer Qt enfant de la page. Aucun filtre d'événements global n'est ajouté.
+- Tests : les premiers échecs ont été vus avant les nouveaux modules. **177 tests ciblés** passent ;
+  la suite d'interface/dock/i18n passe **3 220/3 220**. Les derniers cas de défilement et de thème sont
+  vérifiés dans la suite finale dédiée : **14 tests de page/contrôleur**, plus les catalogues et les menus.
+- LTR : les sections et lignes historiques, les sections dynamiques et les nouveaux onglets passent ensemble,
+  **188/188**, puis le scénario sans AGENT passe **34/34**. Le helper de thème du banc dépendait de l'agent :
+  le nouveau scénario utilise l'éditeur réel de CONFIGURATION, qui fonctionne aussi avec AGENT désactivé.
+- Scénario final avec les icônes détachées : LTR **36/36 sans AGENT**, QGIS 3.22 **36/36 sans AGENT** ;
+  Qt6 **35/35 avec AGENT, 36/36 sans AGENT**. Aucun échec, aucune erreur Python ni message critique du plugin.
+- Les derniers contrôles ciblés passent **124/124** (page/contrôleur, catalogues, menus et pilote partagé) ;
+  le fichier des pages et celui des catalogues repassent **23/23** après la dernière retouche du formulaire.
+- Neuf chaînes nouvelles dans le contexte `Modules`, traduites et compilées dans les 34 catalogues ;
+  **306 traductions compilées vérifiées avec QTranslator**. Les termes Renommer, Annuler et Supprimer
+  reprennent ceux des catalogues existants. La chaîne de couche absente conserve son contexte `AgentChat`.
+- Archive finale validée par `publish_qgis.py --validate-only`, y compris syntaxe Python 3.8, enums Qt,
+  Bandit, detect-secrets et flake8. Les nouveaux fichiers et l'intégration empaquetés sont identiques au source.
+- La vérification graphique globale déjà limitée par EXPLORING et le watchdog n'est pas déclarée réussie ;
+  ces succès ciblés ne la remplacent pas. La fusion suit l'autorisation de Simon de livrer chaque lot validé.
+
 ## Suite
 
 1. Conserver le suivi des échecs préexistants du banc graphique complet et de sa limite de douze minutes.
    Les fusions autorisées s'appuient sur les vérifications ciblées documentées ; le banc global n'est pas déclaré vert.
-2. Reprendre la tâche 6 : pages des onglets, lignes, puces et menus, depuis `main` après la tâche 5.
+2. Reprendre la tâche 7 : étendre le filtre croisé et mesurer les volumes PostGIS/GeoPackage avant
+   d'introduire la ligne `cross`. Partir de `main` après la tâche 6.
 3. Valider chaque nouveau lot, mettre à jour ce suivi et les cases du plan, puis fusionner au fur et à mesure.
 4. Conserver la barrière de volume de la tâche 7 : aucune ligne `cross` avant la mesure PostGIS/GeoPackage.

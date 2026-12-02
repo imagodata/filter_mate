@@ -11025,6 +11025,54 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
 </context>
 <context>
+    <name>Modules</name>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete this tab</source>
+        <translation>ይህን ትር ሰርዝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the top</source>
+        <translation>ወደ ላይ አንቀሳቅስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the bottom</source>
+        <translation>ወደ ታች አንቀሳቅስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This project uses a newer custom tab format.</source>
+        <translation>ይህ ፕሮጀክት ለብጁ ትሮች አዲስ ቅርጸት ይጠቀማል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The custom tabs could not be saved in this project.</source>
+        <translation>ብጁ ትሮቹን በዚህ ፕሮጀክት ውስጥ ማስቀመጥ አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete “{title}”? Its filter is removed from the layers.</source>
+        <translation>«{title}» ይሰረዝ? ማጣሪያው ከንብርብሮቹ ይወገዳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Rename…</source>
+        <translation>ስም ቀይር…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Cancel</source>
+        <translation>ሰርዝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete</source>
+        <translation>ሰርዝ</translation>
+    </message>
+</context>
+<context>
     <name>OGRExpressionBuilder</name>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="502"/>

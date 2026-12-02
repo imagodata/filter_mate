@@ -11025,6 +11025,54 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
 </context>
 <context>
+    <name>Modules</name>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete this tab</source>
+        <translation>Διαγραφή αυτής της καρτέλας</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the top</source>
+        <translation>Μετακίνηση επάνω</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the bottom</source>
+        <translation>Μετακίνηση κάτω</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This project uses a newer custom tab format.</source>
+        <translation>Αυτό το έργο χρησιμοποιεί νεότερη μορφή προσαρμοσμένων καρτελών.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The custom tabs could not be saved in this project.</source>
+        <translation>Δεν ήταν δυνατή η αποθήκευση των προσαρμοσμένων καρτελών σε αυτό το έργο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete “{title}”? Its filter is removed from the layers.</source>
+        <translation>Διαγραφή της καρτέλας «{title}»; Το φίλτρο της θα αφαιρεθεί από τα επίπεδα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Rename…</source>
+        <translation>Μετονομασία…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete</source>
+        <translation>Διαγραφή</translation>
+    </message>
+</context>
+<context>
     <name>OGRExpressionBuilder</name>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="502"/>

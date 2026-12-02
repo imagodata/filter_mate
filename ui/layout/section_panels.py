@@ -349,6 +349,9 @@ def menu_entries(key: str, groups: Iterable[Sequence[str]],
         entries.append(("detach_all", ""))
     if apart:
         entries.append(("attach_all", ""))
+    section = REGISTRY.get(key)
+    if section is not None and section.custom:
+        entries += [("rename", key), ("move", key), ("delete", key)]
     return entries
 
 
@@ -2304,6 +2307,9 @@ class SectionPanels:
         except RuntimeError:
             return
         self._remember()
+        modules = getattr(self._dock, "_fm_modules", None)
+        if modules is not None:
+            modules.reorder(order)
 
     def _on_dropped_out(self, key: str, place: Any) -> None:
         """A chip was dropped where no rail and no panel took it: its section gets a new panel there. Not within
@@ -2362,14 +2368,24 @@ class SectionPanels:
             "group": lambda name: self.group(key, name), "attach": self.attach,
             "attach_all": lambda _name: self.attach_all(),
         }
+        section = REGISTRY.get(key)
+        modules = getattr(self._dock, "_fm_modules", None)
+        if section is not None and section.custom:
+            from ..controllers.modules_controller import menu_label
+            for command in ("rename", "move", "delete"):
+                texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
+                runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
         menu = QMenu(parent)
-        parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2}  # this section, then all
+        parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2,
+                 "rename": 3, "move": 3, "delete": 3}
         before = None
         for command, name in entries:
             if before is not None and parts[command] != before:
                 menu.addSeparator()
             action = menu.addAction(texts[command](name))
             action.setObjectName(f"action_section_{command}" + (f"_{name}" if command == "group" else ""))
+            if command in ("rename", "move", "delete"):
+                action.setEnabled(modules is not None)
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
         return menu

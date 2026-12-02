@@ -470,7 +470,7 @@ class ModulesController(QObject):                # dock._fm_modules
 - Menu de la puce d'un onglet sur mesure : les commandes des sections, puis `rename` (`"Rename…"`), `move` (`"Move to the top"` ou `"Move to the bottom"`), `delete` (`"Delete this tab"`). Supprimer ouvre une bulle : `"Delete “{title}”? Its filter is removed from the layers."` avec `"Delete"` et `"Cancel"`. Les puces sur mesure d'un rail se réordonnent en les glissant ; l'ordre va dans le projet.
 - À cette tâche, les lignes sont celles des quatre types existants ; elles se règlent et se cochent, l'état est enregistré, rien ne filtre.
 
-- [ ] **Step 1: Tests qui échouent**
+- [x] **Step 1: Tests qui échouent**
 
 ```python
 # test_section_panels.py
@@ -502,8 +502,8 @@ def test_a_row_of_an_unknown_kind_is_shown_and_not_lost(qtbot_or_app):
     assert "Unknown kind" in tab.findChild(QLabel, "label_module_row_m1_w1").text()
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec.**
-- [ ] **Step 3: Écrire les étapes du banc**, ensemble `modules`, sur un projet des fixtures dont on écrit l'entrée `FilterMate/modules` avant d'appeler `dock._fm_modules.reload()` :
+- [x] **Step 2: Lancer, voir l'échec.**
+- [x] **Step 3: Écrire les étapes du banc**, ensemble `modules`, sur un projet des fixtures dont on écrit l'entrée `FilterMate/modules` avant d'appeler `dock._fm_modules.reload()` :
   - `modules: a tab of the project has its chip, with its title`
   - `modules: its rows look as the rows of FILTERING` — même largeur de colonne de boutons et même fond calculé que `widget_filtering_keys`, en thème clair puis sombre.
   - `modules: a row unticked is kept in the project` — relire `QgsProject.instance().readEntry("FilterMate", "modules")`.
@@ -512,10 +512,13 @@ def test_a_row_of_an_unknown_kind_is_shown_and_not_lost(qtbot_or_app):
   - `modules: another project opened, its tabs replace the others` — puis un projet sans onglet : cinq puces.
   - `modules: a tab in its own panel, the project is closed` — pas de panneau restant, pas d'exception dans le journal. *(Review Focus 1)*
   - `modules: with AGENT turned off` — relancer l'ensemble avec `APP.OPTIONS.AGENT.enabled` faux : mêmes PASS. *(Review Focus 4)*
-- [ ] **Step 4: Implémenter** `ModuleTab`, `ModulesController`, les règles QSS, le menu.
+- [x] **Step 4: Implémenter** `ModuleTab`, `ModulesController`, les règles QSS, le menu.
 - [ ] **Step 5: Vérifier** — tests unitaires ; `FM_ONLY=modules` sur `ltr` et `latest` ; `run_gui_smoke.py` entier : mêmes comptes pour le reste.
-- [ ] **Step 6: Traduire** les chaînes nouvelles (compétence `i18n-pipeline`).
-- [ ] **Step 7: Commit** — `feat(modules): a custom tab in the dock, its rows, the menu of its chip`
+- [x] **Step 6: Traduire** les chaînes nouvelles (compétence `i18n-pipeline`).
+- [x] **Step 7: Commit** — `feat(modules): a custom tab in the dock, its rows, the menu of its chip`
+
+Les tests unitaires et les scénarios ciblés LTR/Qt6 sont validés ; la partie « banc entier » du step 5
+reste ouverte avec les limites déjà documentées de la référence. Voir le suivi pour les comptes exacts.
 
 ### Task 7: Le filtre croisé reçoit ses entités et le centroïde ; la mesure des volumes
 

@@ -63,6 +63,7 @@
 
 #dockWidgetContents QWidget#widget_exploring_keys,
 #dockWidgetContents QWidget#widget_filtering_keys,
+#dockWidgetContents QWidget#widget_module_keys,
 #dockWidgetContents QWidget#widget_exporting_keys {
     background-color: {fm_rail};
     border: none;
@@ -71,6 +72,7 @@
 
 #dockWidgetContents #widget_exploring_keys QPushButton,
 #dockWidgetContents #widget_filtering_keys QPushButton,
+#dockWidgetContents #widget_module_keys QPushButton,
 #dockWidgetContents #widget_exporting_keys QPushButton {
     background-color: transparent;
     border: none;
@@ -86,21 +88,25 @@
 }
 #dockWidgetContents #widget_exploring_keys QPushButton:hover,
 #dockWidgetContents #widget_filtering_keys QPushButton:hover,
+#dockWidgetContents #widget_module_keys QPushButton:hover,
 #dockWidgetContents #widget_exporting_keys QPushButton:hover {
     background-color: {fm_hover};
     border: none;
 }
 #dockWidgetContents #widget_exploring_keys QPushButton:checked,
 #dockWidgetContents #widget_filtering_keys QPushButton:checked,
+#dockWidgetContents #widget_module_keys QPushButton:checked,
 #dockWidgetContents #widget_exporting_keys QPushButton:checked,
 #dockWidgetContents #widget_exploring_keys QPushButton:pressed,
 #dockWidgetContents #widget_filtering_keys QPushButton:pressed,
+#dockWidgetContents #widget_module_keys QPushButton:pressed,
 #dockWidgetContents #widget_exporting_keys QPushButton:pressed {
     background-color: {fm_active};
     border: none;
 }
 #dockWidgetContents #widget_exploring_keys QPushButton:disabled,
 #dockWidgetContents #widget_filtering_keys QPushButton:disabled,
+#dockWidgetContents #widget_module_keys QPushButton:disabled,
 #dockWidgetContents #widget_exporting_keys QPushButton:disabled {
     background-color: transparent;
 }
@@ -734,4 +740,12 @@
     max-width: {combobox_height};
     padding: 5px;
     border: none;
+}
+
+/* Custom row switches have a fixed footprint inside the shared rail band. */
+#dockWidgetContents #widget_module_keys QPushButton {
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
 }
