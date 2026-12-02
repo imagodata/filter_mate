@@ -1111,7 +1111,7 @@ class FilterMateAccessor(Protocol):
                      buffer: float = 0.0, coverage_min: float = 0.0, operator: Optional[str] = None,
                      selected_only: bool = True, raster_selection: Optional[Dict] = None,
                      point_cloud_criteria: Optional[Dict] = None,
-                     filter_source: bool = False) -> Optional[CrossFilterResult]:
+                     filter_source: bool = False, centroid_targets: Optional[List[str]] = None) -> Optional[CrossFilterResult]:
         """Filter vector / raster / point cloud ``target_layers`` by a selection on
         ``source_layer`` of any kind: selected features (vector), pixels of
         ``raster_selection`` (raster), points of ``point_cloud_criteria`` (point
@@ -1830,7 +1830,7 @@ class InMemoryAccessor:
                      buffer: float = 0.0, coverage_min: float = 0.0, operator: Optional[str] = None,
                      selected_only: bool = True, raster_selection: Optional[Dict] = None,
                      point_cloud_criteria: Optional[Dict] = None,
-                     filter_source: bool = False) -> Optional[CrossFilterResult]:
+                     filter_source: bool = False, centroid_targets: Optional[List[str]] = None) -> Optional[CrossFilterResult]:
         names = {layer.name: layer for layer in self.layers}
         source = names.get(source_layer)
         if source is None:
@@ -1840,6 +1840,11 @@ class InMemoryAccessor:
         if (raster_selection or {}).get("dock_objects") and not any(
                 source.layer_id == row.get("layer_id") for row in self.drawn_objects):
             return CrossFilterResult(error=f"no object is drawn on '{source.name}' in the FilterMate dock")
+        for name in centroid_targets or []:
+            if name not in target_layers or name not in names or name == source_layer:
+                return CrossFilterResult(error=f"centroid target not among the targets: {name}")
+            if names[name].layer_kind != "vector":
+                return CrossFilterResult(error=f"centroid target needs a vector layer: {name}")
         filtered = [name for name in target_layers if name in names and name != source_layer]
         failed = {name: "layer not found" for name in target_layers if name not in names}
         for name in filtered:

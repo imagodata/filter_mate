@@ -87,6 +87,13 @@ def test_filters_and_clear(mcp):
     assert not is_error(mcp.call("apply_favorite", {"favorite_id": "fav-1"}))
 
 
+def test_centroid_targets_reach_the_real_api(mcp):
+    # A raster is refused specifically for the centroid option, after crossing the stdio and HTTP boundaries.
+    result = mcp.call("cross_filter", {"source_layer": "batiment", "target_layers": ["mnt"],
+                                       "centroid_targets": ["mnt"]})
+    assert is_error(result) and "centroid target needs a vector layer: mnt" in text_of(result)
+
+
 def test_save_favorite(mcp):
     assert not is_error(mcp.call("apply_filter", {"layer_name": "batiment", "expression": '"a" = 1'}))
     result = mcp.call("save_favorite", {"name": "Kept by the agent"})

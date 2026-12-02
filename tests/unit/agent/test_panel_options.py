@@ -256,3 +256,10 @@ def test_a_panel_that_does_not_follow_never_fails_the_filter(follows):
     handler, accessor = _cross_handler(follow_panel=True, follows=follows)
     answer = handler(dict(CROSS))
     assert answer["filtered"] == ["Batiments"] and "shown_in_panel" not in answer and len(accessor.followed) == 1
+
+
+def test_a_cross_filter_with_centroid_targets_does_not_show_different_settings_in_the_panel():
+    handler, accessor = _cross_handler(follow_panel=True)
+    answer = handler(dict(CROSS, centroid_targets=["Batiments"]))
+    assert answer["filtered"] == ["Batiments"] and "shown_in_panel" not in answer
+    assert accessor.followed == []

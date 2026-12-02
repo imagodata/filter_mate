@@ -387,7 +387,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             buffer=args["buffer"], coverage_min=args["coverage_min"], operator=args.get("operator"),
             selected_only=args["selected_only"], raster_selection=args.get("raster_selection"),
             point_cloud_criteria=_point_cloud_criteria(args.get("point_cloud_criteria")),
-            filter_source=args["filter_source"])
+            filter_source=args["filter_source"], centroid_targets=args.get("centroid_targets", []))
         answer = _with_nothing_kept(_report("Cross filter", _found(result, "Source layer not found.")))
         if follow_panel and answer.get("filtered") and _follow_in_panel(args, answer["filtered"]):
             answer["shown_in_panel"] = True  # the model need not set the options of the panel itself
@@ -397,6 +397,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         """FilterMate's panel says the cross filter just made, as if the user had set it (the FILTERING options of its
         source, with the targets it filtered, the source shown); True when it does. Nothing without the panel (REST
         API, standalone app, headless), never a failure of the filter, which is made."""
+        if args.get("centroid_targets"):
+            return False  # this panel handoff does not represent per-target point-on-surface settings
         follow = getattr(accessor, "follow_cross_filter", None)
         if follow is None:
             return False

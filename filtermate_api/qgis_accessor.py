@@ -850,15 +850,15 @@ class QGISFilterMateAccessor:
                      buffer: float = 0.0, coverage_min: float = 0.0, operator: Optional[str] = None,
                      selected_only: bool = True, raster_selection: Optional[Dict] = None,
                      point_cloud_criteria: Optional[Dict] = None,
-                     filter_source: bool = False) -> Optional[CrossFilterResult]:
+                     filter_source: bool = False, centroid_targets: Optional[List[str]] = None) -> Optional[CrossFilterResult]:
         """FilterMate 5 cross filter, run on the Qt main thread (it changes layers)."""
         return run_on_main_thread(self._cross_filter_main_thread, source_layer, list(target_layers), list(predicates),
                                   float(buffer), float(coverage_min), operator, bool(selected_only),
-                                  raster_selection, point_cloud_criteria, bool(filter_source))
+                                  raster_selection, point_cloud_criteria, bool(filter_source), list(centroid_targets or []))
 
     def _cross_filter_main_thread(self, source_layer, target_layers, predicates, buffer, coverage_min,
                                   operator, selected_only, raster_selection=None, point_cloud_criteria=None,
-                                  filter_source=False) -> Optional[CrossFilterResult]:
+                                  filter_source=False, centroid_targets=None) -> Optional[CrossFilterResult]:
         try:
             from qgis.core import QgsProject
             operations = _plugin_module("adapters.public_api.operations")
@@ -883,7 +883,7 @@ class QGISFilterMateAccessor:
                 coverage_min=coverage_min, operator=operator, selected_only=selected_only,
                 raster_selection=requests.raster_selection_from_dict(raster_selection),
                 point_cloud_criteria=requests.point_cloud_criteria_from_dict(point_cloud_criteria),
-                filter_source=filter_source, project=project)
+                filter_source=filter_source, project=project, centroid_targets=centroid_targets or [])
         except ValueError as exc:
             return CrossFilterResult(error=str(exc))
         _report_busy(report)

@@ -275,6 +275,11 @@ Ce que cela demande à l'API publique, sans changer les appels existants :
   ce que `VectorSourceJob(layer, features)` reçoit déjà (`operations.py:639-660`).
 - `cross_filter` accepte `centroid_targets`, les cibles à tester par leur point sur la surface, posé dans
   `TargetSpec.use_centroids` par `_project_targets` (`operations.py:105`).
+  Précision de Simon du 2 décembre : cette option appartient à chaque couche distante. Avec `Intersect`,
+  l'entité est retenue si son point représentatif se trouve dans la zone source ; une géométrie qui touche
+  ou traverse la zone avec son point à l'extérieur est exclue. La géométrie d'origine reste affichée.
+  Cela autorise une géométrie traversant la limite si son point est dans la zone ; ce n'est pas un test de
+  contenance de la géométrie entière. Pour une cible de points, le point lui-même est testé.
 - L'outil d'agent `cross_filter` (`filtermate_api/agent_tools.py:382`) reçoit aussi `centroid_targets` : « filtre
   par centroïde » marche alors dans le chat, sans passer par le panneau.
 

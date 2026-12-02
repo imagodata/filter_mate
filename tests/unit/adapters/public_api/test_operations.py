@@ -37,6 +37,7 @@ def _load():
 
 
 operations, service_mod = _load()
+_SOURCE_JOB = operations._source_job
 
 
 @pytest.fixture
@@ -1361,3 +1362,96 @@ class TestFailuresAreSaidInError:
 
     def test_nothing_failed_nothing_said(self):
         assert operations._say_failures(self._report(done={"a": "A"})).error == ""
+
+
+@pytest.fixture
+def explicit_source(vector_world, monkeypatch):
+    """Use the real source choice, with a job recording what would reach the worker."""
+    monkeypatch.setattr(operations, '_source_job', _SOURCE_JOB)
+    source = vector_world.source
+    source.selectedFeatureIds = lambda: [3]
+    source.selectedFeatureCount = MagicMock(side_effect=AssertionError('selection must not be read'))
+    source.getSelectedFeatures = MagicMock(side_effect=AssertionError('selection must not be read'))
+    source.getFeatures = MagicMock(side_effect=AssertionError('layer must not be read'))
+    source.featureCount = MagicMock(side_effect=AssertionError('layer must not be counted'))
+    jobs = types.ModuleType(f'{_PKG}.adapters.qgis.coverage_layers.source_jobs')
+    made = []
+
+    def vector_job(layer, features):
+        geometries = [feature.geometry() if hasattr(feature, 'geometry') else feature for feature in features]
+        job = types.SimpleNamespace(before=None, layer_id=layer.id(), kind=operations.LayerKind.VECTOR,
+                                    details={}, geometries=geometries)
+        made.append(job)
+        return job
+    jobs.VectorSourceJob = vector_job
+    monkeypatch.setitem(sys.modules, jobs.__name__, jobs)
+    monkeypatch.setattr(sys.modules[f'{_PKG}.adapters.qgis.coverage_layers'], 'source_jobs', jobs, raising=False)
+    vector_world.jobs = made
+    return vector_world
+
+
+class TestExplicitCrossSource:
+    def test_given_features_leave_the_selection_and_layer_reads_alone(self, explicit_source):
+        world = explicit_source
+        feature = types.SimpleNamespace(geometry=lambda: 'geometry 1')
+        service = _Service(_CrossTask('S', ['T']))
+        report = operations.cross_filter(world.source, [world.target], source_features=[feature],
+                                         service=service, project=world.project)
+        assert report.ok and world.jobs[0].geometries == ['geometry 1']
+        assert world.source.selectedFeatureIds() == [3]
+        world.source.selectedFeatureCount.assert_not_called()
+        world.source.getFeatures.assert_not_called()
+
+    def test_geometry_values_are_passed_to_the_source_job_too(self, explicit_source):
+        world = explicit_source
+        geometry = object()
+        report = operations.cross_filter(world.source, [world.target], source_features=[geometry], selected_only=False,
+                                         service=_Service(_CrossTask('S', ['T'])), project=world.project)
+        assert report.ok and world.jobs[0].geometries == [geometry]
+
+    def test_an_explicit_empty_source_never_falls_back_to_the_layer(self, explicit_source):
+        world = explicit_source
+        service = _Service(_CrossTask('S', ['T']))
+        report = operations.cross_filter(world.source, [world.target], source_features=[],
+                                         service=service, project=world.project)
+        assert report.error == "'communes' has no feature to use"
+        assert world.jobs == [] and not hasattr(service, 'request')
+
+    @pytest.mark.parametrize('kind', [operations.LayerKind.RASTER, operations.LayerKind.POINT_CLOUD,
+                                      operations.LayerKind.VECTOR_TILE, operations.LayerKind.OTHER])
+    def test_explicit_features_require_a_vector_source(self, explicit_source, monkeypatch, kind):
+        world = explicit_source
+        monkeypatch.setattr(operations, 'layer_kind', lambda layer: kind if layer is world.source else operations.LayerKind.VECTOR)
+        service = _Service(_CrossTask('S', ['T']))
+        report = operations.cross_filter(world.source, [world.target], source_features=[object()],
+                                         service=service, project=world.project)
+        assert report.error == 'source_features needs a vector source'
+        assert not hasattr(service, 'request') and not world.jobs
+
+    @pytest.mark.parametrize('reference', ['T', 'batiment', None])
+    def test_centroid_targets_resolve_by_id_name_or_layer(self, explicit_source, reference):
+        world = explicit_source
+        other = _Layer('T2', 'Structures')
+        world.project.layers[other.id()] = other
+        service = _Service(_CrossTask('S', ['T', 'T2']))
+        report = operations.cross_filter(world.source, [world.target, other], source_features=[object()],
+                                         centroid_targets=[world.target if reference is None else reference],
+                                         service=service, project=world.project)
+        assert report.ok
+        assert {spec.layer_id: spec.use_centroids for spec in service.request.targets} == {'T': True, 'T2': False}
+
+    def test_a_centroid_target_outside_the_actual_targets_is_refused_before_running(self, explicit_source):
+        world = explicit_source
+        other = _Layer('T2', 'Structures')
+        world.project.layers[other.id()] = other
+        service = _Service(_CrossTask('S', ['T']))
+        report = operations.cross_filter(world.source, [world.target], source_features=[object()], centroid_targets=[other],
+                                         service=service, project=world.project)
+        assert report.error == 'centroid target not among the targets: Structures'
+        assert not hasattr(service, 'request') and not world.jobs
+
+    def test_a_missing_centroid_target_is_reported_by_its_reference(self, explicit_source):
+        world = explicit_source
+        report = operations.cross_filter(world.source, [world.target], source_features=[object()], centroid_targets=['missing'],
+                                         service=_Service(_CrossTask('S', ['T'])), project=world.project)
+        assert report.error == 'centroid target not among the targets: missing'

@@ -557,6 +557,13 @@ class TestHandlers:
         assert seen["predicates"] == ["Intersect"] and seen["selected_only"] is True and seen["buffer"] == 0.0
         assert seen["point_cloud_criteria"] is None
 
+    def test_cross_filter_forwards_per_target_point_on_surface(self, api):
+        accessor, root = api
+        error, answer = run(accessor, root, "cross_filter", source_layer="a", target_layers=["b"],
+                            centroid_targets=["b"])
+        assert not error and answer["filtered"] == ["b"]
+        assert accessor.calls[-1][1]["centroid_targets"] == ["b"]
+
     def test_cross_filter_source_missing_or_failed(self, tmp_path):
         assert run(Accessor(cross_filter=None), tmp_path, "cross_filter", source_layer="a", target_layers=["b"]) == (
             True, "Source layer not found.")

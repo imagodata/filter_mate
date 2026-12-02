@@ -11,7 +11,7 @@ filter operations to QGIS's native setSubsetString mechanism.
 Version: 4.7.0 (Sprint 1 - Narractive Integration)
 """
 import os
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Union
 
 from qgis.PyQt.QtCore import QObject, pyqtSignal
 from qgis.core import QgsProject, QgsVectorLayer
@@ -342,7 +342,8 @@ class FilterMatePublicAPI(QObject, IFilterMatePublicAPI, metaclass=_common_metac
                      selected_only: bool = True,
                      raster_selection: Optional[Dict[str, Any]] = None,
                      point_cloud_criteria: Union[None, str, Dict[str, Any]] = None,
-                     filter_source: bool = False) -> Dict[str, Any]:
+                     filter_source: bool = False, source_features: Optional[Sequence] = None,
+                     centroid_targets: Sequence = (), service=None) -> Dict[str, Any]:
         """Filter layers of any kind by a source of any kind (see the port)."""
         def run():
             from ...core.domain import api_requests
@@ -355,7 +356,8 @@ class FilterMatePublicAPI(QObject, IFilterMatePublicAPI, metaclass=_common_metac
                 selected_only=selected_only,
                 raster_selection=api_requests.raster_selection_from_dict(raster_selection),
                 point_cloud_criteria=api_requests.point_cloud_criteria_from_dict(point_cloud_criteria),
-                filter_source=filter_source)
+                filter_source=filter_source, source_features=source_features,
+                centroid_targets=centroid_targets, service=service)
         return self._run_operation("cross_filter", run)
 
     def cross_filter_by_geometry(self, wkt: str, crs_authid: str, target_layers: List[str],

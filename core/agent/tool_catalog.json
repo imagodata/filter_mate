@@ -581,7 +581,7 @@
   {
    "name": "cross_filter",
    "title": "Cross filter",
-   "description": "Filter layers of any kind (features, pixels, LiDAR points) by where they lie against the area of a source layer: a vector's selection, a raster's pixels, a point cloud's points. clear_filters reverts it. Returns kept: the features of each vector target; measures: each raster or point cloud target in its unit, {unit: pixels or points, kept (null: not counted), of: the total, note}.",
+   "description": "Filter targets against a source area: selected vector features, raster pixels or LiDAR points. clear_filters reverts it. Returns kept per vector; measures for rasters/LiDAR: {unit: pixels or points, kept (null: not counted), of: total, note}.",
    "read_only": false,
    "destructive": false,
    "idempotent": true,
@@ -841,6 +841,15 @@
       "default": false,
       "description": "Raster source: mask it outside the selection too",
       "type": "boolean"
+     },
+     "centroid_targets": {
+      "default": [],
+      "description": "Vector targets tested by their point on surface",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50,
+      "type": "array"
      }
     },
     "required": [
