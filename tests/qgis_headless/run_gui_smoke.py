@@ -303,6 +303,14 @@ def s_open_plugin():
     settings.setValue('qgis/digitizing/validate_geometries', 0)  # FilterMate asks about it otherwise
     plugins = os.path.join(tempfile.mkdtemp(prefix='fm_gui_'), 'plugins')
     shutil.copytree(REPO, os.path.join(plugins, PACKAGE), ignore=shutil.ignore_patterns(*EXCLUDED))
+    if os.environ.get('FM_MODULES_AGENT_OFF'):
+        for name in ('config.default.json', 'config.json'):
+            path = os.path.join(plugins, PACKAGE, 'config', name)
+            with open(path, encoding='utf-8') as stream:
+                config = json.load(stream)
+            config['APP']['OPTIONS']['AGENT']['enabled']['value'] = False
+            with open(path, 'w', encoding='utf-8') as stream:
+                json.dump(config, stream, indent=2)
     if os.environ.get('FM_ACTION_BAR'):  # the dock opens with this position of the action bar, as saved before
         for name in ('config.default.json', 'config.json'):
             path = os.path.join(plugins, PACKAGE, 'config', name)
@@ -9092,6 +9100,143 @@ def s_custom_sections():
 
 STEPS.insert(-1, s_custom_sections)
 
+
+def s_modules():
+    """The custom tabs of a real project: their controls, menus, theme, panels and project lifecycle."""
+    from qgis.PyQt.QtGui import QPalette
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    store = importlib.import_module(f'{PACKAGE}.adapters.modules.store')
+    d = dock()
+    controller, sections, panels = d._fm_modules, d._fm_sections, d._fm_panels
+    original_theme = config_value('APP.DOCKWIDGET.COLORS.ACTIVE_THEME')
+    plugin_keys = sections.top_rail.sections() + sections.bottom_rail.sections()
+    source = layer('zones')
+    source.setSubsetString('')
+    first = model.make_module([], 'Zones')
+    for kind, args in [('stat', {}), ('range', {'field': 'fid', 'minimum': 1, 'maximum': 5}),
+                       ('values', {'field': 'name', 'values': ['east_a', 'east_b']}), ('chart', {'field': 'name'})]:
+        base = dict(id=model.new_row_id(first), kind=kind, layer_id=source.id(), layer_name=source.name(), title=kind,
+                    field=args.get('field', ''))
+        row = kinds.get(kind).make(base, **args)
+        first = model.with_row([first], first['id'], row)[0]
+    unknown = {'id': 'm1.w5', 'kind': 'future', 'extra': {'kept': [1, 2]}}
+    first = model.with_row([first], 'm1', unknown)[0]
+    second = model.make_module([first], 'Second')
+    controller.save([first, second])
+    key = model.section_key('m1')
+    tab = controller.tab('m1')
+    sections.open_section(key)
+    pump(700)
+    check('modules: a tab of the project has its chip, with its title',
+          sections.bottom_rail.chip(key).text() == 'Zones' and sections.is_open(key))
+    check('modules: its icon comes from the plugin', not sections.bottom_rail.chip(key).icon().isNull())
+    check('modules: a number follows the layer', tab.control('m1.w1').value.text() == str(source.featureCount()),
+          tab.control('m1.w1').value.text())
+    check('modules: unknown row is visible and preserved',
+          'Unknown kind' in tab.control('m1.w5').text() and store.read_modules()[0]['rows'][4] == unknown)
+    for theme in ('light', 'dark'):
+        edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], theme)
+        pump(350)
+        reference = d.widget_filtering_keys
+        check(f'modules: its rows share the FILTERING band in {theme}', tab.keys.width() == reference.width()
+              and tab.keys.palette().color(QPalette.ColorRole.Window) == reference.palette().color(QPalette.ColorRole.Window),
+              f'widths={tab.keys.width(), reference.width()} colors='
+              f'{tab.keys.palette().color(QPalette.ColorRole.Window).name(), reference.palette().color(QPalette.ColorRole.Window).name()}')
+    edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], original_theme)
+    pump(200)
+    button = tab.findChild(QPushButton, 'pushButton_checkable_module_m1_w2')
+    check('modules: its row switch has a fixed size', button.width() == 32 and button.height() == 32,
+          str((button.width(), button.height())))
+    tab.control('m1.w2').low.setValue(3)
+    button.click()
+    pump(100)
+    check('modules: a row unticked is kept in the project', not store.read_modules()[0]['rows'][1]['on']
+          and store.read_modules()[0]['rows'][1]['low'] == 3 and not tab.control('m1.w2').isEnabled())
+    check('modules: editing a row filters nothing', source.subsetString() == '')
+
+    def command(section_key, name):
+        menu = panels.build_menu(section_key, d)
+        action = next(a for a in menu.actions() if a.objectName() == 'action_section_' + name)
+        action.trigger()
+        menu.deleteLater()
+
+    command(key, 'rename')
+    popup = controller._menus[-1]
+    popup.findChild(QLineEdit).setText('Work sites')
+    popup.findChild(QPushButton, 'pushButton_module_confirm').click()
+    pump(100)
+    check('modules: renamed from the menu of its chip', controller.tab('m1') is tab
+          and sections.bottom_rail.chip(key).text() == 'Work sites' and store.read_modules()[0]['title'] == 'Work sites')
+    command(key, 'move')
+    sections.open_section(key)
+    pump(100)
+    check('modules: moved to the top', key in sections.top_rail.sections() and store.read_modules()[0]['place'] == 'top')
+    controller.move('m2', 'top')
+    sections.top_rail.move('module_m2', sections.top_rail.sections().index(key))
+    check('modules: chip order is in the project', [item['id'] for item in store.read_modules()] == ['m2', 'm1'])
+    command('module_m2', 'delete')
+    popup = controller._menus[-1]
+    check('modules: deletion waits for confirmation', controller.tab('m2') is not None)
+    cancel = next(b for b in popup.findChildren(QPushButton) if b.objectName() != 'pushButton_module_confirm')
+    cancel.click()
+    check('modules: cancelling keeps the tab', controller.tab('m2') is not None)
+    command('module_m2', 'delete')
+    controller._menus[-1].findChild(QPushButton, 'pushButton_module_confirm').click()
+    pump(100)
+    check('modules: deleted after the confirmation', controller.tab('m2') is None
+          and [item['id'] for item in store.read_modules()] == ['m1'])
+    check('modules: moved page keeps its control state', controller.tab('m1') is tab
+          and not tab.control('m1.w2').isEnabled() and tab.control('m1.w2').low.value() == 3)
+    detached = panels.detach(key)
+    pump(100)
+    check('modules: a tab has its own panel', detached and panels.panel(key) is not None)
+    for theme in ('dark', 'light'):
+        edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], theme)
+        pump(200)
+        stat_button = tab.findChild(QPushButton, 'pushButton_checkable_module_m1_w1')
+        check(f'modules: detached row icons follow the {theme} theme',
+              stat_button.icon().cacheKey() == d._icon_manager.get_icon('identify_alt.png').cacheKey())
+    edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], original_theme)
+    controller.rename('m1', 'Detached sites')
+    check('modules: renamed in its panel too', panels.panel(key).windowTitle() == 'Detached sites')
+    path = os.path.join(tempfile.mkdtemp(), 'custom_tabs.qgz')
+    check('modules: saved in the project', project.write(path))
+    project.clear()
+    pump(200)
+    check('modules: project closed, no detached panel remains', panels.panel(key) is None and not controller.modules()
+          and key not in sections._pages)
+    check('modules: project reopened', project.read(path))
+    pump(300)
+    check('modules: its tab and row settings returned', controller.tab('m1') is not None
+          and store.read_modules()[0]['title'] == 'Detached sites' and not store.read_modules()[0]['rows'][1]['on'])
+    sections.open_section(key)
+    pump(150)
+    check('modules: reopened as a tab, without an old panel', panels.panel(key) is None and sections.is_open(key))
+    next_project = QgsProject()
+    next_path = os.path.join(tempfile.mkdtemp(), 'other_tabs.qgz')
+    missing = model.make_module([], 'Next project')
+    missing_row = dict(id='m1.w1', kind='stat', layer_id='gone', layer_name='Absent', title='Missing', field='', aggregate='count')
+    missing = model.with_row([missing], 'm1', missing_row)[0]
+    store.write_modules([missing], next_project)
+    check('modules: other project saved', next_project.write(next_path))
+    check('modules: other project opened', project.read(next_path))
+    pump(200)
+    check('modules: another project replaces the tabs', controller.tab('m1') is not tab
+          and controller.modules()[0]['title'] == 'Next project' and len(controller.modules()) == 1)
+    missing_tab = controller.tab('m1')
+    check('modules: missing layer disables its row', not missing_tab.control('m1.w1').isEnabled()
+          and bool(missing_tab.row_error('m1.w1').text()))
+    project.clear()
+    pump(200)
+    check('modules: empty project has only the plugin chips', sections.top_rail.sections() + sections.bottom_rail.sections() == plugin_keys)
+    if os.environ.get('FM_MODULES_AGENT_OFF'):
+        check('modules: all this works with AGENT turned off', getattr(d, '_agent_chat', None) is None)
+    return settled()
+
+
+STEPS.insert(-1, s_modules)
+
 # --- the local copy of a web service layer: its button on the rail, one click, the layer on its copy (FM_ONLY=stream_copy)
 
 STREAM_COPY = {}
@@ -9224,6 +9369,8 @@ if os.environ.get('FM_ONLY') == 'sections':  # the buttons under their section, 
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *SECTION_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'custom_sections':
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_custom_sections, s_finish]
+if os.environ.get('FM_ONLY') == 'modules':
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, s_modules, s_finish]
 if os.environ.get('FM_ONLY') == 'sections_startup':  # the same, as the dock finds them when it opens
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_section_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'welcome':  # the tour and the layout step of the setup alone

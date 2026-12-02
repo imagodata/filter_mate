@@ -11025,6 +11025,54 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
     </message>
 </context>
 <context>
+    <name>Modules</name>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete this tab</source>
+        <translation>Tanggalin ang tab na ito</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the top</source>
+        <translation>Ilipat sa itaas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Move to the bottom</source>
+        <translation>Ilipat sa ibaba</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>This project uses a newer custom tab format.</source>
+        <translation>Gumagamit ang proyektong ito ng mas bagong format para sa mga pasadyang tab.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The custom tabs could not be saved in this project.</source>
+        <translation>Hindi mai-save ang mga pasadyang tab sa proyektong ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete “{title}”? Its filter is removed from the layers.</source>
+        <translation>Tanggalin ang “{title}”? Aalisin ang filter nito sa mga layer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Rename…</source>
+        <translation>Palitan ang pangalan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Cancel</source>
+        <translation>Kanselahin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Delete</source>
+        <translation>Tanggalin</translation>
+    </message>
+</context>
+<context>
     <name>OGRExpressionBuilder</name>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="502"/>

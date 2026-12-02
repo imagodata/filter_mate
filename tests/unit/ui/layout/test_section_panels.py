@@ -629,3 +629,12 @@ def test_a_panel_that_went_away_does_not_stop_the_others_from_being_turned_off()
     holder._panels[1].toggleViewAction = gone
     holder._on_dock_closed()
     assert not holder._panels[2].visible and not holder._panels[2].action.enabled
+
+
+def test_the_menu_of_a_custom_tab_ends_with_rename_move_delete():
+    panels.REGISTRY.add(panels.Section("module_m1", "Zones", "filter_multi.png", "bottom", custom=True))
+    try:
+        assert [command for command, _name in panels.menu_entries("module_m1", ())][-3:] == ["rename", "move", "delete"]
+        assert "rename" not in [command for command, _name in panels.menu_entries("filtering", ())]
+    finally:
+        panels.REGISTRY.remove("module_m1")

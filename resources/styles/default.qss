@@ -887,6 +887,7 @@ QPushButton[objectName^="pushButton_checkable_exporting_"] {
 /* Enhanced styling for better alignment and visual hierarchy */
 #dockWidgetContents QWidget#widget_exploring_keys,
 #dockWidgetContents QWidget#widget_filtering_keys,
+#dockWidgetContents QWidget#widget_module_keys,
 #dockWidgetContents QWidget#widget_exporting_keys {
     background-color: {color_1};
     border: 1px solid {color_2};
@@ -971,7 +972,8 @@ QWidget#widget_exploring_keys QPushButton:checkable:checked:pressed {
 }
 
 /* Buttons inside widget_filtering_keys - Checkable only - Enhanced visibility */
-QWidget#widget_filtering_keys QPushButton:checkable {
+QWidget#widget_filtering_keys QPushButton:checkable,
+QWidget#widget_module_keys QPushButton:checkable {
     background-color: {color_1};
     border: 1px solid {color_2};
     border-radius: 6px;
@@ -981,35 +983,40 @@ QWidget#widget_filtering_keys QPushButton:checkable {
 }
 
 
-QWidget#widget_filtering_keys QPushButton:checkable:hover:!checked {
+QWidget#widget_filtering_keys QPushButton:checkable:hover:!checked,
+QWidget#widget_module_keys QPushButton:checkable:hover:!checked {
     background-color: {color_accent_light_bg};
     border: 2px solid {color_accent};
     padding: 2px;
     margin: 1px 0px;
 }
 
-QWidget#widget_filtering_keys QPushButton:checkable:checked {
+QWidget#widget_filtering_keys QPushButton:checkable:checked,
+QWidget#widget_module_keys QPushButton:checkable:checked {
     background-color: {color_accent};
     border: 2px solid {color_accent_dark};
     padding: 2px;
     margin: 1px 0px;
 }
 
-QWidget#widget_filtering_keys QPushButton:checkable:checked:hover {
+QWidget#widget_filtering_keys QPushButton:checkable:checked:hover,
+QWidget#widget_module_keys QPushButton:checkable:checked:hover {
     background-color: {color_accent_hover};
     border: 2px solid {color_accent_dark};
     padding: 2px;
     margin: 1px 0px;
 }
 
-QWidget#widget_filtering_keys QPushButton:checkable:pressed {
+QWidget#widget_filtering_keys QPushButton:checkable:pressed,
+QWidget#widget_module_keys QPushButton:checkable:pressed {
     background-color: {color_accent_pressed};
     border: 2px solid {color_accent_dark};
     padding: 2px;
     margin: 1px 0px;
 }
 
-QWidget#widget_filtering_keys QPushButton:checkable:checked:pressed {
+QWidget#widget_filtering_keys QPushButton:checkable:checked:pressed,
+QWidget#widget_module_keys QPushButton:checkable:checked:pressed {
     background-color: {color_accent_pressed};
     border: 2px solid {color_accent_dark};
     padding: 2px;

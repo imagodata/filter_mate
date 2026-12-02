@@ -848,6 +848,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         install_section_panels(self)  # a section can go to its own QGIS panel
         from .ui.controllers.widgets_driver import install_widgets_driver
         install_widgets_driver(self)  # shared by custom sections, even with AGENT turned off
+        from .ui.controllers.modules_controller import ModulesController
+        self._fm_modules = ModulesController(self, self._fm_widgets_driver)
         self._setup_action_bar_layout()
         self._setup_exploring_tab_widgets()
         self._setup_filtering_tab_widgets()
@@ -7251,6 +7253,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         timers could still fire, and the module kept it as the active dock.
         """
         self._released = True  # shown again while the sections come back (showEvent): not the active dock any more
+        modules = getattr(self, '_fm_modules', None)
+        if modules is not None:
+            try:
+                modules.teardown()
+            except Exception as e:  # teardown goes on if another QGIS object has already been deleted
+                logger.debug(f"Custom tabs not torn down: {e}")
         widgets_driver = getattr(self, '_fm_widgets_driver', None)
         if widgets_driver is not None:
             try:
