@@ -19,7 +19,9 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
   Les quatre types historiques sont partagés entre les cartes et les lignes autonomes ; le pilote des données
   est extrait à la tâche 4.
 - Tâche 4 : implémentée dans `codex/custom-tabs-4-driver`, worktree `codex-custom-tabs-4/filter_mate`,
-  au-dessus de la tâche 3. `WidgetsDriver` gère les hôtes, les connexions aux couches et les lectures ;
+  commit `e8e823f36`, [PR #762](https://github.com/imagodata/filter_mate/pull/762) en brouillon au-dessus
+  de la [PR #761](https://github.com/imagodata/filter_mate/pull/761).
+  `WidgetsDriver` gère les hôtes, les connexions aux couches et les lectures ;
   `DashboardWidgetsHost` conserve le magasin et la bande AGENT existants.
 - Tâches 5–17 : non implémentées.
 - Le registre est poussé et proposé en [PR #759](https://github.com/imagodata/filter_mate/pull/759),
