@@ -5627,6 +5627,11 @@ I-on ang MCP server?</translation>
         <translation>(walang laman)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>Hindi kilalang uri sa bersiyong ito</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>{} nasa labas ng saklaw</translation>

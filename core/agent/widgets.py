@@ -24,49 +24,24 @@ import bisect
 import json
 import math
 from array import array
-from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
-RANGE, VALUES, STAT, CHART = "range", "values", "stat", "chart"
-KINDS = (RANGE, VALUES, STAT, CHART)
-# Widgets that show the layer and filter nothing.
-SHOWING = (STAT, CHART)
-CATEGORIES, HISTOGRAM = "categories", "histogram"
-CHART_MODES = (CATEGORIES, HISTOGRAM)
-MAX_BARS = 8  # the most frequent values; the others are summed in one bar
-HISTOGRAM_BINS = 10
-RANGE_BINS = 24  # the bars over the bounds of a range widget, under its handles
-AGGREGATES = ("count", "sum", "mean", "min", "max")
-MAX_WIDGETS = 12
-MAX_VALUES = 50
-MAX_TITLE = 60
-MAX_DECIMALS = 15  # what a float holds
-NOTHING = "1 = 0"  # every value unticked: the layer shows nothing, as the user asked
-
-Quote = Callable[[Any], str]
-
-
-class WidgetError(ValueError):
-    """Why a widget cannot be made; the message is for the model."""
-
-
-def _number(value: Any) -> Optional[float]:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    try:
-        number = float(value)
-    except OverflowError:  # an int beyond the largest float
-        return None
-    return number if math.isfinite(number) else None
-
-
-def _rounded_as_before(value: float) -> float:
-    """``value`` with the 2 decimals a range showed in FilterMate 5.1, ties away from 0 as Qt rounds them."""
-    return float(Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP, context=Context(prec=400)))
-
-
-def _scalar(value: Any) -> bool:
-    return value is None or isinstance(value, (str, int, float, bool))
+if __package__ == "agent":  # the offline benches load agent alone, without core/__init__ and QGIS
+    from modules import kinds as widget_kinds
+    from modules.kinds import WidgetError
+    from modules.widget_types import (  # noqa: F401 - existing dashboard API
+        AGGREGATES, CATEGORIES, CHART, CHART_MODES, HISTOGRAM, HISTOGRAM_BINS, KINDS, MAX_BARS, MAX_DECIMALS,
+        MAX_TITLE, MAX_VALUES, MAX_WIDGETS, NOTHING, RANGE, RANGE_BINS, SHOWING, STAT, VALUES, Quote,
+        _number, _range_bounds, decimals,
+    )
+else:
+    from ..modules import kinds as widget_kinds
+    from ..modules.kinds import WidgetError
+    from ..modules.widget_types import (  # noqa: F401 - existing dashboard API
+        AGGREGATES, CATEGORIES, CHART, CHART_MODES, HISTOGRAM, HISTOGRAM_BINS, KINDS, MAX_BARS, MAX_DECIMALS,
+        MAX_TITLE, MAX_VALUES, MAX_WIDGETS, NOTHING, RANGE, RANGE_BINS, SHOWING, STAT, VALUES, Quote,
+        _number, _range_bounds, decimals,
+    )
 
 
 def _clean(widget: Any) -> Optional[Dict[str, Any]]:
@@ -81,37 +56,7 @@ def _clean(widget: Any) -> Optional[Dict[str, Any]]:
         "layer_name": str(widget.get("layer_name") or ""), "title": str(widget.get("title") or "")[:MAX_TITLE],
         "field": str(widget.get("field") or ""),
     }
-    if kind == RANGE:
-        low, high = _number(widget.get("minimum")), _number(widget.get("maximum"))
-        if low is None or high is None or low > high or not out["field"]:
-            return None
-        start, end = _number(widget.get("low")), _number(widget.get("high"))
-        start = low if start is None else min(max(start, low), high)
-        end = high if end is None else min(max(end, start), high)
-        if not widget.get("integer"):  # a bound at an end, saved rounded by FilterMate 5.1 (0.125 saved 0.13)
-            start = low if start == _rounded_as_before(low) else start
-            end = high if end == _rounded_as_before(high) else end
-        out.update(minimum=low, maximum=high, low=start, high=end,
-                   integer=bool(widget.get("integer")))
-    elif kind == VALUES:
-        values = widget.get("values")
-        if not isinstance(values, list) or not values or not out["field"]:
-            return None
-        values = [value for value in values if _scalar(value)][:MAX_VALUES]
-        chosen = widget.get("chosen")
-        chosen = list(values) if not isinstance(chosen, list) else [value for value in chosen if value in values]
-        out.update(values=values, chosen=chosen)
-    elif kind == CHART:
-        mode = widget.get("mode")
-        if mode not in CHART_MODES or not out["field"]:
-            return None
-        out.update(mode=mode)
-    else:
-        aggregate = widget.get("aggregate") or "count"
-        if aggregate not in AGGREGATES or (aggregate != "count" and not out["field"]):
-            return None
-        out.update(aggregate=aggregate)
-    return out
+    return widget_kinds.get(kind).clean(widget, out)
 
 
 def parse(stored: str) -> List[Dict[str, Any]]:
@@ -153,92 +98,28 @@ def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name
     """
     if len(widgets) >= MAX_WIDGETS:
         raise WidgetError(f"There are already {MAX_WIDGETS} widgets: remove one first (remove_widget).")
-    if kind not in KINDS:
+    descriptor = widget_kinds.get(kind)
+    if kind not in KINDS or descriptor is None:
         raise WidgetError(f"kind must be one of {', '.join(KINDS)}.")
     same_layer = [widget for widget in widgets if widget["layer_id"] == layer_id and widget["kind"] not in SHOWING]
     if kind not in SHOWING and any(widget["field"] == field for widget in same_layer):
         raise WidgetError(f"A widget already filters {field!r} of this layer.")
     entry = {"id": new_id(widgets), "kind": kind, "layer_id": layer_id, "layer_name": layer_name,
              "title": (title or "").strip()[:MAX_TITLE], "field": field}
-    if kind == RANGE:
-        low, high = _number(minimum), _number(maximum)
-        if low is None or high is None:
-            raise WidgetError(f"{field!r} has no numeric values among the features shown: a range needs numbers.")
-        if low == high:
-            raise WidgetError(f"Every feature shown has the same value of {field!r} ({low:g}): nothing to choose.")
-        places = decimals({"integer": integer, "minimum": low, "maximum": high})
-        if round(low, places) == round(high, places):  # the two ends of the box would be one number
-            raise WidgetError(f"The values of {field!r} shown differ by too little for a range ({low!r} to {high!r}).")
-        entry.update(minimum=low, maximum=high, low=low, high=high, integer=bool(integer))
-    elif kind == VALUES:
-        found = [value for value in (values or ()) if _scalar(value)]
-        if not found:
-            raise WidgetError(f"{field!r} has no values among the features shown.")
-        if len(found) > MAX_VALUES:
-            raise WidgetError(f"{field!r} takes more than {MAX_VALUES} values: use a range widget, or filter first.")
-        ordered = sorted(found, key=lambda value: (value is None, type(value).__name__, value if value is not None else 0))
-        entry.update(values=ordered, chosen=list(ordered))
-    elif kind == CHART:
-        if not field:
-            raise WidgetError("A chart needs a field: the values it counts, or the numbers of a histogram.")
-        entry.update(mode=HISTOGRAM if numeric else CATEGORIES)
-    else:
-        aggregate = aggregate or "count"
-        if aggregate not in AGGREGATES:
-            raise WidgetError(f"aggregate must be one of {', '.join(AGGREGATES)}.")
-        if aggregate != "count" and not field:
-            raise WidgetError(f"{aggregate} needs a numeric field.")
-        entry.update(aggregate=aggregate)
+    entry = descriptor.make(entry, aggregate=aggregate, minimum=minimum, maximum=maximum,
+                            integer=integer, values=values, numeric=numeric)
     cleaned = _clean(entry)
     if cleaned is None:  # make and _clean say the same thing; a difference is a bug here, not a model mistake
         raise WidgetError("This widget could not be made.")
     return cleaned
 
 
-def decimals(widget: Dict[str, Any]) -> int:
-    """The decimals a range widget shows its bounds with: none for whole numbers, else at least 2 and enough for a
-    hundredth of its span (a field between 0.001 and 0.005 is not rounded to 0), but never a step Qt 5 takes for no
-    change: it compares two numbers within 1e-12 of their size as equal (qFuzzyCompare)."""
-    if widget.get("integer"):
-        return 0
-    span = widget["maximum"] - widget["minimum"]
-    places = max(2, math.ceil(2 - math.log10(span) - 1e-9)) if 0 < span < math.inf else 2  # 1e-9: 2.0000000001 is 2
-    size = max(abs(widget["minimum"]), abs(widget["maximum"]))
-    if size > 0:
-        places = min(places, math.floor(11 - math.log10(size)))
-    return max(0, min(MAX_DECIMALS, places))
-
-
-def _format_number(value: float, integer: bool) -> str:
-    return str(int(round(value))) if integer else repr(float(value))
-
-
-def _range_bounds(widget: Dict[str, Any], quote_field: Quote) -> Tuple[str, str]:
-    """What a range widget writes for each of its bounds ("" at an end of its field: it asks nothing there)."""
-    field = quote_field(widget["field"]) if widget.get("field") else ""
-    integer = widget.get("integer", False)
-    low = f"{field} >= {_format_number(widget['low'], integer)}" if widget["low"] > widget["minimum"] else ""
-    high = f"{field} <= {_format_number(widget['high'], integer)}" if widget["high"] < widget["maximum"] else ""
-    return low, high
-
-
 def condition(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
-    """What this widget asks of its layer now; "" when it lets everything through."""
-    field = quote_field(widget["field"]) if widget.get("field") else ""
-    if widget["kind"] == RANGE:
-        return " AND ".join(part for part in _range_bounds(widget, quote_field) if part)
-    if widget["kind"] == VALUES:
-        chosen, values = widget["chosen"], widget["values"]
-        if len(chosen) == len(values):
-            return ""
-        if not chosen:
-            return NOTHING
-        listed = [value for value in chosen if value is not None]
-        parts = [f"{field} IN ({', '.join(quote_value(value) for value in listed)})"] if listed else []
-        if None in chosen:
-            parts.append(f"{field} IS NULL")
-        return parts[0] if len(parts) == 1 else "(" + " OR ".join(parts) + ")"
-    return ""
+    """What this widget asks of its layer now; empty when it lets everything through."""
+    descriptor = widget_kinds.get(widget["kind"])
+    if descriptor is None or descriptor.condition is None:
+        return ""
+    return descriptor.condition(widget, quote_field, quote_value)
 
 
 # --- the filter of a layer: the conditions of its widgets among the others ----------------------------------------------
@@ -459,16 +340,9 @@ def summary(widgets: Sequence[Dict[str, Any]], share_values: bool = True) -> Lis
                "title": widget["title"]}
         if widget["field"]:
             row["field"] = widget["field"]
-        if widget["kind"] == RANGE:
-            if share_values:
-                # Unshared, the selection stays out: on creation it is the field extremes (audit of 2026-11-24).
-                row.update(low=widget["low"], high=widget["high"])
-        elif widget["kind"] == VALUES:
-            row.update(values=len(widget["values"]), ticked=len(widget["chosen"]))
-        elif widget["kind"] == CHART:
-            row["mode"] = widget["mode"]
-        else:
-            row["aggregate"] = widget["aggregate"]
+        descriptor = widget_kinds.get(widget["kind"])
+        if descriptor is not None:
+            row.update(descriptor.summary(widget, share_values))
         rows.append(row)
     return rows
 

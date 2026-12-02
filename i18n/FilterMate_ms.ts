@@ -5627,6 +5627,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>(kosong)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>Jenis tidak diketahui dalam versi ini</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>{} di luar julat</translation>

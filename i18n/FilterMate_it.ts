@@ -5627,6 +5627,11 @@ Attivare il server MCP?</translation>
         <translation>(vuoto)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>Tipo sconosciuto in questa versione</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>{} fuori dall'intervallo</translation>

@@ -12,6 +12,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
+    from modules import kinds as widget_kinds
+else:
+    from ..modules import kinds as widget_kinds
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .skills import Approved, names as skill_names, skill_list
 
@@ -408,7 +412,7 @@ CHAT_ONLY = (
                      "The widgets of a layer narrow it together. For a widget, slider or dashboard asked; one per "
                      "call; undone with the turn. Returns widget and widgets."),
         input_schema={"type": "object", "properties": {
-            "kind": {"type": "string", "enum": ["range", "values", "stat", "chart"]},
+            "kind": {"type": "string", "enum": list(widget_kinds.names(dashboard=True))},
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
             "field": {"type": "string", "maxLength": 200,
                       "description": "Numeric for range and a stat but count; chart: a histogram when numeric"},

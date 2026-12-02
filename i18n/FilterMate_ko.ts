@@ -5627,6 +5627,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>(비어 있음)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>이 버전에서 알 수 없는 유형</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>범위 밖 {}</translation>

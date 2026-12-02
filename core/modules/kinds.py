@@ -1,0 +1,61 @@
+# -*- coding: utf-8 -*-
+"""Widget kind descriptors, independent of Qt and of the agent's dashboard store."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, Mapping, Optional, Tuple
+
+from .errors import WidgetError  # noqa: F401 - public compatibility export
+from . import widget_types as builtin
+
+SHOWS, FIELD, CROSS, ACTION = "shows", "field", "cross", "action"
+
+
+@dataclass(frozen=True)
+class Kind:
+    """The behavior and schema of a row; summaries contain its type-specific fields."""
+
+    name: str
+    role: str
+    icon: str
+    make: Callable[..., Dict[str, Any]]
+    clean: Callable[[Dict[str, Any], Dict[str, Any]], Optional[Dict[str, Any]]]
+    summary: Callable[[Dict[str, Any], bool], Dict[str, Any]]
+    condition: Optional[Callable[[Dict[str, Any], builtin.Quote, builtin.Quote], str]] = None
+    schema: Mapping[str, Any] = field(default_factory=dict)
+    dashboard: bool = False
+
+
+_KINDS: Dict[str, Kind] = {}
+
+
+def register(kind: Kind) -> None:
+    """Register a name once, with one of the known roles."""
+    if not isinstance(kind.name, str) or not kind.name or kind.name in _KINDS:
+        raise ValueError(f"Invalid or already registered widget kind: {kind.name!r}")
+    if kind.role not in (SHOWS, FIELD, CROSS, ACTION):
+        raise ValueError(f"Unknown widget role: {kind.role!r}")
+    _KINDS[kind.name] = kind
+
+
+def get(name: str) -> Optional[Kind]:
+    """Find a descriptor; malformed or unknown stored names have no descriptor."""
+    return _KINDS.get(name) if isinstance(name, str) else None
+
+
+def names(dashboard: Optional[bool] = None) -> Tuple[str, ...]:
+    """Names in registration order, optionally restricted to dashboard or tab-only types."""
+    return tuple(name for name, kind in _KINDS.items() if dashboard is None or kind.dashboard == dashboard)
+
+
+for _name, _role, _icon in (
+    ("range", FIELD, "filter.png"), ("values", FIELD, "filter.png"),
+    ("stat", SHOWS, "identify_alt.png"), ("chart", SHOWS, "identify_alt.png"),
+):
+    register(Kind(
+        _name, _role, _icon, getattr(builtin, f"make_{_name}"), getattr(builtin, f"clean_{_name}"),
+        getattr(builtin, f"summary_{_name}"), condition=getattr(builtin, f"condition_{_name}", None),
+        schema=({"aggregate": {"type": "string", "enum": list(builtin.AGGREGATES), "default": "count"}}
+                if _name == "stat" else {"field": {"type": "string", "maxLength": 200}}),
+        dashboard=True,
+    ))

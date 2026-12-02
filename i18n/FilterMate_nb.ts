@@ -5627,6 +5627,11 @@ Slå på MCP-serveren?</translation>
         <translation>(tom)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>Ukjent type i denne versjonen</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>{} utenfor området</translation>

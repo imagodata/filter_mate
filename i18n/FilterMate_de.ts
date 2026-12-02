@@ -5627,6 +5627,11 @@ MCP-Server einschalten?</translation>
         <translation>(leer)</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/row_controls.py" line="392"/>
+        <source>Unknown kind in this version</source>
+        <translation>Unbekannter Typ in dieser Version</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="392"/>
         <source>{} outside the range</source>
         <translation>{} außerhalb des Bereichs</translation>

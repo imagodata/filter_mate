@@ -13,8 +13,12 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
   Pages des deux piles dans `_pages`, ajout/retrait/déplacement, identité de la section ouverte par clé,
   icônes existantes, disposition des onglets personnalisés exclue des réglages du poste.
   Le scénario QGIS `FM_ONLY=custom_sections` vérifie le cycle complet.
-- Tâches 3–17 : non implémentées. Le worktree `codex-custom-tabs-3/filter_mate` a été préparé,
-  sans changement de code ; ne pas le considérer comme une fabrique fonctionnelle.
+- Tâche 3 : implémentée dans `codex/custom-tabs-3-factory`, worktree `codex-custom-tabs-3/filter_mate`,
+  commit `04ac658e4`, depuis la dernière version de la tâche 2.
+  `core/modules/kinds.py` décrit les types et `ui/widgets/row_controls.py` construit les contrôles.
+  Les quatre types historiques sont partagés entre les cartes et les lignes autonomes ; le pilote des données
+  reste dans le contrôleur de l'agent jusqu'à la tâche 4.
+- Tâches 4–17 : non implémentées.
 - Le registre est poussé et proposé en [PR #759](https://github.com/imagodata/filter_mate/pull/759),
   en brouillon tant que la vérification graphique complète reste ouverte. Aucune fusion à ce stade.
 
@@ -45,11 +49,38 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 - Archive finale validée par `publish_qgis.py --validate-only`, scans de sécurité compris.
 - Les cases des bancs graphiques complets restent ouvertes : les succès ciblés ci-dessus ne les remplacent pas.
 
+## Vérification de la fabrique — tâche 3
+
+- Les 205 tests historiques de `test_widgets.py` et `test_agent_widgets_qt.py` passent sans modifier ces fichiers.
+  20 tests supplémentaires couvrent les registres, les contrôles autonomes, leur réutilisation par les cartes,
+  les descriptions invalides, la confidentialité des valeurs et le chargement de l'agent sans Qt ni QGIS.
+- Les constructeurs sont aussi vérifiés lorsqu'ils sont appelés directement pour une ligne d'onglet.
+  Les callbacks de validation, résumé et condition sont ceux du registre ; les quatre types de la sauvegarde
+  `FilterMateAgent/widgets` et leurs signatures publiques sont conservés.
+- Pour les bancs autonomes qui chargent `agent` comme paquet racine depuis `core/`, les deux façades utilisent
+  le paquet voisin `modules`. Dans le plugin, les imports restent relatifs. Cette exception explicite conserve
+  les scripts d'évaluation existants sans charger le `core/__init__.py` historique, qui dépend de QGIS.
+- Schémas d'outils du chat : **75 914 octets avant et après, identiques** ; aucun budget augmenté.
+- La nouvelle indication « Unknown kind in this version » est traduite dans les 34 catalogues,
+  compilée et vérifiée avec QTranslator. Le contexte `AgentWidgets` conserve les traductions existantes.
+  `row_controls.py` est déclaré dans `FilterMate.pro` pour les extractions futures.
+- Suite élargie : **4 706 PASS, un échec temporisé déjà connu** dans
+  `test_agent_panel_welcome_facts_qt.py::test_a_project_opening_does_not_redraw_the_requests_until_it_settles`.
+  Le fichier repasse intégralement, **17/17**, en relance isolée sans modification.
+  Les deux tests de serveur local sont exécutés hors du bac à sable, qui interdit l'ouverture de leur socket.
+- Chat QGIS LTR : **655/655 avant et après**.
+- Chat QGIS latest/Qt6 : **653/655** ; seuls deux contrôles du défilement des cartes échouent.
+  La branche précédente, sans la fabrique, reproduit ces échecs en `FM_ONLY=card_view` (**93/96**).
+  Le scénario ciblé des widgets sur la fabrique passe sous Qt6 : **136/136**.
+  Ces erreurs de défilement ne sont pas déclarées corrigées par cette tâche.
+- Lint du plugin : zéro constat. Archive finale validée par `publish_qgis.py --validate-only`,
+  y compris grammaire Python 3.8, enums Qt, Bandit, detect-secrets et flake8.
+
 ## Suite
 
 1. Reprendre les échecs du banc graphique complet et sa limite de douze minutes, puis achever cette vérification
    sur LTR et latest. Les deux PR restent en brouillon jusque-là ; aucune fusion effectuée par cette reprise.
-2. Reprendre la tâche 3 (registres des types et des contrôles), puis le pilote indépendant de l'agent.
-   Mettre le worktree préparé pour cette tâche à jour depuis la branche de tâche 2 avant de l'utiliser.
+2. Reprendre la tâche 4 : extraire le pilote des widgets hors du contrôleur de l'agent, avec plusieurs hôtes
+   et un seul suivi de chaque couche. Partir de la branche `codex/custom-tabs-3-factory`.
 3. Mettre à jour ce suivi et les cases du plan avec les résultats effectifs avant toute fusion.
 4. Conserver la barrière de volume de la tâche 7 : aucune ligne `cross` avant la mesure PostGIS/GeoPackage.

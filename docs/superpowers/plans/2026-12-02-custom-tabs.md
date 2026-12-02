@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-custom-modules-design.md` — à lire en entier avant la première tâche. Sa section « Choix du concepteur que Simon peut changer » liste ce que Simon n'a pas encore confirmé : s'il en corrige un, le plan suit le spec.
 
-**Reprise du 2 décembre :** tâches 1–2 implémentées ; détail des vérifications et limites dans
+**Reprise du 2 décembre :** tâches 1–3 implémentées ; détail des vérifications et limites dans
 [le suivi de reprise](2026-12-02-custom-tabs-progress.md). Les cases des bancs complets restent ouvertes.
 
 ## Global Constraints
@@ -224,7 +224,7 @@ def kinds() -> Tuple[str, ...]: ...
 - `WidgetCard` prend le corps de sa carte par `row_controls.build` et garde ses méthodes publiques.
 - L'énumération `kind` du schéma de `create_widget` est `list(kinds.names(dashboard=True))` à cette tâche.
 
-- [ ] **Step 1: Tests qui échouent**
+- [x] **Step 1: Tests qui échouent**
 
 ```python
 def test_the_four_kinds_of_the_dashboard():
@@ -248,10 +248,10 @@ def test_the_kinds_are_the_same_in_the_three_places():
 
 (Si la liste des outils de `core/agent/tool_catalog.py` ne s'appelle pas `TOOLS`, prendre son nom réel.)
 
-- [ ] **Step 2: Lancer, voir l'échec.**
-- [ ] **Step 3: Implémenter** les deux registres et déplacer chaque branche par type dans une fonction du type, inscrite à l'import.
-- [ ] **Step 4: Rien n'a changé** — `python3 -m pytest -q tests/unit/agent tests/unit/ui/widgets -p no:cacheprovider` ; attendu : aucun échec nouveau, `test_widgets.py` et `test_agent_widgets_qt.py` sans une ligne modifiée. Puis `check_agent_chat.py` : même compte PASS qu'avant.
-- [ ] **Step 5: Commit** — `refactor(agent): the kinds of widgets are entries of a registry`
+- [x] **Step 2: Lancer, voir l'échec.**
+- [x] **Step 3: Implémenter** les deux registres et déplacer chaque branche par type dans une fonction du type, inscrite à l'import.
+- [x] **Step 4: Rien n'a changé** — `python3 -m pytest -q tests/unit/agent tests/unit/ui/widgets -p no:cacheprovider` ; attendu : aucun échec nouveau, `test_widgets.py` et `test_agent_widgets_qt.py` sans une ligne modifiée. Puis `check_agent_chat.py` : même compte PASS qu'avant.
+- [x] **Step 5: Commit** — `refactor(agent): the kinds of widgets are entries of a registry`
 
 ### Task 4: Le pilotage des widgets hors du contrôleur de l'agent
 
