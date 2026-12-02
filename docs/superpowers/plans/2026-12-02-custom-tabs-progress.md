@@ -34,7 +34,8 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
   et les contrôles partagés.
 - Tâche 6 fusionnée dans `main` (`697d62e12`) par la PR #764.
 - Tâche 7 : implémentée dans `codex/custom-tabs-7-volumes`, worktree `codex-custom-tabs-7/filter_mate`,
-  depuis `main` (`697d62e12`). API de source explicite et point représentatif par cible, barrière de volume franchie.
+  depuis `main` (`697d62e12`), commit `b2e6a939e`, [PR #765](https://github.com/imagodata/filter_mate/pull/765).
+  API de source explicite et point représentatif par cible, barrière de volume franchie.
 - Tâches 8–17 : non implémentées.
 - À la demande de Simon du 2 décembre (« continuer et merger au fur et à mesure »), les quatre PR validées
   sont fusionnées dans `main`, dans l'ordre : [#759](https://github.com/imagodata/filter_mate/pull/759),
