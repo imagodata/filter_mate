@@ -9054,6 +9054,10 @@ def s_custom_sections():
         pump(100)
         panel = panels.panel(key)
         check('custom section: it goes to its own panel', detached and panel is not None and panel.isAncestorOf(page))
+        sections.change_section(key, title='Zones renamed')
+        check('custom section: renamed in its own panel', panel is not None and panel.windowTitle() == 'Zones renamed'
+              and panel.rail.chip(key).toolTip() == 'Zones renamed')
+        sections.change_section(key, title='Zones')
         check('custom section: it comes back', panels.attach(key) and panels.panel(key) is None
               and sections._toolbox.indexOf(page) >= 0)
         sections._save_orders()

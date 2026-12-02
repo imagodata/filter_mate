@@ -759,6 +759,12 @@ class DockSections(QObject):
             for rail in (self.top_rail, self.bottom_rail):
                 rail.set_sections(rail.sections())
                 rail.refresh_icons()
+            panels = getattr(self._dock, "_fm_panels", None)
+            panel = panels.panel(key) if panels is not None else None
+            if panel is not None:
+                panel.rail.set_sections(panel.members)
+                panel.rail.refresh_icons()
+                panel.retitle()
         if was_open:
             self.open_section(key)
         self.refresh_rails()
