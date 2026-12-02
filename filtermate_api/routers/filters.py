@@ -365,6 +365,8 @@ class CrossFilterRequestBody(_RelationBody):
     point_cloud_criteria: Optional[PointCloudCriteriaBody] = Field(
         default=None, description="Point cloud source: points kept (null = the points it shows now)")
     filter_source: bool = Field(default=False, description="Raster source: also mask the source outside the selection")
+    centroid_targets: List[Annotated[str, Field(min_length=1, max_length=_MAX_NAME)]] = Field(default_factory=list, max_length=50,
+                                            description="Vector targets tested by their point on surface")
 
 
 @router.post("/cross", response_model=CrossFilterResult)
@@ -378,7 +380,7 @@ def cross_filter(payload: CrossFilterRequestBody, request: Request) -> CrossFilt
         raster_selection=payload.raster_selection.model_dump() if payload.raster_selection else None,
         point_cloud_criteria=(payload.point_cloud_criteria.model_dump()
                               if payload.point_cloud_criteria and not payload.point_cloud_criteria.is_empty() else None),
-        filter_source=payload.filter_source)
+        filter_source=payload.filter_source, centroid_targets=payload.centroid_targets)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source layer not found")
     if result.error:

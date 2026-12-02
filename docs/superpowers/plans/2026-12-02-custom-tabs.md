@@ -534,15 +534,19 @@ reste ouverte avec les limites déjà documentées de la référence. Voir le su
 def cross_filter(source, targets, predicates=("Intersect",), buffer=0.0, coverage_min=0.0, operator=None,
                  selected_only=True, raster_selection=None, point_cloud_criteria=None, source_operator=None,
                  filter_source=False, footprint_resolution=None, max_pixels=None,
-                 source_features: Optional[Sequence] = None, centroid_targets: Sequence = (),
-                 project=None, service=None, feedback=None) -> OperationReport: ...
+                 project=None, service=None, feedback=None,
+                 source_features: Optional[Sequence] = None, centroid_targets: Sequence = ()) -> OperationReport: ...
 ```
 
 - `source_features` : des `QgsFeature` ou des `QgsGeometry` d'une source vecteur. Donné, `selected_only` est ignoré et la sélection QGIS n'est ni lue ni changée. Liste vide : `report.error == "'<nom>' has no feature to use"`. Source non vecteur : `report.error == "source_features needs a vector source"`.
 - `centroid_targets` : des couches (objets, identifiants ou noms) parmi `targets` ; chacune reçoit `TargetSpec(..., use_centroids=True)`. Une couche hors de `targets` : `report.error == "centroid target not among the targets: <nom>"`. Une cible de points est acceptée et testée par sa géométrie.
 - L'outil d'agent `cross_filter` gagne `centroid_targets` : tableau de chaînes, 50 au plus.
 
-- [ ] **Step 1: Tests qui échouent** (avec les couches et le service factices de `test_operations.py`)
+Implémentation : nouveaux paramètres ajoutés après les paramètres existants pour préserver les appels
+positionnels. Mesures et compatibilité consignées dans le suivi, section « Sources explicites, point
+représentatif et volumes — tâche 7 ». Barrière franchie ; `SLOW_KEPT = 100000`.
+
+- [x] **Step 1: Tests qui échouent** (avec les couches et le service factices de `test_operations.py`)
 
 ```python
 def test_the_features_given_are_the_source_and_the_selection_is_left_alone():
@@ -565,12 +569,12 @@ def test_a_centroid_target_must_be_a_target():
     assert report.error == "centroid target not among the targets: Structures"
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec.**
-- [ ] **Step 3: Implémenter** les deux paramètres jusqu'à l'API publique et l'outil d'agent.
-- [ ] **Step 4: Lancer** — `python3 -m pytest -q tests/unit/adapters/public_api tests/unit/agent -p no:cacheprovider` : PASS ; `check_agent_tools.py` : même compte qu'avant.
-- [ ] **Step 5: Mesurer les volumes.** Écrire `bench_cross_filter_volumes.py` : dans le PostGIS du banc Docker (voir la mémoire du projet sur les tests PostGIS), une table de 200 000 points et trois polygones source qui en gardent 10 000, 50 000 et 100 000 ; pour chacun, chronométrer `cross_filter(..., source_features=[polygone])` puis un redessin complet de la couche filtrée ; imprimer une ligne `VOLUME kept=<n> filter=<s> redraw=<s>`. Même mesure sur un GeoPackage.
-- [ ] **Step 6: La barrière.** Si à 50 000 entités gardées le filtre dépasse 5 s ou le redessin 2 s sur PostGIS : **s'arrêter ici**, rendre les trois lignes `VOLUME` à Simon et ne pas commencer la Tâche 8, car le moteur serait à revoir. Sinon, noter dans le message de commit le plus grand volume resté sous ces seuils : c'est `SLOW_KEPT` de la Tâche 9.
-- [ ] **Step 7: Commit** — `feat(api): cross_filter takes its source features and the targets tested by their centroid`
+- [x] **Step 2: Lancer, voir l'échec.**
+- [x] **Step 3: Implémenter** les deux paramètres jusqu'à l'API publique et l'outil d'agent.
+- [x] **Step 4: Lancer** — `python3 -m pytest -q tests/unit/adapters/public_api tests/unit/agent -p no:cacheprovider` : PASS ; `check_agent_tools.py` : même compte qu'avant.
+- [x] **Step 5: Mesurer les volumes.** Écrire `bench_cross_filter_volumes.py` : dans le PostGIS du banc Docker (voir la mémoire du projet sur les tests PostGIS), une table de 200 000 points et trois polygones source qui en gardent 10 000, 50 000 et 100 000 ; pour chacun, chronométrer `cross_filter(..., source_features=[polygone])` puis un redessin complet de la couche filtrée ; imprimer une ligne `VOLUME kept=<n> filter=<s> redraw=<s>`. Même mesure sur un GeoPackage.
+- [x] **Step 6: La barrière.** Si à 50 000 entités gardées le filtre dépasse 5 s ou le redessin 2 s sur PostGIS : **s'arrêter ici**, rendre les trois lignes `VOLUME` à Simon et ne pas commencer la Tâche 8, car le moteur serait à revoir. Sinon, noter dans le message de commit le plus grand volume resté sous ces seuils : c'est `SLOW_KEPT` de la Tâche 9.
+- [x] **Step 7: Commit** — `feat(api): cross_filter takes its source features and the targets tested by their centroid` (`b2e6a939e`, PR #765).
 
 ### Task 8: Le type `cross`, une liste qui filtre d'autres couches
 

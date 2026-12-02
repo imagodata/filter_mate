@@ -943,6 +943,14 @@
     "minimum": -10000000.0,
     "type": "number"
    },
+   "centroid_targets": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "maxItems": 50,
+    "type": "array"
+   },
    "coverage_min": {
     "default": 0.0,
     "maximum": 100,

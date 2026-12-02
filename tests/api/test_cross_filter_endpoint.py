@@ -30,6 +30,27 @@ class TestLayerKinds:
 
 
 class TestCrossFilter:
+    def test_centroid_targets_are_supported_without_changing_other_layers(self, client_factory, mixed_layers):
+        client = client_factory(layers=mixed_layers + [LayerSummary("V2", "cables", "ogr")])
+        response = client.post("/filters/cross", json={
+            "source_layer": "batiment", "target_layers": ["cables"], "centroid_targets": ["cables"]})
+        assert response.status_code == 200 and response.json()["filtered"] == ["cables"]
+        active = {item["name"]: item["has_active_filter"] for item in client.get("/layers").json()}
+        assert active["cables"] and not active["batiment"] and not active["mnt"]
+
+    def test_a_centroid_target_outside_the_targets_is_refused_without_filtering(self, client_factory, mixed_layers):
+        client = client_factory(layers=mixed_layers + [LayerSummary("V2", "cables", "ogr")])
+        response = client.post("/filters/cross", json={
+            "source_layer": "batiment", "target_layers": ["cables"], "centroid_targets": ["mnt"]})
+        assert response.status_code == 400 and "centroid target not among" in response.json()["detail"]
+        assert not any(item["has_active_filter"] for item in client.get("/layers").json())
+
+    @pytest.mark.parametrize("centroids", [["mnt"] * 51, "mnt", [""]])
+    def test_centroid_references_are_a_bounded_list(self, client_factory, mixed_layers, centroids):
+        response = client_factory(layers=mixed_layers).post("/filters/cross", json={
+            "source_layer": "batiment", "target_layers": ["mnt"], "centroid_targets": centroids})
+        assert response.status_code == 422
+
     def test_filters_raster_and_point_cloud_targets(self, client_factory, mixed_layers):
         client = client_factory(layers=mixed_layers)
         response = client.post("/filters/cross", json={

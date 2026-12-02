@@ -18,7 +18,7 @@ plain dicts (JSON compatible) built by ``OperationReport.to_dict``::
      "details": {...}}
 """
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 
 class IFilterMatePublicAPI(ABC):
@@ -100,7 +100,8 @@ class IFilterMatePublicAPI(ABC):
                      selected_only: bool = True,
                      raster_selection: Optional[Dict[str, Any]] = None,
                      point_cloud_criteria: Union[None, str, Dict[str, Any]] = None,
-                     filter_source: bool = False) -> Dict[str, Any]:
+                     filter_source: bool = False, source_features: Optional[Sequence] = None,
+                     centroid_targets: Sequence = (), service=None) -> Dict[str, Any]:
         """
         Filter layers of any kind by a selection made on a source of any kind.
 
@@ -121,6 +122,11 @@ class IFilterMatePublicAPI(ABC):
                 "z_min", "z_max", "intensity_min", "intensity_max", "return_number",
                 "expression"}``; None = the points it shows now.
             filter_source: Raster source: also mask the source outside the selection.
+            source_features: Vector features or geometries to use instead of the selection. An empty list
+                is refused; the QGIS selection is neither read nor changed.
+            centroid_targets: Vector targets (objects, ids or names) tested by their point on surface inside
+                the source zone. Point targets use their own geometry; original geometries stay intact.
+            service: Optional cross-filter service shared with a caller's history.
 
         Returns:
             Operation report (see module docstring).

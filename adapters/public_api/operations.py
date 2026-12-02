@@ -102,7 +102,7 @@ def _name(layer, fallback: str = "?") -> str:
         return fallback
 
 
-def _project_targets(layers: Iterable, project, exclude_id: Optional[str], report: OperationReport):
+def _project_targets(layers: Iterable, project, exclude_id: Optional[str], report: OperationReport, centroid_targets=()):
     """(TargetSpec list, layers) of the filterable project layers; the others go to ``report.skipped``."""
     from ...core.domain.cross_filter import TargetSpec
     specs, kept = [], []
@@ -130,6 +130,22 @@ def _project_targets(layers: Iterable, project, exclude_id: Optional[str], repor
         seen.add(layer.id())
         specs.append(TargetSpec(layer.id(), kind))
         kept.append(layer)
+    centroid_ids = set()
+    if isinstance(centroid_targets, (str, bytes)):
+        report.error = "centroid_targets must be a sequence of layers"
+        return [], []
+    for reference in centroid_targets or ():
+        layer = resolve_layer(reference, project)
+        if layer is None or layer.id() not in seen:
+            label = reference if isinstance(reference, str) else _name(reference)
+            report.error = f"centroid target not among the targets: {label}"
+            return [], []
+        if layer_kind(layer) is not LayerKind.VECTOR:
+            report.error = f"centroid target needs a vector layer: {_name(layer)}"
+            return [], []
+        centroid_ids.add(layer.id())
+    if centroid_ids:
+        specs = [TargetSpec(spec.layer_id, spec.kind, spec.layer_id in centroid_ids) for spec in specs]
     return specs, kept
 
 
@@ -528,7 +544,8 @@ def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Inters
                  coverage_min: float = 0.0, operator: Optional[str] = None, selected_only: bool = True,
                  raster_selection=None, point_cloud_criteria=None, source_operator: Optional[str] = None,
                  filter_source: bool = False, footprint_resolution: Optional[float] = None,
-                 max_pixels: Optional[int] = None, project=None, service=None, feedback=None) -> OperationReport:
+                 max_pixels: Optional[int] = None, project=None, service=None, feedback=None,
+                 source_features: Optional[Sequence] = None, centroid_targets: Sequence = ()) -> OperationReport:
     """Filter ``targets`` (any kind) by the selection made on ``source`` (any kind).
 
     Args:
@@ -552,6 +569,10 @@ def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Inters
         max_pixels: Raster source: pixels read at the native resolution, a coarser grid beyond
             (default: config, 100 000 000).
         feedback: Optional ``QgsFeedback``: progress over the targets, cancellation.
+        source_features: Explicit vector features or geometries, including an empty sequence. Bypasses selection
+            and layer reads; selection is not changed. Appended parameters preserve existing positional callers.
+        centroid_targets: Vector targets (objects, ids or names) tested by their point on surface; points use
+            their own geometry. Every entry must also be a filterable target of this call.
 
     Returns:
         The report; ``done`` lists the target layers filtered (the source only
@@ -567,13 +588,18 @@ def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Inters
         report.error = f"source layer not found: {source}"
         return report
     kind = layer_kind(layer)
+    if source_features is not None and kind is not LayerKind.VECTOR:
+        report.error = "source_features needs a vector source"
+        return report
     if kind is LayerKind.OTHER:
         report.error = f"'{_name(layer)}' is {NOT_FILTERABLE}"
         return report
     if kind is LayerKind.VECTOR_TILE:
         report.error = f"'{_name(layer)}': {TILES_TARGET_ONLY}"
         return report
-    specs, _ = _project_targets(targets, project, layer.id(), report)
+    specs, _ = _project_targets(targets, project, layer.id(), report, centroid_targets=centroid_targets)
+    if report.error:
+        return report
     if targets and not specs:
         report.error = "no filterable target layer"
         return report
@@ -589,7 +615,8 @@ def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Inters
         source_job = _source_job(layer, kind, report, selected_only=selected_only, raster_selection=raster_selection,
                                  point_cloud_criteria=point_cloud_criteria, source_operator=source_operator,
                                  filter_source=filter_source and in_project,
-                                 footprint_resolution=footprint_resolution, max_pixels=max_pixels)
+                                 footprint_resolution=footprint_resolution, max_pixels=max_pixels,
+                                 source_features=source_features)
     except ValueError as exc:
         report.error = str(exc)
         return report
@@ -637,9 +664,19 @@ def _option(key: str, default):
 
 
 def _source_job(layer, kind: LayerKind, report: OperationReport, selected_only: bool, raster_selection,
-                point_cloud_criteria, source_operator, filter_source: bool, footprint_resolution, max_pixels):
+                point_cloud_criteria, source_operator, filter_source: bool, footprint_resolution, max_pixels,
+                source_features=None):
     """Source job for ``layer``; None (with ``report.error`` set) when there is nothing to relate."""
     from ..qgis.coverage_layers import source_jobs
+    if source_features is not None:
+        if kind is not LayerKind.VECTOR:
+            report.error = "source_features needs a vector source"
+            return None
+        features = list(source_features)
+        if not features:
+            report.error = f"'{layer.name()}' has no feature to use"
+            return None
+        return source_jobs.VectorSourceJob(layer, features)
     if kind is LayerKind.VECTOR:
         from ..qgis.source_capability_probe import capability_for_layer
         capability = capability_for_layer(layer)

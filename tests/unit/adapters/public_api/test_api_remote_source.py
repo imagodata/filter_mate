@@ -274,7 +274,7 @@ def test_cross_filter_reports_the_refusal(remote, monkeypatch):
     project = MagicMock()
     project.mapLayer.return_value = layer
     target = MagicMock()
-    monkeypatch.setattr(operations, "_project_targets", lambda targets, project, exclude, report: ([target], []))
+    monkeypatch.setattr(operations, "_project_targets", lambda targets, project, exclude, report, **kwargs: ([target], []))
     monkeypatch.setattr(operations, "_install_registry", lambda project: None)
     monkeypatch.setattr(operations, "_api_service", lambda: MagicMock())
     report = operations.cross_filter(layer, ["parcelles"], project=project)

@@ -32,7 +32,11 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
   depuis `main` (`b19ef640d`), commit `caf9ed6c2`, [PR #764](https://github.com/imagodata/filter_mate/pull/764).
   `ModuleTab` et `ModulesController` branchent les descriptions du projet sur les sections dynamiques
   et les contrôles partagés.
-- Tâches 7–17 : non implémentées.
+- Tâche 6 fusionnée dans `main` (`697d62e12`) par la PR #764.
+- Tâche 7 : implémentée dans `codex/custom-tabs-7-volumes`, worktree `codex-custom-tabs-7/filter_mate`,
+  depuis `main` (`697d62e12`), commit `b2e6a939e`, [PR #765](https://github.com/imagodata/filter_mate/pull/765).
+  API de source explicite et point représentatif par cible, barrière de volume franchie.
+- Tâches 8–17 : non implémentées.
 - À la demande de Simon du 2 décembre (« continuer et merger au fur et à mesure »), les quatre PR validées
   sont fusionnées dans `main`, dans l'ordre : [#759](https://github.com/imagodata/filter_mate/pull/759),
   [#760](https://github.com/imagodata/filter_mate/pull/760), [#761](https://github.com/imagodata/filter_mate/pull/761),
@@ -184,11 +188,62 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 - La vérification graphique globale déjà limitée par EXPLORING et le watchdog n'est pas déclarée réussie ;
   ces succès ciblés ne la remplacent pas. La fusion suit l'autorisation de Simon de livrer chaque lot validé.
 
+## Sources explicites, point représentatif et volumes — tâche 7
+
+- `operations.cross_filter` et l'API Python publique acceptent `source_features` (entités ou géométries) :
+  elles remplacent la sélection sans la lire ni la modifier. Une liste vide est refusée avant le filtrage.
+  Les paramètres sont ajoutés après les paramètres existants pour conserver les appels positionnels.
+  L'API Python transmet aussi le service fourni par l'appelant, nécessaire à l'historique du futur runner.
+- `centroid_targets` résout objets, identifiants et noms parmi les cibles effectives, puis active
+  `TargetSpec.use_centroids` pour ces seules couches vectorielles. Une cible hors de la liste est refusée
+  avant toute application. Les points sont acceptés et gardent leur géométrie.
+- Précision de Simon : avec `Intersect`, tester le point représentatif de chaque cible distante dans la zone.
+  Les géométries traversantes dont le point est dehors sont exclues ; celles dont le point est dedans
+  peuvent rester traversantes. Les géométries affichées sont conservées. Les cas de lignes et de polygones
+  sont vérifiés dans QGIS, ainsi que les sélections et l'API Python publique : **15/15** sur QGIS **3.22.16**,
+  **3.44.15 LTR** et **4.3.0/Qt6**.
+- Transmission de l'option par agent, MCP, REST et accesseur QGIS ; schéma borné à 50 références.
+  La reprise dans FILTERING est omise pour cette option : son ancien transfert de réglages ne représente
+  pas les choix par cible et montrerait des réglages différents de l'opération exécutée.
+- Suite API publique/agent et tous les tests `tests/api` : **5 106 PASS** ; les trois nouveaux contrôles
+  de transmission passent ensuite avec leurs fichiers et les contraintes de schéma : **262 PASS**.
+  Le poids de `cross_filter` reste à **3 486 caractères**, sous sa limite inchangée de 3 500,
+  grâce à une description raccourcie ; aucune contrainte historique n'est supprimée.
+- Outils dans QGIS LTR, mêmes fixtures et même image avant/après : **359/362**, avec les trois mêmes
+  échecs préexistants : refus `gdal:buffervectors`, chemin d'une archive Shapefile téléchargée et nombre
+  de copies de ce téléchargement. Aucun nouveau contrôle en échec ; ce banc n'est pas annoncé vert.
+
+Mesures du 2 décembre, `bench_cross_filter_volumes.py`, QGIS **3.44.15**, Python **3.14.4**.
+PostGIS **16/3.4** jetable, sans port hôte, limité à 768 Mio ; aucune base utilisateur ouverte.
+200 000 points EPSG:2154 dans chaque fournisseur, copie GeoPackage identique préparée avant filtrage.
+Source explicite, sélection QGIS volontairement différente ; nouveau service par mesure, filtre remplacé.
+Redessin complet par `QgsMapRendererSequentialJob`, 1 000 × 1 000, emprise fixe couvrant tous les points,
+symbole cercle 2 mm, sans étiquettes. Chronométrage sans décompte préalable qui chaufferait le redessin.
+La lecture exacte après les deux mesures vérifie les objets gardés : le comptage des métadonnées OGR
+peut encore indiquer 200 000 après un filtre JSON alors que l'itération ne retourne que les objets filtrés.
+
+| Fournisseur | Gardés | Filtre (s) | Redessin (s) |
+| --- | ---: | ---: | ---: |
+| PostGIS | 10 000 | 0,250023 | 0,071189 |
+| PostGIS | 50 000 | 0,825631 | 0,245699 |
+| PostGIS | 100 000 | 1,974554 | 0,332732 |
+| GeoPackage | 10 000 | 0,169101 | 0,044143 |
+| GeoPackage | 50 000 | 0,865927 | 0,192081 |
+| GeoPackage | 100 000 | 1,269296 | 0,314851 |
+
+**Barrière franchie** : PostGIS à 50 000 reste sous 5 s / 2 s. **`SLOW_KEPT = 100000`** pour la tâche 9 :
+les deux fournisseurs restent sous les seuils à tous les volumes mesurés. Ce résultat local avec un symbole
+simple ne garantit pas les mêmes délais avec d'autres machines, sources, étiquettes ou styles complexes.
+Le script imprime les six lignes `VOLUME` et `GATE status=pass slow_kept=100000` ; il sort avec le code 2
+si la barrière PostGIS échoue. Chaque exécution supprime son schéma aléatoire dans la base dédiée.
+Le conteneur PostGIS jetable a été arrêté après les mesures. Archive validée par
+`publish_qgis.py --validate-only` : grammaire Python 3.8, enums Qt, Bandit, detect-secrets et flake8.
+Les neuf fichiers de production modifiés dans l'archive sont identiques au source vérifié.
+
 ## Suite
 
 1. Conserver le suivi des échecs préexistants du banc graphique complet et de sa limite de douze minutes.
    Les fusions autorisées s'appuient sur les vérifications ciblées documentées ; le banc global n'est pas déclaré vert.
-2. Reprendre la tâche 7 : étendre le filtre croisé et mesurer les volumes PostGIS/GeoPackage avant
-   d'introduire la ligne `cross`. Partir de `main` après la tâche 6.
+2. Reprendre la tâche 8 : introduire la ligne `cross`, depuis `main` après fusion de la tâche 7.
 3. Valider chaque nouveau lot, mettre à jour ce suivi et les cases du plan, puis fusionner au fur et à mesure.
-4. Conserver la barrière de volume de la tâche 7 : aucune ligne `cross` avant la mesure PostGIS/GeoPackage.
+4. Réutiliser `SLOW_KEPT = 100000` pour l'avertissement de la tâche 9, en conservant le banc reproductible.

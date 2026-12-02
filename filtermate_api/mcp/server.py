@@ -505,17 +505,17 @@ def build_server(client: FilterMateClient) -> Any:
         point_cloud_criteria: Annotated[Optional[PointCloudCriteria], Field(description=(
             "Point cloud source: the points that make the area (omit: those it shows)"))] = None,
         filter_source: Annotated[bool, Field(description="Raster source: mask it outside the selection too")] = False,
+        centroid_targets: Annotated[List[str], Field(max_length=50, description="Vector targets tested by their point on surface")] = [],  # noqa: B006
     ) -> Dict[str, Any]:
-        """Filter layers of any kind (features, pixels, LiDAR points) by where they lie against the area of a source
-        layer: a vector's selection, a raster's pixels, a point cloud's points. clear_filters reverts it.
-        Returns kept: the features of each vector target; measures: each raster or point cloud target in its unit,
-        {unit: pixels or points, kept (null: not counted), of: the total, note}.
+        """Filter targets against a source area: selected vector features, raster pixels or LiDAR points.
+        clear_filters reverts it. Returns kept per vector; measures for rasters/LiDAR:
+        {unit: pixels or points, kept (null: not counted), of: total, note}.
         """
         return await call("POST", "/filters/cross", _body(
             source_layer=source_layer, target_layers=target_layers, predicates=predicates, buffer=buffer,
             coverage_min=coverage_min, operator=operator, selected_only=selected_only,
             raster_selection=raster_selection, point_cloud_criteria=point_cloud_criteria,
-            filter_source=filter_source))
+            filter_source=filter_source, centroid_targets=centroid_targets))
 
     @mcp.tool(annotations=_write("Filter by a WKT geometry", idempotent=True))
     async def geometry_filter(

@@ -644,6 +644,13 @@ class TestOperationsThroughTheAccessor:
         assert operations.resolve_layer.call_args.args[0] == "L1"
         assert operations.cross_filter.call_args.args[0] is layer_a
 
+    def test_centroid_targets_reach_the_operation(self, accessor, operations, project_with_layers):
+        operations.resolve_layer.return_value = project_with_layers[1]
+        operations.cross_filter.return_value = _report(done={"L2": "roads"})
+        answer = accessor.cross_filter("L1", ["roads"], ["Intersect"], centroid_targets=["roads"])
+        assert answer.filtered == ["roads"]
+        assert operations.cross_filter.call_args.kwargs["centroid_targets"] == ["roads"]
+
     def test_unexpected_errors_never_reach_the_client(self, accessor, operations, project_with_layers):
         # Review 2026-10: paths of the cache, SQL, module names stay in the QGIS log.
         from filtermate_api.qgis_accessor import INTERNAL_ERROR
