@@ -9023,6 +9023,7 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          *PANEL_STEPS, *OPTION_STEPS, *SECTION_STEPS, *WELCOME_STEPS, *AUDIT_STEPS, *HEADER_STEPS, *EXPLO_STEPS,
          *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS, s_finish]
 
+
 def s_custom_sections():
     """Custom sections use either stack and leave the plugin's sections and settings intact."""
     d = dock()

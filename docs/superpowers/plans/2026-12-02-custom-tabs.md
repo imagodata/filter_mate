@@ -10,6 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-custom-modules-design.md` — à lire en entier avant la première tâche. Sa section « Choix du concepteur que Simon peut changer » liste ce que Simon n'a pas encore confirmé : s'il en corrige un, le plan suit le spec.
 
+**Reprise du 2 décembre :** tâches 1–2 implémentées ; détail des vérifications et limites dans
+[le suivi de reprise](2026-12-02-custom-tabs-progress.md). Les cases des bancs complets restent ouvertes.
+
 ## Global Constraints
 
 - Un worktree et une branche par tâche, depuis `origin/main` (`claude/custom-tabs-<n>-<nom>`) ; jamais dans le checkout principal, que d'autres sessions partagent.
@@ -76,7 +79,7 @@ class FieldView(Mapping): ...             # FieldView("title") / FieldView("icon
 - Les sections du plugin gardent leur ordre ; les sections sur mesure viennent après celles du plugin dans leur pile, dans l'ordre d'ajout.
 - `KeysView` se comporte comme le tuple qu'elle remplace pour tout ce que le code en fait : itération, `in`, `len`, index, tranche, `==` avec un tuple, `+` avec un tuple (rend un tuple).
 
-- [ ] **Step 1: Écrire les tests qui échouent**
+- [x] **Step 1: Écrire les tests qui échouent**
 
 ```python
 def test_the_five_plugin_sections_in_their_order():
@@ -117,12 +120,12 @@ def test_a_view_follows_the_registry_and_behaves_as_a_tuple():
     assert "module_m1" not in bottom
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec** — `python3 -m pytest -q tests/unit/ui/layout/test_section_registry.py -p no:cacheprovider` ; attendu : erreur d'import.
-- [ ] **Step 3: Écrire `ui/layout/section_registry.py`** selon les interfaces ci-dessus (`KeysView` et `FieldView` prennent `registry=REGISTRY` par défaut).
-- [ ] **Step 4: Remplacer les constantes par des vues.** `section_panels.py` : `DETACHABLE = KeysView()`, `BOTTOM = KeysView("bottom")`, `TITLES = FieldView("title")`, `STAYS` inchangé. `dock_chrome.py` : `TOP_KEYS = KeysView("top")`, `BOTTOM_KEYS = KeysView("bottom")`. `section_rail.py` : `TITLES = FieldView("title")`, `ICONS = FieldView("icon")`. `section_panels.py` importe aussi `REGISTRY` et `Section` par leur nom (les tests de la Tâche 2 les lisent là). Ne rien changer d'autre.
-- [ ] **Step 5: Tous les tests des sections passent tels quels** — `python3 -m pytest -q tests/unit/ui tests/unit/test_dock_*.py -p no:cacheprovider` ; attendu : aucun échec nouveau par rapport à `origin/main` (noter le compte avant de commencer).
+- [x] **Step 2: Lancer, voir l'échec** — `python3 -m pytest -q tests/unit/ui/layout/test_section_registry.py -p no:cacheprovider` ; attendu : erreur d'import.
+- [x] **Step 3: Écrire `ui/layout/section_registry.py`** selon les interfaces ci-dessus (`KeysView` et `FieldView` prennent `registry=REGISTRY` par défaut).
+- [x] **Step 4: Remplacer les constantes par des vues.** `section_panels.py` : `DETACHABLE = KeysView()`, `BOTTOM = KeysView("bottom")`, `TITLES = FieldView("title")`, `STAYS` inchangé. `dock_chrome.py` : `TOP_KEYS = KeysView("top")`, `BOTTOM_KEYS = KeysView("bottom")`. `section_rail.py` : `TITLES = FieldView("title")`, `ICONS = FieldView("icon")`. `section_panels.py` importe aussi `REGISTRY` et `Section` par leur nom (les tests de la Tâche 2 les lisent là). Ne rien changer d'autre.
+- [x] **Step 5: Tous les tests des sections passent tels quels** — `python3 -m pytest -q tests/unit/ui tests/unit/test_dock_*.py -p no:cacheprovider` ; attendu : aucun échec nouveau par rapport à `origin/main` (noter le compte avant de commencer).
 - [ ] **Step 6: Le banc du dock est inchangé** — `run_gui_smoke.py` entier sur `ltr` et `latest` (compétence `qgis-headless-bench`) ; attendu : les mêmes comptes PASS / FAIL que sur `origin/main`, mesurés d'abord.
-- [ ] **Step 7: Commit** — `refactor(dock): the sections of the dock are read from a registry`
+- [x] **Step 7: Commit** — `refactor(dock): the sections of the dock are read from a registry`
 
 ### Task 2: Ajouter et retirer une section à l'exécution
 
@@ -152,7 +155,7 @@ def open_bottom_key(self) -> Optional[str]: ...                           # dél
 - La puce d'une section sur mesure prend son icône d'un fichier de `icons/` par le gestionnaire d'icônes ; les sections du plugin gardent leurs dessins.
 - Avec une section sur mesure ouverte en bas : `section_active('filtering')` est faux, les boutons du dock sont dans l'état qu'ils ont avec CONFIGURATION ouverte, et `agent_turn_may_follow()` rend ce qu'il rend avec CONFIGURATION ouverte (une section sur mesure ouverte n'est pas « rien d'ouvert »).
 
-- [ ] **Step 1: Tests purs qui échouent** (dans `test_section_panels.py`)
+- [x] **Step 1: Tests purs qui échouent** (dans `test_section_panels.py`)
 
 ```python
 def test_a_custom_section_is_never_kept_in_the_settings():
@@ -165,8 +168,8 @@ def test_a_custom_section_is_never_kept_in_the_settings():
         panels.REGISTRY.remove("module_m1")
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec.**
-- [ ] **Step 3: Écrire les étapes du banc** dans `run_gui_smoke.py`, ensemble `custom_sections`, avec une page d'essai (`QLabel`) ; elles laissent le dock comme elles l'ont trouvé :
+- [x] **Step 2: Lancer, voir l'échec.**
+- [x] **Step 3: Écrire les étapes du banc** dans `run_gui_smoke.py`, ensemble `custom_sections`, avec une page d'essai (`QLabel`) ; elles laissent le dock comme elles l'ont trouvé :
   - `custom section: its chip is in the bottom rail, after the plugin's` — après `add_section(Section("module_t1", "Zones", "filter_multi.png", "bottom", custom=True), page)`.
   - `custom section: opening it folds FILTERING` — `open_section("module_t1")`, puis `dock.open_bottom_key() == "module_t1"` et `not dock.section_active('filtering')`.
   - `custom section: the dock's Filter is disabled as with CONFIGURATION open` — même état activé des boutons `pushButton_action_filter`, `_undo_filter`, `_redo_filter` que juste après l'ouverture de CONFIGURATION.
@@ -175,9 +178,9 @@ def test_a_custom_section_is_never_kept_in_the_settings():
   - `custom section: moved to the top stack` — `change_section("module_t1", stack="top")`, la puce est dans le rail du haut, après EXPLORING.
   - `custom section: removed while in its own panel` — détachée puis `remove_section` : plus de panneau, plus de puce, `"module_t1" not in REGISTRY.keys()`.
   - `custom section: the five sections are as before` — les deux rails listent exactement les sections d'avant l'ensemble.
-- [ ] **Step 4: Implémenter** `add_section`, `remove_section`, `change_section`, `open_bottom_key`, `open_section`, puis relire un par un les endroits à index fixe listés dans **Files** et les faire passer par `open_bottom_key()`.
+- [x] **Step 4: Implémenter** `add_section`, `remove_section`, `change_section`, `open_bottom_key`, `open_section`, puis relire un par un les endroits à index fixe listés dans **Files** et les faire passer par `open_bottom_key()`.
 - [ ] **Step 5: Vérifier** — tests unitaires de `tests/unit/ui` ; `FM_ONLY=custom_sections` sur `ltr` et `latest` : tout PASS ; puis `run_gui_smoke.py` entier : mêmes comptes que `origin/main`.
-- [ ] **Step 6: Commit** — `feat(dock): a section can be added to and removed from the dock while it runs`
+- [x] **Step 6: Commit** — `feat(dock): a section can be added to and removed from the dock while it runs`
 
 ### Task 3: Le registre des types de ligne, sans changement de comportement
 
