@@ -358,7 +358,7 @@ def layer_of(row_or_target: Dict[str, Any], project=None): ...   # par layer_id,
 - Une ligne de type connu passe par `Kind.clean` (une ligne qu'il refuse est jetée) et reçoit `on` (défaut `True`) et `icon` (défaut celle du type). Une ligne de type inconnu est gardée telle qu'elle est écrite.
 - Toutes les fonctions rendent de nouvelles listes ; aucune ne modifie son argument.
 
-- [ ] **Step 1: Tests qui échouent**
+- [x] **Step 1: Tests qui échouent**
 
 ```python
 def test_a_new_module_gets_the_first_free_id_and_the_defaults():
@@ -421,10 +421,10 @@ def test_a_layer_is_found_by_its_id_then_by_its_name_when_unique():
     assert layer_of({"layer_id": "gone", "layer_name": "Cables"}, project) is None
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec.**
-- [ ] **Step 3: Implémenter** `model.py` puis `store.py`.
-- [ ] **Step 4: Lancer** — `python3 -m pytest -q tests/unit/core/modules tests/unit/adapters/modules -p no:cacheprovider` : PASS.
-- [ ] **Step 5: Commit** — `feat(modules): the custom tabs of a project, kept in its file`
+- [x] **Step 2: Lancer, voir l'échec.**
+- [x] **Step 3: Implémenter** `model.py` puis `store.py`.
+- [x] **Step 4: Lancer** — `python3 -m pytest -q tests/unit/core/modules tests/unit/adapters/modules -p no:cacheprovider` : PASS.
+- [x] **Step 5: Commit** — `feat(modules): the custom tabs of a project, kept in its file`
 
 ### Task 6: L'onglet — sa page, ses lignes, sa puce, le menu de la puce
 
