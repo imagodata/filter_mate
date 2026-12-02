@@ -615,7 +615,7 @@ class CrossRow(QWidget):
 - `create_row` refuse, pour tout type de rôle `FIELD`, une seconde ligne sur le même champ de la même couche dans le même onglet : `"A row of this tab already filters {field!r} of this layer."`.
 - `CrossRow` réutilise `QgsCheckableComboBoxFeaturesListPickerWidget` (`ui/widgets/custom_widgets.py:913`) : lui donner un `layer_props` minimal (`infos`, `exploring.multiple_selection_expression = display`), afficher repliée les libellés cochés sur une ligne et ouvrir la liste à la demande, sans sa hauteur minimale de 283 px (`:961-965`). L'onglet appelle `refill()` sur `WidgetsDriver.layer_changed` de la couche source.
 
-- [ ] **Step 1: Tests qui échouent**
+- [x] **Step 1: Tests qui échouent**
 
 ```python
 def test_a_cross_list_as_it_is_kept():
@@ -660,11 +660,11 @@ def test_the_chosen_features_are_read_by_their_key_and_the_selection_stays():
     assert sorted(f["id"] for f in features) == [7, 8] and layer.selectedFeatureIds() == [9]
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec.**
-- [ ] **Step 3: Implémenter** `cross.py`, `rows.py`, `cross_row.py`, les deux inscriptions.
-- [ ] **Step 4: Étapes du banc** (ensemble `modules`) : `modules: a cross list shows the features of its layer`, `modules: a search past 1000 features reads the whole layer`, `modules: ticking keeps the keys in the project`, `modules: the list follows the filter of its layer` (poser un filtre à la main sur la couche source : la liste ne montre plus que ce qu'il laisse), `modules: folded, the row is one line high`.
-- [ ] **Step 5: Vérifier** — tests unitaires ; `FM_ONLY=modules` sur `ltr` et `latest`.
-- [ ] **Step 6: Traduire**, puis **Commit** — `feat(modules): the cross list, features of a layer that filter other layers`
+- [x] **Step 2: Lancer, voir l'échec.**
+- [x] **Step 3: Implémenter** `cross.py`, `rows.py`, `cross_row.py`, les deux inscriptions.
+- [x] **Step 4: Étapes du banc** (ensemble `modules`) : `modules: a cross list shows the features of its layer`, `modules: a search past 1000 features reads the whole layer`, `modules: ticking keeps the keys in the project`, `modules: the list follows the filter of its layer` (poser un filtre à la main sur la couche source : la liste ne montre plus que ce qu'il laisse), `modules: folded, the row is one line high`.
+- [x] **Step 5: Vérifier** — tests unitaires ; `FM_ONLY=modules` sur `ltr` et `latest`.
+- [x] **Step 6: Traduire**, puis **Commit** — `feat(modules): the cross list, features of a layer that filter other layers`
 
 ### Task 9: La barre de l'onglet — Filtrer, Défiltrer, l'historique, la ligne d'état
 
@@ -713,7 +713,7 @@ def can_redo(module_id: str) -> bool: ...
 - Le calcul tourne sans figer l'interface, avec progression et annulation, comme `_run_task` (`operations.py:305`).
 - Dans la chronologie du dock, une clé `filtermate_module:<id>` porte le titre de l'onglet. Un clic sur cette entrée annule l'étape de l'onglet ou ne fait rien, sans lever d'exception.
 
-- [ ] **Step 1: Tests purs qui échouent**
+- [x] **Step 1: Tests purs qui échouent**
 
 ```python
 def test_the_rows_that_count_in_their_order():
@@ -742,8 +742,8 @@ def test_the_status_follows_the_layers():
     assert status(module, {}) == "changed"            # la couche n'est plus dans le projet
 ```
 
-- [ ] **Step 2: Lancer, voir l'échec ; implémenter `apply_plan.py` ; relancer : PASS.**
-- [ ] **Step 3: Tests du lanceur qui échouent** (couches, service et historique factices)
+- [x] **Step 2: Lancer, voir l'échec ; implémenter `apply_plan.py` ; relancer : PASS.**
+- [x] **Step 3: Tests du lanceur qui échouent** (couches, service et historique factices)
 
 ```python
 def test_one_click_is_one_step_of_history():
@@ -771,7 +771,7 @@ def test_unfilter_leaves_what_the_tab_no_longer_owns():
     assert report.applied == {}
 ```
 
-- [ ] **Step 4: Implémenter `runner.py`, la barre et la ligne d'état ; ajouter au banc :**
+- [x] **Step 4: Implémenter `runner.py`, la barre et la ligne d'état ; ajouter au banc :**
   - `modules: Filter narrows the targets of a cross list`, `modules: a target asked by its centroid keeps what its point on surface says`
   - `modules: a range row of a target holds after the cross list` (la condition est dans le filtre de la cible avec la liste de clés)
   - `modules: two cross lists, the lower one narrows the targets they share` (une ligne MRO puis une ligne POP : les cibles communes gardent ce que la POP garde)
@@ -783,8 +783,12 @@ def test_unfilter_leaves_what_the_tab_no_longer_owns():
   - `modules: reopened, the tab says its filter is applied` (enregistrer, rouvrir le projet)
   - `modules: deleting a tab removes its filter`
 - [ ] **Step 5: Vérifier** — tests unitaires ; `FM_ONLY=modules` sur `ltr` et `latest` ; `run_gui_smoke.py` entier : mêmes comptes pour le reste.
-- [ ] **Step 6: Étape du banc `modules: the project is closed while a filter runs`** — fermer le projet pendant le calcul : pas d'exception dans le journal, aucune couche du nouveau projet touchée. *(Review Focus 1)*
-- [ ] **Step 7: Traduire**, puis **Commit** — `feat(modules): the bar of a custom tab filters, unfilters and undoes`
+- [x] **Step 6: Étape du banc `modules: the project is closed while a filter runs`** — fermer le projet pendant le calcul : pas d'exception dans le journal, aucune couche du nouveau projet touchée. *(Review Focus 1)*
+- [x] **Step 7: Traduire**, puis **Commit** — `feat(modules): the bar of a custom tab filters, unfilters and undoes`
+
+
+Validation globale : les mêmes sept contrôles d’interface échouent sur la référence et sur cette reprise,
+avec le même watchdog de douze minutes ; voir le suivi. L’étape 5 reste ouverte.
 
 ### Task 10: Le type `action` et le registre des opérations
 
@@ -857,6 +861,9 @@ def test_an_export_with_no_folder_asks_and_a_cancel_does_nothing():
 - [ ] **Step 5: Traduire**, puis **Commit** — `feat(modules): action buttons in a custom tab, from a closed list of operations`
 
 ### Task 11: L'agent crée, règle et retire des onglets
+
+Reprise livrée pour `cross` et les quatre types historiques. Les paramètres du type `action`
+restent à raccorder après la tâche 10 ; cette tâche ne doit pas être déclarée intégralement terminée.
 
 **Files:**
 - Modify: `core/agent/tool_catalog.py` (trois outils, schéma de `create_widget` `:402-419`), `ui/controllers/agent_chat_controller.py` (`_create_widget_tool` `:2775`, `_remove_widget_tool` `:2787`, inscription des handlers `:2105-2107`, libellés des appels `:4616-4618`), `adapters/agent/turn_effects.py` (`:947-950`, `:1301-1320`), `core/agent/request_context.py:34`, `core/agent/preoffer.py`, `core/agent/tool_index.py:117`, `core/agent/recipes.py:51`, `core/agent/example_prompts.py:154`, `tests/unit/agent/data/tool_constraints.json`

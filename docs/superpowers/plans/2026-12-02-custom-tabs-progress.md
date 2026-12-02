@@ -247,7 +247,8 @@ Les neuf fichiers de production modifiés dans l'archive sont identiques au sour
 
 1. Conserver le suivi des échecs préexistants du banc graphique complet et de sa limite de douze minutes.
    Les fusions autorisées s'appuient sur les vérifications ciblées documentées ; le banc global n'est pas déclaré vert.
-2. Reprendre la tâche 8 : introduire la ligne `cross`, depuis `main` après fusion de la tâche 7.
+2. Le parcours 8 → 9 → 11 est livré pour `cross` et les quatre types historiques. Reprendre la tâche 10
+   pour les boutons métier, puis les types supplémentaires et le guide de la tâche 12.
 3. Valider chaque nouveau lot, mettre à jour ce suivi et les cases du plan, puis fusionner au fur et à mesure.
 4. Réutiliser `SLOW_KEPT = 100000` pour l'avertissement de la tâche 9, en conservant le banc reproductible.
 
@@ -274,8 +275,24 @@ Les neuf fichiers de production modifiés dans l'archive sont identiques au sour
   les limites de poids par outil restent inchangées. Les contraintes des anciens outils sont conservées.
 - Six messages d’interface ajoutés dans les 34 langues, catalogues compilés. Vérification des contextes
   et du nombre de cas du banc : **49/49**. Le banc compte désormais 336 cas, dont 177 avec les compétences.
-- Banc natif `check_modules_workflow.py` : **27/27 LTR**, dont recherche complète, état du projet,
+- Banc natif `check_modules_workflow.py` final : **33/33 sur QGIS 3.22, LTR et Qt6**, dont recherche complète, état du projet,
   filtre spatial et attributaire combiné, cascade de deux listes, annulation et fermeture pendant le calcul.
 - Dock réel ciblé : **43/43 LTR**, **44/44 Qt6 avec AGENT désactivé**. Le parcours du chat avec fournisseur
-  simulé : **98/98 LTR**, création d’une ligne spatiale comprise (aucun service d’IA payant sollicité).
-- Les contrôles Qt et le banc global sont suivis jusqu’à leur terme avant l’installation de cette reprise.
+  simulé passe sous Qt6 : **99/99**, création d’une ligne spatiale et conservation d’une édition manuelle comprises.
+  Le premier passage LTR sans ce dernier contrôle passait **98/98**. Aucun service d’IA payant sollicité.
+- Suite unitaire : **14 608 PASS, 73 SKIP**, un avertissement de dépréciation existant ; contrôles Qt, modèle,
+  pilote et poids des outils : **96/96**. Archive validée avec syntaxe Python 3.8, enums Qt, Bandit,
+  detect-secrets et flake8.
+- Banc graphique complet LTR comparé au même commit de départ `df31b0775`, mêmes image et fixtures :
+  nouvelle version **555 PASS, 7 FAIL d’interface, 4 SKIP**, puis watchdog de douze minutes ; référence
+  **538 PASS, les mêmes 7 FAIL, 4 SKIP**, puis le même watchdog. Aucun nouveau contrôle en échec.
+  Les échecs concernent le sélecteur d’EXPLORING, les déplacements aléatoires et les mesures de panneaux ;
+  la différence des comptes PASS dépend aussi du point atteint avant la limite. Le banc global reste rouge.
+- Le champ optionnel `applied.spatial` conserve la nature du filtre après retrait d’une ligne : Défiltrer
+  retire encore la partie spatiale, y compris si des conditions attributaires l’accompagnaient. Le schéma
+  de projet reste en version 1 ; les données existantes se relisent sans ce champ. L’empreinte est un SHA-256
+  tronqué à 16 caractères, calculé sur le filtre réellement tenu par la couche.
+- Installation de l’archive vérifiée dans le profil Windows QGIS 4 `default`, sauvegarde horodatée à côté
+  du profil ; configuration inchangée. Les **1 053 fichiers** sont vérifiés par empreinte. Les **33/33**
+  contrôles du banc natif passent aussi avec le **QGIS 4.2.2 / Qt6 Windows** du poste, depuis le plugin installé.
+  Le journal ouvert par la session QGIS existante reste en place ; aucun redémarrage forcé.
