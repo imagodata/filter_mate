@@ -168,6 +168,7 @@ def layers(monkeypatch, ctrl_module):
 
 def _dock(**widgets):
     dock = MagicMock()
+    dock._fm_sections = None
     for name, widget in widgets.items():
         setattr(dock, name, widget)
     return dock
@@ -510,6 +511,16 @@ class TestFilteringSettings:
 
 @pytest.mark.unit
 class TestUndoRedoButtons:
+    def test_a_custom_tab_does_not_take_the_filtering_history(self, ctrl_module, layers):
+        dock = _dock()
+        dock._fm_sections = types.SimpleNamespace(bottom_key=lambda: "module_m1")
+        dock.tabTools_current_index = 0  # the section key takes precedence over this legacy value
+        controller = ctrl_module.CoverageModeController(dock)
+        controller._active_layer = layers["r1"]
+        controller.update_undo_redo_buttons()
+        dock.pushButton_action_undo_filter.setEnabled.assert_called_with(False)
+        dock.pushButton_action_redo_filter.setEnabled.assert_called_with(False)
+
 
     def test_buttons_follow_the_coverage_history(self, ctrl_module, layers):
         undo, redo = MagicMock(), MagicMock()

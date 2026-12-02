@@ -88,7 +88,7 @@ class World:
                                 UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, agent_turns_next=agent_turns_next,
                                 same_revision=same_revision, __package__=f"{_PKG}.ui.controllers")
         sections = types.SimpleNamespace(detached=set(apart), is_open=lambda key: key == open_above,
-                                         bottom_key=lambda: {0: "filtering", 1: "exporting"}.get(tab))
+                                         bottom_key=lambda: {0: "filtering", 1: "exporting", 2: "configuration", 3: "module_m1"}.get(tab))
         self.chat = types.SimpleNamespace(_on_undo=MagicMock(), _on_redo=MagicMock(), undo_state=lambda: {
             "can_undo": bool(api.undo) and not busy, "can_redo": bool(api.redo) and not busy})
         self.dock = dock = types.SimpleNamespace(_fm_sections=sections, _agent_chat=self.chat,
@@ -191,7 +191,7 @@ def test_while_the_agent_works_the_buttons_walk_its_turns_with_nothing_to_take(a
     assert world.click("undo") is True
 
 
-@pytest.mark.parametrize("tab, apart", [(1, ()), (2, ()), (-1, ("agent",)), (0, ("filtering",)),
+@pytest.mark.parametrize("tab, apart", [(1, ()), (2, ()), (3, ()), (-1, ("agent",)), (0, ("filtering",)),
                                         (-1, ("agent", "exploring"))])
 def test_exporting_configuration_or_a_section_in_its_own_panel_keep_their_rule(api, tab, apart):
     """EXPORTING or CONFIGURATION open below: Undo and Redo stay off. AGENT or FILTERING in its own panel: the

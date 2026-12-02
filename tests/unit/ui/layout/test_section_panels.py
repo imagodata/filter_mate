@@ -30,6 +30,17 @@ panels = _load("section_panels")
 FILTER, UNDO, REDO, UNFILTER, COMPARE, EXPORT, QFIELDCLOUD = bars.ACTION_ORDER
 
 
+def test_a_custom_section_is_never_kept_in_the_settings():
+    panels.REGISTRY.add(panels.Section("module_m1", "Zones", "filter_multi.png", "bottom", custom=True))
+    try:
+        assert panels.parse_groups("module_m1,filtering") == (("module_m1",), ("filtering",))
+        kept = panels.remembered((("module_m1",), ("filtering", "exporting")), (("module_m1", "agent"),),
+                                 ["module_m1", "filtering", "exporting"])
+        assert kept == (("filtering", "exporting"), ("agent",))
+    finally:
+        panels.REGISTRY.remove("module_m1")
+
+
 # --- which bar holds each button -------------------------------------------------
 
 def test_one_bar_holds_every_button_by_default():

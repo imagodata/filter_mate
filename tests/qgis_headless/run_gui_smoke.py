@@ -9023,6 +9023,70 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          *PANEL_STEPS, *OPTION_STEPS, *SECTION_STEPS, *WELCOME_STEPS, *AUDIT_STEPS, *HEADER_STEPS, *EXPLO_STEPS,
          *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS, s_finish]
 
+def s_custom_sections():
+    """Custom sections use either stack and leave the plugin's sections and settings intact."""
+    d = dock()
+    sections, panels = d._fm_sections, d._fm_panels
+    registry = importlib.import_module(f'{PACKAGE}.ui.layout.section_registry')
+    old_top, old_bottom = sections.top_rail.sections(), sections.bottom_rail.sections()
+    old_open = sections.bottom_key()
+    names = ('filter', 'undo_filter', 'redo_filter')
+    page = QLabel('Custom tab contents')
+    key = 'module_t1'
+    try:
+        sections.open_section('configuration')
+        pump(100)
+        configuration = [action_button(name).isEnabled() for name in names]
+        sections.add_section(registry.Section(key, 'Zones', 'filter_multi.png', 'bottom', custom=True), page)
+        check('custom section: its chip is in the bottom rail, after the plugin\'s',
+              sections.bottom_rail.sections() == old_bottom + [key]
+              and sections.bottom_rail.chip(key).toolTip() == 'Zones', str(sections.bottom_rail.sections()))
+        sections.open_section('filtering')
+        sections.open_section(key)
+        pump(100)
+        check('custom section: opening it folds FILTERING', d.open_bottom_key() == key
+              and not d.section_active('filtering') and sections.is_open(key))
+        check('custom section: the dock\'s Filter is disabled as with CONFIGURATION open',
+              [action_button(name).isEnabled() for name in names] == configuration)
+        check('custom section: it is not nothing open for the agent', not d.agent_turn_may_follow())
+        check('custom section: its icon comes from the plugin', not sections.bottom_rail.chip(key).icon().isNull())
+        detached = panels.detach(key)
+        pump(100)
+        panel = panels.panel(key)
+        check('custom section: it goes to its own panel', detached and panel is not None and panel.isAncestorOf(page))
+        check('custom section: it comes back', panels.attach(key) and panels.panel(key) is None
+              and sections._toolbox.indexOf(page) >= 0)
+        sections._save_orders()
+        check('custom section: nothing of it in the settings', all('module_' not in str(QSettings().value(name, ''))
+              for name in ('FilterMate/panels/detached', 'FilterMate/sections/top_order', 'FilterMate/sections/bottom_order')))
+        sections.change_section(key, stack='top')
+        sections.open_section(key)
+        pump(100)
+        check('custom section: moved to the top stack', sections.top_rail.sections() == old_top + [key]
+              and key not in sections.bottom_rail.sections() and sections._open_in_stack(key))
+        sections.change_section(key, title='Work sites', icon='layers.png')
+        check('custom section: renamed without replacing its page', sections._pages[key] is page
+              and sections.top_rail.chip(key).text() == 'Work sites'
+              and sections.top_rail.chip(key).toolTip() == 'Work sites')
+        sections.change_section(key, stack='bottom')
+        detached = panels.detach(key)
+        sections.remove_section(key)
+        pump(100)
+        check('custom section: removed while in its own panel', detached and panels.panel(key) is None
+              and key not in registry.REGISTRY.keys() and key not in sections._pages
+              and sections.top_rail.chip(key) is None and sections.bottom_rail.chip(key) is None)
+        check('custom section: the five sections are as before', sections.top_rail.sections() == old_top
+              and sections.bottom_rail.sections() == old_bottom)
+    finally:
+        if registry.REGISTRY.get(key) is not None:
+            sections.remove_section(key)
+        page.deleteLater()
+        sections.open_section(old_open or 'configuration')
+    return settled()
+
+
+STEPS.insert(-1, s_custom_sections)
+
 # --- the local copy of a web service layer: its button on the rail, one click, the layer on its copy (FM_ONLY=stream_copy)
 
 STREAM_COPY = {}
@@ -9153,6 +9217,8 @@ if os.environ.get('FM_ONLY') == 'panels':  # the steps of the panels alone, afte
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *PANEL_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'sections':  # the buttons under their section, a section in its own QGIS panel
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *SECTION_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'custom_sections':
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, s_custom_sections, s_finish]
 if os.environ.get('FM_ONLY') == 'sections_startup':  # the same, as the dock finds them when it opens
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_section_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'welcome':  # the tour and the layout step of the setup alone

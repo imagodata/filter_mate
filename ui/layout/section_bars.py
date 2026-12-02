@@ -329,6 +329,9 @@ class SectionBars:
 
     def open_key(self) -> Optional[str]:
         """The section open below in the dock, None with none open."""
+        sections = getattr(self._dock, "_fm_sections", None)
+        if sections is not None:
+            return sections.bottom_key()
         toolbox = getattr(self._dock, "toolBox_tabTools", None)
         current = toolbox.currentWidget() if toolbox is not None else None
         for key, page in SECTION_PAGES.items():

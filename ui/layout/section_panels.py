@@ -93,11 +93,14 @@ def remembered(groups: Iterable[Sequence[str]], saved: Iterable[Sequence[str]], 
     this time (AGENT turned off, or not installed yet, is not among those ``present``): it is apart again the day
     it comes back. It is kept with the sections it shared a panel with, at its place among them, when one of them
     is still in a panel; in a panel of its own otherwise."""
-    now = [list(group) for group in parse_groups(list(groups))]
+    def persistent(groups):
+        return [tuple(key for key in group if not REGISTRY.get(key).custom) for group in parse_groups(list(groups))]
+
+    now = [list(group) for group in persistent(groups) if group]
     apart = {key for group in now for key in group}
     here = set(present)
     alone: List[Tuple[str, ...]] = []
-    for group in parse_groups(list(saved)):
+    for group in persistent(saved):
         for position, key in enumerate(group):
             if key in apart or key in here:
                 continue  # in a panel, or in the dock where the user put it back
@@ -466,7 +469,7 @@ def _panel_class():
         section_dropped = pyqtSignal(str, object)  # the chip of a section dropped on this panel, out of its rail
         opened = pyqtSignal(object)  # this panel: another of its sections is open (whoever opened it)
 
-        def __init__(self, parent: Any, accepts: Any, dark: Any) -> None:
+        def __init__(self, parent: Any, accepts: Any, dark: Any, icons: Any = None) -> None:
             super().__init__("", parent)
             self.members: List[str] = []
             self._accepts = accepts
@@ -482,7 +485,7 @@ def _panel_class():
             self.body = QVBoxLayout(holder)
             self.body.setContentsMargins(PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN)
             self.body.setSpacing(PANEL_GAP)
-            self.rail = make_rail(holder, accepts=lambda key: accepts(key, self), dark=dark)
+            self.rail = make_rail(holder, accepts=lambda key: accepts(key, self), dark=dark, icons=icons)
             self.body.addWidget(self.rail)
             self.rail.hide()  # one section: the title of the panel names it
             self.rail.chosen.connect(self.open)
@@ -707,7 +710,7 @@ class SectionPanels:
     def keep_apart(self, groups: Iterable[Any]) -> None:
         """Keep exactly ``groups`` for the next time (the setup puts back what it found, a section turned off
         included). A name alone is a panel of its own."""
-        _save(parse_groups(list(groups)))
+        _save(remembered(groups, (), self._present()))
 
     def panel(self, key: str) -> Any:
         """The panel that holds the section ``key``, None when it is in the dock."""
@@ -829,11 +832,11 @@ class SectionPanels:
                 panel.retitle()
 
     def _page(self, key: str) -> Any:
-        from .section_bars import SECTION_PAGES
-        if key in SECTION_PAGES:
-            return getattr(self._dock, SECTION_PAGES[key], None)
         sections = self._sections()
-        return getattr(sections, "_pages", {}).get(key) if sections is not None else None
+        if sections is not None and key in sections._pages:
+            return sections._pages[key]
+        from .section_bars import SECTION_PAGES
+        return getattr(self._dock, SECTION_PAGES.get(key, ""), None)
 
     def _bring_home(self, key: str) -> None:
         """A move failed half way: the section goes back to the dock, rather than stay nowhere, or in a panel
@@ -1091,14 +1094,13 @@ class SectionPanels:
 
     def _out_of_dock(self, key: str) -> Any:
         """The page of ``key``, out of its stack; its chip leaves the rail of the dock."""
-        from .section_bars import SECTION_PAGES
         sections = self._sections()
         if key in BOTTOM:
             area = self._page_area(key)
             if area is None or sections is None:
                 return None
             toolbox = self._dock.toolBox_tabTools
-            page = getattr(self._dock, SECTION_PAGES[key])
+            page = self._page(key)
             if toolbox.currentWidget() is page:  # before its item is turned off: QToolBox would open the next one
                 toolbox.setCurrentWidget(sections._nothing)
             toolbox.setItemEnabled(toolbox.indexOf(page), False)
@@ -1117,7 +1119,6 @@ class SectionPanels:
         return page
 
     def _into_dock(self, key: str, page: Any) -> None:
-        from .section_bars import SECTION_PAGES
         sections = self._sections()
         if sections is not None:
             sections.detached.discard(key)
@@ -1130,7 +1131,7 @@ class SectionPanels:
                 return
             area.setWidget(page)
             page.show()
-            toolbox.setItemEnabled(toolbox.indexOf(getattr(self._dock, SECTION_PAGES[key])), True)
+            toolbox.setItemEnabled(toolbox.indexOf(self._page(key)), True)
             return
         if sections is None:
             return
@@ -1177,7 +1178,7 @@ class SectionPanels:
     def _new_panel(self, window: Any) -> Any:
         from qgis.PyQt.QtCore import Qt
         dock = self._dock
-        panel = self._panel_class(window, self.can_take, self._dark)
+        panel = self._panel_class(window, self.can_take, self._dark, getattr(dock, "_icon_manager", None))
         contents = getattr(dock, CONTENTS_NAME, None)
         if contents is not None:  # the background of the dock is painted from its style sheet, or not at all
             styled = Qt.WidgetAttribute.WA_StyledBackground
@@ -1893,7 +1894,7 @@ class SectionPanels:
         from .mockup_layout import ROW_SECTIONS
         if holder is self._dock:
             sections = self._sections()
-            if sections is None or any(sections._open_in_stack(key) for key in sections._pages):
+            if sections is None or any(sections._open_in_stack(key) for key in sections._pages if key not in BOTTOM):
                 return None  # AGENT or EXPLORING open above
         page = self._open_page(holder)
         return page if page is not None and any(page is self._page(key) for key in ROW_SECTIONS) else None
@@ -1991,7 +1992,7 @@ class SectionPanels:
             sections = self._sections()
             if sections is None:
                 return None
-            return (tuple(key for key in sections._pages if sections._open_in_stack(key)), sections.bottom_key())
+            return (tuple(key for key in sections._pages if key not in BOTTOM and sections._open_in_stack(key)), sections.bottom_key())
         return holder.current()
 
     def _note_open(self, holder: Any) -> None:
@@ -2096,8 +2097,8 @@ class SectionPanels:
         pages = getattr(sections, "_pages", {}) if sections is not None else {}
         shown = getattr(sections, "section_shown", None)
         return [key for key in DETACHABLE
-                if key in pages or (getattr(self._dock, SECTION_PAGES.get(key, ""), None) is not None
-                                    and not (callable(shown) and shown(key) is False))]
+                if (key in pages or getattr(self._dock, SECTION_PAGES.get(key, ""), None) is not None)
+                and not (callable(shown) and shown(key) is False)]
 
     def _remember(self) -> None:
         _save(remembered(self.groups(), _saved(), self._present()))
@@ -2121,9 +2122,8 @@ class SectionPanels:
     def _page_area(self, key: str) -> Any:
         """The scroll area QToolBox wraps the page of ``key`` in, None when the page is not in it."""
         from qgis.PyQt.QtWidgets import QScrollArea
-        from .section_bars import SECTION_PAGES
         toolbox = getattr(self._dock, "toolBox_tabTools", None)
-        page = getattr(self._dock, SECTION_PAGES.get(key, ""), None)
+        page = self._page(key)
         if toolbox is None or page is None or toolbox.indexOf(page) < 0:
             return None
         if not toolbox.isItemEnabled(toolbox.indexOf(page)):

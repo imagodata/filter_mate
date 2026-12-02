@@ -2685,10 +2685,12 @@ class FilterMateApp:
         # On other tabs, these buttons must stay disabled per select_tabTools_index()
         # FILTERING in its own panel keeps its buttons whatever is open in the dock (ui/layout/section_panels.py)
         tab_index = getattr(self.dockwidget, 'tabTools_current_index', 0)
+        sections = getattr(self.dockwidget, '_fm_sections', None)
+        on_filtering = sections.bottom_key() == 'filtering' if sections is not None else tab_index == 0
         # FilterMate 5: a raster / point cloud source has its own history.
         integration = getattr(self.dockwidget, '_controller_integration', None)
         coverage = getattr(integration, 'coverage_controller', None) if integration is not None else None
-        if tab_index != 0 and getattr(self.dockwidget, 'filtering_detached', False) is not True:
+        if not on_filtering and getattr(self.dockwidget, 'filtering_detached', False) is not True:
             undo_btn.setEnabled(False)
             redo_btn.setEnabled(False)
         elif coverage is not None and getattr(coverage, 'active_layer', None) is not None:

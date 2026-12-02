@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterable, List, Optional, Sequence
 
-from ..layout.section_registry import FieldView
+from ..layout.section_registry import FieldView, REGISTRY
 
 SECTION_MIME = "application/x-filtermate-section"
 CHIP_NAME = "pushButton_rail_section"  # every chip bears this name: one rule of the style sheet for all
@@ -137,11 +137,12 @@ def _rail_class():
         menu_requested = pyqtSignal(str, QPoint)  # a right click on the chip of this section, at this place of the screen
 
         def __init__(self, parent: Any = None, accepts: Optional[Callable[[str], bool]] = None,
-                     dark: Optional[Callable[[], bool]] = None) -> None:
+                     dark: Optional[Callable[[], bool]] = None, icons: Any = None) -> None:
             super().__init__(parent)
             self.setObjectName(RAIL_NAME)
             self._accepts = accepts or (lambda _key: False)
             self._dark = dark or (lambda: False)
+            self._icons = icons
             self._order: List[str] = []
             self._chips: dict = {}
             self._hidden: set = set()
@@ -196,6 +197,9 @@ def _rail_class():
             for key in order:
                 if key not in self._chips:
                     self._chips[key] = self._make_chip(key)
+                else:
+                    self._chips[key].setToolTip(TITLES[key])
+                    self._chips[key].setAccessibleName(TITLES[key])
             self._order = order
             if self._current not in order:
                 self._current = None
@@ -229,15 +233,23 @@ def _rail_class():
 
         def refresh_icons(self, dark: Optional[bool] = None) -> None:
             """The icons in the color of the theme (``dark`` when the caller knows it before the dock does)."""
-            try:
-                from ..styles.mockup_design import render_icon
-            except Exception:
-                return
             dark = bool(self._dark()) if dark is None else bool(dark)
             for key, chip in self._chips.items():
-                icon = render_icon(ICONS[key], dark)
-                if icon is not None:
-                    chip.setIcon(icon)
+                try:
+                    self._set_icon(key, chip, dark)
+                except (ImportError, RuntimeError):  # nosec B110 - a retiring chip, or Qt unavailable
+                    pass
+
+        def _set_icon(self, key: str, chip: Any, dark: bool) -> None:
+            section = REGISTRY.get(key)
+            if section is not None and section.custom:
+                if self._icons is not None:
+                    self._icons.set_button_icon(chip, section.icon)
+                return
+            from ..styles.mockup_design import render_icon
+            icon = render_icon(ICONS[key], dark)
+            if icon is not None:
+                chip.setIcon(icon)
 
         def move(self, key: str, index: int) -> bool:
             """The chip of ``key`` at ``index`` among the others shown; True when the order changed."""
@@ -276,10 +288,7 @@ def _rail_class():
             chip.clicked.connect(lambda _checked=False, name=key: self._on_clicked(name))
             chip.installEventFilter(self._filter)
             try:
-                from ..styles.mockup_design import render_icon
-                icon = render_icon(ICONS[key], bool(self._dark()))
-                if icon is not None:
-                    chip.setIcon(icon)
+                self._set_icon(key, chip, bool(self._dark()))
             except Exception:  # nosec B110 - a chip without its icon still names its section in its tooltip
                 pass
             return chip
@@ -403,9 +412,9 @@ _SECTION_RAIL = None
 
 
 def make_rail(parent: Any = None, accepts: Optional[Callable[[str], bool]] = None,
-              dark: Optional[Callable[[], bool]] = None) -> Any:
+              dark: Optional[Callable[[], bool]] = None, icons: Any = None) -> Any:
     """A rail of sections (the class is made once, when Qt is there)."""
     global _SECTION_RAIL
     if _SECTION_RAIL is None:
         _SECTION_RAIL = _rail_class()
-    return _SECTION_RAIL(parent, accepts, dark)
+    return _SECTION_RAIL(parent, accepts, dark, icons)
