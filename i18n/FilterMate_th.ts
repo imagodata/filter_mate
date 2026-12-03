@@ -11067,6 +11067,196 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ยกเลิก</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Layer</source>
+        <translation>เลเยอร์</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Maximum</source>
+        <translation>สูงสุด</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Minimum</source>
+        <translation>ต่ำสุด</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Mean</source>
+        <translation>ค่าเฉลี่ย</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Sum</source>
+        <translation>ผลรวม</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Count</source>
+        <translation>จำนวน</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Chart</source>
+        <translation>แผนภูมิ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Values</source>
+        <translation>ค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Bottom</source>
+        <translation>ด้านล่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Top</source>
+        <translation>ด้านบน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="72"/>
+        <source>Add the widgets needed for this tab.</source>
+        <translation>เพิ่มวิดเจ็ตที่จำเป็นสำหรับแท็บนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="305"/>
+        <source>Changes to apply · click Filter</source>
+        <translation>มีการเปลี่ยนแปลงรอใช้ · คลิกกรอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="191"/>
+        <source>Wait for filtering to finish.</source>
+        <translation>รอให้การกรองเสร็จสิ้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="158"/>
+        <source>Buffer (m)</source>
+        <translation>บัฟเฟอร์ (ม.)</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="153"/>
+        <source>Spatial predicates</source>
+        <translation>เงื่อนไขเชิงพื้นที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Representative point</source>
+        <translation>จุดตัวแทน</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Target layers</source>
+        <translation>ชั้นข้อมูลเป้าหมาย</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="139"/>
+        <source>Display field or expression</source>
+        <translation>ฟิลด์หรือนิพจน์ที่แสดง</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Aggregate</source>
+        <translation>การรวมค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="121"/>
+        <source>Select a layer</source>
+        <translation>เลือกชั้นข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Spatial list</source>
+        <translation>รายการเชิงพื้นที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Numeric range</source>
+        <translation>ช่วงตัวเลข</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="23"/>
+        <source>Duplicate tab</source>
+        <translation>ทำสำเนาแท็บ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Edit widget</source>
+        <translation>แก้ไขวิดเจ็ต</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="73"/>
+        <source>Start with</source>
+        <translation>เริ่มจาก</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="61"/>
+        <source>Empty tab</source>
+        <translation>แท็บว่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="55"/>
+        <source>Create tab</source>
+        <translation>สร้างแท็บ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Add widget</source>
+        <translation>เพิ่มวิดเจ็ต</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="230"/>
+        <source>Remove widget</source>
+        <translation>ลบวิดเจ็ต</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move down</source>
+        <translation>ย้ายลง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move up</source>
+        <translation>ย้ายขึ้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Statistic</source>
+        <translation>สถิติ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Widget</source>
+        <translation>วิดเจ็ต</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Field</source>
+        <translation>ฟิลด์</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="75"/>
+        <source>Position</source>
+        <translation>ตำแหน่ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="74"/>
+        <source>Icon</source>
+        <translation>ไอคอน</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="72"/>
+        <source>Title</source>
+        <translation>ชื่อเรื่อง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="43"/>
+        <source>Configure</source>
+        <translation>กำหนดค่า</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Delete</source>
         <translation>ลบ</translation>

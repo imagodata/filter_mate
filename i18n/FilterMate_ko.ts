@@ -11067,6 +11067,196 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>취소</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Layer</source>
+        <translation>레이어</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Maximum</source>
+        <translation>최대</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Minimum</source>
+        <translation>최소</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Mean</source>
+        <translation>평균</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Sum</source>
+        <translation>합계</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Count</source>
+        <translation>개수</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Chart</source>
+        <translation>차트</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Values</source>
+        <translation>값</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Bottom</source>
+        <translation>아래</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Top</source>
+        <translation>위</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="72"/>
+        <source>Add the widgets needed for this tab.</source>
+        <translation>이 탭에 필요한 위젯을 추가하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="305"/>
+        <source>Changes to apply · click Filter</source>
+        <translation>적용할 변경 사항 · 필터 클릭</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="191"/>
+        <source>Wait for filtering to finish.</source>
+        <translation>필터링이 끝날 때까지 기다리세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="158"/>
+        <source>Buffer (m)</source>
+        <translation>버퍼(m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="153"/>
+        <source>Spatial predicates</source>
+        <translation>공간 조건</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Representative point</source>
+        <translation>대표점</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Target layers</source>
+        <translation>대상 레이어</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="139"/>
+        <source>Display field or expression</source>
+        <translation>표시 필드 또는 표현식</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Aggregate</source>
+        <translation>집계</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="121"/>
+        <source>Select a layer</source>
+        <translation>레이어 선택</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Spatial list</source>
+        <translation>공간 목록</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Numeric range</source>
+        <translation>숫자 범위</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="23"/>
+        <source>Duplicate tab</source>
+        <translation>탭 복제</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Edit widget</source>
+        <translation>위젯 편집</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="73"/>
+        <source>Start with</source>
+        <translation>시작 기준</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="61"/>
+        <source>Empty tab</source>
+        <translation>빈 탭</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="55"/>
+        <source>Create tab</source>
+        <translation>탭 만들기</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Add widget</source>
+        <translation>위젯 추가</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="230"/>
+        <source>Remove widget</source>
+        <translation>위젯 제거</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move down</source>
+        <translation>아래로 이동</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move up</source>
+        <translation>위로 이동</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Statistic</source>
+        <translation>통계</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Widget</source>
+        <translation>위젯</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Field</source>
+        <translation>필드</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="75"/>
+        <source>Position</source>
+        <translation>위치</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="74"/>
+        <source>Icon</source>
+        <translation>아이콘</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="72"/>
+        <source>Title</source>
+        <translation>제목</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="43"/>
+        <source>Configure</source>
+        <translation>설정</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Delete</source>
         <translation>삭제</translation>

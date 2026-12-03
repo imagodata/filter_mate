@@ -11067,6 +11067,196 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>Annuleren</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Layer</source>
+        <translation>Laag</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Maximum</source>
+        <translation>Maximum</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Minimum</source>
+        <translation>Minimum</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Mean</source>
+        <translation>Gemiddelde</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Sum</source>
+        <translation>Som</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Count</source>
+        <translation>Aantal</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Chart</source>
+        <translation>Grafiek</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Values</source>
+        <translation>Waarden</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Bottom</source>
+        <translation>Onderaan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Top</source>
+        <translation>Bovenaan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="72"/>
+        <source>Add the widgets needed for this tab.</source>
+        <translation>Voeg de benodigde widgets toe aan dit tabblad.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="305"/>
+        <source>Changes to apply · click Filter</source>
+        <translation>Wijzigingen toepassen · klik op Filteren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="191"/>
+        <source>Wait for filtering to finish.</source>
+        <translation>Wacht tot het filteren klaar is.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="158"/>
+        <source>Buffer (m)</source>
+        <translation>Buffer (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="153"/>
+        <source>Spatial predicates</source>
+        <translation>Ruimtelijke predicaten</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Representative point</source>
+        <translation>Representatief punt</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Target layers</source>
+        <translation>Doellagen</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="139"/>
+        <source>Display field or expression</source>
+        <translation>Weergaveveld of expressie</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Aggregate</source>
+        <translation>Aggregaat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="121"/>
+        <source>Select a layer</source>
+        <translation>Laag selecteren</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Spatial list</source>
+        <translation>Ruimtelijke lijst</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Numeric range</source>
+        <translation>Numeriek bereik</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="23"/>
+        <source>Duplicate tab</source>
+        <translation>Tabblad dupliceren</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Edit widget</source>
+        <translation>Widget bewerken</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="73"/>
+        <source>Start with</source>
+        <translation>Beginnen met</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="61"/>
+        <source>Empty tab</source>
+        <translation>Leeg tabblad</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="55"/>
+        <source>Create tab</source>
+        <translation>Tabblad maken</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Add widget</source>
+        <translation>Widget toevoegen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="230"/>
+        <source>Remove widget</source>
+        <translation>Widget verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move down</source>
+        <translation>Omlaag</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move up</source>
+        <translation>Omhoog</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Statistic</source>
+        <translation>Statistiek</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Widget</source>
+        <translation>Widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Field</source>
+        <translation>Veld</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="75"/>
+        <source>Position</source>
+        <translation>Positie</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="74"/>
+        <source>Icon</source>
+        <translation>Pictogram</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="72"/>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="43"/>
+        <source>Configure</source>
+        <translation>Configureren</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Delete</source>
         <translation>Verwijderen</translation>

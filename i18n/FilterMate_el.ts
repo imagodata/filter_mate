@@ -11067,6 +11067,196 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Ακύρωση</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Layer</source>
+        <translation>Επίπεδο</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Maximum</source>
+        <translation>Μέγιστο</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Minimum</source>
+        <translation>Ελάχιστο</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Mean</source>
+        <translation>Μέσος όρος</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Sum</source>
+        <translation>Άθροισμα</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Count</source>
+        <translation>Πλήθος</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Chart</source>
+        <translation>Διάγραμμα</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Values</source>
+        <translation>Τιμές</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Bottom</source>
+        <translation>Κάτω</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Top</source>
+        <translation>Πάνω</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="72"/>
+        <source>Add the widgets needed for this tab.</source>
+        <translation>Προσθέστε τα απαραίτητα στοιχεία για αυτήν την καρτέλα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="305"/>
+        <source>Changes to apply · click Filter</source>
+        <translation>Εκκρεμούν αλλαγές · πατήστε Φιλτράρισμα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="191"/>
+        <source>Wait for filtering to finish.</source>
+        <translation>Περιμένετε να ολοκληρωθεί το φιλτράρισμα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="158"/>
+        <source>Buffer (m)</source>
+        <translation>Ζώνη επιρροής (μ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="153"/>
+        <source>Spatial predicates</source>
+        <translation>Χωρικά κατηγορήματα</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Representative point</source>
+        <translation>Αντιπροσωπευτικό σημείο</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Target layers</source>
+        <translation>Επίπεδα στόχου</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="139"/>
+        <source>Display field or expression</source>
+        <translation>Πεδίο ή έκφραση εμφάνισης</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Aggregate</source>
+        <translation>Συγκεντρωτικό</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="121"/>
+        <source>Select a layer</source>
+        <translation>Επιλογή επιπέδου</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Spatial list</source>
+        <translation>Χωρική λίστα</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Numeric range</source>
+        <translation>Αριθμητικό εύρος</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="23"/>
+        <source>Duplicate tab</source>
+        <translation>Αντιγραφή καρτέλας</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Edit widget</source>
+        <translation>Επεξεργασία στοιχείου</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="73"/>
+        <source>Start with</source>
+        <translation>Έναρξη με</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="61"/>
+        <source>Empty tab</source>
+        <translation>Κενή καρτέλα</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="55"/>
+        <source>Create tab</source>
+        <translation>Δημιουργία καρτέλας</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Add widget</source>
+        <translation>Προσθήκη στοιχείου</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="230"/>
+        <source>Remove widget</source>
+        <translation>Αφαίρεση στοιχείου</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move down</source>
+        <translation>Μετακίνηση κάτω</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move up</source>
+        <translation>Μετακίνηση πάνω</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Statistic</source>
+        <translation>Στατιστικό</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Widget</source>
+        <translation>Γραφικό στοιχείο</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Field</source>
+        <translation>Πεδίο</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="75"/>
+        <source>Position</source>
+        <translation>Θέση</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="74"/>
+        <source>Icon</source>
+        <translation>Εικονίδιο</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="72"/>
+        <source>Title</source>
+        <translation>Τίτλος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="43"/>
+        <source>Configure</source>
+        <translation>Ρύθμιση</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Delete</source>
         <translation>Διαγραφή</translation>

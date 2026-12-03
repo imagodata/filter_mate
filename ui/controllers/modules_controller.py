@@ -2,12 +2,14 @@
 from qgis.core import QgsFeedback, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QCursor
-from qgis.PyQt.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
+from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
 from ...core.modules import model
-from ...core.modules.apply_plan import status
+from ...core.modules.apply_plan import settings, status
+from ...core.modules.errors import WidgetError
 from ..layout.section_registry import REGISTRY, Section
+from ..layout.action_context import MODULE_ACTIONS, take_module_action
 from ..widgets.module_tab import ModuleTab
 
 
@@ -16,6 +18,10 @@ def _tr(text):
 
 
 def menu_label(command, place):
+    if command == "configure":
+        return _tr("Configure")
+    if command == "duplicate":
+        return _tr("Duplicate tab")
     if command == "rename":
         return _tr("Rename…")
     if command == "delete":
@@ -28,13 +34,27 @@ class ModulesController(QObject):
         super().__init__(dock)
         self._dock, self._driver = dock, driver
         self._tabs, self._menus, self._rendered = {}, [], {}
+        self._editors = []
         self._generation, self._loading, self._closed = 0, False, False
         self._feedback = None
+        self._active = None
+        self._syncing_actions = False
+        self._needs_select = False
+        self._action_timer = QTimer(self)
+        self._action_timer.setSingleShot(True)
+        self._action_timer.setInterval(0)
+        self._action_timer.timeout.connect(self._sync_actions)
+        self._application = QApplication.instance()
+        self._application.focusChanged.connect(self._focus_changed)
         self._project = QgsProject.instance()
         self._project.cleared.connect(self.reload)
         self._project.readProject.connect(self.reload)
         driver.layer_changed.connect(self._layer_changed)
         dock._fm_sections.on_reordered = self.reorder
+        self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Create tab"))
+        self.create_button.setObjectName("pushButton_module_create")
+        self.create_button.setFixedWidth(30)
+        self.create_button.clicked.connect(lambda: self.edit_module())
         self.reload()
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(500)
@@ -54,7 +74,105 @@ class ModulesController(QObject):
     def tab(self, module_id):
         return self._tabs.get(module_id)
 
+    def active_id(self):
+        if self._closed or self._loading or self._active not in self._tabs:
+            return None
+        sections = self._dock._fm_sections
+        shown = getattr(sections, "is_open", None)
+        key = model.section_key(self._active)
+        if key in getattr(sections, "detached", ()):
+            return self._active if self._tabs[self._active].isVisible() else None
+        if callable(shown) and not shown(key):
+            return None
+        return self._active
+
+    def owns_actions(self):
+        return self.active_id() is not None
+
+    def take_action(self, command):
+        return take_module_action(self._dock, command)
+
+    def section_opened(self, key):
+        if self._closed or self._loading:
+            return
+        if isinstance(key, str) and key.startswith("module_") and key[7:] in self._tabs:
+            active = key[7:]
+        elif key == "exploring" and self.active_id() is not None:
+            return
+        else:
+            active = None
+        changed = active != self._active
+        self._active = active
+        self._needs_select = self._needs_select or changed
+        self.update_actions()
+        if not self._syncing_actions:
+            self._action_timer.start()
+
+    def _sync_actions(self):
+        """Move the original controls after Qt finishes its current show/layout pass."""
+        if self._closed or self._loading or self._syncing_actions:
+            return
+        self._syncing_actions = True
+        select_needed, self._needs_select = self._needs_select, False
+        try:
+            manager = getattr(self._dock, "_action_bar_manager", None)
+            if manager is not None:
+                manager.sync_sections()
+            if select_needed:
+                select = getattr(self._dock, "select_tabTools_index", None)
+                if callable(select):
+                    select()
+            self.update_actions()
+        finally:
+            self._syncing_actions = False
+            if self._needs_select:
+                self._action_timer.start()
+
+    def _focus_changed(self, _before, widget):
+        if self._closed or self._loading or widget is None:
+            return
+        for module_id, tab in list(self._tabs.items()):
+            if widget is tab or tab.isAncestorOf(widget):
+                self.section_opened(model.section_key(module_id))
+                return
+        for key in ("filtering", "agent", "exporting", "configuration"):
+            page = getattr(self._dock._fm_sections, "_pages", {}).get(key)
+            if page is not None and (widget is page or page.isAncestorOf(widget)):
+                self.section_opened(key)
+                return
+
+    def action_states(self):
+        module_id = self.active_id()
+        if module_id is None:
+            return None
+        from ...adapters.modules import runner
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        if module is None:
+            return None
+        busy = self._feedback is not None
+        can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "cross")
+                                                      for row in module["rows"])
+        return dict(filter=not busy and can_filter,
+                    undo=not busy and runner.can_undo(module_id), redo=not busy and runner.can_redo(module_id),
+                    unfilter=not busy and bool(module.get("applied")))
+
+    def update_actions(self):
+        states = self.action_states()
+        if states is None:
+            return False
+        for command, name in MODULE_ACTIONS.items():
+            button = getattr(self._dock, name, None)
+            if button is not None:
+                button.setEnabled(states[command])
+        tips = getattr(self._dock, "refresh_undo_tips", None)
+        if callable(tips):
+            tips(getattr(self._dock, MODULE_ACTIONS["undo"], None), getattr(self._dock, MODULE_ACTIONS["redo"], None))
+        return True
+
     def _close_menus(self):
+        for editor in list(self._editors):
+            editor.close()
+        self._editors.clear()
         for menu in list(self._menus):
             try:
                 menu.close()
@@ -64,17 +182,20 @@ class ModulesController(QObject):
 
     def _remove(self, module_id):
         tab = self._tabs.pop(module_id)
+        if self._active == module_id:
+            self._active = None
         self._rendered.pop(module_id, None)
         tab.blockSignals(True)
         self._driver.remove_host(tab.host_id())
         self._dock._fm_sections.remove_section(tab.host_id())
         tab.hide()
-        tab.deleteLater()
+        tab.retire()
 
     def reload(self, *_args):
         if self._closed:
             return
         self._generation += 1
+        self._action_timer.stop()
         if self._feedback is not None:
             self._feedback.cancel()
         self._loading = True
@@ -85,6 +206,8 @@ class ModulesController(QObject):
             self._sync(self.modules())
         finally:
             self._loading = False
+            self._needs_select = True
+            self._action_timer.start()
 
     def _sync(self, modules):
         wanted = {module["id"] for module in modules}
@@ -96,14 +219,21 @@ class ModulesController(QObject):
             tab = self._tabs.get(module_id)
             if tab is None:
                 tab = ModuleTab(module, self._dock._icon_manager, self._dock)
+                tab.bind_actions({key: getattr(self._dock, name) for key, name in MODULE_ACTIONS.items()
+                                  if getattr(self._dock, name, None) is not None})
                 tab.layer_resolver = store.layer_of
                 tab.set_module(module)
                 self._tabs[module_id] = tab
+                tab.row_acceptor = lambda source, row_id, page=tab: self.can_move_row(source, page, row_id)
                 generation = self._generation
+                tab.row_dropped.connect(lambda source, row_id, index, page=tab, token=generation:
+                                        self.move_row(token, source, page, row_id, index))
                 tab.changed.connect(lambda row, token=generation, page=tab: self._row_changed(token, page, row))
                 tab.shown.connect(lambda host=key: self._driver.host_shown(host))
-                tab.command.connect(lambda command, page=tab: self.run(page.module_id(), command))
+                tab.shown.connect(lambda host=key: self.section_opened(host))
                 tab.cancel_requested.connect(self.cancel)
+                tab.widget_command.connect(lambda command, row_id, token=generation, page=tab:
+                                           self.widget_command(token, page, command, row_id))
                 sections.add_section(Section(key, module["title"], module["icon"], module["place"], custom=True), tab)
                 self._driver.add_host(tab)
             elif self._rendered.get(module_id) != module:
@@ -114,6 +244,8 @@ class ModulesController(QObject):
                 self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         self._order(modules)
+        self.update_actions()
+        self.create_button.setEnabled(store.writable() and len(modules) < model.MAX_MODULES and self._feedback is None)
 
     def _order(self, modules):
         keys = [model.section_key(module["id"]) for module in modules]
@@ -131,12 +263,132 @@ class ModulesController(QObject):
             raise model.ModuleError("Wait for this tab's filtering operation to finish.")
         if not store.writable():
             raise model.ModuleError(_tr("This project uses a newer custom tab format."))
+        previous = {module["id"]: module for module in self.modules()}
         checked = []
         for module in modules:
+            before = previous.get(module["id"])
+            if before is not None and "applied_settings" not in module and settings(before) != settings(module):
+                module = dict(module, applied_settings=settings(before))
             checked = model.with_module(checked, module)
         if not store.write_modules(checked) and store.read_modules() != checked:
             raise model.ModuleError(_tr("The custom tabs could not be saved in this project."))
+        retired = set(previous) - {module["id"] for module in checked}
+        if retired:
+            from ...adapters.modules.runner import forget
+            for module_id in retired:
+                forget(module_id)
         self._sync(checked)
+        return checked
+
+    def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None):
+        if not store.writable():
+            raise model.ModuleError(_tr("This project uses a newer custom tab format."))
+        self._flush_tabs()
+        modules = self.modules()
+        module = (model.copy_module(modules, source_id, title, place, icon) if source_id else
+                  model.make_module(modules, title, place, icon))
+        candidates = model.with_module(modules, module)
+        if widget is not None:
+            from ...adapters.modules.rows import create_row
+            if not widget.get("layer"):
+                raise model.ModuleError(_tr("Select a layer"))
+            row = create_row(candidates, module["id"], project=self._project, **widget)
+            candidates = model.with_row(candidates, module["id"], row)
+            module = candidates[-1]
+        if not module["rows"]:
+            raise model.ModuleError(_tr("Add the widgets needed for this tab."))
+        module["applied_settings"] = settings(dict(module, rows=[]))
+        self.save(model.with_module(candidates, module))
+        self._dock._fm_sections.open_section(model.section_key(module["id"]))
+        self.section_opened(model.section_key(module["id"]))
+        return module["id"]
+
+    def _flush_tabs(self):
+        for tab in list(self._tabs.values()):
+            tab.flush()
+
+    def _edit(self, editor, apply, module_id=""):
+        generation, page = self._generation, self.tab(module_id)
+        self._editors.append(editor)
+
+        def accepted():
+            if self._closed or generation != self._generation or (module_id and self.tab(module_id) is not page):
+                editor.close()
+                return
+            try:
+                if self._feedback is not None:
+                    raise model.ModuleError(_tr("Wait for filtering to finish."))
+                apply(editor.description())
+            except (model.ModuleError, WidgetError, ValueError, RuntimeError) as exc:
+                editor.show_error(str(exc))
+                return
+            editor.accept()
+
+        def closed(*_args):
+            if editor in self._editors:
+                self._editors.remove(editor)
+            # A dialog can entirely cover the tab while its data timer fires. Uncovering a widget does not
+            # emit showEvent; restart the readings after Qt has actually hidden the editor.
+
+            def refresh():
+                if not self._closed and generation == self._generation:
+                    self._driver.refresh(prompt=True)
+            QTimer.singleShot(0, refresh)
+
+        editor.submitted.connect(accepted)
+        editor.finished.connect(closed)
+        editor.show()
+        return editor
+
+    def edit_module(self, source_id=""):
+        if self._closed:
+            return None
+        self._flush_tabs()
+        from ..dialogs.module_editor import ModuleEditor
+        editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project)
+        return self._edit(editor, lambda description: self.create(**description), source_id)
+
+    def edit_widget(self, module_id, row_id=""):
+        self._flush_tabs()
+        row = model.find_row(self.modules(), row_id)[1] if row_id else None
+        from ..dialogs.module_editor import WidgetEditor
+        editor = WidgetEditor(row, self._dock)
+        return self._edit(editor, lambda description: self.save_widget(module_id, description, row_id), module_id)
+
+    def save_widget(self, module_id, description, row_id=""):
+        from ...adapters.modules.rows import create_row
+        self._flush_tabs()
+        modules = self.modules()
+        old = model.find_row(modules, row_id)[1] if row_id else None
+        candidates = model.without_row(modules, row_id) if old else modules
+        row = create_row(candidates, module_id, **description)
+        if old is not None:
+            row.update(id=old["id"], on=old.get("on", True), icon=old.get("icon", row.get("icon")))
+            if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
+                if row["kind"] == "range":
+                    row.update({key: old[key] for key in ("minimum", "maximum", "integer", "low", "high")})
+                elif row["kind"] == "values":
+                    row.update(values=model._copy(old["values"]), chosen=model._copy(old["chosen"]))
+                elif row["kind"] == "cross" and old["key"] == row["key"]:
+                    row["chosen"] = model._copy(old["chosen"])
+        self.save(model.with_row(modules, module_id, row))
+
+    def widget_command(self, generation, tab, command, row_id):
+        if self._closed or generation != self._generation or self.tab(tab.module_id()) is not tab:
+            return
+        try:
+            tab.flush()
+            if command in ("add", "edit"):
+                return self.edit_widget(tab.module_id(), row_id if command == "edit" else "")
+            modules = self.modules()
+            if command == "remove":
+                self.save(model.without_row(modules, row_id))
+            elif command in ("up", "down"):
+                module, row = model.find_row(modules, row_id)
+                index = next(n for n, item in enumerate(module["rows"]) if item["id"] == row_id)
+                self.save(model.with_row(modules, module["id"], row, max(0, index + (-1 if command == "up" else 1))))
+        except (model.ModuleError, WidgetError) as exc:
+            tab.set_status(str(exc), error=True)
 
     def _row_changed(self, generation, tab, row):
         if self._closed or self._loading or generation != self._generation or self._tabs.get(tab.module_id()) is not tab:
@@ -149,11 +401,37 @@ class ModulesController(QObject):
                 tab.set_module(saved)
             tab.set_status(str(exc), error=True)
 
+    def can_move_row(self, source, target, row_id):
+        if (self._closed or self._loading or self._feedback is not None or not store.writable()
+                or source not in self._tabs.values() or target not in self._tabs.values()):
+            return False
+        try:
+            module, _ = model.find_row(self.modules(), row_id)
+            if module["id"] != source.module_id():
+                return False
+            model.moved_row(self.modules(), row_id, target.module_id(), 0)
+            return True
+        except model.ModuleError:
+            return False
+
+    def move_row(self, generation, source, target, row_id, index):
+        if generation != self._generation or not self.can_move_row(source, target, row_id):
+            return
+        try:
+            self._flush_tabs()
+            self.save(model.moved_row(self.modules(), row_id, target.module_id(), index))
+        except (model.ModuleError, WidgetError) as exc:
+            target.set_status(str(exc), error=True)
+
     def rename(self, module_id, title):
         self.save(model.changed_module(self.modules(), module_id, title=title))
 
     def move(self, module_id, place):
         self.save(model.changed_module(self.modules(), module_id, place=place))
+
+    def can_move_section(self, key):
+        return (not self._closed and not self._loading and self._feedback is None and store.writable()
+                and key in self._dock._fm_sections._pages and key.startswith("module_"))
 
     def delete(self, module_id):
         module = next(item for item in self.modules() if item["id"] == module_id)
@@ -171,20 +449,20 @@ class ModulesController(QObject):
     def refresh_status(self):
         if self._closed or self._feedback is not None:
             return
-        from ...adapters.modules import runner
         for module in self.modules():
             tab = self.tab(module["id"])
             if tab is None:
                 continue
-            tab.buttons["undo"].setEnabled(runner.can_undo(module["id"]))
-            tab.buttons["redo"].setEnabled(runner.can_redo(module["id"]))
             subsets = {key: self._project.mapLayer(key).subsetString() or "" for key in module.get("applied", {})
                        if self._project.mapLayer(key) is not None}
             state = status(module, subsets)
             if not tab._status.property("error"):
-                tab.set_status(_tr("Filter applied · {count} layer(s)").format(count=len(module["applied"]))
+                pending = "applied_settings" in module and module["applied_settings"] != settings(module)
+                tab.set_status(_tr("Changes to apply · click Filter") if pending else
+                               _tr("Filter applied · {count} layer(s)").format(count=len(module["applied"]))
                                if state == "applied" else _tr("The layers no longer carry this filter")
                                if state == "changed" else "")
+        self.update_actions()
 
     def run(self, module_id, command, confirmed=False):
         if self._closed or self._feedback is not None or command not in ("filter", "unfilter", "undo", "redo"):
@@ -208,6 +486,8 @@ class ModulesController(QObject):
         generation = self._generation
         feedback = QgsFeedback()
         self._feedback = feedback
+        self.update_actions()
+        self.create_button.setEnabled(False)
         for page in self._tabs.values():
             page.set_busy(True)
         feedback.progressChanged.connect(lambda value: tab.progress.setValue(int(value))
@@ -225,7 +505,10 @@ class ModulesController(QObject):
             if not result.error:
                 self._saving_result = True
                 try:
-                    self.save(model.with_module(self.modules(), dict(module, applied=result.applied)))
+                    updated = dict(module, applied=result.applied)
+                    if getattr(result, "settings", None) is not None:
+                        updated["applied_settings"] = result.settings
+                    self.save(model.with_module(self.modules(), updated))
                 finally:
                     self._saving_result = False
             text = result.error
@@ -237,9 +520,13 @@ class ModulesController(QObject):
         finally:
             self._feedback = None
             if not self._closed:
+                self.create_button.setEnabled(store.writable() and len(self.modules()) < model.MAX_MODULES)
                 for page in self._tabs.values():
                     page.set_busy(False)
                 self.refresh_status()
+                request = getattr(self._dock, "undoRedoStateRequested", None)
+                if request is not None:
+                    request.emit()
 
     def _confirm_filter(self, module_id, names):
         generation = self._generation
@@ -283,6 +570,13 @@ class ModulesController(QObject):
     def menu_command(self, module_id, command):
         tab = self.tab(module_id)
         if tab is None:
+            return
+        if command == "configure":
+            self._dock._fm_sections.open_section(tab.host_id())
+            tab.configure.setChecked(True)
+            return
+        if command == "duplicate":
+            self.edit_module(module_id)
             return
         if command == "move":
             section = REGISTRY.get(model.section_key(module_id))
@@ -352,6 +646,8 @@ class ModulesController(QObject):
         if self._closed:
             return
         self._closed, self._loading = True, True
+        self._action_timer.stop()
+        self._application.focusChanged.disconnect(self._focus_changed)
         self.cancel()
         self._status_timer.stop()
         self._generation += 1

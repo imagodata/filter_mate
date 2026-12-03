@@ -2,6 +2,22 @@
 
 Date : 2026-12-02 · Taille : projet en quatre lots (ce document conçoit les lots 1 et 2, esquisse les lots 3 et 4)
 
+## Évolution demandée le 3 décembre
+
+Simon demande le même fonctionnement et la même mise en page que les sections existantes, avec les
+pushbuttons d'origine du dock synchronisés et sans doublons. Cette demande remplace ci-dessous le choix
+initial d'une barre d'actions propre à chaque onglet et la limitation concernant Comparer. Les onglets
+empruntent les instances originales de Filtrer, Annuler, Rétablir, Défiltrer et Comparer ; le contexte actif
+détermine leur cible, leur historique et leur emplacement, y compris dans les panneaux détachés. La fabrique,
+les descriptions du projet et l'historique propre à chaque onglet restent communs à l'édition manuelle et à l'agent.
+
+Simon précise ensuite : adapter l'affichage à la configuration du panneau, exiger un premier widget configuré
+avant de créer manuellement un panneau, et déplacer onglets, panneaux et lignes avec leurs pushbuttons par
+glisser-déposer. La création manuelle enregistre ensemble l'onglet et sa première ligne. Les déplacements
+conservent les valeurs préparées ; ils n'appliquent aucun filtre et ne transfèrent pas la propriété d'un filtre
+déjà appliqué. Un onglet détaché garde sa puce pour les déplacements ultérieurs. Ces choix remplacent les
+propositions initiales de création manuelle vide et de dimensions fixes des boutons de lignes.
+
 ## Intention
 
 L'auteur d'un projet veut des onglets faits pour son métier, à côté d'EXPLORING, FILTERING et EXPORTING : par

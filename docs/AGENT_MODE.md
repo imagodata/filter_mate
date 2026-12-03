@@ -571,6 +571,40 @@ handlers accept, and their kind):
   number of ticked values, never the values themselves.
 - The MCP servers do not offer these tools: the widgets live in the panel of the dock.
 
+## Custom project tabs
+
+Use the **+** button beside the lower section chips to create a named tab, without an AI provider. Configure its
+first widget before saving, or start with a copy of an existing tab, its icon and its position in the upper or lower stack.
+The widget and the tab are saved together: cancelling or invalid settings create no empty panel.
+The project can hold eight tabs, each with up to twelve widgets. They are saved with the QGIS project.
+
+Each tab uses the same left-hand button rail as FILTERING, aligned with its controls, and shares the dock's
+original **Filter / Undo / Redo / Unfilter / Compare** buttons. Their placement and dimensions follow the
+normal dock settings, including a bar on a side or below a detached panel. Switching tabs changes which
+tab those buttons serve; no copies are created. Ctrl+Z, Ctrl+Y, the history and Compare follow that same tab.
+Rows use the existing fit/fill setting, and the section header names the tab once.
+Their button sizes and icons follow the current panel display profile, including detached panels.
+Drag a row by its rail button or title to move its controls and button together. Drop it between rows to reorder
+them, into another panel to transfer it, or onto another tab's chip. Holding over a chip opens that tab.
+These moves save the layout and prepared values without filtering; applied conditions remain owned by their
+original tab until Filter or Unfilter is used. A destination that is full or already filters the same field refuses the move.
+Drag a custom tab's chip between the upper and lower rails or outside the dock to create a panel. A detached
+custom panel keeps its chip visible so it can be moved or grouped again.
+**Configure** in the tab's context menu reveals the controls to add, edit, move up or down,
+and remove widgets. A widget can be a numeric range, checked field values, a spatial list, a statistic or a
+chart. The widget editor lists the project's vector layers and their actual fields. For spatial lists,
+choose the target layers, which targets use representative points, the predicates and an optional buffer.
+
+Changing a criterion saves the prepared settings without filtering. **Changes to apply** stays visible until
+**Filter** applies them; statistics and charts read the layers as they are currently filtered. **Unfilter**
+releases the tab's own conditions, and preserves filters changed elsewhere. A copy starts with fresh widget
+IDs and has no ownership of its source tab's filters or history. Removing a widget keeps the applied-filter
+ownership until the tab next filters or unfilters; deleting the entire tab releases its filters.
+
+The context menu of a custom tab also offers Configure, Duplicate, Rename, Move and Delete. Opening another
+project closes unfinished editors, so an old form cannot write into the next project's tabs. Manual edits
+and the agent's tools use the same project descriptions, controls and layer driver.
+
 ## The row under the line, the menu ⋯ and the settings (5.1.4)
 
 - **The row under the line**: the mode in words (`Act ▾`; Answer, Propose, Act, Auto), the reasoning effort (only when
@@ -1703,13 +1737,13 @@ Requests are served one at a time, on the Qt main thread, where the tools have t
 The token is kept in the QGIS settings, not in the authentication database: reading it at startup must not ask for the master
 password, and the client's own configuration holds a copy anyway. **New access token** replaces it.
 
-## Custom project tabs
+## Custom tabs from the agent
 
 The built-in `modules` skill brings `create_module`, `set_module`, `remove_module` and `create_widget` with a
 `module` id. The agent first reads the actual layer fields, then creates a tab and its rows as project data.
 A `cross` row lists stable source keys and vector targets, with optional `centroid_targets`; the four existing
 widget kinds are also available. Creation filters nothing: the user chooses the zone or bounds and clicks the
-tab's Filter button. Rows run from top to bottom, followed by their attribute conditions. The tab owns its Undo,
-Redo and Unfilter; modified external filters are left alone. Its description travels with the QGIS project and
+shared Filter button. Rows run from top to bottom, followed by their attribute conditions. Undo,
+Redo and Unfilter follow the active tab; modified external filters are left alone. Its description travels with the QGIS project and
 its controls work with AGENT disabled. The turn records its tab edits for undo, preserving tabs changed since.
-Action buttons and the five additional widget kinds remain future work.
+Action widgets and the five additional widget kinds remain future work.

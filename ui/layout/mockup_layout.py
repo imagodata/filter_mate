@@ -669,6 +669,13 @@ def lay_out_rows(dw: Any, mode: Any = None) -> bool:
         page.updateGeometry()  # the scroll area reads the new hint and policy
         done = True
     dw.setProperty('fm_section_height', mode)
+    modules = getattr(dw, '_fm_modules', None)
+    if modules is not None:
+        for module in modules.modules():
+            page = modules.tab(module['id'])
+            if page is not None:
+                page.apply_row_layout(mode)
+                page.refresh_look()
     for aligner in ('_fm_aligner_filtering', '_fm_aligner_exporting'):
         if getattr(dw, aligner, None) is not None:
             getattr(dw, aligner).reset()

@@ -254,6 +254,12 @@ class UnfilterMenuController(QObject):
         button = self._button()
         if button is None or self._torn_down:
             return
+        from ..layout.action_context import active_module_id
+        if active_module_id(self._dock) is not None:
+            self._dock._fm_modules.update_actions()
+            if not self._dock_enabled:
+                button.setEnabled(False)
+            return
         try:
             rows = self._rows()
             button.setEnabled(bool(rows) and self._dock_enabled)

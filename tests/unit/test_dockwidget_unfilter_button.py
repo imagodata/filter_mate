@@ -116,6 +116,26 @@ def test_a_click_without_a_controller_runs_the_unfilter_task():
     dock.launchTaskEvent.assert_called_once_with(False, 'unfilter')
 
 
+def test_the_original_unfilter_button_serves_the_active_custom_tab_before_the_global_menu():
+    menu = MagicMock()
+    dock = _click_dock(menu)
+    dock._fm_modules = SimpleNamespace(take_action=MagicMock(return_value=True))
+    dock.on_unfilter_clicked()
+    dock._fm_modules.take_action.assert_called_once_with('unfilter')
+    menu.handle_click.assert_not_called()
+    dock.launchTaskEvent.assert_not_called()
+
+
+@pytest.mark.parametrize('command', ['filter', 'undo', 'redo', 'unfilter'])
+def test_shared_actions_reach_the_active_custom_tab_once_and_skip_the_legacy_engine(command):
+    modules = SimpleNamespace(take_action=MagicMock(return_value=True))
+    legacy = MagicMock()
+    dock = SimpleNamespace(_fm_modules=modules, _controller_integration=legacy)
+    _function(_DOCK, 'FilterMateDockWidget', 'launchTaskEvent')(dock, False, command)
+    modules.take_action.assert_called_once_with(command)
+    legacy.delegate_point_cloud_task.assert_not_called()
+
+
 def test_launch_task_event_never_asks_the_controller():
     """Scripts and headless checks call launchTaskEvent('unfilter'): no modal bubble, no direct path there."""
     tree = ast.parse(_DOCK.read_text(encoding="utf-8"))

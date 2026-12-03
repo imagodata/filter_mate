@@ -22,8 +22,8 @@ class ModuleTools:
         if controller is None:
             raise ToolFailure("The custom tabs of the dock are unavailable.")
         try:
-            controller.save(modules)
-            if store.read_modules() != modules:
+            saved = controller.save(modules)
+            if store.read_modules() != (saved if isinstance(saved, list) else modules):
                 raise ToolFailure("The custom tabs could not be saved in this project.")
         except model.ModuleError as exc:
             raise ToolFailure(str(exc)) from None

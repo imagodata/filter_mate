@@ -1,0 +1,21 @@
+"""The active project tab served by the dock's original action buttons."""
+
+MODULE_ACTIONS = {
+    "filter": "pushButton_action_filter", "undo": "pushButton_action_undo_filter",
+    "redo": "pushButton_action_redo_filter", "unfilter": "pushButton_action_unfilter",
+}
+
+
+def active_module_id(dock):
+    controller = getattr(dock, "_fm_modules", None)
+    active = getattr(controller, "active_id", None)
+    value = active() if callable(active) else None
+    return value if isinstance(value, str) and value else None
+
+
+def take_module_action(dock, command):
+    module_id = active_module_id(dock)
+    if module_id is None or command not in MODULE_ACTIONS:
+        return False
+    dock._fm_modules.run(module_id, command)
+    return True

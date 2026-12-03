@@ -2,7 +2,7 @@
 import pytest
 
 from core.modules import kinds, model
-from core.modules.apply_plan import plan, status
+from core.modules.apply_plan import plan, settings, status
 from core.modules.cross import fingerprint
 
 pytestmark = pytest.mark.unit
@@ -37,3 +37,18 @@ def test_status_is_derived_from_actual_layer_filters():
     assert status(tab, {"L": "x"}) == "applied"
     assert status(tab, {"L": "y"}) == "changed"
     assert status(tab, {}) == "changed"
+
+
+def test_criteria_stamp_ignores_titles_indicators_and_inactive_controls():
+    number = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="L", field="n"), minimum=0, maximum=10)
+    tab = dict(model.make_module([], "T"), rows=[number])
+    baseline = settings(tab)
+    assert settings(dict(tab, rows=[])) == baseline
+    changed = dict(number, low=4)
+    tab["rows"] = [changed]
+    stamp = settings(tab)
+    assert stamp != baseline
+    tab["rows"] = [dict(changed, title="Renamed", icon="zoom.png"),
+                   dict(changed, id="m1.w2", on=False, low=6),
+                   dict(id="m1.w3", kind="stat", layer_id="L", aggregate="count")]
+    assert settings(tab) == stamp

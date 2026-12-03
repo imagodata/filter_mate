@@ -89,11 +89,12 @@ class TestDockwidgetHooks:
             before = statements[:statements.index(hook)]
             agent_only = all(
                 (isinstance(node, ast.Assign)
-                 and any(name in ast.unparse(node) for name in ("_agent_chat", "undo_walks_agent")))
-                or (isinstance(node, ast.If) and any(name in ast.unparse(node) for name in ("chat._on_undo", "_step_agent_from_dock")))
+                 and any(name in ast.unparse(node) for name in ("_agent_chat", "undo_walks_agent", "_fm_modules")))
+                or (isinstance(node, ast.If) and any(name in ast.unparse(node) for name in
+                                                    ("chat._on_undo", "_step_agent_from_dock", "dispatch(task_name)")))
                 for node in before)
             assert before and agent_only, \
-                "the point cloud delegation must come first, after the undo of the agent only"
+                "only the active custom tab and the agent's undo may precede the point cloud delegation"
 
     def test_validate_and_prepare_layer_tolerates_a_layer_without_selection_signal(self):
         prepare = _method(_DOCKWIDGET, "FilterMateDockWidget", "_validate_and_prepare_layer")

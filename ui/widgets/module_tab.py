@@ -1,44 +1,66 @@
-"""A project's custom tab: shared row controls, a key column and its own action bar."""
-from qgis.PyQt.QtCore import QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea, QVBoxLayout, QWidget
+"""A project's custom tab: shared row controls and the dock's original actions."""
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ...core.modules import kinds, model
 from ...core.modules.model import _copy
-from ..layout.mockup_layout import _ColumnAligner
+from ..layout.mockup_layout import _ColumnAligner, _ScrollBarMargin, RAIL_GAP, ROW_GAP
 from . import row_controls
+from .module_rows_drag import RowDrag
 
 KEYS_NAME = "widget_module_keys"
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
 BAR_NAME = "frame_actions"
 
 
+def _tr(text):
+    return QCoreApplication.translate("Modules", text)
+
+
 class ModuleTab(QWidget):
     changed = pyqtSignal(dict)
     shown = pyqtSignal()
-    command = pyqtSignal(str)
     cancel_requested = pyqtSignal()
+    widget_command = pyqtSignal(str, str)
+    row_dropped = pyqtSignal(object, str, int)
 
     def __init__(self, module, icons, parent=None):
         super().__init__(parent)
         self.setObjectName("widget_module_" + module["id"])
         self._icons, self._module, self._rows, self._views = icons, {}, {}, {}
         self.layer_resolver = None
+        self.row_acceptor = None
+        self._row_layout_mode = None
+        self._row_order, self._availability = (), ()
         self._look_timer = QTimer(self)
         self._look_timer.setSingleShot(True)
         self._look_timer.setInterval(0)
         self._look_timer.timeout.connect(self.refresh_look)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 6, 8, 6)
-        layout.setSpacing(6)
-        self._area = QScrollArea(self)
-        self._area.setFrameShape(QFrame.Shape.NoFrame)
-        self._area.setWidgetResizable(True)
-        self._area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        body = QWidget(self._area)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(ROW_GAP)
+        self._edit_header = QWidget(self)
+        header = QHBoxLayout(self._edit_header)
+        header.setContentsMargins(0, 0, 0, 0)
+        self._title = QLabel(self)
+        self._title.setTextFormat(Qt.TextFormat.PlainText)
+        self._title.setWordWrap(True)
+        self._title.hide()  # The section rail/header already names the tab, just as it names FILTERING.
+        header.addStretch(1)
+        self.configure = QPushButton(_tr("Configure"), self)
+        self.configure.setObjectName("pushButton_module_configure")
+        self.configure.setCheckable(True)
+        self.configure.toggled.connect(self._configure)
+        header.addWidget(self.configure)
+        layout.addWidget(self._edit_header)
+        # QToolBox and detached section panels already provide the same scroll host as FILTERING.
+        body = QWidget(self)
         body_layout = QVBoxLayout(body)
+        self._body_layout = body_layout
         body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(ROW_GAP)
         columns = QHBoxLayout()
-        columns.setSpacing(6)
+        columns.setSpacing(RAIL_GAP)
         self.keys = QWidget(body)
         self.keys.setObjectName(KEYS_NAME)
         self.keys.setFixedWidth(44)
@@ -53,43 +75,47 @@ class ModuleTab(QWidget):
         columns.addWidget(self.keys)
         columns.addWidget(self.values, 1)
         body_layout.addLayout(columns)
+        self.empty = QLabel(_tr("Add the widgets needed for this tab."), body)
+        self.empty.setWordWrap(True)
+        body_layout.addWidget(self.empty)
+        self.add_widget = QPushButton(_tr("Add widget"), body)
+        self.add_widget.setObjectName("pushButton_module_add_widget")
+        self.add_widget.clicked.connect(lambda: self.widget_command.emit("add", ""))
+        body_layout.addWidget(self.add_widget)
         body_layout.addStretch(1)
-        self._area.setWidget(body)
-        layout.addWidget(self._area, 1)
+        layout.addWidget(body, 1)
         self._status = QLabel(self)
         self._status.setTextFormat(Qt.TextFormat.PlainText)
         self._status.setWordWrap(True)
         self._status.hide()
         layout.addWidget(self._status)
-        self._bar = QFrame(self)
-        self._bar.setObjectName(BAR_NAME)
-        actions = QHBoxLayout(self._bar)
+        self._activity = QWidget(self)
+        actions = QHBoxLayout(self._activity)
         actions.setContentsMargins(0, 0, 0, 0)
         self.buttons = {}
-        from qgis.PyQt.QtCore import QCoreApplication
-        for name, icon, text in (("filter", "filter.png", "Filter"), ("undo", "undo.png", "Undo"),
-                                 ("redo", "redo.png", "Redo"), ("unfilter", "unfilter.png", "Unfilter")):
-            button = QPushButton(self._bar)
-            button.setObjectName("pushButton_module_" + name)
-            button.setToolTip(QCoreApplication.translate("Modules" if name == "unfilter" else "FilterMateDockWidget", text))
-            if icons is not None:
-                icons.set_button_icon(button, icon)
-            button.clicked.connect(lambda _checked=False, key=name: self.command.emit(key))
-            actions.addWidget(button)
-            self.buttons[name] = button
-        self.progress = QProgressBar(self._bar)
+        self.progress = QProgressBar(self._activity)
         self.progress.hide()
         actions.addWidget(self.progress)
-        self.cancel = QPushButton(QCoreApplication.translate("Modules", "Cancel"), self._bar)
+        self.cancel = QPushButton(QCoreApplication.translate("Modules", "Cancel"), self._activity)
         self.cancel.clicked.connect(self.cancel_requested)
         self.cancel.hide()
         actions.addWidget(self.cancel)
-        layout.addWidget(self._bar)
+        layout.addWidget(self._activity)
+        self._activity.hide()
         self._aligner = _ColumnAligner(self, self._keys, [], self._values)
+        self._scroll_margin = _ScrollBarMargin(self, layout, (0, 0, 0))
+        self._row_drag = RowDrag(self)
         self.set_module(module)
+        self._configure()
 
     def module_id(self):
         return self._module["id"]
+
+    def accepts_row(self, source, row_id):
+        return bool(callable(self.row_acceptor) and self.row_acceptor(source, row_id))
+
+    def retire(self):
+        self._row_drag.retire(self.deleteLater)
 
     def host_id(self):
         return model.section_key(self.module_id())
@@ -112,10 +138,55 @@ class ModuleTab(QWidget):
 
     def set_module(self, module):
         self._module = _copy(module)
+        self._title.setText(module["title"])
         self.set_widgets(self.widgets())
 
+    def flush(self):
+        for row_id in list(self._views):
+            control = self.control(row_id)
+            if hasattr(control, "flush"):
+                control.flush()
+
+    def _configure(self, *_args):
+        editing = self.configure.isChecked()
+        self.configure.setVisible(editing)
+        self._edit_header.setVisible(editing)
+        for view in self._views.values():
+            tools = view[3].findChild(QWidget, "widget_module_row_tools")
+            if tools is not None:
+                tools.setVisible(editing)
+        self.empty.setVisible(not self._rows)
+        self.add_widget.setVisible(editing or not self._rows)
+        self._aligner.reset()
+
+    def apply_row_layout(self, mode=None, force=False):
+        from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, row_items, section_height
+        dock = getattr(self._icons, "dockwidget", None)
+        mode = mode or section_height(getattr(dock, "CONFIG_DATA", None))
+        if not force and mode == self._row_layout_mode:
+            return
+        self._row_layout_mode = mode
+        self._values.setSpacing(ROW_GAP)
+        for index in reversed(range(self._values.count())):
+            if self._values.itemAt(index).spacerItem() is not None:
+                self._values.takeAt(index)
+        count = self._values.count()
+        items = [None, 0, None] if count == 1 and mode == SECTION_FILL else row_items(count, mode)
+        for position, item in enumerate(items):
+            if item is None:
+                self._values.insertStretch(position, 1)
+        self._body_layout.setStretch(0, 1 if mode == SECTION_FILL else 0)
+        self._body_layout.setStretch(self._body_layout.count() - 1, 0 if mode == SECTION_FILL else 1)
+        policy = self.sizePolicy()
+        policy.setVerticalPolicy(QSizePolicy.Policy.Preferred if mode == SECTION_FILL else QSizePolicy.Policy.Fixed)
+        self.setSizePolicy(policy)
+        self._aligner.reset()
+
     def bar(self):
-        return self._bar
+        return None  # SectionBars places the original buttons according to the dock's layout setting.
+
+    def bind_actions(self, buttons):
+        self.buttons = dict(buttons)
 
     def set_status(self, text, error=False):
         self._status.setText(text)
@@ -123,10 +194,11 @@ class ModuleTab(QWidget):
         self._status.setVisible(bool(text))
 
     def set_busy(self, busy):
+        self.configure.setEnabled(not busy)
+        self.add_widget.setEnabled(not busy)
         self.keys.setEnabled(not busy)
         self.values.setEnabled(not busy)
-        for button in self.buttons.values():
-            button.setEnabled(not busy)
+        self._activity.setVisible(busy)
         self.progress.setVisible(busy)
         self.cancel.setVisible(busy)
         if busy:
@@ -170,14 +242,39 @@ class ModuleTab(QWidget):
         button.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         holder = QWidget(self.values)
+        holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
+        heading = QHBoxLayout()
         title = QLabel(str(row.get("title") or row.get("field") or row.get("layer_name") or ""), holder)
         title.setTextFormat(Qt.TextFormat.PlainText)
         title.setWordWrap(True)
+        title.setMinimumWidth(0)
+        title_policy = title.sizePolicy()
+        title_policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+        title.setSizePolicy(title_policy)
         title.setVisible(bool(title.text()))
-        column.addWidget(title)
+        heading.addWidget(title, 1)
+        tools = QWidget(holder)
+        tools.setObjectName("widget_module_row_tools")
+        buttons = QHBoxLayout(tools)
+        buttons.setContentsMargins(0, 0, 0, 0)
+        buttons.setSpacing(2)
+        for command, text, tip in (("up", "↑", "Move up"), ("down", "↓", "Move down"),
+                                   ("edit", "…", "Edit widget"), ("remove", "×", "Remove widget")):
+            action = QPushButton(text, tools)
+            action.setObjectName("toolButton_module_row_" + command + "_" + suffix)
+            action.setToolTip(_tr(tip))
+            action.setAccessibleName(_tr(tip))
+            action.setFixedWidth(26)
+            action.clicked.connect(lambda _checked=False, cmd=command: self.widget_command.emit(cmd, row_id))
+            if command == "edit":
+                action.setEnabled(kinds.get(row.get("kind")) is not None)
+            buttons.addWidget(action)
+        tools.setVisible(self.configure.isChecked())
+        heading.addWidget(tools)
+        column.addLayout(heading)
         control = row_controls.build(row, holder)
         control.setObjectName(("widget_module_row_" if kinds.get(row.get("kind")) else "label_module_row_") + suffix)
         column.addWidget(control)
@@ -190,6 +287,8 @@ class ModuleTab(QWidget):
         if kinds.get(row.get("kind")) is not None:
             control.changed.connect(lambda value, key=row_id: self._changed(key, value))
         button.toggled.connect(lambda on, key=row_id: self._toggled(key, on))
+        for handle in (button, holder, title):
+            self._row_drag.watch(handle, row_id)
         return button, control, error, holder
 
     def _drop_view(self, row_id):
@@ -207,6 +306,13 @@ class ModuleTab(QWidget):
         holder.deleteLater()
 
     def set_widgets(self, rows):
+        order = tuple(row["id"] for row in rows)
+        availability = tuple(self.layer_resolver is None or kinds.get(row.get("kind")) is None
+                             or self.layer_resolver(row) is not None for row in rows)
+        if (order == self._row_order and availability == self._availability
+                and list(rows) == [self._rows.get(row_id) for row_id in order]):
+            return  # Keep layouts intact during metadata refreshes and Qt show/reparent passes.
+        self._row_order, self._availability = order, availability
         wanted = {row["id"]: row for row in rows}
         for row_id in list(self._views):
             control = self.control(row_id)
@@ -248,6 +354,9 @@ class ModuleTab(QWidget):
         self._aligner._pairs = [(view[0], view[3]) for view in self._views.values()]
         self._aligner._top_spacer()
         self._aligner.reset()
+        self.apply_row_layout(force=True)
+        self._configure()
+        self._look_timer.start()
 
     def set_error(self, row_id, text):
         if row_id in self._views:
@@ -278,9 +387,26 @@ class ModuleTab(QWidget):
                 descriptor = kinds.get(row.get("kind"))
                 icon = row.get("icon") if row.get("icon") in model.ICONS else (descriptor.icon if descriptor else model.DEFAULT_ICON)
                 self._icons.set_button_icon(view[0], icon)
-        reference = getattr(getattr(self._icons, "dockwidget", None), "widget_filtering_keys", None)
+        dock = getattr(self._icons, "dockwidget", None)
+        reference = getattr(dock, "widget_filtering_keys", None)
         if reference is not None:
             self.keys.setFixedWidth(reference.width())
+        button = getattr(dock, "pushButton_checkable_filtering_auto_current_layer", None)
+        if button is not None:
+            for view in self._views.values():
+                view[0].setMinimumSize(button.minimumSize())
+                view[0].setMaximumSize(button.maximumSize())
+                view[0].setIconSize(button.iconSize())
+                view[0].setSizePolicy(button.sizePolicy())
+                for tool in view[3].findChildren(QPushButton):
+                    if tool.objectName().startswith("toolButton_module_row_"):
+                        tool.setFixedSize(button.height(), button.height())
+        if dock is not None:
+            self.setFont(dock.font())
+        values = getattr(getattr(self._icons, "dockwidget", None), "verticalLayout_filtering_values", None)
+        if values is not None:
+            self._values.setSpacing(values.spacing())
+        self.apply_row_layout(self._row_layout_mode)
 
     def changeEvent(self, event):  # noqa: N802
         super().changeEvent(event)

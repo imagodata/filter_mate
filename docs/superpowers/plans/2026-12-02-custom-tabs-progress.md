@@ -5,6 +5,80 @@ Conception : [2026-12-02-custom-modules-design.md](../specs/2026-12-02-custom-mo
 
 ## État
 
+### 3 décembre — création complète, configuration et glisser-déposer
+
+- La création manuelle demande la configuration du premier widget dans le même formulaire, défilant pour
+  rester utilisable sur un petit écran. Enregistrer reste désactivé tant que le titre et le widget ne sont pas
+  valides ; la création et la première ligne sont enregistrées ensemble. Annuler ou une erreur de validation
+  laisse le projet intact. Copier un onglet non vide reste possible.
+- Les dimensions et icônes des boutons suivent la référence FILTERING et le profil actif, même dans un panneau
+  détaché. Les lignes gardent leur hauteur naturelle, leurs titres peuvent se répartir sur plusieurs lignes et
+  le réglage fit/fill reste commun. Le stylage général respecte les rails personnalisés.
+- Les lignes se déplacent par leur bouton de rail ou leur titre. Bouton, widget, valeurs et état activé restent
+  ensemble. Un indicateur marque la destination et le défilement accompagne les déplacements près des bords.
+  Un survol de puce ouvre l'onglet destinataire ; déposer sur sa puce ajoute la ligne à la fin.
+- Un transfert entre onglets attribue un identifiant du destinataire. Il refuse un panneau plein ou un champ
+  déjà filtré dans ce panneau. Il conserve la propriété des filtres appliqués dans le panneau d'origine ; il ne
+  filtre pas. Les retours d'un ancien projet, les opérations en cours et les projets non modifiables sont refusés.
+  Les widgets source ne sont retirés qu'après la fin de la boucle Qt du glisser-déposer.
+- Les puces d'onglets passent entre les rails supérieur et inférieur et les panneaux. Un panneau personnalisé
+  conserve sa puce avec un seul onglet. Le banc de souris ajuste sa fenêtre à l'écran virtuel : une fenêtre de
+  1 600 px sur Xvfb 1 280 px faisait atteindre une autre puce par la souris, sans défaut du dépôt de l'application.
+- Validation : **1 346 tests ciblés PASS**, puis **171/171** après les tests supplémentaires des dépôts sur les
+  puces et entre piles. Lint du plugin et grammaire Python 3.8 vérifiés. Parcours création, souris réelle et
+  boutons partagés : **63/63 sous QGIS 3.44.15 LTR** et **63/63 sous QGIS 4.3.0/Qt6**. Le contrôle distinct des
+  profils utilise également le changement de profil du contrôleur CONFIGURATION.
+
+### 3 décembre — boutons d'origine et présentation commune
+
+- À la demande de Simon, les onglets empruntent les instances d'origine de Filtrer, Annuler, Rétablir,
+  Défiltrer et Comparer. Il n'y a plus de barre d'actions propre à chaque onglet ni de titre répété dans la page.
+  Le contexte suit l'ouverture d'une section, le focus dans ses widgets et l'activation d'un panneau détaché.
+- Le gestionnaire de barre existant place ces mêmes boutons en haut, en bas, à gauche, à droite ou sous la
+  section active. Les panneaux détachés se les passent ; ils ne les copient pas. Les connexions existantes,
+  les menus d'historique et Ctrl+Z/Ctrl+Y utilisent l'historique de l'onglet actif, ainsi que Comparer.
+- Le rail, ses marges, son écart aux valeurs et le réglage fit/fill suivent FILTERING. Le défilement est celui
+  du conteneur de section existant. Configurer reste accessible depuis le menu de la puce.
+- Un déplacement haut/bas libère explicitement la page de son ancien QScrollArea avant le retrait de l'item :
+  QToolBox conserve sinon ce conteneur jusqu'à DeferredDelete. Un aller-retour immédiat pouvait laisser deux
+  conteneurs redimensionner la même page récursivement et faire tomber Qt. Un test Qt couvre cette libération.
+  Une barre vide reste un layout à retirer, même si sa conversion en booléen par PyQt vaut False.
+- Validation : **446 tests ciblés PASS**, puis **28/28** dans le fichier Qt après le dernier ajustement des
+  lignes compactes ; lint, diff et grammaire Python 3.8 vérifiés. **88/88** dans le parcours complet des onglets
+  sous **3.44.15 LTR** et **4.3.0/Qt6**. Les sections d'origine passent **128/128** sous LTR.
+  Après le dernier ajustement, le parcours manuel et celui des boutons partagés passent **51/51 sous Qt6** ;
+  le parcours manuel passe **20/20 sous LTR**, captures contrôlées dans `work/validation/custom-tabs/shared-*`.
+- Le parcours complet sous QGIS 3.22 a rencontré une course de l'ancien moteur d'ajout de couches lors du
+  changement de projet : la couche disparaît avant son dernier `id_of(layer)` dans `layer_management_task.py`.
+  Ses 86 contrôles fonctionnels passent, mais le contrôle final des journaux échoue ; ce parcours n'est pas
+  déclaré réussi. Le scénario isolé des actions partagées passe 36/36 sous 3.22, LTR et Qt6.
+
+### 3 décembre — création et édition manuelles
+
+- Le bouton `+` du rail inférieur crée un onglet vide ou une copie d'un onglet du projet, avec son nom,
+  son icône et sa position. La création fonctionne sans AGENT. Une copie reçoit de nouveaux identifiants,
+  sans filtre appliqué ni historique hérité.
+- Configurer permet d'ajouter, modifier, monter, descendre et retirer les cinq types disponibles : plage,
+  valeurs, liste spatiale, statistique et graphique. Le formulaire utilise les couches et les champs réels ;
+  les listes spatiales règlent les cibles, les points représentatifs, les prédicats et le tampon.
+- Le rail conserve les boutons et l'alignement de FILTERING. L'édition garde les bornes, les valeurs et
+  les choix d'un widget dont la couche et le champ ne changent pas. Les conditions retirées restent suivies
+  jusqu'au prochain Filtrer ou Défiltrer.
+- Une empreinte optionnelle `applied_settings` du format 1 distingue les critères préparés des critères
+  appliqués et suit Annuler/Rétablir. Retirer un onglet retire son historique, pour qu'un identifiant réutilisé
+  n'hérite pas des anciennes opérations. Un changement de projet ferme les formulaires et refuse leurs retours.
+- Fermer un éditeur relance les lectures : une fenêtre qui recouvrait le panneau pouvait laisser les
+  indicateurs sur « — », car le panneau découvert ne reçoit pas de nouvel événement Show.
+- Validation finale : **395 tests ciblés PASS**, lint sans constat, syntaxe Python 3.8 et diff vérifiés.
+  **38 messages dans 34 langues**, soit **1 292 traductions compilées vérifiées avec QTranslator**.
+  Parcours manuel du dock réel : **19/19** sous QGIS **3.22.16 sans AGENT**, **3.44.15 LTR** et
+  **4.3.0/Qt6**. Les compteurs suivent le filtrage et le défiltrage d'un autre onglet.
+  Le banc `check_modules_workflow.py` passe **36/36** sous LTR.
+- Journaux finaux et captures dans `work/validation/custom-tabs/`. Les limitations historiques des bancs
+  graphiques globaux décrites plus bas restent distinctes de ces validations ciblées.
+
+### Lots précédents
+
 - La conception et le plan ont été retrouvés dans `claude/custom-modules-design`, commit `f23228313`.
 - Tâche 1 : implémentée dans `codex/custom-tabs-1-registry`, commit `c506aadc1`.
   Les sections du plugin sont définies une fois ; les anciennes constantes sont des vues vivantes.

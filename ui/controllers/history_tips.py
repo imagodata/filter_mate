@@ -33,7 +33,7 @@ def history_name(kind: str, source: str = "") -> str:
     if kind == KIND_COVERAGE:
         return _tr("raster / point cloud filters of {}").format(source) if source else _tr("raster / point cloud filters")
     if kind == KIND_VECTOR:
-        return _tr("vector filters of the dock")
+        return source or _tr("vector filters of the dock")
     return ""
 
 

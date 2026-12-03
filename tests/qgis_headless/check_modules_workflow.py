@@ -101,7 +101,7 @@ def main():
 def test_runner(project, source, target):
     from filter_mate.adapters.modules import rows, runner
     from filter_mate.core.modules import model
-    from filter_mate.core.modules.apply_plan import status
+    from filter_mate.core.modules.apply_plan import settings, status
     from filter_mate.core.services.cross_filter_service import get_cross_filter_service
     from qgis.core import QgsFeedback
 
@@ -123,11 +123,13 @@ def test_runner(project, source, target):
     service.history.clear_source(model.history_key("m1"))
     result = runner.apply(tab)
     check("cross and range filter together", not result.error and target.featureCount() == 7)
+    check("applied criteria carry their own settings stamp", result.settings == settings(tab))
     tab["applied"] = result.applied
     no_spatial_row = model.without_row([tab], cross["id"])[0]
     check("spatial ownership survives removing its row", no_spatial_row["applied"][target.id()].get("spatial") is True)
     released = runner.unfilter(no_spatial_row)
     check("unfilter releases a spatial row removed since application", not released.error and target.featureCount() == 1205)
+    tab.update(applied=released.applied, applied_settings=released.settings)
     service.history.clear_source(model.history_key("m1"))
     result = runner.apply(tab)
     tab["applied"] = result.applied
@@ -135,8 +137,10 @@ def test_runner(project, source, target):
     check("actual filter reported as applied", status(tab, {target.id(): target.subsetString()}) == "applied")
     result = runner.undo("m1")
     check("undo restores all targets", not result.error and target.featureCount() == 1205)
+    check("undo restores the empty criteria stamp", result.settings == settings(dict(tab, rows=[])))
     result = runner.redo("m1")
     check("redo restores combined filter", not result.error and target.featureCount() == 7)
+    check("redo restores the applied criteria stamp", result.settings == settings(tab))
     target.setSubsetString('"id" = 100')
     check("external filter detected", status(tab, {target.id(): target.subsetString()}) == "changed")
     result = runner.undo("m1")

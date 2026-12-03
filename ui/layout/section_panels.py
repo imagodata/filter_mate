@@ -351,7 +351,7 @@ def menu_entries(key: str, groups: Iterable[Sequence[str]],
         entries.append(("attach_all", ""))
     section = REGISTRY.get(key)
     if section is not None and section.custom:
-        entries += [("rename", key), ("move", key), ("delete", key)]
+        entries += [("configure", key), ("duplicate", key), ("rename", key), ("move", key), ("delete", key)]
     return entries
 
 
@@ -559,7 +559,8 @@ def _panel_class():
             for name, box in self._boxes.items():
                 box.setVisible(name == key)
             self.rail.set_current(key)
-            self.rail.setVisible(len(self.members) > 1)
+            self.rail.setVisible(len(self.members) > 1 or any(
+                REGISTRY.get(name) is not None and REGISTRY.get(name).custom for name in self.members))
             if changed:
                 self.opened.emit(self)
 
@@ -2001,6 +2002,9 @@ class SectionPanels:
         """What ``holder`` shows open may have changed (a chip, a header, the agent, a script): sized again with its
         column when it did. A click on what was open already changes nothing, nor does the dock in one piece
         (nothing in it is rigid)."""
+        modules = getattr(self._dock, "_fm_modules", None)
+        if modules is not None and holder is not self._dock:
+            modules.section_opened(holder.current())
         try:
             state = self._open_state(holder)
         except RuntimeError:  # the dock or the panel went away
@@ -2166,6 +2170,10 @@ class SectionPanels:
         from qgis.PyQt.QtWidgets import QAbstractButton
         try:
             kind = event.type()
+            if kind == QEvent.Type.WindowActivate and watched in self._panels:
+                modules = getattr(self._dock, "_fm_modules", None)
+                if modules is not None:
+                    modules.section_opened(watched.current())
             presses = (QEvent.Type.MouseButtonPress, QEvent.Type.NonClientAreaMouseButtonPress)
             if kind in presses or kind in (QEvent.Type.MouseButtonRelease, QEvent.Type.NonClientAreaMouseButtonRelease):
                 holder = watched if (watched is self._dock or watched in self._panels) else None
@@ -2372,19 +2380,19 @@ class SectionPanels:
         modules = getattr(self._dock, "_fm_modules", None)
         if section is not None and section.custom:
             from ..controllers.modules_controller import menu_label
-            for command in ("rename", "move", "delete"):
+            for command in ("configure", "duplicate", "rename", "move", "delete"):
                 texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
                 runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
         menu = QMenu(parent)
         parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2,
-                 "rename": 3, "move": 3, "delete": 3}
+                 "configure": 3, "duplicate": 3, "rename": 3, "move": 3, "delete": 3}
         before = None
         for command, name in entries:
             if before is not None and parts[command] != before:
                 menu.addSeparator()
             action = menu.addAction(texts[command](name))
             action.setObjectName(f"action_section_{command}" + (f"_{name}" if command == "group" else ""))
-            if command in ("rename", "move", "delete"):
+            if command in ("configure", "duplicate", "rename", "move", "delete"):
                 action.setEnabled(modules is not None)
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]

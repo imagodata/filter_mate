@@ -3634,6 +3634,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 widget_info["WIDGET"].setEnabled(s[i])
         if unfilter_menu is not None:
             unfilter_menu.refresh_enabled()
+        modules = getattr(self, '_fm_modules', None)
+        if modules is not None:
+            modules.update_actions()
         if self._action_bar_manager:  # the bar of the open section; a button that came late goes to its section
             self._action_bar_manager.sync_sections()
         self.set_exporting_properties()
@@ -6146,7 +6149,14 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     logger.debug(f"Layer {self.current_layer.name()} not in PROJECT_LAYERS yet - will be added")
                 perf_mark_start("layer_change_groupbox")
                 self.exploring_groupbox_init()
-                perf_mark_end("layer_change_groupbox", validated_layer.name(), min_ms=250)
+                # The picker may run a nested event loop. Closing/reopening a project there retires this layer.
+                try:
+                    span_name = validated_layer.name()
+                except RuntimeError:
+                    return
+                if self.current_layer is not validated_layer:
+                    return
+                perf_mark_end("layer_change_groupbox", span_name, min_ms=250)
                 logger.info("✓ Step 4: Exploring groupbox initialized")
 
             self._update_exploring_buttons_state()
@@ -6159,7 +6169,13 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             self._reconnect_layer_signals(widgets, layer_props)
             logger.debug("✓ Step 6: Layer signals reconnected")
 
-            logger.info(f"=== current_layer_changed SUCCESS === layer: {validated_layer.name()}")
+            if self.current_layer is not validated_layer:
+                return  # another project/layer took over during a nested widget refresh
+            try:
+                completed_name = validated_layer.name()
+            except RuntimeError:  # reconnection may process the deferred deletion of the previous project
+                return
+            logger.info(f"=== current_layer_changed SUCCESS === layer: {completed_name}")
             try:  # what _defer_layer_change reads: a replay of a request this pass already served is skipped
                 import time
                 self._last_layer_change = (validated_layer.id(), time.perf_counter(), bool(manual_change))
@@ -7491,6 +7507,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         side then, Undo and Redo sit with FILTERING and keep walking its history; the steps of the agent are undone
         from its own history. Nor while FILTERING is open under AGENT, which EXPLORING in its own panel allows
         (in the dock, AGENT open folds FILTERING): the buttons are those of the section they sit with."""
+        modules = getattr(self, '_fm_modules', None)
+        owns = getattr(modules, 'owns_actions', None)
+        if callable(owns) and owns() is True:
+            return False
         sections = getattr(self, '_fm_sections', None)
         # Read with getattr: tests call the methods of the dock on plain objects.
         if (getattr(self, '_agent_chat', None) is None or sections is None
@@ -7635,6 +7655,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """The user clicked Unfilter: its controller takes the click (one layer, the bubble, nothing to unfilter), or
         leaves the historical task to run. Scripts and checks call ``launchTaskEvent('unfilter')``: the task, never
         a menu waiting for a click."""
+        dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
+        if callable(dispatch) and dispatch('unfilter') is True:
+            return
         unfilter_menu = getattr(self, '_unfilter_menu', None)
         if unfilter_menu is not None and unfilter_menu.handle_click():
             return
@@ -7656,6 +7679,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             - Attempts to recover current_layer from saved ID or combobox if None
             - Export task syncs HAS_LAYERS_TO_EXPORT flag before execution
         """
+        dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
+        if callable(dispatch) and dispatch(task_name) is True:
+            return
         chat = getattr(self, '_agent_chat', None)
         # The same rule as the buttons, which show the history they walk (2026-11-17, review: with EXPLORING in its
         # own panel they showed the filters, and a click undid a step of the agent).
