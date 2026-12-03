@@ -153,7 +153,7 @@ class WidgetsDriver(QObject):
         self._waiting.discard(host_id)
         self._sync_layers()
 
-    def refresh(self, host_id=None):
+    def refresh(self, host_id=None, prompt=False):
         if self._closed:
             return
         for key, host in list(self._hosts.items()):
@@ -165,7 +165,7 @@ class WidgetsDriver(QObject):
                         host.set_error(row["id"], QCoreApplication.translate(
                             "AgentChat", "Its layer is no longer in the project."))
         self._sync_layers()
-        self._stat_timer.start()
+        self._stat_timer.start(300) if prompt else self._stat_timer.start()
 
     def _sync_layers(self):
         wanted, ids = {}, set()
@@ -238,7 +238,7 @@ class WidgetsDriver(QObject):
 
     def host_shown(self, host_id):
         if host_id in self._waiting:
-            self._stat_timer.start()
+            self._stat_timer.start(300)
 
     def refresh_stats(self):
         if self._closed:

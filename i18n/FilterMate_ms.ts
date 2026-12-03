@@ -11067,6 +11067,196 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <translation>Batal</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Layer</source>
+        <translation>Lapisan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Maximum</source>
+        <translation>Maksimum</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Minimum</source>
+        <translation>Minimum</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Mean</source>
+        <translation>Purata</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Sum</source>
+        <translation>Jumlah</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="128"/>
+        <source>Count</source>
+        <translation>Kiraan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Chart</source>
+        <translation>Carta</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Values</source>
+        <translation>Nilai</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Bottom</source>
+        <translation>Bawah</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="69"/>
+        <source>Top</source>
+        <translation>Atas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="72"/>
+        <source>Add the widgets needed for this tab.</source>
+        <translation>Tambah widget yang diperlukan untuk tab ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="305"/>
+        <source>Changes to apply · click Filter</source>
+        <translation>Perubahan belum digunakan · klik Tapis</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="191"/>
+        <source>Wait for filtering to finish.</source>
+        <translation>Tunggu sehingga penapisan selesai.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="158"/>
+        <source>Buffer (m)</source>
+        <translation>Penimbal (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="153"/>
+        <source>Spatial predicates</source>
+        <translation>Predikat ruang</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Representative point</source>
+        <translation>Titik wakil</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="141"/>
+        <source>Target layers</source>
+        <translation>Lapisan sasaran</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="139"/>
+        <source>Display field or expression</source>
+        <translation>Medan atau ungkapan paparan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Aggregate</source>
+        <translation>Agregat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="121"/>
+        <source>Select a layer</source>
+        <translation>Pilih lapisan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Spatial list</source>
+        <translation>Senarai ruang</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="115"/>
+        <source>Numeric range</source>
+        <translation>Julat angka</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="23"/>
+        <source>Duplicate tab</source>
+        <translation>Salin tab</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Edit widget</source>
+        <translation>Edit widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="73"/>
+        <source>Start with</source>
+        <translation>Mula dengan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="61"/>
+        <source>Empty tab</source>
+        <translation>Tab kosong</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="55"/>
+        <source>Create tab</source>
+        <translation>Cipta tab</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="108"/>
+        <source>Add widget</source>
+        <translation>Tambah widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="230"/>
+        <source>Remove widget</source>
+        <translation>Buang widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move down</source>
+        <translation>Alih ke bawah</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="229"/>
+        <source>Move up</source>
+        <translation>Alih ke atas</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="116"/>
+        <source>Statistic</source>
+        <translation>Statistik</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="131"/>
+        <source>Widget</source>
+        <translation>Widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="132"/>
+        <source>Field</source>
+        <translation>Medan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="75"/>
+        <source>Position</source>
+        <translation>Kedudukan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="74"/>
+        <source>Icon</source>
+        <translation>Ikon</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="72"/>
+        <source>Title</source>
+        <translation>Tajuk</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="43"/>
+        <source>Configure</source>
+        <translation>Konfigurasi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Delete</source>
         <translation>Padam</translation>

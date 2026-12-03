@@ -30,6 +30,25 @@ panels = _load("section_panels")
 FILTER, UNDO, REDO, UNFILTER, COMPARE, EXPORT, QFIELDCLOUD = bars.ACTION_ORDER
 
 
+@pytest.mark.parametrize("position", ["bottom", "left", "right", "top", "sections"])
+def test_a_custom_tab_borrows_original_filter_buttons_exactly_once(position):
+    for detached in ((), ("filtering",), ("module_m1",), ("filtering", "module_m1")):
+        plan = bars.bar_plan(position, detached, filter_owner="module_m1")
+        assigned = [name for names in plan.values() for name in names]
+        assert sorted(assigned) == sorted(bars.ACTION_ORDER)
+        assert len(assigned) == len(set(assigned))
+        assert "filtering" not in plan
+        if position == "sections" or "module_m1" in detached:
+            assert plan["module_m1"] == bars.ACTION_ORDER[:5]
+        else:
+            assert FILTER in plan[bars.ONE_BAR]
+
+
+def test_the_shared_bar_acts_for_the_custom_tab_that_borrowed_it():
+    assert bars.one_bar_serves([FILTER, UNDO], "module_m1", filter_owner="module_m1")
+    assert not bars.one_bar_serves([FILTER, UNDO], "filtering", filter_owner="module_m1")
+
+
 def test_a_custom_section_is_never_kept_in_the_settings():
     panels.REGISTRY.add(panels.Section("module_m1", "Zones", "filter_multi.png", "bottom", custom=True))
     try:

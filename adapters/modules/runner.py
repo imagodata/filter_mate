@@ -7,7 +7,7 @@ from ...core.agent.widgets import recomposed
 from ...core.domain.filter_state import CrossOperation
 from ...core.domain.layer_kind import LayerKind
 from ...core.modules import model
-from ...core.modules.apply_plan import plan
+from ...core.modules.apply_plan import plan, settings
 from ...core.modules.cross import fingerprint
 from ...core.services.cross_filter_service import CrossFilterService, get_cross_filter_service
 from ..agent import agent_widgets
@@ -19,6 +19,7 @@ from .store import layer_of
 SLOW_KEPT = 100000
 _ACTIVE = False
 _METADATA = {}  # op_id -> (applied before, applied after); layer history lives in the dock service
+_SETTINGS = {}  # op_id -> (criteria before, criteria after)
 
 
 @dataclass
@@ -27,6 +28,7 @@ class RunReport:
     skipped: dict = field(default_factory=dict)
     error: str = ""
     applied: dict = field(default_factory=dict)
+    settings: object = None
 
 
 def _snapshot(layer):
@@ -73,19 +75,22 @@ def _record(module, before, layers, applied, report):
     if pairs:
         operation = CrossOperation(model.history_key(module["id"]), pairs, description="tab " + module["title"])
         _METADATA[operation.op_id] = (model._copy(module.get("applied", {})), model._copy(applied))
+        previous = module if module.get("applied") else dict(module, rows=[])
+        _SETTINGS[operation.op_id] = (module.get("applied_settings", settings(previous)), report.settings)
         get_cross_filter_service().history.push(operation)
         history = get_cross_filter_service().history
         kept = {op.op_id for key in history.sources() for op in history.undo_stack(key) + history.redo_stack(key)}
         for key in list(_METADATA):
             if key not in kept:
                 del _METADATA[key]
+                _SETTINGS.pop(key, None)
 
 
 def apply(module, project=None, feedback=None):
     global _ACTIVE
     project = project if project is not None else QgsProject.instance()
     feedback = feedback if feedback is not None else QgsFeedback()
-    report = RunReport(applied=model._copy(module.get("applied", {})))
+    report = RunReport(applied=model._copy(module.get("applied", {})), settings=settings(module))
     reason = operations.busy_reason()
     if _ACTIVE or reason:
         report.error = reason or "A custom tab is already running."
@@ -165,7 +170,7 @@ def apply(module, project=None, feedback=None):
 
 def unfilter(module, project=None):
     project = project if project is not None else QgsProject.instance()
-    report = RunReport(applied=model._copy(module.get("applied", {})))
+    report = RunReport(applied=model._copy(module.get("applied", {})), settings=settings(dict(module, rows=[])))
     if _ACTIVE or operations.busy_reason():
         report.error = "FilterMate is busy."
         return report
@@ -204,13 +209,16 @@ def _replay(module_id, redo, project):
     stack = service.history.redo_stack(key) if redo else service.history.undo_stack(key)
     if not stack:
         from .store import read_modules
-        report.applied = next((m["applied"] for m in read_modules(project) if m["id"] == module_id), {})
+        stored = next((m for m in read_modules(project) if m["id"] == module_id), {})
+        report.applied = stored.get("applied", {})
+        report.settings = stored.get("applied_settings")
         return report
     operation = stack[-1]
     changed = (service.redo if redo else service.undo)(key, project)
     report.done = {key: project.mapLayer(key).name() for key in changed if project.mapLayer(key) is not None}
     report.skipped = {name: "Changed since, left as is." for name in service.last_skipped}
     report.applied = model._copy(_METADATA.get(operation.op_id, ({}, {}))[bool(redo)])
+    report.settings = _SETTINGS.get(operation.op_id, (None, None))[bool(redo)]
     return report
 
 
@@ -228,3 +236,13 @@ def can_undo(module_id):
 
 def can_redo(module_id):
     return get_cross_filter_service().can_redo(model.history_key(module_id))
+
+
+def forget(module_id):
+    """A retired tab's history must not be inherited when its ID is reused."""
+    history, key = get_cross_filter_service().history, model.history_key(module_id)
+    steps = history.undo_stack(key) + history.redo_stack(key)
+    history.clear_source(key)
+    for step in steps:
+        _METADATA.pop(step.op_id, None)
+        _SETTINGS.pop(step.op_id, None)

@@ -408,7 +408,7 @@ class ActionBarManager(LayoutManagerBase):
         Clear the existing action bar layout completely.
         """
         old_layout = self.dockwidget.frame_actions.layout()
-        if old_layout:
+        if old_layout is not None:
             # Remove all items from the layout
             while old_layout.count():
                 item = old_layout.takeAt(0)

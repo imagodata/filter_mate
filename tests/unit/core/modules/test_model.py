@@ -27,6 +27,51 @@ def test_new_modules_get_first_free_ids_and_defaults():
     assert model.make_module([], " x " * 40)["title"] == (" x " * 40).strip()[:24]
 
 
+def test_copying_a_tab_owns_new_ids_but_no_filters_or_history():
+    original = dict(tab(), rows=[row(), {"id": "m1.w2", "kind": "future", "data": {"x": [1]}}],
+                    applied={"L": {"print": "before", "conditions": ["x"]}}, applied_settings="a" * 16)
+    before = deepcopy(original)
+    copied = model.copy_module([original], "m1", "Other objects")
+    assert copied["id"] == "m2" and copied["title"] == "Other objects"
+    assert [r["id"] for r in copied["rows"]] == ["m2.w1", "m2.w2"]
+    assert not copied["applied"] and "applied_settings" not in copied
+    copied["rows"][1]["data"]["x"].append(2)
+    assert original == before
+
+
+def test_moving_a_row_keeps_settings_and_filter_ownership_without_modifying_input():
+    source = dict(tab(), rows=[row(), dict(id="m1.w2", kind="future", data={"kept": [1]})],
+                  applied={"L": {"print": "before", "conditions": ["x"]}}, applied_settings="a" * 16)
+    target = model.make_module([source], "Other")
+    modules = [source, target]
+    before = deepcopy(modules)
+    reordered = model.moved_row(modules, "m1.w2", "m1", 0)
+    assert [r["id"] for r in reordered[0]["rows"]] == ["m1.w2", "m1.w1"]
+    moved = model.moved_row(modules, "m1.w2", "m2", 0)
+    assert moved[1]["rows"] == [dict(id="m2.w1", kind="future", data={"kept": [1]})]
+    assert moved[0]["applied"] == source["applied"] and moved[0]["applied_settings"] == "a" * 16
+    assert moved[1]["applied"] == {} and modules == before
+
+
+def test_move_refuses_a_full_destination_or_a_duplicate_filter_field():
+    base = dict(id="m1.w1", kind="range", layer_id="L", field="n", title="N", layer_name="Layer")
+    first = model.with_row([tab()], "m1", kinds.get("range").make(base, minimum=0, maximum=10))[0]
+    second = model.copy_module([first], "m1", "Copy")
+    with pytest.raises(model.ModuleError, match="already filters"):
+        model.moved_row([first, second], "m1.w1", "m2", 0)
+    second["rows"] = [dict(row(f"m2.w{n}")) for n in range(1, 13)]
+    with pytest.raises(model.ModuleError, match="12"):
+        model.moved_row([first, second], "m1.w1", "m2", 0)
+
+
+def test_the_criteria_stamp_survives_a_project_roundtrip_and_unrelated_edits():
+    modules = model.with_module([], dict(tab(), applied_settings="abcdef1234567890"))
+    modules = model.changed_module(modules, "m1", title="Renamed")
+    restored, _version = model.parse(model.dumps(modules))
+    assert restored[0]["applied_settings"] == "abcdef1234567890"
+    assert "applied_settings" not in model.with_module([], dict(tab(), applied_settings="bad"))[0]
+
+
 @pytest.mark.parametrize("changes", [{"title": "  "}, {"title": None}, {"place": "left"},
                                       {"icon": "../secret.png"}, {"icon": "/filter.png"}])
 def test_invalid_module_options_are_refused(changes):

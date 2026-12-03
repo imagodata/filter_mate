@@ -4,10 +4,23 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Custom tabs require a configured first widget before they are created. The first widget and the tab are saved
+  together; cancelling or invalid settings leave no empty tab. Rows and their rail buttons can be dragged together
+  to reorder them or transfer them between tabs and detached panels. Hover over a tab chip to open it during a row
+  drag. Custom section chips can also move between the upper and lower rails, and stay accessible in detached
+  panels. Display profiles update custom button sizes and icons alongside the original FILTERING controls.
+- Custom tabs share the dock's original Filter, Undo, Redo, Unfilter and Compare buttons. Switching tabs or
+  detached panels moves those controls to their active section, with the same placement, dimensions, shortcuts
+  and history as the built-in tabs. No second action bar or repeated tab title is added; row spacing follows
+  the existing fit/fill setting.
+- Custom tabs: create several project tabs from the rail's + button without an AI provider. Start with an empty
+  tab or a copy, then use Configure to add, edit, reorder and remove range, values, spatial-list, statistic and
+  chart widgets. Each tab keeps its FILTERING-style widget rail and its own criteria. Editing prepares
+  criteria until Filter is clicked; copies get independent controls and no applied-filter ownership or history.
 - Custom tabs: the agent can create, rename, move and remove project tabs, and add range, values, stat, chart
   and spatial-list rows. A spatial list chooses source features by their stable keys and filters vector targets,
-  optionally by each target's point on surface. Each tab has Filter, Undo, Redo and Unfilter, one history step
-  per click, progress and cancellation. Filters changed elsewhere are preserved by Undo and Unfilter. Tabs
+  optionally by each target's point on surface. Filter, Undo, Redo and Unfilter use the dock's shared buttons,
+  one history step per click, progress and cancellation. Filters changed elsewhere are preserved by Undo and Unfilter. Tabs
   work with AGENT turned off and travel with the project; creating them changes no layer filter.
 - Agent: a tool of the index called before `use_tools` added it now runs at once instead of answering "not offered
   yet" and being called again: the call asks for its tool, which is offered for the rest of the conversation as

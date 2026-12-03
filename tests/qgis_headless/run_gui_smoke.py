@@ -9140,6 +9140,7 @@ def s_modules():
         pump(350)
         reference = d.widget_filtering_keys
         check(f'modules: its rows share the FILTERING band in {theme}', tab.keys.width() == reference.width()
+              and tab.keys.mapTo(tab, QPoint()).x() == reference.mapTo(d.FILTERING, QPoint()).x()
               and tab.keys.palette().color(QPalette.ColorRole.Window) == reference.palette().color(QPalette.ColorRole.Window),
               f'widths={tab.keys.width(), reference.width()} colors='
               f'{tab.keys.palette().color(QPalette.ColorRole.Window).name(), reference.palette().color(QPalette.ColorRole.Window).name()}')
@@ -9236,6 +9237,374 @@ def s_modules():
 
 
 STEPS.insert(-1, s_modules)
+
+
+def s_modules_manual():
+    """Compose independent project tabs through the same editors the user opens."""
+    from qgis.PyQt.QtWidgets import QDialogButtonBox
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    store = importlib.import_module(f'{PACKAGE}.adapters.modules.store')
+    project.clear()
+    source = QgsVectorLayer(M['zones'] + '|layername=zones', 'Chambres', 'ogr')
+    project.addMapLayer(source)
+    d = dock()
+    controller = d._fm_modules
+    check('manual tabs: creation available before the first custom tab', controller.create_button.isEnabled())
+    controller.create_button.click()
+    editor = controller._editors[-1]
+    editor.title.setText('Chambres')
+    check('manual tabs: a panel cannot be created without its first configured widget',
+          not editor.buttons.button(QDialogButtonBox.StandardButton.Save).isEnabled() and not controller.modules())
+    fields = editor.widget_editor
+    fields.layer.setCurrentIndex(fields.layer.findData(source.id()))
+    fields.field.setCurrentIndex(fields.field.findData('fid'))
+    fields.title.setText('Identifiant')
+    editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
+    pump(150)
+    tab = controller.tab('m1')
+    check('manual tabs: creating the panel also creates its first widget', tab is not None
+          and d._fm_sections.is_open('module_m1') and len(tab.widgets()) == 1)
+    check('manual tabs: a real numeric field creates an aligned range row', len(tab.widgets()) == 1
+          and tab.widgets()[0]['field'] == 'fid' and source.subsetString() == '')
+    row_holder = tab.control('m1.w1').parentWidget()
+    check('manual tabs: one widget keeps its title and fields together in a tall tab',
+          row_holder.height() == row_holder.sizeHint().height(),
+          (row_holder.height(), row_holder.sizeHint().height()))
+    tab.control('m1.w1').low.setValue(2)
+    tab.flush()
+    controller.refresh_status()
+    check('manual tabs: pending criteria do not filter early', source.subsetString() == ''
+          and bool(tab._status.text()) and not tab._status.property('error'))
+    tab.buttons['filter'].click()
+    pump(100)
+    check('manual tabs: Filter applies the prepared criteria', bool(source.subsetString())
+          and source.featureCount() == 4, (source.subsetString(), source.featureCount(), tab._status.text()))
+    controller.menu_command('m1', 'duplicate')
+    editor = controller._editors[-1]
+    editor.title.setText('Autre besoin')
+    editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
+    copied = controller.tab('m2')
+    check('manual tabs: a copy gets independent IDs without its sources filter ownership', copied is not None
+          and copied.widgets()[0]['id'] == 'm2.w1' and copied.widgets()[0]['low'] == 2
+          and not store.read_modules()[1]['applied'])
+    copied.configure.setChecked(True)
+    pump(150)
+    for row in copied.widgets():
+        button = copied.findChild(QPushButton, 'pushButton_checkable_module_' + row['id'].replace('.', '_'))
+        holder = copied.control(row['id']).parentWidget()
+        aligned = settles(lambda: abs(button.mapTo(copied, button.rect().center()).y()
+                                     - holder.mapTo(copied, holder.rect().center()).y()) <= 1)
+        check('manual tabs: the editing tools preserve button alignment', aligned,
+              (button.mapTo(copied, button.rect().center()).y(), holder.mapTo(copied, holder.rect().center()).y()))
+    grab('custom_tabs_manual')
+    controller.menu_command('m2', 'configure')
+    copied.findChild(QPushButton, 'toolButton_module_row_remove_m2_w1').click()
+    check('manual tabs: removing a copy row leaves the original and its filter intact', not copied.widgets()
+          and len(tab.widgets()) == 1 and bool(source.subsetString()))
+    dashboard_id = controller.create('Suivi chantier', widget=dict(kind='stat', layer=source.id(), aggregate='count'))
+    dashboard = controller.tab(dashboard_id)
+    editor = controller.edit_widget(dashboard_id)
+    editor.kind.setCurrentIndex(editor.kind.findData('chart'))
+    editor.layer.setCurrentIndex(editor.layer.findData(source.id()))
+    editor.field.setCurrentIndex(editor.field.findData('name'))
+    editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
+    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '4', seconds=5)
+    controller.refresh_status()
+    check('manual tabs: a separate dashboard reads the filtered layer', len(dashboard.widgets()) == 2
+          and dashboard.control(dashboard_id + '.w1').value.text() == '4'
+          and not dashboard.buttons['filter'].isEnabled(),
+          (dashboard.control(dashboard_id + '.w1').value.text(), dashboard.in_view(),
+           d._fm_widgets_driver._stat_timer.interval(), source.featureCount()))
+    grab('custom_tabs_dashboard')
+    d._fm_sections.open_section('module_m1')
+    tab.buttons['unfilter'].click()
+    d._fm_sections.open_section(model.section_key(dashboard_id))
+    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '5', seconds=5)
+    check('manual tabs: the originals own Unfilter releases its criteria', source.subsetString() == '')
+    check('manual tabs: dashboard counters follow another tabs filter',
+          dashboard.control(dashboard_id + '.w1').value.text() == '5',
+          (dashboard.control(dashboard_id + '.w1').value.text(), dashboard.in_view(),
+           d._fm_widgets_driver._stat_timer.interval(), source.featureCount()))
+    saved = store.read_modules()
+    path = os.path.join(tempfile.mkdtemp(), 'manual_tabs.qgz')
+    reopened = QgsProject()
+    check('manual tabs: all tabs and criteria stamps travel with the project', project.write(path)
+          and reopened.read(path) and store.read_modules(reopened) == saved)
+    controller.delete('m1')
+    created = controller.create('Nouveau besoin', widget=dict(kind='stat', layer=source.id(), aggregate='count'))
+    runner = importlib.import_module(f'{PACKAGE}.adapters.modules.runner')
+    check('manual tabs: reusing a deleted tab ID starts with no undo history', created == 'm1'
+          and not runner.can_undo(created) and not runner.can_redo(created))
+    editor = controller.edit_module()
+    editor.title.setText('Old project')
+    project.clear()
+    check('manual tabs: project change closes an unfinished editor', not editor.isVisible()
+          and not controller.modules())
+    return settled()
+
+
+STEPS.insert(-1, s_modules_manual)
+
+
+def s_modules_drag():
+    """The real pointer moves complete rows, section chips and detached panels."""
+    store = importlib.import_module(f'{PACKAGE}.adapters.modules.store')
+    project.clear()
+    source = QgsVectorLayer(M['zones'] + '|layername=zones', 'Objets', 'ogr')
+    project.addMapLayer(source)
+    window = iface.mainWindow()
+    previous_geometry = window.geometry()
+    screen = window.screen().availableGeometry()
+    window.resize(min(1600, screen.width()), min(1000, screen.height()))
+    window.move(screen.topLeft())
+    d = dock()
+    controller, sections, panels = d._fm_modules, d._fm_sections, d._fm_panels
+    old_profile = config_value('APP.DOCKWIDGET.UI_PROFILE')
+    old_height = config_value('APP.DOCKWIDGET.SECTION_HEIGHT')
+    apply_settings({'APP.DOCKWIDGET.SECTION_HEIGHT': 'fit', 'APP.DOCKWIDGET.UI_PROFILE': 'compact'})
+    first = controller.create('Chambres', widget=dict(kind='stat', layer=source.id(), title='Total'))
+    controller.save_widget(first, dict(kind='range', layer=source.id(), field='fid', title='Identifiant'))
+    controller.save_widget(first, dict(kind='stat', layer=source.id(), title='Suivi'))
+    second = controller.create('Coordination', widget=dict(kind='stat', layer=source.id(), title='Total'))
+    tab, target = controller.tab(first), controller.tab(second)
+    sections.open_section(tab.host_id())
+    d.main_splitter.setSizes([170, 650])
+    pump(350)
+
+    def move_pointer(start, end):
+        mouse(*drag(start, end, hold=0.6))
+        return settles(mouse_over, seconds=8)
+
+    range_control = tab.control(first + '.w2')
+    range_control.low.setValue(3)
+    tab.flush()
+    tab.buttons['filter'].click()
+    settles(lambda: range_control.histogram.isVisible(), seconds=8)
+    pump(350)
+    subset = source.subsetString()
+    last = tab._views[first + '.w3'][0]
+    first_row = tab.control(first + '.w1').parentWidget()
+    move_pointer(at(last), at(first_row, x=10, y=0))
+    check('drag rows: the real pointer moves the row and its button together',
+          [r['id'] for r in controller.modules()[0]['rows']] == [first + '.w3', first + '.w1', first + '.w2']
+          and tab._keys.itemAt(1).widget() is last)
+    check('drag rows: reordering keeps unsaved bounds, controls and layer filters',
+          tab.control(first + '.w2') is range_control and range_control.low.value() == 3
+          and source.subsetString() == subset)
+    panels.detach(target.host_id())
+    panel = panels.panel(target.host_id())
+    panel.setFloating(True)
+    panel.move(180, 160)
+    panel.resize(420, 400)
+    pump(300)
+    move_pointer(at(tab._views[first + '.w2'][0]), at(target, x=target.width() // 2, y=target.height() - 10))
+    check('drag rows: a row transfers to a detached panel with a destination ID',
+          len(tab.widgets()) == 2 and len(target.widgets()) == 2
+          and target.widgets()[-1]['id'] == second + '.w2' and target.widgets()[-1]['low'] == 3)
+    check('drag rows: moving a filtered row applies nothing and keeps its original ownership',
+          source.subsetString() == subset and bool(controller.modules()[0]['applied'])
+          and not controller.modules()[1]['applied'])
+    sections.open_section(tab.host_id())
+    d.raise_()
+    d.activateWindow()
+    pump(300)
+    move_pointer(at(sections.bottom_rail.chip(tab.host_id())), at(sections.top_rail, x=8))
+    check('drag tabs: a custom chip can move to the upper stack and saves its position',
+          controller.modules()[0]['place'] == 'top' and tab.host_id() in sections.top_rail.sections(),
+          (controller.modules()[0]['place'], sections.top_rail.isVisible(),
+           sections._takes_section(tab.host_id(), 'top'), tuple(panels.detached())))
+    if tab.host_id() not in sections.top_rail.sections():
+        grab_window('custom_tabs_drag_failure')
+        return settled()
+    pump(200)
+    move_pointer(at(sections.top_rail.chip(tab.host_id())), at(iface.mapCanvas()))
+    check('drag tabs: dropping its chip on the map creates a detached panel', panels.panel(tab.host_id()) is not None)
+    for profile in ('normal', 'compact'):
+        apply_settings({'APP.DOCKWIDGET.UI_PROFILE': profile})
+        set_ui_profile(profile)
+        pump(250)
+        reference = d.pushButton_checkable_filtering_auto_current_layer
+        button = tab._views[first + '.w1'][0]
+        check('custom display: detached rows follow the ' + profile + ' panel profile',
+              importlib.import_module(f'{PACKAGE}.ui.config').UIConfig.get_profile_name() == profile
+              and button.minimumSize() == reference.minimumSize() and button.maximumSize() == reference.maximumSize()
+              and button.iconSize() == reference.iconSize() and tab.keys.width() == d.widget_filtering_keys.width(),
+              (button.size(), reference.size(), button.iconSize(), reference.iconSize()))
+    own_panel = panels.panel(tab.host_id())
+    if own_panel is not None:
+        own_panel.setFloating(True)
+        own_panel.move(700, 160)
+        own_panel.resize(420, 400)
+        panel.raise_()
+        own_panel.raise_()
+        pump(200)
+        move_pointer(at(tab._views[first + '.w3'][0]), at(panel.rail.chip(target.host_id())))
+        check('drag rows: a tab chip accepts a complete row from another panel',
+              len(tab.widgets()) == 1 and len(target.widgets()) == 3)
+    saved = store.read_modules()
+    path = os.path.join(tempfile.mkdtemp(), 'drag_tabs.qgz')
+    reopened = QgsProject()
+    check('drag rows: row order, destination IDs and tab positions travel with the project',
+          project.write(path) and reopened.read(path) and store.read_modules(reopened) == saved)
+    sections.open_section(tab.host_id())
+    tab.buttons['unfilter'].click()
+    check('drag rows: the original tab can still release its applied filter after a transfer', source.subsetString() == '')
+    grab_window('custom_tabs_drag')
+    project.clear()
+    apply_settings({'APP.DOCKWIDGET.SECTION_HEIGHT': old_height, 'APP.DOCKWIDGET.UI_PROFILE': old_profile})
+    window.setGeometry(previous_geometry)
+    return settled()
+
+
+def s_modules_profiles():
+    project.clear()
+    source = QgsVectorLayer(M['zones'] + '|layername=zones', 'Objets', 'ogr')
+    project.addMapLayer(source)
+    d = dock()
+    controller = d._fm_modules
+    original = importlib.import_module(f'{PACKAGE}.ui.config').UIConfig.get_profile_name()
+    module_id = controller.create('Profil', widget=dict(kind='stat', layer=source.id()))
+    tab = controller.tab(module_id)
+    d._fm_panels.detach(tab.host_id())
+    for profile in ('normal', 'compact'):
+        set_ui_profile(profile)
+        pump(300)
+        reference = d.pushButton_checkable_filtering_auto_current_layer
+        button = tab._views[module_id + '.w1'][0]
+        check('custom profiles: the configuration applies ' + profile + ' to a detached custom panel',
+              importlib.import_module(f'{PACKAGE}.ui.config').UIConfig.get_profile_name() == profile
+              and button.minimumSize() == reference.minimumSize() and button.maximumSize() == reference.maximumSize()
+              and button.iconSize() == reference.iconSize() and tab.keys.width() == d.widget_filtering_keys.width(),
+              (button.size(), reference.size(), button.iconSize(), reference.iconSize()))
+    set_ui_profile(original)
+    project.clear()
+    return settled()
+
+
+def s_modules_shared_actions():
+    """Custom tabs borrow the original buttons, their placement, history and shortcuts."""
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    rows = importlib.import_module(f'{PACKAGE}.adapters.modules.rows')
+    project.clear()
+    pump(200)
+    source = QgsVectorLayer(M['zones'] + '|layername=zones', 'Objets métier', 'ogr')
+    project.addMapLayer(source)
+    d = dock()
+    controller, sections, panels = d._fm_modules, d._fm_sections, d._fm_panels
+    original = {name: getattr(d, name) for name in FILTERING_ACTIONS if getattr(d, name, None) is not None}
+    modules = []
+    for title in ('Chambres', 'Câbles'):
+        module = model.make_module(modules, title)
+        modules.append(module)
+        row = rows.create_row(modules, module['id'], 'range', layer=source.id(), field='fid')
+        row.update(low=2) if module['id'] == 'm1' else row.update(high=3)
+        modules = model.with_row(modules, module['id'], row)
+    controller.save(modules)
+    manager = d._action_bar_manager
+    position = manager.get_position()
+
+    def unique():
+        return all(getattr(d, name) is button and sum(w.objectName() == name for w in QApplication.allWidgets()) == 1
+                   for name, button in original.items())
+
+    for place in ('bottom', 'top', 'left', 'right', 'sections'):
+        manager.set_position(place)
+        sections.open_section('module_m1')
+        pump(80)
+        check('shared actions: original buttons stay unique at ' + place, unique()
+              and controller.active_id() == 'm1' and d.pushButton_action_filter.isEnabled())
+        if place == 'sections':
+            check('shared actions: the custom section uses the normal section bar',
+                  d.pushButton_action_filter.parentWidget() is manager.section_bars().frame('module_m1')
+                  and not d.frame_actions.isVisible())
+        sections.open_section('filtering')
+        pump(60)
+        check('shared actions: FILTERING gets its original actions back at ' + place,
+              unique() and controller.active_id() is None and d.pushButton_action_filter.isEnabled())
+
+    controller.move('m1', 'top')
+    sections.open_section('filtering')
+    sections.open_section('module_m1')
+    pump(150)
+    check('shared actions: a custom tab in the upper stack has the same original actions', unique()
+          and controller.active_id() == 'm1' and d.pushButton_action_filter.isVisible())
+    controller.move('m1', 'bottom')
+    stacked = sections.stacked
+    sections.set_stacked(True)
+    sections.open_section('module_m1')
+    pump(100)
+    check('shared actions: stacked headers also use the original actions', unique()
+          and controller.active_id() == 'm1' and d.pushButton_action_filter.isVisible())
+    sections.set_stacked(stacked)
+    sections.open_section('module_m1')
+    pump(100)
+    d.pushButton_action_filter.click()
+    pump(100)
+    check('shared actions: original Filter runs the active first tab', source.featureCount() == 4)
+    sections.open_section('module_m2')
+    pump(100)
+    check('shared actions: Undo switches to the second tabs own history', not d.pushButton_action_undo_filter.isEnabled())
+    d.pushButton_action_filter.click()
+    pump(100)
+    check('shared actions: original Filter now serves the second tab', source.featureCount() == 2)
+    history = d._controller_integration.history_controller
+    compare = d._controller_integration.compare_controller
+    check('shared actions: history and Compare follow the same tab as Undo', history.focus().source == 'Câbles'
+          and d.pushButton_action_compare.isEnabled() and bool(compare.last_operation().states)
+          and compare.last_operation().states[0].subset == '"fid" >= 2')
+    d._on_undo_shortcut()
+    check('shared actions: Ctrl+Z walks the active tabs history', source.featureCount() == 4)
+    d._on_redo_shortcut()
+    check('shared actions: Ctrl+Y restores that tabs filter', source.featureCount() == 2)
+    d.pushButton_action_unfilter.click()
+    check('shared actions: original Unfilter releases only the active tabs criterion', source.featureCount() == 4)
+
+    check('shared actions: a custom tab can detach', panels.detach('module_m2'))
+    sections.open_section('module_m2')
+    pump(150)
+    module_panel = panels.panel('module_m2')
+    check('shared actions: a detached custom tab carries the original buttons', unique()
+          and module_panel.isAncestorOf(d.pushButton_action_filter))
+    d.pushButton_action_filter.click()
+    check('shared actions: detached buttons still filter that tab', source.featureCount() == 2)
+    sections.open_section('module_m1')
+    pump(100)
+    check('shared actions: choosing another tab transfers the buttons without a duplicate', unique()
+          and not module_panel.isAncestorOf(d.pushButton_action_filter) and controller.active_id() == 'm1')
+    sections.open_section('module_m2')
+    pump(100)
+    check('shared actions: the detached tab can borrow them again', unique()
+          and module_panel.isAncestorOf(d.pushButton_action_filter))
+    check('shared actions: FILTERING can also detach', panels.detach('filtering'))
+    sections.open_section('filtering')
+    pump(150)
+    filtering_panel = panels.panel('filtering')
+    check('shared actions: the original FILTERING panel takes the same buttons back', unique()
+          and controller.active_id() is None and filtering_panel.isAncestorOf(d.pushButton_action_filter))
+    sections.open_section('module_m2')
+    pump(100)
+    check('shared actions: two detached panels never duplicate the controls', unique()
+          and module_panel.isAncestorOf(d.pushButton_action_filter)
+          and not filtering_panel.isAncestorOf(d.pushButton_action_filter))
+    grab_window('custom_tabs_shared_actions')
+    panels.attach('filtering')
+    panels.attach('module_m2')
+    sections.open_section('module_m2')
+    d.pushButton_action_unfilter.click()
+    sections.open_section('module_m1')
+    d.pushButton_action_unfilter.click()
+    check('shared actions: both tabs unfilter through the original button', source.featureCount() == 5)
+    manager.set_position(position)
+    project.clear()
+    pump(150)
+    check('shared actions: closing the project leaves the original controls intact', unique()
+          and controller.active_id() is None)
+    check('shared actions: the shared bar has a working layout after every button returns', position == 'sections'
+          or all(d.frame_actions.layout().indexOf(button) >= 0 for button in original.values()))
+    return settled()
+
+
+STEPS.insert(-1, s_modules_shared_actions)
 
 
 def s_modules_workflow():
@@ -9418,7 +9787,7 @@ if os.environ.get('FM_ONLY') == 'sections':  # the buttons under their section, 
 if os.environ.get('FM_ONLY') == 'custom_sections':
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_custom_sections, s_finish]
 if os.environ.get('FM_ONLY') == 'modules':
-    STEPS = [s_setup, s_open_plugin, s_dock_ready, s_modules, s_modules_workflow, s_finish]
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, s_modules, s_modules_manual, s_modules_shared_actions, s_modules_workflow, s_finish]
 if os.environ.get('FM_ONLY') == 'sections_startup':  # the same, as the dock finds them when it opens
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_section_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'welcome':  # the tour and the layout step of the setup alone

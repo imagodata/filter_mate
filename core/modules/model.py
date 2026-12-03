@@ -125,7 +125,12 @@ def _read_module(value):
             break
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
-            "rows": rows, "applied": _applied(value.get("applied"))}
+            "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value)}
+
+
+def _applied_settings(module):
+    stamp = module.get("applied_settings")
+    return {"applied_settings": stamp} if isinstance(stamp, str) and re.fullmatch(r"[0-9a-f]{16}", stamp) else {}
 
 
 def _invalid_constant(value):
@@ -180,6 +185,18 @@ def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_
             "rows": [], "applied": {}}
 
 
+def copy_module(modules, module_id: str, title: str, place=None, icon=None) -> Dict[str, Any]:
+    """Copy a tab's controls with fresh IDs, without claiming its filters or history."""
+    source = modules[_index(modules, module_id)]
+    copied = make_module(modules, title, source["place"] if place is None else place,
+                         source["icon"] if icon is None else icon)
+    for row in source["rows"]:
+        candidate = _copy(row)
+        candidate["id"] = new_row_id(copied)
+        copied["rows"].append(candidate)
+    return with_module([], copied)[0]
+
+
 def _index(modules, module_id):
     for index, module in enumerate(modules):
         if module["id"] == module_id:
@@ -200,7 +217,8 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
         raise ModuleError(f"A tab can hold at most {MAX_ROWS} rows.")
     cleaned = {"id": module_id, "title": _title(module.get("title")),
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
-               "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied"))}
+               "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
+               **_applied_settings(module)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
         raise ModuleError("Row ids must be unique within a tab.")
     result = _copy(list(modules))
@@ -276,6 +294,23 @@ def without_row(modules, row_id: str) -> List[Dict[str, Any]]:
     rows = result[_index(result, module["id"])]["rows"]
     rows[:] = [row for row in rows if row["id"] != row_id]
     return result
+
+
+def moved_row(modules, row_id: str, target_id: str, position: int) -> List[Dict[str, Any]]:
+    """Move a complete row, retaining applied ownership until each tab is filtered again."""
+    source, row = find_row(modules, row_id)
+    target = modules[_index(modules, target_id)]
+    if source["id"] != target_id:
+        if len(target["rows"]) >= MAX_ROWS:
+            raise ModuleError(f"A tab can hold at most {MAX_ROWS} rows.")
+        kind = kinds.get(row.get("kind"))
+        if kind is not None and kind.role == kinds.FIELD and any(
+                kinds.get(other.get("kind")) is not None and kinds.get(other["kind"]).role == kinds.FIELD
+                and (other.get("layer_id"), other.get("field")) == (row.get("layer_id"), row.get("field"))
+                for other in target["rows"]):
+            raise ModuleError("A row of this tab already filters this field of this layer.")
+        row["id"] = new_row_id(target)
+    return with_row(without_row(modules, row_id), target_id, row, position)
 
 
 def section_key(module_id: str) -> str:

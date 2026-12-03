@@ -89,6 +89,46 @@ def test_a_layer_change_cancels_once_validated_and_validates_the_buffer():
     assert prepare[0] < cancel[0] < reload_widgets[0] < validation[0]
 
 
+@pytest.mark.parametrize("phase,replaced", [("exploring_groupbox_init", False),
+                                          ("_reconnect_layer_signals", False),
+                                          ("_reconnect_layer_signals", True)])
+def test_project_close_during_a_widget_refresh_retires_the_layer_change_quietly(phase, replaced):
+    class Layer:
+        deleted = False
+        def id(self):
+            if self.deleted:
+                raise RuntimeError("wrapped C/C++ object has been deleted")
+            return "L"
+        def name(self):
+            return self.id()
+    layer = Layer()
+    dock = types.SimpleNamespace(_updating_current_layer=False, _filtering_in_progress=False, _plugin_busy=False,
+                                 _controller_integration=None, current_layer=layer, PROJECT_LAYERS={"L": {}}, widgets={},
+                                 _last_layer_change=("newer", 0, False),
+                                 _ensure_valid_current_layer=lambda value: value,
+                                 _note_unregistered_vector_pick=lambda *args: False,
+                                 _validate_and_prepare_layer=lambda value: (True, value, {}))
+    for name in ("_reset_selection_tracking_for_layer", "_cancel_pending_expression_change", "_reset_layer_expressions",
+                 "_synchronize_layer_widgets", "_reload_exploration_widgets", "exploring_groupbox_init",
+                 "_update_exploring_buttons_state", "_update_buffer_validation", "_reconnect_layer_signals",
+                 "_run_layer_change_after_update"):
+        setattr(dock, name, MagicMock())
+    dock._disconnect_layer_signals = lambda: []
+    def retire(*args):
+        if replaced:
+            dock.current_layer = Layer()
+        else:
+            layer.deleted = True
+    setattr(dock, phase, retire)
+    logger = MagicMock()
+    handler = _bound("current_layer_changed", dock, QgsVectorLayer=Layer, logger=logger,
+                     perf_mark_start=lambda *args, **kwargs: None, perf_mark_end=lambda *args, **kwargs: None)
+    handler(layer)
+    logger.error.assert_not_called()
+    assert dock._last_layer_change == ("newer", 0, False) and not dock._updating_current_layer
+    dock._run_layer_change_after_update.assert_called_once_with(layer)
+
+
 class _Layer:
     def isValid(self):
         return True

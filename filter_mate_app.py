@@ -2674,6 +2674,10 @@ class FilterMateApp:
         redo_btn = getattr(self.dockwidget, 'pushButton_action_redo_filter', None)
         if not undo_btn or not redo_btn: return
 
+        modules = getattr(self.dockwidget, '_fm_modules', None)
+        if modules is not None and modules.update_actions() is True:
+            return
+
         # AGENT open: the buttons walk the steps of the agent, whatever section is open below.
         if self.dockwidget.agent_has_focus():
             self.dockwidget.show_agent_undo_state(undo_btn, redo_btn)

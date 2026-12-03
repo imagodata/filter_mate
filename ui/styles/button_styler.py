@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, List
 import logging
 import re
 
-from qgis.PyQt.QtWidgets import QPushButton, QToolButton, QAbstractButton, QSizePolicy
+from qgis.PyQt.QtWidgets import QPushButton, QToolButton, QAbstractButton, QSizePolicy, QWidget
 from qgis.PyQt.QtCore import Qt, QSize
 
 from .base_styler import StylerBase
@@ -210,6 +210,7 @@ class ButtonStyler(StylerBase):
         for name in ('widget_exploring_keys', 'widget_filtering_keys', 'widget_exporting_keys'):
             if hasattr(self.dockwidget, name):
                 key_containers.append(getattr(self.dockwidget, name))
+        key_containers.extend(self.dockwidget.findChildren(QWidget, 'widget_module_keys'))
 
         from ..cursors import set_cursor_intent
 

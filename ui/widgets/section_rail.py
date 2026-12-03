@@ -69,7 +69,7 @@ def format_order(order: Iterable[str]) -> str:
 
 def _rail_class():
     """The widget, made when Qt is there (the rules above are read without it)."""
-    from qgis.PyQt.QtCore import QEvent, QMimeData, QObject, QPoint, QSize, Qt, pyqtSignal
+    from qgis.PyQt.QtCore import QEvent, QMimeData, QObject, QPoint, QSize, Qt, QTimer, pyqtSignal
     from qgis.PyQt.QtGui import QDrag
     from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget
 
@@ -151,6 +151,11 @@ def _rail_class():
             self._trailer: Any = None
             self._dragging = False
             self._retired: List[Any] = []  # chips that left while one of them was dragged: deleted once it ends
+            self._row_hover = None
+            self._row_timer = QTimer(self)
+            self._row_timer.setSingleShot(True)
+            self._row_timer.setInterval(350)
+            self._row_timer.timeout.connect(self._open_row_target)
             self.setProperty(TAKES_SECTIONS, True)
             self.setFixedHeight(RAIL_HEIGHT)
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -231,6 +236,15 @@ def _rail_class():
                 self._row.addWidget(self._trailer)
             return self._trailer
 
+        def add_action(self, text: str, tooltip: str) -> Any:
+            """An action beside the chips, outside their order and drag handling."""
+            button = QPushButton(text, self)
+            button.setToolTip(tooltip)
+            button.setAccessibleName(tooltip)
+            button.setFixedHeight(RAIL_HEIGHT)
+            self._row.addWidget(button)
+            return button
+
         def refresh_icons(self, dark: Optional[bool] = None) -> None:
             """The icons in the color of the theme (``dark`` when the caller knows it before the dock does)."""
             dark = bool(self._dark()) if dark is None else bool(dark)
@@ -276,6 +290,7 @@ def _rail_class():
             chip.setObjectName(CHIP_NAME)
             chip.setProperty("fm_section", key)
             chip.setCheckable(True)
+            chip.setAcceptDrops(True)
             chip.setCursor(Qt.CursorShape.PointingHandCursor)
             chip.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             chip.setToolTip(TITLES[key])
@@ -310,6 +325,41 @@ def _rail_class():
 
         def _on_chip_event(self, chip: Any, event: Any) -> bool:
             kind = event.type()
+            if kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove, QEvent.Type.Drop):
+                key = self.dragged_key(event.mimeData())
+                if key is not None and self.takes(key, event.source()):
+                    if kind == QEvent.Type.Drop:
+                        point = event.position().toPoint() if hasattr(event, "position") else event.pos()
+                        self.drop(key, chip.mapTo(self, point).x(), event.source())
+                    event.setDropAction(Qt.DropAction.MoveAction)
+                    event.accept()
+                    return True
+                from .module_rows_drag import RowDrag
+                row_id = RowDrag.row_id(event.mimeData())
+                if row_id:
+                    controller = getattr(getattr(self._icons, "dockwidget", None), "_fm_modules", None)
+                    key = chip.property("fm_section")
+                    target = controller.tab(key[7:]) if controller is not None and key.startswith("module_") else None
+                    source = event.source()
+                    if target is None or not controller.can_move_row(source, target, row_id):
+                        return False
+                    if kind == QEvent.Type.Drop:
+                        self._row_timer.stop()
+                        self._row_hover = None
+                        index = len(target.widgets())
+                        if source._row_drag.running:
+                            source._row_drag._handoff = target._row_drag, row_id, index
+                        else:
+                            target._row_drag.queue(source, row_id, index)
+                    elif self._row_hover != (source, target, row_id):
+                        self._row_hover = source, target, row_id
+                        self._row_timer.start()
+                    event.setDropAction(Qt.DropAction.MoveAction)
+                    event.accept()
+                    return True
+            elif kind == QEvent.Type.DragLeave:
+                self._row_timer.stop()
+                self._row_hover = None
             if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
                 self._press = (chip, event.pos())
             elif kind == QEvent.Type.MouseButtonRelease:
@@ -320,6 +370,13 @@ def _rail_class():
                     self._drag(chip)
                     return True
             return False
+
+        def _open_row_target(self):
+            if self._row_hover is None:
+                return
+            source, target, row_id = self._row_hover
+            if target.accepts_row(source, row_id):
+                self.chosen.emit(target.host_id())
 
         def _drag(self, chip: Any) -> None:
             key = chip.property("fm_section")

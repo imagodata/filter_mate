@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import time
+from dataclasses import replace
 from typing import List, Optional
 
 from qgis.core import QgsProject
@@ -423,7 +424,10 @@ class HistoryController(QObject):
         from ...core.services.cross_filter_service import get_cross_filter_service
         history = get_cross_filter_service().history
         for key in history.sources():
-            groups.append(cross_items(key, history.undo_stack(key), history.redo_stack(key), self._name))
+            items = cross_items(key, history.undo_stack(key), history.redo_stack(key), self._name)
+            if key.startswith("filtermate_module:"):
+                items = [replace(item, kind=KIND_VECTOR) for item in items]
+            groups.append(items)
         from ...adapters.agent.turn_checkpoint import HISTORY_KEY
         from ...adapters.public_api.operations import _api_service
         agent = _api_service().history
@@ -489,6 +493,17 @@ class HistoryController(QObject):
         (``_with_agent_turns``). The rule of the buttons, of a click and of Ctrl+Z / Ctrl+Y
         (``FilterMateDockWidget.undo_walks_agent``)."""
         dock = self._dock
+        modules = getattr(dock, "_fm_modules", None)
+        owns = getattr(modules, "owns_actions", None)
+        if callable(owns) and owns() is True:
+            module_id = modules.active_id()
+            from ...core.modules.model import history_key
+            from ...core.services.cross_filter_service import get_cross_filter_service
+            history = get_cross_filter_service().history
+            key = history_key(module_id)
+            undo, redo = history.undo_stack(key), history.redo_stack(key)
+            title = next((tab["title"] for tab in modules.modules() if tab["id"] == module_id), module_id)
+            return UndoFocus(KIND_VECTOR, undo[-1:], redo[-1:], len(undo), len(redo), title)
         agent_focus = getattr(dock, "agent_has_focus", None)
         if callable(agent_focus) and agent_focus():
             return self._agent_focus()

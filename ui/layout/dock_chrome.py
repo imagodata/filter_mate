@@ -23,7 +23,7 @@ from .section_registry import KeysView, REGISTRY, Section
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QPainter, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import (
-    QAbstractButton, QComboBox, QDockWidget, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+    QAbstractButton, QComboBox, QDockWidget, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 logger = logging.getLogger("FilterMate")
@@ -332,7 +332,7 @@ class DockSections(QObject):
         self.on_opened = None  # called when what the stacks show open may have changed (whoever changed it)
         self.on_reordered = None  # the project owns the order of its custom tabs
         from ..widgets.section_rail import make_rail
-        self.top_rail = make_rail(self.top, accepts=lambda key: key in TOP_KEYS and key in self.detached,
+        self.top_rail = make_rail(self.top, accepts=lambda key: self._takes_section(key, "top"),
                                   dark=self._dark, icons=getattr(dock, "_icon_manager", None))
         self.top_rail.setObjectName("widget_section_rail_top")
         self._top_layout.addWidget(self.top_rail)
@@ -341,7 +341,7 @@ class DockSections(QObject):
         self.top.show()  # QSplitter.replaceWidget leaves the new widget hidden
         self.top_rail.chosen.connect(self._on_top_chip)
         self.top_rail.reordered.connect(lambda _order: self._save_orders())
-        self.top_rail.dropped_in.connect(self._on_dropped_in)
+        self.top_rail.dropped_in.connect(lambda key, index: self._on_dropped_in(key, index, "top"))
         self.top_rail.dropped_out.connect(self._on_dropped_out)
         self.top_rail.menu_requested.connect(self._on_chip_menu)
         self.top_rail.set_sections(["exploring"])
@@ -361,7 +361,7 @@ class DockSections(QObject):
         self._share = _saved_share()
         self._left = None  # (share, heights of the two stacks) as the user left the handle, until the dock is resized
         self.bottom_rail = make_rail(self._toolbox.parentWidget(),
-                                     accepts=lambda key: key in BOTTOM_KEYS and key in self.detached, dark=self._dark,
+                                     accepts=lambda key: self._takes_section(key, "bottom"), dark=self._dark,
                                      icons=getattr(dock, "_icon_manager", None))
         self.bottom_rail.setObjectName("widget_section_rail_bottom")
         holder = _layout_holding(self._toolbox.parentWidget(), self._toolbox) if self._toolbox.parentWidget() else None
@@ -370,7 +370,7 @@ class DockSections(QObject):
             holder.setSpacing(STACK_GAP)
         self.bottom_rail.chosen.connect(self._on_bottom_chip)
         self.bottom_rail.reordered.connect(lambda _order: self._save_orders())
-        self.bottom_rail.dropped_in.connect(self._on_dropped_in)
+        self.bottom_rail.dropped_in.connect(lambda key, index: self._on_dropped_in(key, index, "bottom"))
         self.bottom_rail.dropped_out.connect(self._on_dropped_out)
         self.bottom_rail.menu_requested.connect(self._on_chip_menu)
         from ..widgets.section_rail import parse_order
@@ -568,9 +568,12 @@ class DockSections(QObject):
             return
         self.open_top(key)
 
-    def _told_open(self) -> None:
+    def _told_open(self, key=None) -> None:
         """Another section may be open, or none: the panels compare it with what was (a click on the open chip
         changes nothing) and size the dock again when it changed."""
+        modules = getattr(self._dock, "_fm_modules", None)
+        if modules is not None:
+            modules.section_opened(self.bottom_key() if key is None else key)
         if self.on_opened is not None:
             self.on_opened()
         unfilter_menu = getattr(self._dock, "_unfilter_menu", None)  # its button is read again with the sections
@@ -650,10 +653,26 @@ class DockSections(QObject):
         if self.on_menu is not None:
             self.on_menu(key, place)
 
-    def _on_dropped_in(self, key: str, index: int) -> None:
+    def _takes_section(self, key, stack):
+        if key in (TOP_KEYS if stack == "top" else BOTTOM_KEYS) and key in self.detached:
+            return True
+        modules = getattr(self._dock, "_fm_modules", None)
+        return bool(modules is not None and modules.can_move_section(key))
+
+    def _on_dropped_in(self, key: str, index: int, stack=None) -> None:
         """The chip of a section apart was dropped on the rail of its stack: the section comes back, there."""
         if self.on_dropped is None:
             return
+        section = REGISTRY.get(key)
+        if section is not None and section.custom and stack is not None and section.stack != stack:
+            modules = getattr(self._dock, "_fm_modules", None)
+            if modules is None or not modules.can_move_section(key):
+                return
+            try:
+                modules.move(key[len("module_"):], stack)
+            except ValueError as exc:
+                logger.warning("Section not moved: %s", exc)
+                return
         self.on_dropped(key, index)
         rail = self.top_rail if key in TOP_KEYS else self.bottom_rail
         rail.move(key, index)
@@ -711,6 +730,12 @@ class DockSections(QObject):
             if section.stack == "bottom":
                 if self._toolbox.currentWidget() is page:
                     self._toolbox.setCurrentWidget(self._nothing)
+                viewport = page.parentWidget()
+                area = viewport.parentWidget() if viewport is not None else None
+                if isinstance(area, QScrollArea) and area.widget() is page:
+                    # QToolBox.removeItem keeps its scroll area alive until DeferredDelete, with a pointer
+                    # to the page. A rapid move out and back lets two areas resize the same page recursively.
+                    area.takeWidget()
                 self._toolbox.removeItem(self._toolbox.indexOf(page))
             else:
                 self._top_layout.removeWidget(page)
@@ -780,6 +805,7 @@ class DockSections(QObject):
             self.open_top(key)
         else:
             self._toolbox.setCurrentWidget(self._pages[key])
+        self._told_open(key)
         return True
 
     def add_agent(self, page: QWidget) -> QLabel:
@@ -864,7 +890,7 @@ class DockSections(QObject):
                 request.emit()
             except (RuntimeError, TypeError):
                 pass
-        self._told_open()
+        self._told_open(key)
 
     def _on_top_chip(self, key: str) -> None:
         """A click on the chip of a folded section opens it; on the open one, it leaves it open: one section

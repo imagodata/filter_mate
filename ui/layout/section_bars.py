@@ -40,13 +40,17 @@ BAR_NAME = "frame_actions"  # the bars of the sections are named as the one bar:
 GAP = "gap"  # in the signature of a row, a growing gap
 
 
-def bar_plan(position: str, detached: Iterable[str] = (), off: Iterable[str] = ()) -> Dict[str, Tuple[str, ...]]:
+def bar_plan(position: str, detached: Iterable[str] = (), off: Iterable[str] = (),
+             filter_owner: str = "filtering") -> Dict[str, Tuple[str, ...]]:
     """Which bar holds each button: ``{section: names}`` for the sections that carry theirs, and ``ONE_BAR`` for the
     buttons left to the bar for all. Every section carries its own with ``sections``; a detached one always does.
     A section turned ``off`` (``APP.OPTIONS.<NAME>.enabled``) carries none: its buttons that stay in use (Undo,
     Redo and Compare walk the steps of the agent and open the history) are in the bar for all."""
     apart, gone = set(detached), set(off)
-    plan = {key: names for key, names in SECTION_BUTTONS.items()
+    groups = dict(SECTION_BUTTONS)
+    if filter_owner != "filtering":
+        groups[filter_owner] = groups.pop("filtering")
+    plan = {key: names for key, names in groups.items()
             if key not in gone and (position == SECTIONS_POSITION or key in apart)}
     lent = {name for names in plan.values() for name in names}
     plan[ONE_BAR] = tuple(name for name in ACTION_ORDER if name not in lent)
@@ -54,12 +58,13 @@ def bar_plan(position: str, detached: Iterable[str] = (), off: Iterable[str] = (
 
 
 def one_bar_serves(names: Iterable[str], open_key: Optional[str], off: Iterable[str] = (),
-                   agent: bool = False) -> bool:
+                   agent: bool = False, filter_owner: str = "filtering") -> bool:
     """The bar for all is worth its room, once a section took its buttons to its own panel: one of the buttons
     left in it (``names``: those it shows, not the ones hidden with a section turned off) serves. A button serves
     while its section is the one open below, when its section is turned off (what stays of FILTERING: Undo, Redo
     and Compare) and, for these three, while ``agent`` walks its steps."""
     owners = {name: key for key, group in SECTION_BUTTONS.items() for name in group}
+    owners.update({name: filter_owner for name in SECTION_BUTTONS["filtering"]})
     gone = set(off)
     for name in names:
         key = owners.get(name)
@@ -137,7 +142,10 @@ class SectionBars:
     def prepare(self, position: str, detached: Iterable[str] = (), off: Iterable[str] = ()) -> None:
         """The plan for ``position``: the buttons a section no longer carries leave its row, on their way to the one
         bar (``settle`` puts them there, unless the manager rebuilt it with them in between)."""
-        self._plan = bar_plan(position, detached, off)
+        from .action_context import active_module_id
+        module_id = active_module_id(self._dock)
+        self._filter_owner = "module_" + module_id if module_id else "filtering"
+        self._plan = bar_plan(position, detached, off, self._filter_owner)
         self._position, self._off = position, tuple(off)
         one_bar = getattr(self._dock, BAR_NAME, None)
         for key, frame in self._frames.items():
@@ -154,8 +162,9 @@ class SectionBars:
     def settle(self) -> None:
         """Every section of the plan has its buttons in its row; those left go to the one bar, in its order."""
         try:
-            for key in SECTION_BUTTONS:
-                names = self._plan.get(key)
+            for key, names in self._plan.items():
+                if key == ONE_BAR:
+                    continue
                 if names:
                     self._fill(self._ensure_frame(key), self._buttons(names))
             self._return_parked()
@@ -179,6 +188,9 @@ class SectionBars:
 
     def frame(self, key: str) -> Any:
         return self._frames.get(key)
+
+    def filter_owner(self):
+        return getattr(self, "_filter_owner", "filtering")
 
     # --- a button that comes by another hand ---------------------------------------
 
@@ -353,13 +365,16 @@ class SectionBars:
         button, and once a section took its own to a panel, while one of those left acts."""
         open_key = self.open_key()
         agent = self._agent_walks()
+        filter_owner = getattr(self, "_filter_owner", "filtering")
+        custom = filter_owner.startswith("module_")
         for key, frame in self._frames.items():
             carries = bool(self._plan.get(key)) and any(not button.isHidden() for button in
                                                          self._buttons(self._plan[key]))
             # With AGENT open and another section open below, that section keeps the row: two bars side by side
             # would not fit, and the steps of the agent are undone from its thread too.
             for_agent = agent and key == "filtering" and open_key in (None, "filtering")
-            frame.setVisible(carries and (key in self._hosted or key == open_key or for_agent))
+            frame.setVisible(carries and (key in self._hosted or key == open_key or for_agent
+                                           or (custom and key == filter_owner)))
         one_bar = getattr(self._dock, BAR_NAME, None)
         if one_bar is None:
             return
@@ -370,7 +385,8 @@ class SectionBars:
                      and not _hidden_by_code(getattr(self._dock, name))]
             comes_and_goes = self._position == "bottom"  # elsewhere it would move what is under or beside it
             one_bar.setVisible(bool(names) and (not comes_and_goes
-                                                or one_bar_serves(names, open_key, self._off, agent)))
+                                                or one_bar_serves(names, filter_owner if custom else open_key,
+                                                                  self._off, agent, filter_owner)))
         elif self._managed_one_bar:  # every button is back: the bar as it was
             self._managed_one_bar = False
             one_bar.setVisible(True)

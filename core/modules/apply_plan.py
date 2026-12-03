@@ -1,5 +1,6 @@
 """Compile an enabled tab to spatial steps and field conditions, without QGIS."""
 from dataclasses import dataclass
+import json
 
 from . import kinds
 from .cross import fingerprint
@@ -36,3 +37,16 @@ def status(module, subsets):
         return "none"
     return "applied" if all(layer_id in subsets and fingerprint(subsets[layer_id]) == state["print"]
                             for layer_id, state in applied.items()) else "changed"
+
+
+def settings(module):
+    """Fingerprint effective criteria, excluding display metadata and indicator rows."""
+    prepared = plan(module, json.dumps, json.dumps)
+    spatial = [{key: value for key, value in row.items()
+                if key not in ("id", "title", "icon", "layer_name", "display", "on")}
+               for row in prepared.cross]
+    for row in spatial:
+        row["targets"] = [{"layer_id": target["layer_id"], "centroid": target.get("centroid", False)}
+                          for target in row["targets"]]
+    conditions = {key: sorted(value) for key, value in prepared.conditions.items()}
+    return fingerprint(json.dumps(dict(cross=spatial, conditions=conditions), sort_keys=True))
