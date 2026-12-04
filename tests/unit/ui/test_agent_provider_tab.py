@@ -86,6 +86,18 @@ def _models(dialog):
     return [dialog.model.itemText(index) for index in range(dialog.model.count())]
 
 
+def test_haiku_optimization_is_opt_in_and_available_only_for_its_model():
+    dialog = _dialog('anthropic', model='claude-haiku-5-5')
+    assert dialog.haiku_optimized.isEnabled() and not dialog.haiku_optimized.isChecked()
+    dialog.haiku_optimized.setChecked(True)
+    dialog.model.setEditText('claude-sonnet-5-5')
+    assert not dialog.haiku_optimized.isEnabled()
+    dialog.model.setEditText('claude-haiku-5-5')
+    assert dialog.haiku_optimized.isEnabled() and dialog.haiku_optimized.isChecked()
+    dialog.preset.setCurrentIndex(dialog.preset.findData('openai'))
+    assert not dialog.haiku_optimized.isEnabled()
+
+
 def _hidden(dialog, widget):
     return not widget.isVisibleTo(dialog)
 

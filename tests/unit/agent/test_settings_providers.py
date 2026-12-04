@@ -71,3 +71,22 @@ def test_the_current_provider_of_the_settings():
     values = agent_settings.AgentSettings(preset="ollama", model="qwen3:8b", base_url="http://localhost:11434")
     entry = agent_settings.current_provider(values)
     assert (entry.preset, entry.model, entry.base_url) == ("ollama", "qwen3:8b", "http://localhost:11434")
+
+
+def test_cloud_reference_migrates_across_provider_switch_and_signout(fake_qgs_settings):
+    settings = agent_settings
+    origin = settings.target_of('filtermate_cloud', '')
+    assert origin == 'https://filtermate.cloud'
+    prefix = 'filter_mate/agent/'
+    fake_qgs_settings.update({prefix + 'preset': 'filtermate_cloud', prefix + 'authcfg': 'old-cloud', prefix + 'key_target': origin})
+    assert settings.load_settings().authcfg == 'old-cloud'
+    settings.save_settings(settings.AgentSettings(preset='anthropic', authcfg='personal-key', key_target='https://api.anthropic.com'))
+    assert settings.cloud_ref(origin) == 'old-cloud'
+    settings.set_cloud_ref(origin, '')
+    assert settings.cloud_ref(origin) == ''
+    assert settings.load_settings().authcfg == 'personal-key'
+    settings.set_cloud_ref(origin, 'second-account')
+    settings.save_settings(settings.AgentSettings(preset='filtermate_cloud'))
+    assert settings.load_settings().authcfg == 'second-account'
+    assert fake_qgs_settings[prefix + 'authcfg'] == ''
+    assert settings.cloud_ref('https://other.invalid') == ''

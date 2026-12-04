@@ -14,7 +14,7 @@ import wave
 PACKAGE = 'faster-whisper==1.2.1'
 PACKAGES = (PACKAGE, 'av>=11,<19')  # PyAV 19 removed metadata_errors, still used by faster-whisper 1.2.1.
 REPOSITORY = 'Systran/faster-whisper-base'
-REVISION = 'ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66'
+REVISION = 'ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66'  # pragma: allowlist secret — public model revision
 STAMP = '\n'.join(PACKAGES) + '\n' + REVISION
 MODEL_FILES = ('config.json', 'model.bin', 'tokenizer.json', 'vocabulary.txt')
 MAX_AUDIO = 16000 * 120 * 2 + 44
@@ -35,7 +35,7 @@ def main(argv):
     root = Path(folder)
     sys.path.insert(0, str(root / 'packages'))
     os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
-    os.environ['HF_HUB_DISABLE_IMPLICIT_TOKEN'] = '1'
+    os.environ['HF_HUB_DISABLE_IMPLICIT_TOKEN'] = '1'  # nosec B105 - boolean environment flag to disable tokens
     # Plain HTTPS also works on networks that block the optional Xet/CAS transport.
     os.environ['HF_HUB_DISABLE_XET'] = '1'
     os.environ['HF_HOME'] = str(root / 'cache')

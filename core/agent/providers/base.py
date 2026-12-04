@@ -28,9 +28,10 @@ class ProviderConfig:
     base_url: str = ""
     api_key: str = field(default="", repr=False)
     max_tokens: int = 16000
-    effort: Optional[str] = None
+    effort: Optional[str] = None  # None uses the profile's default; '' explicitly uses the provider default.
     # Extra headers a server asks for besides the key (a proxy's own token, for instance).
     extra_headers: Mapping[str, str] = field(default_factory=dict, repr=False)
+    haiku_optimized: bool = False
 
 
 @dataclass(frozen=True)

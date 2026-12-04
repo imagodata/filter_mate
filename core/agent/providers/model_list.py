@@ -44,7 +44,7 @@ def listing_url(kind: str, base_url: str) -> str:
     base = base_url.rstrip("/")
     if kind == "ollama":
         return tags_url(base)
-    if kind == "anthropic":
+    if kind in ("anthropic", "filtermate_cloud"):
         return f"{base}/v1/models?limit={ANTHROPIC_PAGE_SIZE}"
     return f"{base}/models"
 

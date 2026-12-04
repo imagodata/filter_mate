@@ -142,8 +142,11 @@ SUMMARIES = {
 }
 
 
-def index_block(available: Sequence) -> str:
+def index_block(available: Sequence, compact: bool = False) -> str:
     """The index of the tools ``available`` (``ToolSpec`` with their ``summary``), in their order; "" without any."""
     if not available:
         return ""
+    if compact:
+        # The task's preoffer supplies full schemas; other capabilities remain discoverable by exact name.
+        return INDEX_TITLE + "\n" + ", ".join(tool.name for tool in available)
     return INDEX_TITLE + "".join(f"\n- {tool.name}: {tool.summary}" for tool in available)

@@ -38,6 +38,18 @@ def test_common_prefix_counts_characters(weight):
     assert weight.common_prefix("département 31", "département 32") == 13
 
 
+def test_optimized_haiku_sends_less_without_extra_calls_and_keeps_cache_reuse(weight):
+    plain = weight.replay()
+    optimized = weight.replay(haiku_optimized=True)
+    assert not plain.errors and not optimized.errors
+    assert len(plain.calls) == len(optimized.calls)
+    assert sum(call.sent for call in optimized.calls) < sum(call.sent for call in plain.calls) * .9
+    assert weight.estimated_cost(optimized.calls) < weight.estimated_cost(plain.calls)
+    assert weight.broken_starts(optimized.calls) == []
+    fresh = weight.next_conversation(optimized, haiku_optimized=True)
+    assert all(fresh[kind] >= fresh[kind + '_expected'] for kind in weight.KINDS)
+
+
 def _compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 

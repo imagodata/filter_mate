@@ -134,7 +134,7 @@ class FakeBridge:
 
 SETTINGS = types.SimpleNamespace(rules={}, preset="anthropic", model="m", ready=True,
                                  has_consent=True, send_values=True, expert_python=False, custom_sources="[]",
-                                 enabled_sources=[], memory=True)
+                                 enabled_sources=[], memory=True, haiku_optimized=False, optimized_haiku=False)
 
 
 def _module(monkeypatch, name, **attrs):

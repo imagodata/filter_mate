@@ -13,7 +13,9 @@ the same controls. In particular, chat aliases and unknown local models are omit
 from __future__ import annotations
 
 import re
-from typing import Tuple
+from typing import Optional, Tuple
+
+from ..haiku_optimization import DEFAULT_EFFORT
 
 _COMMON = ('low', 'medium', 'high')
 _CLAUDE_FULL = {
@@ -28,7 +30,7 @@ _CLAUDE_MAX = {'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-mythos-preview'}
 def effort_levels(preset: str, model: str) -> Tuple[str, ...]:
     """The selectable levels for this provider and model, without the default (empty string)."""
     name = str(model or '').strip().lower()
-    if preset == 'anthropic':
+    if preset in ('anthropic', 'filtermate_cloud'):
         name = re.sub(r'-(?:\d{8}|latest)$', '', name)
         if name in _CLAUDE_FULL:
             return _COMMON + ('xhigh', 'max')
@@ -55,6 +57,12 @@ def effort_levels(preset: str, model: str) -> Tuple[str, ...]:
     return ()
 
 
-def valid_effort(preset: str, model: str, value: str) -> str:
+def valid_effort(preset: str, model: str, value: Optional[str]) -> str:
     """A supported level, else the provider default; stale choices never reach a new model."""
     return value if isinstance(value, str) and value in effort_levels(preset, model) else ''
+
+
+def effective_effort(preset: str, model: str, value: Optional[str], *, haiku_optimized: bool) -> str:
+    """Resolve a saved level, with the empty string representing an explicit Automatic choice."""
+    fallback = DEFAULT_EFFORT if haiku_optimized and value != '' else ''
+    return valid_effort(preset, model, value) or fallback

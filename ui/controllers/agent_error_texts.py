@@ -64,7 +64,7 @@ def _minutes(seconds) -> int:
         return max(1, round(DEFAULT_WAIT_SECONDS / 60))
 
 
-def error_words(error: ProviderError, ollama: bool = False, model: str = "", address: str = "") -> ErrorWords:
+def error_words(error: ProviderError, ollama: bool = False, model: str = "", address: str = "", cloud: bool = False) -> ErrorWords:
     """The words and the button for a failure of the provider.
 
     ``ollama``: the provider is an Ollama (here or on another computer); ``model``: the model chosen; ``address``:
@@ -72,6 +72,8 @@ def error_words(error: ProviderError, ollama: bool = False, model: str = "", add
     """
     kind, reason = error.kind, error.reason
     model = (model or "").strip()
+    if cloud and kind == ERROR_AUTH:
+        return ErrorWords(_tr('Check your FilterMate session, subscription and selected model in the agent settings.'), '', SETTINGS)
     if kind == ERROR_AUTH:
         return ErrorWords(_tr("The provider refused the API key: check it in the agent settings."), "", SETTINGS)
     if kind == ERROR_QUOTA:

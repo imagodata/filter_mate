@@ -73,6 +73,15 @@ jobs:
             python3 /src/tests/qgis_headless/run_smoke.py /tmp/fm
             python3 /src/tests/qgis_headless/check_export_task_safety.py'
 
+    - name: FilterMate Cloud account in QGIS
+      if: ${{ !cancelled() && !matrix.pdal }}
+      env:
+        IMAGE: qgis/qgis:${{ matrix.image }}
+      run: |
+        docker run --rm --network none -v "$GITHUB_WORKSPACE:/src:ro" \
+          -e QT_QPA_PLATFORM=offscreen -e PYTHONDONTWRITEBYTECODE=1 \
+          "$IMAGE" timeout 90 python3 /src/tests/qgis_headless/check_cloud_account.py
+
     - name: Raster exploration (expressions, histograms and object selection)
       if: ${{ !cancelled() && !matrix.pdal && (matrix.image == 'ltr' || matrix.image == 'stable') }}
       env:

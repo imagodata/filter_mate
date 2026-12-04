@@ -1,0 +1,148 @@
+# -*- coding: utf-8 -*-
+"""Native OAuth/PKCE state and cloud credentials; pure Python, never written to QGIS settings."""
+from __future__ import annotations
+
+import base64
+from dataclasses import dataclass, field
+import hashlib
+import json
+import math
+import secrets
+import time
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+DEFAULT_URL = 'https://filtermate.cloud'
+
+
+def service_url(value: str) -> str:
+    value = str(value).strip().rstrip('/')
+    parsed = urlsplit(value)
+    if (not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment
+            or (parsed.scheme != 'https' and not (parsed.scheme == 'http' and parsed.hostname in ('127.0.0.1', '::1')))):
+        raise ValueError('FilterMate Cloud needs an HTTPS service address')
+    return value
+
+
+def _origin(value):
+    parsed = urlsplit(value)
+    return parsed.scheme, parsed.hostname, parsed.port
+
+
+@dataclass(frozen=True)
+class Discovery:
+    origin: str
+    issuer: str
+    authorization_endpoint: str
+    token_endpoint: str
+    client_id: str
+    scope: str = 'openid profile email'
+
+    @classmethod
+    def read(cls, value, origin):
+        origin = service_url(origin)
+        if not isinstance(value, dict) or value.get('api_url') != origin:
+            raise ValueError('The service identity does not match its address')
+        urls = [value.get(name, '') for name in ('issuer', 'authorization_endpoint', 'token_endpoint')]
+        for url in urls:
+            parsed = urlsplit(url)
+            if _origin(url) != _origin(origin) or parsed.username or parsed.password or parsed.query or parsed.fragment:
+                raise ValueError('The identity service must use the same secure origin')
+        client_id = value.get('client_id')
+        if not isinstance(client_id, str) or not 1 <= len(client_id) <= 200:
+            raise ValueError('Invalid native application identity')
+        if urls[1:] != [urls[0] + '/protocol/openid-connect/auth', urls[0] + '/protocol/openid-connect/token']:
+            raise ValueError('Unexpected identity endpoints')
+        return cls(origin, *urls, client_id)
+
+
+@dataclass(frozen=True)
+class Session:
+    origin: str
+    issuer: str
+    token_endpoint: str
+    client_id: str
+    access_token: str = field(repr=False)
+    refresh_token: str = field(repr=False)
+    expires_at: float
+
+    @classmethod
+    def from_tokens(cls, discovery, value, previous_refresh='', now=None):
+        lifetime = value.get('expires_in')
+        if (value.get('token_type', '').lower() != 'bearer' or not isinstance(lifetime, int)
+                or isinstance(lifetime, bool) or not 0 < lifetime <= 3600
+                or not isinstance(value.get('access_token'), str) or not value['access_token']):
+            raise ValueError('The identity provider returned an invalid session')
+        refresh = value.get('refresh_token', previous_refresh)
+        if not isinstance(refresh, str) or not refresh:
+            raise ValueError('A renewable session is required')
+        return cls(discovery.origin, discovery.issuer, discovery.token_endpoint, discovery.client_id,
+                   value['access_token'], refresh, (time.time() if now is None else now) + lifetime)
+
+    @classmethod
+    def load(cls, text, origin):
+        try:
+            value = json.loads(text)
+            session = cls(**value)
+            if service_url(session.origin) != service_url(origin):
+                raise ValueError('Wrong service address')
+            if _origin(session.token_endpoint) != _origin(session.origin) or _origin(session.issuer) != _origin(session.origin):
+                raise ValueError('Invalid identity endpoint')
+            if session.token_endpoint != session.issuer + '/protocol/openid-connect/token':
+                raise ValueError('Invalid token endpoint')
+            for url in (session.token_endpoint, session.issuer):
+                parsed = urlsplit(url)
+                if parsed.username or parsed.password or parsed.query or parsed.fragment:
+                    raise ValueError('Invalid identity endpoint')
+            if (not isinstance(session.access_token, str) or not session.access_token or not isinstance(session.refresh_token, str)
+                    or not session.refresh_token or not isinstance(session.client_id, str) or not 1 <= len(session.client_id) <= 200
+                    or not isinstance(session.expires_at, (int, float)) or isinstance(session.expires_at, bool)
+                    or not math.isfinite(session.expires_at)):
+                raise ValueError('Invalid session')
+            return session
+        except (ValueError, TypeError, KeyError, RecursionError) as exc:
+            raise ValueError('Sign in to FilterMate Cloud again') from exc
+
+    def serialize(self):
+        return json.dumps(self.__dict__, separators=(',', ':'))
+
+    def expired(self, now=None):
+        return self.expires_at <= (time.time() if now is None else now) + 30
+
+    def discovery(self):
+        return Discovery(self.origin, self.issuer, self.issuer + '/protocol/openid-connect/auth', self.token_endpoint, self.client_id)
+
+
+class Login:
+    def __init__(self, discovery: Discovery, port: int):
+        if not 1 <= port <= 65535:
+            raise ValueError('Invalid loopback port')
+        self.discovery = discovery
+        self.redirect_uri = 'http://127.0.0.1:' + str(port)
+        self.state = secrets.token_urlsafe(32)
+        self.verifier = secrets.token_urlsafe(64)
+        self.created_at = time.monotonic()
+        self.used = False
+
+    def authorization_url(self, prompt=''):
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(self.verifier.encode('ascii')).digest()).rstrip(b'=').decode('ascii')
+        query = {
+            'response_type': 'code', 'client_id': self.discovery.client_id, 'redirect_uri': self.redirect_uri,
+            'scope': self.discovery.scope, 'state': self.state, 'code_challenge': challenge, 'code_challenge_method': 'S256'}
+        if prompt in ('create', 'login'):
+            query['prompt'] = prompt
+        return self.discovery.authorization_endpoint + '?' + urlencode(query)
+
+    def token_form(self, target: str, host: str):
+        if self.used or time.monotonic() - self.created_at > 180:
+            raise ValueError('Sign-in attempt expired')
+        parsed = urlsplit(target)
+        if parsed.scheme or parsed.netloc or parsed.path not in ('', '/') or host != urlsplit(self.redirect_uri).netloc:
+            raise ValueError('Invalid callback address')
+        query = parse_qs(parsed.query, max_num_fields=12)
+        if len(query.get('state', [])) != 1 or not secrets.compare_digest(query['state'][0], self.state):
+            raise ValueError('Invalid sign-in state')
+        if 'error' in query or len(query.get('code', [])) != 1 or not 1 <= len(query['code'][0]) <= 4096:
+            raise ValueError('Sign-in was not completed')
+        self.used = True
+        return {'grant_type': 'authorization_code', 'client_id': self.discovery.client_id,
+                'redirect_uri': self.redirect_uri, 'code': query['code'][0], 'code_verifier': self.verifier}

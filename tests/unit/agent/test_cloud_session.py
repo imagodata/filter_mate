@@ -1,0 +1,108 @@
+"""Cloud credentials are bound to an origin and paid retries retain one request id."""
+import base64
+from dataclasses import replace
+import hashlib
+import json
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+import pytest
+
+from core.agent.cloud_session import DEFAULT_URL, Discovery, Login, Session, service_url
+from core.agent.providers import create_provider
+from core.agent.providers.base import ProviderConfig
+
+pytestmark = pytest.mark.unit
+
+
+def discovery(origin=DEFAULT_URL):
+    issuer = origin + '/auth/realms/filtermate'
+    return Discovery.read({'api_url': origin, 'issuer': issuer, 'client_id': 'filtermate-plugin',
+        'authorization_endpoint': issuer + '/protocol/openid-connect/auth',
+        'token_endpoint': issuer + '/protocol/openid-connect/token'}, origin)
+
+
+@pytest.mark.parametrize('url', [
+    'http://example.org', 'https://user:password@example.org', DEFAULT_URL + '/v1',
+    DEFAULT_URL + '?token=x', DEFAULT_URL + '#x',
+])
+def test_service_address_cannot_redirect_credentials(url):
+    with pytest.raises(ValueError):
+        service_url(url)
+
+
+def test_discovery_cannot_send_code_verifier_to_a_different_origin():
+    data = discovery().__dict__.copy()
+    data['api_url'] = data.pop('origin')
+    data['token_endpoint'] = 'https://attacker.invalid/token'
+    with pytest.raises(ValueError):
+        Discovery.read(data, DEFAULT_URL)
+
+
+def test_pkce_uses_random_state_s256_and_single_use_callback():
+    flow = Login(discovery(), 49123)
+    other = Login(discovery(), 49123)
+    assert flow.state != other.state and flow.verifier != other.verifier
+    query = parse_qs(urlsplit(flow.authorization_url()).query)
+    expected = base64.urlsafe_b64encode(hashlib.sha256(flow.verifier.encode()).digest()).rstrip(b'=').decode()
+    assert query['code_challenge'] == [expected] and query['code_challenge_method'] == ['S256']
+    assert flow.verifier not in flow.authorization_url()
+    assert parse_qs(urlsplit(flow.authorization_url('create')).query)['prompt'] == ['create']
+    assert parse_qs(urlsplit(flow.authorization_url('login')).query)['prompt'] == ['login']
+    callback = '/?' + urlencode({'state': flow.state, 'code': 'code-only'})
+    for target, host in [(callback, 'attacker.invalid'), ('https://attacker.invalid' + callback, '127.0.0.1:49123'),
+                         ('/?state=wrong&code=x', '127.0.0.1:49123')]:
+        with pytest.raises(ValueError):
+            flow.token_form(target, host)
+    form = flow.token_form(callback, '127.0.0.1:49123')
+    assert form['code_verifier'] == flow.verifier and form['redirect_uri'] == 'http://127.0.0.1:49123'
+    with pytest.raises(ValueError):
+        flow.token_form(callback, '127.0.0.1:49123')
+
+
+def test_sessions_hide_secrets_and_refuse_another_service_or_token_destination():
+    session = Session.from_tokens(discovery(), {'access_token': 'personal-access', 'refresh_token': 'personal-refresh',
+        'token_type': 'Bearer', 'expires_in': 300}, now=1000)
+    assert 'personal' not in repr(session)
+    assert Session.load(session.serialize(), DEFAULT_URL) == session
+    assert not session.expired(now=1269) and session.expired(now=1270)
+    with pytest.raises(ValueError):
+        Session.load(session.serialize(), 'https://other.invalid')
+    with pytest.raises(ValueError):
+        Session.load(replace(session, token_endpoint='https://other.invalid/token').serialize(), DEFAULT_URL)
+    with pytest.raises(ValueError):
+        Session.load(replace(session, expires_at=float('nan')).serialize(), DEFAULT_URL)
+
+
+def test_cloud_wire_contains_only_personal_access_and_no_provider_or_refresh_key():
+    provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5',
+        api_key='personal-access', base_url=DEFAULT_URL, haiku_optimized=True))
+    request = provider.build_request('Specialized prompt', [], [])
+    assert request.url == DEFAULT_URL + '/v1/messages'
+    assert request.headers['Authorization'] == 'Bearer personal-access'
+    assert 'x-api-key' not in {name.lower() for name in request.headers}
+    assert 'personal' not in request.body.decode()
+    assert provider.build_request('Specialized prompt', [], []).headers['X-Request-ID'] == request.headers['X-Request-ID']
+    assert provider.build_request('Different request', [], []).headers['X-Request-ID'] != request.headers['X-Request-ID']
+    assert json.loads(request.body)['max_tokens'] == 4096
+    provider.set_access_token_source(lambda: 'renewed-personal-access')
+    renewed = provider.build_request('Specialized prompt', [], [])
+    assert renewed.headers['Authorization'] == 'Bearer renewed-personal-access'
+    assert renewed.headers['X-Request-ID'] == request.headers['X-Request-ID']
+    parser = provider.new_parser()
+    parser.feed(b'event: message_stop\ndata: {"type":"message_stop"}\n\n')
+    assert provider.build_request('Specialized prompt', [], []).headers['X-Request-ID'] != request.headers['X-Request-ID']
+
+
+def test_a_deliberate_new_request_can_follow_a_failed_identical_one():
+    from core.agent.session import AgentSession, CAUSE_FAILED
+    provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5',
+        api_key='personal-access', base_url=DEFAULT_URL))
+    session = AgentSession(provider, [], 'prompt')
+    session.add_user_text('Same question')
+    first = session.next_request()
+    assert session.next_request().headers['X-Request-ID'] == first.headers['X-Request-ID']
+    session.interrupt_request(CAUSE_FAILED, forget=True)
+    session.add_user_text('Same question')
+    second = session.next_request()
+    assert first.body == second.body
+    assert first.headers['X-Request-ID'] != second.headers['X-Request-ID']

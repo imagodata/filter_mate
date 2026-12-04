@@ -7,6 +7,11 @@ the user's own key or a local Ollama model. For developers of FilterMate; the us
 
 ## Goal
 
+An optional paid FilterMate Cloud connection is implemented locally, with browser PKCE sign-in,
+QGIS authentication storage, server-enforced quotas and Stripe subscriptions. Sales start closed;
+see the [launch and Hostinger AlmaLinux deployment plan](https://github.com/imagodata/filtermate-cloud#readme) and
+[data handling](AI_AND_DATA.md#optional-filtermate-cloud). The server is deployed separately from the QGIS plugin.
+
 An AGENT section, first in the upper stack of the dock, before EXPLORING: the user writes "buildings above 1200 m in the selected commune" and the agent filters.
 Any provider with the user's own key, or a local Ollama model, and external MCP clients on the same tools.
 
@@ -58,6 +63,10 @@ scripts/agent_eval.py                  evaluation bench (agent_eval_policy.py: t
 ```
 
 ## Providers
+
+An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the instructions for FilterMate,
+shortens the tool index and history, compacts tool-result JSON and defaults to low effort with a 4,096-token output
+cap. Enable it in the Provider tab with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
 A provider never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings

@@ -97,6 +97,8 @@ SOURCES = \
     ../ui/layout/section_panels.py \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
+    ../adapters/agent/cloud_account.py \
+    ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \
     ../ui/widgets/agent_area_menu.py \
     ../ui/widgets/agent_code.py \
