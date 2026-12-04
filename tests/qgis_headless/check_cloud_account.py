@@ -161,13 +161,14 @@ def main():
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     loop = QEventLoop()
-    result, failures = [], []
+    result, failures, cancelled = [], [], []
+    outcome = {'code': 'local-test-code'}
 
     def browser(url):
         params = parse_qs(urlsplit(url.toString()).query)
         assert params['code_challenge_method'] == ['S256']
         assert params['prompt'] == ['create']
-        callback = params['redirect_uri'][0] + '/?' + urlencode({'code': 'local-test-code', 'state': params['state'][0]})
+        callback = params['redirect_uri'][0] + '/?' + urlencode(dict(outcome, state=params['state'][0]))
 
         def finish():
             try:
@@ -181,6 +182,7 @@ def main():
     login = CloudLogin(browser=browser)
     login.completed.connect(lambda secret: (result.append(secret), loop.quit()))
     login.failed.connect(lambda reason: (failures.append(reason), loop.quit()))
+    login.cancelled.connect(lambda: (cancelled.append(True), loop.quit()))
     timer = QTimer()
     timer.setSingleShot(True)
     timer.timeout.connect(loop.quit)
@@ -192,6 +194,12 @@ def main():
         session = Session.load(result[0], origin)
         assert len(captured[0]['code_verifier'][0]) >= 43
         assert captured[0]['code'] == ['local-test-code']
+        outcome = {'error': 'access_denied'}
+        timer.start(8000)
+        login.start(origin, 'create')
+        loop.exec()
+        assert cancelled and not failures and not login.active and not login.server.isListening()
+        assert len(result) == len(captured) == 1
         authcfg = store_key(result[0])
         set_cloud_ref(origin, authcfg)
         assert read_key(authcfg) == result[0]
@@ -221,8 +229,24 @@ def main():
         dialog.cloud_account._connected(result[0])
         assert cloud_ref(origin) and cloud_ref(origin) != authcfg
         assert not dialog.key.text()
+        current_account = cloud_ref(origin)
+
+        def leave_browser_open(url):
+            loop.quit()
+            return True
+
+        dialog.cloud_account.login.browser = leave_browser_open
+        timer.start(8000)
+        dialog.cloud_account.connect_button.click()
+        loop.exec()
+        assert dialog.cloud_account.login.active and not dialog.cloud_account.cancel_button.isHidden()
+        assert dialog.cloud_account.login.server.isListening()
+        assert dialog.cloud_account.cancel_button.text() == 'Annuler'
+        dialog.cloud_account.cancel_button.click()
+        assert not dialog.cloud_account.login.active and dialog.cloud_account.cancel_button.isHidden()
+        assert dialog.cloud_account.connect_button.isEnabled() and cloud_ref(origin) == current_account
         dialog.close()
-        print('PASS browser PKCE, loopback callback, AuthManager storage, refresh rotation and Cloud controls')
+        print('PASS browser PKCE, callback, cancellation, AuthManager storage, refresh and Cloud controls')
         check_library(origin, None, values, target_of)
         print('PASS QGIS ' + Qgis.QGIS_VERSION)
     finally:

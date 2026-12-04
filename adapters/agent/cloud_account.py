@@ -105,6 +105,7 @@ def access_token_source(values):
 class CloudLogin(QObject):
     completed = pyqtSignal(str)
     failed = pyqtSignal(str)
+    cancelled = pyqtSignal()
 
     def __init__(self, parent=None, browser=None):
         super().__init__(parent)
@@ -140,6 +141,7 @@ class CloudLogin(QObject):
 
     def cancel(self):
         self.active = False
+        self.flow = None
         self.timer.stop()
         self.deadline.stop()
         self.server.close()
@@ -234,7 +236,7 @@ class CloudLogin(QObject):
             socket.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
             socket.disconnectFromHost()
             return
-        page = b'FilterMate: return to QGIS to finish connecting.'
+        page = b'FilterMate: return to QGIS.'
         socket.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n'
                      b'Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n'
                      b'Content-Security-Policy: default-src \'none\'\r\n'
@@ -242,6 +244,10 @@ class CloudLogin(QObject):
         socket.disconnectFromHost()
         self.buffers.pop(socket, None)
         self.server.close()
+        if form is None:
+            self.cancel()
+            self.cancelled.emit()
+            return
         self._request(self.flow.discovery.token_endpoint, self._tokens, form)
 
     def _tokens(self, value):
@@ -265,15 +271,18 @@ class CloudAccountWidget(QWidget):
         self.login = CloudLogin(self)
         self.login.completed.connect(self._connected)
         self.login.failed.connect(self._failed)
+        self.login.cancelled.connect(self._cancel_sign_in)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         first = QHBoxLayout()
         self.connect_button = QPushButton(_tr('Connect FilterMate'), self)
         self.register_button = QPushButton(_tr('Create an account'), self)
+        self.cancel_button = QPushButton(_tr('Cancel'), self)
         self.refresh_button = QPushButton(_tr('Refresh account'), self)
         self.remove_button = QPushButton(_tr('Sign out'), self)
         first.addWidget(self.connect_button)
         first.addWidget(self.register_button)
+        first.addWidget(self.cancel_button)
         first.addWidget(self.refresh_button)
         first.addWidget(self.remove_button)
         layout.addLayout(first)
@@ -291,6 +300,7 @@ class CloudAccountWidget(QWidget):
         layout.addLayout(offers)
         self.connect_button.clicked.connect(lambda: self._connect('login' if cloud_ref(self._origin()) else ''))
         self.register_button.clicked.connect(lambda: self._connect('create'))
+        self.cancel_button.clicked.connect(self._cancel_sign_in)
         self.refresh_button.clicked.connect(self.refresh)
         self.remove_button.clicked.connect(self._remove)
         self.essential_button.clicked.connect(lambda: self._billing('essential'))
@@ -325,6 +335,10 @@ class CloudAccountWidget(QWidget):
         self.login.cancel()
         self._actions()
 
+    def _cancel_sign_in(self):
+        self.cancel()
+        self._initial_note()
+
     def close_account_page(self):
         self._detached = True
         self.cancel()
@@ -345,6 +359,7 @@ class CloudAccountWidget(QWidget):
         self.connect_button.setEnabled(not self.login.active and not self._busy)
         self.register_button.setVisible(not has_session)
         self.register_button.setEnabled(not self.login.active and not self._busy)
+        self.cancel_button.setVisible(self.login.active)
         for button in (self.refresh_button, self.profile_button, self.usage_button, self.library_button):
             button.setEnabled(available and not self._busy)
         self.remove_button.setEnabled(has_session and not self._busy and not self.login.active)

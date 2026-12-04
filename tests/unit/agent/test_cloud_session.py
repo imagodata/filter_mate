@@ -59,6 +59,18 @@ def test_pkce_uses_random_state_s256_and_single_use_callback():
         flow.token_form(callback, '127.0.0.1:49123')
 
 
+def test_authorization_denial_consumes_only_a_callback_for_the_current_sign_in():
+    flow = Login(discovery(), 49123)
+    host = '127.0.0.1:49123'
+    denial = '/?' + urlencode({'state': flow.state, 'error': 'access_denied'})
+    with pytest.raises(ValueError):
+        flow.token_form('/?state=other-request&error=access_denied', host)
+    assert not flow.used
+    assert flow.token_form(denial, host) is None
+    with pytest.raises(ValueError):
+        flow.token_form(denial, host)
+
+
 def test_sessions_hide_secrets_and_refuse_another_service_or_token_destination():
     session = Session.from_tokens(discovery(), {'access_token': 'personal-access', 'refresh_token': 'personal-refresh',
         'token_type': 'Bearer', 'expires_in': 300}, now=1000)
