@@ -5,8 +5,8 @@ Dock additions of the raster / point cloud mode (FilterMate 5 mockup).
 * A layer card at the top of the coverage panels: name, then
   ``1 band · Float32 · 1 m · NoData -99999`` or ``38.4 M points · Z 141.8 → 318.7``.
 * Tools of the layer kind in the EXPLORING tool rail, between the vector
-  buttons and the reset button. Raster: value under the cursor, statistics of
-  a rectangle. Point cloud: elevation profile, 3D map view. The tracking and
+  buttons and the reset button. Raster: pipette, object detector, zone statistics.
+  Point cloud: elevation profile, 3D map view. The tracking and
   linking buttons only make sense for vector layers: they are hidden meanwhile.
 * The layer card shows vector layers too (geometry type, feature count).
 * The selection strip between EXPLORING and FILTERING, for the three kinds:
@@ -29,7 +29,6 @@ except ImportError:  # pragma: no cover - unit tests without Qt
 
 logger = logging.getLogger(__name__)
 
-HOVER_DELAY_MS = 60
 STRIP_DELAY_MS = 80  # bursts of selection signals refresh the strip once
 STRIP_HOST_NAME = 'widget_selection_strip_host'
 # Bottom of frame_exploring, under the scrolled groups: the strip takes its height from EXPLORING
@@ -42,8 +41,6 @@ VECTOR_ONLY_BUTTONS = ('pushButton_checkable_exploring_tracking', 'pushButton_ch
 RASTER_HIDDEN_BUTTONS = ('pushButton_exploring_identify',)
 LAYER_CARD_NAME = 'label_exploring_coverage_layer'
 # Stroke icons of the mockup (24 x 24 view box).
-ICON_HOVER = ('<path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><circle cx="11.5" cy="11.5" r="3.5"/>'
-              '<path d="M14 14l2.5 2.5"/>')
 ICON_ZONE = '<rect x="3" y="4" width="18" height="14" stroke-dasharray="2.5 2"/><path d="M8 15v-3M12 15V8M16 15v-5"/>'
 ICON_PROFILE = '<path d="M2 18l5-7 4 4 4-8 7 11M2 21h20"/>'
 ICON_PIPETTE = '<path d="M20.5 3.5a2.1 2.1 0 0 0-3 0L14 7l-1.5-1.5-1.5 1.5 1.5 1.5L4 16v4h4l7.5-7.5L17 14l1.5-1.5L17 11l3.5-3.5a2.1 2.1 0 0 0 0-3z"/>'
@@ -225,17 +222,11 @@ def card_html(name: str, kind_label: str, meta: str, color: str, square: bool) -
     return f"{head}<br>{escape(second)}" if second else head
 
 
-# The rail keeps the shared EXPLORING buttons that matter most: pixel picker, zoom to the selection,
-# preview and reset. On top of them, for a raster: the pipette (similar pixels on the whole raster) and
-# the object detector (the patch under the click), two tools of the PIPETTE group, and the style link (no
-# QGIS tool stretches the colours over the selected range). For a point cloud the Identify button IS the
-# class pipette (a click on the map checks the class of the points there). The other tools (value under
-# the cursor, statistics of a rectangle, elevation profile, 3D view) are still implemented below but not
-# put on the rail: the picker reads the value and QGIS has its own statistics, profile and 3D tools. List
-# a tool here to bring it back.
+# Buttons available on each rail; core.domain.exploring_tools chooses the five tools shown by default.
+# Zoom and sync/preview are shared, followed by picking and object detection, then the type-specific tool.
+# Raster picking samples values on click. Zone statistics, cloud elevation profiles, 3D and reset are
+# accessible from More. The point cloud Identify button is the class pipette.
 RAIL_TOOLS = {
-    # Seven buttons a rail, vector, raster and point cloud alike: the shared ones (zoom, preview, reset,
-    # plus Identify on a vector or a point cloud) and the tools of the groups.
     # 2026-10-18: the vector rail gets a "more" menu (the QGIS selection tools and actions).
     # 2026-10-21: the vector rail gets the Zone too: the shape drawn selects the features it touches.
     'vector': (VECTOR_ZONE_BUTTON, 'pushButton_exploring_vector_more'),
@@ -284,17 +275,12 @@ class CoverageDockExtras(QObject):
         self._card = None
         self._tools: Dict[str, Any] = {}
         self._hidden_vector_buttons: Dict[str, bool] = {}
-        self._hover_connected = False
-        self._hover_point = None
-        self._hover_timer = None
         self._pc_zone_tool = None  # the shapes of the QGIS selection tools: the one Zone tool of the three rails
         self._pc_zone_previous_tool = None
         self._vector_link_tip = None  # the Link tooltip of the dock, given back after the custom selection
         self._pc_zone_shape = 'rectangle'
         self._pc_object_tip = None  # the detector tooltip, given back on a point cloud with classes
         self._layer_id: Optional[str] = None
-        self._hover_base = None
-        self._hover_base_key: Optional[Tuple[str, str]] = None  # (layer id, source) the base was opened for
         self._link_connected = False
         self._linked_layer_id: Optional[str] = None  # raster whose style follows the range
         self._strip = None
@@ -401,6 +387,7 @@ class CoverageDockExtras(QObject):
         if layout is None or not hasattr(layout, 'insertWidget'):
             logger.debug("[FM5] EXPLORING tool rail not found, kind tools not added")
             return
+        from .exploring_tool_choice import labels
         self._link_tip = self.tr("Link the range to the style: the layer colours stretch over the selected range")
         self._class_pipette_tip = self.tr(
             "Class pipette: click the map and the class of the points drawn there is checked. Ctrl+click adds "
@@ -421,10 +408,6 @@ class CoverageDockExtras(QObject):
                      "patches of such pixels whose area is within the ratios of the panel). Ctrl+click adds another "
                      "reference object"),
              self._on_similar_toggled),
-            ('pushButton_checkable_exploring_raster_hover', True,
-             self.tr("Value under the cursor: follow the pixel value (or the slope, aspect... the range applies to) "
-                     "while moving over the map"),
-             self._on_hover_toggled),
             ('pushButton_checkable_exploring_raster_zone', True,
              self.tr("Zone: draw a rectangle, a polygon, a freehand shape or a circle on the map (right-click the "
                      "button for the shape); only the pixels inside it are selected, and the minimum, maximum and "
@@ -452,7 +435,7 @@ class CoverageDockExtras(QObject):
                      "button for the shape) and the features it touches are selected"),
              self._on_pc_zone_toggled),
             ('pushButton_exploring_raster_more', False,
-             self.tr("More tools: the value under the cursor, the zone"), self._show_raster_more_menu),
+             labels('raster')['more'], self._show_raster_more_menu),
             ('pushButton_exploring_vector_more', False,
              self.tr("More tools: the QGIS selection tools (rectangle, polygon, freehand, radius), select by "
                      "expression, invert or clear the selection, the attribute table of the selection"),
@@ -616,7 +599,6 @@ class CoverageDockExtras(QObject):
             'pushButton_checkable_exploring_raster_pipette': ICON_PIPETTE,
             'pushButton_checkable_exploring_raster_detector': ICON_DETECTOR,
             'pushButton_checkable_exploring_raster_similar': ICON_SIMILAR,
-            'pushButton_checkable_exploring_raster_hover': ICON_HOVER,
             'pushButton_checkable_exploring_raster_zone': ICON_ZONE,
             'pushButton_checkable_exploring_raster_link': ICON_PC_ZONE,
             'pushButton_checkable_exploring_point_cloud_pipette': ICON_PIPETTE,
@@ -666,9 +648,7 @@ class CoverageDockExtras(QObject):
             self._guarded(self._watch_panel)
             from ...core.domain.source_capability import classify
             rendered = not classify(layer.providerType(), layer.source(), is_raster=True).has_raw_values
-            for name in ('pushButton_checkable_exploring_raster_hover',
-                         'pushButton_checkable_exploring_raster_zone',
-                         'pushButton_exploring_raster_more'):
+            for name in ('pushButton_checkable_exploring_raster_zone',):
                 button = self._tools.get(name)
                 if button is not None:
                     if hasattr(button, 'setEnabled'):
@@ -765,19 +745,17 @@ class CoverageDockExtras(QObject):
             button.setVisible(False)
 
     def leave(self) -> None:
-        """Stop the map interactions of the outgoing layer (hover, rectangle tool)."""
+        """Stop the map interactions of the outgoing layer."""
         for name in ('pushButton_checkable_exploring_raster_pipette', 'pushButton_checkable_exploring_raster_detector',
                      'pushButton_checkable_exploring_raster_similar',
-                     'pushButton_checkable_exploring_raster_hover', 'pushButton_checkable_exploring_raster_zone',
+                     'pushButton_checkable_exploring_raster_zone',
                      'pushButton_checkable_exploring_raster_link', 'pushButton_checkable_exploring_point_cloud_pipette',
                      'pushButton_checkable_exploring_point_cloud_value_pipette', PC_OBJECT_BUTTON,
                      'pushButton_checkable_exploring_point_cloud_zone', VECTOR_ZONE_BUTTON):
             button = self._tools.get(name)
             if button is not None:
                 self._guarded(self._uncheck, button)
-        self._guarded(self._stop_hover)
         self._guarded(self._stop_pc_zone_tool)
-        self._hover_base, self._hover_base_key = None, None
 
     @staticmethod
     def _uncheck(button: Any) -> None:
@@ -1439,6 +1417,10 @@ class CoverageDockExtras(QObject):
                     button.setChecked(checked)
                 finally:
                     button.blockSignals(False)
+        # A zone started from More must still have a visible active indicator on the rail.
+        more = self._tools.get(f'pushButton_exploring_{self._rail_kind}_more')
+        if more is not None and hasattr(more, 'setDown'):
+            more.setDown(bool(checked) and (self._rail_kind == 'raster' or 'zone' in self.hidden_tools()))
 
     def _on_zone_shape_drawn(self, geometry: Any) -> None:
         """A shape drawn on the map: the vector layer selects it, the raster cuts its pixels, the cloud filters X / Y."""
@@ -1564,14 +1546,24 @@ class CoverageDockExtras(QObject):
             self._guarded(iface.setActiveLayer, layer)
         select = getattr(dw, VECTOR_SELECT_BUTTON, None)
         if mode and select is not None and not select.isChecked() and 'sync' not in self.hidden_tools('vector'):
-            select.setChecked(True)  # runs the dock handler: selection synced, rectangle tool on
+            select.setChecked(True)  # sync first; only the explicit action below chooses a map tool
         action.trigger()
 
     # === More tools (menus of the "..." buttons) ===
 
     def _popup(self, button: Any, menu: Any) -> None:
         from ..widgets.bubble_menu import bubble
-        from .exploring_tool_choice import menu_title
+        from .exploring_tool_choice import labels, menu_title, RESET, tool_icon
+        reset = self._tool_button(RESET)
+        if reset is not None and 'reset' in self.hidden_tools():
+            menu.addSeparator()
+            action = menu.addAction(labels(self._rail_kind)['reset'])
+            action.setObjectName('action_exploring_reset')
+            action.setEnabled(reset.isEnabled())
+            icon = tool_icon(self._rail_kind, 'reset')
+            if icon is not None:
+                action.setIcon(icon)
+            action.triggered.connect(lambda _checked=False: reset.click())
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
         if editor is not None:
             menu.addSeparator()
@@ -1582,17 +1574,17 @@ class CoverageDockExtras(QObject):
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))  # PyQt5 and PyQt6 both spell it exec
 
     def _show_raster_more_menu(self, *_args) -> None:
-        """Value under the cursor and statistics of a rectangle: the raster tools kept off the rail."""
+        """Zone selection and statistics: the raster tools kept off the rail."""
         from qgis.PyQt.QtWidgets import QMenu
         button = self._tools.get('pushButton_exploring_raster_more')
         if button is None:
             return
         menu = QMenu(button)
-        hover = menu.addAction(self.tr("Value under the cursor"))
-        hover.setCheckable(True)
-        hover.setChecked(bool(self._hover_connected))
-        hover.toggled.connect(self._on_hover_toggled)
         zone = menu.addAction(self.tr("Zone"))
+        from ...core.domain.source_capability import classify
+        layer = self._controller.active_layer
+        raw_values = layer is not None and classify(layer.providerType(), layer.source(), is_raster=True).has_raw_values
+        zone.setEnabled(raw_values or self.zone_tool_on())
         zone.setCheckable(True)
         zone.setChecked(self.zone_tool_on())
         zone.toggled.connect(self._on_zone_toggled)
@@ -1613,8 +1605,11 @@ class CoverageDockExtras(QObject):
         hidden = self.hidden_tools('point_cloud')
         if 'object' not in hidden:  # the detector put on by its target would have no button to show it down
             menu.addMenu(self._object_target_menu(menu))
-        if 'zone' not in hidden:
-            menu.addMenu(self._zone_shape_menu(menu))
+        zone = menu.addAction(self.tr("Zone"))
+        zone.setCheckable(True)
+        zone.setChecked(self.zone_tool_on())
+        zone.toggled.connect(self._on_pc_zone_toggled)
+        menu.addMenu(self._zone_shape_menu(menu))
         menu.addSeparator()
         for text, names, slot in ((self.tr("Elevation profile"), ACTION_ELEVATION_PROFILE, self._open_elevation_profile),
                                   (self.tr("3D view"), ACTION_NEW_3D_VIEW, self._open_3d_view)):
@@ -1671,91 +1666,9 @@ class CoverageDockExtras(QObject):
         if getattr(self._controller, '_color_pick', False):
             self.set_pipette_checked(True, target)
 
-    # === Raster: value under the cursor ===
-
     def _canvas(self):
         iface = self._controller._iface()
         return iface.mapCanvas() if iface is not None else None
-
-    def _on_hover_toggled(self, checked: bool) -> None:
-        if checked:
-            self._start_hover()
-        else:
-            self._stop_hover()
-
-    def _start_hover(self) -> None:
-        canvas = self._canvas()
-        if canvas is None or self._hover_connected:
-            return
-        if self._hover_timer is None:
-            self._hover_timer = QTimer(self)
-            self._hover_timer.setSingleShot(True)
-            self._hover_timer.setInterval(HOVER_DELAY_MS)
-            self._hover_timer.timeout.connect(self._read_hover_value)
-        canvas.xyCoordinates.connect(self._on_canvas_moved)
-        self._hover_connected = True
-
-    def _stop_hover(self) -> None:
-        if self._hover_timer is not None:
-            self._hover_timer.stop()
-        self._hover_point = None
-        if self._hover_connected:
-            canvas = self._canvas()
-            try:
-                if canvas is not None:
-                    canvas.xyCoordinates.disconnect(self._on_canvas_moved)
-            except (TypeError, RuntimeError):
-                pass
-            self._hover_connected = False
-        panel = self._controller._raster_panel
-        if panel is not None:
-            try:
-                panel.set_hover_value(None, None)
-            except RuntimeError:
-                pass
-
-    def _on_canvas_moved(self, point: Any) -> None:
-        self._hover_point = point
-        if self._hover_timer is not None and not self._hover_timer.isActive():
-            self._hover_timer.start()
-
-    def _layer_point(self, point: Any) -> Any:
-        from qgis.core import QgsCoordinateTransform, QgsProject
-        layer, canvas = self._controller.active_layer, self._canvas()
-        try:
-            transform = QgsCoordinateTransform(canvas.mapSettings().destinationCrs(), layer.crs(), QgsProject.instance())
-            return transform.transform(point)
-        except Exception:
-            return point
-
-    def _read_hover_value(self) -> None:
-        controller, point = self._controller, self._hover_point
-        layer, panel = controller.active_layer, controller._raster_panel
-        if layer is None or panel is None or point is None:
-            return
-        from ...adapters.qgis.coverage_layers.raster_adapter import identify_values
-        layer_point = self._layer_point(point)
-        try:
-            key = (layer.id(), layer.source(), id(getattr(controller, '_raster_sample', None)))
-            if self._hover_base_key != key:
-                # FilterMate derived source: the original raster is opened once, not every 60 ms;
-                # again when a filter / undo changed the source.
-                self._hover_base, self._hover_base_key = controller._base_raster(layer), key
-            from ...core.domain.source_capability import classify
-            base = self._hover_base
-            capability = classify(base.providerType(), base.source(), is_raster=True) if base is not None else None
-            if capability is None or capability.is_remote or capability.provider_key == 'postgresraster':
-                self._hover_base_key = None
-                return  # A bounded local capture is not ready yet.
-            values = identify_values(base, layer_point)
-            derived = None
-            if panel.current_derivative().is_terrain:
-                terrain = controller._terrain_at(self._hover_base, layer_point)
-                derived = terrain.get(panel.current_derivative())
-        except Exception as exc:
-            logger.debug(f"[FM5] value under the cursor unreadable: {exc}")
-            return
-        panel.set_hover_value(layer_point.x(), layer_point.y(), values.get(panel.current_band()), derived)
 
     # === Raster: range linked to the layer style ===
 

@@ -111,7 +111,7 @@ class TestPointCloudCard:
 class TestTools:
     def test_raster_rail_adds_the_pipette_the_detector_the_style_link_and_more(self):
         # Zoom, preview and reset are the shared buttons; the pipette and the object detector are the two
-        # tools of the PIPETTE group, the style link the tool of VALUE RANGE; hover and statistics live in
+        # tools of the PIPETTE group, the style link the tool of VALUE RANGE; zone statistics live in
         # the "more" menu (seven buttons, like the point cloud rail).
         assert extras.tools_for("raster") == ["pushButton_checkable_exploring_raster_pipette",
                                               "pushButton_checkable_exploring_raster_detector",
@@ -160,7 +160,7 @@ class TestTools:
                 assert name.startswith(("pushButton_exploring_", "pushButton_checkable_exploring_"))
 
     def test_every_tool_has_an_icon(self):
-        assert all(body.strip().startswith("<") for body in (extras.ICON_HOVER, extras.ICON_ZONE,
+        assert all(body.strip().startswith("<") for body in (extras.ICON_ZONE,
                                                             extras.ICON_PIPETTE, extras.ICON_PROFILE, extras.ICON_3D,
                                                             extras.ICON_VALUE_PIPETTE, extras.ICON_PC_ZONE, extras.ICON_MORE))
 
@@ -287,7 +287,6 @@ class FakePanel:
     def __init__(self):
         self.selectionChanged = FakeSignal()
         self.displayChanged = FakeSignal()
-        self.hover = []
 
     def selection(self):
         return None
@@ -303,9 +302,6 @@ class FakePanel:
 
     def current_derivative(self):
         return types.SimpleNamespace(is_terrain=False, value="value")
-
-    def set_hover_value(self, x, y, value=None, derived=None):
-        self.hover.append(value)
 
 
 class FakeController:
@@ -505,19 +501,6 @@ class TestVectorCardCount:
         texts = [dock_extras.dock._vector_meta(layer) for layer in layers]
         assert [layer.counted for layer in layers] == [0, 0, 1]
         assert texts == ["Polygon", "Polygon", "Polygon · 12 features"]
-
-
-def test_value_under_the_cursor_reads_the_new_source_after_a_filter(dock_extras):
-    """Constat 17: the raster opened for the hover follows a source change of the layer."""
-    env = dock_extras
-    layer = env.layers["r1"]
-    env.controller.active_layer = layer
-    env.dock._hover_point = types.SimpleNamespace(x=lambda: 1.0, y=lambda: 2.0)
-    env.dock._read_hover_value()
-    env.dock._read_hover_value()
-    layer._source = "/cache/r1_cut.vrt"
-    env.dock._read_hover_value()
-    assert env.controller.based == ["/data/r1.tif", "/cache/r1_cut.vrt"]
 
 
 class TestPointCloudObjectDetector:

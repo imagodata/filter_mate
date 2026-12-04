@@ -1446,13 +1446,16 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
     def activate_selection_tool(self, layer: QgsVectorLayer = None) -> bool:
         """
-        Activate QGIS rectangle selection tool on canvas.
+        Prepare the active layer for selection without changing the map tool.
+
+        Kept for callers of the legacy delegate. Drawing tools are chosen explicitly
+        from the EXPLORING menu, never by enabling selection synchronisation.
 
         Args:
             layer: Optional layer to set as active. If None, uses current layer.
 
         Returns:
-            True if tool activated successfully, False otherwise
+            True if the selection layer was prepared successfully, False otherwise
         """
         if not QGIS_AVAILABLE:
             return False
@@ -1460,10 +1463,6 @@ class ExploringController(BaseController, LayerSelectionMixin):
         target_layer = layer or self._current_layer
 
         try:
-            # Activate QGIS selection tool on canvas
-            iface.actionSelectRectangle().trigger()
-            logger.debug("ExploringController: Selection tool activated on canvas")
-
             # Set active layer in LayerTreeView
             if target_layer:
                 iface.setActiveLayer(target_layer)
@@ -1471,7 +1470,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
             return True
         except Exception as e:
-            logger.warning(f"ExploringController: Failed to activate selection tool: {e}")
+            logger.warning(f"ExploringController: Failed to prepare selection layer: {e}")
             return False
 
     def select_layer_features(self, feature_ids: List[int] = None, layer: QgsVectorLayer = None) -> bool:

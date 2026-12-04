@@ -909,12 +909,7 @@ class RasterExploringPanel(QWidget):
         self._roles_note.setObjectName("label_raster_roles_note")
         self._roles_note.setVisible(False)
 
-        # Readouts of the off-rail tools (value under the cursor, statistics of a rectangle).
-        self._hover_label = QLabel("", group)
-        self._hover_label.setWordWrap(True)
-        self._hover_label.setToolTip(self.tr("Value of the active band under the cursor"))
-        self._hover_label.setVisible(False)
-        group_layout.addWidget(self._hover_label)
+        # Statistics of the zone drawn on the map.
         self._zone_wkt = ""  # the shape of the Zone tool (layer CRS): the selected pixels are cut by it
         self._zone_label = QLabel("", group)
         self._zone_label.setWordWrap(True)
@@ -1873,28 +1868,6 @@ class RasterExploringPanel(QWidget):
             self._set_range(*extend_range(self._low, self._high, value))
             self._emit_now()
 
-    def set_hover_value(self, x: Optional[float], y: Optional[float], value: Optional[float] = None,
-                        derived: Optional[float] = None) -> None:
-        """Show the value under the cursor; ``x`` None hides the line.
-
-        The value is the one of the active band, or ``derived`` (slope, aspect...) when the range
-        applies to a terrain derivative. Unlike :meth:`set_pixel_values`, nothing is added to the history.
-        """
-        if x is None or y is None:
-            self._hover_label.setVisible(False)
-            self._hover_label.setText("")
-            return
-        digits = self._coordinate_decimals
-        if self._derivative.is_terrain:
-            text = format_derived_value(self._derivative, derived, self.tr("NoData"))
-        else:
-            text = format_pixel_value(value, self._decimals, self.tr("NoData"))
-        self._hover_label.setText(self.tr("Under the cursor: {0}  (X {1:.{3}f}  Y {2:.{3}f})").format(text, x, y, digits))
-        if self._hover_label.isHidden():
-            self._hover_label.setVisible(True)
-            if hasattr(self._bands_group, 'setCollapsed'):
-                self._bands_group.setCollapsed(False)  # once per hover session: the user may fold it again
-
     def set_zone_statistics(self, minimum: Bound, maximum: Bound, mean: Bound = None,
                             count: Optional[int] = None) -> None:
         """Show the statistics of a drawn rectangle; ``minimum`` None says the zone holds no pixel."""
@@ -1934,7 +1907,6 @@ class RasterExploringPanel(QWidget):
             self._similar_low_spin.setValue(DEFAULT_SIMILAR_RATIO[0])
             self._similar_high_spin.setValue(DEFAULT_SIMILAR_RATIO[1])
             self._similar_shape_check.setChecked(True)
-        self.set_hover_value(None, None)
         self.clear_zone()
         self._pipette_selection, self._picks, self._pick_kind, self._seeds = None, [], "", []
         self._forget_segments()

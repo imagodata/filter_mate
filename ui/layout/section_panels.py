@@ -2392,9 +2392,15 @@ class SectionPanels:
         from qgis.PyQt.QtCore import QCoreApplication
         menu = QMenu(parent)
         if editor is not None and (key in editor.hosts or key == "exploring"):
-            action = menu.addAction(_tr("Edit panel layout…"))
-            action.setObjectName("action_section_edit_layout")
-            action.triggered.connect(lambda _checked=False: editor.begin_panel(key))
+            if editor.is_editing(key):
+                for label, name, callback in (("Done", "done", editor.finish), ("Discard", "discard", editor.abandon)):
+                    action = menu.addAction(QCoreApplication.translate("LayoutEditor", label))
+                    action.setObjectName("action_section_edit_" + name)
+                    action.triggered.connect(lambda _checked=False, run=callback: run())
+            else:
+                action = menu.addAction(_tr("Edit panel layout…"))
+                action.setObjectName("action_section_edit_layout")
+                action.triggered.connect(lambda _checked=False: editor.begin_panel(key))
             menu.addSeparator()
         if section is not None and section.custom and modules is not None:
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))

@@ -242,6 +242,16 @@ def controller_with_cache(mock_dockwidget):
 # Tests -- Initialization
 # ===========================================================================
 
+def test_preparing_selection_does_not_activate_rectangle(controller, monkeypatch):
+    qgis_iface = MagicMock()
+    layer = MagicMock()
+    monkeypatch.setattr(_ec_mod, "QGIS_AVAILABLE", True)
+    monkeypatch.setattr(_ec_mod, "iface", qgis_iface)
+    assert controller.activate_selection_tool(layer)
+    qgis_iface.setActiveLayer.assert_called_once_with(layer)
+    qgis_iface.actionSelectRectangle.assert_not_called()
+
+
 class TestInit:
     def test_default_state(self, controller):
         assert controller._current_layer is None

@@ -1392,7 +1392,7 @@ class ControllerIntegration:
 
     def delegate_exploring_activate_selection_tool(self, layer=None) -> bool:
         """
-        Delegate activation of QGIS selection tool.
+        Prepare the selection layer while keeping the current map tool.
 
         Args:
             layer: Optional layer to set as active
