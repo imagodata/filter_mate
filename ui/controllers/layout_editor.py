@@ -1006,8 +1006,8 @@ class LayoutEditor(QObject):
                 section = REGISTRY.get(owner)
                 name = section.title if section is not None else owner
                 for command in (("export",) if owner == "exporting" else ("filter",)):
-                    label = tr("Export: {name}") if command == "export" else tr("Filter: {name}")
-                    button = QPushButton(label.format(name=name), bar)
+                    label = tr("Export: {name}").format(name=name) if command == "export" else tr("Filter: {name}").format(name=name)
+                    button = QPushButton(label, bar)
                     button.setObjectName("pushButton_layout_context_" + owner + "_" + command)
                     button.setEnabled(not self.is_editing(host_key) and not self.is_editing(owner))
                     button.clicked.connect(lambda _checked=False, key=owner, action=command: self.invoke(key, action))

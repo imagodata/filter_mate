@@ -16,6 +16,7 @@ from ..messages import (
 )
 from ..tool_catalog import ToolSpec
 from ..tool_schema import for_model
+from .. import haiku_optimization
 from .base import HttpRequest, ProviderConfig, SseDecoder, check_base_url, encode_json, parse_tool_arguments
 
 PROVIDER = "anthropic"
@@ -32,7 +33,7 @@ _STREAM_ERRORS = {"rate_limit_error": ERROR_RATE_LIMIT, "overloaded_error": ERRO
 _STREAM_STATUS = {"rate_limit_error": 429, "overloaded_error": 529, "api_error": 500}
 
 
-def _content(message: Message) -> List[Dict[str, Any]]:
+def _content(message: Message, compact: bool = False) -> List[Dict[str, Any]]:
     blocks: List[Dict[str, Any]] = []
     for part in message.parts:
         if isinstance(part, TextPart):
@@ -41,9 +42,10 @@ def _content(message: Message) -> List[Dict[str, Any]]:
         elif isinstance(part, ToolCallPart):
             blocks.append({"type": "tool_use", "id": part.call_id, "name": part.name, "input": part.arguments})
         elif isinstance(part, ToolResultPart):
-            block: Dict[str, Any] = {"type": "tool_result", "tool_use_id": part.call_id, "content": part.content}
+            content = haiku_optimization.compact_result(part.content) if compact else part.content
+            block: Dict[str, Any] = {"type": "tool_result", "tool_use_id": part.call_id, "content": content}
             if part.images:
-                block["content"] = [{"type": "text", "text": part.content}] + [
+                block["content"] = [{"type": "text", "text": content}] + [
                     {"type": "image", "source": {"type": "base64", "media_type": mime, "data": data}}
                     for mime, data in part.images]
             if part.is_error:
@@ -54,15 +56,15 @@ def _content(message: Message) -> List[Dict[str, Any]]:
     return blocks
 
 
-def _wire_messages(messages: Sequence[Message]) -> List[Dict[str, Any]]:
+def _wire_messages(messages: Sequence[Message], compact: bool = False) -> List[Dict[str, Any]]:
     """Messages of one role in a row go as one: a request that follows a request cut short (turn limit, failure,
     Stop) comes after a message of tool results. The API combines them by itself; a stricter server would refuse."""
     wire: List[Dict[str, Any]] = []
     for message in messages:
         if wire and wire[-1]["role"] == message.role:
-            wire[-1]["content"].extend(_content(message))
+            wire[-1]["content"].extend(_content(message, compact))
         else:
-            wire.append({"role": message.role, "content": _content(message)})
+            wire.append({"role": message.role, "content": _content(message, compact)})
     return wire
 
 
@@ -79,9 +81,10 @@ class AnthropicProvider:
 
     def build_request(self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> HttpRequest:
         config = self._config
+        optimized = config.haiku_optimized and haiku_optimization.supported('anthropic', config.model)
         body: Dict[str, Any] = {
             "model": config.model,
-            "max_tokens": config.max_tokens,
+            "max_tokens": min(config.max_tokens, haiku_optimization.MAX_OUTPUT_TOKENS) if optimized else config.max_tokens,
             "stream": True,
             # Caches everything up to the last block, and follows the conversation as it grows.
             "cache_control": {"type": "ephemeral"},
@@ -92,10 +95,10 @@ class AnthropicProvider:
             "system": [{"type": "text", "text": system, **({"cache_control": {"type": "ephemeral"}} if system else {})}],
             **({"tools": [{"name": tool.name, "description": tool.description, "input_schema": for_model(tool.input_schema)}
                           for tool in tools]} if tools else {}),  # an empty list is refused by some servers
-            "messages": _wire_messages(messages),
+            "messages": _wire_messages(messages, compact=optimized),
         }
-        from .effort import valid_effort
-        effort = valid_effort('anthropic', config.model, config.effort)
+        from .effort import effective_effort
+        effort = effective_effort('anthropic', config.model, config.effort, haiku_optimized=optimized)
         if effort:
             body["output_config"] = {"effort": effort}
         headers = {"content-type": "application/json", "accept": "text/event-stream", "anthropic-version": API_VERSION}

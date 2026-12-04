@@ -45,6 +45,7 @@ from agent.providers import PRESETS, create_provider  # noqa: E402
 from agent.providers.base import Provider, ProviderConfig  # noqa: E402
 from agent.providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS  # noqa: E402
 from agent.system_prompt import SYSTEM_PROMPT  # noqa: E402
+from agent import haiku_optimization  # noqa: E402
 from agent.tool_catalog import (  # noqa: E402
     DISABLED_TOOLS, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON, USE_TOOLS, ToolSpec, chat_tools, with_skill_tool,
 )
@@ -85,13 +86,14 @@ CACHE_WRITE = 1.25
 CACHE_READ = 0.1
 
 
-def providers() -> Dict[str, Provider]:
+def providers(haiku_optimized: bool = False) -> Dict[str, Provider]:
     """One provider of each kind, at its usual address, without a key: they only build requests here."""
     made = {}
     for kind in KINDS:
         preset, base = PRESETS[kind]
-        made[kind] = create_provider(ProviderConfig(kind=preset, model="qwen3:8b" if kind == "ollama" else "m",
-                                                    base_url=base, api_key=""))
+        model = "qwen3:8b" if kind == "ollama" else "claude-haiku-5-5" if haiku_optimized else "m"
+        made[kind] = create_provider(ProviderConfig(kind=preset, model=model, base_url=base, api_key="",
+                                                    haiku_optimized=haiku_optimized and kind == "anthropic"))
     return made
 
 
@@ -184,7 +186,7 @@ def estimated_cost(calls: Sequence[CallWeight]) -> float:
                for call in calls)
 
 
-def default_setup() -> Tuple[str, Tuple[ToolSpec, ...], Dict[str, List[str]]]:
+def default_setup(haiku_optimized: bool = False) -> Tuple[str, Tuple[ToolSpec, ...], Dict[str, List[str]]]:
     """``(instructions, tools offered at the start, tools held back with the skills that bring them)`` as the chat
     builds them with the default settings: the families on, no source ticked, the values shared, neither the expert
     mode nor the filtering tools alone, no layer of a web service in the project
@@ -196,7 +198,8 @@ def default_setup() -> Tuple[str, Tuple[ToolSpec, ...], Dict[str, List[str]]]:
     brought = bringing(tools, SKILLS.values())
     start, available = split_tools(tools)
     held = {tool.name: brought.get(tool.name, []) for tool in available}
-    instructions = chat_instructions([], offered=[tool.name for tool in tools], available=available)
+    instructions = chat_instructions([], offered=[tool.name for tool in tools], available=available,
+                                     haiku_optimized=haiku_optimized)
     return instructions, tuple(start), held
 
 
@@ -383,11 +386,11 @@ class _Measured:
         return self._inner.send(request, session)
 
 
-def replay(with_memory: bool = False) -> Replay:
+def replay(with_memory: bool = False, haiku_optimized: bool = False) -> Replay:
     """The conversation played by the scripted model in one session of the chat, every call weighed.
     ``with_memory``: with the memory kept from one project to the next as full as a request carries it."""
-    instructions, tools, held = default_setup()
-    kinds = providers()
+    instructions, tools, held = default_setup(haiku_optimized)
+    kinds = providers(haiku_optimized)
     run = Replay()
     project = bench_project()
     kept = full_memory_block(project) if with_memory else ""
@@ -396,7 +399,7 @@ def replay(with_memory: bool = False) -> Replay:
     hidden = {tool.name: tool for tool in chat_tools() if tool.name in held}
     known = {tool.name for tool in tools} | set(hidden)
     session = AgentSession(kinds["anthropic"], tools, instructions, AgentLimits(
-        max_history_chars=history_budget("anthropic", 0)))  # as the chat gives a remote provider (lot 3)
+        max_history_chars=haiku_optimization.MAX_HISTORY_CHARS if haiku_optimized else history_budget("anthropic", 0)))
     handlers = project.handlers()
     handlers[USE_TOOLS] = use_tools_handler(hidden, lambda now: (session.offer(now), executor.offer(now)), known=known,
                                             skills=held)
@@ -434,13 +437,13 @@ def replay(with_memory: bool = False) -> Replay:
     return run
 
 
-def next_conversation(run: Replay) -> Dict[str, int]:
+def next_conversation(run: Replay, haiku_optimized: bool = False) -> Dict[str, int]:
     """What the cache of each provider serves of the first request of a new conversation of the same settings, sent
     after ``run``: the tools and the instructions are the same, the request is another one."""
-    instructions, tools, _held = default_setup()
+    instructions, tools, _held = default_setup(haiku_optimized)
     first = [Message(ROLE_USER, (TextPart("Bonjour, que contient ce projet ?"),))]
     read = {}
-    for kind, provider in providers().items():
+    for kind, provider in providers(haiku_optimized).items():
         body = json.loads(provider.build_request(instructions, first, tools).body)
         earlier = run.bodies.get(kind, [])
         if kind == "openai":  # its cache holds more than the request before: the best start of any
@@ -509,6 +512,24 @@ def report_conversation() -> int:
     return 1 if run.errors or broken or any(rise > MAX_RISE for rise in rises.values()) else 0
 
 
+def report_haiku(with_memory: bool = False) -> int:
+    """Compare serialized requests, never infer quality or actual billed tokens."""
+    baseline = replay(with_memory=with_memory)
+    optimized = replay(with_memory=with_memory, haiku_optimized=True)
+    before, after = _totals(baseline), _totals(optimized)
+    print('Haiku optimized versus the current default (scripted, no API calls):')
+    for key in ('calls', 'sent', 'largest', 'cost'):
+        print(f"  {key}: {before[key]} -> {after[key]} ({_rise(after[key], before[key]):+.1%})")
+    print('sent/largest count characters; cost estimates cached input characters, not billed tokens or dollars.')
+    fresh = next_conversation(optimized, haiku_optimized=True)
+    errors = baseline.errors + optimized.errors + broken_starts(optimized.calls)
+    errors += [f'{kind}: the next conversation lost the cached instructions/tools'
+               for kind in KINDS if fresh[kind] < fresh[kind + '_expected']]
+    for error in errors:
+        print('  error:', error)
+    return int(bool(errors) or after['calls'] > before['calls'] or after['sent'] >= before['sent'])
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--top", type=int, default=10, help="how many of the heaviest tools to list")
@@ -516,9 +537,15 @@ def main(argv=None) -> int:
                         help="replay a conversation of ten requests and weigh each call, against the reference")
     parser.add_argument("--memory", action="store_true",
                         help="with --conversation: what a full memory kept from one project to the next costs it")
+    parser.add_argument("--haiku-optimized", action="store_true",
+                        help="with --conversation: compare the specialized Haiku profile to the current default")
     args = parser.parse_args(argv)
     if args.memory and not args.conversation:
         parser.error("--memory goes with --conversation")
+    if args.haiku_optimized:
+        if not args.conversation:
+            parser.error('--haiku-optimized goes with --conversation')
+        return report_haiku(with_memory=args.memory)
     if args.conversation:
         return report_memory() if args.memory else report_conversation()
     size, room, context, tools = weigh()

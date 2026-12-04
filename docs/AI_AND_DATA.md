@@ -5,9 +5,10 @@ segmentation run locally in QGIS; connections to your remote data sources still 
 
 ## In short
 
-- **No account, no telemetry.** FilterMate collects no usage data and has no server of its own.
+- **An account is optional.** Filtering and personal model connections require no FilterMate account.
+  The optional FilterMate Cloud service uses an account, subscription and usage ledger. No plugin telemetry.
 - **You choose the model.** Claude, Mistral, OpenAI or any OpenAI-compatible server with your own API key, or a
-  local Ollama model. FilterMate never ships or holds a key.
+  local Ollama model, or a FilterMate Cloud subscription. The plugin never ships a provider key.
 - **Nothing leaves before you agree.** The chat asks for consent the first time you use a provider, and asks again
   when you change the provider or its address.
 - **A local chat model keeps chat inference on your computer.** Optional remote data sources, connectors and cloud
@@ -28,9 +29,34 @@ segmentation run locally in QGIS; connections to your remote data sources still 
 
 The provider's own terms apply to what it receives: check whether it keeps or trains on your requests.
 
+## Optional FilterMate Cloud
+
+Selecting FilterMate Cloud sends the requests above through the service address shown in the settings
+(by default https://filtermate.cloud), then to Anthropic. Existing consent and attribute-sharing choices apply.
+The cloud API relays conversation content in memory without storing prompts, responses or GIS data in its database.
+It stores technical account/payment identifiers, model names, request dates/states and costs to enforce quotas.
+If you explicitly upload an item to the personal Cloud library, the selected filter or recipe and up to three
+versions are stored under your account. The confirmation shows the content to be sent. The library stores
+filter expressions, descriptions, tags and layer names, or supported recipe steps and their arguments. The
+recipe transfer omits the original chat request and the project's live replay settings. Imported items become
+local copies. You can delete the Cloud versions separately. Backup copies follow the service's backup retention.
+Keycloak stores your account and email; Stripe handles payment details and invoices in its hosted pages.
+The server's European location does not by itself establish European processing for these other services.
+
+Sign-in opens your system browser with OAuth PKCE. The personal access and refresh tokens stay in the QGIS
+authentication database, bound to the exact service address. The provider API key stays on the server.
+In **Agent settings → Cloud account**, you can register, sign in, open your identity profile or billing portal,
+and sign out. Account changes take effect immediately. The account screen can copy a support reference for
+requests such as account closure. It uses your verified email for display without adding it to the usage database.
+New account labels are available in French and English. Existing translations are reused in other locales
+where available, with English used for the remaining labels.
+Connecting, refreshing the account and opening billing pages make explicit account-related requests.
+Cloud registration, data retention and billing require the operator's published terms before public launch;
+the implementation starts with sales closed. See [Cloud operations and launch plan](https://github.com/imagodata/filtermate-cloud#readme).
+
 ## What stays on your computer
 
-- **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the Memory tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. FilterMate has no server to send it to. A note goes to the provider you chose only as the table above says.
+- **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the Memory tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. A note goes to the provider you chose only as the table above says, through the relay when you choose FilterMate Cloud.
 - **The conversation** of each project is kept in the settings of QGIS until you start a new one.
 - **Microphone recordings** stay in RAM for at most two minutes. After transcription or cancellation, the recording
   is discarded; FilterMate creates no audio file in the profile or a temporary folder. Recognized text is inserted

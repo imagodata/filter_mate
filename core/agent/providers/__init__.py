@@ -6,13 +6,17 @@ from .anthropic_messages import AnthropicProvider
 from .base import Provider, ProviderConfig
 from .ollama_chat import OllamaChatProvider
 from .openai_chat import OpenAIChatProvider
+from .filtermate_cloud import FilterMateCloudProvider
+from ..cloud_session import DEFAULT_URL as CLOUD_URL
 
 KIND_ANTHROPIC = "anthropic"
 KIND_OPENAI_COMPATIBLE = "openai_compatible"
 KIND_OLLAMA = "ollama"
+KIND_FILTERMATE_CLOUD = "filtermate_cloud"
 
 # Where each known service lives. The model is always the user's choice.
 PRESETS = {
+    "filtermate_cloud": (KIND_FILTERMATE_CLOUD, CLOUD_URL),
     "anthropic": (KIND_ANTHROPIC, "https://api.anthropic.com"),
     "mistral": (KIND_OPENAI_COMPATIBLE, "https://api.mistral.ai/v1"),
     "openai": (KIND_OPENAI_COMPATIBLE, "https://api.openai.com/v1"),
@@ -35,4 +39,6 @@ def create_provider(config: ProviderConfig) -> Provider:
         return OpenAIChatProvider(config)
     if config.kind == KIND_OLLAMA:
         return OllamaChatProvider(config)
+    if config.kind == KIND_FILTERMATE_CLOUD:
+        return FilterMateCloudProvider(config)
     raise ValueError(f"unknown provider kind {config.kind!r}")

@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The optional FilterMate Cloud account tab opens registration and sign-in in the browser, keeps the personal
+  session in QGIS authentication storage and links to profile and billing management. The account shows the
+  current plan, remaining usage, recent calls and the private library of favorites and recipes.
+- Claude Haiku can use a FilterMate profile that sends a shorter context and caps the answer length.
 - EXPLORING defaults to five tools plus More in a consistent order, with object detection visible for both
   rasters and point clouds. Reset stays available in More; the raster cursor-hover readout is removed, while
   click sampling remains available through the pipette. Selection synchronisation preserves the current map tool.

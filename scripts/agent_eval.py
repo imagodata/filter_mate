@@ -64,6 +64,7 @@ from agent.system_prompt import SYSTEM_PROMPT  # noqa: E402
 from agent.tool_catalog import CHAT_ONLY, DISABLED_TOOLS, FILTERING_NOTE, FILTERING_TOOLS, SETTINGS_TOOLS, USE_TOOLS, chat_tools, load_catalog, with_skill_tool  # noqa: E402
 from agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json  # noqa: E402
 from agent import preoffer  # noqa: E402
+from agent import haiku_optimization  # noqa: E402
 from agent.session import tool_weight  # noqa: E402
 import agent_eval_policy as policy_bench  # noqa: E402  (the modes and the permissions of the chat, played by real code)
 
@@ -1219,13 +1220,18 @@ def config_key(filtering: bool, families: bool, mode: str = "") -> str:
 def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
              prompt: str = "", families: bool = False, mode: str = "",
              ceilings: Optional[Dict[str, Dict[str, int]]] = None, slack: int = 0,
-             beforehand: bool = True) -> Dict[str, Any]:
+             beforehand: bool = True, haiku_optimized: bool = False) -> Dict[str, Any]:
     """Play one case; the outcome as a JSON-ready dict. ``filtering``: the tools a local model gets by default.
 
     A case with a ``mode`` (or a run with ``mode``) is played by the engine and the policy of the chat, with the sources
     the case ticks (``agent_eval_policy.py``); one without goes as it always did, every question answered yes.
     ``ceilings`` and ``slack``: the requests to the model a case may take (``ceiling_of``) and how many more a live
     model is allowed than the scripted one."""
+    if haiku_optimized:
+        if prompt:
+            raise ValueError("Haiku optimization cannot be combined with a custom prompt")
+        prompt = haiku_optimization.SYSTEM_PROMPT
+        families = True
     setup = case.get("setup") or {}
     project = SimulatedProject(setup)
     posture = policy_bench.posture_of(case, mode)
@@ -1260,7 +1266,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         start, available = split_tools(tools)
         held = {tool.name: brought.get(tool.name, []) for tool in available}
         hidden = {tool.name: tool for tool in available}
-        tools, index = tuple(start), index_block(available)
+        tools, index = tuple(start), index_block(available, compact=haiku_optimized)
         # What the words of the request and the project bring with it (core/agent/preoffer.py), as the chat does it
         facts = preoffer.Facts(
             kinds=frozenset(layer["kind"] for layer in project.layers.values()), layers=len(project.layers),
@@ -1281,7 +1287,10 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
                     else policy_bench.instructions_for(active, every_tool, available, filtering))
     if posture and prompt:  # --prompt skills: the way of working of the A/B, then what the chat adds to it
         instructions = prompt + instructions[len(SYSTEM_PROMPT):]
-    session = AgentSession(provider, tools, instructions, AgentLimits())
+        if haiku_optimized:
+            instructions = instructions.replace(index_block(available), index_block(available, compact=True), 1)
+    limits = AgentLimits(max_history_chars=haiku_optimization.MAX_HISTORY_CHARS) if haiku_optimized else AgentLimits()
+    session = AgentSession(provider, tools, instructions, limits)
     calls_seen: List[Any] = []
     policy_bench.record_calls(session, calls_seen)
     project.offered = offered
@@ -1437,6 +1446,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--live", action="store_true", help="call the provider (costs money)")
     parser.add_argument("--families", action="store_true",
                         help="the tools of a task offered once its skill is loaded (the option of the agent)")
+    parser.add_argument("--haiku-optimized", action="store_true",
+                        help="evaluate the specialized Haiku profile, with tool families and shorter history")
     parser.add_argument("--no-preoffer", action="store_true",
                         help="the tools and skills of a task are not offered beforehand from the words of the request "
                              "(core/agent/preoffer.py): the model adds them itself, as before 5.1.4 (the A/B of the change)")
@@ -1470,6 +1481,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--coverage", action="store_true",
                         help="list the tools of the chat no case expects, and do not play anything")
     args = parser.parse_args(argv)
+    if args.haiku_optimized:
+        args.model = args.model or 'claude-haiku-5-5'
+        if (args.prompt != 'current' or args.tools != 'all'
+                or not haiku_optimization.supported(args.provider, args.model)):
+            parser.error('--haiku-optimized needs Claude Haiku 5.5, the current prompt and all task families')
+        args.families = True
     if args.live and not args.model:
         parser.error("--live needs --model")
     if args.write_budget and (args.live or args.case or args.repeat != 1):
@@ -1479,6 +1496,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     options = {"live": args.live, "provider": args.provider, "model": args.model or "scripted", "families": args.families,
                "tools": args.tools, "prompt": args.prompt, "repeat": args.repeat, "mode": args.mode or "",
                "preoffer": not args.no_preoffer}
+    if args.haiku_optimized:
+        options['haiku_optimized'] = True
     ceilings: Dict[str, Dict[str, int]] = {}
     if not args.budget.exists() and not args.write_budget:
         parser.error(f"--budget {args.budget}: no such file (--write-budget makes it)")
@@ -1503,7 +1522,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     kind, base_url = PRESETS[args.provider if args.live else "anthropic"]
     config = ProviderConfig(kind=kind, model=args.model or "scripted", base_url=args.base_url or base_url,
-                            api_key=os.environ.get(KEY_VARIABLE, "") if args.live else "")
+                            api_key=os.environ.get(KEY_VARIABLE, "") if args.live else "",
+                            haiku_optimized=args.haiku_optimized)
     results = []
     filtering = args.tools == "filtering"
     legacy_prompt = ""
@@ -1523,7 +1543,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             started = time.monotonic()
             provider = create_provider(config)  # one per run, as the chat makes one per conversation (lot 4)
             result = run_case(case, provider, transport, filtering, prompt=legacy_prompt, families=args.families,
-                              mode=args.mode or "", ceilings=ceilings, slack=slack, beforehand=not args.no_preoffer)
+                              mode=args.mode or "", ceilings=ceilings, slack=slack, beforehand=not args.no_preoffer,
+                              haiku_optimized=args.haiku_optimized)
             result["seconds"] = round(time.monotonic() - started, 1)
             result["attempt"] = attempt
             results.append(result)

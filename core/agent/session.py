@@ -250,6 +250,9 @@ class AgentSession:
         self._messages.append(Message(ROLE_USER, parts))
         self._restored = False
         self._turns = 0
+        begin = getattr(self._provider, 'begin_request', None)
+        if callable(begin):
+            begin()
 
     def request_skill(self, name: str) -> ToolCallPart:
         """Record an explicit user skill request before the first model turn, with its normal tool result.

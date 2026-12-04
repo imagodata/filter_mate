@@ -5,21 +5,24 @@ The key is never written in a settings or configuration file.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional, Tuple
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.agent_options import ProviderEntry
+from ...core.agent.cloud_session import service_url
 from ...core.agent.mcp_server import DEFAULT_PORT
 from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import PRESETS
 from ...core.agent.providers.ollama_chat import native_base
 from ...core.agent.providers.base import ProviderConfig
-from ...core.agent.providers.effort import valid_effort
+from ...core.agent.providers.effort import effective_effort, valid_effort
+from ...core.agent import haiku_optimization
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -41,6 +44,7 @@ class KeyStoreError(RuntimeError):
 
 
 OLLAMA_PRESET = "ollama"
+CLOUD_PRESET = "filtermate_cloud"
 
 
 def target_of(preset: str, base_url: str) -> str:
@@ -81,6 +85,8 @@ class AgentSettings:
     # since lot A (the connectors come the same way); saved under its own key: the old one, "tool_families", held an
     # "off" that every saved profile carried without the user having chosen it.
     tool_families: bool = True
+    # Opt-in specialization for the supported Haiku model only; other providers keep their defaults.
+    haiku_optimized: bool = False
     # The notes kept from one project to the next (core/agent/memory.py) go with the requests. On by default: empty,
     # it sends nothing, and nothing enters it that the user did not write or accept (decided 2026-11-22).
     memory: bool = True
@@ -88,10 +94,15 @@ class AgentSettings:
     # (core/agent/request_log.py). Off: nothing is recorded any more (audit of 2026-11-24: the log is in clear in
     # the settings of QGIS, with no way to turn it off).
     keep_request_history: bool = True
+
     # "Never ask again" (2026-11-30), as JSON: a list of ``core.agent.permissions.standing_key`` (a tool, a file of this
     # computer or the host of an address added with add_layer). For the chat only: recipes and the MCP server of the
     # plugin read the exceptions by tool, never this list.
     standing: str = "[]"
+
+    @property
+    def optimized_haiku(self) -> bool:
+        return self.haiku_optimized and haiku_optimization.supported(self.preset, self.model)
 
     @property
     def standing_keys(self) -> list:
@@ -172,12 +183,39 @@ def _forget_former_keys(settings) -> None:
             settings.remove(_PREFIX + name)
 
 
+def _cloud_ref_key(origin: str) -> str:
+    return _PREFIX + 'cloud_auth/' + hashlib.sha256(service_url(origin).encode('utf-8')).hexdigest()
+
+
+def cloud_ref(origin: str) -> str:
+    """Resolve a reference without unlocking QGIS. An empty stored reference records a sign-out."""
+    try:
+        name = _cloud_ref_key(origin)
+    except ValueError:
+        return ''
+    settings = QgsSettings()
+    if settings.contains(name):
+        return str(settings.value(name, '') or '')
+    if (settings.value(_PREFIX + 'preset', '') == CLOUD_PRESET
+            and settings.value(_PREFIX + 'key_target', '') == origin
+            and target_of(CLOUD_PRESET, str(settings.value(_PREFIX + 'base_url', '') or '')) == origin):
+        ref = str(settings.value(_PREFIX + 'authcfg', '') or '')
+        if ref:
+            return ref
+    return next((entry.authcfg for entry in _stored_providers() if entry.preset == CLOUD_PRESET and entry.authcfg
+                 and entry.key_target == origin and target_of(CLOUD_PRESET, entry.base_url) == origin), '')
+
+
+def set_cloud_ref(origin: str, authcfg: str) -> None:
+    QgsSettings().setValue(_cloud_ref_key(origin), authcfg)
+
+
 def load_settings() -> AgentSettings:
     settings = QgsSettings()
     _forget_former_keys(settings)
     preset = str(settings.value(_PREFIX + "preset", DEFAULT_PRESET) or DEFAULT_PRESET)
     known = preset in PRESETS
-    return AgentSettings(
+    values = AgentSettings(
         preset=preset if known else DEFAULT_PRESET,
         model=str(settings.value(_PREFIX + "model", "") or ""),
         # The address saved under a preset that is gone (the relay of the free quota) is not the one of Anthropic.
@@ -197,12 +235,26 @@ def load_settings() -> AgentSettings:
         tool_rules=str(settings.value(_PREFIX + "tool_rules", "{}") or "{}"),
         standing=str(settings.value(_PREFIX + "standing", "[]") or "[]"),
         tool_families=settings.value(_PREFIX + "offer_tools_by_task", True, type=bool),
+        haiku_optimized=settings.value(_PREFIX + "haiku_optimized", False, type=bool),
         memory=settings.value(_PREFIX + "memory", True, type=bool),
         keep_request_history=settings.value(_PREFIX + "keep_request_history", True, type=bool))
+    if values.preset == CLOUD_PRESET:
+        authcfg = cloud_ref(values.target)
+        return replace(values, authcfg=authcfg, key_target=values.target if authcfg else '')
+    return values
 
 
 def save_settings(values: AgentSettings) -> None:
     settings = QgsSettings()
+    before = str(settings.value(_PREFIX + 'preset', '') or '')
+    if before == CLOUD_PRESET:
+        origin = target_of(CLOUD_PRESET, str(settings.value(_PREFIX + 'base_url', '') or ''))
+        legacy = cloud_ref(origin)
+        if legacy:
+            set_cloud_ref(origin, legacy)
+    if values.preset == CLOUD_PRESET:
+        # Cloud session references are independent of provider preferences and saved API keys.
+        values = replace(values, authcfg='', key_target='')
     settings.setValue(_PREFIX + "preset", values.preset)
     settings.setValue(_PREFIX + "model", values.model)
     settings.setValue(_PREFIX + "base_url", values.base_url)
@@ -211,6 +263,7 @@ def save_settings(values: AgentSettings) -> None:
     settings.setValue(_PREFIX + "expert_python", values.expert_python)
     settings.setValue(_PREFIX + "local_filtering_only", values.local_filtering_only)
     settings.setValue(_PREFIX + "offer_tools_by_task", values.tool_families)
+    settings.setValue(_PREFIX + "haiku_optimized", values.haiku_optimized)
     settings.setValue(_PREFIX + "enabled_sources", json.dumps(list(values.enabled_sources)))
     settings.setValue(_PREFIX + "custom_sources", values.custom_sources)
     settings.setValue(_PREFIX + "authcfg", values.authcfg)
@@ -311,8 +364,17 @@ def delete_own_key(authcfg: str) -> bool:
 
 def provider_config(values: AgentSettings, key: Optional[str]) -> ProviderConfig:
     kind, base_url = PRESETS[values.preset]
+    if values.preset == 'filtermate_cloud':
+        from ...core.agent.cloud_session import Session
+        session = Session.load(key or '', values.target)
+        if session.expired():
+            raise ValueError(_tr('Sign in to FilterMate Cloud again'))
+        key = session.access_token
+    optimized = values.optimized_haiku
+    effort = read_effort(values)
     return ProviderConfig(kind=kind, model=values.model, base_url=values.base_url or base_url, api_key=key or "",
-                          max_tokens=MAX_TOKENS, effort=read_effort(values) or None)
+                          max_tokens=MAX_TOKENS, effort=effort if optimized or effort else None,
+                          haiku_optimized=optimized)
 
 
 def _effort_key(values: AgentSettings) -> str:
@@ -329,17 +391,18 @@ def _effort_preferences() -> dict:
 
 
 def read_effort(values: AgentSettings) -> str:
-    """The effort chosen for this model and server, independent of other provider settings."""
-    return valid_effort(values.preset, values.model, _effort_preferences().get(_effort_key(values), ''))
+    """The effort in use for this model and server."""
+    saved = _effort_preferences().get(_effort_key(values))
+    return effective_effort(values.preset, values.model, saved, haiku_optimized=values.optimized_haiku)
 
 
 def write_effort(values: AgentSettings, effort: str) -> None:
-    """Keep a supported choice, or remove it to restore the provider default."""
+    """Keep a supported choice, including Automatic when the Haiku profile supplies its own default."""
     if effort and valid_effort(values.preset, values.model, effort) != effort:
         raise ValueError('Unsupported reasoning effort for this model')
     preferences = _effort_preferences()
     key = _effort_key(values)
-    if effort:
+    if effort or values.optimized_haiku:
         preferences[key] = effort
     else:
         preferences.pop(key, None)
@@ -353,7 +416,7 @@ def current_provider(values: AgentSettings) -> ProviderEntry:
                          values.key_target)
 
 
-def read_providers() -> Tuple[ProviderEntry, ...]:
+def _stored_providers() -> Tuple[ProviderEntry, ...]:
     """The providers set up, the latest first; none when what is saved cannot be read."""
     try:
         rows = json.loads(str(QgsSettings().value(_PREFIX + "providers", "[]") or "[]"))
@@ -364,10 +427,28 @@ def read_providers() -> Tuple[ProviderEntry, ...]:
         return ()
 
 
+def read_providers() -> Tuple[ProviderEntry, ...]:
+    entries = []
+    for entry in _stored_providers():
+        if entry.preset == CLOUD_PRESET:
+            target = target_of(CLOUD_PRESET, entry.base_url)
+            cfg = cloud_ref(target)
+            entry = replace(entry, authcfg=cfg, key_target=target if cfg else '')
+        entries.append(entry)
+    return tuple(entries)
+
+
 def write_providers(entries) -> None:
+    for row in _stored_providers():
+        if row.preset == CLOUD_PRESET and row.authcfg:
+            origin = target_of(CLOUD_PRESET, row.base_url)
+            ref = cloud_ref(origin)
+            if ref:
+                set_cloud_ref(origin, ref)
     QgsSettings().setValue(_PREFIX + "providers", json.dumps(
-        [{"preset": entry.preset, "model": entry.model, "base_url": entry.base_url, "authcfg": entry.authcfg,
-          "consent_target": entry.consent_target, "key_target": entry.key_target} for entry in entries]))
+        [{"preset": entry.preset, "model": entry.model, "base_url": entry.base_url,
+          "authcfg": '' if entry.preset == CLOUD_PRESET else entry.authcfg, "consent_target": entry.consent_target,
+          "key_target": '' if entry.preset == CLOUD_PRESET else entry.key_target} for entry in entries]))
 
 
 def read_posture() -> str:

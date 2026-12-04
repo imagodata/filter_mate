@@ -48,7 +48,7 @@
     <name>AgentAreaChip</name>
     <message>
         <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
-        <source>the layer '{0}'</source>
+        <source>the layer &apos;{0}&apos;</source>
         <translation>la couche '{0}'</translation>
     </message>
     <message>
@@ -132,6 +132,14 @@ C'est là que l'agent ajoute ou copie des données quand la demande ne nomme auc
 <context>
     <name>AgentChat</name>
     <message>
+        <source>Connect to FilterMate in the agent settings.</source>
+        <translation>Connectez-vous à FilterMate dans les réglages de l’agent.</translation>
+    </message>
+    <message>
+        <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
+        <translation>Vérifiez votre session FilterMate, votre abonnement et le modèle choisi dans les réglages de l’agent.</translation>
+    </message>
+    <message>
         <source>Review and add source: {}</source>
         <translation>Vérifier et ajouter la source : {}</translation>
     </message>
@@ -143,7 +151,6 @@ C'est là que l'agent ajoute ou copie des données quand la demande ne nomme auc
         <source>sends the search query to DuckDuckGo; result sites are not visited</source>
         <translation>envoie la recherche à DuckDuckGo ; les sites trouvés ne sont pas consultés</translation>
     </message>
-
     <message>
         <source>Wait for the current request to finish before changing the export folder.</source>
         <translation>Attendez la fin de la demande en cours avant de changer le dossier d’export.</translation>
@@ -221,7 +228,6 @@ C'est là que l'agent ajoute ou copie des données quand la demande ne nomme auc
         <source>Export cancelled. Choose a default export folder from the agent menu to export.</source>
         <translation>Export annulé. Choisissez un dossier d’export par défaut dans le menu de l’agent pour exporter.</translation>
     </message>
-
     <message>
         <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
         <translation>Une note est gardée sur cet ordinateur, dans l'onglet Mémoire des paramètres de l'agent. Elle est envoyée au fournisseur choisi avec les demandes des projets qu'elle concerne.</translation>
@@ -3010,9 +3016,401 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Skill /{} is unavailable. Type / to see the available skills.</source>
         <translation>Le skill /{} est indisponible. Saisissez / pour voir les skills disponibles.</translation>
     </message>
+    <message>
+        <source>Sign in to FilterMate Cloud again</source>
+        <translation>Reconnectez-vous à FilterMate Cloud</translation>
+    </message>
 </context>
 <context>
     <name>AgentPanel</name>
+    <message>
+        <source>This Cloud account has been suspended. Contact support.</source>
+        <translation>Ce compte Cloud a été suspendu. Contactez l’assistance.</translation>
+    </message>
+    <message>
+        <source>Cloud account…</source>
+        <translation>Compte Cloud…</translation>
+    </message>
+    <message>
+        <source>Cloud account</source>
+        <translation>Compte Cloud</translation>
+    </message>
+    <message>
+        <source>Create an account</source>
+        <translation>Créer un compte</translation>
+    </message>
+    <message>
+        <source>Sign out</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Manage billing</source>
+        <translation>Gérer la facturation</translation>
+    </message>
+    <message>
+        <source>Manage my profile</source>
+        <translation>Gérer mon profil</translation>
+    </message>
+    <message>
+        <source>Copy support reference</source>
+        <translation>Copier la référence de support</translation>
+    </message>
+    <message>
+        <source>Account support…</source>
+        <translation>Assistance compte…</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Se reconnecter</translation>
+    </message>
+    <message>
+        <source>Change account</source>
+        <translation>Changer de compte</translation>
+    </message>
+    <message>
+        <source>{} · €{:.2f}/month excl. tax</source>
+        <translation>{} · {:.2f} €/mois HT</translation>
+    </message>
+    <message>
+        <source>Cloud session saved. Refresh your account.</source>
+        <translation>Session Cloud enregistrée. Actualisez le compte.</translation>
+    </message>
+    <message>
+        <source>The current conversation could not be closed. Try again.</source>
+        <translation>La conversation actuelle n’a pas pu être fermée. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Your Cloud session expired. Sign in again.</source>
+        <translation>Votre session Cloud a expiré. Reconnectez-vous.</translation>
+    </message>
+    <message>
+        <source>Your Cloud session changed. Sign in again.</source>
+        <translation>Votre session Cloud a changé. Reconnectez-vous.</translation>
+    </message>
+    <message>
+        <source>New subscriptions are currently closed.</source>
+        <translation>Les nouvelles souscriptions sont actuellement fermées.</translation>
+    </message>
+    <message>
+        <source>The Cloud account page was closed.</source>
+        <translation>L’onglet Compte Cloud a été fermé.</translation>
+    </message>
+    <message>
+        <source>Signed out of FilterMate Cloud.</source>
+        <translation>Vous êtes déconnecté de FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
+        <translation>Vous êtes déconnecté dans QGIS. Vous pouvez vérifier les sessions actives dans le navigateur.</translation>
+    </message>
+    <message>
+        <source>Cancellation scheduled for {}.</source>
+        <translation>Résiliation prévue le {}.</translation>
+    </message>
+    <message>
+        <source>Check your payment in the billing portal.</source>
+        <translation>Vérifiez votre paiement dans le portail de facturation.</translation>
+    </message>
+    <message>
+        <source>Payment is being confirmed. Refresh your account after Checkout.</source>
+        <translation>Paiement en cours de confirmation. Actualisez le compte après le paiement.</translation>
+    </message>
+    <message>
+        <source>Test billing. No real payment is collected.</source>
+        <translation>Facturation de test. Aucun paiement réel.</translation>
+    </message>
+    <message>
+        <source>Signed in as {}</source>
+        <translation>Connecté avec le compte {}</translation>
+    </message>
+    <message>
+        <source>The Cloud account could not be refreshed. Try again.</source>
+        <translation>Le compte Cloud n’a pas pu être actualisé. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The account profile could not be opened.</source>
+        <translation>Le profil du compte n’a pas pu s’ouvrir.</translation>
+    </message>
+    <message>
+        <source>Support reference copied.</source>
+        <translation>Référence de support copiée.</translation>
+    </message>
+    <message>
+        <source>This item changed on another device. Refresh the library before updating it.</source>
+        <translation>Cet élément a changé sur un autre poste. Actualisez la bibliothèque avant de le modifier.</translation>
+    </message>
+    <message>
+        <source>Your current plan has no space for this item.</source>
+        <translation>Votre formule actuelle ne permet pas de stocker cet élément.</translation>
+    </message>
+    <message>
+        <source>This item exceeds the library limits or uses unsupported content.</source>
+        <translation>Cet élément dépasse les limites de la bibliothèque ou contient des données incompatibles.</translation>
+    </message>
+    <message>
+        <source>View usage…</source>
+        <translation>Voir la consommation…</translation>
+    </message>
+    <message>
+        <source>Cloud library…</source>
+        <translation>Bibliothèque Cloud…</translation>
+    </message>
+    <message>
+        <source>FilterMate Cloud usage</source>
+        <translation>Consommation FilterMate Cloud</translation>
+    </message>
+    <message>
+        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
+        <translation>{:.2f} unités disponibles sur {:.2f} · {:.2f} utilisées · {:.2f} réservées</translation>
+    </message>
+    <message>
+        <source>Current period ends {} (local time).</source>
+        <translation>Fin de la période actuelle le {} (heure locale).</translation>
+    </message>
+    <message>
+        <source>The quota is currently exhausted.</source>
+        <translation>Le quota est actuellement épuisé.</translation>
+    </message>
+    <message>
+        <source>You have used at least 90% of your quota.</source>
+        <translation>Vous avez consommé au moins 90 % de votre quota.</translation>
+    </message>
+    <message>
+        <source>You have used at least 70% of your quota.</source>
+        <translation>Vous avez consommé au moins 70 % de votre quota.</translation>
+    </message>
+    <message>
+        <source>There is no current paid quota.</source>
+        <translation>Aucun quota payé pour la période en cours.</translation>
+    </message>
+    <message>
+        <source>Model calls (local time)</source>
+        <translation>Appels modèle (heure locale)</translation>
+    </message>
+    <message>
+        <source>Units</source>
+        <translation>Unités</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>État</translation>
+    </message>
+    <message>
+        <source>Pending</source>
+        <translation>En cours</translation>
+    </message>
+    <message>
+        <source>Confirmed</source>
+        <translation>Confirmé</translation>
+    </message>
+    <message>
+        <source>Estimated</source>
+        <translation>Estimé</translation>
+    </message>
+    <message>
+        <source>No charge</source>
+        <translation>Sans débit</translation>
+    </message>
+    <message>
+        <source>The usage report could not be opened. Check your connection and account.</source>
+        <translation>La consommation n’a pas pu être affichée. Vérifiez la connexion et le compte.</translation>
+    </message>
+    <message>
+        <source>Personal Cloud library</source>
+        <translation>Bibliothèque Cloud personnelle</translation>
+    </message>
+    <message>
+        <source>Refresh library</source>
+        <translation>Actualiser la bibliothèque</translation>
+    </message>
+    <message>
+        <source>Send a favorite…</source>
+        <translation>Envoyer un favori…</translation>
+    </message>
+    <message>
+        <source>Send a recipe…</source>
+        <translation>Envoyer une recette…</translation>
+    </message>
+    <message>
+        <source>Copy a version to this project…</source>
+        <translation>Copier une version dans ce projet…</translation>
+    </message>
+    <message>
+        <source>Delete from Cloud…</source>
+        <translation>Supprimer du Cloud…</translation>
+    </message>
+    <message>
+        <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
+        <translation>Cette recette exige des étapes compatibles et des noms de couches uniques dans le projet.</translation>
+    </message>
+    <message>
+        <source>The library operation could not be completed. Refresh and try again.</source>
+        <translation>L’opération a échoué. Actualisez la bibliothèque puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>Favori</translation>
+    </message>
+    <message>
+        <source>Recipe</source>
+        <translation>Recette</translation>
+    </message>
+    <message>
+        <source>{} · {} · v{}</source>
+        <translation>{} · {} · v{}</translation>
+    </message>
+    <message>
+        <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
+        <translation>Favoris : {} / {} · Recettes : {} / {}. L’import et la suppression restent possibles après expiration.</translation>
+    </message>
+    <message>
+        <source>This project has no compatible items to send.</source>
+        <translation>Ce projet ne contient aucun élément compatible à envoyer.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Choisir un élément</translation>
+    </message>
+    <message>
+        <source>Send “{}” to {} as a new version of the existing item?</source>
+        <translation>Envoyer « {} » à {} comme nouvelle version de l’élément existant ?</translation>
+    </message>
+    <message>
+        <source>Send “{}” to your private library on {}?</source>
+        <translation>Envoyer « {} » à votre bibliothèque privée sur {} ?</translation>
+    </message>
+    <message>
+        <source>Review the exact content under Show Details.</source>
+        <translation>Vérifiez le contenu exact dans « Afficher les détails ».</translation>
+    </message>
+    <message>
+        <source>Saved to your Cloud library.</source>
+        <translation>Élément enregistré dans votre bibliothèque Cloud.</translation>
+    </message>
+    <message>
+        <source>Choose a version</source>
+        <translation>Choisir une version</translation>
+    </message>
+    <message>
+        <source>Copy “{}” to the current project?</source>
+        <translation>Copier « {} » dans le projet actuel ?</translation>
+    </message>
+    <message>
+        <source>Copied to this project.</source>
+        <translation>Élément copié dans ce projet.</translation>
+    </message>
+    <message>
+        <source>Choose the vector layer for this favorite</source>
+        <translation>Choisir la couche vectorielle de ce favori</translation>
+    </message>
+    <message>
+        <source>Delete “{}” and all its Cloud versions?</source>
+        <translation>Supprimer « {} » et toutes ses versions Cloud ?</translation>
+    </message>
+    <message>
+        <source>Cloud item deleted.</source>
+        <translation>Élément Cloud supprimé.</translation>
+    </message>
+    <message>
+        <source>The service could not complete this request. Check your account and try again.</source>
+        <translation>Le service n’a pas pu terminer cette demande. Vérifiez votre compte puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The service returned an unreadable answer.</source>
+        <translation>Le service a renvoyé une réponse illisible.</translation>
+    </message>
+    <message>
+        <source>Your session is being refreshed. Try again in a moment.</source>
+        <translation>Votre session est en cours de renouvellement. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>Sign-in timed out. Connect again.</source>
+        <translation>Le délai de connexion a expiré. Reconnectez-vous.</translation>
+    </message>
+    <message>
+        <source>The identity service did not answer.</source>
+        <translation>Le service de connexion n’a pas répondu.</translation>
+    </message>
+    <message>
+        <source>The identity service returned too much data.</source>
+        <translation>Le service de connexion a renvoyé trop de données.</translation>
+    </message>
+    <message>
+        <source>Sign-in could not be completed. Check your connection and try again.</source>
+        <translation>La connexion n’a pas abouti. Vérifiez votre connexion réseau puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The identity service returned an invalid answer.</source>
+        <translation>Le service de connexion a renvoyé une réponse invalide.</translation>
+    </message>
+    <message>
+        <source>The local sign-in callback could not start.</source>
+        <translation>La réception locale de la connexion n’a pas pu démarrer.</translation>
+    </message>
+    <message>
+        <source>The browser could not be opened.</source>
+        <translation>Le navigateur n’a pas pu s’ouvrir.</translation>
+    </message>
+    <message>
+        <source>Connect FilterMate</source>
+        <translation>Connecter FilterMate</translation>
+    </message>
+    <message>
+        <source>Refresh account</source>
+        <translation>Actualiser le compte</translation>
+    </message>
+    <message>
+        <source>Remove session</source>
+        <translation>Retirer la session</translation>
+    </message>
+    <message>
+        <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
+        <translation>Connectez-vous dans votre navigateur. La session est conservée dans la base d’authentification de QGIS.</translation>
+    </message>
+    <message>
+        <source>Essentiel · €9/month excl. tax</source>
+        <translation>Essentiel · 9 €/mois HT</translation>
+    </message>
+    <message>
+        <source>Pro · €29/month excl. tax</source>
+        <translation>Pro · 29 €/mois HT</translation>
+    </message>
+    <message>
+        <source>Manage subscription</source>
+        <translation>Gérer l’abonnement</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser, then return to QGIS.</source>
+        <translation>Terminez la connexion dans votre navigateur, puis revenez dans QGIS.</translation>
+    </message>
+    <message>
+        <source>Connected. Save the settings to use this session.</source>
+        <translation>Connecté. Enregistrez les réglages pour utiliser cette session.</translation>
+    </message>
+    <message>
+        <source>Save the settings to disconnect this account.</source>
+        <translation>Enregistrez les réglages pour déconnecter ce compte.</translation>
+    </message>
+    <message>
+        <source>Subscription: {} · {} units remaining</source>
+        <translation>Abonnement : {} · {} unités restantes</translation>
+    </message>
+    <message>
+        <source>Connected. Choose an offer to activate the hosted agent.</source>
+        <translation>Connecté. Choisissez une offre pour activer l’agent hébergé.</translation>
+    </message>
+    <message>
+        <source>Connect to your account, then refresh it.</source>
+        <translation>Connectez-vous à votre compte, puis actualisez-le.</translation>
+    </message>
+    <message>
+        <source>Complete the operation in Stripe, then refresh your account.</source>
+        <translation>Terminez l’opération dans Stripe, puis actualisez votre compte.</translation>
+    </message>
+    <message>
+        <source>The billing page could not open. Connect and check your subscription.</source>
+        <translation>La page de paiement n’a pas pu s’ouvrir. Connectez-vous et vérifiez votre abonnement.</translation>
+    </message>
     <message>
         <source>Detect service type</source>
         <translation>Détecter le type de service</translation>
@@ -3057,12 +3455,10 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Choose the service type if it cannot be detected from the address.</source>
         <translation>Choisissez le type de service s’il ne peut pas être détecté à partir de l’adresse.</translation>
     </message>
-
     <message>
         <source>Default export folder…</source>
         <translation>Dossier d’export par défaut…</translation>
     </message>
-
     <message>
         <source>Automatic</source>
         <translation>Automatique</translation>
@@ -4245,6 +4641,14 @@ Activer le serveur MCP ?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="888"/>
         <source>Only the tools that filter, for a slow computer</source>
         <translation>Seulement les outils qui filtrent, pour un ordinateur lent</translation>
+    </message>
+    <message>
+        <source>Haiku optimized for FilterMate</source>
+        <translation>Haiku optimisé pour FilterMate</translation>
+    </message>
+    <message>
+        <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
+        <translation>Consignes SIG spécialisées, historique et réponses plus courts, effort de raisonnement faible par défaut. Vos permissions et outils restent les mêmes. Disponible avec Claude Haiku 5.5.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
@@ -5473,6 +5877,10 @@ Activer le serveur MCP ?</translation>
     <message>
         <source>Type / for skills or @ for project layers. Enter/Tab chooses a skill; Enter sends the edited request.</source>
         <translation>Saisissez / pour les skills ou @ pour les couches du projet. Entrée/Tab choisit un skill ; Entrée envoie la demande modifiée.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
 </context>
 <context>
@@ -17824,7 +18232,7 @@ Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (envir
         <translation>Utilisez une adresse de service sans identifiants, paramètres de requête ni fragment.</translation>
     </message>
     <message>
-        <source>Use the chat provider's key for this same address</source>
+        <source>Use the chat provider&apos;s key for this same address</source>
         <translation>Utiliser la clé du fournisseur du chat pour cette même adresse</translation>
     </message>
     <message>

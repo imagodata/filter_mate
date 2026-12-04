@@ -1,0 +1,236 @@
+"""Real QGIS OAuth/PKCE, account storage and Cloud UI against simulated services."""
+import http.server
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import types
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import urlopen
+
+os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+profile = tempfile.mkdtemp(prefix='filtermate-cloud-qgis-')
+os.environ['QGIS_CUSTOM_CONFIG_PATH'] = profile
+os.environ['QGIS_AUTH_DB_DIR_PATH'] = profile
+os.environ['FILTERMATE_LOG_DIR'] = profile
+
+from qgis.core import Qgis, QgsApplication  # noqa: E402
+from qgis.PyQt.QtCore import QEventLoop, QTimer, QTranslator  # noqa: E402
+
+
+def check_library(origin, parent, values, target_of):
+    from unittest.mock import patch
+    from qgis.core import QgsProject, QgsVectorLayer
+    from qgis.PyQt.QtWidgets import QDialog, QLabel, QTreeWidget
+    from filter_mate.adapters.agent.recipes_store import read_recipes, write_recipes
+    from filter_mate.core.services.favorites_service import FavoritesService
+    from filter_mate.ui.dialogs.cloud_library import CloudLibraryDialog
+    from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
+
+    project = QgsProject.instance()
+    layer = QgsVectorLayer('Point?field=height:integer', 'Buildings', 'memory')
+    assert layer.isValid()
+    project.addMapLayer(layer)
+    service = FavoritesService()
+    service.set_database(str(Path(profile) / 'favorites.db'), 'test-project')
+    expression = '"height" > 15'
+    assert service.add_favorite('Buildings above 15 m', expression, layer_name=layer.name(),
+                                layer_id=layer.id(), spatial_config={'source_layer_signature': 'private/path'})
+    write_recipes([{'id': 'r1', 'name': 'Tall buildings', 'request': 'Private request text', 'live': True,
+                   'steps': [{'tool': 'apply_filter', 'arguments': {'layer_name': layer.id(), 'expression': expression}}]}])
+    drafts, rows = {}, {}
+    changed = []
+
+    def request(path, body=None):
+        if path == '/v1/library' and body is None:
+            return {'items': list(rows.values()), 'limits': {'favorite': 100, 'recipe': 20}}
+        if path == '/v1/library' and body is not None:
+            key = ('1' if body['kind'] == 'favorite' else '2') * 32
+            drafts[key] = body
+            rows[key] = {'id': key, 'name': body['name'], 'kind': body['kind'], 'revision': key, 'version': 1}
+            return rows[key]
+        if path == '/v1/library/delete':
+            del rows[body['id']]
+            return {'deleted': True}
+        key = path.split('/')[4]
+        if path.endswith('/1'):
+            return {**rows[key], 'content': drafts[key]['content']}
+        return {**rows[key], 'versions': [{'version': 1}]}
+
+    settings = AgentSettingsDialog(values, target_of, parent, cloud_library=(service, lambda: changed.append(True)))
+    assert not settings.cloud_account.library_button.isHidden()
+    assert settings.cloud_account.library_button.text() == 'Bibliothèque Cloud…'
+
+    def check_usage(dialog):
+        summary = dialog.findChild(QLabel).text()
+        assert '90 %' in summary and '0.50 réservées' in summary
+        table = dialog.findChild(QTreeWidget)
+        assert table.topLevelItemCount() == 1
+        assert table.topLevelItem(0).text(3) == 'Estimé'
+    usage = {'limit_micro_usd': 2_000_000, 'spent_micro_usd': 1_800_000, 'reserved_micro_usd': 5_000,
+             'remaining_micro_usd': 195_000, 'period_ends_at': 1_800_000_000, 'calls': [
+                 {'model': 'claude-haiku-5-5', 'state': 'settled', 'charged_amount': 50_000,
+                  'usage_confirmed': False, 'created_at': 1_799_900_000}]}
+    with patch.object(settings.cloud_account, '_account_request', return_value=usage), patch.object(QDialog, 'exec', check_usage):
+        settings.cloud_account._usage()
+
+    dialog = CloudLibraryDialog(request, lambda: origin, service, lambda: changed.append(True), settings)
+    dialog.refresh()
+    module = CloudLibraryDialog.__module__
+    with patch(module + '._confirm', return_value=True), patch(module + '.QInputDialog.getItem',
+             side_effect=lambda *args, **kwargs: (args[3][0], True)):
+        dialog.favorite_button.click()
+        dialog.recipe_button.click()
+        assert dialog.items.count() == 2, dialog.status.text()
+        favorite, recipe = drafts['1' * 32], drafts['2' * 32]
+        assert favorite['content'] == {'layer_name': 'Buildings', 'expression': expression, 'description': '', 'tags': []}
+        assert recipe['content']['steps'][0]['arguments']['layer_name'] == 'Buildings'
+        assert 'Private request' not in json.dumps(recipe) and layer.id() not in json.dumps(recipe)
+        dialog.items.setCurrentRow(0)
+        dialog.copy_button.click()
+        assert service.get_favorite_by_name('Buildings above 15 m (2)').expression == expression, dialog.status.text()
+        assert not layer.subsetString()
+        dialog.items.setCurrentRow(1)
+        dialog.copy_button.click()
+        copies = read_recipes()
+        assert copies[1]['name'] == 'Tall buildings (2)' and 'live' not in copies[1], dialog.status.text()
+        assert changed == [True]
+        dialog.delete_button.click()
+        assert dialog.items.count() == 1
+        assert service.count == 2 and len(read_recipes()) == 2
+    dialog.reject()
+    settings.close()
+    service.teardown()
+    print('PASS personal library sends, imports and deletes versions without running layer actions')
+
+def main():
+    app = QgsApplication([], True)
+    app.initQgis()
+    assert app.authManager().setMasterPassword('temporary-test-profile-only', True)
+    package = types.ModuleType('filter_mate')
+    package.__path__ = [str(Path(__file__).resolve().parents[2])]
+    sys.modules['filter_mate'] = package
+    from filter_mate.adapters.agent.cloud_account import CloudLogin, refreshed_secret
+    from filter_mate.adapters.agent.settings import AgentSettings, read_key, store_key, provider_config, target_of, cloud_ref, set_cloud_ref
+    from filter_mate.core.agent.cloud_session import Session
+    from filter_mate.core.agent.providers import create_provider
+    from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
+
+    translation = QTranslator()
+    assert translation.load(str(Path(__file__).resolve().parents[2] / 'i18n' / 'FilterMate_fr.qm'))
+    app.installTranslator(translation)
+    captured = []
+
+    class Identity(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            if self.path == '/v1/me':
+                assert self.headers['Authorization'] == 'Bearer test-personal-access'
+                self.answer({'email': 'tester@example.test', 'subscription_status': 'none', 'checkout_available': False})
+                return
+            issuer = origin + '/auth/realms/filtermate'
+            value = {'api_url': origin, 'issuer': issuer, 'client_id': 'filtermate-plugin',
+                'authorization_endpoint': issuer + '/protocol/openid-connect/auth',
+                'token_endpoint': issuer + '/protocol/openid-connect/token'}
+            self.answer(value)
+
+        def do_POST(self):
+            form = parse_qs(self.rfile.read(int(self.headers['Content-Length'])).decode())
+            captured.append(form)
+            if self.path.endswith('/logout'):
+                self.send_response(204)
+                self.end_headers()
+                return
+            self.answer({'access_token': 'test-personal-access', 'refresh_token': 'rotated-test-refresh',
+                         'expires_in': 300, 'token_type': 'Bearer'})
+
+        def answer(self, value):
+            data = json.dumps(value).encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Identity)
+    origin = 'http://127.0.0.1:' + str(server.server_port)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    loop = QEventLoop()
+    result, failures = [], []
+
+    def browser(url):
+        params = parse_qs(urlsplit(url.toString()).query)
+        assert params['code_challenge_method'] == ['S256']
+        assert params['prompt'] == ['create']
+        callback = params['redirect_uri'][0] + '/?' + urlencode({'code': 'local-test-code', 'state': params['state'][0]})
+
+        def finish():
+            try:
+                with urlopen(callback, timeout=5) as response:
+                    assert response.status == 200
+            except Exception:
+                failures.append('Loopback callback failed')
+        threading.Thread(target=finish, daemon=True).start()
+        return True
+
+    login = CloudLogin(browser=browser)
+    login.completed.connect(lambda secret: (result.append(secret), loop.quit()))
+    login.failed.connect(lambda reason: (failures.append(reason), loop.quit()))
+    timer = QTimer()
+    timer.setSingleShot(True)
+    timer.timeout.connect(loop.quit)
+    timer.start(8000)
+    try:
+        login.start(origin, 'create')
+        loop.exec()
+        assert result and not failures, failures
+        session = Session.load(result[0], origin)
+        assert len(captured[0]['code_verifier'][0]) >= 43
+        assert captured[0]['code'] == ['local-test-code']
+        authcfg = store_key(result[0])
+        set_cloud_ref(origin, authcfg)
+        assert read_key(authcfg) == result[0]
+        values = AgentSettings(preset='filtermate_cloud', model='claude-haiku-5-5', base_url=origin,
+            authcfg=authcfg, key_target=target_of('filtermate_cloud', origin), haiku_optimized=True)
+        request = create_provider(provider_config(values, result[0])).build_request('Specialized prompt', [], [])
+        assert request.headers['Authorization'] == 'Bearer test-personal-access'
+        assert 'x-api-key' not in request.headers
+        expired = Session(session.origin, session.issuer, session.token_endpoint, session.client_id,
+                          session.access_token, session.refresh_token, 1)
+        store_key(expired.serialize(), authcfg)
+        rotated = refreshed_secret(values, expired.serialize())
+        assert read_key(authcfg) == rotated and not Session.load(rotated, origin).expired()
+        assert captured[-1]['grant_type'] == ['refresh_token']
+        dialog = AgentSettingsDialog(values, target_of)
+        dialog.select_tab('cloud')
+        assert not dialog.cloud_account.isHidden()
+        assert dialog.key.isHidden()
+        assert dialog.provider_test_button.isHidden()
+        assert dialog.haiku_optimized.isEnabled()
+        assert dialog.cloud_account.connect_button.text() == 'Changer de compte'
+        dialog.cloud_account.refresh()
+        assert 'tester@example.test' in dialog.cloud_account.note.text()
+        dialog.cloud_account._remove()
+        assert not cloud_ref(origin) and captured[-1]['refresh_token'] == ['rotated-test-refresh']
+        dialog.cloud_account.login.origin = origin
+        dialog.cloud_account._connected(result[0])
+        assert cloud_ref(origin) and cloud_ref(origin) != authcfg
+        assert not dialog.key.text()
+        dialog.close()
+        print('PASS browser PKCE, loopback callback, AuthManager storage, refresh rotation and Cloud controls')
+        check_library(origin, None, values, target_of)
+        print('PASS QGIS ' + Qgis.QGIS_VERSION)
+    finally:
+        login.cancel()
+        server.shutdown()
+        server.server_close()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

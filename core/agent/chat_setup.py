@@ -11,6 +11,7 @@ from typing import Optional, Sequence
 from .open_data import NO_DATA_KINDS
 from .sources import Source, describe_enabled
 from .system_prompt import SYSTEM_PROMPT, platforms_note
+from . import haiku_optimization
 from .tool_catalog import (
     ADD_TABLE, AGENT_OPTIONS, FILTERING_NOTE, LIST_TABLES, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON, SHOW_SETTINGS_LINK,
     TURN_ON_OPTIONS, VIEW_MAP,
@@ -100,7 +101,8 @@ def stable_order(tools: Sequence) -> list:
 
 def chat_instructions(active: Sequence[Source], *, send_values: bool = True, filtering: bool = False,
                       configured_basemaps: Sequence[str] = (), offered: Optional[Sequence[str]] = None,
-                      available: Sequence = (), settings_link: bool = True, preferred_source: str = "osm") -> str:
+                      available: Sequence = (), settings_link: bool = True, preferred_source: str = "osm",
+                      haiku_optimized: bool = False) -> str:
     """The instructions of a conversation: ``active`` the sources ticked, ``send_values`` the attribute values
     shared, ``filtering`` the filtering tools of a local model only, ``available`` the tools of the index of use_tools
     (core/agent/tool_index.py).
@@ -186,4 +188,6 @@ def chat_instructions(active: Sequence[Source], *, send_values: bool = True, fil
     else:
         link = LINK_INDEX if any(tool.name == SHOW_SETTINGS_LINK for tool in available) else LINK_DIRECT
     can_enable = offered is None or {AGENT_OPTIONS, TURN_ON_OPTIONS} <= set(offered)
-    return SYSTEM_PROMPT + index_block(available) + "".join(notes) + missing_sources_note(missing, link, can_enable)
+    instructions = haiku_optimization.SYSTEM_PROMPT if haiku_optimized else SYSTEM_PROMPT
+    return (instructions + index_block(available, compact=haiku_optimized) + "".join(notes)
+            + missing_sources_note(missing, link, can_enable))

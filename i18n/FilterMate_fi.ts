@@ -48,7 +48,7 @@
     <name>AgentAreaChip</name>
     <message>
         <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
-        <source>the layer '{0}'</source>
+        <source>the layer &apos;{0}&apos;</source>
         <translation>taso ”{0}”</translation>
     </message>
     <message>
@@ -3043,6 +3043,18 @@ Hyväksytkö ne kaikki? Ei suorittaa ei yhtään niistä.</translation>
         <source>Skill /{} is unavailable. Type / to see the available skills.</source>
         <translation>Taito /{} ei ole käytettävissä. Näet käytettävissä olevat taidot kirjoittamalla /.</translation>
     </message>
+    <message>
+        <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
+        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+    </message>
+    <message>
+        <source>Connect to FilterMate in the agent settings.</source>
+        <translation>Connect to FilterMate in the agent settings.</translation>
+    </message>
+    <message>
+        <source>Sign in to FilterMate Cloud again</source>
+        <translation>Sign in to FilterMate Cloud again</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -4403,7 +4415,7 @@ Otetaanko MCP-palvelin käyttöön?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="122"/>
-        <source>Count the active layer's features by type</source>
+        <source>Count the active layer&apos;s features by type</source>
         <translation>Laske aktiivisen tason kohteet tyypeittäin</translation>
     </message>
     <message>
@@ -4493,7 +4505,7 @@ Otetaanko MCP-palvelin käyttöön?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="151"/>
-        <source>A slider over a number field's histogram</source>
+        <source>A slider over a number field&apos;s histogram</source>
         <translation>Liukusäädin lukukentän histogrammin päällä</translation>
     </message>
     <message>
@@ -5657,6 +5669,422 @@ Otetaanko MCP-palvelin käyttöön?</translation>
     <message>
         <source>Type / for skills or @ for project layers. Enter/Tab chooses a skill; Enter sends the edited request.</source>
         <translation>Kirjoita / taitoille tai @ hankkeen kerroksille. Enter/Tab valitsee taidon; Enter lähettää muokkaaman pyynnön.</translation>
+    </message>
+    <message>
+        <source>Account support…</source>
+        <translation>Account support…</translation>
+    </message>
+    <message>
+        <source>Cancellation scheduled for {}.</source>
+        <translation>Cancellation scheduled for {}.</translation>
+    </message>
+    <message>
+        <source>Change account</source>
+        <translation>Change account</translation>
+    </message>
+    <message>
+        <source>Check your payment in the billing portal.</source>
+        <translation>Check your payment in the billing portal.</translation>
+    </message>
+    <message>
+        <source>Choose a version</source>
+        <translation>Choose a version</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Choose an item</translation>
+    </message>
+    <message>
+        <source>Choose the vector layer for this favorite</source>
+        <translation>Choose the vector layer for this favorite</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sulje</translation>
+    </message>
+    <message>
+        <source>Cloud account</source>
+        <translation>Cloud account</translation>
+    </message>
+    <message>
+        <source>Cloud account…</source>
+        <translation>Cloud account…</translation>
+    </message>
+    <message>
+        <source>Cloud item deleted.</source>
+        <translation>Cloud item deleted.</translation>
+    </message>
+    <message>
+        <source>Cloud library…</source>
+        <translation>Cloud library…</translation>
+    </message>
+    <message>
+        <source>Cloud session saved. Refresh your account.</source>
+        <translation>Cloud session saved. Refresh your account.</translation>
+    </message>
+    <message>
+        <source>Complete the operation in Stripe, then refresh your account.</source>
+        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+    </message>
+    <message>
+        <source>Confirmed</source>
+        <translation>Confirmed</translation>
+    </message>
+    <message>
+        <source>Connect FilterMate</source>
+        <translation>Connect FilterMate</translation>
+    </message>
+    <message>
+        <source>Connect to your account, then refresh it.</source>
+        <translation>Connect to your account, then refresh it.</translation>
+    </message>
+    <message>
+        <source>Connected. Choose an offer to activate the hosted agent.</source>
+        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+    </message>
+    <message>
+        <source>Connected. Save the settings to use this session.</source>
+        <translation>Connected. Save the settings to use this session.</translation>
+    </message>
+    <message>
+        <source>Copied to this project.</source>
+        <translation>Copied to this project.</translation>
+    </message>
+    <message>
+        <source>Copy a version to this project…</source>
+        <translation>Copy a version to this project…</translation>
+    </message>
+    <message>
+        <source>Copy support reference</source>
+        <translation>Copy support reference</translation>
+    </message>
+    <message>
+        <source>Copy “{}” to the current project?</source>
+        <translation>Copy “{}” to the current project?</translation>
+    </message>
+    <message>
+        <source>Create an account</source>
+        <translation>Create an account</translation>
+    </message>
+    <message>
+        <source>Current period ends {} (local time).</source>
+        <translation>Current period ends {} (local time).</translation>
+    </message>
+    <message>
+        <source>Delete from Cloud…</source>
+        <translation>Delete from Cloud…</translation>
+    </message>
+    <message>
+        <source>Delete “{}” and all its Cloud versions?</source>
+        <translation>Delete “{}” and all its Cloud versions?</translation>
+    </message>
+    <message>
+        <source>Deselect all</source>
+        <translation>Poista kaikki valinnat</translation>
+    </message>
+    <message>
+        <source>Deselect all visible</source>
+        <translation>Deselect all visible</translation>
+    </message>
+    <message>
+        <source>Essentiel · €9/month excl. tax</source>
+        <translation>Essentiel · €9/month excl. tax</translation>
+    </message>
+    <message>
+        <source>Estimated</source>
+        <translation>Estimated</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>Favorite</translation>
+    </message>
+    <message>
+        <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
+        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+    </message>
+    <message>
+        <source>FilterMate Cloud usage</source>
+        <translation>FilterMate Cloud usage</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser, then return to QGIS.</source>
+        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+    </message>
+    <message>
+        <source>Haiku optimized for FilterMate</source>
+        <translation>Haiku optimized for FilterMate</translation>
+    </message>
+    <message>
+        <source>Manage billing</source>
+        <translation>Manage billing</translation>
+    </message>
+    <message>
+        <source>Manage my profile</source>
+        <translation>Manage my profile</translation>
+    </message>
+    <message>
+        <source>Manage subscription</source>
+        <translation>Manage subscription</translation>
+    </message>
+    <message>
+        <source>Model calls (local time)</source>
+        <translation>Model calls (local time)</translation>
+    </message>
+    <message>
+        <source>New subscriptions are currently closed.</source>
+        <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <source>No charge</source>
+        <translation>No charge</translation>
+    </message>
+    <message>
+        <source>Payment is being confirmed. Refresh your account after Checkout.</source>
+        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+    </message>
+    <message>
+        <source>Pending</source>
+        <translation>Pending</translation>
+    </message>
+    <message>
+        <source>Personal Cloud library</source>
+        <translation>Personal Cloud library</translation>
+    </message>
+    <message>
+        <source>Pro · €29/month excl. tax</source>
+        <translation>Pro · €29/month excl. tax</translation>
+    </message>
+    <message>
+        <source>Recipe</source>
+        <translation>Recipe</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Reconnect</translation>
+    </message>
+    <message>
+        <source>Refresh account</source>
+        <translation>Refresh account</translation>
+    </message>
+    <message>
+        <source>Refresh library</source>
+        <translation>Refresh library</translation>
+    </message>
+    <message>
+        <source>Remove session</source>
+        <translation>Remove session</translation>
+    </message>
+    <message>
+        <source>Review the exact content under Show Details.</source>
+        <translation>Review the exact content under Show Details.</translation>
+    </message>
+    <message>
+        <source>Save the settings to disconnect this account.</source>
+        <translation>Save the settings to disconnect this account.</translation>
+    </message>
+    <message>
+        <source>Saved to your Cloud library.</source>
+        <translation>Saved to your Cloud library.</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Valitse kaikki</translation>
+    </message>
+    <message>
+        <source>Select all visible</source>
+        <translation>Select all visible</translation>
+    </message>
+    <message>
+        <source>Send a favorite…</source>
+        <translation>Send a favorite…</translation>
+    </message>
+    <message>
+        <source>Send a recipe…</source>
+        <translation>Send a recipe…</translation>
+    </message>
+    <message>
+        <source>Send “{}” to your private library on {}?</source>
+        <translation>Send “{}” to your private library on {}?</translation>
+    </message>
+    <message>
+        <source>Send “{}” to {} as a new version of the existing item?</source>
+        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+    </message>
+    <message>
+        <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
+        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+    </message>
+    <message>
+        <source>Sign out</source>
+        <translation>Sign out</translation>
+    </message>
+    <message>
+        <source>Sign-in could not be completed. Check your connection and try again.</source>
+        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+    </message>
+    <message>
+        <source>Sign-in timed out. Connect again.</source>
+        <translation>Sign-in timed out. Connect again.</translation>
+    </message>
+    <message>
+        <source>Signed in as {}</source>
+        <translation>Signed in as {}</translation>
+    </message>
+    <message>
+        <source>Signed out of FilterMate Cloud.</source>
+        <translation>Signed out of FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
+        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+    </message>
+    <message>
+        <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
+        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Tila</translation>
+    </message>
+    <message>
+        <source>Subscription: {} · {} units remaining</source>
+        <translation>Subscription: {} · {} units remaining</translation>
+    </message>
+    <message>
+        <source>Support reference copied.</source>
+        <translation>Support reference copied.</translation>
+    </message>
+    <message>
+        <source>Test billing. No real payment is collected.</source>
+        <translation>Test billing. No real payment is collected.</translation>
+    </message>
+    <message>
+        <source>The Cloud account could not be refreshed. Try again.</source>
+        <translation>The Cloud account could not be refreshed. Try again.</translation>
+    </message>
+    <message>
+        <source>The Cloud account page was closed.</source>
+        <translation>The Cloud account page was closed.</translation>
+    </message>
+    <message>
+        <source>The account profile could not be opened.</source>
+        <translation>The account profile could not be opened.</translation>
+    </message>
+    <message>
+        <source>The billing page could not open. Connect and check your subscription.</source>
+        <translation>The billing page could not open. Connect and check your subscription.</translation>
+    </message>
+    <message>
+        <source>The browser could not be opened.</source>
+        <translation>The browser could not be opened.</translation>
+    </message>
+    <message>
+        <source>The current conversation could not be closed. Try again.</source>
+        <translation>The current conversation could not be closed. Try again.</translation>
+    </message>
+    <message>
+        <source>The identity service did not answer.</source>
+        <translation>The identity service did not answer.</translation>
+    </message>
+    <message>
+        <source>The identity service returned an invalid answer.</source>
+        <translation>The identity service returned an invalid answer.</translation>
+    </message>
+    <message>
+        <source>The identity service returned too much data.</source>
+        <translation>The identity service returned too much data.</translation>
+    </message>
+    <message>
+        <source>The library operation could not be completed. Refresh and try again.</source>
+        <translation>The library operation could not be completed. Refresh and try again.</translation>
+    </message>
+    <message>
+        <source>The local sign-in callback could not start.</source>
+        <translation>The local sign-in callback could not start.</translation>
+    </message>
+    <message>
+        <source>The quota is currently exhausted.</source>
+        <translation>The quota is currently exhausted.</translation>
+    </message>
+    <message>
+        <source>The service could not complete this request. Check your account and try again.</source>
+        <translation>The service could not complete this request. Check your account and try again.</translation>
+    </message>
+    <message>
+        <source>The service returned an unreadable answer.</source>
+        <translation>The service returned an unreadable answer.</translation>
+    </message>
+    <message>
+        <source>The usage report could not be opened. Check your connection and account.</source>
+        <translation>The usage report could not be opened. Check your connection and account.</translation>
+    </message>
+    <message>
+        <source>There is no current paid quota.</source>
+        <translation>There is no current paid quota.</translation>
+    </message>
+    <message>
+        <source>This Cloud account has been suspended. Contact support.</source>
+        <translation>This Cloud account has been suspended. Contact support.</translation>
+    </message>
+    <message>
+        <source>This item changed on another device. Refresh the library before updating it.</source>
+        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+    </message>
+    <message>
+        <source>This item exceeds the library limits or uses unsupported content.</source>
+        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+    </message>
+    <message>
+        <source>This project has no compatible items to send.</source>
+        <translation>This project has no compatible items to send.</translation>
+    </message>
+    <message>
+        <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
+        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+    </message>
+    <message>
+        <source>Units</source>
+        <translation>Units</translation>
+    </message>
+    <message>
+        <source>View usage…</source>
+        <translation>View usage…</translation>
+    </message>
+    <message>
+        <source>You have used at least 70% of your quota.</source>
+        <translation>You have used at least 70% of your quota.</translation>
+    </message>
+    <message>
+        <source>You have used at least 90% of your quota.</source>
+        <translation>You have used at least 90% of your quota.</translation>
+    </message>
+    <message>
+        <source>Your Cloud session changed. Sign in again.</source>
+        <translation>Your Cloud session changed. Sign in again.</translation>
+    </message>
+    <message>
+        <source>Your Cloud session expired. Sign in again.</source>
+        <translation>Your Cloud session expired. Sign in again.</translation>
+    </message>
+    <message>
+        <source>Your current plan has no space for this item.</source>
+        <translation>Your current plan has no space for this item.</translation>
+    </message>
+    <message>
+        <source>Your session is being refreshed. Try again in a moment.</source>
+        <translation>Your session is being refreshed. Try again in a moment.</translation>
+    </message>
+    <message>
+        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
+        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
+    </message>
+    <message>
+        <source>{} · {} · v{}</source>
+        <translation>{} · {} · v{}</translation>
+    </message>
+    <message>
+        <source>{} · €{:.2f}/month excl. tax</source>
+        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
 </context>
 <context>
@@ -7771,22 +8199,22 @@ Erota useammat tunnisteet pilkuilla.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="971"/>
-        <source>Could not duplicate '{0}'.</source>
+        <source>Could not duplicate &apos;{0}&apos;.</source>
         <translation>Kohteen '{0}' monistaminen epäonnistui.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="987"/>
-        <source>Could not copy '{0}' to the global favorites.</source>
+        <source>Could not copy &apos;{0}&apos; to the global favorites.</source>
         <translation>Kohteen '{0}' kopiointi yleisiin suosikkeihin epäonnistui.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1012"/>
-        <source>Could not copy '{0}' to this project.</source>
+        <source>Could not copy &apos;{0}&apos; to this project.</source>
         <translation>Kohteen '{0}' kopiointi tähän projektiin epäonnistui.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1053"/>
-        <source>Another favorite is already named '{0}'.</source>
+        <source>Another favorite is already named &apos;{0}&apos;.</source>
         <translation>Toinen suosikki on jo nimeltään '{0}'.</translation>
     </message>
     <message>
@@ -8165,17 +8593,17 @@ Napsauta ★-ilmaisinta ja valitse 'Lisaa nykyinen suodatin suosikkeihin' tallen
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1900"/>
-        <source>What's new in FilterMate</source>
+        <source>What&apos;s new in FilterMate</source>
         <translation>FilterMaten uutuudet</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
         <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Palkki luettelee FilterMaten osiot, osio voi olla QGIS-paneeli, eikä määritys tarvitse tekoälymallia.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Määritä FilterMate&lt;/b&gt; kysyy muutaman valinnan: käyttämäsi osiot, tietosi, ulkoasun, osioiden ja niiden painikkeiden paikan. Se näyttää jokaisen asetuksen ennen ja jälkeen eikä lähetä mitään minnekään.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Osioiden palkki&lt;/b&gt; paneelin jokaisessa pinossa: avaa osio napsauttamalla kapselia, muuta osioiden järjestystä vetämällä sitä.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Osiot paneeleina&lt;/b&gt;, kun pyydät sitä (oletuksena ne kaikki pysyvät FilterMate-paneelissa): napsauta AGENT-, FILTERING-, EXPORTING- tai CONFIGURATION-osion kapselia hiiren kakkospainikkeella avataksesi sen omaan QGIS-paneeliin. Napsauta paneelin otsikkoa hiiren kakkospainikkeella ryhmitelläksesi sen toisen kanssa välilehtinä tai yhdistääksesi sen takaisin FilterMateen.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Painikkeet kunkin osion alla&lt;/b&gt;, ja FILTERING tai EXPORTING pois käytöstä, kun et käytä niitä.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; suodattaa, tyylittää ja tuo tietoja yhdestä lauseesta, omalla API-avaimellasi tai paikallisella Ollama-mallilla. &lt;b&gt;Miten FilterMate toimii&lt;/b&gt; valikossaan kertoo jokaisen osion uudelleen.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;The sections of FilterMate can be panels of QGIS, and its setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;: right-click the header of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;The sections of FilterMate can be panels of QGIS, and its setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;: right-click the header of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
         <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMaten osiot voivat olla QGIS-paneeleita, eikä sen määritys tarvitse tekoälymallia.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Määritä FilterMate&lt;/b&gt; kysyy muutaman valinnan: käyttämäsi osiot, tietosi, ulkoasun, osioiden ja niiden painikkeiden paikan. Se näyttää jokaisen asetuksen ennen ja jälkeen eikä lähetä mitään minnekään.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Osiot paneeleina&lt;/b&gt;: napsauta AGENT-, FILTERING-, EXPORTING- tai CONFIGURATION-osion otsikkoa hiiren kakkospainikkeella avataksesi sen omaan QGIS-paneeliin. Napsauta paneelin otsikkoa hiiren kakkospainikkeella ryhmitelläksesi sen toisen kanssa välilehtinä tai yhdistääksesi sen takaisin FilterMateen.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Painikkeet kunkin osion alla&lt;/b&gt;, ja FILTERING tai EXPORTING pois käytöstä, kun et käytä niitä.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; suodattaa, tyylittää ja tuo tietoja yhdestä lauseesta, omalla API-avaimellasi tai paikallisella Ollama-mallilla. &lt;b&gt;Miten FilterMate toimii&lt;/b&gt; valikossaan kertoo jokaisen osion uudelleen.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
@@ -8840,7 +9268,7 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/compare_controller.py" line="82"/>
-        <source>Pinned {} (before the agent's request)</source>
+        <source>Pinned {} (before the agent&apos;s request)</source>
         <translation>Kiinnitetty {} (ennen agentille tehtyä pyyntöä)</translation>
     </message>
     <message>
@@ -10302,7 +10730,7 @@ Selvitetty lähteestä: {1}</translation>
     </message>
     <message>
         <location filename="../../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="332"/>
-        <source>'{0}' is not an e-mail address (name@domain).</source>
+        <source>&apos;{0}&apos; is not an e-mail address (name@domain).</source>
         <translation>'{0}' ei ole sähköpostiosoite (name@domain).</translation>
     </message>
     <message>
@@ -10312,7 +10740,7 @@ Selvitetty lähteestä: {1}</translation>
     </message>
     <message>
         <location filename="../../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="333"/>
-        <source>'{0}': use only letters, digits, '_' and '-'.</source>
+        <source>&apos;{0}&apos;: use only letters, digits, &apos;_&apos; and &apos;-&apos;.</source>
         <translation>'{0}': käytä vain kirjaimia, numeroita, '_' ja '-'.</translation>
     </message>
     <message>
@@ -10999,7 +11427,7 @@ Selvitetty lähteestä: {1}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/layer_settings_dialog.py" line="42"/>
-        <source>This project carries FilterMate settings for its layers that differ from yours. Apply the project's settings for:</source>
+        <source>This project carries FilterMate settings for its layers that differ from yours. Apply the project&apos;s settings for:</source>
         <translation>Tämä projekti sisältää tasoilleen FilterMate-asetuksia, jotka eroavat omistasi. Käytä projektin asetuksia kohteille:</translation>
     </message>
     <message>
@@ -16643,12 +17071,12 @@ onnxruntime tulee PyPI:stä pipillä, malli osoitteesta huggingface.co/{1}, ja j
     <name>SourceSelection</name>
     <message>
         <location filename="../adapters/backends/source_refusal.py" line="44"/>
-        <source>The selection of '{0}' cannot be evaluated: nothing was filtered.</source>
+        <source>The selection of &apos;{0}&apos; cannot be evaluated: nothing was filtered.</source>
         <translation>Kohteen '{0}' valintaa ei voi arvioida: mitään ei suodatettu.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
-        <source>The selection of '{0}' keeps no feature: nothing was filtered.</source>
+        <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Kohteen '{0}' valinta ei säilytä yhtään kohdetta: mitään ei suodatettu.</translation>
     </message>
 </context>
@@ -17676,7 +18104,7 @@ Kansio: {6}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="56"/>
-        <source>Use the chat provider's key for this same address</source>
+        <source>Use the chat provider&apos;s key for this same address</source>
         <translation>Käytä chat-palveluntarjoajan avainta samalle osoitteelle</translation>
     </message>
     <message>
@@ -17766,6 +18194,114 @@ Kansio: {6}</translation>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
         <translation>Mistral vaatii kaksi kirjaimellista kodoa, kuten fr tai en, tai tyhjää automaattisen havaitsemiseksi.</translation>
+    </message>
+    <message>
+        <source>Cancel installation</source>
+        <translation>Cancel installation</translation>
+    </message>
+    <message>
+        <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
+        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+    </message>
+    <message>
+        <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
+        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+    </message>
+    <message>
+        <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
+        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+    </message>
+    <message>
+        <source>Download and install Whisper for FilterMate?
+
+The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
+        <translation>Download and install Whisper for FilterMate?
+
+The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+    </message>
+    <message>
+        <source>Downloading and checking the Whisper model…</source>
+        <translation>Downloading and checking the Whisper model…</translation>
+    </message>
+    <message>
+        <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
+        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+    </message>
+    <message>
+        <source>Existing local server (advanced)</source>
+        <translation>Existing local server (advanced)</translation>
+    </message>
+    <message>
+        <source>Install Whisper</source>
+        <translation>Install Whisper</translation>
+    </message>
+    <message>
+        <source>Install Whisper before selecting this dictation mode.</source>
+        <translation>Install Whisper before selecting this dictation mode.</translation>
+    </message>
+    <message>
+        <source>Install Whisper before testing transcription.</source>
+        <translation>Install Whisper before testing transcription.</translation>
+    </message>
+    <message>
+        <source>Install Whisper…</source>
+        <translation>Install Whisper…</translation>
+    </message>
+    <message>
+        <source>Install or repair Whisper…</source>
+        <translation>Install or repair Whisper…</translation>
+    </message>
+    <message>
+        <source>Installation cancelled.</source>
+        <translation>Installation cancelled.</translation>
+    </message>
+    <message>
+        <source>Installing the Whisper engine…</source>
+        <translation>Installing the Whisper engine…</translation>
+    </message>
+    <message>
+        <source>Installing the engine and downloading the model…</source>
+        <translation>Installing the engine and downloading the model…</translation>
+    </message>
+    <message>
+        <source>System dictation (no installation)</source>
+        <translation>System dictation (no installation)</translation>
+    </message>
+    <message>
+        <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
+        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+    </message>
+    <message>
+        <source>Wait for installation to finish, or cancel it first.</source>
+        <translation>Wait for installation to finish, or cancel it first.</translation>
+    </message>
+    <message>
+        <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
+        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+    </message>
+    <message>
+        <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
+        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+    </message>
+    <message>
+        <source>Whisper is ready. Test the microphone, then save.</source>
+        <translation>Whisper is ready. Test the microphone, then save.</translation>
+    </message>
+    <message>
+        <source>Whisper on this computer</source>
+        <translation>Whisper on this computer</translation>
+    </message>
+    <message>
+        <source>Whisper on this computer (offline after installation)</source>
+        <translation>Whisper on this computer (offline after installation)</translation>
+    </message>
+    <message>
+        <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
+        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+    </message>
+    <message>
+        <source>Whisper took too long. Try again or use system dictation.</source>
+        <translation>Whisper took too long. Try again or use system dictation.</translation>
     </message>
 </context>
 <context>

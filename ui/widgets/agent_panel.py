@@ -94,9 +94,10 @@ HISTORY_PROJECT, HISTORY_ALL, HISTORY_CONVERSATIONS, HISTORY_RECIPES = 0, 1, 2, 
 _CONVERSATION_ROLE = int(Qt.ItemDataRole.UserRole) + 20
 _RECIPE_ROLE = int(Qt.ItemDataRole.UserRole) + 30
 
-PRESET_LABELS = {"anthropic": "Claude (Anthropic)", "mistral": "Mistral", "openai": "OpenAI", "ollama": "Ollama (local)"}
+PRESET_LABELS = {"filtermate_cloud": "FilterMate Cloud", "anthropic": "Claude (Anthropic)", "mistral": "Mistral", "openai": "OpenAI", "ollama": "Ollama (local)"}
 # Only what can be named without going stale: the user can type any model.
 MODEL_SUGGESTIONS = {"anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"),
+                     "filtermate_cloud": ("claude-haiku-5-5", "claude-sonnet-5-5"),
                      "mistral": ("mistral-small-latest", "mistral-medium-latest", "mistral-large-latest")}
 OLLAMA_TAGS_TIMEOUT_MS = 2000  # a local server answers at once; a missing one must not hold the dialog
 OLLAMA_TAGS_MAX_BYTES = 1_000_000  # the list of the installed models: a few KB
@@ -919,6 +920,9 @@ class AgentPanel(QFrame):
         self.save_project_action.triggered.connect(self.save_project_requested)
         self.settings_action = menu.addAction(_tr("Settings\u2026"))
         self.settings_action.triggered.connect(self.settings_requested)
+        self.cloud_action = menu.addAction(_tr('Cloud account…'))
+        self.cloud_action.setVisible(False)
+        self.cloud_action.triggered.connect(lambda: self.settings_tab_requested.emit('cloud'))
         menu.addSeparator()
         self.help_menu = menu.addMenu(_tr("Help"))
         self.help_menu.setObjectName("menu_agent_help")
@@ -3062,7 +3066,8 @@ class AgentSettingsDialog(QDialog):
                  project_layers=(), tools=(), provider_tester=None, databases=(), memory=None, memory_error="",
                  memory_sources=(), memory_active="", memory_file="", designer=False, followup="push",
                  export_folder="", folder_chooser=None, microphone_setup=None, confirm=None, accent="auto",
-                 auto_accent=None, custom_accent=None, color_picker=None) -> None:
+                 auto_accent=None, custom_accent=None, color_picker=None, cloud_library=None,
+                 cloud_before_change=None, cloud_changed=None) -> None:
         super().__init__(parent)
         # What the menu of the agent held before 5.1.4 and the settings hold now: the Designer workspace, what Enter
         # does while the agent works, the folder of the exports (``folder_chooser`` asks for another and returns its
@@ -3189,6 +3194,12 @@ class AgentSettingsDialog(QDialog):
         self.local_filtering_only.setToolTip(_tr(
             "Ticked, the local model gets only the tools that read and filter the project: about half as much to read "
             "at each request. Measured with qwen3.5:4b, every tool answered as well, or better."))
+        self.haiku_optimized = QCheckBox(_tr("Haiku optimized for FilterMate"), self)
+        self.haiku_optimized.setObjectName("checkBox_agent_haiku_optimized")
+        self.haiku_optimized.setChecked(bool(getattr(values, 'haiku_optimized', False)))
+        self.haiku_optimized.setToolTip(_tr(
+            "Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. "
+            "Your permissions and tools stay the same. Available with Claude Haiku 5.5."))
         self.send_values = QCheckBox(_tr("Allow attribute values to be sent"), self)
         self.send_values.setChecked(values.send_values)
         values_note = QLabel(_tr("Without it, the agent does not read the values of your fields. Those already written "
@@ -3225,13 +3236,24 @@ class AgentSettingsDialog(QDialog):
         self._models_reply = None  # the request listing the models of Ollama, while it runs
         self._closing = False  # done() has begun: no new request (the address loses the focus while it hides)
         self._key_target = None  # the server the key field is for: another one starts with an empty field
+        from ...adapters.agent.cloud_account import CloudAccountWidget
+        self.cloud_account = CloudAccountWidget(self._cloud_origin, self, cloud_before_change)
+        if cloud_library is not None:
+            self.cloud_account.enable_library(*cloud_library)
+        if cloud_changed:
+            self.cloud_account.account_changed.connect(cloud_changed)
+        self.finished.connect(lambda _result: self.cloud_account.close_account_page())
+        self.cloud_link = QPushButton(_tr('Cloud account…'), self)
+        self.cloud_link.clicked.connect(lambda: self.select_tab('cloud'))
         self.preset.currentIndexChanged.connect(self._on_preset)
         self.base_url.textChanged.connect(self._on_destination)
         self.base_url.editingFinished.connect(self._fetch_ollama_models)
         self._on_preset()
-        self.model.setEditText(values.model)
+        self.model.setEditText(values.model or ('claude-haiku-5-5' if values.preset == 'filtermate_cloud' else ''))
         self.model.editTextChanged.connect(self._update_ollama_widgets)
+        self.model.editTextChanged.connect(self._update_haiku_optimization)
         self._update_ollama_widgets()
+        self._update_haiku_optimization()
 
         key_row = QHBoxLayout()
         key_row.setContentsMargins(0, 0, 0, 0)
@@ -3272,8 +3294,10 @@ class AgentSettingsDialog(QDialog):
         general_layout = QVBoxLayout(general)
         general_layout.setSpacing(10)
         general_layout.addLayout(form)
+        general_layout.addWidget(self.cloud_link)
         general_layout.addWidget(self.key_note)
         general_layout.addWidget(self.local_filtering_only)
+        general_layout.addWidget(self.haiku_optimized)
         self.tool_families = QCheckBox(_tr("Offer only the tools a request needs (the agent adds the others)"), self)
         self.tool_families.setObjectName("checkBox_agent_tool_families")
         self.tool_families.setChecked(values.tool_families)
@@ -3314,6 +3338,8 @@ class AgentSettingsDialog(QDialog):
         # Pages by key, for a link of the agent (show_settings_link) that opens one of them.
         self._tab_pages = {"provider": general}
         self.tabs.addTab(general, _tr("Provider"))
+        self._tab_pages['cloud'] = self.cloud_account
+        self.tabs.addTab(self.cloud_account, _tr('Cloud account'))
         self._tab_pages["sources"] = self._build_sources(values)
         self.tabs.addTab(self._tab_pages["sources"], _tr("Sources"))
         self._tab_pages["permissions"] = self._build_permissions(values)
@@ -3322,6 +3348,7 @@ class AgentSettingsDialog(QDialog):
         self.tabs.addTab(self._tab_pages["memory"], _tr("Memory & history").replace("&", "&&"))  # no mnemonic
         self._tab_pages["integrations"] = self._build_applications(values)
         self.tabs.addTab(self._tab_pages["integrations"], _tr("Integrations"))
+        self.tabs.currentChanged.connect(self._settings_tab_changed)
         if mcp_error:
             self.mcp_result.setText(_tr("The MCP server could not start: {}").format(mcp_error))
         layout = QVBoxLayout(self)
@@ -3795,6 +3822,10 @@ class AgentSettingsDialog(QDialog):
         return changes
 
     TAB_ALIASES = SETTINGS_TAB_ALIASES
+
+    def _settings_tab_changed(self, _index: int) -> None:
+        if self.tabs.currentWidget() is self.cloud_account:
+            QTimer.singleShot(0, self.cloud_account.refresh_when_open)
 
     def select_tab(self, key: str) -> None:
         """Open the tab ``key`` (provider, sources, permissions, memory, integrations; the names of before 5.1.4,
@@ -4289,9 +4320,12 @@ class AgentSettingsDialog(QDialog):
         self.model.addItems(MODEL_SUGGESTIONS.get(name, ()))
         # The name of a model of another provider is not one of this one: Ollama would offer to download it.
         other = _belongs_to_another(typed.strip(), name) or (typed in listed and typed not in MODEL_SUGGESTIONS.get(name, ()))
-        self.model.setEditText("" if other else typed)
+        model = "" if other else typed
+        self.model.setEditText(model or ('claude-haiku-5-5' if name == 'filtermate_cloud' else ''))
         self.base_url.setPlaceholderText(PRESETS[name][1])
-        no_key = name == "ollama"
+        no_key = name in ("ollama", "filtermate_cloud")
+        self.cloud_link.setVisible(name == 'filtermate_cloud')
+        self.provider_test_button.setVisible(name != 'filtermate_cloud')
         self.local_filtering_only.setVisible(name == "ollama")
         self.key_label.setVisible(not no_key)
         self.key.setVisible(not no_key)
@@ -4306,6 +4340,13 @@ class AgentSettingsDialog(QDialog):
         self._update_ollama_widgets()
         self._on_destination()
         self._fetch_ollama_models()
+
+    def _cloud_origin(self) -> str:
+        return self.chosen_target() if self.chosen_preset() == 'filtermate_cloud' else PRESETS['filtermate_cloud'][1]
+
+    def _update_haiku_optimization(self, _text: str = "") -> None:
+        from ...core.agent.haiku_optimization import supported
+        self.haiku_optimized.setEnabled(supported(self.chosen_preset(), self.chosen_model()))
 
     def _fetch_ollama_models(self) -> None:
         """List the models Ollama has installed, without waiting for it: the typed name stays, a missing server is
@@ -4620,17 +4661,21 @@ class AgentSettingsDialog(QDialog):
 
     def _on_destination(self, _text: str = "") -> None:
         """A key and a consent are for one server: another one starts without them."""
+        self.cloud_account.destination_changed()
         target = self.chosen_target()
         if self._key_target is not None and target != self._key_target:
             self.key.clear()  # typed for another server: it must not be sent to this one, nor stored for it
         self._key_target = target
-        stored = bool(self._values.authcfg) and self._values.key_target == target and not self.forget_key
+        stored = (self._values.preset != 'filtermate_cloud' and bool(self._values.authcfg)
+                  and self._values.key_target == target and not self.forget_key)
         self.key.setPlaceholderText(_tr("Stored: leave empty to keep it") if stored else "")
         self.forget_button.setVisible(stored and self.key.isVisibleTo(self))
         stored_target = self._values.consent_target
         if self.preset.currentData() == "ollama":  # an Ollama address saved with /v1, up to 5.1, is the same server
             stored_target = self._target_of("ollama", stored_target) if stored_target else ""
-        self.consent.setChecked(self._values.consent and stored_target == target)
+        same_provider = (self.chosen_preset() == self._values.preset or
+                         'filtermate_cloud' not in (self.chosen_preset(), self._values.preset))
+        self.consent.setChecked(self._values.consent and stored_target == target and same_provider)
         name = preset_label(self.preset.currentData()) if self.preset.currentData() else self.preset.currentText()
         self.consent.setText(_tr("I agree to send this data to {}").format(name))
 

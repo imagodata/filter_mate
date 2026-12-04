@@ -20,7 +20,7 @@ from ...adapters.agent.qt_transport import QtTransport
 from ...core.agent.skill_commands import requested_skill
 from ...adapters.agent.settings import (
     AgentSettings, KeyStoreError, delete_key, delete_own_key, load_settings, provider_config, read_key, save_settings, store_key,
-    target_of, current_provider, read_providers, write_providers, read_posture, write_posture, read_designer_mode, write_designer_mode,
+    target_of, current_provider, read_providers, write_providers, read_posture, write_posture, read_designer_mode, write_designer_mode, cloud_ref,
 )
 from ...adapters.agent import conversation_store, request_log_store, session_store, transcript_store
 from ...adapters.agent.memory_store import change_memory, memory_path, project_sources, read_memory, source_signature
@@ -654,6 +654,8 @@ class AgentChatController(QObject):
                                                          getattr(values, "model", "")))
         self.panel.set_effort_options(effort_levels(values.preset, values.model) if values.ready else (),
                                       read_effort(values))
+        if hasattr(self.panel, 'cloud_action'):
+            self.panel.cloud_action.setVisible(values.preset == 'filtermate_cloud')
 
     def _on_effort_changed(self, value: str) -> None:
         """Apply to the next request, preserving the conversation and any turn already under way."""
@@ -1618,6 +1620,8 @@ class AgentChatController(QObject):
                                      export_folder=str(self._configured_export_folder() or ""),
                                      folder_chooser=self._choose_export_folder,
                                      microphone_setup=lambda: self._speech_controller().settings(),
+                                     cloud_library=(getattr(getattr(self, '_plugin', None), 'favorites_manager', None), self._refresh_recipes),
+                                     cloud_before_change=self._cloud_before_change, cloud_changed=self._refresh_ready,
                                      confirm=None if self._ask_user == self._ask_yes_no else self._ask_user,
                                      tools=[(tool.name, tool.title or tool.name, risk_of(tool))
                                             for tool in chat_tools() if tool.name not in AGENT_OWN | DISABLED_TOOLS])
@@ -1628,13 +1632,17 @@ class AgentChatController(QObject):
         try:
             if dialog.exec() != QDialog.DialogCode.Accepted:
                 return False
-            authcfg = values.authcfg
-            key_target = values.key_target
+            cloud = dialog.chosen_preset() == 'filtermate_cloud'
+            authcfg = '' if values.preset == 'filtermate_cloud' else values.authcfg
+            key_target = '' if values.preset == 'filtermate_cloud' else values.key_target
             # A key left in a field the chosen provider hides must not replace the stored one.
-            key = dialog.key.text().strip() if dialog.chosen_preset() != "ollama" else ""
+            key = dialog.key.text().strip() if not cloud and dialog.chosen_preset() != "ollama" else ""
             target = dialog.chosen_target()
             try:
-                if key:
+                if cloud:
+                    authcfg = cloud_ref(target)
+                    key_target = target if authcfg else ''
+                elif key:
                     # 2026-11-16: another server gets a key place of its own, so that a provider remembered keeps
                     # its key (one place overwritten sent a key to another provider).
                     authcfg, key_target = store_key(key, self._key_place(values, target)), target
@@ -1647,14 +1655,17 @@ class AgentChatController(QObject):
             # Who the conversation is with: another one cannot continue it.
             provider = (dialog.chosen_preset(), dialog.chosen_model(), dialog.base_url.text().strip(),
                         dialog.consent.isChecked(), authcfg, target, key_target)
-            same_provider = provider == (values.preset, values.model, values.base_url, values.consent, values.authcfg,
-                                         values.consent_target, values.key_target) and not key
+            before_ref = cloud_ref(values.target) if values.preset == 'filtermate_cloud' else values.authcfg
+            before_key_target = (values.target if before_ref else '') if values.preset == 'filtermate_cloud' else values.key_target
+            same_provider = provider == (values.preset, values.model, values.base_url, values.consent, before_ref,
+                                         values.consent_target, before_key_target) and not key
             # What it is offered: other tools need another conversation with the model, under the same thread.
             offered = (dialog.send_values.isChecked(), dialog.chosen_sources(), dialog.chosen_custom_sources(),
                        dialog.expert_python.isChecked(), dialog.local_filtering_only.isChecked(),
-                       dialog.tool_families.isChecked())
+                       dialog.tool_families.isChecked(), dialog.haiku_optimized.isChecked())
             same_tools = offered == (values.send_values, values.enabled_sources, values.custom_sources,
-                                     values.expert_python, values.local_filtering_only, values.tool_families)
+                                     values.expert_python, values.local_filtering_only, values.tool_families,
+                                     getattr(values, 'haiku_optimized', False))
             save_settings(AgentSettings(preset=dialog.chosen_preset(), model=dialog.chosen_model(),
                                         base_url=dialog.base_url.text().strip(), consent=dialog.consent.isChecked(),
                                         send_values=dialog.send_values.isChecked(), enabled_sources=dialog.chosen_sources(),
@@ -1666,6 +1677,7 @@ class AgentChatController(QObject):
                                         expert_python=dialog.expert_python.isChecked(),
                                         local_filtering_only=dialog.local_filtering_only.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
+                                        haiku_optimized=dialog.haiku_optimized.isChecked(),
                                         tool_rules=json.dumps(dialog.chosen_tool_rules()),
                                         standing=json.dumps(dialog.chosen_standing()),
                                         memory=dialog.memory_enabled.isChecked(),
@@ -1695,6 +1707,15 @@ class AgentChatController(QObject):
         self._on_designer_mode_changed(designer)  # restarts the conversation with other tools, once
         self._sync_mcp()
         self._refresh_ready()
+        return True
+
+    def _cloud_before_change(self, origin: str) -> bool:
+        """Archive the old account's conversation before activating a new credential."""
+        values = load_settings()
+        if values.preset == 'filtermate_cloud' and values.target == origin:
+            if self._replaying or (self._engine is not None and self._engine.busy) or self._look.busy:
+                return False
+            return self._reset_view() is not False
         return True
 
     def apply_agent_options(self, change) -> str:
@@ -1846,6 +1867,8 @@ class AgentChatController(QObject):
             return
         remaining = forget(read_providers(), entry)  # the list as stored: the provider in use is not added to it
         write_providers(remaining)
+        if entry.preset == 'filtermate_cloud':
+            return  # Removing an entry of the model menu leaves the account itself signed in.
         in_use = [values.authcfg] + [change.provider.authcfg for change in self._pending_options
                                      if change.provider is not None]
         authcfg = key_to_delete(entry, remaining, in_use, target_of(entry.preset, entry.base_url))
@@ -1940,7 +1963,7 @@ class AgentChatController(QObject):
     def _key_place(values: AgentSettings, target: str) -> str:
         """Where a key typed for ``target`` is stored: the place of the key of the provider in use when it is for the
         same server, else a new one ("")."""
-        return values.authcfg if values.authcfg and values.key_target == target else ""
+        return values.authcfg if values.preset != 'filtermate_cloud' and values.authcfg and values.key_target == target else ""
 
     @staticmethod
     def _remember_provider(values: AgentSettings) -> None:
@@ -3465,10 +3488,17 @@ class AgentChatController(QObject):
         try:
             # Only the key typed for this server, and none for a local one.
             key = read_key(values.authcfg) if values.needs_key and values.has_key else ""
+            if values.preset == 'filtermate_cloud' and key:
+                from ...adapters.agent.cloud_account import refreshed_secret
+                key = refreshed_secret(values, key)
             if values.needs_key and not key:
-                self._say(_tr("Enter your API key in the agent settings."), offer_settings=True)
+                self._say(_tr('Connect to FilterMate in the agent settings.') if values.preset == 'filtermate_cloud'
+                          else _tr("Enter your API key in the agent settings."), offer_settings=True)
                 return None
             provider = create_provider(provider_config(values, key))
+            if values.preset == 'filtermate_cloud':
+                from ...adapters.agent.cloud_account import access_token_source
+                provider.set_access_token_source(access_token_source(values))
         except (KeyStoreError, ValueError) as exc:
             self._say(str(exc), error=True, offer_settings=True)
             return None
@@ -3491,6 +3521,9 @@ class AgentChatController(QObject):
         kind = PRESETS[values.preset][0]
         limits = AgentLimits(max_history_chars=history_budget(kind, len(prompt) + tools_weight(tools)),
                              shrinks_with_tools=kind == "ollama")
+        if getattr(values, 'optimized_haiku', False):
+            from ...core.agent.haiku_optimization import MAX_HISTORY_CHARS
+            limits = replace(limits, max_history_chars=min(limits.max_history_chars, MAX_HISTORY_CHARS))
         session = AgentSession(provider, tools, prompt, limits, core=CORE if index else ())
         self._resume_session(session, values)
         self._engine_identity = (values.preset, values.model)
@@ -3677,7 +3710,8 @@ class AgentChatController(QObject):
                                    filtering=AgentChatController.local_filtering(values),
                                    configured_basemaps=configured_basemaps, offered=offered, available=available,
                                    settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER,
-                                   preferred_source=preferred_source())
+                                   preferred_source=preferred_source(),
+                                   haiku_optimized=getattr(values, 'optimized_haiku', False))
         if designer:
             from ...core.agent.design_workspace import DESIGNER_NOTE
             prompt += DESIGNER_NOTE
@@ -6326,7 +6360,8 @@ class AgentChatController(QObject):
             from ...core.agent.providers import PRESETS
             preset = getattr(values, "preset", "")
             address = getattr(values, "base_url", "") or PRESETS.get(preset, ("", ""))[1]
-            return error_words(error, ollama=preset == "ollama", model=getattr(values, "model", ""), address=address)
+            return error_words(error, ollama=preset == "ollama", model=getattr(values, "model", ""), address=address,
+                               cloud=preset == 'filtermate_cloud')
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)
