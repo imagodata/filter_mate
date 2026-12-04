@@ -235,3 +235,17 @@ def test_the_model_imports_without_qgis_or_qt():
                              "from modules import model; assert 'qgis' not in sys.modules; "
                              "assert model.make_module([], 'A')['id'] == 'm1'"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_panel_layout_is_project_data_and_copies_keep_the_presentation():
+    grouped = model.make_module([], "Zones", layout="groups")
+    modules = model.with_module([], grouped)
+    assert model.parse(model.dumps(modules))[0] == modules
+    copied = model.copy_module(modules, "m1", "Copy")
+    assert copied["layout"] == "groups"
+    rows = model.changed_module(modules, "m1", layout="rows")
+    assert rows[0].get("layout", "rows") == "rows" and grouped["layout"] == "groups"
+    with pytest.raises(model.ModuleError):
+        model.changed_module(modules, "m1", layout="unknown")
+    with pytest.raises(model.ModuleError):
+        model.with_module(modules, dict(grouped, layout="unknown"))

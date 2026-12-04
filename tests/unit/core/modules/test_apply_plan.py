@@ -52,3 +52,13 @@ def test_criteria_stamp_ignores_titles_indicators_and_inactive_controls():
                    dict(changed, id="m1.w2", on=False, low=6),
                    dict(id="m1.w3", kind="stat", layer_id="L", aggregate="count")]
     assert settings(tab) == stamp
+
+
+def test_collapsing_a_group_and_switching_panel_style_change_no_effective_filter():
+    row = kinds.get("cross").make(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
+                                  targets=[dict(layer_id="cables")])
+    row["chosen"] = [7]
+    tab = dict(model.make_module([], "Zones"), rows=[row])
+    baseline = settings(tab)
+    changed = dict(tab, layout="groups", rows=[dict(row, collapsed=True)])
+    assert settings(changed) == baseline and plan(changed, repr, repr).cross[0]["chosen"] == [7]

@@ -1,12 +1,19 @@
 """A project's custom tab: shared row controls and the dock's original actions."""
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+
+try:
+    from qgis.gui import QgsCollapsibleGroupBox
+except ImportError:
+    QgsCollapsibleGroupBox = None
 
 from ...core.modules import kinds, model
 from ...core.modules.model import _copy
 from ..layout.mockup_layout import _ColumnAligner, _ScrollBarMargin, RAIL_GAP, ROW_GAP
 from . import row_controls
 from .module_rows_drag import RowDrag
+
+_GroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
 KEYS_NAME = "widget_module_keys"
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
@@ -19,14 +26,15 @@ def _tr(text):
 
 class ModuleTab(QWidget):
     changed = pyqtSignal(dict)
+    validity_changed = pyqtSignal()
     shown = pyqtSignal()
-    cancel_requested = pyqtSignal()
     widget_command = pyqtSignal(str, str)
     row_dropped = pyqtSignal(object, str, int)
 
     def __init__(self, module, icons, parent=None):
         super().__init__(parent)
         self.setObjectName("widget_module_" + module["id"])
+        self.setProperty("fm_module_page", True)
         self._icons, self._module, self._rows, self._views = icons, {}, {}, {}
         self.layer_resolver = None
         self.row_acceptor = None
@@ -50,11 +58,13 @@ class ModuleTab(QWidget):
         self.configure = QPushButton(_tr("Configure"), self)
         self.configure.setObjectName("pushButton_module_configure")
         self.configure.setCheckable(True)
-        self.configure.toggled.connect(self._configure)
+        self.configure.toggled.connect(self._configure_toggled)
+        self.configure.clicked.connect(self._edit_requested)
         header.addWidget(self.configure)
         layout.addWidget(self._edit_header)
         # QToolBox and detached section panels already provide the same scroll host as FILTERING.
         body = QWidget(self)
+        body.setObjectName("widget_module_body")
         body_layout = QVBoxLayout(body)
         self._body_layout = body_layout
         body_layout.setContentsMargins(0, 0, 0, 0)
@@ -69,6 +79,7 @@ class ModuleTab(QWidget):
         self._keys.setSpacing(0)
         self._keys.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
         self.values = QWidget(body)
+        self.values.setObjectName("widget_module_values")
         self._values = QVBoxLayout(self.values)
         self._values.setContentsMargins(0, 0, 0, 0)
         self._values.setSpacing(6)
@@ -89,19 +100,7 @@ class ModuleTab(QWidget):
         self._status.setWordWrap(True)
         self._status.hide()
         layout.addWidget(self._status)
-        self._activity = QWidget(self)
-        actions = QHBoxLayout(self._activity)
-        actions.setContentsMargins(0, 0, 0, 0)
         self.buttons = {}
-        self.progress = QProgressBar(self._activity)
-        self.progress.hide()
-        actions.addWidget(self.progress)
-        self.cancel = QPushButton(QCoreApplication.translate("Modules", "Cancel"), self._activity)
-        self.cancel.clicked.connect(self.cancel_requested)
-        self.cancel.hide()
-        actions.addWidget(self.cancel)
-        layout.addWidget(self._activity)
-        self._activity.hide()
         self._aligner = _ColumnAligner(self, self._keys, [], self._values)
         self._scroll_margin = _ScrollBarMargin(self, layout, (0, 0, 0))
         self._row_drag = RowDrag(self)
@@ -145,6 +144,7 @@ class ModuleTab(QWidget):
         self._module = _copy(module)
         self._title.setText(module["title"])
         self.set_widgets(self.widgets())
+        self._configure()
 
     def flush(self):
         for row_id in list(self._views):
@@ -152,19 +152,66 @@ class ModuleTab(QWidget):
             if hasattr(control, "flush"):
                 control.flush()
 
+    def is_valid(self):
+        return all(not self._rows[key].get("on", True) or not hasattr(view[1], "is_valid") or view[1].is_valid()
+                   for key, view in self._views.items())
+
     def _configure(self, *_args):
         editor = getattr(self, "_layout_editor", None)
-        editing = editor.editing if editor is not None else self.configure.isChecked()
-        self.configure.setVisible(editing and editor is None)
-        self._edit_header.setVisible(editing and editor is None)
+        editing = editor.is_editing(self.host_id()) if editor is not None else self.configure.isChecked()
+        self.configure.setVisible(not editing or editor is None)
+        self._edit_header.setVisible(not editing or editor is None)
+        if editor is not None:
+            self.configure.setText(QCoreApplication.translate("LayoutEditor", "Edit layout"))
+            self.configure.setAccessibleName(QCoreApplication.translate("LayoutEditor", "Edit panel layout"))
+            self.configure.blockSignals(True)
+            self.configure.setChecked(editing)
+            self.configure.blockSignals(False)
         for view in self._views.values():
             tools = view[3].findChild(QWidget, "widget_module_row_tools")
             if tools is not None:
                 tools.setVisible(editing)
+        self._style_rows(editing)
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
         self.empty.setVisible(not has_rows)
         self.add_widget.setVisible(editing or not has_rows)
         self._aligner.reset()
+
+    def _configure_toggled(self, _checked):
+        if getattr(self, "_layout_editor", None) is None:
+            self._configure()
+
+    def _edit_requested(self, checked):
+        editor = getattr(self, "_layout_editor", None)
+        if editor is not None:
+            editor.begin_panel(self.host_id()) if checked else editor.finish()
+
+    def _style_rows(self, editing=False):
+        grouped = self._module.get("layout", "rows") == "groups"
+        for row_id, (button, control, error, holder) in self._views.items():
+            editor = getattr(self, "_layout_editor", None)
+            row_editing = editor.is_editing(editor.host_of(row_id)) if editor is not None else editing
+            row = self._rows[row_id]
+            title = str(row.get("title") or row.get("field") or row.get("layer_name") or "")
+            holder.blockSignals(True)
+            holder.setFlat(not grouped)
+            holder.setCheckable(grouped and not row_editing)
+            holder.setChecked(bool(row.get("on", True)))
+            holder.setTitle(title if grouped else "")
+            if hasattr(holder, "setCollapsed"):
+                holder.setCollapsed(grouped and row.get("collapsed", False))
+            holder.setProperty("fm_row_group", grouped)
+            holder.setAccessibleName(title)
+            margin = holder.fontMetrics().height() + 4
+            holder.layout().setContentsMargins(8, margin, 8, 8) if grouped else holder.layout().setContentsMargins(0, 0, 0, 0)
+            heading = holder.layout().itemAt(0).layout()
+            heading.itemAt(0).widget().setVisible(not grouped and bool(title))
+            holder.blockSignals(False)
+            available = self.layer_resolver is None or self.layer_resolver(row) is not None
+            holder.setEnabled(available)
+            control.setEnabled(not row_editing and available and bool(row.get("on", True)))
+            holder.style().unpolish(holder)
+            holder.style().polish(holder)
 
     def apply_row_layout(self, mode=None, force=False):
         from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, row_items, section_height
@@ -205,11 +252,6 @@ class ModuleTab(QWidget):
         self.add_widget.setEnabled(not busy)
         self.keys.setEnabled(not busy)
         self.values.setEnabled(not busy)
-        self._activity.setVisible(busy)
-        self.progress.setVisible(busy)
-        self.cancel.setVisible(busy)
-        if busy:
-            self.progress.setValue(0)
 
     def control(self, row_id):
         return self._views[row_id][1]
@@ -225,7 +267,18 @@ class ModuleTab(QWidget):
 
     def _changed(self, row_id, row):
         current = self._rows[row_id]
-        self._emit_row(dict(row, on=current.get("on", True), icon=current.get("icon", model.DEFAULT_ICON)))
+        updated = dict(row, on=current.get("on", True), icon=current.get("icon", model.DEFAULT_ICON))
+        if current.get("collapsed"):
+            updated["collapsed"] = True
+        self._emit_row(updated)
+
+    def _collapsed(self, row_id, collapsed):
+        if row_id in self._rows and self._module.get("layout") == "groups":
+            row = dict(self._rows[row_id])
+            row.pop("collapsed", None)
+            if collapsed:
+                row["collapsed"] = True
+            self._emit_row(row)
 
     def _toggled(self, row_id, on):
         control = self.control(row_id)
@@ -236,6 +289,10 @@ class ModuleTab(QWidget):
             control.widget["on"] = on
             control.applied["on"] = on
         control.setEnabled(on)
+        holder = self._views[row_id][3]
+        holder.blockSignals(True)
+        holder.setChecked(on)
+        holder.blockSignals(False)
         self._emit_row(row)
 
     def _make_view(self, row):
@@ -248,7 +305,12 @@ class ModuleTab(QWidget):
         button.setFixedSize(32, 32)
         button.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
-        holder = QWidget(self.values)
+        holder = _GroupBox(self.values)
+        holder.setObjectName("groupBox_module_row_" + suffix)
+        if hasattr(holder, "setSaveCollapsedState"):
+            holder.setSaveCollapsedState(False)  # Collapse belongs to the project, not global QGIS settings.
+        if hasattr(holder, "collapsedStateChanged"):
+            holder.collapsedStateChanged.connect(lambda value, key=row_id: self._collapsed(key, value))
         holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 0, 0)
@@ -275,6 +337,12 @@ class ModuleTab(QWidget):
             action.setToolTip(_tr(tip))
             action.setAccessibleName(_tr(tip))
             action.setFixedWidth(26)
+            if self._icons is not None:
+                filename = {"up": "layout_up.svg", "down": "layout_down.svg",
+                            "edit": "layout_edit.svg", "remove": "layout_remove.svg"}[command]
+                self._icons.set_button_icon(action, filename)
+                if not action.icon().isNull():
+                    action.setText("")
             action.clicked.connect(lambda _checked=False, cmd=command: self.widget_command.emit(cmd, row_id))
             if command == "edit":
                 action.setEnabled(kinds.get(row.get("kind")) is not None)
@@ -293,7 +361,10 @@ class ModuleTab(QWidget):
         column.addWidget(error)
         if kinds.get(row.get("kind")) is not None:
             control.changed.connect(lambda value, key=row_id: self._changed(key, value))
+            if hasattr(control, "validity_changed"):
+                control.validity_changed.connect(lambda _valid: self.validity_changed.emit())
         button.toggled.connect(lambda on, key=row_id: self._toggled(key, on))
+        holder.toggled.connect(button.setChecked)
         for handle in (button, holder, title):
             self._row_drag.watch(handle, row_id)
         return button, control, error, holder

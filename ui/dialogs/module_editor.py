@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import (
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...adapters.modules import store
+from ..widgets.checkable_menu import CheckableMenu
 
 
 def _tr(text):
@@ -30,11 +31,15 @@ class _Editor(QDialog):
         if embedded:
             self.setWindowFlags(Qt.WindowType.Widget)
         self.setWindowTitle(title)
+        self.setProperty("fm_own_style", True)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowModality(Qt.WindowModality.NonModal)
         self.column = QVBoxLayout(self)
         self.form = QFormLayout()
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        self.form.setHorizontalSpacing(12)
+        self.form.setVerticalSpacing(8)
         self.column.addLayout(self.form)
         self.error = QLabel(self)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
@@ -47,11 +52,17 @@ class _Editor(QDialog):
         self.buttons.rejected.connect(self.close)
         self.column.addWidget(self.buttons)
         self.buttons.setVisible(not embedded)
+        self.buttons.button(QDialogButtonBox.StandardButton.Save).setDefault(not embedded)
         self.resize(440, 220)
 
     def show_error(self, text):
         self.error.setText(text)
         self.error.setVisible(bool(text))
+
+    def showEvent(self, event):  # noqa: N802
+        from ..styles.editor_style import style_editor
+        style_editor(self)
+        super().showEvent(event)
 
     def keyPressEvent(self, event):  # noqa: N802
         if self._embedded:
@@ -81,10 +92,15 @@ class ModuleEditor(_Editor):
         for text, value in (("Top", "top"), ("Bottom", "bottom")):
             self.place.addItem(_tr(text), value)
         _select(self.place, "bottom")
+        self.presentation = QComboBox(self)
+        self.presentation.setObjectName("comboBox_module_layout")
+        for value, word, reference in (("rows", "Rows", "FILTERING"), ("groups", "Groups", "EXPLORING")):
+            self.presentation.addItem(QCoreApplication.translate("SetupWizard", word) + " · " + reference, value)
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
         self.form.addRow(_tr("Icon"), self.icon)
         self.form.addRow(_tr("Position"), self.place)
+        self.form.addRow(QCoreApplication.translate("SetupWizard", "Layout"), self.presentation)
         self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project)
         self.fields_area = QScrollArea(self)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
@@ -116,6 +132,7 @@ class ModuleEditor(_Editor):
             self.title.setText(module["title"])
             _select(self.icon, module["icon"])
             _select(self.place, module["place"])
+            _select(self.presentation, module.get("layout", "rows"))
         show_fields = self.source.currentData() != "__empty__" and (module is None or not module["rows"])
         self.widget_editor.setVisible(show_fields)
         self.fields_area.setVisible(show_fields)
@@ -130,7 +147,7 @@ class ModuleEditor(_Editor):
         source = self._modules.get(self.source.currentData())
         empty = self.source.currentData() == "__empty__"
         return dict(title=self.title.text().strip(), source_id="" if empty else self.source.currentData(),
-                    icon=self.icon.currentData(), place=self.place.currentData(),
+                    icon=self.icon.currentData(), place=self.place.currentData(), layout=self.presentation.currentData(),
                     widget=None if empty or source and source["rows"] else self.widget_editor.description())
 
 
@@ -167,8 +184,15 @@ class WidgetEditor(_Editor):
         self.spatial = QWidget(self)
         spatial_form = QFormLayout(self.spatial)
         spatial_form.setContentsMargins(0, 0, 0, 0)
-        self.display = QLineEdit(self._row.get("display", ""), self.spatial)
-        self.display.setMaxLength(1000)
+        self.display = QComboBox(self.spatial)
+        self.display.setObjectName("comboBox_module_display_expression")
+        self.display.setEditable(True)
+        self.display.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.display.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.display.setMinimumContentsLength(12)
+        self.display.lineEdit().setMaxLength(1000)
+        self.display.lineEdit().setPlaceholderText(_tr("Display field or expression"))
+        self.display.setEditText(self._row.get("display", ""))
         spatial_form.addRow(_tr("Display field or expression"), self.display)
         self.targets = QTreeWidget(self.spatial)
         self.targets.setHeaderLabels([_tr("Target layers"), _tr("Representative point")])
@@ -196,6 +220,17 @@ class WidgetEditor(_Editor):
         self.field.currentIndexChanged.connect(self._validate)
         self.targets.itemChanged.connect(self._validate)
         self.predicates.itemChanged.connect(self._validate)
+        self._targets_menu = CheckableMenu(self.targets, self._validate, columns=(0, 1))
+        self._predicates_menu = CheckableMenu(self.predicates, self._validate)
+        for control in (self.kind, self.layer, self.field, self.aggregate, self.display):
+            control.setMinimumWidth(0)
+            control.setMinimumContentsLength(12)
+            control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        for label, control in (("Widget", self.kind), ("Layer", self.layer), ("Title", self.title),
+                               ("Field", self.field), ("Aggregate", self.aggregate),
+                               ("Display field or expression", self.display), ("Target layers", self.targets),
+                               ("Spatial predicates", self.predicates)):
+            control.setAccessibleName(_tr(label))
         found = store.layer_of(self._row, self._project) if row else None
         if found is not None:
             _select(self.layer, found.id())
@@ -226,6 +261,18 @@ class WidgetEditor(_Editor):
         self._validate()
 
     def _layer_changed(self):
+        expression = self.display.currentText()
+        self.display.blockSignals(True)
+        self.display.clear()
+        layer = self._layers.get(self.layer.currentData())
+        if layer is not None:
+            for field in layer.fields():
+                # The editable text is an expression, including for fields with spaces or quotes.
+                self.display.addItem('"' + field.name().replace('"', '""') + '"')
+        self.display.setCurrentIndex(-1)
+        self.display.setEditText(expression)
+        self.display.setEnabled(layer is not None)
+        self.display.blockSignals(False)
         held = {self.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole):
                 (self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked,
                  self.targets.topLevelItem(n).checkState(1) == Qt.CheckState.Checked)
@@ -233,7 +280,7 @@ class WidgetEditor(_Editor):
         stored = {t["layer_id"]: t for t in self._row.get("targets", [])}
         self.targets.blockSignals(True)
         self.targets.clear()
-        for layer in self._layers.values():
+        for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):
             if layer.id() == self.layer.currentData():
                 continue
             item = QTreeWidgetItem(self.targets, [layer.name(), ""])
@@ -244,6 +291,19 @@ class WidgetEditor(_Editor):
                 item.setCheckState(column, Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
         self.targets.blockSignals(False)
         self._kind_changed()
+
+    def refresh_layers(self):
+        selected = self.layer.currentData()
+        self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
+                        if isinstance(layer, QgsVectorLayer) and layer.isValid()}
+        self.layer.blockSignals(True)
+        self.layer.clear()
+        self.layer.addItem(_tr("Select a layer"), "")
+        for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):
+            self.layer.addItem(layer.name(), layer.id())
+        _select(self.layer, selected)
+        self.layer.blockSignals(False)
+        self._layer_changed()
 
     def _validate(self, *_args):
         kind = self.kind.currentData()
@@ -272,7 +332,7 @@ class WidgetEditor(_Editor):
         if kind == "cross":
             checked = [self.targets.topLevelItem(n) for n in range(self.targets.topLevelItemCount())
                        if self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked]
-            result.update(display=self.display.text().strip(), targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked],
+            result.update(display=self.display.currentText().strip(), targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked],
                           centroid_targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked
                                             if t.checkState(1) == Qt.CheckState.Checked],
                           predicates=[self.predicates.item(n).data(Qt.ItemDataRole.UserRole)

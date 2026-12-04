@@ -91,7 +91,7 @@ class TestDockwidgetHooks:
             # The common layout session blocks every task before any business dispatch.
             if isinstance(before[0], ast.Assign) and "_fm_layout_editor" in ast.unparse(before[0]):
                 assert isinstance(before[1], ast.If)
-                assert ast.unparse(before[1].test) == "getattr(layout_editor, 'editing', False) is True"
+                assert ast.unparse(before[1].test) == "layout_editor is not None and layout_editor.blocks_action(task_name) is True"
                 assert len(before[1].body) == 1 and isinstance(before[1].body[0], ast.Return)
                 before = before[2:]
             agent_only = all(
@@ -108,7 +108,7 @@ class TestDockwidgetHooks:
         method = _method(_DOCKWIDGET, "FilterMateDockWidget", "launchTaskEvent")
         namespace = {}
         exec(compile(ast.Module(body=[method], type_ignores=[]), str(_DOCKWIDGET), "exec"), namespace)
-        dock = SimpleNamespace(_fm_layout_editor=SimpleNamespace(editing=True))
+        dock = SimpleNamespace(_fm_layout_editor=SimpleNamespace(blocks_action=lambda command: True))
         # No controller, module, agent or layer is accessible on this dock.
         assert namespace["launchTaskEvent"](dock, True, task_name) is None
 

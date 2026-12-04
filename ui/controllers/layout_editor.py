@@ -17,6 +17,7 @@ from ...core.modules import panel_layout
 from ..layout.section_registry import REGISTRY
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
 from ..widgets.module_rows_drag import ROW_MIME, RowDrag
+from ..widgets.checkable_menu import CheckableMenu
 
 logger = logging.getLogger("FilterMate")
 
@@ -29,6 +30,7 @@ class LayoutEditor(QObject):
         self.dock = dock
         self.project = QgsProject.instance()
         self.editing = False
+        self.editing_host = None
         self.restoring = False
         self.closed = False
         self._generation = 0
@@ -68,6 +70,9 @@ class LayoutEditor(QObject):
         self._scroll_timer.timeout.connect(self._autoscroll)
         self._hover = None
         self._build_ui()
+        self._theme_manager = getattr(dock, "_theme_manager", None)
+        if self._theme_manager is not None:
+            self._theme_manager.add_theme_changed_callback(self._theme_changed)
         # cleared/readProject arrive after layer removal. A driver refresh in
         # between must not save the old placement into the newly emptied project.
         self._early_project_signal = ("aboutToBeCleared" if getattr(self.project, "aboutToBeCleared", None) is not None
@@ -90,20 +95,27 @@ class LayoutEditor(QObject):
         self.toggle.setObjectName("pushButton_layout_edit")
         self.toggle.setCheckable(True)
         self.toggle.setAccessibleName(tr("Edit panel layout"))
-        self.toggle.clicked.connect(lambda checked: self.begin() if checked else self.finish())
+        self.toggle.setToolTip(tr("Edit panel layout"))
+        self.toggle.clicked.connect(lambda checked: self.begin_panel(self.active_panel()) if checked else self.finish())
         if bar is not None:
             bar.hold(self.toggle)
+        self.toggle.hide()  # Editing belongs to a panel; title/shortcut compatibility keeps this object alive.
         self.toolbar = QWidget(self.dock.dockWidgetContents)
         self.toolbar.setObjectName("widget_layout_edit_bar")
-        row = QHBoxLayout(self.toolbar)
-        row.setContentsMargins(6, 4, 6, 4)
-        row.setSpacing(4)
+        column = QVBoxLayout(self.toolbar)
+        column.setContentsMargins(6, 6, 6, 6)
+        column.setSpacing(4)
         self.mode_label = QLabel(tr("EDIT LAYOUT"), self.toolbar)
+        self.mode_label.setObjectName("label_layout_mode")
+        self.mode_label.setTextFormat(Qt.TextFormat.PlainText)
         self.mode_label.setWordWrap(True)
-        row.addWidget(self.mode_label)
+        column.addWidget(self.mode_label)
+        row = QHBoxLayout()
+        row.setSpacing(4)
+        column.addLayout(row)
         row.addStretch(1)
-        self.undo_button = QPushButton("↶", self.toolbar)
-        self.redo_button = QPushButton("↷", self.toolbar)
+        self.undo_button = QPushButton(self.toolbar)
+        self.redo_button = QPushButton(self.toolbar)
         self.abandon_button = QPushButton(tr("Discard"), self.toolbar)
         self.finish_button = QPushButton(tr("Done"), self.toolbar)
         for button, name, tip, callback in (
@@ -120,16 +132,31 @@ class LayoutEditor(QObject):
         self.dock.dockWidgetContents.layout().insertWidget(0, self.toolbar)
         self.inspector = QWidget(self.dock.dockWidgetContents)
         self.inspector.setObjectName("widget_layout_row_inspector")
-        line = QHBoxLayout(self.inspector)
-        line.setContentsMargins(6, 4, 6, 4)
-        line.setSpacing(4)
+        inspector_column = QVBoxLayout(self.inspector)
+        inspector_column.setContentsMargins(6, 6, 6, 6)
+        inspector_column.setSpacing(4)
         self.selection = QLabel(tr("Select a complete widget row"), self.inspector)
         self.selection.setWordWrap(True)
         self.selection.setTextFormat(Qt.TextFormat.PlainText)
-        line.addWidget(self.selection, 1)
+        inspector_column.addWidget(self.selection)
+        line = QHBoxLayout()
+        inspector_column.addLayout(line)
+        line.setSpacing(4)
+        self.row_up = QPushButton(self.inspector)
+        self.row_down = QPushButton(self.inspector)
+        for button, step, label in ((self.row_up, -1, "Move up"), (self.row_down, 1, "Move down")):
+            button.setObjectName("pushButton_layout_row_" + ("up" if step < 0 else "down"))
+            button.setToolTip(QCoreApplication.translate("Modules", label))
+            button.setAccessibleName(button.toolTip())
+            button.clicked.connect(lambda _checked=False, delta=step: self._move_selected(delta))
+            line.addWidget(button)
         self.destination = QComboBox(self.inspector)
         self.destination.setObjectName("comboBox_layout_row_destination")
         self.destination.setAccessibleName(tr("Move the selected row to a tab"))
+        self.destination.setToolTip(self.destination.accessibleName())
+        self.destination.setMinimumWidth(0)
+        self.destination.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.destination.setMinimumContentsLength(8)
         self.destination.activated.connect(self._destination_chosen)
         line.addWidget(self.destination, 1)
         self.tools_button = QPushButton("EXPLORING…", self.inspector)
@@ -142,6 +169,58 @@ class LayoutEditor(QObject):
         self.dock.dockWidgetContents.layout().addWidget(self.inspector)
         self.toolbar.hide()
         self.inspector.hide()
+        self._refresh_edit_icons()
+
+    def _refresh_edit_icons(self):
+        icons = getattr(self.dock, "_icon_manager", None)
+        if icons is None:
+            return
+        for button, name in ((self.toggle, "layout_edit.svg"), (self.undo_button, "undo.png"),
+                             (self.redo_button, "redo.png"), (self.finish_button, "layout_done.svg"),
+                             (self.tools_button, "layout_tools.svg"), (self.row_up, "layout_up.svg"),
+                             (self.row_down, "layout_down.svg")):
+            icons.set_button_icon(button, name)
+        from ..styles.mockup_design import render_icon, TITLE_BADGE_TEXT, title_badge_colors
+        from ..layout.dock_chrome import TITLE_BUTTON
+        dark = bool(getattr(icons, "is_dark_mode", False))
+        background, hover = title_badge_colors(dark)
+        icon = render_icon("edit", False, TITLE_BADGE_TEXT)
+        if icon is not None:
+            self.toggle.setIcon(icon)
+        self.toggle.setFixedHeight(TITLE_BUTTON)
+        self.toggle.setStyleSheet(
+            "QPushButton { background: %s; color: %s; border: 1px solid transparent;"
+            " border-radius: 4px; padding: 0px 6px; min-height: 0px; max-height: 22px; font-size: 11px;"
+            " font-weight: normal; } QPushButton:hover, QPushButton:checked { background: %s;"
+            " border-color: %s; }" % (background, TITLE_BADGE_TEXT, hover, TITLE_BADGE_TEXT))
+
+    def _theme_changed(self, _theme):
+        # Other theme callbacks rebuild button styles and icons; apply after they finish.
+        QTimer.singleShot(0, self._apply_editor_theme)
+
+    def _apply_editor_theme(self):
+        if self.closed:
+            return
+        self._refresh_edit_icons()
+        icons = getattr(self.dock, "_icon_manager", None)
+        if icons is not None:
+            for row in self.rows.values():
+                for button in [row.button] + row.holder.findChildren(QPushButton):
+                    name = button.property("icon_name")
+                    if name:
+                        icons.set_button_icon(button, name)
+        from ..styles.editor_style import style_editor
+        for dialog in self.dock.findChildren(QDialog):
+            if dialog.property("fm_own_style") and dialog.objectName() in (
+                    "dialog_layout_exploring_tools", "dialog_module_editor", "dialog_module_widget_editor", "widget_cross_options"):
+                style_editor(dialog)
+        if self._tool_dialog is not None:
+            self._fill_tools()
+
+    def _move_selected(self, step):
+        host = self.host_of(self._selected)
+        if host is not None:
+            self.move_row(self._selected, host, self.positions()[host].index(self._selected) + step)
 
     def _modules_data(self):
         modules = getattr(self.dock, "_fm_modules", None)
@@ -228,13 +307,23 @@ class LayoutEditor(QObject):
 
     def sections_changed(self):
         if not self.restoring and not self.closed and not self._project_changing and not self._updating_modules:
-            self._record(self.capture())
+            captured = self.capture()
+            if self.editing and self.editing_host is not None:
+                self._state = captured
+                snapshots = [self._baseline] + self.history.undo_stack + self.history.redo_stack
+                for snapshot in snapshots:
+                    if snapshot is not None:
+                        for key in ("rails", "panels"):
+                            snapshot["layout"][key] = copy.deepcopy(captured[key])
+                self._write()
+            else:
+                self._record(captured)
         self._set_rails_editing()
 
     def section_drag_started(self):
-        if self.editing and not self.closed:
+        if not self.closed:
             self._section_dragging = True
-            self._section_drag_before = self._snapshot()
+            self._section_drag_before = self._snapshot() if self.editing and self.editing_host is None else None
 
     def section_drag_finished(self):
         self._section_dragging = False
@@ -251,6 +340,7 @@ class LayoutEditor(QObject):
         if self.closed or self.restoring or self._project_changing:
             return
         self._updating_modules = True
+        self._park_edit_ui()
         self._thaw()
         self._place(self.owners())
 
@@ -259,6 +349,8 @@ class LayoutEditor(QObject):
         if self.closed or self.restoring or self._project_changing:
             return
         self._collect()
+        if self.editing_host is not None and self.editing_host != "exploring" and self.editing_host not in self.hosts:
+            self._set_editing(False)
         state = copy.deepcopy(self._state)
         # ModulesController reconstructs its default rails. Keep the project's mixed order around new tabs.
         for zone, rail in (("top", self.dock._fm_sections.top_rail), ("bottom", self.dock._fm_sections.bottom_rail)):
@@ -297,6 +389,7 @@ class LayoutEditor(QObject):
         if self.closed or self._project_changing:
             return
         self._project_changing = True
+        self._park_edit_ui()
         self._section_drag_before = None
         if self._tool_dialog is not None:
             self._tool_dialog.close()
@@ -307,6 +400,7 @@ class LayoutEditor(QObject):
         self._place(self.owners())
         self._lines.clear()
         self.editing = False
+        self.editing_host = None
         self._set_rails_editing()
         self.toolbar.hide()
         self.inspector.hide()
@@ -411,6 +505,7 @@ class LayoutEditor(QObject):
             self._set_rails_editing()
             self._update_inspector()
             self._update_context_bars()
+            self._place_edit_ui()
             apply_tools = getattr(self.dock, "apply_exploring_tools", None)
             if callable(apply_tools):
                 apply_tools()
@@ -471,12 +566,83 @@ class LayoutEditor(QObject):
         self._state = self.capture()
         self._last_modules = self._modules_data()
         self._baseline = self._snapshot()
+        self.toggle.setToolTip(tr("Edit panel layout"))
         self.history.begin(self._baseline)
         self._set_editing(True)
         return True
 
+    def active_panel(self):
+        focus = QApplication.focusWidget()
+        if focus is not None:
+            for key, page in self.dock._fm_sections._pages.items():
+                if focus is page or page.isAncestorOf(focus):
+                    return key
+        modules = getattr(self.dock, "_fm_modules", None)
+        active = modules.active_id() if modules is not None else None
+        if active:
+            return "module_" + active
+        sections = self.dock._fm_sections
+        current = getattr(sections, "bottom_key", None)
+        key = current() if callable(current) else None
+        return key if key in self.hosts else "exploring"
+
+    def is_editing(self, host):
+        return self.editing and (self.editing_host is None or self.editing_host == host)
+
+    def blocks_action(self, command):
+        from ..layout.action_context import active_module_id
+        active = active_module_id(self.dock)
+        host = "exporting" if command == "export" else "module_" + active if active else "filtering"
+        return self.is_editing(host)
+
+    def begin_panel(self, host):
+        if host not in self.hosts and host != "exploring":
+            return False
+        if self.editing and self.editing_host == host:
+            return True
+        if self.editing and not self.finish():
+            return False
+        self.dock._fm_sections.open_section(host)
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            modules.section_opened(host)
+        self.editing_host = host
+        if not self.begin():
+            self.editing_host = None
+            return False
+        self._update_inspector()
+        self._place_edit_ui()
+        return True
+
+    def _park_edit_ui(self):
+        for widget in (self.toolbar, self.inspector):
+            widget.hide()
+            widget.setParent(self.dock.dockWidgetContents)
+
+    def _place_edit_ui(self):
+        if not self.editing:
+            return
+        host = self.hosts.get(self.editing_host)
+        page = host.page if host is not None else self.dock._fm_sections._pages.get(self.editing_host)
+        if page is None:
+            page = self.dock.dockWidgetContents
+        layout = page.layout()
+        if not isinstance(layout, QVBoxLayout):
+            body = QWidget(page)
+            body.setLayout(layout)
+            layout = QVBoxLayout(page)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.addWidget(body)
+        layout.insertWidget(0, self.toolbar)
+        layout.addWidget(self.inspector)
+        self.toolbar.show()
+        self.inspector.show()
+
     def _set_editing(self, enabled):
         self.editing = bool(enabled)
+        if not self.editing:
+            self.editing_host = None
+            self._park_edit_ui()
         self.toggle.setChecked(self.editing)
         self.toolbar.setVisible(self.editing)
         self.inspector.setVisible(self.editing)
@@ -492,28 +658,46 @@ class LayoutEditor(QObject):
         self._set_rails_editing()
         self._buttons()
         self._update_context_bars()
+        self._place_edit_ui()
         if not self.editing:
             self.dock.select_tabTools_index()
 
     def _refresh_handles(self):
+        self._refresh_edit_icons()
         for row in self.rows.values():
+            editing = self.is_editing(self.host_of(row.key))
+            selected = editing and row.key == self._selected
+            for widget in (row.button, row.holder):
+                if widget.property("fm_layout_selected") != selected:
+                    widget.setProperty("fm_layout_selected", selected)
+                    widget.style().unpolish(widget)
+                    widget.style().polish(widget)
+                    widget.update()
             if row.heading is not None:
-                row.heading.setVisible(self.editing)
+                row.heading.setVisible(editing)
             for handle in row.handles:
                 if handle.objectName() == "toolButton_layout_row_grip":
-                    handle.setVisible(self.editing)
-            row.button.setCursor(Qt.CursorShape.OpenHandCursor if self.editing else Qt.CursorShape.PointingHandCursor)
+                    handle.setVisible(editing)
+            row.button.setCursor(Qt.CursorShape.OpenHandCursor if editing else Qt.CursorShape.PointingHandCursor)
 
     def _set_rails_editing(self):
         for rail in getattr(self.dock, "_fm_rails", ()):
             rail.set_editing(self.editing)
 
     def _freeze(self):
-        widgets = [row.control for row in self.rows.values()]
+        widgets = [row.control for row in self.rows.values() if self.is_editing(self.host_of(row.key))]
+        if self.is_editing("exploring"):
+            widgets.append(getattr(self.dock, "frame_exploring", None))
         widgets += [getattr(self.dock, name, None) for name in (
             "pushButton_action_filter", "pushButton_action_export", "pushButton_action_unfilter",
             "pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare",
-            "pushButton_action_qfieldcloud", "frame_exploring")]
+            "pushButton_action_qfieldcloud") if self.blocks_action("export" if name in (
+                "pushButton_action_export", "pushButton_action_qfieldcloud") else "filter")]
+        for widget in set(self._frozen) - set(widgets):
+            try:
+                widget.setEnabled(self._frozen.pop(widget))
+            except RuntimeError:
+                self._frozen.pop(widget, None)
         for widget in widgets:
             if widget is None:
                 continue
@@ -532,7 +716,9 @@ class LayoutEditor(QObject):
     def _buttons(self):
         self.undo_button.setEnabled(bool(self.history.undo_stack))
         self.redo_button.setEnabled(bool(self.history.redo_stack))
-        self.mode_label.setText(self._save_error or tr("EDIT LAYOUT"))
+        section = REGISTRY.get(self.editing_host)
+        title = " · " + section.title if section is not None else ""
+        self.mode_label.setText(self._save_error or tr("EDIT LAYOUT") + title)
 
     def finish(self):
         self._stop_drag()
@@ -550,7 +736,14 @@ class LayoutEditor(QObject):
             self._place(self.owners())
             modules = getattr(self.dock, "_fm_modules", None)
             if modules is not None and modules.modules() != snapshot["modules"]:
-                modules.save(copy.deepcopy(snapshot["modules"]))
+                restored = copy.deepcopy(snapshot["modules"])
+                if self.editing_host is not None:
+                    target = self.editing_host[7:] if self.editing_host.startswith("module_") else None
+                    current = modules.modules()
+                    saved = {module["id"]: module for module in restored}
+                    restored = [saved[module["id"]] if module["id"] == target and target in saved else module
+                                for module in current]
+                modules.save(restored)
             self._collect()
             self._state = copy.deepcopy(snapshot["layout"])
             self._last_modules = self._modules_data()
@@ -577,7 +770,7 @@ class LayoutEditor(QObject):
             self._restore_snapshot(self.history.redo(self._snapshot()))
 
     def move_row(self, row_id, destination, index):
-        if (not self.editing or self._busy() or row_id not in self.rows or destination not in self.hosts
+        if (not self.is_editing(self.host_of(row_id)) or self._busy() or row_id not in self.rows or destination not in self.hosts
                 or not any(row_id in names for names in self.owners().values())):
             return False
         state = panel_layout.moved_row(self._state, row_id, destination, index, self.owners())
@@ -602,6 +795,11 @@ class LayoutEditor(QObject):
         row = self.rows.get(self._selected)
         self.selection.setText(tr("Select a complete widget row") if row is None else
                                tr("{title} · button and widgets").format(title=row.title))
+        names = self.positions().get(selected_host, ())
+        index = names.index(self._selected) if self._selected in names else -1
+        self.row_up.setEnabled(index > 0)
+        self.row_down.setEnabled(0 <= index < len(names) - 1)
+        self._refresh_handles()
 
     def _destination_chosen(self, _index):
         destination = self.destination.currentData()
@@ -686,12 +884,14 @@ class LayoutEditor(QObject):
                       else (1, usual.index(index)))
 
     def show_exploring_tools(self):
-        if not self.editing and not self.begin():
+        if not self.is_editing("exploring") and not self.begin_panel("exploring"):
             return None
         from .exploring_tool_choice import menu_title
         if self._tool_dialog is None:
             self._tool_dialog = QDialog(self.dock)
             self._tool_dialog.setObjectName("dialog_layout_exploring_tools")
+            from ..styles.editor_style import style_editor
+            style_editor(self._tool_dialog)
             self._tool_dialog.setWindowTitle(menu_title())
             self._tool_dialog.setWindowModality(Qt.WindowModality.NonModal)
             column = QVBoxLayout(self._tool_dialog)
@@ -709,20 +909,33 @@ class LayoutEditor(QObject):
             self._tool_list.setDefaultDropAction(Qt.DropAction.MoveAction)
             self._tool_list.itemChanged.connect(self._tools_changed)
             self._tool_list.model().rowsMoved.connect(self._tools_changed)
+            self._tool_menu = CheckableMenu(self._tool_list, self._tools_changed)
             column.addWidget(self._tool_list)
+            reset = QPushButton(QCoreApplication.translate("FilterMateDockWidgetBase", "Reset"), self._tool_dialog)
+            reset.setObjectName("pushButton_layout_tools_defaults")
+            reset.setAutoDefault(False)
+            reset.clicked.connect(self._default_tools)
+            column.addWidget(reset)
             done = QPushButton(tr("Done"), self._tool_dialog)
+            done.setDefault(True)
             done.clicked.connect(self._tool_dialog.close)
             column.addWidget(done)
             self._tool_kind.currentIndexChanged.connect(self._fill_tools)
             self._tool_dialog.resize(460, 360)
         self._fill_tools()
+        coverage = getattr(getattr(self.dock, "_controller_integration", None), "coverage_controller", None)
+        rail = coverage.rail() if coverage is not None else None
+        kind = rail.rail_kind() if rail is not None else "vector"
+        index = self._tool_kind.findData(kind)
+        if index >= 0:
+            self._tool_kind.setCurrentIndex(index)
         self._tool_dialog.show()
         self._tool_dialog.raise_()
         return self._tool_dialog
 
     def _fill_tools(self, *_args):
         from ...core.domain.exploring_tools import hidden_in_config
-        from .exploring_tool_choice import BUTTONS, project_labels
+        from .exploring_tool_choice import project_labels, tool_icon
         self._filling_tools = True
         try:
             kind = self._tool_kind.currentData()
@@ -738,12 +951,19 @@ class LayoutEditor(QObject):
                 item.setData(Qt.ItemDataRole.UserRole, name)
                 item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 item.setCheckState(Qt.CheckState.Unchecked if name in hidden else Qt.CheckState.Checked)
-                button = getattr(self.dock, BUTTONS[kind][name], None)
-                if button is not None:
-                    item.setIcon(button.icon())
+                dark = bool(getattr(getattr(self.dock, "_icon_manager", None), "is_dark_mode", False))
+                icon = tool_icon(kind, name, dark)
+                if icon is not None:
+                    item.setIcon(icon)
                 self._tool_list.addItem(item)
         finally:
             self._filling_tools = False
+
+    def _default_tools(self):
+        from ...core.domain.exploring_tools import DEFAULT_HIDDEN, tools_of
+        kind = self._tool_kind.currentData()
+        if self.set_exploring_tools(kind, DEFAULT_HIDDEN[kind], tools_of(kind)):
+            self._fill_tools()
 
     def _tools_changed(self, *_args):
         if self._filling_tools or not self.editing:
@@ -775,7 +995,7 @@ class LayoutEditor(QObject):
                     label = tr("Export: {name}") if command == "export" else tr("Filter: {name}")
                     button = QPushButton(label.format(name=name), bar)
                     button.setObjectName("pushButton_layout_context_" + owner + "_" + command)
-                    button.setEnabled(not self.editing)
+                    button.setEnabled(not self.is_editing(host_key) and not self.is_editing(owner))
                     button.clicked.connect(lambda _checked=False, key=owner, action=command: self.invoke(key, action))
                     column.addWidget(button)
             host.page.layout().addWidget(bar)
@@ -783,7 +1003,7 @@ class LayoutEditor(QObject):
             self._context_bars[host_key] = bar
 
     def invoke(self, owner, command):
-        if self.editing or self.closed:
+        if self.is_editing(owner) or self.closed:
             return
         if owner.startswith("module_"):
             self.dock._fm_modules.run(owner[7:], command)
@@ -853,6 +1073,8 @@ class LayoutEditor(QObject):
         row_id = watched.property("fm_layout_row")
         if row_id not in self.rows:
             return False
+        if not self.is_editing(self.host_of(row_id)):
+            return False
         if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
             self._press = watched, event.pos(), row_id
             return True
@@ -863,6 +1085,10 @@ class LayoutEditor(QObject):
             return True
         if kind == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
             self._press = None
+            self._selected = row_id
+            self._update_inspector()
+            return True
+        if kind == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self._selected = row_id
             self._update_inspector()
             return True
@@ -878,7 +1104,7 @@ class LayoutEditor(QObject):
             modules._driver.host_shown(owner)
 
     def _start_drag(self, row_id):
-        if not self.editing or self._busy():
+        if not self.is_editing(self.host_of(row_id)) or self._busy():
             return
         host_key = self.host_of(row_id)
         if host_key is None:
@@ -961,6 +1187,9 @@ class LayoutEditor(QObject):
     def teardown(self):
         if self.closed:
             return
+        self._park_edit_ui()
+        if self._theme_manager is not None:
+            self._theme_manager.remove_theme_changed_callback(self._theme_changed)
         if self._early_project_connected:
             try:
                 getattr(self.project, self._early_project_signal).disconnect(self._project_clearing)

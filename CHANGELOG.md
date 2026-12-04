@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Custom panels offer FILTERING-style rows or EXPLORING-style collapsible groups. Widget editing is local to
+  the chosen panel; section chips can be reordered, moved between their rails or detached without entering
+  edit mode. Group switches and rail buttons stay in sync, and panel presentation and collapsed groups travel
+  with the project. Spatial lists expose their own targets, predicates and buffer; invalid or removed targets
+  disable Filter. Custom operations report progress and cancellation in QGIS, without an internal progress bar.
+- Widget forms and value lists offer Select All / Deselect All through their context menus, and display
+  expressions can pick a source field from an editable dropdown. Editing icons and dialogs follow the light
+  and dark palettes. New EXPLORING configurations show five common tools per layer kind; existing choices
+  remain intact, and Reset restores the compact defaults.
 - Custom tabs require a configured first widget before they are created. The first widget and the tab are saved
   together; cancelling or invalid settings leave no empty tab. Rows and their rail buttons can be dragged together
   to reorder them or transfer them between tabs and detached panels. Hover over a tab chip to open it during a row

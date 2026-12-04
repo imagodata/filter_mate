@@ -15,6 +15,7 @@ from .widget_types import MAX_TITLE as MAX_ROW_TITLE
 VERSION = 1
 MAX_MODULES, MAX_ROWS, MAX_TITLE = 8, 12, 24
 PLACES = ("top", "bottom")
+LAYOUTS = ("rows", "groups")
 DEFAULT_ICON = "filter_multi.png"
 # Explicit filenames, never a path supplied by a project or a model.
 ICONS: Tuple[str, ...] = (
@@ -60,6 +61,19 @@ def _place(value):
     return value
 
 
+def _layout(value):
+    if value not in LAYOUTS:
+        raise ModuleError("layout must be rows or groups.")
+    return value
+
+
+def _presentation(module, strict=False):
+    value = module.get("layout", "rows")
+    if strict:
+        _layout(value)
+    return {"layout": value} if value == "groups" else {}
+
+
 def _icon(value):
     if value not in ICONS:
         raise ModuleError("Choose an existing plugin icon filename.")
@@ -93,6 +107,8 @@ def _row(value, module_id):
         raise ModuleError(f"Invalid {name} row {row_id}.")
     cleaned["on"] = bool(value.get("on", True))
     cleaned["icon"] = value.get("icon") if value.get("icon") in ICONS else kind.icon
+    if value.get("collapsed") is True:
+        cleaned["collapsed"] = True
     return _copy(cleaned)
 
 
@@ -125,7 +141,7 @@ def _read_module(value):
             break
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
-            "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value)}
+            "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value), **_presentation(value)}
 
 
 def _applied_settings(module):
@@ -174,7 +190,7 @@ def dumps(modules: Sequence[Dict[str, Any]]) -> str:
         raise ModuleError("Tabs must contain finite JSON data.") from exc
 
 
-def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON) -> Dict[str, Any]:
+def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = "rows") -> Dict[str, Any]:
     if len(modules) >= MAX_MODULES:
         raise ModuleError(f"There are already {MAX_MODULES} tabs.")
     taken = {module["id"] for module in modules}
@@ -182,14 +198,14 @@ def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_
     while f"m{number}" in taken:
         number += 1
     return {"id": f"m{number}", "title": _title(title), "place": _place(place), "icon": _icon(icon),
-            "rows": [], "applied": {}}
+            "rows": [], "applied": {}, **_presentation({"layout": layout}, strict=True)}
 
 
 def copy_module(modules, module_id: str, title: str, place=None, icon=None) -> Dict[str, Any]:
     """Copy a tab's controls with fresh IDs, without claiming its filters or history."""
     source = modules[_index(modules, module_id)]
     copied = make_module(modules, title, source["place"] if place is None else place,
-                         source["icon"] if icon is None else icon)
+                         source["icon"] if icon is None else icon, source.get("layout", "rows"))
     for row in source["rows"]:
         candidate = _copy(row)
         candidate["id"] = new_row_id(copied)
@@ -218,7 +234,7 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
     cleaned = {"id": module_id, "title": _title(module.get("title")),
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
                "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
-               **_applied_settings(module)}
+               **_applied_settings(module), **_presentation(module, strict=True)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
         raise ModuleError("Row ids must be unique within a tab.")
     result = _copy(list(modules))
@@ -235,13 +251,16 @@ def without_module(modules, module_id: str) -> List[Dict[str, Any]]:
     return result
 
 
-def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None) -> List[Dict[str, Any]]:
+def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None, layout=None) -> List[Dict[str, Any]]:
     result = _copy(list(modules))
     index = _index(result, module_id)
     module = result[index]
     for key, value, clean in (("title", title, _title), ("place", place, _place), ("icon", icon, _icon)):
         if value is not None:
             module[key] = clean(value)
+    if layout is not None:
+        module.pop("layout", None)
+        module.update(_presentation({"layout": _layout(layout)}, strict=True))
     if position is not None:
         position = _position(position)
         result.insert(min(position, len(result) - 1), result.pop(index))

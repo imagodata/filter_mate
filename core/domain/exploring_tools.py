@@ -4,8 +4,8 @@
 Plain Python, no Qt. The rail of EXPLORING changes with the kind of the current layer (vector, raster, point cloud),
 and the user may hide some of its buttons for each kind: ``APP.DOCKWIDGET.EXPLORING_TOOLS.<kind>_hidden`` holds the
 short names of the buttons hidden, as text (``"zoom, identify"``). The list of the hidden ones, not of the shown
-ones, so that an empty setting (the default) shows every button: a configuration written before the setting, and a
-button added later, need no migration.
+ones, so that an explicit empty setting shows every button. Fresh configurations use DEFAULT_HIDDEN to keep
+five common tools visible. Existing choices and configurations without these settings need no migration.
 
 What each name stands for on screen (the Qt button) is in ``ui/controllers/exploring_tool_choice.py``.
 
@@ -34,6 +34,13 @@ TOOLS: Dict[str, Tuple[str, ...]] = {
     VECTOR: ("zoom", "sync", "identify", "follow", "zone", "link", "more", "reset"),
     RASTER: ("zoom", "preview", "pipette", "detector", "similar", "link", "more", "reset"),
     POINT_CLOUD: ("zoom", "preview", "identify", "object", "value_pipette", "zone", "more", "reset"),
+}
+
+# A fresh setup keeps five common tools on each rail; an explicit empty setting still shows all of them.
+DEFAULT_HIDDEN: Dict[str, Tuple[str, ...]] = {
+    VECTOR: ("follow", "zone", "link"),
+    RASTER: ("detector", "similar", "link"),
+    POINT_CLOUD: ("object", "value_pipette", "zone"),
 }
 
 # What the workstation setting never hides: the "more" button is the way to the functions that live only in its menu (the zone and the

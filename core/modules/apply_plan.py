@@ -43,7 +43,7 @@ def settings(module):
     """Fingerprint effective criteria, excluding display metadata and indicator rows."""
     prepared = plan(module, json.dumps, json.dumps)
     spatial = [{key: value for key, value in row.items()
-                if key not in ("id", "title", "icon", "layer_name", "display", "on")}
+                if key not in ("id", "title", "icon", "layer_name", "display", "on", "collapsed")}
                for row in prepared.cross]
     for row in spatial:
         row["targets"] = [{"layer_id": target["layer_id"], "centroid": target.get("centroid", False)}

@@ -124,6 +124,18 @@ BADGE_TEXT = '#141414'
 
 # Stroke icons of the mockup, 24 x 24 view box, ``currentColor`` = theme icon color.
 ICON_BODIES: Dict[str, str] = {
+    'edit': '<path d="M4 20l5-1 11-11-4-4L5 15zM14 6l4 4M5 15l4 4"/>',
+    'grip': '<circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/>'
+            '<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>'
+            '<circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>',
+    'up': '<path d="M12 20V4M5 11l7-7 7 7"/>',
+    'down': '<path d="M12 4v16M5 13l7 7 7-7"/>',
+    'done': '<path d="M4 12l5 5L20 6"/>',
+    'zone': '<rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="2.5 2"/><path d="M8 19V5"/><path d="M3 10h18"/>',
+    'detector': '<path d="M7 5c3-2.5 8-2 10.5 1 2 2.5 1.5 6.5-.5 9S11 20 8 18.5 3 13.5 3.5 10 5.5 6.3 7 5z" stroke-dasharray="2.5 2"/><path d="M11 9v6M8 12h6"/>',
+    'similar': '<path d="M4 9c0-2.5 2-4 4.5-4S13 6.5 13 9s-2 4.5-4.5 4.5S4 11.5 4 9z"/><path d="M11 16c0-2 1.7-3.5 3.8-3.5S19 14 19 16s-1.8 3.5-4.2 3.5S11 18 11 16z"/>',
+    'value_pipette': '<path d="M20.5 3.5a2.1 2.1 0 0 0-3 0L14 7l-1.5-1.5-1.5 1.5 1.5 1.5L4 16v4h4l7.5-7.5L17 14l1.5-1.5L17 11l3.5-3.5a2.1 2.1 0 0 0 0-3z"/>'
+                     '<path d="M3 3v8M3 3h2M3 5.5h2M3 8h2M3 10.5h2"/>',
     'identify': '<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
     'zoom': '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 8v5M8 10.5h5"/>',
     'select': '<rect x="3" y="3" width="13" height="11" stroke-dasharray="2.5 2"/><path d="M12 10l8 3.2-3.4 1.2L15.4 18z"/>',
@@ -201,6 +213,9 @@ ICON_BODIES: Dict[str, str] = {
 
 # PNG files of the plugin replaced by a mockup icon. Files not listed keep their artwork.
 PNG_TO_ICON: Dict[str, str] = {
+    'layout_edit.svg': 'edit', 'layout_grip.svg': 'grip',
+    'layout_up.svg': 'up', 'layout_down.svg': 'down', 'layout_done.svg': 'done',
+    'layout_remove.svg': 'trash', 'layout_tools.svg': 'settings',
     'identify.png': 'identify', 'identify_alt.png': 'identify',
     'zoom.png': 'zoom',
     'select_black.png': 'select', 'selection_white.png': 'select',

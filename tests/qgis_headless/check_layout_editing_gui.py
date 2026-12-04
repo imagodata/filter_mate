@@ -15,12 +15,14 @@ import time
 import traceback
 
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsProperty, QgsRasterLayer, QgsVectorLayer
-from qgis.PyQt.QtCore import QCoreApplication, QSettings, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QProgressBar, QPushButton
 from qgis.utils import iface
 import qgis.utils
 
 faulthandler.enable()
+faulthandler.dump_traceback_later(45, repeat=True)
 sys.dont_write_bytecode = True
 WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
@@ -69,6 +71,196 @@ def idle():
                 if task.description().startswith("FilterMate")]
 
 
+def widget_ux(dock, editor, controller):
+    """Exercise the editor forms, icons and shared task surface with real QGIS/Qt."""
+    from filter_mate.core.domain.exploring_tools import DEFAULT_HIDDEN, tools_of
+    from filter_mate.ui.dialogs.module_editor import WidgetEditor
+    from filter_mate.ui.controllers.exploring_tool_choice import tool_icon
+
+    isolated = QgsProject()
+    for name in ("Source", "Target A", "Target B"):
+        layer = QgsVectorLayer("Point?field=label:string&field=depth:double", name, "memory")
+        isolated.addMapLayer(layer)
+    source = isolated.mapLayersByName("Source")[0]
+    form = WidgetEditor(parent=dock, project=isolated)
+    form.layer.setCurrentIndex(form.layer.findData(source.id()))
+    check("numeric widgets offer numeric fields only", form.field.count() == 1 and form.field.currentData() == "depth")
+    form.kind.setCurrentIndex(form.kind.findData("cross"))
+    form.display.setCurrentIndex(0)
+    check("display expression offers quoted source fields", form.display.count() == 2
+          and form.description()["display"] == '"label"')
+    form.display.setEditText('"label" || \' / \' || "depth"')
+    menu = form._targets_menu.menu()
+    menu.actions()[0].menu().actions()[0].trigger()
+    check("right-click bulk checks target layers without changing representative points",
+          len(form.description()["targets"]) == 2 and not form.description()["centroid_targets"])
+    menu.actions()[1].menu().actions()[0].trigger()
+    check("representative point bulk action is independent", len(form.description()["centroid_targets"]) == 2)
+    menu.deleteLater()
+    menu = form._predicates_menu.menu()
+    menu.actions()[1].trigger()
+    check("deselecting every predicate disables Save", not form.is_valid())
+    menu.actions()[0].trigger()
+    check("selecting predicates restores validity and keeps the expression", form.is_valid()
+          and form.description()["display"] == '"label" || \' / \' || "depth"')
+    menu.deleteLater()
+    form.show()
+    QTest.qWait(100)
+    form.grab().save(str(WORK / "widget-spatial-form.png"))
+    form.close()
+
+    editor.begin()
+    dialog = editor.show_exploring_tools()
+    for kind in DEFAULT_HIDDEN:
+        editor._tool_kind.setCurrentIndex(editor._tool_kind.findData(kind))
+        for dark in (False, True):
+            icons = [tool_icon(kind, key, dark) for key in tools_of(kind)]
+            check(f"{kind} icons exist for every tool in {'dark' if dark else 'light'} mode",
+                  all(icon is not None and not icon.isNull() for icon in icons))
+        check(f"{kind} chooser has every icon even while another rail is active",
+              all(not editor._tool_list.item(n).icon().isNull() for n in range(editor._tool_list.count())))
+        editor.set_exploring_tools(kind, tools_of(kind), reversed(tools_of(kind)))
+        editor._default_tools()
+        check(f"{kind} Reset restores the compact default and standard order",
+              editor.exploring_hidden(kind) == frozenset(DEFAULT_HIDDEN[kind])
+              and tuple(editor.exploring_order(kind)) == tools_of(kind))
+    dialog.grab().save(str(WORK / "exploring-tools.png"))
+    editor.abandon()
+    panel_visual_checks(dock, editor, controller)
+
+
+def linked_panel_checks(dock, source):
+    from filter_mate.core.modules import kinds, model
+    from filter_mate.core.modules.apply_plan import settings
+    editor, controller, project = dock._fm_layout_editor, dock._fm_modules, QgsProject.instance()
+    targets = [source.clone(), source.clone()]
+    for index, target in enumerate(targets):
+        target.setName("Linked target " + str(index))
+        project.addMapLayer(target)
+    target_ids = [target.id() for target in targets]
+    require("linked targets registered", until(lambda: all(t.id() in dock.PROJECT_LAYERS for t in targets) and idle()))
+    source_key = next(source.getFeatures())["fid"]
+    ids = []
+    for index, presentation in enumerate(("groups", "rows")):
+        modules = controller.modules()
+        module = model.make_module(modules, "Linked " + str(index), layout=presentation)
+        row = kinds.get("cross").make(dict(id=module["id"] + ".w1", kind="cross", layer_id=source.id(),
+                                          layer_name=source.name(), title="Source", field=""),
+                                      key="fid", display='"fid"',
+                                      targets=[dict(layer_id=targets[0].id(), layer_name=targets[0].name())])
+        controller.save(model.with_row(model.with_module(modules, module), module["id"], dict(row, chosen=[source_key])))
+        ids.append(module["id"])
+    first, second = [controller.tab(key) for key in ids]
+    a, b = [tab.control(tab.widgets()[0]["id"]) for tab in (first, second)]
+    require("spatial source choices populate", until(lambda: a.picker.getCheckedFeatureIds() == [source_key]
+                                                    and b.picker.getCheckedFeatureIds() == [source_key]))
+    dock._fm_sections.open_section(first.host_id())
+    controller.section_opened(first.host_id())
+    a.options._targets_menu.set_checked(0, False)
+    check("empty targets disable shared Filter", not first.is_valid() and not dock.pushButton_action_filter.isEnabled()
+          and controller.run(ids[0], "filter") is None)
+    target_item = next(a.options.targets.topLevelItem(n) for n in range(a.options.targets.topLevelItemCount())
+                       if a.options.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole) == targets[1].id())
+    target_item.setCheckState(0, Qt.CheckState.Checked)
+    a.flush()
+    check("target edits stay in their own panel", first.widgets()[0]["targets"][0]["layer_id"] == targets[1].id()
+          and second.widgets()[0]["targets"][0]["layer_id"] == targets[0].id())
+    a.options._predicates_menu.set_checked(0, False)
+    check("empty predicates block execution", not first.is_valid() and controller.run(ids[0], "filter") is None)
+    predicate = next(a.options.predicates.item(n) for n in range(a.options.predicates.count())
+                     if a.options.predicates.item(n).data(Qt.ItemDataRole.UserRole) == "Intersect")
+    predicate.setCheckState(Qt.CheckState.Checked)
+    a.flush()
+    result = controller.run(ids[0], "filter", confirmed=True)
+    require("linked panel filters only its chosen target", result is not None and not result.error
+            and targets[1].featureCount() == 1 and targets[0].featureCount() == 5, result)
+    a.options.buffer.setValue(1000)
+    a.flush()
+    result = controller.run(ids[0], "filter", confirmed=True)
+    require("buffer edit reaches spatial engine without changing the other panel", result is not None
+            and not result.error and targets[1].featureCount() == 5 and second.widgets()[0]["buffer"] == 0, result)
+    button, _, _, group = first._views[first.widgets()[0]["id"]]
+    group.setChecked(False)
+    check("group checkbox updates the rail and source state", not button.isChecked() and not a.isEnabled()
+          and not first.widgets()[0]["on"])
+    button.click()
+    check("rail checkbox updates the group and source state", group.isChecked() and a.isEnabled()
+          and first.widgets()[0]["on"])
+    stamp = settings(controller.modules()[-2])
+    first._views[first.widgets()[0]["id"]][3].setCollapsed(True)
+    check("group collapse is stored without changing filter criteria", controller.modules()[-2]["rows"][0].get("collapsed")
+          and settings(controller.modules()[-2]) == stamp)
+    first._views[first.widgets()[0]["id"]][3].setCollapsed(False)
+    editor.begin_panel(first.host_id())
+    check("editing is local to one panel", not a.isEnabled() and b.isEnabled()
+          and editor.toolbar.parentWidget() is first and editor.inspector.parentWidget() is first)
+    b.options.buffer.setValue(250)
+    b.flush()
+    dock._fm_sections._on_dropped_in(second.host_id(), 0, "top")
+    editor.abandon()
+    check("discard keeps unrelated values and free panel moves", second.widgets()[0]["buffer"] == 250
+          and controller.modules()[-1]["place"] == "top")
+    controller.menu_command(ids[0], "layout_rows")
+    check("panel style changes retain the same source control", first.control(first.widgets()[0]["id"]) is a
+          and not first._views[first.widgets()[0]["id"]][3].isCheckable())
+    editor.undo()
+    editor.finish()
+    snapshot_path = WORK / "linked-panel-settings.qgz"
+    require("linked panel settings save", project.write(str(snapshot_path)))
+    snapshot = QgsProject()
+    require("linked panel settings reload", snapshot.read(str(snapshot_path)))
+    from filter_mate.adapters.modules import store
+    stored = {module["id"]: module for module in store.read_modules(snapshot)}
+    check("each panel retains its type, targets, predicates and buffer on disk",
+          stored[ids[0]]["layout"] == "groups" and stored[ids[0]]["rows"][0]["buffer"] == 1000
+          and stored[ids[1]]["rows"][0]["buffer"] == 250
+          and stored[ids[0]]["rows"][0]["targets"][0]["layer_id"] == targets[1].id())
+    check("panel style undo restores groups and values", first._module.get("layout") == "groups"
+          and first.widgets()[0]["buffer"] == 1000 and first.control(first.widgets()[0]["id"]) is a)
+    editor.begin_panel(first.host_id())
+    QTest.qWait(150)
+    first.grab().save(str(WORK / "custom-panel-groups-edit.png"))
+    editor.finish()
+    project.removeMapLayer(target_ids[1])
+    require("removing the selected target invalidates the linked panel", until(lambda: not first.is_valid()))
+    check("a stale target cannot launch a filter", controller.run(ids[0], "filter") is None)
+    for module_id in ids:
+        controller.delete(module_id)
+    require("linked operations settle", until(idle))
+    project.removeMapLayers([key for key in target_ids if project.mapLayer(key) is not None])
+
+
+def panel_visual_checks(dock, editor, controller):
+    check("custom panels contain no internal progress controls",
+          all(not tab.findChildren(QProgressBar) for tab in controller._tabs.values()))
+    for command, name in (("filter", "pushButton_action_filter"), ("undo", "pushButton_action_undo_filter"),
+                          ("redo", "pushButton_action_redo_filter"), ("unfilter", "pushButton_action_unfilter")):
+        original = getattr(dock, name)
+        check(f"custom panels share the existing {command} button",
+              all(tab.buttons[command] is original for tab in controller._tabs.values())
+              and len(dock.findChildren(QPushButton, name)) == 1)
+
+    editor.begin()
+    controller.section_opened("module_m1")
+    dock._fm_sections.open_section("module_m1")
+    editor._selected = "m1.w1"
+    editor._update_inspector()
+    dock.setFloating(True)
+    for theme in ("default", "dark"):
+        dock._theme_manager.set_theme(theme)
+        dock.resize(390, 950)
+        QTest.qWait(200)
+        check(f"{theme} editing commands have icons", all(not button.icon().isNull() for button in (
+            editor.toggle, editor.undo_button, editor.redo_button, editor.finish_button,
+            editor.tools_button, editor.row_up, editor.row_down)))
+        check(f"{theme} layout toggle keeps the title bar footprint", editor.toggle.height() <= 24)
+        check(f"{theme} editing toolbar fits the requested narrow width", dock.width() <= 400)
+        dock.grab().save(str(WORK / ("layout-edit-" + theme + ".png")))
+    dock._theme_manager.set_theme("default")
+    dock.setFloating(False)
+    editor.abandon()
+
+
 def main():
     require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
     settings = QSettings()
@@ -86,7 +278,11 @@ def main():
     qgis.utils.showException = exception
     sys.excepthook = exception
     for name in ("filter_mate_dockwidget.py", "ui/controllers/layout_editor.py", "ui/controllers/modules_controller.py",
-                 "ui/controllers/widgets_driver.py", "ui/layout/widget_rows.py", "ui/layout/section_panels.py"):
+                 "ui/controllers/widgets_driver.py", "ui/layout/widget_rows.py", "ui/layout/section_panels.py",
+                 "ui/dialogs/module_editor.py", "ui/widgets/checkable_menu.py", "ui/widgets/module_tab.py",
+                 "ui/styles/editor_style.py", "ui/styles/mockup_design.py", "resources/styles/mockup.qss",
+                 "core/domain/exploring_tools.py", "config/config.default.json", "core/modules/model.py",
+                 "core/modules/apply_plan.py", "ui/widgets/cross_row.py", "ui/widgets/section_rail.py"):
         HASHES[name] = hashlib.sha256((SOURCE / "filter_mate" / name).read_bytes()).hexdigest()
     manifest = json.loads((Path(os.environ["FM_FIXTURES"]) / "manifest.json").read_text(encoding="utf-8"))
     project = QgsProject.instance()
@@ -116,6 +312,7 @@ def main():
     row = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id=source.id(), layer_name=source.name(),
                                        title="fid", field="fid"), minimum=1, maximum=5)
     controller.save(model.with_row([module], "m1", dict(row, low=3)))
+    widget_ux(dock, editor, controller)
     control = controller.tab("m1").control("m1.w1")
     spin, shape = dock.mQgsDoubleSpinBox_filtering_buffer_value, dock.comboBox_filtering_buffer_type
     segments, override = dock.mQgsSpinBox_filtering_buffer_segments, dock.mPropertyOverrideButton_filtering_buffer_value_property
@@ -133,9 +330,9 @@ def main():
     source.subsetStringChanged.connect(lambda: subsets.append(source.subsetString()))
     before_subset = source.subsetString()
     require("editing starts in the complete plugin", editor.begin())
-    editor.move_row("filtering.buffer", "module_m1", 0)
-    editor.move_row("m1.w1", "exporting", 0)
-    panels.detach("module_m1")
+    require("native row moves into custom panel", editor.move_row("filtering.buffer", "module_m1", 0))
+    require("custom row moves into native panel", editor.move_row("m1.w1", "exporting", 0))
+    require("mixed panel detaches", panels.detach("module_m1"))
     editor.undo()
     editor.redo()
     holder = editor.rows["filtering.buffer"].holder
@@ -152,6 +349,16 @@ def main():
           and source.selectedFeatureIds() == expected_selection)
     editor.finish()
     panels.attach_all()
+    dock.pushButton_checkable_filtering_geometric_predicates.setChecked(False)
+    check("native predicate switch still disables the moved buffer and its widgets",
+          not dock.pushButton_checkable_filtering_buffer_value.isChecked()
+          and not dock.pushButton_checkable_filtering_buffer_value.isEnabled()
+          and not spin.isEnabled() and not shape.isEnabled() and not segments.isEnabled())
+    dock.pushButton_checkable_filtering_geometric_predicates.setChecked(True)
+    dock.pushButton_checkable_filtering_buffer_value.setChecked(True)
+    check("native buffer type and segments follow reactivation after a panel move",
+          shape.isEnabled() and segments.isEnabled()
+          and dock.pushButton_checkable_filtering_buffer_type.isChecked())
     sections.open_section("module_m1")
     controller.section_opened("module_m1")
     require("original Filter button serves the custom tab", until(lambda: dock.pushButton_action_filter.isEnabled()
@@ -162,11 +369,15 @@ def main():
     result = controller.run("m1", "unfilter")
     check("explicit Unfilter restores the real layer", result is not None and not result.error
           and source.featureCount() == 5)
+    linked_panel_checks(dock, source)
 
     # Actual map tool cleanup, with modes retaining their existing states.
     sections.open_section("filtering")
     iface.setActiveLayer(source)
     require("vector rail ready", until(lambda: dock._controller_integration.coverage_controller.rail().rail_kind() == "vector"))
+    editor.begin()
+    editor.set_exploring_tools("vector", [])  # This cleanup scenario explicitly starts with every tool visible.
+    editor.finish()
     zone = dock._controller_integration.coverage_controller.rail()._tool_button(BUTTONS["vector"]["zone"])
     zone.setChecked(True)
     tool = iface.mapCanvas().mapTool()
