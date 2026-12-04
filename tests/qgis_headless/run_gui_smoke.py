@@ -4836,8 +4836,11 @@ def s_explo_detach():
     check('explo: in the dock EXPLORING has no chooser of the current layer of its own',
           mirror is None or mirror.isHidden())
     names = menu_names(panels.build_menu('exploring', d))
-    check('explo: the menu of EXPLORING offers its own panel, and every section out',
-          names == ['action_section_detach', 'action_section_detach_all'], str(names))
+    editor = getattr(d, '_fm_layout_editor', None)
+    expected_menu = (['action_section_edit_layout'] if editor is not None and not editor.editing else
+                     ['action_section_detach', 'action_section_detach_all'])
+    check('explo: its section menu exposes the layout commands',
+          names == expected_menu, str(names))
     grab_window('explo_0_dock')
     window = iface.mainWindow()
     probe = QDockWidget('probe', window)  # a panel of QGIS under the dock, in its area
@@ -4990,10 +4993,13 @@ def s_explo_all():
     left = panels.detach_all()
     QApplication.processEvents()
     names = menu_names(panels.build_menu('configuration', d))
+    editor = getattr(d, '_fm_layout_editor', None)
+    expected_menu = (['action_section_edit_layout'] if editor is not None and not editor.editing else
+                     ['action_section_attach_all'])
     check('explo: with EXPLORING apart, every section out leaves the last one in the dock',
           panels.in_dock() == ('configuration',) and 'configuration' not in left
           and not panels.can_detach('configuration') and not panels.detach('configuration') and d.isVisible()
-          and d.isAncestorOf(d.CONFIGURATION) and names == ['action_section_attach_all'],
+          and d.isAncestorOf(d.CONFIGURATION) and names == expected_menu,
           f"left={left} in dock={panels.in_dock()} menu={names}")
     chip = d._fm_sections.bottom_rail.chip('configuration')
     chip.click()
@@ -5020,7 +5026,18 @@ def s_explo_restart():
     state = window.saveState()  # QGIS saves its window when it closes
     panels.attach_all(remember=False)  # the plugin unloads: its panels go, what was apart stays saved
     mirror = explo_mirror()
-    merged = d.isAncestorOf(d.frame_exploring) and mirror.isHidden()
+    # CONFIGURATION can still be open after s_explo_all. With FILTERING folded,
+    # EXPLORING keeps its chooser even though both sections are back in the dock.
+    expected_mirror = d._fm_sections.bottom_key() != 'filtering'
+    merged = d.isAncestorOf(d.frame_exploring) and mirror.isHidden() != expected_mirror
+    check('explo: the merged chooser follows whether FILTERING is open', merged,
+          f"bottom={d._fm_sections.bottom_key()} mirror hidden={mirror.isHidden()}")
+    open_section(d.FILTERING)
+    QApplication.processEvents()
+    check('explo: the merged chooser hides when FILTERING opens', mirror.isHidden())
+    open_section(d.CONFIGURATION)
+    QApplication.processEvents()
+    check('explo: the merged chooser returns when FILTERING folds', not mirror.isHidden())
     iface.removeDockWidget(d)
     QApplication.processEvents()
     window.restoreState(state)  # QGIS starts: it knows neither the dock nor its panel yet

@@ -91,7 +91,8 @@ except ImportError:
 from ...infrastructure.utils import (
     safe_emit,
     safe_set_layer_variables_batch,
-    is_qgis_alive
+    is_qgis_alive,
+    is_sip_deleted,
 )
 
 # Import sip for direct C++ object deletion check (v2.3.11 - crash fix)
@@ -489,24 +490,45 @@ class LayersManagementEngineTask(QgsTask):
         total = len(self.layers)
         self._layers_done = done = self._new_layers_done()
         for i, layer in enumerate(self.layers):
+            if self.isCanceled():
+                return False
             if total > 0:
                 self.setProgress((i / total) * 100)
             if self.task_action == 'add_layers':
-                if not isinstance(layer, filterable_types):
-                    done['other_type'].append(self._layer_label(layer))
-                elif id_of(layer) in self.project_layers.keys():
-                    done['known'].append(self._layer_label(layer))
-                else:
-                    result = self.add_project_layer(layer)
-                    if id_of(layer) in self.project_layers:
-                        self.changed_layer_ids.append(id_of(layer))
-                        done['registered'].append(self._layer_label(layer))
+                layer_id = None
+                label = self._layer_label(layer)
+                try:
+                    if not isinstance(layer, filterable_types):
+                        done['other_type'].append(label)
                     else:
-                        done['dropped'].append(self._layer_label(layer))
-                    # FIX: Don't stop on False - just skip non-spatial layers
-                    # add_project_layer returns False for non-spatial layers, which is OK
-                    if self.isCanceled():
-                        return False
+                        layer_id = id_of(layer)
+                        if layer_id in self.project_layers:
+                            done['known'].append(label)
+                        else:
+                            result = self.add_project_layer(layer)
+                            if id_of(layer) in self.project_layers:
+                                self.changed_layer_ids.append(layer_id)
+                                done['registered'].append(label)
+                            else:
+                                done['dropped'].append(label)
+                except RuntimeError:
+                    # The project can remove a C++ layer between any two reads, including
+                    # the last id_of() in add_project_layer. A genuine error on a live
+                    # layer must still reach run() and its normal error reporting.
+                    if not is_sip_deleted(layer):
+                        raise
+                    if layer_id is not None:
+                        self.project_layers.pop(layer_id, None)
+                        self.changed_layer_ids[:] = [key for key in self.changed_layer_ids if key != layer_id]
+                        self._deferred_layer_variables[:] = [entry for entry in self._deferred_layer_variables
+                                                            if entry[0] != layer_id]
+                        (getattr(self, 'settings_to_ask', None) or {}).pop(layer_id, None)
+                    done['dropped'].append(label)
+                    logger.info("Layer removed during registration, left out: %s", label)
+                # add_project_layer may return False for a non-spatial layer; the
+                # other layers still need registering unless QGIS canceled this task.
+                if self.isCanceled():
+                    return False
             elif self.task_action == 'remove_layers':
                 # Ids (QGIS layersWillBeRemoved) or layer objects of any type (a raster / point cloud
                 # kind switched off: no longer a filterable type). Until 5.0 no id ever matched the
@@ -2192,6 +2214,15 @@ class LayersManagementEngineTask(QgsTask):
         facts = getattr(self, '_layer_facts', None)
         if facts is not None:  # the worker ended: the layers answer for themselves again
             facts.release()
+        if self.isCanceled():
+            # QGIS cancels dependent tasks when their project/layers disappear. The
+            # taskTerminated slot releases the pending counter; publishing here would
+            # replay old variables, questions or results after the project changed.
+            self.changed_layer_ids[:] = []
+            self._deferred_layer_variables.clear()
+            self._deferred_warnings.clear()
+            (getattr(self, 'settings_to_ask', None) or {}).clear()
+            return
         run_started = getattr(self, '_perf_run_started', None)
         if run_started is not None:
             # PERF 2026-09-12: worker run + wait for the main thread, per layer task

@@ -216,6 +216,7 @@ def _load_task_module():
             safe_set_layer_variables=MagicMock(),
             safe_set_layer_variables_batch=MagicMock(),
             is_qgis_alive=MagicMock(return_value=True),
+            is_sip_deleted=lambda layer: getattr(layer, "deleted", False) is True,
         ),
         f"{_ROOT}.infrastructure.utils.type_utils": _module(
             f"{_ROOT}.infrastructure.utils.type_utils",
