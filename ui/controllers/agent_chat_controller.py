@@ -60,7 +60,7 @@ from ...core.agent.modes import ACT, mode_or_default
 from ...core.agent import map_advice
 from ...core.agent.postures import ACT as POSTURE_ACT
 from ...core.agent.postures import (
-    AUTO, RESPOND, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode,
+    AUTO, PROPOSE, RESPOND, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode,
 )
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
@@ -6037,6 +6037,7 @@ class AgentChatController(QObject):
             items.append((label, click))
         self.panel.add_proposals({"heading": _tr("Suggestions"), "note": _tr("Nothing changes until you click one."),
                                   "dismiss": _tr("Hide the suggestions")}, items)
+        self._look.remember([(label, request) for _suggestion, label, request in words])
 
     def _map_advice(self):
         """``[(label, request, ids)]``: what the plugin works out for the map now (core/agent/map_advice.py), up to
@@ -6100,18 +6101,39 @@ class AgentChatController(QObject):
         return self._look.start(values, qgis_locale())
 
     def _show_look_proposals(self, raw) -> None:
-        """What the look at the map ended with, in the thread as the proposals of the map are: the note, then a button
-        each, nothing sent before a click. The plugin's own (CRS, order, labels) come first, what the model proposed
-        after, none twice."""
+        """Contextual ideas, one optional map improvement, guidance and a way to ask for a different batch.
+        Earlier suggestions are excluded; their requests never enter the chat until chosen."""
         from ...core.agent import look_turn
         advice = self._map_advice()
         items = {request: ids for _label, request, ids in advice}
-        computed = [(label, request) for label, request, _ids in advice][:2]
-        pairs = look_turn.merge(computed, look_turn.clean_actions(raw, known=computed))
+        previous = self._look.recent
+        computed = look_turn.clean_actions([{"label": label, "request": request} for label, request, _ids in advice],
+                                            known=previous, limit=2)
+        pairs = look_turn.merge(computed, look_turn.clean_actions(raw, known=[*computed, *previous]))
         self.panel.show_thread()
         if not pairs:
-            self.panel.add_note(_tr("No suggestion for now."))
+            self.panel.add_note(_tr("No new suggestion for now. Change the map or tell me your goal."))
             return
+        self._look.remember(pairs)
+        generation = self._memory_generation
+        guided = [self.panel.suggestion_guidance is True]
+
+        def current() -> bool:
+            if generation != self._memory_generation:
+                self.panel.set_status(_tr("These suggestions belong to an earlier conversation. Ask for new ideas."))
+                return False
+            if self.chat_busy():
+                self.panel.set_status(_tr("A request is already running: wait for its end, or stop it."))
+                return False
+            return True
+
+        def guidance_changed(enabled) -> None:
+            guided[0] = bool(enabled)
+            self.panel.set_suggestion_guidance(guided[0])
+
+        def refresh() -> bool:
+            return bool(current() and self._start_look())
+
         strip = []
         for label, request in pairs:
             clicked = []
@@ -6119,18 +6141,37 @@ class AgentChatController(QObject):
             computed_request = request in items
 
             def click(_checked=False, text=request, ids=items.get(request, ()), done=clicked, mine=computed_request) -> None:
-                if done:  # once: a second click is the same request twice
+                if done or not current():  # once, and only in the conversation it was offered for
                     return
+                gone = [layer_id for layer_id in ids if QgsProject.instance().mapLayer(layer_id) is None]
+                if gone:
+                    self.panel.set_status(_tr("That layer is gone: ask again."))
+                    return
+                if guided[0]:
+                    text = _tr("Guide me step by step: {} Explain the goal and why the first step helps. "
+                               "Offer concrete choices when needed. Ask me before applying any change, "
+                               "carry out only the first step, then wait for me before continuing.").format(text)
                 if not mine and self._posture == AUTO:
                     # Auto asks for nothing: the words of a model that read the data go in the line, to be read and sent
                     done.append(True)
                     self.panel.use_example(text)
                     return
-                if self._send_checked(text, ids):
+                if guided[0]:
+                    # Guidance narrows this request to a confirmation per change. The mode selected in the panel stays.
+                    accepted = self._on_send(text, RESPOND if self._posture == RESPOND else PROPOSE)
+                else:
+                    accepted = self._send_checked(text, ids)
+                if accepted:
                     done.append(True)
             strip.append((label, click, request))  # the tooltip of the button is the request it sends
         self.panel.add_proposals({"heading": _tr("Suggestions"), "note": _tr("Nothing changes until you click one."),
-                                  "dismiss": _tr("Hide the suggestions")}, strip)
+                                  "dismiss": _tr("Hide the suggestions")}, strip,
+                                 guidance=(_tr("Guide me step by step"),
+                                           _tr("Explain the goal, offer choices and start with the first step. "
+                                               "Continue together at your pace."), guided[0], guidance_changed),
+                                 refresh=(_tr("Other ideas"),
+                                          _tr("Look at the current map and recent conversation again, avoiding ideas "
+                                              "already shown. This sends a new request to the model."), refresh))
 
     @staticmethod
     def _suggestion_words(suggestion):

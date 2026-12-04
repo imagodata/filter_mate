@@ -438,6 +438,41 @@ Hi esteu d'acord?</translation>
         <translation>Amaga els suggeriments</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Revisar el mapa actual i la conversa recent evitant idees ja mostrades. Això envia una nova petició al model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Altres idees</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Explicar l'objectiu, oferir opcions i començar pel primer pas. Avançar plegats al teu ritme.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Guiar-me pas a pas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Guia'm pas a pas: {} Explica l'objectiu i la utilitat del primer pas. Ofereix opcions concretes quan calgui. Pregunta'm abans d'aplicar cap canvi, fes només el primer pas i espera'm abans de continuar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Aquests suggeriments pertanyen a una conversa anterior. Demana idees noves.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Cap suggeriment nou per ara. Canvia el mapa o explica'm el teu objectiu.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Ha trigat {}</translation>
@@ -3802,6 +3837,11 @@ Vols activar el servidor MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Un clic fa que l'agent miri el mapa i proposi accions: s'envien unes quantes sol·licituds al model, amb una imatge del mapa si en sap llegir. Clic dret per a les altres accions.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Un clic analitza el mapa i la conversa recent per proposar passos següents variats: s'envien algunes peticions al model, amb una imatge del mapa si la pot llegir. Pots triar una guia pas a pas. Clic dret per a altres accions.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

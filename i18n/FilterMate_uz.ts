@@ -438,6 +438,41 @@ Rozimisiz?</translation>
         <translation>Takliflarni yashirish</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Ko‘rsatilgan g‘oyalarni takrorlamasdan joriy xarita va so‘nggi suhbatni qayta ko‘rib chiqing. Bu modelga yangi so‘rov yuboradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Boshqa g‘oyalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Maqsadni tushuntiring, tanlovlar taklif qiling va birinchi qadamdan boshlang. O‘z sur’atingizda birga davom eting.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Bosqichma-bosqich yo‘l ko‘rsatish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Menga bosqichma-bosqich yo‘l ko‘rsat: {} Maqsadni va birinchi qadamning foydasini tushuntir. Zarur bo‘lsa, aniq tanlovlar taklif qil. Har qanday o‘zgarishdan oldin mendan so‘ra, faqat birinchi qadamni bajar va keyin meni kut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Bu takliflar oldingi suhbatga tegishli. Yangi g‘oyalarni so‘rang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Hozircha yangi taklif yo‘q. Xaritani o‘zgartiring yoki maqsadingizni ayting.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Davomiyligi: {}</translation>
@@ -3802,6 +3837,11 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Bosish agentni xaritaga qarashga va amallarni taklif qilishga undaydi: modelga bir nechta so'rov yuboriladi, model tasvirni o'qiy olsa, xaritaning tasviri ham qo'shiladi. Boshqa amallar uchun sichqonchaning o'ng tugmasini bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Bir bosish xarita va so‘nggi suhbatni ko‘rib chiqib, turli keyingi qadamlarni taklif qiladi: modelga bir necha so‘rov va o‘qiy olsa, xarita tasviri yuboriladi. Bosqichma-bosqich yo‘l-yo‘riqni tanlashingiz mumkin. Boshqa amallar uchun o‘ng tugmani bosing.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

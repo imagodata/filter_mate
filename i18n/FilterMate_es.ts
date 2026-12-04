@@ -438,6 +438,41 @@ Por qué: {}
         <translation>Ocultar las sugerencias</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Revisar el mapa actual y la conversación reciente sin repetir las ideas ya mostradas. Esto envía una nueva solicitud al modelo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Otras ideas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Explicar el objetivo, ofrecer opciones y empezar por el primer paso. Avanzar juntos a tu ritmo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Guiarme paso a paso</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Guíame paso a paso: {} Explica el objetivo y la utilidad del primer paso. Ofrece opciones concretas cuando sea necesario. Pregúntame antes de aplicar cualquier cambio, realiza solo el primer paso y espera antes de continuar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Estas sugerencias pertenecen a una conversación anterior. Pide nuevas ideas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>No hay nuevas sugerencias por ahora. Cambia el mapa o dime tu objetivo.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Tardó {}</translation>
@@ -3802,6 +3837,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Un clic hace que el agente mire el mapa y proponga acciones: se envían algunas solicitudes al modelo, con una imagen del mapa si el modelo sabe leer imágenes. Clic derecho para las demás acciones.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Un clic analiza el mapa y la conversación reciente para proponer distintos pasos siguientes: se envían algunas solicitudes al modelo, con una imagen del mapa si puede leerla. Puedes elegir una guía paso a paso. Clic derecho para otras acciones.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -438,6 +438,41 @@ Adakah anda bersetuju?</translation>
         <translation>Sembunyikan cadangan</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Semak semula peta semasa dan perbualan terkini tanpa mengulang idea yang sudah dipaparkan. Ini menghantar permintaan baharu kepada model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Idea lain</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Terangkan matlamat, tawarkan pilihan dan mulakan dengan langkah pertama. Teruskan bersama mengikut rentak anda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Bimbing saya langkah demi langkah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Bimbing saya langkah demi langkah: {} Terangkan matlamat dan manfaat langkah pertama. Tawarkan pilihan yang jelas jika perlu. Tanya saya sebelum membuat sebarang perubahan, lakukan langkah pertama sahaja, kemudian tunggu saya sebelum meneruskan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Cadangan ini daripada perbualan terdahulu. Minta idea baharu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Tiada cadangan baharu buat masa ini. Ubah peta atau nyatakan matlamat anda.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Mengambil masa {}</translation>
@@ -3802,6 +3837,11 @@ Hidupkan pelayan MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Satu klik membuat ejen melihat peta dan mencadangkan tindakan: beberapa permintaan dihantar kepada model, bersama imej peta jika model boleh membaca imej. Klik kanan untuk tindakan lain.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Satu klik meneliti peta dan perbualan terkini untuk mencadangkan pelbagai langkah seterusnya: beberapa permintaan dihantar kepada model, bersama imej peta jika boleh membacanya. Anda boleh memilih bimbingan langkah demi langkah. Klik kanan untuk tindakan lain.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

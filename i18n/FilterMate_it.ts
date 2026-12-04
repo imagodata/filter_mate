@@ -438,6 +438,41 @@ Perché: {}
         <translation>Nascondi i suggerimenti</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Riesaminare la mappa attuale e la conversazione recente evitando idee già mostrate. Questo invia una nuova richiesta al modello.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Altre idee</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Spiegare l'obiettivo, offrire scelte e iniziare dal primo passo. Proseguire insieme al tuo ritmo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Guidami passo dopo passo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Guidami passo dopo passo: {} Spiega l'obiettivo e l'utilità del primo passo. Offri scelte concrete quando serve. Chiedimi prima di applicare qualsiasi modifica, esegui solo il primo passo e poi attendimi prima di continuare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Questi suggerimenti appartengono a una conversazione precedente. Chiedi nuove idee.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Nessun nuovo suggerimento per ora. Modifica la mappa o descrivi il tuo obiettivo.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Durata: {}</translation>
@@ -3802,6 +3837,11 @@ Attivare il server MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Un clic fa guardare la mappa all'agente, che propone delle azioni: alcune richieste partono verso il modello, con un'immagine della mappa se il modello sa leggerla. Clic destro per le altre azioni.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Un clic esamina la mappa e la conversazione recente per proporre passi successivi diversi: alcune richieste vengono inviate al modello, con un'immagine della mappa se può leggerla. Puoi scegliere una guida passo dopo passo. Clic destro per altre azioni.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

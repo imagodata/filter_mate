@@ -116,6 +116,7 @@ FEEDBACK_ENTRIES = (("usage", "Give your opinion"), ("feature", "Suggest a featu
 _LAST_EXAMPLES = "filter_mate/agent/last_examples"  # the keys of the requests seen last on the welcome
 _RECENT_PLACES = "filter_mate/agent/recent_example_places"
 _FOLLOWUP_MODE = "filter_mate/agent/followup_mode"
+_SUGGESTION_GUIDANCE = "filter_mate/agent/suggestion_guidance"
 _AUTO_CONFIRMED = "filter_mate/agent/auto_confirmed"  # Auto was chosen once, after the question
 EXAMPLES_SEEN_MS = 1500  # on screen this long, a set of requests counts as seen
 FACTS_SETTLE_MS = 300  # a burst of changes of the project (layers loading) is read once, after it
@@ -2651,8 +2652,16 @@ class AgentPanel(QFrame):
         """What a click on the mark does and costs, for its tooltip, when it makes the agent look."""
         if not self.look_possible():
             return ""
-        return _tr("A click makes the agent look at the map and propose actions: a few requests go to the model, with an "
-                   "image of the map when it can read one. Right-click for the other actions.")
+        return _tr("A click makes the agent look at the map and recent conversation to propose varied next steps: "
+                   "a few requests go to the model, with an image of the map when it can read one. "
+                   "You can choose step-by-step guidance. Right-click for the other actions.")
+
+    @property
+    def suggestion_guidance(self) -> bool:
+        return str(QSettings().value(_SUGGESTION_GUIDANCE, "false")).lower() in ("true", "1")
+
+    def set_suggestion_guidance(self, enabled: bool) -> None:
+        QSettings().setValue(_SUGGESTION_GUIDANCE, bool(enabled))
 
     def _on_activity_clicked(self) -> None:
         try:
@@ -3015,11 +3024,11 @@ class AgentPanel(QFrame):
         self.thread.add_link(label, on_click, tooltip)
         self._in_answer = False
 
-    def add_proposals(self, texts: dict, items) -> None:
+    def add_proposals(self, texts: dict, items, *, guidance=None, refresh=None) -> None:
         """What the agent offers after a request: one strip under the answer, ``items`` as ``(label, on_click)`` or
         ``(label, on_click, tooltip)`` (agent_thread.ProposalStrip). Nothing is applied by showing it."""
         self._show_conversation()
-        self.thread.add_proposals(texts, items)
+        self.thread.add_proposals(texts, items, guidance=guidance, refresh=refresh)
         self._in_answer = False
 
     def add_note(self, text: str) -> None:

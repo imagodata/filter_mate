@@ -1109,6 +1109,45 @@ def test_the_proposals_of_the_look_go_in_the_strip_and_each_button_shows_the_req
     panel.close()
 
 
+def test_suggestion_guidance_is_opt_in_and_remembered_for_the_next_batch():
+    panel = _ready_panel()
+    assert panel.suggestion_guidance is False
+    panel.add_proposals({"heading": "Suggestions", "note": "Choose an idea.", "dismiss": "Hide"},
+                        [("Explore roads", lambda: None)],
+                        guidance=("Guide me step by step", "Explain each change.", panel.suggestion_guidance,
+                                  panel.set_suggestion_guidance))
+    option = panel.thread.findChild(QtWidgets.QCheckBox, "checkBox_agent_suggestion_guidance")
+    assert not option.isChecked() and "Explain" in option.toolTip()
+    option.click()
+    assert panel.suggestion_guidance is True
+    other = _ready_panel()
+    assert other.suggestion_guidance is True
+    option.click()
+    assert other.suggestion_guidance is False
+    panel.close()
+    other.close()
+
+
+def test_other_ideas_can_be_retried_if_busy_and_fold_the_previous_batch_when_started():
+    panel = _ready_panel()
+    started, available = [], [False]
+
+    def refresh():
+        started.append(True)
+        return available[0]
+
+    panel.add_proposals({"heading": "Suggestions", "note": "Choose an idea.", "dismiss": "Hide"},
+                        [("Explore roads", lambda: None)], refresh=("Other ideas", "Ask the model again.", refresh))
+    button = panel.thread.findChild(QtWidgets.QPushButton, "pushButton_agent_suggestions_refresh")
+    button.click()
+    assert button.isEnabled() and started == [True]
+    available[0] = True
+    button.click()
+    assert not button.isEnabled() and started == [True, True]
+    assert button.parentWidget().parentWidget().folded
+    panel.close()
+
+
 def test_the_state_of_send_and_of_the_microphone_restyles_those_buttons_only():
     """The colour of Send (Stop while the agent works and the line is empty) and of the microphone were written in
     the sheet of the whole panel: a first letter typed while the agent works, the start and the end of every request

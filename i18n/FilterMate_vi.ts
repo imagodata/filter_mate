@@ -438,6 +438,41 @@ Quý vị có đồng ý không?</translation>
         <translation>Ẩn các gợi ý</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Xem lại bản đồ hiện tại và cuộc trò chuyện gần đây, tránh các ý tưởng đã hiển thị. Thao tác này gửi yêu cầu mới đến mô hình.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Ý tưởng khác</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Giải thích mục tiêu, đưa ra lựa chọn và bắt đầu với bước đầu tiên. Cùng tiến hành theo nhịp độ của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Hướng dẫn tôi từng bước</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Hướng dẫn tôi từng bước: {} Giải thích mục tiêu và lợi ích của bước đầu tiên. Đưa ra các lựa chọn cụ thể khi cần. Hỏi tôi trước khi áp dụng bất kỳ thay đổi nào, chỉ thực hiện bước đầu tiên rồi chờ tôi trước khi tiếp tục.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Các gợi ý này thuộc cuộc trò chuyện trước. Hãy yêu cầu ý tưởng mới.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Hiện chưa có gợi ý mới. Hãy thay đổi bản đồ hoặc cho biết mục tiêu của bạn.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Mất {}</translation>
@@ -3802,6 +3837,11 @@ Bật máy chủ MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Một lần nhấp khiến tác tử xem bản đồ và đề xuất các thao tác: một vài yêu cầu được gửi đến mô hình, kèm ảnh bản đồ nếu mô hình đọc được ảnh. Nhấp chuột phải để xem các thao tác khác.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Một lần nhấp xem xét bản đồ và cuộc trò chuyện gần đây để đề xuất các bước tiếp theo đa dạng: một vài yêu cầu được gửi đến mô hình, kèm hình ảnh bản đồ nếu mô hình đọc được. Bạn có thể chọn hướng dẫn từng bước. Nhấp chuột phải để xem các thao tác khác.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

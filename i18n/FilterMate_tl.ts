@@ -438,6 +438,41 @@ Sumasang-ayon po ba kayo?</translation>
         <translation>Itago ang mga mungkahi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Suriin muli ang kasalukuyang mapa at kamakailang pag-uusap nang hindi inuulit ang mga naipakitang ideya. Nagpapadala ito ng bagong kahilingan sa modelo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Iba pang ideya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Ipaliwanag ang layunin, magbigay ng pagpipilian at magsimula sa unang hakbang. Magpatuloy nang magkasama ayon sa iyong bilis.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Gabayan ako nang hakbang-hakbang</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Gabayan ako nang hakbang-hakbang: {} Ipaliwanag ang layunin at pakinabang ng unang hakbang. Magbigay ng malinaw na pagpipilian kung kailangan. Tanungin ako bago maglapat ng anumang pagbabago, gawin lamang ang unang hakbang, at hintayin ako bago magpatuloy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Ang mga mungkahing ito ay mula sa naunang pag-uusap. Humingi ng bagong ideya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Wala pang bagong mungkahi. Baguhin ang mapa o sabihin ang iyong layunin.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Tumagal ng {}</translation>
@@ -3802,6 +3837,11 @@ I-on ang MCP server?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Ang isang click ay magpapatingin sa agent sa mapa at magmumungkahi ng mga pagkilos: ilang kahilingan ang ipapadala sa model, kasama ang larawan ng mapa kung nakakabasa ng larawan ang model. I-right-click para sa iba pang pagkilos.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Sinusuri ng isang pag-click ang mapa at kamakailang pag-uusap upang magmungkahi ng iba't ibang susunod na hakbang: ilang kahilingan ang ipinapadala sa modelo, kasama ang larawan ng mapa kung nababasa nito. Maaari kang pumili ng hakbang-hakbang na paggabay. Mag-right-click para sa ibang aksyon.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

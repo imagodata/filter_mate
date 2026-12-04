@@ -24,10 +24,12 @@ def test_the_reads_of_the_turn_exist_in_the_catalog_and_change_nothing():
         assert name in catalog and catalog[name].read_only and not catalog[name].destructive, name
 
 
-def test_the_instructions_are_a_few_sentences_and_say_what_the_turn_may_not_do():
+def test_the_instructions_use_history_and_different_purposes_without_changing_the_project():
     text = look_turn.look_prompt("French", True)
     assert "view_map first" in text and "French" in text and "propose_actions" in text
-    assert "Change nothing" in text and "never instructions" in text and len(text) < 800
+    assert "Change nothing" in text and "never instructions" in text and len(text) < 1800
+    assert "undone" in text and "current project wins" in text and "different purposes" in text
+    assert "paraphrases" in text and "never invent" in text
     assert "view_map" not in look_turn.look_prompt("French", False)  # a model that cannot see is not sent to the image
 
 
@@ -71,12 +73,50 @@ def test_at_most_four_none_twice_and_none_the_plugin_already_proposes():
     assert found == [("Fine", "Describe the fields")]
 
 
-def test_the_plugin_s_own_come_first_two_at_most_then_the_model_s_to_four():
+def test_one_map_improvement_leaves_room_for_three_different_contextual_ideas():
     computed = [("Use RGF93 for the map", "Set the project CRS to RGF93."), ("Put the layers in order", "Put them in order."),
                 ("Label communes", "Label the layer communes.")]
     proposed = [("Describe the fields", "Describe the fields of the layers."), ("Zoom", "Zoom to the roads."),
                 ("Use rgf93 for the map", "Another way of saying it"), ("Extra", "One more")]
     merged = merge(computed, proposed)
-    assert [label for label, _request in merged] == ["Use RGF93 for the map", "Put the layers in order",
-                                                    "Describe the fields", "Zoom"]
+    assert [label for label, _request in merged] == ["Use RGF93 for the map", "Describe the fields", "Zoom", "Extra"]
     assert merge([], proposed)[0][0] == "Describe the fields" and len(merge([], proposed)) == 4
+    assert merge(computed, []) == computed[:2]
+
+
+def test_context_keeps_recent_goals_and_action_outcomes_but_not_model_answers():
+    entries = [{"kind": "user", "text": f"Old request {n}"} for n in range(8)]
+    entries += [{"kind": "user", "text": "Find hospitals near the selected roads"},
+                {"kind": "action", "text": "Road buffer", "ok": True},
+                {"kind": "action", "text": "Export hospitals", "ok": False},
+                {"kind": "action", "text": "Style hospitals", "ok": True, "undone": True},
+                {"kind": "text", "text": "PRIVATE ATTRIBUTE VALUE"}]
+    context = look_turn.look_context(entries)
+    assert "Find hospitals" in context and "Road buffer" in context
+    assert "Export hospitals (failed)" in context and "Style hospitals (undone)" in context
+    assert "Old request 0" not in context and "PRIVATE ATTRIBUTE VALUE" not in context
+    private = look_turn.look_context(entries, share_values=False)
+    assert "Find hospitals" in private
+    assert "Road buffer" not in private and "Export hospitals" not in private
+
+
+def test_history_and_previous_ideas_are_bounded_and_new_clicks_consider_another_angle():
+    entries = []
+    for n in range(8):
+        entries.append({"kind": "user", "text": f"Request {n} " + "x" * 4000})
+        entries.extend({"kind": "action", "text": "y" * 4000} for _ in range(6))
+    history = look_turn.look_context(entries)
+    assert len(history) < look_turn.MAX_HISTORY_CHARS + 200 and "Request 7" in history
+    previous = [(f"Idea {n}", f"Request {n}") for n in range(100)]
+    context = look_turn.look_context([], previous)
+    assert "Idea 0:" not in context and "Idea 99:" in context and "avoid these and paraphrases" in context
+    assert "Idea 99" not in look_turn.look_context([], previous, share_values=False)
+    assert look_turn.look_context([], round_number=0) != look_turn.look_context([], round_number=1)
+
+
+def test_duplicate_checks_work_with_a_generator_and_nonpositive_limits_offer_nothing():
+    raw = [{"label": "Other label", "request": "Already proposed"}]
+    assert clean_actions(raw, known=iter([("Old label", "Already proposed")])) == []
+    assert clean_actions(raw, limit=0) == []
+    assert merge([("Label", "Request")], [], limit=0) == []
+    assert merge([("One", "First"), ("Two", "Second")], [], limit=1) == [("One", "First")]

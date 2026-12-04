@@ -1031,7 +1031,8 @@ class ProposalStrip(QFrame):
     ``items``: ``(label, on_click)`` or ``(label, on_click, tooltip)``, the tooltip being the request the button sends
     when the label says less. The clicks are the controller's: it sends the request of the proposal."""
 
-    def __init__(self, texts: dict, items: Sequence, palette: dict, dark: bool, parent: QWidget) -> None:
+    def __init__(self, texts: dict, items: Sequence, palette: dict, dark: bool, parent: QWidget,
+                 *, guidance=None, refresh=None) -> None:
         super().__init__(parent)
         self.setObjectName("frame_agent_proposals")
         self._texts = texts
@@ -1065,6 +1066,15 @@ class ProposalStrip(QFrame):
         body.setSpacing(look_of.GAP)
         self.note = _plain_label(texts["note"], self.body)
         body.addWidget(self.note)
+        self.guidance = None
+        if guidance is not None:
+            label, tooltip, checked, on_change = guidance
+            self.guidance = QCheckBox(label, self.body)
+            self.guidance.setObjectName("checkBox_agent_suggestion_guidance")
+            self.guidance.setToolTip(plain_tooltip(tooltip))
+            self.guidance.setChecked(checked)
+            self.guidance.toggled.connect(on_change)
+            body.addWidget(self.guidance)
         self.buttons: List[ElidedButton] = []
         for item in items:
             label, on_click = item[0], item[1]
@@ -1080,6 +1090,21 @@ class ProposalStrip(QFrame):
             row.addStretch(1)
             body.addLayout(row)
             self.buttons.append(button)
+        self.refresh = None
+        if refresh is not None:
+            label, tooltip, on_refresh = refresh
+            self.refresh = QPushButton(label, self.body)
+            self.refresh.setObjectName("pushButton_agent_suggestions_refresh")
+            self.refresh.setToolTip(plain_tooltip(tooltip))
+            self.refresh.setCursor(Qt.CursorShape.PointingHandCursor)
+
+            def again(_checked=False):
+                if on_refresh():
+                    self.refresh.setEnabled(False)
+                    self.set_folded(True)
+
+            self.refresh.clicked.connect(again)
+            body.addWidget(self.refresh, 0, Qt.AlignmentFlag.AlignLeft)
         column.addWidget(self.body)
         self._show_body(True)
         self.restyle(palette, dark)
@@ -1110,6 +1135,10 @@ class ProposalStrip(QFrame):
         _sheet(self.dismiss, look_of.button(look_of.LINK, palette, dark).replace(palette["fm_accent"],
                                                                                  palette["fm_text_muted"], 1))
         _sheet(self.note, look_of.text("muted", palette, dark))
+        if self.guidance is not None:
+            _sheet(self.guidance, look_of.text("muted", palette, dark))
+        if self.refresh is not None:
+            _sheet(self.refresh, look_of.button(look_of.LINK, palette, dark))
         for button in self.buttons:
             _sheet(button, look_of.button(look_of.NEUTRAL, palette, dark).replace("padding: 4px 12px", "padding: 3px 10px"))
 
@@ -1476,10 +1505,11 @@ class AgentThread(QScrollArea):
         self._append(_Item(card, plain, "error", look))
         self.end_answer()
 
-    def add_proposals(self, texts: dict, items: Sequence) -> ProposalStrip:
+    def add_proposals(self, texts: dict, items: Sequence, *, guidance=None, refresh=None) -> ProposalStrip:
         """What the agent offers after a request, in one strip (ProposalStrip), folded to its heading when the thread is
         too short to hold it beside the end of the answer (a dock squeezed to a few lines)."""
-        strip = ProposalStrip(texts, items, self._palette_of(), self._is_dark(), self._content)
+        strip = ProposalStrip(texts, items, self._palette_of(), self._is_dark(), self._content,
+                              guidance=guidance, refresh=refresh)
         strip.toggle.toggled.connect(lambda _opened: self._fit_timer.start())
         if self.viewport().height() < PROPOSALS_MIN_VIEW:
             strip.set_folded(True)

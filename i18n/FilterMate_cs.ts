@@ -438,6 +438,41 @@ Souhlasíte?</translation>
         <translation>Skrýt návrhy</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Znovu prohlédnout aktuální mapu a nedávnou konverzaci bez opakování již zobrazených nápadů. Tím se modelu odešle nový požadavek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Další nápady</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Vysvětlit cíl, nabídnout možnosti a začít prvním krokem. Pokračovat společně vaším tempem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Vést mě krok za krokem</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Veď mě krok za krokem: {} Vysvětli cíl a přínos prvního kroku. Podle potřeby nabídni konkrétní možnosti. Před každou změnou se mě zeptej, proveď pouze první krok a pak na mě počkej.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Tyto návrhy patří k předchozí konverzaci. Požádejte o nové nápady.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Zatím žádný nový návrh. Změňte mapu nebo popište svůj cíl.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Trvalo {}</translation>
@@ -3802,6 +3837,11 @@ Zapnout server MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Kliknutí způsobí, že agent prohlédne mapu a navrhne akce: modelu se odešle několik požadavků, s obrázkem mapy, pokud model umí obrázky číst. Pravým tlačítkem myši zobrazíte další akce.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Kliknutí prohlédne mapu a nedávnou konverzaci a navrhne různé další kroky: modelu se odešle několik požadavků, včetně obrázku mapy, pokud jej umí číst. Můžete zvolit vedení krok za krokem. Pravé tlačítko zobrazí další akce.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

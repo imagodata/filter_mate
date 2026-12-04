@@ -438,6 +438,41 @@ Do you agree?</source>
         <translation>ซ่อนคำแนะนำ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>ตรวจสอบแผนที่ปัจจุบันและการสนทนาล่าสุดอีกครั้งโดยไม่เสนอแนวคิดที่แสดงแล้ว การดำเนินการนี้จะส่งคำขอใหม่ไปยังโมเดล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>แนวคิดอื่น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>อธิบายเป้าหมาย เสนอตัวเลือก และเริ่มจากขั้นตอนแรก ดำเนินการร่วมกันตามจังหวะของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>แนะนำฉันทีละขั้นตอน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>แนะนำฉันทีละขั้นตอน: {} อธิบายเป้าหมายและประโยชน์ของขั้นตอนแรก เสนอตัวเลือกที่ชัดเจนเมื่อจำเป็น ถามฉันก่อนทำการเปลี่ยนแปลงใด ๆ ทำเฉพาะขั้นตอนแรกแล้วรอฉันก่อนดำเนินการต่อ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>คำแนะนำเหล่านี้มาจากการสนทนาก่อนหน้า โปรดขอแนวคิดใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>ยังไม่มีคำแนะนำใหม่ในขณะนี้ โปรดเปลี่ยนแผนที่หรือบอกเป้าหมายของคุณ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>ใช้เวลา {}</translation>
@@ -3802,6 +3837,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>การคลิกทำให้เอเจนต์ดูแผนที่และแนะนำการดำเนินการ: จะมีคำขอไม่กี่รายการส่งไปยังโมเดล พร้อมภาพของแผนที่หากโมเดลอ่านภาพได้ คลิกขวาเพื่อดูการดำเนินการอื่น</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>คลิกเพื่อวิเคราะห์แผนที่และการสนทนาล่าสุดแล้วเสนอขั้นตอนถัดไปที่หลากหลาย โดยส่งคำขอสองสามรายการไปยังโมเดลพร้อมภาพแผนที่หากอ่านภาพได้ คุณสามารถเลือกคำแนะนำทีละขั้นตอน คลิกขวาสำหรับการดำเนินการอื่น</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

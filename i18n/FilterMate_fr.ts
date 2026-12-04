@@ -629,6 +629,41 @@ Pourquoi : {}
         <translation>Masquer les suggestions</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Réexaminer la carte actuelle et la conversation récente en évitant les idées déjà proposées. Cela envoie une nouvelle demande au modèle.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>D’autres idées</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Expliquer l’objectif, proposer des choix et commencer par la première étape. Avancer ensemble à votre rythme.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Me guider pas à pas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Accompagne-moi pas à pas : {} Explique l’objectif et l’utilité de la première étape. Propose des choix concrets si nécessaire. Demande-moi avant d’appliquer un changement, réalise uniquement la première étape, puis attends-moi avant de continuer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Ces suggestions concernent une conversation précédente. Demandez de nouvelles idées.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Aucune nouvelle suggestion pour le moment. Modifiez la carte ou précisez votre objectif.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Durée : {}</translation>
@@ -3910,6 +3945,11 @@ Activer le serveur MCP ?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Un clic fait regarder la carte à l’agent, qui propose des actions : quelques requêtes partent vers le modèle, avec une image de la carte s’il sait en lire une. Clic droit pour les autres actions.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Un clic analyse la carte et la conversation récente pour proposer des suites variées : quelques demandes sont envoyées au modèle, avec une image de la carte s’il peut la lire. Vous pouvez choisir un accompagnement pas à pas. Clic droit pour les autres actions.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="361"/>

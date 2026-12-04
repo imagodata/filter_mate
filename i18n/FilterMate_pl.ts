@@ -438,6 +438,41 @@ Czy wyraża Pan/Pani zgodę?</translation>
         <translation>Ukryj propozycje</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Ponownie przeanalizuj bieżącą mapę i ostatnią rozmowę, unikając już pokazanych pomysłów. To wysyła nowe zapytanie do modelu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Inne pomysły</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Wyjaśnij cel, przedstaw opcje i zacznij od pierwszego kroku. Kontynuujmy razem w Twoim tempie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Poprowadź mnie krok po kroku</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Poprowadź mnie krok po kroku: {} Wyjaśnij cel i korzyść z pierwszego kroku. W razie potrzeby przedstaw konkretne opcje. Zapytaj mnie przed każdą zmianą, wykonaj tylko pierwszy krok i poczekaj na mnie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Te sugestie dotyczą wcześniejszej rozmowy. Poproś o nowe pomysły.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Na razie brak nowych sugestii. Zmień mapę lub opisz swój cel.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Czas: {}</translation>
@@ -3802,6 +3837,11 @@ Włączyć serwer MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Kliknięcie sprawia, że agent ogląda mapę i proponuje działania: do modelu trafia kilka żądań, z obrazem mapy, jeśli model potrafi czytać obrazy. Kliknij prawym przyciskiem myszy, aby zobaczyć pozostałe działania.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Kliknięcie analizuje mapę i ostatnią rozmowę, aby zaproponować różne kolejne kroki: do modelu trafia kilka zapytań wraz z obrazem mapy, jeśli potrafi go odczytać. Możesz wybrać prowadzenie krok po kroku. Kliknij prawym przyciskiem, aby zobaczyć inne działania.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
