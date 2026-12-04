@@ -6,8 +6,8 @@
 name=FilterMate
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
-description=Filter several QGIS layers at once by location, buffer or expression, or ask an AI agent in one sentence. Vector, raster and LiDAR. Free, open source, no account.
-version=5.1.4
+description=Filter vector, raster and LiDAR layers by location, buffer or expression. Free and open source, with an optional hosted AI account.
+version=5.1.5
 author=imagodata
 email=simon.ducournau+filter_mate@gmail.com
 
@@ -17,7 +17,7 @@ about=Select something on one layer and the other layers keep only what relates 
     🔍 FILTERING: keep what intersects, touches or lies within a distance of the selection. Layers are filtered by their own definition query: nothing is copied, styles stay.
     📦 EXPORTING: save the filtered layers (GeoPackage, Shapefile, GeoTIFF, LAZ...). Undo and redo every filter, keep favorites, compare before and after.
 
-    🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. Your own key for Claude, Mistral or OpenAI, or a local Ollama model. No telemetry. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
+    🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. Use your own API key, a local Ollama model or the optional FilterMate Cloud service. The hosted agent requires a Cloud account and an active plan. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
 
     PostGIS, GeoPackage, Spatialite, files, WFS, WMS and tile basemaps. QGIS 3.22 to 4.x, Qt5 and Qt6, 34 languages. Processing algorithms and a Python API.
     Optional, installed only if you agree: psycopg2 for PostgreSQL, PDAL for heights above the ground, onnxruntime to draw objects on images with SAM.
@@ -47,7 +47,12 @@ tags=filter,spatial filter,spatial query,select by location,multi-layer,subset,d
 # that key only names other QGIS plugins.
 python_dependencies=onnxruntime
 
-changelog=5.1.4: four agent modes, a map that stays coherent, web layers sized to the work area
+changelog=5.1.5: optional FilterMate Cloud account, optimized Haiku and configurable project tabs
+    - Create a Cloud account or sign in from QGIS. Manage your profile and billing and check your plan and usage from the Cloud Account tab.
+    - Save favorites and recipes to the personal Cloud library and import them into another QGIS profile.
+    - The optimized Haiku profile sends a shorter context and limits the answer length.
+    - Custom project tabs support range, values, spatial list, statistic and chart widgets and share the dock's filtering actions.
+    5.1.4: four agent modes, a map that stays coherent, web layers sized to the work area
     - Answer, Propose, Act and Auto replace the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, settings and connectors. 5.1.3 settings are migrated.
     - Permission cards say what this call does, answer from the keyboard, and offer Allow the rest of this request and Never ask again.
     - Added layers arrive placed and styled. Click the activity mark, or finish a request that changed the map: the agent proposes next steps that change nothing until clicked.

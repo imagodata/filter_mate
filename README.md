@@ -2,7 +2,7 @@
 
 **🧭 Explore, 🔍 filter and 📦 export vector 🗺️, raster 🏔️ and LiDAR point cloud ☁️ layers in QGIS, from one panel.**
 
-[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.1.4-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
+[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.1.5-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
 [![QGIS 3.22 → 4.x](https://img.shields.io/badge/QGIS-3.22%20%E2%86%92%204.x%20%C2%B7%20Qt5%20%2F%20Qt6-589632)](https://plugins.qgis.org/plugins/filter_mate)
 [![Tests](https://github.com/imagodata/filter_mate/actions/workflows/test.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/test.yml)
 [![QGIS headless](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml)
@@ -42,6 +42,20 @@ exports from a typed or dictated request, with the model you choose.
 📥 [Install from the QGIS repository](https://plugins.qgis.org/plugins/filter_mate)
 
 ---
+
+## ✨ New in 5.1.5
+
+- **FilterMate Cloud account.** Create an account and sign in from QGIS to access the hosted agent.
+  The Cloud Account tab shows usage and connects you to your profile and billing. The account is
+  optional for the plugin, personal API keys and Ollama.
+- **Personal Cloud library.** Save favorites and recipes to your account and import a version into
+  another QGIS profile.
+- **Shorter Haiku requests.** The optimized Haiku profile sends a smaller context and limits
+  the answer length.
+- **Project tabs you can configure.** Add your own range, values, spatial list, statistic and chart
+  widgets. Custom tabs share the dock's Filter, Undo, Redo and Compare controls.
+
+See the [changelog](CHANGELOG.md) and [agent documentation](docs/AGENT_MODE.md).
 
 ## ✨ New in 5.1.4
 
