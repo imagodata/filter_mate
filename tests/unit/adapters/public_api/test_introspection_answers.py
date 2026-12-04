@@ -35,6 +35,22 @@ def _load():
 introspection = _load()
 
 
+def test_vector_details_keep_default_field_keys_for_api_clients(monkeypatch):
+    from unittest.mock import MagicMock
+    stored = MagicMock()
+    stored.name.return_value, stored.typeName.return_value, stored.alias.return_value = "name", "String", ""
+    virtual = MagicMock()
+    virtual.name.return_value, virtual.typeName.return_value, virtual.alias.return_value = "total", "Real", "Total"
+    layer = MagicMock()
+    layer.fields.return_value = [stored, virtual]
+    layer.dataProvider.return_value.fields.return_value = [stored]
+    monkeypatch.setattr(introspection, "exact_feature_count", lambda layer: 10)
+    monkeypatch.setattr(introspection, "sql_dialect", lambda layer: "ogr_sql")
+    assert introspection._vector_details(layer)["fields"] == [
+        {"name": "name", "type": "String", "alias": "", "filterable": True},
+        {"name": "total", "type": "Real", "alias": "Total", "filterable": False}]
+
+
 class _Field:
     def __init__(self, name, numeric):
         self._name, self._numeric = name, numeric

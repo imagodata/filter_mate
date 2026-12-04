@@ -111,3 +111,31 @@ def test_drop_keeps_what_the_earlier_requests_sent():
     assert again.protected == "No layer is protected from the agent any more."
     memory.forget()
     assert memory.empty
+
+
+def test_changed_layer_details_and_drawn_objects_reach_the_next_request():
+    before = project_state(iter(ROWS), [], {})
+    changed = [dict(ROWS[0], feature_count=8, group="Admin", active_filter_expression='"pop" > 10')]
+    update = project_update(changed, [], {}, before)
+    assert '- communes (vector, 8 features, group: Admin, filter: "pop" > 10)' in update
+    counted = project_update([dict(ROWS[0], feature_count=9)], [], {}, before)
+    assert '- communes (vector, 9 features)' in counted
+    drawn = {"drawn_objects": [{"name": "ortho", "count": 2}]}
+    assert "Objects drawn in the dock: ortho (2)" in project_update(ROWS, [], drawn, before)
+    assert "Objects drawn in the dock: none" in project_update(ROWS, [], {}, project_state(ROWS, [], drawn))
+    assert project_update(changed, [], drawn, project_state(changed, [], drawn)) == UNCHANGED
+
+
+def test_many_changed_layer_lines_are_bounded_and_say_what_was_left_out():
+    from core.agent.project_summary import MAX_LAYERS
+    rows = [dict(ROWS[0], layer_id=str(index), name=f"layer{index}") for index in range(MAX_LAYERS + 4)]
+    before = project_state(rows)
+    update = project_update([dict(row, feature_count=11) for row in rows], before=before)
+    assert update.count("(vector, 11 features)") == MAX_LAYERS
+    assert "4 more changed layers" in update
+
+
+def test_layer_updates_keep_the_existing_tolerance_for_map_movement():
+    view = {"available": True, "extent": [0, 0, 1000, 1000], "project_crs": "EPSG:2154"}
+    before = project_state(ROWS, [], view)
+    assert project_update(ROWS, [], {**view, "extent": [0.0001, 0, 1000, 1000]}, before) == UNCHANGED

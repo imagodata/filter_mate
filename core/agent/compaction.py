@@ -138,13 +138,15 @@ def compact(messages: Sequence[Message], budget: int, writes: Sequence[str] = ()
 
 # --- Token diet, lot 3: the first stage, before any request is summed up ---------------------------------------------
 TRIMMED = "(Result of {} characters taken out to save room: call {} again if needed.)"
+TRIMMED_DONE = "(Result of {} characters taken out to save room: {} ran, its change is made.)"
 _TRIMMED_START = "(Result of "
 MIN_TRIMMED = 300  # a shorter result costs about what its line would
 
 
-def trim_results(messages: Sequence[Message], keep: int = 2) -> Tuple[List[Message], int]:
+def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[str] = ()) -> Tuple[List[Message], int]:
     """The results of the tools of the requests before the last ``keep`` replaced by a line that says how long they
-    were and which tool to call again; the calls stay. Also the number of results taken out."""
+    were and which read to call again, or which change already ran. User answers and recent skill instructions
+    stay with their calls. Also the number of results taken out."""
     messages = list(messages)
     starts = [index for index, message in enumerate(messages) if is_request(message)]
     if len(starts) <= keep:
@@ -169,9 +171,10 @@ def trim_results(messages: Sequence[Message], keep: int = 2) -> Tuple[List[Messa
                 else:
                     name = calls[rank].name if rank < len(calls) else "the tool"
                 rank += 1
-                if ((index, position) not in retained and len(part.content) > MIN_TRIMMED
+                if (name != "ask_user" and (index, position) not in retained and len(part.content) > MIN_TRIMMED
                         and not part.content.startswith(_TRIMMED_START)):
-                    part = ToolResultPart(part.call_id, TRIMMED.format(len(part.content), name), part.is_error)
+                    line = TRIMMED_DONE if name in writes and not part.is_error else TRIMMED
+                    part = ToolResultPart(part.call_id, line.format(len(part.content), name), part.is_error)
                     count += 1
             parts.append(part)
         messages[index] = Message(message.role, tuple(parts))

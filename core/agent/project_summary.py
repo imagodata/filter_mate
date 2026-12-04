@@ -29,6 +29,7 @@ MAX_ORDER_NAMES = 15  # layers named when the order changed
 MAX_STYLE_CHARS = 70  # of the style of one layer: its renderer, a colour, its labels
 # Token diet, lot 3: a request after the first sends what changed only, or this line.
 UNCHANGED = "Project unchanged since the last request."
+NOW_HEADER = "As they are now:"
 # Two extents closer than this share of their size are the same view.
 _SAME_VIEW = 1e-6
 
@@ -79,6 +80,14 @@ def _map_line(view: Mapping[str, Any]) -> str:
     return "Map: " + ", ".join(parts) if parts else ""
 
 
+def _drawn_line(view: Mapping[str, Any]) -> str:
+    drawn = [item for item in (view.get("drawn_objects") or ()) if isinstance(item, Mapping) and item.get("count")]
+    if not drawn:
+        return ""
+    return "Objects drawn in the dock: " + ", ".join(
+        f"{_cut(item.get('name', ''), 100)} ({item.get('count', 0)})" for item in drawn[:MAX_SELECTIONS])
+
+
 def _layer_line(row: Mapping[str, Any], project_crs: str) -> str:
     parts = [str(row.get("layer_kind") or "layer")]
     count = row.get("feature_count")
@@ -109,6 +118,7 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
     ``previous``: the state before. A reading of the fields of the active layer that failed once (no field at all)
     keeps the fields of ``previous`` when the active layer is the same: the model was told them already."""
     view = view or {}
+    layers = list(layers)
     rows: Dict[str, Dict[str, Any]] = {}
     for row in layers:
         name = str(row.get("name", ""))
@@ -126,6 +136,8 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
         state["active_fields"] = previous.get("active_fields", "")
         state["active_field_names"] = previous.get("active_field_names", frozenset())
     return {**state,
+            "lines": {str(row.get("layer_id") or row.get("name", "")): _layer_line(row, project_crs) for row in layers},
+            "drawn": _drawn_line(view),
             "crs": project_crs, "canvas_crs": _crs(view.get("canvas_crs")) or project_crs,
             "extent": _extent(view.get("extent")) if view.get("available") else None}
 
@@ -282,10 +294,9 @@ def project_summary(layers: Iterable[Mapping[str, Any]], selections: Iterable[Ma
                                               for item in chosen[:MAX_SELECTIONS]))
     else:
         lines.append("Selected: nothing")
-    drawn = [item for item in (view.get("drawn_objects") or ()) if isinstance(item, Mapping) and item.get("count")]
+    drawn = _drawn_line(view)
     if drawn:
-        lines.append("Objects drawn in the dock: " + ", ".join(
-            f"{_cut(item.get('name', ''), 100)} ({item.get('count', 0)})" for item in drawn[:MAX_SELECTIONS]))
+        lines.append(drawn)
     if before is not None:
         changes = project_changes(before, project_state(rows, chosen, view))
         if changes:
@@ -304,4 +315,13 @@ def project_update(layers: Iterable[Mapping[str, Any]], selections: Iterable[Map
         # The line cannot name them all: the whole state goes again, as after a rewrite of the history.
         return project_summary(rows, chosen, view)
     changes = project_changes(before or {}, state)
-    return "\n".join([CHANGES_HEADER] + changes) if changes else UNCHANGED
+    current: List[str] = []
+    if before and "lines" in before:
+        current = [line for key, line in state["lines"].items() if before["lines"].get(key) != line]
+        if len(current) > MAX_LAYERS:
+            current = current[:MAX_LAYERS] + [f"- and {len(current) - MAX_LAYERS} more changed layers (read the layers)"]
+        if state["drawn"] != before.get("drawn", ""):
+            current.append(state["drawn"] or "Objects drawn in the dock: none")
+    if not changes and not current:
+        return UNCHANGED
+    return "\n".join([CHANGES_HEADER] + changes + ([NOW_HEADER] + current if current else []))

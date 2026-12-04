@@ -63,6 +63,8 @@ MAX_IDLE_REQUESTS = 3
 # step loads the model again), 20,000 at least.
 REMOTE_HISTORY = 60_000
 MIN_LOCAL_HISTORY = 20_000
+# Leave room after rewriting: each rewrite loses the history cache and resends the full project context.
+REWRITE_TARGET = 0.7
 
 
 def history_budget(provider_kind: str, fixed_chars: int) -> int:
@@ -231,10 +233,11 @@ class AgentSession:
             # loss only because of tools that leave at once would have been kept (review 2026-11-18).
             dropped = self._drop_idle(self._requests + 1)
         budget = self.history_limit()
+        summarized = 0
         if size > budget:
             # Lot 3: the results of old requests go first; requests are summed up only if that is not enough.
-            self._messages, trimmed = trim_results(self._messages)
-        self._messages, summarized = compact(self._messages, budget, writes)
+            self._messages, trimmed = trim_results(self._messages, writes=writes)
+            self._messages, summarized = compact(self._messages, int(budget * REWRITE_TARGET), writes)
         self.summarized += summarized
         # Lot 3: the history was rewritten; the next context carries the whole state again.
         self.rewritten = bool(summarized or trimmed)

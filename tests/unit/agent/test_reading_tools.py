@@ -18,3 +18,38 @@ def test_describe_layer_writes_alias_and_filterable_only_when_they_say_something
 def test_the_reading_tools_return_less_by_default(name, default):
     tool = next(tool for tool in chat_tools() if tool.name == name)
     assert tool.input_schema["properties"]["limit"]["default"] == default
+
+
+def test_the_agent_reads_short_rows_and_the_accessor_keeps_complete_ones(tmp_path):
+    from filtermate_api.accessor import InMemoryAccessor, LayerDetails
+    from filtermate_api.agent_tools import build_handlers
+
+    whole = [{"name": "nom", "type": "String", "alias": "", "filterable": True},
+             {"name": "double_pop", "type": "Real", "alias": "Pop x2", "filterable": False}]
+
+    class Fields(InMemoryAccessor):
+        def describe_layer(self, layer):
+            return LayerDetails(layer_id="c1", name="communes", layer_kind="vector", fields=whole)
+
+    accessor = Fields()
+    rows = build_handlers(accessor, export_root=tmp_path)["describe_layer"]({"layer": "communes"})["fields"]
+    assert rows == [{"name": "nom", "type": "String"},
+                    {"name": "double_pop", "type": "Real", "alias": "Pop x2", "filterable": False}]
+    assert accessor.describe_layer("communes").fields == whole
+
+
+def test_an_algorithm_description_keeps_its_parameters_but_data_stays_bounded():
+    import json
+    from core.agent.messages import ToolCallPart
+    from core.agent.tool_executor import MAX_RESULT_CHARS, ToolExecutor
+
+    tools = [tool for tool in chat_tools() if tool.name in ("describe_algorithm", "sample_features")]
+    parameters = [{"name": f"P{index}", "description": "a parameter " * 30} for index in range(30)]
+    executor = ToolExecutor(tools, {tool.name: lambda args: {"parameters": parameters} for tool in tools})
+    described = executor.execute(ToolCallPart("c1", "describe_algorithm", {"algorithm_id": "native:complex"}))
+    sampled = executor.execute(ToolCallPart("c2", "sample_features", {"layer": "communes"}))
+    assert not described.is_error and json.loads(described.content)["parameters"] == parameters
+    assert len(sampled.content) <= MAX_RESULT_CHARS and json.loads(sampled.content)["parameters_omitted"] > 0
+    parameters *= 3
+    oversized = executor.execute(ToolCallPart("c3", "describe_algorithm", {"algorithm_id": "native:complex"}))
+    assert len(oversized.content) <= 20_000 and json.loads(oversized.content)["parameters_omitted"] > 0

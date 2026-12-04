@@ -195,7 +195,8 @@ def test_the_update_after_a_rename_and_a_new_crs_says_both():
     rows = [{"layer_id": "a", "name": "streets"}, {"layer_id": "b", "name": "parcels"}]
     text = project_update(rows, [], {**VIEW, "project_crs": "EPSG:4326", "canvas_crs": "EPSG:4326"}, before)
     assert text.splitlines() == [CHANGES_HEADER, "- layers added: parcels", "- layers renamed: roads -> streets",
-                                 "- project CRS is now: EPSG:4326"]
+                                 "- project CRS is now: EPSG:4326", "As they are now:", "- streets (layer)",
+                                 "- parcels (layer)"]
 
 
 def test_a_rename_keeps_its_new_name_whole_on_each_side():

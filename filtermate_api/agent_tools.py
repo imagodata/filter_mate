@@ -31,10 +31,12 @@ from .layer_listing import select_layers, short_filter
 from .main_thread import QGISBusy
 
 try:
+    from ..core.agent.field_rows import field_row
     from ..core.agent.open_data import source_problem
     from ..core.agent.sql_guard import filter_problem
     from ..core.agent.tool_executor import ToolFailure
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
+    from core.agent.field_rows import field_row
     from core.agent.open_data import source_problem
     from core.agent.sql_guard import filter_problem
     from core.agent.tool_executor import ToolFailure
@@ -228,7 +230,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return {"favorites": [asdict(favorite) for favorite in accessor.list_favorites()]}
 
     def describe_layer(args: Dict[str, Any]) -> Dict[str, Any]:
-        return asdict(_found(accessor.describe_layer(args["layer"]), "Layer not found."))
+        details = asdict(_found(accessor.describe_layer(args["layer"]), "Layer not found."))
+        # Compact only what the model reads; accessor and REST clients retain the complete field rows.
+        details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
+                                       row.get("filterable", True)) for row in details.get("fields") or ()]
+        return details
 
     def field_values(args: Dict[str, Any]) -> Dict[str, Any]:
         values = accessor.field_values(args["layer"], args["field"], search=args["search"], limit=args["limit"])

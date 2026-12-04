@@ -958,6 +958,14 @@ def make_client():
 
 
 class TestRoutes:
+    def test_details_keep_default_field_keys_for_rest_clients(self, make_client):
+        fields = [{"name": "name", "type": "String", "alias": "", "filterable": True},
+                  {"name": "total", "type": "Real", "alias": "Total", "filterable": False}]
+        accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", fields=fields))
+        client = make_client(accessor)
+        response = client.get("/layers/details", params={"layer": "communes"})
+        assert response.status_code == 200 and response.json()["fields"] == fields
+
     def test_details(self, client):
         response = client.get("/layers/details", params={"layer": "communes"})
         assert response.status_code == 200 and response.json()["layer_kind"] == "vector"

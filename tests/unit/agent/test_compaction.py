@@ -164,8 +164,38 @@ def test_images_and_trimmed_results_together():
 
 def test_old_results_are_trimmed_first_and_enough_summarizes_nothing():
     session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), chat_tools()[:1], "S",
-                           AgentLimits(max_history_chars=9000))
+                           AgentLimits(max_history_chars=10_000))
     session._messages = conversation(4, size=3000)  # 12,000 characters of results
     session.add_user_text("encore")
     assert session.rewritten and session.summarized == 0
     assert sum(1 for part in _results(session.messages) if part.content.startswith("(Result of")) == 2
+
+
+def test_trimming_keeps_answers_and_does_not_repeat_successful_writes():
+    messages = []
+    # Repeated ids, as Ollama supplies them: the result must keep the semantics of its own call.
+    for name, error in (("add_features", False), ("describe_layer", False), ("ask_user", False),
+                        ("add_features", True), ("x", False), ("y", False)):
+        messages.extend([Message(ROLE_USER, (TextPart(name),)),
+                         Message(ROLE_ASSISTANT, (ToolCallPart("call_0", name, {}),)),
+                         Message(ROLE_USER, (ToolResultPart("call_0", "r" * 500, is_error=error),))])
+    trimmed, count = trim_results(messages, writes=["add_features"])
+    results = _results(trimmed)
+    assert "add_features ran, its change is made" in results[0].content and "again" not in results[0].content
+    assert "call describe_layer again" in results[1].content
+    assert results[2].content == "r" * 500  # Asking again would lose the user's original decision.
+    assert results[3].is_error and "its change is made" not in results[3].content
+    assert count == 3
+    assert trim_results(trimmed, writes=["add_features"]) == (trimmed, 0)
+
+
+def test_a_rewrite_leaves_room_before_the_next_one():
+    from core.agent.compaction import _size
+    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), chat_tools(), "S",
+                           AgentLimits(max_history_chars=20_000))
+    session._messages = conversation(8, size=3000)
+    session._messages = [Message(message.role, (TextPart(message.text + "a" * 1500),))
+                         if message.role == ROLE_ASSISTANT and not message.tool_calls else message
+                         for message in session._messages]
+    session.add_user_text("encore")
+    assert session.rewritten and sum(map(_size, session.messages)) <= 14_000 + len("encore")
