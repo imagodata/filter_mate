@@ -11017,6 +11017,149 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
 </context>
 <context>
+    <name>LayoutEditor</name>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="70"/>
+        <source>Edit layout</source>
+        <translation>レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="88"/>
+        <source>Discard</source>
+        <translation>変更を破棄</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="89"/>
+        <source>Done</source>
+        <translation>完了</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="107"/>
+        <source>Select a complete widget row</source>
+        <translation>ウィジェットの行全体を選択</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="91"/>
+        <source>Move the complete row, including its button</source>
+        <translation>ボタンを含む行全体を移動</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="113"/>
+        <source>Move the selected row to a tab</source>
+        <translation>選択した行をタブに移動</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="375"/>
+        <source>Wait for the current operation to finish, or open a supported project.</source>
+        <translation>現在の処理が完了するまで待つか、対応するプロジェクトを開いてください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Filter: {name}</source>
+        <translation>フィルタ: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Export: {name}</source>
+        <translation>エクスポート: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="189"/>
+        <source>The panel layout could not be saved in this project.</source>
+        <translation>このプロジェクトにパネルのレイアウトを保存できませんでした。</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Combine operators</source>
+        <translation>結合演算子</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>ZIP archive</source>
+        <translation>ZIP アーカイブ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="82"/>
+        <source>EDIT LAYOUT</source>
+        <translation>レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="73"/>
+        <source>Edit panel layout</source>
+        <translation>レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="507"/>
+        <source>{title} · button and widgets</source>
+        <translation>{title} · ボタンとウィジェット</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="91"/>
+        <source>Undo layout change</source>
+        <translation>元に戻す · レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="92"/>
+        <source>Redo layout change</source>
+        <translation>やり直す · レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="93"/>
+        <source>Discard layout edits</source>
+        <translation>変更を破棄 · レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="94"/>
+        <source>Finish editing layout</source>
+        <translation>完了 · レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Source layer</source>
+        <translation>ソースレイヤ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Layers to filter</source>
+        <translation>フィルタするレイヤ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Geometric predicates</source>
+        <translation>ジオメトリ述語</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Buffer</source>
+        <translation>バッファ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Layers to export</source>
+        <translation>エクスポートするレイヤ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output projection</source>
+        <translation>エクスポートの投影法</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Styles</source>
+        <translation>スタイル</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output format</source>
+        <translation>出力形式</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output folder</source>
+        <translation>出力フォルダ</translation>
+    </message>
+</context>
+<context>
     <name>ModelDownloadTask</name>
     <message>
         <location filename="../adapters/qgis/coverage_layers/segmentation.py" line="818"/>
@@ -11065,6 +11208,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="465"/>
+        <source>Unfilter this tab before deleting it.</source>
+        <translation>このタブを削除する前にフィルタを解除してください。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -15180,6 +15328,11 @@ onnxruntime は pip で PyPI から、モデルは huggingface.co/{1} から取�
         <location filename="../../ui/layout/section_panels.py" line="570"/>
         <source>Open {} in its own panel</source>
         <translation>{} を専用のパネルで開く</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2371"/>
+        <source>Edit panel layout…</source>
+        <translation>レイアウトを編集…</translation>
     </message>
     <message>
         <location filename="../../ui/layout/section_panels.py" line="1129"/>

@@ -447,6 +447,9 @@ class DockSections(QObject):
         (ui/widgets/layer_chooser_mirror.py). With FILTERING turned off, its own chooser is moved to EXPLORING
         instead (``_move_source_layer``). With both sections open in the dock, its chooser is enough."""
         wanted = self._shown.get("filtering", True) and (not self.together() or self.bottom_key() != "filtering")
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and editor.host_of("filtering.source") not in (None, "filtering"):
+            wanted = wanted or not self.in_view(editor.host_of("filtering.source"))
         mirror = getattr(self, "_layer_mirror", None)
         if not wanted:
             if mirror is not None:
@@ -638,6 +641,10 @@ class DockSections(QObject):
 
     def _save_orders(self) -> None:
         """The order the user dragged the chips into, for this session and the next ones."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.sections_changed()
+            return
         try:
             from qgis.PyQt.QtCore import QSettings
             from ..widgets.section_rail import format_order

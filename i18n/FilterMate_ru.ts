@@ -11017,6 +11017,149 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
 </context>
 <context>
+    <name>LayoutEditor</name>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="70"/>
+        <source>Edit layout</source>
+        <translation>Изменить расположение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="88"/>
+        <source>Discard</source>
+        <translation>Отменить изменения</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="89"/>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="107"/>
+        <source>Select a complete widget row</source>
+        <translation>Выбрать всю строку виджетов</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="91"/>
+        <source>Move the complete row, including its button</source>
+        <translation>Переместить всю строку вместе с кнопкой</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="113"/>
+        <source>Move the selected row to a tab</source>
+        <translation>Переместить выбранную строку на вкладку</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="375"/>
+        <source>Wait for the current operation to finish, or open a supported project.</source>
+        <translation>Дождитесь завершения текущей операции или откройте поддерживаемый проект.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Filter: {name}</source>
+        <translation>Фильтровать: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Export: {name}</source>
+        <translation>Экспортировать: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="189"/>
+        <source>The panel layout could not be saved in this project.</source>
+        <translation>Не удалось сохранить расположение панелей в этом проекте.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Combine operators</source>
+        <translation>Операторы объединения</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>ZIP archive</source>
+        <translation>Архив ZIP</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="82"/>
+        <source>EDIT LAYOUT</source>
+        <translation>ИЗМЕНИТЬ РАСПОЛОЖЕНИЕ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="73"/>
+        <source>Edit panel layout</source>
+        <translation>Изменить расположение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="507"/>
+        <source>{title} · button and widgets</source>
+        <translation>{title} · кнопка и виджеты</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="91"/>
+        <source>Undo layout change</source>
+        <translation>Отменить · Изменить расположение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="92"/>
+        <source>Redo layout change</source>
+        <translation>Повторить · Изменить расположение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="93"/>
+        <source>Discard layout edits</source>
+        <translation>Отменить изменения · Изменить расположение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="94"/>
+        <source>Finish editing layout</source>
+        <translation>Готово · Изменить расположение</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Source layer</source>
+        <translation>Исходный слой</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Layers to filter</source>
+        <translation>Слои для фильтрации</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Geometric predicates</source>
+        <translation>Геометрические предикаты</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Buffer</source>
+        <translation>Буфер</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Layers to export</source>
+        <translation>Слои для экспорта</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output projection</source>
+        <translation>Проекция экспорта</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Styles</source>
+        <translation>Стиль</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output format</source>
+        <translation>Выходной формат</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output folder</source>
+        <translation>Папка вывода</translation>
+    </message>
+</context>
+<context>
     <name>ModelDownloadTask</name>
     <message>
         <location filename="../adapters/qgis/coverage_layers/segmentation.py" line="818"/>
@@ -11065,6 +11208,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="465"/>
+        <source>Unfilter this tab before deleting it.</source>
+        <translation>Снимите фильтр с этой вкладки, прежде чем удалять её.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -15180,6 +15328,11 @@ onnxruntime загружается из PyPI с помощью pip, модель
         <location filename="../../ui/layout/section_panels.py" line="570"/>
         <source>Open {} in its own panel</source>
         <translation>Открыть {} в отдельной панели</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2371"/>
+        <source>Edit panel layout…</source>
+        <translation>Изменить расположение…</translation>
     </message>
     <message>
         <location filename="../../ui/layout/section_panels.py" line="1129"/>

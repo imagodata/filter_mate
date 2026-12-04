@@ -61,7 +61,7 @@ class _Editor(QDialog):
 
 
 class ModuleEditor(_Editor):
-    def __init__(self, modules, icons=None, source_id="", parent=None, project=None):
+    def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False):
         super().__init__(_tr("Create tab"), parent)
         self.setObjectName("dialog_module_editor")
         self.title = QLineEdit(self)
@@ -69,6 +69,8 @@ class ModuleEditor(_Editor):
         self.title.setObjectName("lineEdit_module_title")
         self.source = QComboBox(self)
         self.source.addItem(_tr("Create tab"), "")
+        if allow_empty:
+            self.source.addItem(_tr("Empty tab"), "__empty__")
         for module in modules:
             self.source.addItem(module["title"], module["id"])
         self.icon = QComboBox(self)
@@ -94,7 +96,7 @@ class ModuleEditor(_Editor):
         self.widget_editor.validity_changed.connect(self._validate)
         self._modules = {module["id"]: module for module in modules}
         self.source.currentIndexChanged.connect(self._source_changed)
-        _select(self.source, source_id)
+        _select(self.source, source_id or ("__empty__" if allow_empty else ""))
         self.title.textChanged.connect(self._validate)
         self._validate()
         self.resize(500, 500)
@@ -114,20 +116,22 @@ class ModuleEditor(_Editor):
             self.title.setText(module["title"])
             _select(self.icon, module["icon"])
             _select(self.place, module["place"])
-        self.widget_editor.setVisible(module is None or not module["rows"])
-        self.fields_area.setVisible(module is None or not module["rows"])
+        show_fields = self.source.currentData() != "__empty__" and (module is None or not module["rows"])
+        self.widget_editor.setVisible(show_fields)
+        self.fields_area.setVisible(show_fields)
         self._validate()
 
     def _validate(self):
         source = self._modules.get(self.source.currentData())
-        ready = bool(source and source["rows"]) or self.widget_editor.is_valid()
+        ready = self.source.currentData() == "__empty__" or bool(source and source["rows"]) or self.widget_editor.is_valid()
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(bool(self.title.text().strip()) and ready)
 
     def description(self):
         source = self._modules.get(self.source.currentData())
-        return dict(title=self.title.text().strip(), source_id=self.source.currentData(),
+        empty = self.source.currentData() == "__empty__"
+        return dict(title=self.title.text().strip(), source_id="" if empty else self.source.currentData(),
                     icon=self.icon.currentData(), place=self.place.currentData(),
-                    widget=None if source and source["rows"] else self.widget_editor.description())
+                    widget=None if empty or source and source["rows"] else self.widget_editor.description())
 
 
 class WidgetEditor(_Editor):

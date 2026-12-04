@@ -8,6 +8,7 @@ words that name it, for the right-click menu of the rail and for the cards of th
 from __future__ import annotations
 
 from typing import Dict
+import re
 
 from qgis.PyQt.QtCore import QCoreApplication
 
@@ -102,3 +103,10 @@ def labels(kind: str) -> Dict[str, str]:
 
 def menu_title() -> str:
     return _tr("Tools shown for this type of layer")
+
+
+def project_labels(kind: str) -> Dict[str, str]:
+    """The common edit command can recover every button, including the 'more' menu."""
+    words = labels(kind)
+    words["more"] = re.sub(r"\s*[(（].*?[)）]", "", words.get("more", ""))
+    return words

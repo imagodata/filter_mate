@@ -76,6 +76,8 @@ SOURCES = \
     ../ui/controllers/agent_chat_controller.py \
     ../ui/controllers/widgets_driver.py \
     ../ui/controllers/modules_controller.py \
+    ../ui/controllers/layout_editor.py \
+    ../ui/layout/widget_rows.py \
     ../ui/widgets/module_tab.py \
     ../ui/dialogs/module_editor.py \
     ../ui/widgets/cross_row.py \

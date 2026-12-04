@@ -11,6 +11,7 @@ the modules are never imported.
 import ast
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -79,7 +80,7 @@ class TestDockwidgetHooks:
         hook = _returning_if_with_call(func, "delegate_point_cloud_task")
         call = _calls(hook.test, "delegate_point_cloud_task")[0]
         assert [ast.unparse(arg) for arg in call.args] == ["task_name"]
-        first_line, first = _first_statement_line(func)
+        _first_line, first = _first_statement_line(func)
         # Only the undo and redo of the agent may come first: while AGENT is open, they walk its history
         # (the action bar shows it), whatever kind of layer is current.
         statements = [node for node in func.body if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))]
@@ -87,6 +88,12 @@ class TestDockwidgetHooks:
             # Whatever reads the chat and the rule of the buttons (``undo_walks_agent``, 2026-11-29), then the one
             # ``if`` that hands Undo / Redo to the agent: nothing else may precede the delegation.
             before = statements[:statements.index(hook)]
+            # The common layout session blocks every task before any business dispatch.
+            if isinstance(before[0], ast.Assign) and "_fm_layout_editor" in ast.unparse(before[0]):
+                assert isinstance(before[1], ast.If)
+                assert ast.unparse(before[1].test) == "getattr(layout_editor, 'editing', False) is True"
+                assert len(before[1].body) == 1 and isinstance(before[1].body[0], ast.Return)
+                before = before[2:]
             agent_only = all(
                 (isinstance(node, ast.Assign)
                  and any(name in ast.unparse(node) for name in ("_agent_chat", "undo_walks_agent", "_fm_modules")))
@@ -95,6 +102,15 @@ class TestDockwidgetHooks:
                 for node in before)
             assert before and agent_only, \
                 "only the active custom tab and the agent's undo may precede the point cloud delegation"
+
+    @pytest.mark.parametrize("task_name", ["filter", "export", "unfilter", "reset", "undo", "redo"])
+    def test_editing_blocks_tasks_before_any_layer_or_business_context_is_read(self, task_name):
+        method = _method(_DOCKWIDGET, "FilterMateDockWidget", "launchTaskEvent")
+        namespace = {}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(_DOCKWIDGET), "exec"), namespace)
+        dock = SimpleNamespace(_fm_layout_editor=SimpleNamespace(editing=True))
+        # No controller, module, agent or layer is accessible on this dock.
+        assert namespace["launchTaskEvent"](dock, True, task_name) is None
 
     def test_validate_and_prepare_layer_tolerates_a_layer_without_selection_signal(self):
         prepare = _method(_DOCKWIDGET, "FilterMateDockWidget", "_validate_and_prepare_layer")

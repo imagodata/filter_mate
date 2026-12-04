@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import types
+from unittest.mock import Mock
 
 import pytest
 
@@ -78,6 +79,61 @@ def test_nothing_is_written_when_nothing_changed(store):
     assert store.write_modules([], project) is True
     assert project.removes == 1 and (store.SCOPE, store.KEY) not in project.entries
     assert store.write_modules([], project) is False and project.removes == 1
+
+
+@pytest.fixture
+def layout_store(store, monkeypatch):
+    name = store.__package__ + ".layout_store"
+    monkeypatch.delitem(sys.modules, name, raising=False)
+    return importlib.import_module(name)
+
+
+def test_layout_reads_and_equivalent_writes_leave_the_project_clean(layout_store):
+    project = FakeProject()
+    project.setDirty = dirty = Mock()
+    state, version = layout_store.read(project)
+    assert version == 0 and not layout_store.write(state, project)
+    state["rails"]["bottom"] = ["module_m1", "filtering", "exporting"]
+    assert layout_store.write(state, project)
+    assert layout_store.read(project) == (state, 1)
+    dirty.assert_called_once_with(True)
+    assert not layout_store.write(state, project) and project.writes == 1
+    dirty.assert_called_once_with(True)
+
+
+def test_layout_future_format_is_rechecked_before_every_write(layout_store):
+    project = FakeProject()
+    assert layout_store.writable(project)
+    future = '{"version":42,"data":"future"}'
+    project.entries[layout_store.SCOPE, layout_store.KEY] = future
+    assert not layout_store.writable(project)
+    with pytest.raises(layout_store.panel_layout.LayoutError, match="newer"):
+        layout_store.write(layout_store.panel_layout.empty(), project)
+    assert project.writes == 0 and project.entries[layout_store.SCOPE, layout_store.KEY] == future
+
+
+def test_layout_projects_and_business_entries_stay_independent(layout_store):
+    business = {("FilterMate", "modules"): '{"version":1,"modules":[]}',
+                ("FilterMateAgent", "widgets"): "[]"}
+    first, second = FakeProject(business), FakeProject(business)
+    state = layout_store.panel_layout.empty()
+    state["rows"] = {"exporting": ["filtering.buffer"]}
+    assert layout_store.write(state, first)
+    assert layout_store.read(second) == (layout_store.panel_layout.empty(), 0)
+    assert second.entries == business
+    assert {key: first.entries[key] for key in business} == business
+
+
+def test_layout_failed_write_does_not_mark_the_project_dirty(layout_store):
+    project = FakeProject()
+    project.setDirty = dirty = Mock()
+    project.writeEntry = lambda *_: False
+    state = layout_store.panel_layout.empty()
+    state["rows"] = {"exporting": ["filtering.buffer"]}
+    with pytest.raises(layout_store.panel_layout.LayoutError, match="could not be saved"):
+        layout_store.write(state, project)
+    dirty.assert_not_called()
+    assert not project.entries
 
 
 def test_a_newer_file_is_never_written_over_or_removed(store):

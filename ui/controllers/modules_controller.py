@@ -149,7 +149,8 @@ class ModulesController(QObject):
         module = next((item for item in self.modules() if item["id"] == module_id), None)
         if module is None:
             return None
-        busy = self._feedback is not None
+        busy = (self._feedback is not None
+                or getattr(getattr(self._dock, "_fm_layout_editor", None), "editing", False) is True)
         can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "cross")
                                                       for row in module["rows"])
         return dict(filter=not busy and can_filter,
@@ -194,6 +195,9 @@ class ModulesController(QObject):
     def reload(self, *_args):
         if self._closed:
             return
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.before_project_change()
         self._generation += 1
         self._action_timer.stop()
         if self._feedback is not None:
@@ -208,8 +212,20 @@ class ModulesController(QObject):
             self._loading = False
             self._needs_select = True
             self._action_timer.start()
+            if editor is not None:
+                editor.project_reloaded()
 
     def _sync(self, modules):
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.before_modules_change()
+        try:
+            self._sync_modules(modules)
+        finally:
+            if editor is not None:
+                editor.modules_changed()
+
+    def _sync_modules(self, modules):
         wanted = {module["id"] for module in modules}
         for module_id in set(self._tabs) - wanted:
             self._remove(module_id)
@@ -295,7 +311,8 @@ class ModulesController(QObject):
             row = create_row(candidates, module["id"], project=self._project, **widget)
             candidates = model.with_row(candidates, module["id"], row)
             module = candidates[-1]
-        if not module["rows"]:
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if not module["rows"] and not (editor is not None and editor.editing):
             raise model.ModuleError(_tr("Add the widgets needed for this tab."))
         module["applied_settings"] = settings(dict(module, rows=[]))
         self.save(model.with_module(candidates, module))
@@ -344,8 +361,12 @@ class ModulesController(QObject):
         if self._closed:
             return None
         self._flush_tabs()
+        layout_editor = getattr(self._dock, "_fm_layout_editor", None)
+        if layout_editor is not None and not layout_editor.begin():
+            return None
         from ..dialogs.module_editor import ModuleEditor
-        editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project)
+        editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
+                              allow_empty=layout_editor is not None)
         return self._edit(editor, lambda description: self.create(**description), source_id)
 
     def edit_widget(self, module_id, row_id=""):
@@ -377,6 +398,9 @@ class ModulesController(QObject):
         if self._closed or generation != self._generation or self.tab(tab.module_id()) is not tab:
             return
         try:
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None and editor.handle_widget_command(command, row_id):
+                return
             tab.flush()
             if command in ("add", "edit"):
                 return self.edit_widget(tab.module_id(), row_id if command == "edit" else "")
@@ -436,6 +460,9 @@ class ModulesController(QObject):
     def delete(self, module_id):
         module = next(item for item in self.modules() if item["id"] == module_id)
         if module.get("applied"):
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None and editor.editing:
+                raise model.ModuleError(_tr("Unfilter this tab before deleting it."))
             from ...adapters.modules.runner import unfilter
             result = unfilter(module)
             if result.error:
@@ -465,6 +492,9 @@ class ModulesController(QObject):
         self.update_actions()
 
     def run(self, module_id, command, confirmed=False):
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and editor.editing:
+            return None
         if self._closed or self._feedback is not None or command not in ("filter", "unfilter", "undo", "redo"):
             return None
         from ...adapters.modules import runner
@@ -572,6 +602,9 @@ class ModulesController(QObject):
         if tab is None:
             return
         if command == "configure":
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None:
+                editor.begin()
             self._dock._fm_sections.open_section(tab.host_id())
             tab.configure.setChecked(True)
             return

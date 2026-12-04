@@ -306,7 +306,12 @@ class _RailSpreader(QObject if QObject is not None else object):
             layout = self._layout
             items = [layout.itemAt(i) for i in range(layout.count())]
             buttons = [(item.widget(), item.alignment()) for item in items if item.widget() is not None]
-            buttons = [buttons[index] for index in rail_rank([button.objectName() for button, _ in buttons])]
+            names = [button.objectName() for button, _ in buttons]
+            order = rail_rank(names)
+            editor = getattr(self._dw, '_fm_layout_editor', None)
+            if editor is not None:
+                order = editor.exploring_rank(names, order)
+            buttons = [buttons[index] for index in order]
             visible = [not button.isHidden() for button, _ in buttons]
             state = tuple((id(button), shown) for (button, _), shown in zip(buttons, visible))
             if state == self._state:

@@ -150,6 +150,7 @@ def _rail_class():
             self._press: Any = None
             self._trailer: Any = None
             self._dragging = False
+            self._editing = None  # None keeps standalone/legacy rails compatible; the shared editor sets it.
             self._retired: List[Any] = []  # chips that left while one of them was dragged: deleted once it ends
             self._row_hover = None
             self._row_timer = QTimer(self)
@@ -176,6 +177,18 @@ def _rail_class():
 
         def sections(self) -> List[str]:
             return list(self._order)
+
+        def set_editing(self, enabled: bool) -> None:
+            self._editing = bool(enabled)
+            self._press = None
+            if not enabled:
+                self._row_timer.stop()
+                self._row_hover = None
+            for chip in self._chips.values():
+                chip.setCursor(Qt.CursorShape.OpenHandCursor if enabled else Qt.CursorShape.PointingHandCursor)
+
+        def _layout_editor(self):
+            return getattr(getattr(self._icons, "dockwidget", None), "_fm_layout_editor", None)
 
         def shown_sections(self) -> List[str]:
             return [key for key in self._order if key not in self._hidden]
@@ -337,6 +350,19 @@ def _rail_class():
                 from .module_rows_drag import RowDrag
                 row_id = RowDrag.row_id(event.mimeData())
                 if row_id:
+                    editor = self._layout_editor()
+                    if editor is not None:
+                        key = chip.property("fm_section")
+                        accepted = editor.accept_rail_row(event, key)
+                        if accepted and kind != QEvent.Type.Drop:
+                            hover = ("layout", event.source(), key, row_id)
+                            if self._row_hover != hover:
+                                self._row_hover = hover
+                                self._row_timer.start()
+                        elif kind == QEvent.Type.Drop:
+                            self._row_timer.stop()
+                            self._row_hover = None
+                        return accepted
                     controller = getattr(getattr(self._icons, "dockwidget", None), "_fm_modules", None)
                     key = chip.property("fm_section")
                     target = controller.tab(key[7:]) if controller is not None and key.startswith("module_") else None
@@ -361,7 +387,7 @@ def _rail_class():
                 self._row_timer.stop()
                 self._row_hover = None
             if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
-                self._press = (chip, event.pos())
+                self._press = (chip, event.pos()) if self._editing is not False else None
             elif kind == QEvent.Type.MouseButtonRelease:
                 self._press = None
             elif kind == QEvent.Type.MouseMove and self._press is not None and self._press[0] is chip:
@@ -374,11 +400,19 @@ def _rail_class():
         def _open_row_target(self):
             if self._row_hover is None:
                 return
+            if self._row_hover[0] == "layout":
+                _kind, source, key, row_id = self._row_hover
+                editor = self._layout_editor()
+                if editor is not None and editor.can_drop_row(source, row_id, key):
+                    self.chosen.emit(key)
+                return
             source, target, row_id = self._row_hover
             if target.accepts_row(source, row_id):
                 self.chosen.emit(target.host_id())
 
         def _drag(self, chip: Any) -> None:
+            if self._editing is False:
+                return
             key = chip.property("fm_section")
             data = QMimeData()
             data.setData(SECTION_MIME, str(key).encode("utf-8"))
@@ -391,14 +425,24 @@ def _rail_class():
             catcher = self.catcher(str(key))
             catcher.watch()
             self._dragging = True
+            editor = self._layout_editor()
+            generation = editor._generation if editor is not None else None
+            if editor is not None:
+                editor.section_drag_started()
             try:
                 run(Qt.DropAction.MoveAction)
             finally:
                 self._dragging = False
                 catcher.unwatch()
+                drag.deleteLater()
             place = catcher.place
             catcher.deleteLater()  # one per drag: kept, they piled up as children of the rail
+            current = editor is None or (not editor.closed and editor._generation == generation and editor.editing)
+            if not current:
+                place = None  # A project switch cancelled this gesture; an identically named tab may now be new.
             self.finish_drag(str(key), place)
+            if editor is not None and current:
+                editor.section_drag_finished()
 
         def catcher(self, key: str) -> Any:
             """What takes the drop of the chip of ``key`` where nothing of FilterMate does (an event filter of the
@@ -426,7 +470,7 @@ def _rail_class():
 
         def takes(self, key: Optional[str], source: Any) -> bool:
             """A chip of this rail is put elsewhere on it; one of another rail comes if the owner takes it."""
-            if key is None:
+            if key is None or self._editing is False:
                 return False
             return key in self._chips if source is self else bool(self._accepts(key))
 

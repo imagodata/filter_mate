@@ -866,6 +866,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._load_all_pushbutton_icons()
         self._setup_truncation_tooltips()
         guard_input_wheel(self)  # a wheel over a list or a number scrolls the panel, it does not change them
+        from .ui.controllers.layout_editor import LayoutEditor
+        self._fm_layout_editor = LayoutEditor(self)
 
     def _load_all_pushbutton_icons(self):
         """v4.0 S16: Load icons from config.
@@ -2235,7 +2237,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """FILTERING / EXPORTING shown or hidden as APP.OPTIONS.<NAME>.enabled says (ui/layout/dock_chrome.py)."""
         try:
             from .ui.layout.dock_chrome import apply_section_options
-            return apply_section_options(self)
+            changed = apply_section_options(self)
+            editor = getattr(self, '_fm_layout_editor', None)
+            if editor is not None and not editor.restoring and 'filtering' in changed:
+                editor.sync()
+            return changed
         except Exception as e:
             logger.warning(f"Sections not applied: {e}")
             return []
@@ -3652,6 +3658,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def section_active(self, key: str) -> bool:
         """The buttons of the section ``key`` act: it is the one open below, or it is in its own panel."""
+        editor = getattr(self, '_fm_layout_editor', None)
+        if getattr(editor, 'editing', False) is True:
+            return False
+        if getattr(editor, '_context', None) == key:
+            return True
         from .ui.layout.section_bars import section_active
         sections = getattr(self, '_fm_sections', None)
         open_key = (sections.bottom_key() if sections is not None
@@ -3669,7 +3680,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         if panels is None:
             return
         try:
-            panels.restore()
+            editor = getattr(self, '_fm_layout_editor', None)
+            if editor is not None and editor._version == 1:
+                editor.sync()
+                editor.restore_panels()
+            else:
+                panels.restore()
         except Exception:
             logger.exception("The panels of the sections could not be restored")
 
@@ -7269,6 +7285,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         timers could still fire, and the module kept it as the active dock.
         """
         self._released = True  # shown again while the sections come back (showEvent): not the active dock any more
+        layout_editor = getattr(self, '_fm_layout_editor', None)
+        if layout_editor is not None:
+            layout_editor.teardown()
         modules = getattr(self, '_fm_modules', None)
         if modules is not None:
             try:
@@ -7655,6 +7674,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """The user clicked Unfilter: its controller takes the click (one layer, the bubble, nothing to unfilter), or
         leaves the historical task to run. Scripts and checks call ``launchTaskEvent('unfilter')``: the task, never
         a menu waiting for a click."""
+        if getattr(getattr(self, '_fm_layout_editor', None), 'editing', False) is True:
+            return
         dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
         if callable(dispatch) and dispatch('unfilter') is True:
             return
@@ -7679,6 +7700,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             - Attempts to recover current_layer from saved ID or combobox if None
             - Export task syncs HAS_LAYERS_TO_EXPORT flag before execution
         """
+        layout_editor = getattr(self, '_fm_layout_editor', None)
+        if getattr(layout_editor, 'editing', False) is True:
+            return
         dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
         if callable(dispatch) and dispatch(task_name) is True:
             return
@@ -8225,7 +8249,15 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             shortcut.activated.connect(slot)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcuts.append(shortcut)
+        widget._fm_layout_edit_shortcut = QShortcut(QKeySequence("Ctrl+Shift+E"), widget)
+        widget._fm_layout_edit_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        widget._fm_layout_edit_shortcut.activated.connect(self._toggle_layout_editing)
         return shortcuts
+
+    def _toggle_layout_editing(self):
+        editor = getattr(self, '_fm_layout_editor', None)
+        if editor is not None:
+            editor.finish() if editor.editing else editor.begin()
 
     def findChildren(self, *args, **kwargs):  # noqa: N802 - Qt name
         """The children of the dock, and what its sections shown in their own QGIS panel hold: moved there, their
@@ -8268,6 +8300,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def _on_undo_shortcut(self):
         """Handle Ctrl+Z to undo last filter, or the last step of the agent from the panel of AGENT."""
+        editor = getattr(self, '_fm_layout_editor', None)
+        if getattr(editor, 'editing', False) is True:
+            editor.undo()
+            return
         if self._agent_panel_has_focus():
             self._agent_chat._on_undo()
             return
@@ -8276,6 +8312,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def _on_redo_shortcut(self):
         """Handle Ctrl+Y to redo last filter, or the last step undone of the agent from the panel of AGENT."""
+        editor = getattr(self, '_fm_layout_editor', None)
+        if getattr(editor, 'editing', False) is True:
+            editor.redo()
+            return
         if self._agent_panel_has_focus():
             self._agent_chat._on_redo()
             return

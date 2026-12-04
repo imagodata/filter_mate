@@ -1,0 +1,983 @@
+"""One edit session for the dock, its tabs, detached panels and complete widget rows."""
+from __future__ import annotations
+
+import copy
+import logging
+
+from qgis.core import QgsProject
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, Qt, QTimer
+from qgis.PyQt.QtGui import QCursor, QDrag
+from qgis.PyQt.QtWidgets import (
+    QAbstractItemView, QApplication, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel,
+    QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+)
+
+from ...adapters.modules import layout_store
+from ...core.modules import panel_layout
+from ..layout.section_registry import REGISTRY
+from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
+from ..widgets.module_rows_drag import ROW_MIME, RowDrag
+
+logger = logging.getLogger("FilterMate")
+
+
+class LayoutEditor(QObject):
+    """The layout entry owns placement; the original row owner keeps every business signal."""
+
+    def __init__(self, dock):
+        super().__init__(dock)
+        self.dock = dock
+        self.project = QgsProject.instance()
+        self.editing = False
+        self.restoring = False
+        self.closed = False
+        self._generation = 0
+        self._dragging = False
+        self._section_dragging = False
+        self._drag_row = None
+        self._press = None
+        self._selected = None
+        self._pending_drop = None
+        self._frozen = {}
+        self._context = None
+        self._save_error = ""
+        self._section_drag_before = None
+        self._tool_dialog = None
+        self._filling_tools = False
+        self._lines = {}
+        self._watched = set()
+        self._context_bars = {}
+        sections = dock._fm_sections
+        self._default_rails = {
+            zone: [key for key in rail.sections() if REGISTRY.get(key) is not None and not REGISTRY.get(key).custom]
+            for zone, rail in (("top", sections.top_rail), ("bottom", sections.bottom_rail))
+        }
+        self._native_hosts, self._native_rows = native_hosts(dock)
+        self.hosts, self.rows = {}, {}
+        self.history = panel_layout.History()
+        self._state, self._version = layout_store.read(self.project)
+        self._last_modules = []
+        self._project_changing = False
+        self._updating_modules = False
+        self._baseline = None
+        self._sync_timer = QTimer(self)
+        self._sync_timer.setSingleShot(True)
+        self._sync_timer.timeout.connect(self.sync)
+        self._scroll_timer = QTimer(self)
+        self._scroll_timer.setInterval(60)
+        self._scroll_timer.timeout.connect(self._autoscroll)
+        self._hover = None
+        self._build_ui()
+        # cleared/readProject arrive after layer removal. A driver refresh in
+        # between must not save the old placement into the newly emptied project.
+        self._early_project_signal = ("aboutToBeCleared" if getattr(self.project, "aboutToBeCleared", None) is not None
+                                      else "removeAll")
+        early_signal = getattr(self.project, self._early_project_signal, None)
+        self._early_project_connected = early_signal is not None
+        if self._early_project_connected:
+            early_signal.connect(self._project_clearing)
+        self._collect()
+        if not self._version:
+            self._state = self.capture()
+        self._last_modules = self._modules_data()
+        dock._fm_layout_editor = self
+        self._apply(panels=self._version == 1)
+        self._set_editing(False)
+
+    def _build_ui(self):
+        bar = getattr(self.dock, "_fm_title_bar", None)
+        self.toggle = QPushButton(tr("Edit layout"), self.dock)
+        self.toggle.setObjectName("pushButton_layout_edit")
+        self.toggle.setCheckable(True)
+        self.toggle.setAccessibleName(tr("Edit panel layout"))
+        self.toggle.clicked.connect(lambda checked: self.begin() if checked else self.finish())
+        if bar is not None:
+            bar.hold(self.toggle)
+        self.toolbar = QWidget(self.dock.dockWidgetContents)
+        self.toolbar.setObjectName("widget_layout_edit_bar")
+        row = QHBoxLayout(self.toolbar)
+        row.setContentsMargins(6, 4, 6, 4)
+        row.setSpacing(4)
+        self.mode_label = QLabel(tr("EDIT LAYOUT"), self.toolbar)
+        self.mode_label.setWordWrap(True)
+        row.addWidget(self.mode_label)
+        row.addStretch(1)
+        self.undo_button = QPushButton("↶", self.toolbar)
+        self.redo_button = QPushButton("↷", self.toolbar)
+        self.abandon_button = QPushButton(tr("Discard"), self.toolbar)
+        self.finish_button = QPushButton(tr("Done"), self.toolbar)
+        for button, name, tip, callback in (
+            (self.undo_button, "undo", "Undo layout change", self.undo),
+            (self.redo_button, "redo", "Redo layout change", self.redo),
+            (self.abandon_button, "discard", "Discard layout edits", self.abandon),
+            (self.finish_button, "done", "Finish editing layout", self.finish),
+        ):
+            button.setObjectName("pushButton_layout_" + name)
+            button.setToolTip(tr(tip))
+            button.setAccessibleName(tr(tip))
+            button.clicked.connect(callback)
+            row.addWidget(button)
+        self.dock.dockWidgetContents.layout().insertWidget(0, self.toolbar)
+        self.inspector = QWidget(self.dock.dockWidgetContents)
+        self.inspector.setObjectName("widget_layout_row_inspector")
+        line = QHBoxLayout(self.inspector)
+        line.setContentsMargins(6, 4, 6, 4)
+        line.setSpacing(4)
+        self.selection = QLabel(tr("Select a complete widget row"), self.inspector)
+        self.selection.setWordWrap(True)
+        self.selection.setTextFormat(Qt.TextFormat.PlainText)
+        line.addWidget(self.selection, 1)
+        self.destination = QComboBox(self.inspector)
+        self.destination.setObjectName("comboBox_layout_row_destination")
+        self.destination.setAccessibleName(tr("Move the selected row to a tab"))
+        self.destination.activated.connect(self._destination_chosen)
+        line.addWidget(self.destination, 1)
+        self.tools_button = QPushButton("EXPLORING…", self.inspector)
+        self.tools_button.setObjectName("pushButton_layout_exploring_tools")
+        from .exploring_tool_choice import menu_title
+        self.tools_button.setToolTip(menu_title())
+        self.tools_button.setAccessibleName(menu_title())
+        self.tools_button.clicked.connect(self.show_exploring_tools)
+        line.addWidget(self.tools_button)
+        self.dock.dockWidgetContents.layout().addWidget(self.inspector)
+        self.toolbar.hide()
+        self.inspector.hide()
+
+    def _modules_data(self):
+        modules = getattr(self.dock, "_fm_modules", None)
+        return modules.modules() if modules is not None else []
+
+    def _collect(self):
+        if "filtering.source" not in self._native_rows and not self._source_is_lent():
+            _hosts, added = native_hosts(self.dock, skip=self._native_rows)
+            self._native_rows.update(added)
+            self._native_rows = {section + "." + key: self._native_rows[section + "." + key]
+                                 for section, names in NATIVE_KEYS.items() for key in names
+                                 if section + "." + key in self._native_rows}
+        self.hosts = dict(self._native_hosts)
+        self.rows = dict(self._native_rows)
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            for module in modules.modules():
+                tab = modules.tab(module["id"])
+                if tab is None:
+                    continue
+                tab._layout_editor = self
+                self.hosts[tab.host_id()] = module_host(tab)
+                self.rows.update(module_rows(tab))
+        for host in self.hosts.values():
+            host.page.setAcceptDrops(True)
+            if host.page not in self._watched:
+                host.page.installEventFilter(self)
+                self._watched.add(host.page)
+        for row in self.rows.values():
+            for handle in row.handles:
+                handle.setProperty("fm_layout_row", row.key)
+                if handle not in self._watched:
+                    handle.installEventFilter(self)
+                    self._watched.add(handle)
+
+    def owners(self):
+        return {key: [row.key for row in self.rows.values() if row.owner == key
+                      and not (row.key == "filtering.source" and self._source_is_lent())] for key in self.hosts}
+
+    def _source_is_lent(self):
+        return getattr(self.dock._fm_sections, "_source_row", None) is not None
+
+    def positions(self):
+        return panel_layout.placements(self._state, self.owners())
+
+    def host_of(self, row_id):
+        return next((key for key, names in self.positions().items() if row_id in names), None)
+
+    def capture(self):
+        state = copy.deepcopy(self._state)
+        sections = self.dock._fm_sections
+        for zone, rail in (("top", sections.top_rail), ("bottom", sections.bottom_rail)):
+            existing = state["rails"][zone]
+            state["rails"][zone] = list(rail.sections()) + [key for key in existing if REGISTRY.get(key) is None]
+        panels = getattr(self.dock, "_fm_panels", None)
+        if panels is not None:
+            state["panels"] = [list(group) for group in panels.groups()]
+        return state
+
+    def _snapshot(self):
+        return {"layout": copy.deepcopy(self._state), "modules": copy.deepcopy(self._last_modules)}
+
+    def _record(self, state):
+        before = self._snapshot()
+        self._state = panel_layout.clean(state)
+        self._last_modules = self._modules_data()
+        if self.editing and self._section_drag_before is None:
+            self.history.record(before, self._snapshot())
+        self._write()
+        self._buttons()
+
+    def _write(self):
+        if self.restoring or self.closed:
+            return
+        try:
+            layout_store.write(self._state, self.project)
+            self._version = layout_store.read(self.project)[1]
+            self._save_error = ""
+            return True
+        except panel_layout.LayoutError as exc:
+            self._save_error = tr("The panel layout could not be saved in this project.")
+            logger.warning("Panel layout not saved: %s", exc)
+            return False
+
+    def sections_changed(self):
+        if not self.restoring and not self.closed and not self._project_changing and not self._updating_modules:
+            self._record(self.capture())
+        self._set_rails_editing()
+
+    def section_drag_started(self):
+        if self.editing and not self.closed:
+            self._section_dragging = True
+            self._section_drag_before = self._snapshot()
+
+    def section_drag_finished(self):
+        self._section_dragging = False
+        before, self._section_drag_before = self._section_drag_before, None
+        if before is not None and self.editing and not self.closed and not self._project_changing:
+            self._state = self.capture()
+            self._last_modules = self._modules_data()
+            self.history.record(before, self._snapshot())
+            self._write()
+            self._buttons()
+
+    def before_modules_change(self):
+        """Put borrowed widgets home before their original ModuleTab updates or retires them."""
+        if self.closed or self.restoring or self._project_changing:
+            return
+        self._updating_modules = True
+        self._thaw()
+        self._place(self.owners())
+
+    def modules_changed(self):
+        self._updating_modules = False
+        if self.closed or self.restoring or self._project_changing:
+            return
+        self._collect()
+        state = copy.deepcopy(self._state)
+        # ModulesController reconstructs its default rails. Keep the project's mixed order around new tabs.
+        for zone, rail in (("top", self.dock._fm_sections.top_rail), ("bottom", self.dock._fm_sections.bottom_rail)):
+            state["rails"][zone] = panel_layout.ordered(state["rails"][zone], rail.sections())
+        panels = getattr(self.dock, "_fm_panels", None)
+        if panels is not None:
+            # Changing a tab's stack attaches its page before moving it. Save
+            # that resulting membership along with the updated module/rails.
+            state["panels"] = [list(group) for group in panels.groups()]
+        removed = {"module_" + module["id"] for module in self._last_modules} - {
+            "module_" + module["id"] for module in self._modules_data()}
+        if removed:
+            for names in state["rows"].values():
+                names[:] = [name for name in names if "module_" + name.split(".", 1)[0] not in removed]
+            for key in removed:
+                state["rows"].pop(key, None)
+        if self._modules_data() != self._last_modules:
+            self._record(state)
+        self._apply()
+
+    def _project_clearing(self):
+        self.before_project_change()
+        if self._early_project_signal == "removeAll":
+            # QGIS 3.22 has no aboutToBeCleared. removeAll precedes layer
+            # removal, but also fires when layers are removed without closing
+            # the project. Let cleared/readProject handle real project changes;
+            # otherwise release this temporary guard once removal has finished.
+            generation = self._generation
+            QTimer.singleShot(0, lambda: self._after_remove_all(generation))
+
+    def _after_remove_all(self, generation):
+        if not self.closed and self._project_changing and self._generation == generation:
+            self.project_reloaded()
+
+    def before_project_change(self):
+        if self.closed or self._project_changing:
+            return
+        self._project_changing = True
+        self._section_drag_before = None
+        if self._tool_dialog is not None:
+            self._tool_dialog.close()
+        self._generation += 1
+        self._stop_drag()
+        self._sync_timer.stop()
+        self._thaw()
+        self._place(self.owners())
+        self._lines.clear()
+        self.editing = False
+        self._set_rails_editing()
+        self.toolbar.hide()
+        self.inspector.hide()
+        panels = getattr(self.dock, "_fm_panels", None)
+        self.restoring = True
+        try:
+            if panels is not None:
+                panels.attach_all(remember=False)
+        finally:
+            self.restoring = False
+
+    def project_reloaded(self):
+        if self.closed:
+            return
+        self._project_changing = False
+        self._collect()
+        self._state, self._version = layout_store.read(self.project)
+        if not self._version:
+            # The rails still belong to the previous project when the new one has no tabs.
+            # Start from the session's original native order, followed by this project's modules.
+            for zone in ("top", "bottom"):
+                available = [key for key in REGISTRY.keys(stack=zone) if key in self.dock._fm_sections._pages]
+                self._state["rails"][zone] = panel_layout.ordered(self._default_rails[zone], available)
+        self._last_modules = self._modules_data()
+        self.history = panel_layout.History()
+        self._baseline = None
+        self._save_error = ""
+        self._selected = None
+        self._apply(panels=True)
+        self._set_editing(False)
+
+    def sync(self):
+        if self.closed or self.restoring or self._project_changing:
+            return
+        self._collect()
+        self._apply()
+
+    @staticmethod
+    def _empty(layout):
+        while layout.count():
+            layout.takeAt(0)
+
+    def _place(self, placements):
+        """Reparent only the button and row holder; every named input remains the same object."""
+        for host in self.hosts.values():
+            self._empty(host.keys)
+            self._empty(host.values)
+        if self._source_is_lent() and "filtering.source" in self.rows:
+            self.rows["filtering.source"].holder.hide()
+        for key, names in placements.items():
+            host = self.hosts.get(key)
+            if host is None:
+                continue
+            pairs = []
+            for row_id in names:
+                row = self.rows.get(row_id)
+                if row is None:
+                    continue
+                host.keys.addSpacing(0)
+                host.keys.addWidget(row.button, 0, Qt.AlignmentFlag.AlignHCenter)
+                host.values.addWidget(row.holder)
+                row.button.show()
+                row.holder.show()
+                pairs.append((row.button, row.holder))
+            for widget in host.extras:
+                host.values.addWidget(widget)
+            if host.aligner is not None:
+                host.aligner._pairs = pairs
+                host.aligner._top_spacer()
+                host.aligner.reset()
+            host.page.updateGeometry()
+
+    def _apply(self, panels=False):
+        if self.closed:
+            return
+        self.restoring = True
+        try:
+            self._place(self.positions())
+            sections = self.dock._fm_sections
+            for zone, rail in (("top", sections.top_rail), ("bottom", sections.bottom_rail)):
+                known = [key for key in REGISTRY.keys(stack=zone) if key in sections._pages]
+                rail.set_sections(panel_layout.ordered(self._state["rails"][zone], known))
+            if panels:
+                self._restore_panels()
+            sections.refresh_rails()
+            from ..layout.mockup_layout import lay_out_rows
+            lay_out_rows(self.dock)
+            # ModuleTab.apply_row_layout refreshes its own rows; the aligner must follow its visual guests too.
+            for key, names in self.positions().items():
+                host = self.hosts[key]
+                if host.aligner is not None:
+                    host.aligner._pairs = [(self.rows[name].button, self.rows[name].holder) for name in names]
+                    host.aligner.reset()
+                configure = getattr(host.page, "_configure", None)
+                apply_rows = getattr(host.page, "apply_row_layout", None)
+                if callable(apply_rows):
+                    apply_rows(force=True)  # _place removed the stretches, even if the height mode stayed the same.
+                if callable(configure):
+                    configure()
+            self._freeze() if self.editing else self._thaw()
+            self._refresh_handles()
+            self._set_rails_editing()
+            self._update_inspector()
+            self._update_context_bars()
+            apply_tools = getattr(self.dock, "apply_exploring_tools", None)
+            if callable(apply_tools):
+                apply_tools()
+            spreader = getattr(self.dock, "_fm_rail_spreader", None)
+            if spreader is not None:
+                spreader.reset()
+        finally:
+            self.restoring = False
+
+    def _restore_panels(self):
+        panels = getattr(self.dock, "_fm_panels", None)
+        if panels is None:
+            return
+        wanted = self._state["panels"]
+        present = [tuple(group) for group in wanted if group]
+        if panels.groups() == tuple(present):
+            return
+        panels.attach_all(remember=False)
+        for group in wanted:
+            first = None
+            for key in group:
+                if key not in self.dock._fm_sections._pages:
+                    continue
+                if first is None:
+                    if panels.detach(key, remember=False):
+                        first = panels.panel(key)
+                elif panels.can_take(key, first):
+                    panels.move(key, first, remember=False)
+
+    def restore_panels(self):
+        if self.closed:
+            return
+        self.restoring = True
+        try:
+            self._restore_panels()
+            self._set_rails_editing()
+        finally:
+            self.restoring = False
+
+    def _busy(self):
+        modules = getattr(self.dock, "_fm_modules", None)
+        return (getattr(modules, "_feedback", None) is not None
+                or getattr(self.dock, "_filtering_in_progress", False) is True
+                or getattr(self.dock, "_plugin_busy", False) is True)
+
+    def begin(self):
+        if self.closed or self._project_changing:
+            return False
+        if self.editing:
+            return True
+        if self._busy() or not layout_store.writable(self.project):
+            self.toggle.setChecked(False)
+            self.toggle.setToolTip(tr("Wait for the current operation to finish, or open a supported project."))
+            return False
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            modules._flush_tabs()
+        self._state = self.capture()
+        self._last_modules = self._modules_data()
+        self._baseline = self._snapshot()
+        self.history.begin(self._baseline)
+        self._set_editing(True)
+        return True
+
+    def _set_editing(self, enabled):
+        self.editing = bool(enabled)
+        self.toggle.setChecked(self.editing)
+        self.toolbar.setVisible(self.editing)
+        self.inspector.setVisible(self.editing)
+        if not self.editing and self._tool_dialog is not None:
+            self._tool_dialog.close()
+        self._freeze() if self.editing else self._thaw()
+        self._refresh_handles()
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            for tab in modules._tabs.values():
+                tab._configure()
+            modules.create_button.setVisible(self.editing)
+        self._set_rails_editing()
+        self._buttons()
+        self._update_context_bars()
+        if not self.editing:
+            self.dock.select_tabTools_index()
+
+    def _refresh_handles(self):
+        for row in self.rows.values():
+            if row.heading is not None:
+                row.heading.setVisible(self.editing)
+            for handle in row.handles:
+                if handle.objectName() == "toolButton_layout_row_grip":
+                    handle.setVisible(self.editing)
+            row.button.setCursor(Qt.CursorShape.OpenHandCursor if self.editing else Qt.CursorShape.PointingHandCursor)
+
+    def _set_rails_editing(self):
+        for rail in getattr(self.dock, "_fm_rails", ()):
+            rail.set_editing(self.editing)
+
+    def _freeze(self):
+        widgets = [row.control for row in self.rows.values()]
+        widgets += [getattr(self.dock, name, None) for name in (
+            "pushButton_action_filter", "pushButton_action_export", "pushButton_action_unfilter",
+            "pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare",
+            "pushButton_action_qfieldcloud", "frame_exploring")]
+        for widget in widgets:
+            if widget is None:
+                continue
+            if widget not in self._frozen:
+                self._frozen[widget] = widget.isEnabled()
+            widget.setEnabled(False)
+
+    def _thaw(self):
+        for widget, enabled in list(self._frozen.items()):
+            try:
+                widget.setEnabled(enabled)
+            except RuntimeError:
+                pass
+        self._frozen.clear()
+
+    def _buttons(self):
+        self.undo_button.setEnabled(bool(self.history.undo_stack))
+        self.redo_button.setEnabled(bool(self.history.redo_stack))
+        self.mode_label.setText(self._save_error or tr("EDIT LAYOUT"))
+
+    def finish(self):
+        self._stop_drag()
+        if self._save_error and not self._write():
+            self.toggle.setChecked(True)
+            self._buttons()
+            return False
+        self._set_editing(False)
+        return True
+
+    def _restore_snapshot(self, snapshot):
+        self.restoring = True
+        try:
+            self._thaw()
+            self._place(self.owners())
+            modules = getattr(self.dock, "_fm_modules", None)
+            if modules is not None and modules.modules() != snapshot["modules"]:
+                modules.save(copy.deepcopy(snapshot["modules"]))
+            self._collect()
+            self._state = copy.deepcopy(snapshot["layout"])
+            self._last_modules = self._modules_data()
+        finally:
+            self.restoring = False
+        self._apply(panels=True)
+        if self._tool_dialog is not None:
+            self._fill_tools()
+        self._write()
+        self._buttons()
+
+    def abandon(self):
+        self._stop_drag()
+        if self._baseline is not None:
+            self._restore_snapshot(self._baseline)
+        return self.finish()
+
+    def undo(self):
+        if self.editing and self.history.undo_stack:
+            self._restore_snapshot(self.history.undo(self._snapshot()))
+
+    def redo(self):
+        if self.editing and self.history.redo_stack:
+            self._restore_snapshot(self.history.redo(self._snapshot()))
+
+    def move_row(self, row_id, destination, index):
+        if (not self.editing or self._busy() or row_id not in self.rows or destination not in self.hosts
+                or not any(row_id in names for names in self.owners().values())):
+            return False
+        state = panel_layout.moved_row(self._state, row_id, destination, index, self.owners())
+        self._selected = row_id
+        self._record(state)
+        self._apply()
+        self.dock._fm_sections.open_section(destination)
+        QTimer.singleShot(0, self._reveal_selected)
+        return True
+
+    def _update_inspector(self):
+        self.destination.blockSignals(True)
+        self.destination.clear()
+        selected_host = self.host_of(self._selected)
+        for key in self.hosts:
+            section = REGISTRY.get(key)
+            self.destination.addItem(section.title if section is not None else key, key)
+        index = self.destination.findData(selected_host)
+        self.destination.setCurrentIndex(index)
+        self.destination.setEnabled(selected_host is not None)
+        self.destination.blockSignals(False)
+        row = self.rows.get(self._selected)
+        self.selection.setText(tr("Select a complete widget row") if row is None else
+                               tr("{title} · button and widgets").format(title=row.title))
+
+    def _destination_chosen(self, _index):
+        destination = self.destination.currentData()
+        if destination and self._selected in self.rows:
+            self.move_row(self._selected, destination, len(self.positions().get(destination, ())))
+
+    def _reveal_selected(self):
+        if self.closed or self._project_changing:
+            return
+        row = self.rows.get(self._selected)
+        if row is None:
+            return
+        area = row.holder.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is not None:
+            area.ensureWidgetVisible(row.holder)
+
+    def owner_in_view(self, owner):
+        if self.closed or self._project_changing:
+            return False
+        try:
+            return any(row.owner == owner and row.holder.isVisible() and not row.holder.visibleRegion().isEmpty()
+                       for row in self.rows.values())
+        except RuntimeError:
+            return False
+
+    def handle_widget_command(self, command, row_id):
+        if command not in ("up", "down") or row_id not in self.rows:
+            return False
+        host = self.host_of(row_id)
+        if host is None:
+            return False
+        names = self.positions()[host]
+        self.move_row(row_id, host, names.index(row_id) + (-1 if command == "up" else 1))
+        return True
+
+    def exploring_hidden(self, kind):
+        """None inherits the workstation configuration; a project list is an explicit choice."""
+        settings = self._state.get("exploring", {}).get(kind)
+        if settings is None:
+            return None
+        from ...core.domain.exploring_tools import tools_of
+        return frozenset(name for name in settings.get("hidden", ()) if name in tools_of(kind))
+
+    def exploring_order(self, kind):
+        from ...core.domain.exploring_tools import tools_of
+        return panel_layout.ordered(self._state.get("exploring", {}).get(kind, {}).get("order", ()), tools_of(kind))
+
+    def set_exploring_tools(self, kind, hidden, order=None):
+        from ...core.domain.exploring_tools import KINDS, tools_of
+        if not self.editing or kind not in KINDS or self._busy():
+            return False
+        known = tools_of(kind)
+        state = copy.deepcopy(self._state)
+        state.setdefault("exploring", {})[kind] = {
+            "hidden": [name for name in known if name in hidden],
+            "order": panel_layout.ordered(order if order is not None else self.exploring_order(kind), known),
+        }
+        self._record(state)
+        apply_tools = getattr(self.dock, "apply_exploring_tools", None)
+        if callable(apply_tools):
+            apply_tools()
+        spreader = getattr(self.dock, "_fm_rail_spreader", None)
+        if spreader is not None:
+            spreader.reset()
+        return True
+
+    def exploring_rank(self, names, usual):
+        if not self._state.get("exploring"):
+            return usual
+        from .exploring_tool_choice import BUTTONS
+        coverage = getattr(getattr(self.dock, "_controller_integration", None), "coverage_controller", None)
+        rail = coverage.rail() if coverage is not None else None
+        kind = rail.rail_kind() if rail is not None else "vector"
+        if kind not in self._state.get("exploring", {}):
+            return usual
+        table = BUTTONS[kind]
+        preferred = [table[key] for key in self.exploring_order(kind) if key in table]
+        ranks = {name: index for index, name in enumerate(preferred)}
+        return sorted(usual, key=lambda index: (0, ranks[names[index]]) if names[index] in ranks
+                      else (1, usual.index(index)))
+
+    def show_exploring_tools(self):
+        if not self.editing and not self.begin():
+            return None
+        from .exploring_tool_choice import menu_title
+        if self._tool_dialog is None:
+            self._tool_dialog = QDialog(self.dock)
+            self._tool_dialog.setObjectName("dialog_layout_exploring_tools")
+            self._tool_dialog.setWindowTitle(menu_title())
+            self._tool_dialog.setWindowModality(Qt.WindowModality.NonModal)
+            column = QVBoxLayout(self._tool_dialog)
+            self._tool_kind = QComboBox(self._tool_dialog)
+            from ...core.domain.exploring_tools import KINDS
+            names = {"vector": QCoreApplication.translate("CoverageDockExtras", "Vector"),
+                     "raster": QCoreApplication.translate("CoverageDockExtras", "Raster"),
+                     "point_cloud": QCoreApplication.translate("CoverageDockExtras", "Point cloud")}
+            for kind in KINDS:
+                self._tool_kind.addItem(names[kind], kind)
+            column.addWidget(self._tool_kind)
+            self._tool_list = QListWidget(self._tool_dialog)
+            self._tool_list.setObjectName("listWidget_layout_exploring_tools")
+            self._tool_list.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+            self._tool_list.setDefaultDropAction(Qt.DropAction.MoveAction)
+            self._tool_list.itemChanged.connect(self._tools_changed)
+            self._tool_list.model().rowsMoved.connect(self._tools_changed)
+            column.addWidget(self._tool_list)
+            done = QPushButton(tr("Done"), self._tool_dialog)
+            done.clicked.connect(self._tool_dialog.close)
+            column.addWidget(done)
+            self._tool_kind.currentIndexChanged.connect(self._fill_tools)
+            self._tool_dialog.resize(460, 360)
+        self._fill_tools()
+        self._tool_dialog.show()
+        self._tool_dialog.raise_()
+        return self._tool_dialog
+
+    def _fill_tools(self, *_args):
+        from ...core.domain.exploring_tools import hidden_in_config
+        from .exploring_tool_choice import BUTTONS, project_labels
+        self._filling_tools = True
+        try:
+            kind = self._tool_kind.currentData()
+            hidden = self.exploring_hidden(kind)
+            if hidden is None:
+                hidden = hidden_in_config(getattr(self.dock, "CONFIG_DATA", None), kind)
+            self._tool_list.clear()
+            words = project_labels(kind)
+            for name in self.exploring_order(kind):
+                # The shared edit command remains available even when every EXPLORING button is hidden.
+                label = words.get(name, name)
+                item = QListWidgetItem(label)
+                item.setData(Qt.ItemDataRole.UserRole, name)
+                item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(Qt.CheckState.Unchecked if name in hidden else Qt.CheckState.Checked)
+                button = getattr(self.dock, BUTTONS[kind][name], None)
+                if button is not None:
+                    item.setIcon(button.icon())
+                self._tool_list.addItem(item)
+        finally:
+            self._filling_tools = False
+
+    def _tools_changed(self, *_args):
+        if self._filling_tools or not self.editing:
+            return
+        order = [self._tool_list.item(index).data(Qt.ItemDataRole.UserRole) for index in range(self._tool_list.count())]
+        hidden = [name for index, name in enumerate(order)
+                  if self._tool_list.item(index).checkState() != Qt.CheckState.Checked]
+        self.set_exploring_tools(self._tool_kind.currentData(), hidden, order)
+
+    def _update_context_bars(self):
+        for bar in self._context_bars.values():
+            bar.hide()
+            bar.deleteLater()
+        self._context_bars.clear()
+        for host_key, names in self.positions().items():
+            owners = list(dict.fromkeys(self.rows[name].owner for name in names if self.rows[name].owner != host_key))
+            if not owners:
+                continue
+            host = self.hosts[host_key]
+            bar = QWidget(host.page)
+            bar.setObjectName("widget_layout_context_actions")
+            column = QVBoxLayout(bar)
+            column.setContentsMargins(0, 4, 0, 0)
+            column.setSpacing(4)
+            for owner in owners:
+                section = REGISTRY.get(owner)
+                name = section.title if section is not None else owner
+                for command in (("export",) if owner == "exporting" else ("filter",)):
+                    label = tr("Export: {name}") if command == "export" else tr("Filter: {name}")
+                    button = QPushButton(label.format(name=name), bar)
+                    button.setObjectName("pushButton_layout_context_" + owner + "_" + command)
+                    button.setEnabled(not self.editing)
+                    button.clicked.connect(lambda _checked=False, key=owner, action=command: self.invoke(key, action))
+                    column.addWidget(button)
+            host.page.layout().addWidget(bar)
+            bar.show()
+            self._context_bars[host_key] = bar
+
+    def invoke(self, owner, command):
+        if self.editing or self.closed:
+            return
+        if owner.startswith("module_"):
+            self.dock._fm_modules.run(owner[7:], command)
+            return
+        self._context = owner
+        try:
+            self.dock.launchTaskEvent(True, command)
+        finally:
+            self._context = None
+
+    def can_drop_row(self, source, row_id, host):
+        return (self.editing and not self.closed and not self._busy() and source is self.dock
+                and row_id == self._drag_row and row_id in self.rows and host in self.hosts)
+
+    def accept_rail_row(self, event, key):
+        row_id = RowDrag.row_id(event.mimeData())
+        if not self.can_drop_row(event.source(), row_id, key):
+            return False
+        if event.type() == QEvent.Type.Drop:
+            self.queue_drop(row_id, key, len(self.positions()[key]))
+        event.setDropAction(Qt.DropAction.MoveAction)
+        event.accept()
+        return True
+
+    def queue_drop(self, row_id, host, index):
+        self._pending_drop = (self._generation, row_id, host, index)
+
+    def _commit_drop(self):
+        pending, self._pending_drop = self._pending_drop, None
+        if pending is not None and pending[0] == self._generation and self.editing and not self.closed:
+            self.move_row(*pending[1:])
+
+    def eventFilter(self, watched, event):  # noqa: N802
+        if self.closed:
+            return False
+        kind = event.type()
+        host = next((key for key, value in self.hosts.items() if value.page is watched), None)
+        if host is not None and kind == QEvent.Type.Show and not self._project_changing:
+            modules = getattr(self.dock, "_fm_modules", None)
+            if modules is not None:
+                for owner in dict.fromkeys(self.rows[name].owner for name in self.positions()[host]
+                                           if self.rows[name].owner.startswith("module_")):
+                    generation = self._generation
+                    QTimer.singleShot(0, lambda key=owner, token=generation: self._read_owner(key, token))
+        if host is not None and kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove, QEvent.Type.Drop):
+            row_id = RowDrag.row_id(event.mimeData())
+            if not self.can_drop_row(event.source(), row_id, host):
+                return False
+            point = event.position().toPoint() if hasattr(event, "position") else event.pos()
+            names = [name for name in self.positions()[host] if name != row_id]
+            index = sum(self.rows[name].holder.mapTo(watched, self.rows[name].holder.rect().center()).y() < point.y()
+                        for name in names)
+            if kind == QEvent.Type.Drop:
+                self.queue_drop(row_id, host, index)
+                self._clear_drag_mark()
+            else:
+                self._hover = host, row_id
+                self._indicate(host, names, index)
+                self._scroll_timer.start()
+            event.setDropAction(Qt.DropAction.MoveAction)
+            event.accept()
+            return True
+        if kind in (QEvent.Type.DragLeave, QEvent.Type.Hide) and host is not None:
+            self._clear_drag_mark()
+        if not self.editing:
+            return False
+        row_id = watched.property("fm_layout_row")
+        if row_id not in self.rows:
+            return False
+        if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            self._press = watched, event.pos(), row_id
+            return True
+        if kind == QEvent.Type.MouseMove and self._press is not None and self._press[0] is watched:
+            if (event.pos() - self._press[1]).manhattanLength() >= QApplication.startDragDistance():
+                self._press = None
+                self._start_drag(row_id)
+            return True
+        if kind == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+            self._press = None
+            self._selected = row_id
+            self._update_inspector()
+            return True
+        if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and watched is self.rows[row_id].button:
+            return True
+        return False
+
+    def _read_owner(self, owner, generation):
+        if self.closed or self.restoring or self._project_changing or generation != self._generation:
+            return
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None and owner in self.hosts:
+            modules._driver.host_shown(owner)
+
+    def _start_drag(self, row_id):
+        if not self.editing or self._busy():
+            return
+        host_key = self.host_of(row_id)
+        if host_key is None:
+            return
+        host = self.hosts[host_key]
+        row = self.rows[row_id]
+        top = min(row.holder.mapTo(host.page, QPoint()).y(), row.button.mapTo(host.page, QPoint()).y())
+        bottom = max(row.holder.mapTo(host.page, row.holder.rect().bottomLeft()).y(),
+                     row.button.mapTo(host.page, row.button.rect().bottomLeft()).y())
+        mime = QMimeData()
+        mime.setData(ROW_MIME, row_id.encode("utf-8"))
+        drag = QDrag(self.dock)
+        drag.setMimeData(mime)
+        drag.setPixmap(host.page.grab(QRect(0, top, host.page.width(), bottom - top + 1)))
+        row.button.setDown(False)
+        self._dragging = True
+        self._drag_row = row_id
+        try:
+            run = getattr(drag, "exec", None) or drag.exec_
+            run(Qt.DropAction.MoveAction)
+        finally:
+            self._dragging = False
+            self._drag_row = None
+            self._clear_drag_mark()
+            drag.deleteLater()
+        QTimer.singleShot(0, self._commit_drop)
+
+    def _indicate(self, host, names, index):
+        page = self.hosts[host].page
+        line = self._lines.get(host)
+        if line is None or line.parent() is not page:
+            line = self._lines[host] = QFrame(page)
+            line.setObjectName("frame_layout_drop_indicator")
+            line.setFrameShape(QFrame.Shape.HLine)
+            line.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        y = (self.rows[names[index]].holder.mapTo(page, QPoint()).y() if index < len(names) else
+             self.rows[names[-1]].holder.mapTo(page, self.rows[names[-1]].holder.rect().bottomLeft()).y() + 2
+             if names else 2)
+        line.setGeometry(0, max(0, y - 2), page.width(), 3)
+        line.show()
+        line.raise_()
+
+    def _clear_drag_mark(self):
+        self._scroll_timer.stop()
+        self._hover = None
+        for line in self._lines.values():
+            try:
+                line.hide()
+            except RuntimeError:
+                pass
+
+    def _autoscroll(self):
+        if self._hover is None:
+            return
+        host, row_id = self._hover
+        page = self.hosts[host].page
+        area = page.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is None:
+            return
+        point = area.viewport().mapFromGlobal(QCursor.pos())
+        direction = -1 if point.y() < 28 else 1 if point.y() > area.viewport().height() - 28 else 0
+        if direction:
+            bar = area.verticalScrollBar()
+            bar.setValue(bar.value() + direction * bar.singleStep())
+            names = [key for key in self.positions()[host] if key != row_id]
+            y = page.mapFromGlobal(QCursor.pos()).y()
+            index = sum(self.rows[key].holder.mapTo(page, self.rows[key].holder.rect().center()).y() < y for key in names)
+            self._indicate(host, names, index)
+
+    def _stop_drag(self):
+        self._press = None
+        self._pending_drop = None
+        if self._dragging or self._section_dragging:
+            QDrag.cancel()
+        self._section_dragging = False
+        self._clear_drag_mark()
+
+    def teardown(self):
+        if self.closed:
+            return
+        if self._early_project_connected:
+            try:
+                getattr(self.project, self._early_project_signal).disconnect(self._project_clearing)
+            except (RuntimeError, TypeError):
+                pass
+            self._early_project_connected = False
+        self._generation += 1
+        self._stop_drag()
+        self._sync_timer.stop()
+        if self._tool_dialog is not None:
+            self._tool_dialog.close()
+        self._thaw()
+        self._place(self.owners())
+        self.closed = True
+        for watched in self._watched:
+            try:
+                watched.removeEventFilter(self)
+            except RuntimeError:
+                pass
+        self._watched.clear()

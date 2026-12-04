@@ -85,6 +85,7 @@ class WidgetsDriver(QObject):
 
     def __init__(self, dock, public_api):
         super().__init__(dock)
+        self._dock = dock
         self._public_api = public_api
         self._hosts, self._host_slots = {}, {}
         self._layers, self._layer_slots, self._layer_changes = {}, {}, {}
@@ -208,6 +209,9 @@ class WidgetsDriver(QObject):
         self.refresh()
 
     def _project_reset(self, *_args):
+        editor = getattr(getattr(self, "_dock", None), "_fm_layout_editor", None)
+        if editor is not None:
+            editor.before_project_change()
         self._readings.clear()
         self._opened.clear()
         self._layer_changes.clear()

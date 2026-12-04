@@ -6,6 +6,26 @@
 
 /* The sheet is set on dockWidgetContents: QDockWidget rules (title bar) never apply here. */
 
+/* Layout editing shares the dock palette and keeps the original row controls. */
+#dockWidgetContents QWidget#widget_layout_edit_bar {
+    background-color: {fm_strip_vector_bg};
+    border-bottom: 1px solid {fm_strip_vector_border};
+}
+#dockWidgetContents QWidget#widget_layout_row_inspector,
+#dockWidgetContents QWidget#widget_layout_context_actions {
+    background-color: {fm_header};
+}
+#dockWidgetContents QPushButton#toolButton_layout_row_grip {
+    background: transparent;
+    border: none;
+    color: {fm_text_muted};
+    padding: 0px;
+}
+#dockWidgetContents QFrame#frame_layout_drop_indicator {
+    background-color: {fm_accent};
+    border: none;
+}
+
 /* IBM Plex (bundled, SIL OFL) like the mockup; numbers in IBM Plex Mono. */
 #dockWidgetContents QWidget {
     font-family: "IBM Plex Sans", "Segoe UI", "Noto Sans", sans-serif;
