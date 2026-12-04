@@ -6,7 +6,7 @@ import pytest
 
 from core.agent.messages import ToolCallPart
 from core.agent.permissions import (
-    ASK, CODE_TOOLS, NETWORK_TOOLS, PROTECTED, REFUSE, RUN, SOURCE_KINDS, TURNED_OFF, PermissionPolicy,
+    ASK, CODE_TOOLS, NETWORK_TOOLS, PROTECTED, REFUSE, RUN, SETTINGS_TOOLS, SOURCE_KINDS, TURNED_OFF, PermissionPolicy,
 )
 from core.agent.postures import ACT, AUTO, POSTURES, PROPOSE, RESPOND, posture_level
 from core.agent.tool_catalog import ToolSpec, chat_tools
@@ -126,7 +126,7 @@ EXPECTED = {
     "d: python":                          (REFUSE, ASK,     ASK,   ASK),
     "d: chart code":                      (REFUSE, ASK,     ASK,   ASK),
     "settings":                           (REFUSE, ASK,     ASK,   ASK),
-    "settings, panel look":               (REFUSE, ASK,     ASK,   RUN),  # as at the autonomous level before
+    "settings, panel look":               (REFUSE, ASK,     ASK,   ASK),
     "settings profile":                   (REFUSE, ASK,     ASK,   ASK),
     "agent options":                      (REFUSE, ASK,     ASK,   ASK),
 }
@@ -214,13 +214,13 @@ def test_always_ask_is_asked_in_every_mode_auto_included(posture, label):
 
 
 @pytest.mark.parametrize("label", sorted(CALLS))
-def test_always_allow_runs_in_act_and_auto_except_code_and_the_options_of_the_agent(label):
+def test_always_allow_runs_in_act_and_auto_except_code_and_settings(label):
     name, arguments = CALLS[label]
     if name == CONNECTOR_LOAD.name:
         return
     for posture in (ACT, AUTO):
         verdict = policy_for(posture, rules={name: "allow"}).verdict(spec(name), arguments)
-        if name in CODE_TOOLS or name == "turn_on_agent_options":
+        if name in CODE_TOOLS | SETTINGS_TOOLS:
             assert verdict == ASK, (posture, label)
         else:
             assert verdict == RUN, (posture, label)

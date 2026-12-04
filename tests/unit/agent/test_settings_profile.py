@@ -74,7 +74,7 @@ def test_profile_tools_permissions_and_recipes():
     by_name = {"name": "Equipe"}
     for level in (ADVISOR, STANDARD, AUTONOMOUS):  # asked at every level, autonomous included
         assert PermissionPolicy(level).verdict(apply, by_name) == ASK
-    assert PermissionPolicy(STANDARD, rules={APPLY_SETTINGS_PROFILE: RULE_ALLOW}).verdict(apply, by_name) == RUN
+    assert PermissionPolicy(STANDARD, rules={APPLY_SETTINGS_PROFILE: RULE_ALLOW}).verdict(apply, by_name) == ASK
     assert export.destructive and PermissionPolicy(STANDARD).verdict(export, by_name) == ASK
     assert {APPLY_SETTINGS_PROFILE, EXPORT_SETTINGS_PROFILE} <= NOT_KEPT
 

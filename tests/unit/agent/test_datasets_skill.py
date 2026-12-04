@@ -11,6 +11,7 @@ def test_datasets_is_available_even_when_all_external_search_tools_are_absent():
     assert 'datasets' in names(offered)
     skill = load('datasets', offered)
     assert 'disabled' in skill['instructions'] and 'never enables it' in skill['instructions']
+    assert 'interface asks for confirmation' in skill['instructions'] and 'respect a refusal' in skill['instructions']
 
 
 def test_disabling_local_source_discovery_removes_its_dependent_skill():

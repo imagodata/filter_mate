@@ -29,12 +29,12 @@ from qgis.PyQt.QtWidgets import QMenu, QStyle, QWidget
 from ..styles.mockup_design import plugin_is_dark, tokens
 
 SHADOW = 8  # px around the bubble, for its shadow
-TAIL = 8  # px: the height of the tail
-TAIL_HALF = 7  # px: half the width of the tail at its base
-RADIUS = 12
-SUB_RADIUS = 10  # a submenu, without a tail
+TAIL = 5  # px: the height of the tail
+TAIL_HALF = 5  # px: half the width of the tail at its base
+RADIUS = 8
+SUB_RADIUS = 6  # a submenu, without a tail
 NEAR = SHADOW + TAIL + 4  # px: a menu this close to the pointer was opened at the pointer
-INSET = 6  # px between the bubble and the rows
+INSET = 3  # px between the bubble and the rows
 HEADER_FONT = 11
 LOOK_NAME = "fm_bubble_look"
 CURSOR = "cursor"  # the anchor of a menu opened at the pointer
@@ -114,7 +114,7 @@ class _Look(QObject):
         return font
 
     def header_height(self) -> int:
-        return QFontMetrics(self.header_font()).height() + 10 if self.header else 0
+        return QFontMetrics(self.header_font()).height() + 6 if self.header else 0
 
     def apply(self) -> None:
         """Margins and sheet. A style sheet pads a menu by its top padding at the bottom as well: the uneven part (the
@@ -127,11 +127,11 @@ class _Look(QObject):
         self.menu.setStyleSheet(
             f"{selector} {{ background: transparent; border: none; padding: {INSET}px {SHADOW + INSET}px;"
             f" color: {palette['fm_text']}; font-size: 13px; }}"
-            f"{selector}::item {{ background: transparent; padding: 7px 24px 7px 14px; margin: 1px 0;"
-            f" border-radius: 8px; }}"
+            f"{selector}::item {{ background: transparent; padding: 3px 20px 3px 10px; margin: 0;"
+            f" border-radius: 4px; }}"
             f"{selector}::item:selected {{ background: {palette['fm_active']}; color: {palette['fm_text']}; }}"
             f"{selector}::item:disabled {{ color: {palette['fm_text_disabled']}; }}"
-            f"{selector}::separator {{ height: 1px; background: {palette['fm_group_border']}; margin: 4px 10px; }}"
+            f"{selector}::separator {{ height: 1px; background: {palette['fm_group_border']}; margin: 3px 8px; }}"
             # A row ticked that has an icon shows it in a frame (the mode in force, the model chosen): a sheet must
             # draw that frame itself.
             f"{selector}::icon:checked {{ background: {palette['fm_active']}; border: 1px solid"
@@ -268,7 +268,7 @@ class _Look(QObject):
     def _paint_header(self, painter: QPainter) -> None:
         palette = self.palette
         top = self.body().top() + INSET - 0.5
-        left = SHADOW + INSET + 14
+        left = SHADOW + INSET + 10
         height = self.header_height()
         font = self.header_font()
         direction = self.menu.layoutDirection()

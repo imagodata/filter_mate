@@ -693,7 +693,8 @@ CHAT_ONLY = (
     ToolSpec(
         TURN_ON_OPTIONS,
         "Tick sources or MCP connectors (their ids from agent_options), start the MCP server of the plugin, or switch "
-        "to another provider the user set up (its label from agent_options). The user is asked first, and it applies "
+        "to another provider the user set up (its label from agent_options). Propose a suitable disabled source when "
+        "the task needs it. The user is asked first; respect a refusal. It applies "
         "after this request (another provider: in a new conversation). Never a key nor the consent to send data: "
         "those are the user's, in the agent settings. Returns turned_on, already, provider and mcp_server.",
         {"type": "object", "properties": {
@@ -753,8 +754,8 @@ SETTINGS_TOOLS = (
         description=("Change settings of FilterMate itself (from describe_settings), all or none: each value is "
                      "checked against the choices or bounds of its setting. The user sees each setting before and "
                      "after and says yes first (in the chat, a card in the thread: the answer is then proposed and "
-                     "the next request says what they chose), except how the panel looks in the Auto mode. "
-                     "Undone with the turn. Only when the user asks to change how FilterMate looks or works; read the setting first "
+                     "the next request says what they chose), including in Auto mode. "
+                     "Undone with the turn. Propose a change when requested or needed for the user's task; read the setting first "
                      "and say what it changes. The settings of the agent (APP.OPTIONS.AGENT), a name and local paths "
                      "are refused: tell the user where they are. Returns changed (path, before, after, effect: now, "
                      "next use or after restarting QGIS) and unchanged (already set)."),

@@ -67,7 +67,8 @@ def split_tools(tools: Sequence[ToolSpec]) -> Tuple[List[ToolSpec], List[ToolSpe
 SKILL_NOTE = ("A tool of a new kind of task comes with instructions: load_skill with the skill named for it says how to "
               "use it and what never to do with it.")
 NOT_HERE = ("not available in this conversation (its source is not ticked, or a setting or the expert mode is off): "
-            "say so to the user, who changes it in the agent settings")
+            "for a disabled source, use agent_options then turn_on_agent_options to request user confirmation "
+            "(applies after this request); for other settings, show_settings_link opens the agent settings")
 
 
 def use_tools_handler(available: Dict[str, ToolSpec], offer: Callable[[List[ToolSpec]], Any], known: Collection[str],

@@ -16,6 +16,26 @@ def local(**kwargs):
     return replace(values, accepted_target=values.target)
 
 
+@pytest.mark.parametrize('service', ['system', 'whisper'])
+def test_system_and_managed_whisper_never_build_a_network_transcription_request(service):
+    values = SpeechSettings(service=service)
+    validate_settings(values)
+    assert not values.configured
+    values = replace(values, accepted_target=values.target)
+    assert values.configured
+    with pytest.raises(ValueError, match='does not send audio'):
+        transcription_request(values, recorded())
+    with pytest.raises(ValueError, match='API key'):
+        validate_settings(replace(values, authcfg='cloud-secret'))
+
+
+def test_the_managed_whisper_model_and_destination_cannot_be_changed_into_download_urls():
+    with pytest.raises(ValueError, match='multilingual base'):
+        validate_settings(SpeechSettings(service='whisper', model='https://example.org/model'))
+    with pytest.raises(ValueError, match='service address'):
+        validate_settings(SpeechSettings(service='whisper', base_url='https://example.org'))
+
+
 def recorded():
     buffer = PcmBuffer(16000, 1, 's16')
     buffer.feed(struct.pack('<h', 2000) * 4000)

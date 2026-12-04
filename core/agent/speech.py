@@ -21,10 +21,24 @@ MAX_SAMPLES = SAMPLE_RATE * MAX_SECONDS
 MAX_WAV_BYTES = MAX_SAMPLES * 2 + 44
 MAX_RESPONSE_BYTES = 256 * 1024
 SERVICES = {
+    'system': ('system', ''),
+    'whisper': ('whisper:base', 'base'),
     'local': ('http://127.0.0.1:8000/v1', 'whisper-1'),
     'openai': ('https://api.openai.com/v1', 'gpt-transcribe'),
     'mistral': ('https://api.mistral.ai/v1', 'voxtral-mini-transcribe-3'),
 }
+
+
+def system_dictation_hint(platform):
+    """The system starts dictation; FilterMate focuses its draft and never simulates global keystrokes."""
+    if platform == 'win32':
+        return ('Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; '
+                'its microphone and privacy settings are managed by Windows.')
+    if platform == 'darwin':
+        return ('Enable Dictation in System Settings > Keyboard, then click in the draft and use your Dictation '
+                'shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.')
+    return ('Use your desktop dictation tool in the draft if one is installed. There is no common system dictation '
+            'shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.')
 
 
 @dataclass(frozen=True)
@@ -55,6 +69,16 @@ class SpeechSettings:
 def validate_settings(settings: SpeechSettings):
     if settings.service not in SERVICES:
         raise ValueError('Choose a transcription service.')
+    if settings.service in ('system', 'whisper'):
+        if settings.base_url and settings.base_url != SERVICES[settings.service][0]:
+            raise ValueError('This dictation mode does not use a service address.')
+        if settings.service == 'whisper' and settings.chosen_model != 'base':
+            raise ValueError('The built-in Whisper engine uses the multilingual base model.')
+        if settings.language and not re.fullmatch(r'[a-z]{2,3}', settings.language):
+            raise ValueError('Language is an ISO code such as fr or en, or empty for automatic detection.')
+        if settings.authcfg or settings.use_provider_key:
+            raise ValueError('This dictation mode does not use an API key.')
+        return
     target = settings.target
     check_base_url(target, settings.service != 'local')
     parts = urlsplit(target)
@@ -81,6 +105,8 @@ def validate_settings(settings: SpeechSettings):
 
 def transcription_request(settings: SpeechSettings, wav: bytes, key: str = '') -> HttpRequest:
     validate_settings(settings)
+    if settings.service in ('system', 'whisper'):
+        raise ValueError('This dictation mode does not send audio to a transcription service.')
     if not settings.configured:
         raise ValueError('Configure the microphone service before recording.')
     if settings.service != 'local' and not key:

@@ -428,7 +428,7 @@ handlers accept, and their kind):
 | Answer (`respond`, advisor) | read | loading a connector | every change: the model is told to describe the steps |
 | Propose (`propose`, careful) | read | every change, even one allowed in the Permissions tab or for the conversation | |
 | **Act** (`act`, standard, default) | up to edit buffer, and (a) | (b), irreversible, (c), (d), the settings of FilterMate | |
-| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), the settings of FilterMate (a change of how the panel looks aside, as at the autonomous level before) | |
+| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), all settings of FilterMate and source activation | |
 
 - Protected layers and tools set to *Never* are refused before any mode, Auto included; *Always ask* asks in every
   mode, Auto included.
@@ -1117,6 +1117,16 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
 
 `core/agent/sources.py` is one list, in the Sources tab of the settings, nothing ticked by default:
 
+Right-click a category or source to select or deselect its category; on a source in a mixed category, the menu
+also offers its protocol (for example WFS). A search limits bulk changes to visible results. Changes stay in the
+form until Save. Shared context menus use compact rows, smaller margins and tighter separators.
+
+When a task needs a disabled source, the agent can inspect `agent_options` and propose `turn_on_agent_options`:
+the interface names the sources and asks for confirmation before queuing activation. Sources become available
+after the current request; the next request uses their tools. A refusal leaves the sources disabled. Settings
+changes through `change_settings` or `apply_settings_profile` always show their before/after values for approval,
+including display settings in Auto and tools marked Allow. API keys and provider consent remain in manual settings.
+
 - **Open data platforms**: data.gouv.fr, Opendatasoft, national CKAN portals, WFS services (IGN Géoplateforme,
   Géorisques, IBGE, PRG).
 - **Géorisques** (2026-11-15), the French natural and industrial risks of the BRGM, one MapServer for two platforms:
@@ -1516,13 +1526,29 @@ Processing (`adapters/public_api/processing_tools.py`, rule in `core/agent/proce
 
 Microphone dictation:
 
+- the first microphone click opens a guided choice: **System dictation**, **Whisper on this computer**, an existing
+  local server, or a cloud service. Choosing or saving a mode never starts recording;
+- **System dictation** focuses the editable draft and explains the operating system's shortcut: Windows + H on
+  Windows, the configured Dictation shortcut or microphone key on macOS, the installed desktop tool on Linux.
+  FilterMate does not capture audio or simulate global keystrokes in this mode. System dictation follows the OS's
+  privacy settings: Windows voice typing uses an online service; macOS indicates whether recognition is local;
+- **Whisper on this computer** offers **Install Whisper…** with an explicit confirmation before downloading
+  `faster-whisper==1.2.1` and its dependencies from PyPI (`av>=11,<19` keeps its audio decoder compatible), then the multilingual `Systran/faster-whisper-base`
+  model from Hugging Face (about 150 MB for the model; packages take additional space). The model revision is pinned
+  in `adapters/agent/_whisper_worker.py`. Installation and repair are cancellable, and closing the dialog cancels
+  a pending installation. No installation runs at plugin startup or just by choosing an option;
+- Whisper's packages and model live under `filtermate/speech/py<version>/` in the QGIS profile. They are never added
+  to QGIS' import path: recognition runs in an isolated `Python -I -S` CPU subprocess with local files only and
+  Hugging Face offline mode. Audio passes through stdin in memory; no audio file or HTTP server is needed.
+  Pip and a usable Python interpreter are required; if a platform has no compatible binary packages, the dialog
+  reports the failure and the user can choose system dictation or the existing local-server mode;
 - the microphone beside the input records only after a click; click again to stop and transcribe. Esc or
   Cancel dictation discards the recording or aborts the pending request. A new conversation and plugin shutdown
   cancel it too. The text is inserted at the caret in the existing draft, with input undo preserved. Enter and
   Send cannot submit while dictation is active; the user reviews the text and sends it afterwards;
 - **Settings > Integrations > Set up the microphone…** chooses the input device, transcription service, address, model and
-  language (empty: automatic). Local mode requires a running OpenAI-compatible transcription server on localhost
-  (default `http://127.0.0.1:8000/v1`, model `whisper-1`). No model or service is installed automatically;
+  language (empty: automatic). **Existing local server** requires an OpenAI-compatible server on localhost
+  (default `http://127.0.0.1:8000/v1`, model `whisper-1`);
 - in that dialog, **Test microphone** records up to ten seconds and shows the input level without contacting a
   transcription service. Stop recording, then use **Test transcription** to check the unsaved address, model,
   language and credentials; the recognized text appears only in the dialog. Cloud tests require consent to the

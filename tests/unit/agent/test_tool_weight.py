@@ -84,7 +84,7 @@ def descriptions(node):
 
 def test_the_unticked_sources_are_one_paragraph():
     text = chat_instructions([])
-    paragraphs = [part for part in text.split("\n\n") if "show_settings_link with target sources" in part]
+    paragraphs = [part for part in text.split("\n\n") if "Sources not ticked" in part]
     assert len(paragraphs) == 1
     for tool in MISSING_SOURCES:
         assert paragraphs[0].count(tool) == 1, tool

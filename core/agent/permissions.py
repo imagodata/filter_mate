@@ -121,8 +121,8 @@ CODE_TOOLS = frozenset({"run_pyqgis", "run_chart_code"})
 AGENT_OWN = frozenset({"undo_agent_step", "add_project_note", "remove_project_note", "save_recipe", "remove_recipe",
                        "run_recipe", "ask_user"})
 # The settings of FilterMate itself (config.json, a file of this machine, kept beyond the project): always shown to
-# the user before and after, at every level, advisor included (2026-11-12, decided with the user); at the autonomous
-# level, how the panel looks changes without a question. The settings of the agent are refused by the tool itself.
+# the user before and after, at every level, advisor included. Even display settings and tools marked Allow
+# require confirmation: the user approves the actual change. The settings of the agent are refused by the tool itself.
 # turn_on_agent_options (2026-11-16): ticking a source, a connector or the MCP server, or another provider, widens
 # what the agent reaches: the user says yes each time, as for the settings of FilterMate.
 SETTINGS_TOOLS = frozenset({"change_settings", "apply_settings_profile", "turn_on_agent_options"})
@@ -370,20 +370,6 @@ def risk_of(spec) -> int:
     return PROJECT
 
 
-def _display_only(arguments: Optional[Dict[str, Any]]) -> bool:
-    """Whether a change_settings call only changes how the panel looks (APP.DOCKWIDGET)."""
-    changes = (arguments or {}).get("changes") if isinstance(arguments, dict) else None
-    if not isinstance(changes, list) or not changes:
-        return False
-    paths = [str(change.get("path", "")).strip().upper() for change in changes if isinstance(change, dict)]
-    return len(paths) == len(changes) and all(path.startswith("APP.DOCKWIDGET.") and path not in _NOT_LOOK
-                                              for path in paths)
-
-
-# Under APP.DOCKWIDGET but not how the panel looks: fewer messages may hide a warning the user should read.
-_NOT_LOOK = frozenset({"APP.DOCKWIDGET.FEEDBACK_LEVEL"})
-
-
 class PermissionPolicy:
     """The level of the chat and what the user allowed for the conversation under way.
 
@@ -498,7 +484,8 @@ class PermissionPolicy:
         if rule == RULE_NEVER:
             return TURNED_OFF
         if spec.name in SETTINGS_TOOLS:
-            return self._settings_verdict(spec, rule, arguments)
+            # Each proposed value is approved explicitly, even in Auto or with an Allow rule.
+            return ASK
         risk = risk_of(spec)
         if self._advisor_connector_tool(spec.name):
             # Decided by the user on 2026-11-14: at the advisor level a connector can be used, since its tools
@@ -571,18 +558,6 @@ class PermissionPolicy:
     def _advisor_connector_tool(self, name: str) -> bool:
         """A tool of an external connector (``mcp_...``) at the advisor level: asked at each call."""
         return self.level == ADVISOR and name.startswith(CONNECTOR_TOOL_PREFIX)
-
-    def _settings_verdict(self, spec, rule: Optional[str], arguments: Optional[Dict[str, Any]]) -> str:
-        """A change of the settings of FilterMate: asked at every level (advisor too: the user reads it and says yes),
-        run alone at the autonomous level when it only changes how the panel looks, or when the user allowed it
-        always (tab Tools) above advisor. Never allowed for the conversation: each change is shown."""
-        if rule == RULE_ASK or self.level == ADVISOR:
-            return ASK
-        if rule == RULE_ALLOW and spec.name != "turn_on_agent_options":  # widening what the agent reaches: asked
-            return RUN
-        if self.level == AUTONOMOUS and spec.name == "change_settings" and _display_only(arguments):
-            return RUN
-        return ASK
 
     def grantable(self, spec, arguments: Optional[Dict[str, Any]] = None) -> bool:
         """Can the user allow this tool for the rest of the conversation? Never code, nor a tool always asked (a

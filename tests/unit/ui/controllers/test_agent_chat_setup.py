@@ -51,8 +51,9 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # skill loaded (core/agent/preoffer.py), and a task of several steps goes to load_skill (+54 here; the index title
     # and the descriptions of use_tools and load_skill lose as much: the fixed part stays at 21,322).
     # 2026-12-01 (agent code cards): one sentence, "A script or a model ... goes through show_code" (+92 each).
-    "default": (3922, "9f205ea429d8cdb30bf6d628002036347d118697505dc6019d012800a51a3992"),
-    "no_values_local": (4406, "9e8e2394358e20b531fefd0415e9fabc509971eecd5bebc8b72ff0d89a13a904"),
+    # 2026-12-04: propose source activation through its confirmation tool instead of sending to manual settings.
+    "default": (3970, "b3d43053424993224d77229b0cee133a7213c15effb99f2987bf569491ca2c36"),
+    "no_values_local": (4454, "5e51788b76286e1013af5e11823e234c0e4052579a6cb9d325c3ecd888c2972c"),
     # 2026-11-27: the optional web-search source adds its explicit scope; default sources remain unchanged.
     "every_source": (6802, "957618bcd8d6a1f254fb4ed1c1bf6f152f712305fa4ca71c87b1ef0489b5abac"),
 }
@@ -98,7 +99,7 @@ def test_a_settings_link_turned_off_in_the_tools_tab_is_not_named_by_the_note():
                                           tool_rules='{"show_settings_link": "never"}')
     text = Controller._prompt(values, [])
     assert "never guess coordinates" in text and "call show_settings_link" not in text
-    assert "call show_settings_link" in Controller._prompt(CONFIGS["default"][0], [])
+    assert "call agent_options" in Controller._prompt(CONFIGS["default"][0], [])
 
 
 def test_a_web_search_tool_turned_off_is_not_advertised_as_available():

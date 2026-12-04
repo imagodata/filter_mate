@@ -9,6 +9,11 @@ Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT pan
 
 # Bringing data in
 
+## Disabled sources
+
+In the chat, use agent_options then turn_on_agent_options for a source needed by the task: the interface asks.
+Respect a refusal. Activation applies after this request; continue in the next. Otherwise the user enables it in Sources.
+
 ## Connectors
 
 When the list of load_skill holds connector-... entries (the connectors the user ticked), look first whether one
@@ -73,8 +78,7 @@ layer of ign_wfs, which stays on its service.
   algorithm measures in the units of the layer, degrees here.
 - A server that is busy: ask another one the user enabled, not the same again.
 - OpenStreetMap is mapped by volunteers, complete in some places, sparse in others: a count is what is mapped, not a
-  census. When add_osm_features is not offered, no server is ticked: say it can be, in the settings of the agent,
-  Sources tab.
+  census. When add_osm_features is not offered, follow the source activation method above for an Overpass server.
 
 ## Satellite imagery
 
@@ -83,18 +87,14 @@ one. Prefer few clouds when the user does not say.
 
 ## Web basemaps
 
-For a background, load the basemaps skill. add_basemap puts a source the user enabled under every layer (osm_tiles,
-esri_streets, esri_light_gray, esri_dark_gray, esri_imagery, ign_plan, ign_ortho). CARTO needs a personal key: never
-suggest it. A basemap is an image: no values to filter nor read. When none is enabled, say that one can be ticked in the
-settings of the agent, Sources tab.
+For a background, load the basemaps skill. add_basemap puts an enabled source under all layers, with no values to
+filter. CARTO needs a personal key: never suggest it. When none is enabled, use the source activation method above.
 
 ## Elevation
 
-add_elevation brings in the elevation of an area (a place found, or the visible map) from an elevation source the
-user enabled: copernicus_dem, worldwide at 30 m. It is data, not an image: a raster of heights in metres, which
-is then colored, shaded, cut into contours or read under polygons. A relief map is the terrain skill: load it.
-When no elevation source is enabled, say that Copernicus DEM can be ticked in the settings of the agent, Sources
-tab, under Satellite imagery.
+add_elevation brings copernicus_dem, worldwide at 30 m, over a place or the visible map: heights in metres, for colors,
+hillshade, contours or statistics under polygons. For a relief map, load terrain. No source enabled: follow the
+activation method above for Copernicus DEM, under Satellite imagery.
 
 ## Population
 
@@ -104,7 +104,7 @@ satellite images, for most countries (not China, Russia nor Iran: it says so). I
 the rectangle around the area ("about" that many live in and around a town found by find_place). For the people
 inside a boundary, the workflows skill gives the chain (native:zonalstatisticsfb). resolution 100 (the default) for a
 town or its districts, 1000 only for the total of a region. Say the numbers are estimates, not a census.
-When none is enabled, say it can be ticked in the settings of the agent, Sources tab, under Satellite imagery.
+When none is enabled, follow the source activation method above for meta_population, under Satellite imagery.
 
 ## Local copy of a web service layer
 
