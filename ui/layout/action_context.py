@@ -7,6 +7,10 @@ MODULE_ACTIONS = {
 
 
 def active_module_id(dock):
+    editor = getattr(dock, "_fm_layout_editor", None)
+    context = getattr(editor, "_context", None)
+    if isinstance(context, str):
+        return context[7:] if context.startswith("module_") else None
     controller = getattr(dock, "_fm_modules", None)
     active = getattr(controller, "active_id", None)
     value = active() if callable(active) else None

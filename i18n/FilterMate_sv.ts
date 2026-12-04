@@ -11017,6 +11017,149 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
 </context>
 <context>
+    <name>LayoutEditor</name>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="70"/>
+        <source>Edit layout</source>
+        <translation>Redigera layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="88"/>
+        <source>Discard</source>
+        <translation>Förkasta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="89"/>
+        <source>Done</source>
+        <translation>Klar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="107"/>
+        <source>Select a complete widget row</source>
+        <translation>Välj en hel rad med widgetar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="91"/>
+        <source>Move the complete row, including its button</source>
+        <translation>Flytta hela raden, inklusive knappen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="113"/>
+        <source>Move the selected row to a tab</source>
+        <translation>Flytta den markerade raden till en flik</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="375"/>
+        <source>Wait for the current operation to finish, or open a supported project.</source>
+        <translation>Vänta tills den aktuella åtgärden är klar eller öppna ett projekt som stöds.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Filter: {name}</source>
+        <translation>Filtrera: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Export: {name}</source>
+        <translation>Exportera: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="189"/>
+        <source>The panel layout could not be saved in this project.</source>
+        <translation>Panelernas layout kunde inte sparas i det här projektet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Combine operators</source>
+        <translation>Kombinationsoperatorer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>ZIP archive</source>
+        <translation>ZIP-arkiv</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="82"/>
+        <source>EDIT LAYOUT</source>
+        <translation>REDIGERA LAYOUT</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="73"/>
+        <source>Edit panel layout</source>
+        <translation>Redigera layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="507"/>
+        <source>{title} · button and widgets</source>
+        <translation>{title} · knapp och widgetar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="91"/>
+        <source>Undo layout change</source>
+        <translation>Ångra · Redigera layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="92"/>
+        <source>Redo layout change</source>
+        <translation>Gör om · Redigera layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="93"/>
+        <source>Discard layout edits</source>
+        <translation>Förkasta · Redigera layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="94"/>
+        <source>Finish editing layout</source>
+        <translation>Klar · Redigera layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Source layer</source>
+        <translation>Källager</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Layers to filter</source>
+        <translation>Lager att filtrera</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Geometric predicates</source>
+        <translation>Geometriska predikat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Buffer</source>
+        <translation>Buffert</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Layers to export</source>
+        <translation>Lager att exportera</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output projection</source>
+        <translation>Exportens projektion</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Styles</source>
+        <translation>Styler</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output format</source>
+        <translation>Utdataformat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output folder</source>
+        <translation>Utdatamapp</translation>
+    </message>
+</context>
+<context>
     <name>ModelDownloadTask</name>
     <message>
         <location filename="../adapters/qgis/coverage_layers/segmentation.py" line="818"/>
@@ -11065,6 +11208,11 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Cancel</source>
         <translation>Avbryt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="465"/>
+        <source>Unfilter this tab before deleting it.</source>
+        <translation>Ta bort filtret från den här fliken innan du tar bort den.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -15180,6 +15328,11 @@ onnxruntime kommer från PyPI med pip, modellen från huggingface.co/{1}, och va
         <location filename="../../ui/layout/section_panels.py" line="570"/>
         <source>Open {} in its own panel</source>
         <translation>Öppna {} i en egen panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2371"/>
+        <source>Edit panel layout…</source>
+        <translation>Redigera layout…</translation>
     </message>
     <message>
         <location filename="../../ui/layout/section_panels.py" line="1129"/>

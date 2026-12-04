@@ -11017,6 +11017,149 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
 </context>
 <context>
+    <name>LayoutEditor</name>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="70"/>
+        <source>Edit layout</source>
+        <translation>Edita la disposició</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="88"/>
+        <source>Discard</source>
+        <translation>Descarta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="89"/>
+        <source>Done</source>
+        <translation>Finalitza</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="107"/>
+        <source>Select a complete widget row</source>
+        <translation>Selecciona una fila completa de widgets</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="91"/>
+        <source>Move the complete row, including its button</source>
+        <translation>Mou la fila completa, inclòs el botó</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="113"/>
+        <source>Move the selected row to a tab</source>
+        <translation>Mou la fila seleccionada a una pestanya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="375"/>
+        <source>Wait for the current operation to finish, or open a supported project.</source>
+        <translation>Espereu que acabi l’operació actual o obriu un projecte compatible.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Filter: {name}</source>
+        <translation>Filtra: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="562"/>
+        <source>Export: {name}</source>
+        <translation>Exporta: {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="189"/>
+        <source>The panel layout could not be saved in this project.</source>
+        <translation>No s’ha pogut desar la disposició dels plafons en aquest projecte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Combine operators</source>
+        <translation>Operadors de combinació</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>ZIP archive</source>
+        <translation>Arxiu ZIP</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="82"/>
+        <source>EDIT LAYOUT</source>
+        <translation>EDITA LA DISPOSICIÓ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="73"/>
+        <source>Edit panel layout</source>
+        <translation>Edita la disposició</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="507"/>
+        <source>{title} · button and widgets</source>
+        <translation>{title} · botó i widgets</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="91"/>
+        <source>Undo layout change</source>
+        <translation>Desfés · Edita la disposició</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="92"/>
+        <source>Redo layout change</source>
+        <translation>Refés · Edita la disposició</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="93"/>
+        <source>Discard layout edits</source>
+        <translation>Descarta · Edita la disposició</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="94"/>
+        <source>Finish editing layout</source>
+        <translation>Finalitza · Edita la disposició</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Source layer</source>
+        <translation>Capa d'origen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Layers to filter</source>
+        <translation>Capes a filtrar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Geometric predicates</source>
+        <translation>Predicats geomètrics</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="13"/>
+        <source>Buffer</source>
+        <translation>Àrea d'influència</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Layers to export</source>
+        <translation>Capes a exportar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output projection</source>
+        <translation>Projecció de l'exportació</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Styles</source>
+        <translation>Estils</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output format</source>
+        <translation>Format de sortida</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/widget_rows.py" line="14"/>
+        <source>Output folder</source>
+        <translation>Carpeta de sortida</translation>
+    </message>
+</context>
+<context>
     <name>ModelDownloadTask</name>
     <message>
         <location filename="../adapters/qgis/coverage_layers/segmentation.py" line="818"/>
@@ -11065,6 +11208,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Cancel</source>
         <translation>Cancel·la</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="465"/>
+        <source>Unfilter this tab before deleting it.</source>
+        <translation>Traieu el filtre d’aquesta pestanya abans de suprimir-la.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -15180,6 +15328,11 @@ onnxruntime ve de PyPI amb pip, el model de huggingface.co/{1}, cada fitxer veri
         <location filename="../../ui/layout/section_panels.py" line="570"/>
         <source>Open {} in its own panel</source>
         <translation>Obre {} en un tauler propi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2371"/>
+        <source>Edit panel layout…</source>
+        <translation>Edita la disposició…</translation>
     </message>
     <message>
         <location filename="../../ui/layout/section_panels.py" line="1129"/>

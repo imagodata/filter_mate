@@ -36,10 +36,11 @@ TOOLS: Dict[str, Tuple[str, ...]] = {
     POINT_CLOUD: ("zoom", "preview", "identify", "object", "value_pipette", "zone", "more", "reset"),
 }
 
-# What is never hidden: the "more" button is the way to the functions that live only in its menu (the zone and the
+# What the workstation setting never hides: the "more" button is the way to the functions that live only in its menu (the zone and the
 # value under the cursor of a raster, the target of the object detector, the shape of the zone, the QGIS tools), and
 # the one button that always stays on the rail: the rail is never empty, and a right-click on it brings the others
-# back. The other buttons only start a tool or turn a mode on, and the group each belongs to (the pipette, the
+# back. A project's shared layout editor can also recover buttons from the dock title, so its independent
+# project choices may hide this button too. The other buttons only start a tool or turn a mode on, and the group each belongs to (the pipette, the
 # classes, the ranges, the single / multiple selections...) stays usable from its own widgets.
 LOCKED: FrozenSet[str] = frozenset({"more"})
 

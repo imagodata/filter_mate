@@ -1,6 +1,7 @@
 """Project tabs use the shared controls, and remain independent of the agent."""
 import importlib
 import json
+import os
 from pathlib import Path
 import sys
 import types
@@ -8,8 +9,10 @@ from unittest.mock import Mock
 
 import pytest
 
-QtWidgets = pytest.importorskip("PyQt5.QtWidgets")
-from PyQt5 import QtCore, QtGui  # noqa: E402
+BINDING = os.environ.get("FILTERMATE_TEST_QT_BINDING", "PyQt5")
+QtWidgets = pytest.importorskip(BINDING + ".QtWidgets")
+QtCore = importlib.import_module(BINDING + ".QtCore")
+QtGui = importlib.import_module(BINDING + ".QtGui")
 
 pytestmark = pytest.mark.unit
 ROOT = Path(__file__).resolve().parents[4]
@@ -265,6 +268,8 @@ class Sections:
 @pytest.fixture
 def host(monkeypatch):
     class Project(QtCore.QObject):
+        aboutToBeCleared = QtCore.pyqtSignal()
+        removeAll = QtCore.pyqtSignal()
         cleared = QtCore.pyqtSignal()
         readProject = QtCore.pyqtSignal()
 
@@ -462,6 +467,606 @@ def test_row_drops_reject_stale_pages_busy_operations_and_readonly_projects(host
     writes = state.writes
     ctrl.move_row(ctrl._generation - 1, old, current, "m1.w1", 0)
     assert state.writes == writes
+
+
+@pytest.fixture
+def layout_editor(host, monkeypatch, request):
+    """The real Qt controls, rails and row layouts, with project storage and tasks isolated."""
+    ctrl, state, project, dock, driver = host
+    if getattr(request, "param", None) == "legacy":
+        monkeypatch.setattr(project, "aboutToBeCleared", None)
+    editor_module = importlib.import_module(PKG + ".ui.controllers.layout_editor")
+    rows_module = importlib.import_module(PKG + ".ui.layout.widget_rows")
+    rail_module = importlib.import_module(PKG + ".ui.widgets.section_rail")
+    entries = {}
+    project.readEntry = lambda scope, key, default="": (entries.get((scope, key), default), (scope, key) in entries)
+    project.writeEntry = lambda scope, key, text: (entries.__setitem__((scope, key), text) or True)
+    monkeypatch.setattr(editor_module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
+    dock.dockWidgetContents = QtWidgets.QWidget(dock)
+    outer = QtWidgets.QVBoxLayout(dock.dockWidgetContents)
+    dock.select_tabTools_index = Mock()
+    dock.launchTaskEvent = Mock()
+    dock.frame_exploring = QtWidgets.QWidget(dock.dockWidgetContents)
+    dock._icon_manager.dockwidget = dock
+    for zone in ("top", "bottom"):
+        rail = rail_module.make_rail(dock.dockWidgetContents, icons=dock._icon_manager)
+        setattr(dock._fm_sections, zone + "_rail", rail)
+        outer.addWidget(rail)
+    dock._fm_rails = [dock._fm_sections.top_rail, dock._fm_sections.bottom_rail]
+    dock._fm_sections.top_rail.set_sections(["exploring"])
+    for section, pairs in (("filtering", rows_module.FILTERING_PAIRS),
+                           ("exporting", rows_module.EXPORTING_PAIRS)):
+        page = QtWidgets.QWidget(dock.dockWidgetContents)
+        setattr(dock, section.upper(), page)
+        dock._fm_sections._pages[section] = page
+        content = QtWidgets.QHBoxLayout(page)
+        key_widget = QtWidgets.QWidget(page)
+        keys = QtWidgets.QVBoxLayout(key_widget)
+        values = QtWidgets.QVBoxLayout()
+        content.addWidget(key_widget)
+        content.addLayout(values, 1)
+        setattr(dock, "widget_" + section + "_keys", key_widget)
+        setattr(dock, "verticalLayout_" + section + "_keys", keys)
+        setattr(dock, "verticalLayout_" + section + "_values", values)
+        for n, (button_name, control_name) in enumerate(pairs):
+            button = QtWidgets.QPushButton(page)
+            button.setObjectName(button_name)
+            button.setCheckable(True)
+            button.setChecked(True)
+            setattr(dock, button_name, button)
+            keys.addWidget(button)
+            if section == "filtering" and n == 4:
+                row = QtWidgets.QHBoxLayout()
+                row.setObjectName("horizontalLayout_filtering_values_buttons")
+                control = QtWidgets.QDoubleSpinBox(page)
+                control.setValue(25)
+                setattr(dock, "horizontalLayout_filtering_values_buttons", row)
+                row.addWidget(control)
+                dock.comboBox_filtering_buffer_type = QtWidgets.QComboBox(page)
+                dock.comboBox_filtering_buffer_type.addItems(["Round", "Square"])
+                row.addWidget(dock.comboBox_filtering_buffer_type)
+                dock.mQgsSpinBox_filtering_buffer_segments = QtWidgets.QSpinBox(page)
+                dock.mQgsSpinBox_filtering_buffer_segments.setValue(8)
+                row.addWidget(dock.mQgsSpinBox_filtering_buffer_segments)
+                values.addLayout(row)
+            elif section == "exporting" and n in (4, 5):
+                row = QtWidgets.QHBoxLayout()
+                suffix = "output_folder" if n == 4 else "zip"
+                batch = QtWidgets.QCheckBox(page)
+                batch.setChecked(True)
+                setattr(dock, "checkBox_batch_exporting_" + suffix, batch)
+                row.addWidget(batch)
+                control = QtWidgets.QLineEdit(str(n), page)
+                row.addWidget(control)
+                values.addLayout(row)
+            else:
+                control = QtWidgets.QLineEdit(str(n), page)
+                values.addWidget(control)
+            control.setObjectName(control_name)
+            setattr(dock, control_name, control)
+        outer.addWidget(page)
+    dock._fm_sections.bottom_rail.set_sections(["filtering", "module_m1", "exporting"])
+    editor = editor_module.LayoutEditor(dock)
+    dock._fm_layout_editor = editor
+    yield editor, ctrl, state, project, dock, entries
+    editor.teardown()
+    del dock._fm_layout_editor
+
+
+def test_shared_editor_locks_row_buttons_and_tab_drags_outside_editing(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert not editor.editing and not entries
+    assert not dock._fm_sections.bottom_rail.takes("filtering", dock._fm_sections.bottom_rail)
+    assert not editor.move_row("filtering.buffer", "module_m1", 0)
+    assert editor.begin()
+    assert dock._fm_sections.bottom_rail.takes("filtering", dock._fm_sections.bottom_rail)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    button = dock.pushButton_checkable_filtering_buffer_value
+    was = button.isChecked()
+    QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton)
+    assert button.isChecked() == was
+    assert not dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
+    editor.finish()
+    assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
+
+
+def test_native_buffer_moves_with_its_original_button_type_segments_and_signals(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    button, spin = dock.pushButton_checkable_filtering_buffer_value, dock.mQgsDoubleSpinBox_filtering_buffer_value
+    shape, segments = dock.comboBox_filtering_buffer_type, dock.mQgsSpinBox_filtering_buffer_segments
+    said = []
+    spin.valueChanged.connect(said.append)
+    assert editor.begin()
+    assert editor.move_row("filtering.buffer", "module_m1", 0)
+    assert editor.positions()["module_m1"][0] == "filtering.buffer"
+    assert editor.rows["filtering.buffer"].owner == "filtering"
+    assert editor.rows["filtering.buffer"].button is button
+    assert editor.rows["filtering.buffer"].control.layout().itemAt(0).layout() is dock.horizontalLayout_filtering_values_buttons
+    assert spin is dock.mQgsDoubleSpinBox_filtering_buffer_value
+    assert shape is dock.comboBox_filtering_buffer_type and segments.value() == 8
+    assert button.parentWidget() is ctrl.tab("m1").keys
+    editor.finish()
+    spin.setValue(40)
+    assert said == [40] and spin.value() == 40
+    dock.launchTaskEvent.assert_not_called()
+    assert ("FilterMate", "ui_layout") in entries
+
+
+def test_layout_history_restores_row_and_button_together_without_touching_filter_state(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    original = editor.rows["filtering.buffer"].button
+    editor.move_row("filtering.buffer", "exporting", 1)
+    assert editor.host_of("filtering.buffer") == "exporting"
+    editor.undo()
+    assert editor.host_of("filtering.buffer") == "filtering"
+    assert editor.rows["filtering.buffer"].button is original
+    editor.redo()
+    assert editor.host_of("filtering.buffer") == "exporting"
+    editor.abandon()
+    assert not editor.editing and editor.host_of("filtering.buffer") == "filtering"
+    assert editor.rows["filtering.buffer"].button is original
+    assert not state.data[0]["applied"]
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_custom_row_keeps_its_original_layer_values_and_owner_when_shown_in_filtering(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    tab = ctrl.tab("m1")
+    control, button = tab.control("m1.w2"), tab._views["m1.w2"][0]
+    control.low.setValue(4)
+    control.flush()
+    editor.begin()
+    editor.move_row("m1.w2", "filtering", 0)
+    editor.finish()
+    assert control is tab.control("m1.w2")
+    assert control.low.value() == 4
+    assert button.parentWidget() is dock.widget_filtering_keys
+    control.low.setValue(7)
+    control.flush()
+    assert state.data[0]["rows"][1]["low"] == 7
+    assert editor.host_of("m1.w2") == "filtering"
+    assert editor.rows["m1.w2"].owner == "module_m1"
+
+
+def test_mixed_tab_order_is_saved_and_survives_module_metadata_updates(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    dock._fm_sections.bottom_rail.move("module_m1", 0)
+    editor.sections_changed()
+    ctrl.rename("m1", "Renamed")
+    assert dock._fm_sections.bottom_rail.sections() == ["module_m1", "filtering", "exporting"]
+    stored = json.loads(entries[("FilterMate", "ui_layout")])
+    assert stored["rails"]["bottom"] == ["module_m1", "filtering", "exporting"]
+
+
+def test_module_stack_change_saves_the_resulting_panel_membership(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    groups = [["module_m1"]]
+    dock._fm_panels = types.SimpleNamespace(groups=lambda: tuple(tuple(group) for group in groups))
+    change = dock._fm_sections.change_section
+
+    def move_section(key, **options):
+        # DockSections.change_section brings a detached page home before moving
+        # it between stacks. Its panel membership is an output of that change.
+        groups.clear()
+        return change(key, **options)
+
+    monkeypatch.setattr(dock._fm_sections, "change_section", move_section)
+    editor.begin()
+    ctrl.move("m1", "top")
+    assert editor.capture()["panels"] == []
+    assert editor._state["panels"] == []
+    assert json.loads(entries[("FilterMate", "ui_layout")])["panels"] == []
+    assert "module_m1" in editor._state["rails"]["top"]
+    assert "module_m1" not in editor._state["rails"]["bottom"]
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_project_reload_restores_portals_and_exits_editing_without_business_actions(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    button = dock.pushButton_checkable_filtering_buffer_value
+    editor.move_row("filtering.buffer", "module_m1", 0)
+    project.readProject.emit()
+    assert not editor.editing
+    assert editor.host_of("filtering.buffer") == "module_m1"
+    assert editor.rows["filtering.buffer"].button is button
+    assert button.parentWidget() is ctrl.tab("m1").keys
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_next_project_does_not_inherit_the_previous_projects_row_placement(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    editor.move_row("filtering.buffer", "module_m1", 0)
+    entries.clear()
+    state.data = [module()]
+    project.readProject.emit()
+    assert not editor.editing and editor.host_of("filtering.buffer") == "filtering"
+    assert not entries
+
+
+def test_empty_project_does_not_inherit_native_rail_order_from_the_previous_project(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    dock._fm_sections.bottom_rail.move("exporting", 0)
+    editor.sections_changed()
+    entries.clear()
+    state.data = []
+    project.readProject.emit()
+    assert dock._fm_sections.bottom_rail.sections() == ["filtering", "exporting"]
+    assert not entries and not editor.history.undo_stack
+
+
+def test_future_project_layout_refuses_editing_and_is_never_overwritten(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    entries[("FilterMate", "ui_layout")] = '{"version":42,"data":"future"}'
+    project.readProject.emit()
+    assert not editor.begin()
+    assert entries[("FilterMate", "ui_layout")] == '{"version":42,"data":"future"}'
+
+
+def test_editing_blocks_module_execution_and_applied_tab_deletion(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    state.data[0]["applied"] = {"L": {"print": "before", "conditions": ["n > 1"]}}
+    editor.begin()
+    assert ctrl.run("m1", "filter") is None
+    assert ctrl.run("m1", "unfilter") is None
+    with pytest.raises(model.ModuleError, match="Unfilter this tab"):
+        ctrl.delete("m1")
+    assert state.data[0]["applied"]["L"]["print"] == "before"
+
+
+def test_native_context_actions_bypass_the_custom_tabs_dispatch_explicitly(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    context = importlib.import_module(PKG + ".ui.layout.action_context")
+    ctrl.section_opened("module_m1")
+    dock.launchTaskEvent.side_effect = lambda *_: context.active_module_id(dock)
+    editor.begin()
+    editor.move_row("filtering.buffer", "module_m1", 0)
+    editor.finish()
+    observed = []
+    dock.launchTaskEvent.side_effect = lambda *_: observed.append(context.active_module_id(dock))
+    editor.invoke("filtering", "filter")
+    assert observed == [None] and editor._context is None
+
+
+def test_export_folder_keeps_its_batch_checkbox_and_receives_an_explicit_export_action(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    batch, path = dock.checkBox_batch_exporting_output_folder, dock.lineEdit_exporting_output_folder
+    path.setText("/tmp/deliverable.gpkg")
+    editor.begin()
+    editor.move_row("exporting.folder", "module_m1", 0)
+    editor.finish()
+    holder = editor.rows["exporting.folder"].holder
+    assert holder.isAncestorOf(batch) and holder.isAncestorOf(path)
+    assert batch.isChecked() and path.text() == "/tmp/deliverable.gpkg"
+    assert ctrl.tab("m1").findChild(QtWidgets.QPushButton, "pushButton_layout_context_exporting_export") is not None
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_layout_preserves_the_source_chooser_lent_to_exploring_when_filtering_is_off(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    source = editor.rows["filtering.source"]
+    lent = QtWidgets.QWidget(dock.frame_exploring)
+    line = QtWidgets.QHBoxLayout(lent)
+    line.addWidget(source.button)
+    line.addWidget(dock.comboBox_filtering_current_layer)
+    dock._fm_sections._source_row = lent
+    editor.sync()
+    editor.move_row("filtering.buffer", "exporting", 0)
+    assert source.button.parentWidget() is lent
+    assert dock.comboBox_filtering_current_layer.parentWidget() is lent
+    assert not editor.move_row("filtering.source", "exporting", 0)
+    editor._start_drag("filtering.source")
+    assert not editor._dragging
+    assert not editor.handle_widget_command("up", "filtering.source")
+    dock._fm_sections._source_row = None
+    source.control.layout().addWidget(dock.comboBox_filtering_current_layer)
+    editor.sync()
+    assert source.button.parentWidget() is dock.widget_filtering_keys
+    assert editor.host_of("filtering.source") == "filtering"
+
+
+def test_a_single_section_drag_is_one_layout_undo_even_with_metadata_changes(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    before = editor._snapshot()
+    editor.section_drag_started()
+    dock._fm_sections.bottom_rail.move("module_m1", 0)
+    editor.sections_changed()
+    ctrl.rename("m1", "Dragged tab")
+    editor.section_drag_finished()
+    assert len(editor.history.undo_stack) == 1
+    editor.undo()
+    assert editor._snapshot() == before
+
+
+def test_failed_project_write_keeps_editing_open_with_a_visible_error(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    editor.move_row("filtering.buffer", "exporting", 0)
+    assert editor._save_error and editor.mode_label.text() == editor._save_error
+    editor.toggle.click()
+    assert editor.editing and editor.toggle.isChecked()
+    assert not editor.finish()
+    assert not entries
+
+
+def test_failed_discard_stays_open_until_the_restored_layout_is_saved(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    editor.move_row("filtering.buffer", "exporting", 0)
+    saved = entries.copy()
+    write = project.writeEntry
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    assert editor.abandon() is False
+    assert editor.editing and editor.toggle.isChecked()
+    assert editor.host_of("filtering.buffer") == "filtering"
+    assert editor.mode_label.text() == editor._save_error and editor._save_error
+    assert entries == saved
+    monkeypatch.setattr(project, "writeEntry", write)
+    assert editor.finish() and not editor.editing
+    assert json.loads(entries[("FilterMate", "ui_layout")])["rows"] == {}
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_project_switch_during_a_section_drag_cancels_its_late_detachment(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    rail = dock._fm_sections.bottom_rail
+    detached = Mock()
+    rail.dropped_out.connect(detached)
+    catcher = types.SimpleNamespace(watch=Mock(), unwatch=Mock(), deleteLater=Mock(),
+                                    place=QtCore.QPoint(100, 100))
+    monkeypatch.setattr(rail, "catcher", lambda *_: catcher)
+    cancelled = Mock()
+    monkeypatch.setattr(QtGui.QDrag, "cancel", cancelled)
+
+    def switch_project(_drag, _action):
+        project.readProject.emit()
+
+    monkeypatch.setattr(QtGui.QDrag, "exec", switch_project)
+    rail._drag(rail.chip("module_m1"))
+    cancelled.assert_called_once_with()
+    detached.assert_not_called()
+    assert not entries and not editor.editing and not rail._row_timer.isActive()
+    assert not editor.history.undo_stack
+    catcher.unwatch.assert_called_once_with()
+    catcher.deleteLater.assert_called_once_with()
+
+
+def test_removing_a_destination_returns_native_and_custom_guests_to_their_owners(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    ctrl.create("Destination")
+    native = editor.rows["filtering.buffer"]
+    custom = ctrl.tab("m1").control("m1.w2")
+    editor.move_row(native.key, "module_m2", 0)
+    editor.move_row("m1.w2", "module_m2", 1)
+    ctrl.delete("m2")
+    _APP.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    assert native.button.parentWidget() is dock.widget_filtering_keys
+    assert editor.host_of(native.key) == "filtering"
+    assert editor.host_of("m1.w2") == "module_m1"
+    assert ctrl.tab("m1").control("m1.w2") is custom
+    assert native.control.isAncestorOf(dock.comboBox_filtering_buffer_type)
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_driver_refresh_keeps_a_borrowed_row_attached_to_its_visual_destination(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    editor.move_row("m1.w2", "exporting", 0)
+    editor.finish()
+    control = ctrl.tab("m1").control("m1.w2")
+    ctrl.tab("m1").set_widgets(ctrl.tab("m1").widgets())
+    assert ctrl.tab("m1").control("m1.w2") is control
+    assert editor.host_of("m1.w2") == "exporting"
+    assert editor.rows["m1.w2"].button.parentWidget() is dock.widget_exporting_keys
+
+
+def test_early_indicator_reset_cannot_write_old_layout_into_the_next_project(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    editor.move_row("filtering.buffer", "module_m1", 0)
+    entries.clear()
+    editor.before_project_change()  # WidgetsDriver is connected before ModulesController.
+    ctrl.tab("m1").set_widgets(ctrl.tab("m1").widgets())
+    assert not entries
+    project.readProject.emit()
+    assert editor.host_of("filtering.buffer") == "filtering" and not entries
+
+
+@pytest.mark.parametrize("layout_editor", ["modern", "legacy"], indirect=True)
+def test_project_clear_is_guarded_before_layer_removal_refreshes_old_hosts(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    editor.move_row("filtering.buffer", "module_m1", 0)
+    editor.set_exploring_tools("vector", ["zoom"])
+    old_tab = ctrl.tab("m1")
+    getattr(project, editor._early_project_signal).emit()
+    # QGIS clears custom entries, then removes layers: the driver can refresh an
+    # old tab before cleared/readProject tells ModulesController to replace it.
+    entries.clear()
+    state.data = []
+    old_tab.set_widgets(old_tab.widgets())
+    assert not entries
+    project.cleared.emit()
+    assert not entries and editor.exploring_hidden("vector") is None
+    assert editor.host_of("filtering.buffer") == "filtering"
+    dock.launchTaskEvent.assert_not_called()
+
+
+@pytest.mark.parametrize("layout_editor", ["legacy"], indirect=True)
+def test_legacy_remove_all_layers_releases_its_guard_without_a_project_switch(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.begin()
+    editor.move_row("filtering.buffer", "module_m1", 0)
+    project.removeAll.emit()
+    assert editor._project_changing
+    _APP.processEvents()
+    assert not editor._project_changing and not editor.editing
+    assert editor.host_of("filtering.buffer") == "module_m1"
+    assert editor.begin()
+    dock.launchTaskEvent.assert_not_called()
+
+
+@pytest.fixture
+def exploring_editor(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    choices = importlib.import_module(PKG + ".ui.controllers.exploring_tool_choice")
+    extras = importlib.import_module(PKG + ".ui.controllers.coverage_dock_extras")
+    layout_module = importlib.import_module(PKG + ".ui.layout.mockup_layout")
+    rail = dock.widget_exploring_keys = QtWidgets.QWidget(dock.frame_exploring)
+    column = dock.verticalLayout_exploring_content = QtWidgets.QVBoxLayout(rail)
+    for key, name in choices.BUTTONS["vector"].items():
+        button = QtWidgets.QPushButton(key, rail)
+        button.setObjectName(name)
+        button.setCheckable(key in choices.MODES)
+        button.setChecked(key in choices.MODES)
+        button.setVisible(True)
+        setattr(dock, name, button)
+        column.addWidget(button)
+    policy = types.SimpleNamespace(dockwidget=dock, _rail_kind="vector", _connect_rail_menu=Mock(),
+                                   _guarded=lambda fn, *args: fn(*args), _put_tool_down=Mock())
+    policy._tool_button = lambda name: getattr(dock, name, None)
+    policy.hidden_tools = types.MethodType(extras.CoverageDockExtras.hidden_tools, policy)
+    dock.apply_exploring_tools = types.MethodType(extras.CoverageDockExtras.apply_tool_choice, policy)
+    dock._fm_rail_spreader = layout_module._RailSpreader(rail, column, dock)
+    yield editor, ctrl, state, project, dock, entries, choices, policy
+
+
+def test_exploring_button_choice_preserves_toggle_modes_and_filter_criteria(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    linked = dock.pushButton_checkable_exploring_linking_widgets
+    followed = dock.pushButton_checkable_exploring_tracking
+    said = []
+    linked.toggled.connect(said.append)
+    editor.begin()
+    assert editor.set_exploring_tools("vector", ["link", "follow", "zoom"])
+    assert linked.isHidden() and followed.isHidden() and dock.pushButton_exploring_zoom.isHidden()
+    assert linked.isChecked() and followed.isChecked() and not said
+    dock.launchTaskEvent.assert_not_called()
+    assert not state.data[0]["applied"]
+    editor.undo()
+    assert not linked.isHidden() and linked.isChecked() and not said
+
+
+def test_exploring_buttons_can_all_be_hidden_and_recovered_from_the_shared_editor(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    editor.begin()
+    names = choices.tools.tools_of("vector")
+    editor.set_exploring_tools("vector", names)
+    assert all(getattr(dock, name).isHidden() for name in choices.BUTTONS["vector"].values())
+    assert editor.toggle.isEnabled()
+    dialog = editor.show_exploring_tools()
+    zoom = next(editor._tool_list.item(i) for i in range(editor._tool_list.count())
+                if editor._tool_list.item(i).data(QtCore.Qt.ItemDataRole.UserRole) == "zoom")
+    zoom.setCheckState(QtCore.Qt.CheckState.Checked)
+    assert not dock.pushButton_exploring_zoom.isHidden()
+    assert dialog.windowModality() == QtCore.Qt.WindowModality.NonModal
+
+
+def test_exploring_order_is_applied_to_the_original_buttons_and_is_undoable(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    original = dock.pushButton_exploring_reset_layer_properties
+    editor.begin()
+    editor.set_exploring_tools("vector", [], ["reset", "identify", "zoom"])
+    buttons = [dock.verticalLayout_exploring_content.itemAt(i).widget()
+               for i in range(dock.verticalLayout_exploring_content.count())
+               if dock.verticalLayout_exploring_content.itemAt(i).widget() is not None]
+    assert buttons[0] is original
+    editor.undo()
+    buttons = [dock.verticalLayout_exploring_content.itemAt(i).widget()
+               for i in range(dock.verticalLayout_exploring_content.count())
+               if dock.verticalLayout_exploring_content.itemAt(i).widget() is not None]
+    assert buttons[0] is dock.pushButton_exploring_zoom
+
+
+def test_project_exploring_choices_reopen_without_changing_their_toggle_states(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    editor.begin()
+    editor.set_exploring_tools("vector", ["link", "zoom"])
+    editor.set_exploring_tools("raster", ["preview", "pipette"])
+    editor.finish()
+    project.readProject.emit()
+    assert not editor.editing and dock.pushButton_exploring_zoom.isHidden()
+    assert dock.pushButton_checkable_exploring_linking_widgets.isChecked()
+    assert editor.exploring_hidden("raster") == {"preview", "pipette"}
+    assert editor.exploring_hidden("point_cloud") is None
+    dock.launchTaskEvent.assert_not_called()
+
+
+@pytest.mark.parametrize("kind", ["vector", "raster", "point_cloud"])
+def test_exploring_order_and_visibility_are_independent_for_each_kind(exploring_editor, kind):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    editor.begin()
+    order = list(reversed(choices.tools.tools_of(kind)))
+    editor.set_exploring_tools(kind, ["zoom", "more"], order)
+    stored = json.loads(entries[("FilterMate", "ui_layout")])
+    assert stored["exploring"][kind]["order"] == order
+    assert set(stored["exploring"][kind]["hidden"]) == {"zoom", "more"}
+    for other in ("vector", "raster", "point_cloud"):
+        if other != kind:
+            assert editor.exploring_hidden(other) is None
+    editor.undo()
+    assert editor.exploring_hidden(kind) is None
+    editor.redo()
+    project.readProject.emit()
+    assert editor.exploring_order(kind) == order
+    assert editor.exploring_hidden(kind) == {"zoom", "more"}
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_hiding_a_map_tool_calls_the_existing_cleanup_before_hiding_its_button(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    zone = dock.pushButton_checkable_exploring_vector_zone
+    editor.begin()
+    policy._put_tool_down.side_effect = lambda kind, key, button: (
+        None if not button.isHidden() else pytest.fail("Map tool hidden before cleanup"))
+    editor.set_exploring_tools("vector", ["zone", "link", "follow"])
+    policy._put_tool_down.assert_called_once_with("vector", "zone", zone)
+    assert zone.isHidden()
+    assert dock.pushButton_checkable_exploring_linking_widgets.isChecked()
+    assert dock.pushButton_checkable_exploring_tracking.isChecked()
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_discarding_edits_restores_exploring_buttons_and_closes_the_chooser(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    editor.begin()
+    dialog = editor.show_exploring_tools()
+    editor.set_exploring_tools("vector", ["zoom"])
+    editor.abandon()
+    assert dialog.isHidden() and not dock.pushButton_exploring_zoom.isHidden()
+    assert editor.exploring_hidden("vector") is None
+
+
+def test_undo_updates_the_open_exploring_chooser(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    editor.show_exploring_tools()
+    first = editor._tool_list.item(0)
+    name = first.data(QtCore.Qt.ItemDataRole.UserRole)
+    first.setCheckState(QtCore.Qt.CheckState.Unchecked)
+    assert name in editor.exploring_hidden("vector")
+    editor.undo()
+    assert editor._tool_list.item(0).checkState() == QtCore.Qt.CheckState.Checked
+    assert editor.exploring_hidden("vector") is None
+
+
+def test_switching_project_does_not_inherit_the_previous_exploring_buttons(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    editor.begin()
+    dialog = editor.show_exploring_tools()
+    editor.set_exploring_tools("vector", ["zoom"])
+    entries.clear()
+    project.readProject.emit()
+    assert dialog.isHidden() and not dock.pushButton_exploring_zoom.isHidden()
+    assert not entries and editor.exploring_hidden("vector") is None
 
 
 def test_drop_waits_for_the_drag_to_finish_before_a_source_button_can_be_retired(host, monkeypatch):

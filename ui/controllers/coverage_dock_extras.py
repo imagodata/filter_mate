@@ -1050,7 +1050,13 @@ class CoverageDockExtras(QObject):
         """Names (core/domain/exploring_tools.py) of the buttons the user hid on the rail of a layer kind (the one
         shown by default); nothing when the configuration has no such setting."""
         from ...core.domain.exploring_tools import hidden_in_config
-        return hidden_in_config(getattr(self.dockwidget, 'CONFIG_DATA', None), kind_value or self._rail_kind)
+        kind = kind_value or self._rail_kind
+        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
+        if editor is not None:
+            hidden = editor.exploring_hidden(kind)
+            if isinstance(hidden, frozenset):
+                return hidden
+        return hidden_in_config(getattr(self.dockwidget, 'CONFIG_DATA', None), kind)
 
     def _tool_button(self, name: str) -> Any:
         return self._tools.get(name) or getattr(self.dockwidget, name, None)
@@ -1100,10 +1106,11 @@ class CoverageDockExtras(QObject):
         """Right-click on the rail: the tools it can show for this kind of layer, one check box each."""
         from qgis.PyQt.QtWidgets import QMenu
         from ...core.domain import exploring_tools as choice
-        from .exploring_tool_choice import labels, menu_title
+        from .exploring_tool_choice import labels, menu_title, project_labels
         kind = self._rail_kind
         hidden = self.hidden_tools(kind)
-        words = labels(kind)
+        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
+        words = project_labels(kind) if editor is not None else labels(kind)
         menu = QMenu(rail)
         from ..widgets.bubble_menu import CURSOR, bubble
         bubble(menu, CURSOR)  # the bubble of the menus of FilterMate
@@ -1114,7 +1121,7 @@ class CoverageDockExtras(QObject):
             action = menu.addAction(words.get(key, key))
             action.setCheckable(True)
             action.setChecked(key not in hidden)
-            if key in choice.LOCKED:
+            if key in choice.LOCKED and editor is None:
                 action.setEnabled(False)  # always on: it keeps the rail from being empty
             else:
                 action.triggered.connect(lambda checked=False, k=key: self.set_tool_shown(kind, k, bool(checked)))
@@ -1132,6 +1139,11 @@ class CoverageDockExtras(QObject):
             hidden.discard(key)
         else:
             hidden.add(key)
+        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
+        if editor is not None:
+            if not editor.begin():
+                return False
+            return editor.set_exploring_tools(kind, hidden)
         manager = getattr(self.dockwidget, '_config_model_manager', None)
         apply_settings = getattr(manager, 'apply_settings', None)
         if apply_settings is None:

@@ -2108,6 +2108,9 @@ class SectionPanels:
 
     def _remember(self) -> None:
         _save(remembered(self.groups(), _saved(), self._present()))
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.sections_changed()
 
     def _bars(self) -> Any:
         manager = getattr(self._dock, "_action_bar_manager", None)
@@ -2315,6 +2318,8 @@ class SectionPanels:
         except RuntimeError:
             return
         self._remember()
+        if getattr(self._dock, "_fm_layout_editor", None) is not None:
+            return  # The project layout keeps the interleaved order of native and custom tabs.
         modules = getattr(self._dock, "_fm_modules", None)
         if modules is not None:
             modules.reorder(order)
@@ -2360,6 +2365,13 @@ class SectionPanels:
         """The menu of the section ``key`` (on its chip, on the title of its panel): separate, group, merge. None
         when it would be empty."""
         from qgis.PyQt.QtWidgets import QMenu
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and not editor.editing:
+            menu = QMenu(parent)
+            action = menu.addAction(_tr("Edit panel layout…"))
+            action.setObjectName("action_section_edit_layout")
+            action.triggered.connect(lambda _checked=False: editor.begin())
+            return menu
         entries = [(command, name) for command, name in menu_entries(key, self.groups(), self._present())
                    if command not in ("detach", "group") or key in self._home or self.can_detach(key)]
         if not entries:
@@ -2384,6 +2396,12 @@ class SectionPanels:
                 texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
                 runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
         menu = QMenu(parent)
+        if editor is not None and key == "exploring":
+            from ..controllers.exploring_tool_choice import menu_title
+            tools_action = menu.addAction(menu_title())
+            tools_action.setObjectName("action_section_exploring_tools")
+            tools_action.triggered.connect(lambda _checked=False: editor.show_exploring_tools())
+            menu.addSeparator()
         parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2,
                  "configure": 3, "duplicate": 3, "rename": 3, "move": 3, "delete": 3}
         before = None

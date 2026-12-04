@@ -112,6 +112,8 @@ class ModuleTab(QWidget):
         return self._module["id"]
 
     def accepts_row(self, source, row_id):
+        if getattr(self, "_layout_editor", None) is not None:
+            return False  # The shared editor moves native and custom rows without changing their owner.
         return bool(callable(self.row_acceptor) and self.row_acceptor(source, row_id))
 
     def retire(self):
@@ -124,6 +126,9 @@ class ModuleTab(QWidget):
         return False
 
     def in_view(self):
+        editor = getattr(self, "_layout_editor", None)
+        if editor is not None and editor.owner_in_view(self.host_id()):
+            return True
         return self.isVisible() and not self.visibleRegion().isEmpty()
 
     def widgets(self):
@@ -148,15 +153,17 @@ class ModuleTab(QWidget):
                 control.flush()
 
     def _configure(self, *_args):
-        editing = self.configure.isChecked()
-        self.configure.setVisible(editing)
-        self._edit_header.setVisible(editing)
+        editor = getattr(self, "_layout_editor", None)
+        editing = editor.editing if editor is not None else self.configure.isChecked()
+        self.configure.setVisible(editing and editor is None)
+        self._edit_header.setVisible(editing and editor is None)
         for view in self._views.values():
             tools = view[3].findChild(QWidget, "widget_module_row_tools")
             if tools is not None:
                 tools.setVisible(editing)
-        self.empty.setVisible(not self._rows)
-        self.add_widget.setVisible(editing or not self._rows)
+        has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
+        self.empty.setVisible(not has_rows)
+        self.add_widget.setVisible(editing or not has_rows)
         self._aligner.reset()
 
     def apply_row_layout(self, mode=None, force=False):
@@ -306,6 +313,18 @@ class ModuleTab(QWidget):
         holder.deleteLater()
 
     def set_widgets(self, rows):
+        editor = getattr(self, "_layout_editor", None)
+        managed = (editor is not None and not editor.closed and not editor.restoring
+                   and not editor._updating_modules and not editor._project_changing)
+        if managed:
+            editor.before_modules_change()
+        try:
+            self._set_widgets(rows)
+        finally:
+            if managed:
+                editor.modules_changed()
+
+    def _set_widgets(self, rows):
         order = tuple(row["id"] for row in rows)
         availability = tuple(self.layer_resolver is None or kinds.get(row.get("kind")) is None
                              or self.layer_resolver(row) is not None for row in rows)
