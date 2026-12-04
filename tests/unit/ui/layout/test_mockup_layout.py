@@ -51,9 +51,8 @@ def test_rail_order_is_shared_by_the_three_layer_kinds():
     more, reset = 'pushButton_exploring_{}_more', 'pushButton_exploring_reset_layer_properties'
     tool = 'pushButton_checkable_exploring_{}'
     # layout order of the dock: the .ui buttons, then the kind tools inserted after the link button
-    vector = _rail(identify, zoom, eye, tool.format('tracking'), tool.format('linking_widgets'),
-                   tool.format('vector_zone'), more.format('vector'), reset)
-    assert vector == [zoom, eye, identify, tool.format('tracking'), tool.format('vector_zone'),
+    vector = _rail(identify, zoom, eye, tool.format('tracking'), tool.format('linking_widgets'), more.format('vector'), reset)
+    assert vector == [zoom, eye, identify, tool.format('tracking'),
                       tool.format('linking_widgets'), more.format('vector'), reset]
     raster = _rail(zoom, eye, tool.format('raster_pipette'), tool.format('raster_detector'),
                    tool.format('raster_similar'), tool.format('raster_link'), more.format('raster'), reset)

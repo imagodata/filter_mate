@@ -38,7 +38,7 @@ set_exploring does what a hand does on the panel: it shows a layer in EXPLORING,
 off, presses zoom or identify. Use it when the user wants to look, pick or choose on the map themselves:
 
 - "let me pick the buildings on the map": the layer in EXPLORING, current_exploring_groupbox multiple_selection
-  (set_layer_options), then zone on (a shape drawn selects);
+  (set_layer_options), then sync on to activate rectangle selection;
 - "which pixels look like this field": the raster, pipette on: the next click on the map picks; detector for the
   object clicked, similar for the objects like it;
 - "points of this class": the point cloud, identify on (class pipette), value_pipette for a value of an attribute;
@@ -46,9 +46,8 @@ off, presses zoom or identify. Use it when the user wants to look, pick or choos
 
 The buttons of the rail, by kind of layer (tools: on or off; press: once):
 
-- vector: sync (what is chosen in its lists is selected on the map, and the other way round: it replaces the selection
-  of the map), follow (the map goes to what is chosen), zone (a shape
-  drawn selects), link (single and multiple selections together); press zoom, identify;
+- vector: sync (activates rectangle selection and synchronizes the map and the lists), follow (the map goes to
+  what is chosen), link (single and multiple selections together); press zoom, identify;
 - raster: preview (the pixels outside the selection hidden), pipette (pixels like the one clicked), detector (the
   object clicked), similar (objects like it), link (the style follows the range); press zoom;
 - point cloud: preview (only the points kept shown), identify (class pipette), object, value_pipette, zone; press zoom.

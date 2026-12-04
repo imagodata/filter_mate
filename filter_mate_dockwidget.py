@@ -3214,7 +3214,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         )
         logger.debug("✓ Connected pushButton_exploring_reset_layer_properties.clicked DIRECTLY")
 
-        # IS_SELECTING: Activate selection tool on canvas + sync features
+        # IS_SELECTING: synchronize features, or toggle the coverage preview.
         btn_selecting = self.pushButton_checkable_exploring_selecting
         try:
             btn_selecting.toggled.disconnect()
@@ -3235,7 +3235,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     logger.info(f"  → Synced is_selecting to button state: {current_button_state}")
 
         def _on_selecting_toggled(checked):
-            """Handle IS_SELECTING toggle - activate selection tool + sync features."""
+            """Update selection sync independently of the explicit click that arms the map tool."""
             if not self._is_layer_valid():
                 return
             # FilterMate 5: raster / point cloud preview (no feature selection).
@@ -5214,9 +5214,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         logger.info(f"🔍 exploring_select_features: START (groupbox={self.current_exploring_groupbox})")
 
-        # STEP 1: make the layer the active one so the QGIS selection tools act on it.
-        # 2026-10-21: the rectangle selection tool is no longer forced on the canvas: IS_SELECTING only
-        # keeps the layer selection and the widgets in sync, the user picks the map tool.
+        # Make the layer active for QGIS selection tools. Only an explicit click arms the rectangle tool.
         try:
             self.iface.setActiveLayer(self.current_layer)
         except Exception as e:

@@ -21,7 +21,7 @@ ON, OFF, PRESS, HIDDEN, UNAVAILABLE = "on", "off", "press", "hidden", "unavailab
 
 # The buttons that stay down: a mode of the layer (sync, follow, link, preview) or a tool on the map.
 TOGGLES: Dict[str, Tuple[str, ...]] = {
-    VECTOR: ("sync", "follow", "zone", "link"),
+    VECTOR: ("sync", "follow", "link"),
     RASTER: ("preview", "pipette", "detector", "similar", "link"),
     POINT_CLOUD: ("preview", "identify", "object", "value_pipette", "zone"),
 }
@@ -88,6 +88,8 @@ def check_request(kind: str, tools: Any, press: Any, states: Mapping[str, str],
         return {}, ["press: a list of names"]
     wanted: Dict[str, bool] = {}
     for name, value in tools.items():
+        if kind == VECTOR and name == "zone":
+            name = "sync"  # requests saved before the controls were combined
         if name in actions_of(kind):
             problems.append(f"{name}: it runs once: name it in press")
         elif name in NOT_DRIVEN and name in tools_of(kind):
@@ -96,6 +98,8 @@ def check_request(kind: str, tools: Any, press: Any, states: Mapping[str, str],
             problems.append(_not_a_tool(kind, name))
         elif not isinstance(value, bool):
             problems.append(f"{name}: true or false")
+        elif name in wanted and wanted[name] != value:
+            problems.append(f"{name}: conflicting choices for sync and zone")
         else:
             wanted[name] = value
     on_map = [name for name in toggles_of(kind) if wanted.get(name) and name in MAP_TOOLS]

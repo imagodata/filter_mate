@@ -131,11 +131,9 @@ class TestTools:
                                                    "pushButton_checkable_exploring_point_cloud_zone",
                                                    "pushButton_exploring_point_cloud_more"]
 
-    def test_vector_rail_adds_the_zone_and_more(self):
-        assert extras.tools_for("vector") == ["pushButton_checkable_exploring_vector_zone",
-                                              "pushButton_exploring_vector_more"]
-        assert extras.VECTOR_ZONE_BUTTON in extras.ZONE_BUTTONS
-        assert set(extras.ZONE_COLORS) == {"vector", "raster", "point_cloud"}
+    def test_vector_rail_adds_only_more_to_the_shared_controls(self):
+        assert extras.tools_for("vector") == ["pushButton_exploring_vector_more"]
+        assert set(extras.ZONE_COLORS) == {"raster", "point_cloud"}
 
     def test_the_rails_have_about_the_same_size(self):
         shared_raster = 3  # zoom, preview, reset (Identify hidden)
@@ -144,7 +142,7 @@ class TestTools:
         raster = shared_raster + len(extras.tools_for("raster"))
         point_cloud = shared_point_cloud + len(extras.tools_for("point_cloud"))
         vector = shared_vector + len(extras.tools_for("vector"))
-        assert raster == 8 and point_cloud == 8 and vector == 8
+        assert raster == 8 and point_cloud == 8 and vector == 7
 
     def test_detector_has_its_own_icon(self):
         assert extras.ICON_DETECTOR.strip().startswith("<") and extras.ICON_DETECTOR != extras.ICON_PIPETTE
@@ -458,14 +456,14 @@ class TestRangeLinkedToStyle:
     def test_vector_rail_buttons_are_built_without_a_raster_shown_first(self, dock_extras, monkeypatch):
         dock = dock_extras.dock
         dock._tools = {}
-        zone = types.SimpleNamespace(visible=False, setVisible=lambda visible: setattr(zone, "visible", visible))
+        more = types.SimpleNamespace(visible=False, setVisible=lambda visible: setattr(more, "visible", visible))
 
         def build():
-            dock._tools = {extras.VECTOR_ZONE_BUTTON: zone}
+            dock._tools = {"pushButton_exploring_vector_more": more}
 
         monkeypatch.setattr(dock, "_build_tools", build)
         dock.show_vector(None)
-        assert zone.visible is True
+        assert more.visible is True
 
     def test_closed_project_forgets_every_style(self, dock_extras):
         self._link_r1(dock_extras)
@@ -787,6 +785,9 @@ class RailButton:
     def setVisible(self, visible):
         self.visible = bool(visible)
 
+    def setToolTip(self, text):
+        self.tooltip = text
+
     def isCheckable(self):
         return self.checkable
 
@@ -810,6 +811,7 @@ def rail(dock_extras):
     tools of the additions, all shown."""
     from fm_cov_extras_test.ui.controllers.exploring_tool_choice import BUTTONS
     dock = dock_extras.dock
+    dock.tr = lambda text: text
     dock.dockwidget.CONFIG_DATA = _config()
     names = {name for table in BUTTONS.values() for name in table.values()}
     buttons = {name: RailButton() for name in sorted(names)}
@@ -845,7 +847,7 @@ class TestToolChoiceTable:
 
     def test_the_object_names_are_those_of_the_additions(self):
         from fm_cov_extras_test.ui.controllers.exploring_tool_choice import BUTTONS
-        assert BUTTONS["vector"]["zone"] == extras.VECTOR_ZONE_BUTTON
+        assert "zone" not in BUTTONS["vector"]
         assert BUTTONS["point_cloud"]["object"] == extras.PC_OBJECT_BUTTON
         assert BUTTONS["vector"]["link"] == extras.VECTOR_LINK_BUTTON
         assert BUTTONS["vector"]["sync"] == extras.VECTOR_SELECT_BUTTON
@@ -918,9 +920,9 @@ class TestApplyToolChoice:
         monkeypatch.setattr(extras.CoverageDockExtras, "_watch_strip_panels", lambda self: None)
         monkeypatch.setattr(extras.CoverageDockExtras, "schedule_strip", lambda self: None)
         monkeypatch.setattr(extras.CoverageDockExtras, "_watch_panel", lambda self: None)
-        rail.dock.dockwidget.CONFIG_DATA = _config(vector="zone")
+        rail.dock.dockwidget.CONFIG_DATA = _config(vector="zone, follow")
         rail.dock.show_vector(None)
-        assert rail.dock._rail_kind == "vector" and _hidden_keys(rail, "vector") == {"zone"}
+        assert rail.dock._rail_kind == "vector" and _hidden_keys(rail, "vector") == {"follow"}
 
 
 class TestToolsPutDown:
@@ -1060,45 +1062,61 @@ class TestSetToolShown:
         assert rail.dock.set_tool_shown("vector", "zoom", False) is False
 
 
-class TestNothingTurnsAHiddenModeOn:
-    """Sync hidden: the zone of a vector layer and "Select on the map" of the "more" menu no longer turn it on."""
+class TestVectorSelectionControl:
 
     @pytest.fixture
-    def vector(self, rail, monkeypatch):
-        core = sys.modules["qgis.core"]
-        monkeypatch.setattr(core, "QgsGeometry", MagicMock(), raising=False)
-        monkeypatch.setattr(core, "QgsFeatureRequest", MagicMock(), raising=False)
+    def vector(self, rail):
         dock = rail.dock
         dock.tr = lambda text, *_args: text
         sync = rail.buttons["pushButton_checkable_exploring_selecting"]
-        layer = types.SimpleNamespace(getFeatures=lambda request: [], selectByIds=lambda ids: layer.selected.append(ids),
-                                      selected=[], crs=lambda: None)
+        layer = types.SimpleNamespace(id=lambda: "roads", isSpatial=lambda: True)
         dock.dockwidget.current_layer = layer
         dock._rail_kind = "vector"
-        dock._shape_in_layer_crs = lambda geometry, layer: types.SimpleNamespace(
-            constGet=lambda: None, boundingBox=lambda: None)
+        pan = object()
+        canvas = types.SimpleNamespace(tool=pan)
+        canvas.mapTool = lambda: canvas.tool
+        canvas.setMapTool = lambda tool: setattr(canvas, "tool", tool)
+        canvas.unsetMapTool = lambda tool: canvas.setMapTool(None)
         triggered = []
-        dock._main_window_action = lambda names: types.SimpleNamespace(trigger=lambda: triggered.append(names))
-        rail.controller._iface = lambda: None
-        return types.SimpleNamespace(dock=dock, sync=sync, layer=layer, triggered=triggered)
 
-    def test_the_zone_turns_the_sync_on_while_its_button_is_shown(self, rail, vector):
-        vector.dock._on_vector_zone_drawn(object())
-        assert vector.sync.checked and vector.layer.selected == [[]]
+        def action(names):
+            triggered.append(names)
+            canvas.setMapTool(object())
 
-    def test_the_zone_leaves_the_sync_off_while_its_button_is_hidden(self, rail, vector):
+        dock._main_window_action = lambda names: types.SimpleNamespace(trigger=lambda: action(names))
+        rail.controller._iface = lambda: types.SimpleNamespace(mapCanvas=lambda: canvas, setActiveLayer=lambda layer: None)
+        return types.SimpleNamespace(dock=dock, sync=sync, canvas=canvas, pan=pan, triggered=triggered)
+
+    def test_the_combined_button_starts_rectangle_and_returns_to_the_previous_tool(self, vector):
+        vector.dock._on_vector_selection_clicked(True)
+        assert vector.triggered == [extras.ACTION_SELECT_RECTANGLE] and vector.sync.checked
+        assert vector.canvas.tool is not vector.pan
+        vector.dock._on_vector_selection_clicked(False)
+        assert vector.canvas.tool is vector.pan
+
+    @pytest.mark.parametrize("kind", ["raster", "point_cloud"])
+    def test_the_preview_click_never_starts_rectangle(self, vector, kind):
+        vector.dock._rail_kind = kind
+        vector.dock._on_vector_selection_clicked(True)
+        assert not vector.triggered and vector.canvas.tool is vector.pan
+
+    def test_hiding_the_combined_button_releases_its_tool_and_keeps_sync(self, rail, vector):
+        vector.dock._on_vector_selection_clicked(True)
         rail.dock.dockwidget.CONFIG_DATA = _config(vector="sync")
-        vector.dock._on_vector_zone_drawn(object())
-        assert not vector.sync.checked and vector.layer.selected == [[]]  # the features are still selected
+        vector.dock.apply_tool_choice()
+        assert vector.sync.checked and not vector.sync.visible and vector.canvas.tool is vector.pan
 
-    def test_the_more_menu_turns_the_sync_on_while_its_button_is_shown(self, rail, vector):
-        vector.dock._select_with_qgis(("selectRectangle",), mode=True)
-        assert vector.sync.checked and vector.triggered == [("selectRectangle",)]
+    def test_another_shape_in_the_more_menu_keeps_sync_and_restores_the_original_tool(self, vector):
+        vector.dock._on_vector_selection_clicked(True)
+        vector.dock._select_with_qgis(("mActionSelectPolygon",), mode=True, map_tool=True)
+        assert vector.sync.checked and vector.triggered[-1] == ("mActionSelectPolygon",)
+        vector.dock._on_vector_selection_clicked(False)
+        assert vector.canvas.tool is vector.pan
 
     def test_the_more_menu_leaves_the_sync_off_while_its_button_is_hidden(self, rail, vector):
         rail.dock.dockwidget.CONFIG_DATA = _config(vector="sync")
-        vector.dock._select_with_qgis(("selectRectangle",), mode=True)
-        assert not vector.sync.checked and vector.triggered == [("selectRectangle",)]  # the QGIS tool still runs
+        vector.dock._select_with_qgis(extras.ACTION_SELECT_RECTANGLE, mode=True, map_tool=True)
+        assert not vector.sync.checked and vector.triggered == [extras.ACTION_SELECT_RECTANGLE]
 
 
 class TestReleasingAPipetteKeepsTheTarget:
@@ -1220,4 +1238,4 @@ class TestTheMenuOfTheRail:
         rail.dock._show_tool_choice_menu(FakeRail(), (0, 0))
         boxes = [a for a in menus.made[0].actions if a != "-" and a.checkable]
         locked = [a for a in boxes if not a.enabled]
-        assert len(boxes) == 8 and len(locked) == 1 and locked[0].checked
+        assert len(boxes) == 7 and len(locked) == 1 and locked[0].checked

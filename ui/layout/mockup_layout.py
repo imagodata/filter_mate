@@ -180,7 +180,6 @@ RAIL_ORDER = (
     'pushButton_checkable_exploring_point_cloud_value_pipette',
     'pushButton_checkable_exploring_raster_zone',
     'pushButton_checkable_exploring_point_cloud_zone',
-    'pushButton_checkable_exploring_vector_zone',
     'pushButton_checkable_exploring_linking_widgets',
     'pushButton_checkable_exploring_raster_link',
     'pushButton_exploring_vector_more',

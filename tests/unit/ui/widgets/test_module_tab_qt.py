@@ -1240,13 +1240,13 @@ def test_exploring_order_and_visibility_are_independent_for_each_kind(exploring_
 
 def test_hiding_a_map_tool_calls_the_existing_cleanup_before_hiding_its_button(exploring_editor):
     editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
-    zone = dock.pushButton_checkable_exploring_vector_zone
+    sync = dock.pushButton_checkable_exploring_selecting
     editor.begin()
     policy._put_tool_down.side_effect = lambda kind, key, button: (
         None if not button.isHidden() else pytest.fail("Map tool hidden before cleanup"))
-    editor.set_exploring_tools("vector", ["zone", "link", "follow"])
-    policy._put_tool_down.assert_called_once_with("vector", "zone", zone)
-    assert zone.isHidden()
+    editor.set_exploring_tools("vector", ["sync", "link", "follow"])
+    policy._put_tool_down.assert_called_once_with("vector", "sync", sync)
+    assert sync.isHidden() and sync.isChecked()
     assert dock.pushButton_checkable_exploring_linking_widgets.isChecked()
     assert dock.pushButton_checkable_exploring_tracking.isChecked()
     dock.launchTaskEvent.assert_not_called()

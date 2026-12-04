@@ -855,8 +855,7 @@ class TestPanelSizing:
 
 
 class TestExploringTools:
-    """APP.DOCKWIDGET.EXPLORING_TOOLS (the buttons of the EXPLORING rail hidden per kind of layer): empty by default,
-    so a configuration from before it, and a button added later, show every button with no migration."""
+    """The EXPLORING rail gets the shipped defaults and preserves explicit choices per layer kind."""
 
     PATHS = ("vector_hidden", "raster_hidden", "point_cloud_hidden")
 
@@ -864,16 +863,16 @@ class TestExploringTools:
     def _default():
         return json.loads(CONFIG_DEFAULT_PATH.read_text(encoding="utf-8"))
 
-    def test_the_defaults_hide_nothing(self):
+    def test_the_defaults_keep_the_compact_rail(self):
         section = self._default()["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]
-        assert [section[name]["value"] for name in self.PATHS] == ["", "", ""]
+        assert [section[name]["value"] for name in self.PATHS] == ["reset", "similar, reset", "zone, reset"]
 
-    def test_a_configuration_without_the_section_gets_it_empty(self, config_helpers):
+    def test_a_configuration_without_the_section_gets_the_defaults(self, config_helpers):
         default = self._default()
         user = {"APP": {"DOCKWIDGET": {"SECTION_HEIGHT": {"value": "fill"}}}}
         assert config_helpers._migrate_config(user, default)
         section = user["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]
-        assert all(section[name]["value"] == "" and section[name]["names"] for name in self.PATHS)
+        assert section == default["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]
         assert user["APP"]["DOCKWIDGET"]["SECTION_HEIGHT"]["value"] == "fill"
         assert config_helpers._migrate_config(user, default) is False  # idempotent
 
