@@ -299,7 +299,7 @@ temporaire Windows natif autorisé. Aucun contournement de ce chemin de test n�
 Ruff et `git diff --check` passent. Le diff final inclut la recette, le test de
 régression et la garde précoce ; `work/` reste inchangé.
 
-### Limites restant ouvertes
+### Limites avant la recette du plugin complet
 
 Le chargement du plugin complet avec `iface`, les gestes avec un pointeur réel,
 les outils de carte interactifs sur vecteur/raster/nuage de points et l’exécution
@@ -308,3 +308,66 @@ ont été relus sur disque ; cette recette ne charge qu’une couche vectorielle
 ne vérifie pas leur rendu ni leurs outils sur de vrais rasters/nuages de points.
 Le runtime PyQGIS Qt6 et un vrai QGIS 3.22 n’ont pas été exécutés. Les tests Qt6
 restent des tests avec services QGIS simulés.
+
+## Fusion et poursuite avec le plugin complet
+
+Le lot du mode Édition a été fusionné dans `main` par la
+[PR #767](https://github.com/imagodata/filter_mate/pull/767), commit de merge
+`b0440c7cd`, depuis `55951bd7e`. Le contrôle GitGuardian a réussi ; aucun autre
+contrôle GitHub n’était exposé. Les 94 fichiers du lot excluent `work/`.
+
+La recette supplémentaire `tests/qgis_headless/check_layout_editing_gui.py`
+a été exécutée dans le **QGIS Windows 3.44.6 complet, avec le vrai `iface`** :
+**32/32 contrôles réussis, aucune exception Python non gérée**. Les six empreintes
+de production du résultat correspondent au source fusionné. Aucune modification
+de production supplémentaire n’a été nécessaire pour ce parcours.
+
+Contrairement à la recette de composants, celle-ci charge le plugin via les API
+natives de QGIS, ouvre son véritable dock et exécute le moteur du module via le
+bouton Filtrer d’origine. Un filtre `"fid" >= 3.0` conserve trois des cinq entités
+synthétiques ; Défiltrer en restitue cinq. Pendant le mode Édition, les appels aux
+commandes filtre/export/défiltrage/historique ne déclenchent aucune tâche métier,
+et les déplacements conservent le sous-ensemble et la sélection de la couche.
+
+Le parcours vérifie aussi :
+
+- objets et valeurs du tampon, type, segments et expression QGIS après déplacement,
+  détachement et Annuler/Rétablir ;
+- contrôle et propriétaire fonctionnel de la ligne personnalisée empruntée ;
+- activation d’un véritable outil de zone sur le canevas, puis rangement effectif
+  de cet outil quand son bouton est masqué ;
+- conservation des états de liaison/suivi masqués et restauration de visibilité
+  par Abandonner ;
+- rails EXPLORING et masquage des boutons sur un vrai raster GeoTIFF et un vrai
+  nuage de points LAS/EPT, avec les contrôleurs complets du plugin ;
+- sauvegarde et relecture réelle de `full-plugin.qgz`, restauration de la ligne
+  empruntée, remise à zéro indépendante du projet et déchargement du plugin.
+
+Le profil est temporaire, AGENT est désactivé et aucune source réseau ni aucun
+modèle n’est utilisé. La copie de source est extraite d’une archive Git du commit
+fusionné, avec les paquets `filtermate_core`, `filtermate_api`, `processing`, les
+ressources et extensions. Aucun fichier du plugin installé ni du profil utilisateur
+n’est modifié. Les données proviennent de `tests/qgis_headless/make_fixtures.py`.
+
+Pour reproduire le parcours dans un environnement QGIS déjà présent, préparer ces
+fixtures et une copie du source, puis définir `FM_LAYOUT_GUI_WORK` (scratch),
+`FM_LAYOUT_GUI_SOURCE` (parent du dossier `filter_mate`) et `FM_FIXTURES` (fixtures).
+Lancer QGIS avec `--noplugins --profiles-path <scratch>/profiles --profile layout-editing
+--code <dépôt>/tests/qgis_headless/check_layout_editing_gui.py`. La recette refuse
+un profil situé hors du scratch. Sur Windows, utiliser l’environnement du lanceur
+QGIS habituel et un scratch natif pour les temporaires `.qgz`.
+
+Résultats et journaux :
+`C:\Temp\filtermate-layout-editing-20261204\full-plugin`, avec copie de `results.json`,
+`checks.log`, `process.log` et `full-plugin.qgz` dans
+`/tmp/filtermate-layout-editing-20261204/full-plugin-final/`.
+Le source de la recette passe Ruff et la compilation Python ; `git diff --check`
+passe. Les premiers échecs du banc (archive sans `filtermate_core`, puis accès à un
+bouton dynamique par attribut au lieu du registre du rail) ont été corrigés dans
+la préparation/recette, sans modification de production.
+
+Les suites ne s’additionnent pas : les 115 tests Qt5/Qt6 et les 31 contrôles PyQGIS
+de composants restent distincts de ces 32 contrôles du plugin complet. Ce parcours
+ne constitue pas un banc global de tout le plugin. Les gestes par pointeur réel,
+un vrai runtime QGIS 3.22 et un vrai runtime PyQGIS Qt6 restent à recetter, ainsi
+que l’export effectif par l’interface et le mode Édition avec AGENT activé.
