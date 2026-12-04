@@ -16,12 +16,14 @@ from typing import List, Optional, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QTimer
 
 from ...adapters.agent.qt_transport import QtTransport
+from ...adapters.agent.project_notes_store import read_notes
 from ...core.agent import look_turn
 from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_FAILED, ChatEngine, ChatOutcome
 from ...core.agent.messages import ToolCallPart, ToolResultPart
 from ...core.agent.permissions import PermissionPolicy
 from ...core.agent.postures import RESPOND, posture_level
 from ...core.agent.project_summary import project_summary
+from ...core.agent.project_notes import notes_block
 from ...core.agent.session import AgentLimits, AgentSession
 from ...core.agent.tool_catalog import chat_tools
 from ...core.agent.tool_executor import ToolExecutor
@@ -53,10 +55,39 @@ class LookTurn:
         self._engine: Optional[ChatEngine] = None
         self._proposed: List[dict] = []
         self._seen_proposals = False
+        self._generation = None
+        self._running_generation = None
+        self._recent: List[Tuple[str, str]] = []
+        self._round = 0
 
     @property
     def busy(self) -> bool:
         return self._engine is not None
+
+    @property
+    def recent(self) -> Tuple[Tuple[str, str], ...]:
+        """Suggestions belong to the conversation and project they were shown in."""
+        generation = self._host._memory_generation
+        if generation != self._generation:
+            self._generation, self._recent, self._round = generation, [], 0
+        return tuple(self._recent)
+
+    def remember(self, pairs) -> None:
+        self._recent = [*self.recent, *pairs][-look_turn.MAX_RECENT_ACTIONS:]
+
+    def _context(self, read, values) -> str:
+        """Read context without consuming the chat's deltas, pending outcomes or recap."""
+        host = self._host
+        recent = self.recent
+        parts = [look_turn.look_context(host._transcript, recent, values.send_values, self._round)]
+        try:
+            parts.append(notes_block(read_notes()[-8:]))
+        except Exception:
+            logger.debug("Agent: project notes not read for suggestions", exc_info=True)
+        parts.append(host._memory_part(read, query=host._last_request))
+        parts.append("Current user mode: {}. Enabled data sources: {}.".format(
+            host._posture, ", ".join(values.enabled_sources) or "none"))
+        return "\n\n".join(part for part in parts if part)
 
     # -- what the turn has -----------------------------------------------------------------------------------------
 
@@ -116,6 +147,8 @@ class LookTurn:
         summary = project_summary(*read) if read is not None else ""
         if not summary:  # nothing on the map: there is nothing to look at
             return False
+        context = "\n\n".join((summary, self._context(read, values)))
+        self._round += 1
         # The reads only, made here: the handlers of the chat are not asked for (building them sets what the chat's own
         # conversation was built with: the local copy, the sources its policy recognizes).
         handlers = build_handlers(host._accessor(), host._agent_export_root, share_values=values.send_values)
@@ -134,6 +167,7 @@ class LookTurn:
                             defer=lambda step: QTimer.singleShot(0, step), policy=policy,
                             delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), host._again(step)))
         self._engine = engine
+        self._running_generation = host._memory_generation
         panel = host.panel
         panel.show_thread()
         panel.set_running_posture(RESPOND)
@@ -142,7 +176,7 @@ class LookTurn:
         host._set_activity("reading")
         # What the click costs: a short exchange with the model, the state of the project with it, an image when the
         # tool is there.
-        return bool(engine.send(look_turn.LOOK_MESSAGE, summary, preload=()))  # no skill is pre-offered to this turn
+        return bool(engine.send(look_turn.LOOK_MESSAGE, context, preload=()))  # no skill is pre-offered to this turn
 
     def cancel(self) -> None:
         """Stop the turn (the Stop button, a project closing): nothing is shown of it."""
@@ -184,8 +218,9 @@ class LookTurn:
 
     def on_finished(self, outcome: ChatOutcome) -> None:
         host = self._host
+        generation = self._running_generation
         self._end()
-        if outcome.status == OUTCOME_CANCELLED:
+        if outcome.status == OUTCOME_CANCELLED or generation != host._memory_generation:
             return
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             words = host._error_words(outcome.error)

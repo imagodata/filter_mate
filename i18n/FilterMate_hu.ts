@@ -438,6 +438,41 @@ Egyetért?</translation>
         <translation>Javaslatok elrejtése</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>A jelenlegi térkép és a legutóbbi beszélgetés újbóli áttekintése a már látott ötletek ismétlése nélkül. Ez új kérést küld a modellnek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Más ötletek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>A cél magyarázata, választási lehetőségek és az első lépés. Folytassuk együtt az Ön tempójában.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Vezess lépésről lépésre</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Vezess lépésről lépésre: {} Magyarázd el a célt és az első lépés hasznát. Szükség esetén kínálj konkrét választási lehetőségeket. Minden módosítás előtt kérdezz meg, csak az első lépést végezd el, majd várj rám.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Ezek a javaslatok egy korábbi beszélgetéshez tartoznak. Kérjen új ötleteket.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Egyelőre nincs új javaslat. Módosítsa a térképet, vagy írja le a célját.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Időtartam: {}</translation>
@@ -3802,6 +3837,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Egy kattintás hatására az ügynök megnézi a térképet, és műveleteket javasol: néhány kérés megy a modellnek, a térkép képével együtt, ha a modell tud képet olvasni. A többi művelethez kattintson jobb gombbal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>A kattintás áttekinti a térképet és a legutóbbi beszélgetést, hogy változatos következő lépéseket javasoljon: néhány kérést küld a modellnek, térképképpel, ha képes azt olvasni. Választhat lépésenkénti útmutatást. További műveletekhez kattintson a jobb gombbal.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

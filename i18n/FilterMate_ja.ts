@@ -438,6 +438,41 @@ Do you agree?</source>
         <translation>候補を非表示にする</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>現在の地図と最近の会話を再確認し、既出のアイデアを避けます。モデルに新しいリクエストが送信されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>別のアイデア</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>目的を説明し、選択肢を示して最初の手順から始めます。自分のペースで一緒に進めましょう。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>手順ごとに案内する</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>手順ごとに案内して：{} 目的と最初の手順の利点を説明して。必要に応じて具体的な選択肢を示して。変更を適用する前に確認し、最初の手順だけを実行してから、次に進むまで待って。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>これらの提案は以前の会話のものです。新しいアイデアを求めてください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>今は新しい提案がありません。地図を変更するか、目的を教えてください。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>所要時間：{}</translation>
@@ -3802,6 +3837,11 @@ MCP サーバーをオンにしますか?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>クリックすると、エージェントが地図を見て操作を提案します。モデルに数件のリクエストが送信され、モデルが画像を読める場合は地図の画像も付きます。他の操作は右クリックで選べます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>クリックすると地図と最近の会話を確認し、多様な次の手順を提案します。モデルに数回のリクエストが送られ、画像を読める場合は地図画像も送られます。手順ごとの案内を選べます。右クリックで他の操作を表示します。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

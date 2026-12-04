@@ -438,6 +438,41 @@ Do you agree?</source>
         <translation>सुझाव छिपाएँ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>पहले दिखाए गए विचारों को दोहराए बिना वर्तमान मानचित्र और हाल की बातचीत को फिर देखें। इससे मॉडल को नया अनुरोध भेजा जाएगा।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>अन्य विचार</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>लक्ष्य समझाएं, विकल्प दें और पहले चरण से शुरू करें। अपनी गति से साथ आगे बढ़ें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>चरण दर चरण मार्गदर्शन दें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>मुझे चरण दर चरण मार्गदर्शन दें: {} लक्ष्य और पहले चरण का लाभ समझाएं। जरूरत पड़ने पर ठोस विकल्प दें। कोई भी बदलाव करने से पहले मुझसे पूछें, केवल पहला चरण पूरा करें और फिर मेरा इंतजार करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>ये सुझाव पिछली बातचीत के हैं। नए विचार मांगें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>अभी कोई नया सुझाव नहीं है। मानचित्र बदलें या अपना लक्ष्य बताएं।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>{} लगे</translation>
@@ -3802,6 +3837,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>एक क्लिक से एजेंट मानचित्र देखता है और कार्रवाइयाँ सुझाता है: मॉडल को कुछ अनुरोध भेजे जाते हैं, और यदि मॉडल छवि पढ़ सकता है तो मानचित्र की छवि भी साथ जाती है। अन्य कार्रवाइयों के लिए राइट-क्लिक करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>एक क्लिक मानचित्र और हाल की बातचीत को देखकर आगे के विविध चरण सुझाता है: मॉडल को कुछ अनुरोध भेजे जाते हैं, साथ में मानचित्र की छवि भी, यदि वह उसे पढ़ सकता है। आप चरण दर चरण मार्गदर्शन चुन सकते हैं। अन्य कार्रवाइयों के लिए दायां क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

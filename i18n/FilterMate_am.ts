@@ -438,6 +438,41 @@ Do you agree?</source>
         <translation>ጥቆማዎችን ደብቅ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>አሁን ያለውን ካርታ እና የቅርብ ጊዜ ውይይት እንደገና ይመልከቱ፣ ቀደም ሲል የቀረቡ ሀሳቦችን ሳይደግሙ። ይህ ለሞዴሉ አዲስ ጥያቄ ይልካል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>ሌሎች ሀሳቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>ዓላማውን አብራራ፣ ምርጫዎችን አቅርብ እና ከመጀመሪያው ደረጃ ጀምር። በራስዎ ፍጥነት በጋራ ይቀጥሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>ደረጃ በደረጃ ምራኝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>ደረጃ በደረጃ ምራኝ፦ {} ዓላማውን እና የመጀመሪያውን ደረጃ ጥቅም አብራራ። ሲያስፈልግ ግልጽ ምርጫዎችን አቅርብ። ማንኛውንም ለውጥ ከማድረግህ በፊት ጠይቀኝ፣ የመጀመሪያውን ደረጃ ብቻ አከናውን እና ከዚያ ጠብቀኝ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>እነዚህ ሀሳቦች ከቀድሞ ውይይት ጋር የተያያዙ ናቸው። አዲስ ሀሳቦችን ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>ለአሁኑ አዲስ ሀሳብ የለም። ካርታውን ይቀይሩ ወይም ዓላማዎን ይግለጹ።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>የወሰደው ጊዜ፦ {}</translation>
@@ -3802,6 +3837,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>ጠቅታ ወኪሉ ካርታውን እንዲመለከት እና እርምጃዎችን እንዲጠቁም ያደርገዋል፦ ጥቂት ጥያቄዎች ወደ ሞዴሉ ይላካሉ፣ ሞዴሉ ምስል ማንበብ ከቻለ የካርታው ምስልም አብሮ ይላካል። ለሌሎች እርምጃዎች በቀኝ ጠቅ ያድርጉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>አንድ ጠቅታ የተለያዩ ቀጣይ ደረጃዎችን ለመጠቆም ካርታውን እና የቅርብ ጊዜ ውይይቱን ይመረምራል፦ ለሞዴሉ ጥቂት ጥያቄዎች እና ምስል ማንበብ ከቻለ የካርታ ምስል ይላካሉ። የደረጃ በደረጃ መመሪያን መምረጥ ይችላሉ። ለሌሎች ድርጊቶች በቀኝ ይጫኑ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

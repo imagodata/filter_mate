@@ -438,6 +438,41 @@ Onaylıyor musunuz?</translation>
         <translation>Önerileri gizle</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Daha önce gösterilen fikirleri tekrarlamadan güncel haritayı ve son konuşmayı yeniden inceleyin. Bu, modele yeni bir istek gönderir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Başka fikirler</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Hedefi açıklayın, seçenekler sunun ve ilk adımla başlayın. Kendi hızınızda birlikte ilerleyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Bana adım adım rehberlik et</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Bana adım adım rehberlik et: {} Hedefi ve ilk adımın yararını açıkla. Gerektiğinde somut seçenekler sun. Her değişiklikten önce bana sor, yalnızca ilk adımı uygula ve devam etmeden önce beni bekle.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Bu öneriler önceki bir konuşmaya ait. Yeni fikirler isteyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Şimdilik yeni öneri yok. Haritayı değiştirin veya hedefinizi belirtin.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Süre: {}</translation>
@@ -3802,6 +3837,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Bir tıklama aracının haritaya bakmasını ve işlemler önermesini sağlar: modele birkaç istek gönderilir, model görüntü okuyabiliyorsa haritanın görüntüsü de eklenir. Diğer işlemler için sağ tıklayın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Bir tıklama, çeşitli sonraki adımlar önermek için haritayı ve son konuşmayı inceler: modele birkaç istek ve okuyabiliyorsa harita görüntüsü gönderilir. Adım adım rehberliği seçebilirsiniz. Diğer işlemler için sağ tıklayın.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

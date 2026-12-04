@@ -438,6 +438,41 @@ Do you agree?</source>
         <translation>Приховати пропозиції</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Повторно переглянути поточну карту й недавню розмову, уникаючи вже показаних ідей. Це надішле новий запит моделі.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Інші ідеї</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Пояснити мету, запропонувати варіанти й почати з першого кроку. Продовжувати разом у вашому темпі.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Покроковий супровід</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Веди мене покроково: {} Поясни мету та користь першого кроку. За потреби запропонуй конкретні варіанти. Запитай мене перед будь-якою зміною, виконай лише перший крок і потім зачекай на мене.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Ці пропозиції стосуються попередньої розмови. Попросіть нові ідеї.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Поки немає нових пропозицій. Змініть карту або опишіть свою мету.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Тривало {}</translation>
@@ -3802,6 +3837,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Клацання змушує агента подивитися на карту й запропонувати дії: моделі надсилається кілька запитів, із зображенням карти, якщо модель уміє читати зображення. Клацніть правою кнопкою для інших дій.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Клацання аналізує карту й недавню розмову та пропонує різні наступні кроки: моделі надсилається кілька запитів і зображення карти, якщо вона вміє його читати. Можна вибрати покроковий супровід. Праве клацання відкриває інші дії.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

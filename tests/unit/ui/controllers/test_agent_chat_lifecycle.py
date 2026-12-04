@@ -229,7 +229,8 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.controllers.agent_charts", AgentCharts=FakeCharts, file_stem=str)
     _module(monkeypatch, ".ui.controllers.agent_data", AgentDataController=MagicMock())
     _module(monkeypatch, ".ui.controllers.agent_look", LookTurn=lambda host: types.SimpleNamespace(
-        busy=False, cancel=lambda: None, start=lambda values, language="": False))
+        busy=False, recent=(), remember=lambda pairs: None, cancel=lambda: None,
+        start=lambda values, language="": False))
     _module(monkeypatch, ".ui.controllers.agent_outputs", AgentOutputsController=MagicMock())
     _module(monkeypatch, ".ui.widgets.agent_panel", ANSWER_CONVERSATION="conversation", ANSWER_NO="no",
             ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str, preset_label=str)
@@ -2226,6 +2227,170 @@ def test_only_the_tools_that_change_the_map_lead_to_a_suggestion(ctrl_module):
     changing = ctrl_module.MAP_CHANGING_TOOLS
     assert {"add_osm_features", "add_layer", "set_layer_style", "group_layers", "run_algorithm"} <= changing
     assert not changing & {"apply_filter", "describe_layer", "zoom_to", "export_layers", "view_map"}
+
+
+def _look_proposing(controller, monkeypatch, posture="act"):
+    controller._posture = posture
+    controller.panel.suggestion_guidance = False
+    controller.panel.history_shown = False
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    monkeypatch.setattr(controller, "_map_advice", lambda: [
+        ("Label roads", "Label the roads.", ("roads",)), ("Layer order", "Reorder layers.", ())])
+    FakeQgsProject.project.layers = {"roads": object()}
+    controller._look.recent = ()
+    controller._look.remember = lambda pairs: setattr(controller._look, "recent", (*controller._look.recent, *pairs))
+    return [{"label": "Explore roads", "request": "Describe the roads."},
+            {"label": "Compare areas", "request": "Compare the areas."},
+            {"label": "Prepare a map", "request": "Prepare a printable map."}]
+
+
+def test_clicked_suggestions_mix_purposes_and_next_batch_excludes_previous_ideas(controller, monkeypatch):
+    raw = _look_proposing(controller, monkeypatch)
+    controller._show_look_proposals(raw)
+    items = controller.panel.add_proposals.call_args.args[1]
+    assert [item[0] for item in items] == ["Label roads", "Explore roads", "Compare areas", "Prepare a map"]
+    assert len(controller._look.recent) == 4
+    controller._show_look_proposals(raw + [{"label": "Find gaps", "request": "Check for gaps."}])
+    items = controller.panel.add_proposals.call_args.args[1]
+    assert [item[0] for item in items] == ["Layer order", "Find gaps"]
+
+
+@pytest.mark.parametrize("posture,expected", [("act", "propose"), ("respond", "respond"), ("propose", "propose")])
+def test_guidance_explains_the_first_step_and_uses_confirmations_without_changing_selected_mode(
+        controller, monkeypatch, posture, expected):
+    raw = _look_proposing(controller, monkeypatch, posture)
+    send = MagicMock(return_value=True)
+    monkeypatch.setattr(controller, "_on_send", send)
+    controller._show_look_proposals(raw)
+    call = controller.panel.add_proposals.call_args
+    assert call.kwargs["guidance"][2] is False and not send.called
+    call.kwargs["guidance"][3](True)
+    controller.panel.set_suggestion_guidance.assert_called_once_with(True)
+    call.args[1][1][1](False)  # contextual model idea
+    text, mode = send.call_args.args
+    assert "Describe the roads." in text and "Guide me step by step" in text
+    assert "concrete choices" in text and "only the first step" in text and mode == expected
+    assert controller._posture == posture
+    call.args[1][1][1](False)
+    assert send.call_count == 1
+
+
+def test_model_ideas_in_auto_stay_editable_drafts_even_with_guidance(controller, monkeypatch):
+    raw = _look_proposing(controller, monkeypatch, "auto")
+    send = MagicMock(return_value=True)
+    monkeypatch.setattr(controller, "_on_send", send)
+    controller._show_look_proposals(raw)
+    call = controller.panel.add_proposals.call_args
+    call.kwargs["guidance"][3](True)
+    call.args[1][1][1](False)
+    send.assert_not_called()
+    assert "Guide me step by step" in controller.panel.use_example.call_args.args[0]
+    call.args[1][0][1](False)  # the plugin's own map improvement can run with confirmations
+    assert send.call_args.args[1] == "propose"
+
+
+def test_ideas_and_refresh_ignore_busy_or_stale_clicks_and_removed_layers(controller, monkeypatch):
+    raw = _look_proposing(controller, monkeypatch)
+    send, refresh = MagicMock(return_value=True), MagicMock(return_value=True)
+    monkeypatch.setattr(controller, "_on_send", send)
+    monkeypatch.setattr(controller, "_start_look", refresh)
+    controller._show_look_proposals(raw)
+    call = controller.panel.add_proposals.call_args
+    click, again = call.args[1][0][1], call.kwargs["refresh"][2]
+    monkeypatch.setattr(controller, "chat_busy", lambda: True)
+    click(False)
+    assert again() is False and not send.called and not refresh.called
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    FakeQgsProject.project.layers = {}
+    call.kwargs["guidance"][3](True)
+    click(False)
+    assert not send.called  # guidance still checks that a named layer exists
+    FakeQgsProject.project.layers = {"roads": object()}
+    click(False)
+    assert send.call_count == 1 and again() is True and refresh.call_count == 1
+    controller._memory_generation += 1
+    call.args[1][1][1](False)
+    assert again() is False and send.call_count == 1 and refresh.call_count == 1
+
+
+def test_look_context_reads_project_notes_and_memory_without_consuming_chat_context(ctrl_module, controller, monkeypatch):
+    module = _load(monkeypatch, "ui.controllers.agent_look", "ui/controllers/agent_look.py")
+    look = module.LookTurn(controller)
+    monkeypatch.setattr(module, "read_notes", lambda: ["Goal: hospital access"])
+    monkeypatch.setattr(controller, "_memory_part", lambda read, query="": "Prefer distances in metres")
+    controller._posture = "act"
+    controller._last_request = "Select roads near hospitals"
+    controller._transcript = [{"kind": "user", "text": controller._last_request},
+                              {"kind": "action", "text": "Roads selected", "ok": True},
+                              {"kind": "text", "text": "SECRET ATTRIBUTE"}]
+    controller._settings_outcomes = ["Pending choice"]
+    seen = controller._seen
+    context = look._context(None, types.SimpleNamespace(send_values=True, enabled_sources=("osm",)))
+    assert all(text in context for text in ["Select roads near hospitals", "Roads selected", "Goal: hospital access",
+                                           "Prefer distances in metres", "act", "osm"])
+    assert "SECRET ATTRIBUTE" not in context
+    assert controller._settings_outcomes == ["Pending choice"] and controller._seen is seen
+    look.remember([("Explore", "Explore the roads.")])
+    assert "Explore the roads." in look._context(None, types.SimpleNamespace(send_values=True, enabled_sources=()))
+    private = look._context(None, types.SimpleNamespace(send_values=False, enabled_sources=()))
+    assert "Roads selected" not in private and "Explore the roads." not in private
+    controller._memory_generation += 1
+    assert look.recent == () and look._round == 0
+
+
+def test_look_remembers_only_a_bounded_set_and_discards_late_results_after_conversation_change(
+        ctrl_module, controller, monkeypatch):
+    module = _load(monkeypatch, "ui.controllers.agent_look", "ui/controllers/agent_look.py")
+    look = module.LookTurn(controller)
+    for n in range(50):
+        look.remember([(f"Idea {n}", f"Request {n}")])
+    assert len(look.recent) == module.look_turn.MAX_RECENT_ACTIONS
+    assert look.recent[-1][0] == "Idea 49"
+    look._running_generation = controller._memory_generation
+    controller._memory_generation += 1
+    monkeypatch.setattr(look, "_end", lambda: None)
+    shown = MagicMock()
+    monkeypatch.setattr(controller, "_show_look_proposals", shown)
+    look.on_finished(types.SimpleNamespace(status="done", error=None))
+    shown.assert_not_called()
+
+
+def test_click_sends_map_and_recent_goal_to_a_separate_read_only_session(ctrl_module, controller, monkeypatch):
+    module = _load(monkeypatch, "ui.controllers.agent_look", "ui/controllers/agent_look.py")
+    providers = sys.modules[f"{_PKG}.core.agent.providers"]
+    settings = sys.modules[f"{_PKG}.adapters.agent.settings"]
+    monkeypatch.setattr(providers, "create_provider", lambda config: object())
+    monkeypatch.setattr(settings, "provider_config", lambda values, key: None)
+    read = ([{"layer_id": "roads", "name": "Roads", "layer_kind": "vector"}], [],
+            {"active_layer_id": "roads"})
+    monkeypatch.setattr(controller, "_read_project", lambda: read)
+    monkeypatch.setattr(controller, "_memory_part", lambda read, query="": "")
+    controller._posture = "auto"
+    controller._transcript = [{"kind": "user", "text": "Find hospitals near my roads"}]
+    main_engine, main_policy = controller._engine, controller._policy
+    built, sent = [], []
+
+    class Engine:
+        def __init__(self, session, executor, transport, listener, checkpoint, **kwargs):
+            self.session, self.policy = session, kwargs["policy"]
+            built.append(self)
+
+        def send(self, message, context, **kwargs):
+            sent.append((message, context, kwargs))
+            return True
+
+    monkeypatch.setattr(module, "ChatEngine", Engine)
+    look = module.LookTurn(controller)
+    values = types.SimpleNamespace(needs_key=False, has_key=False, authcfg="", send_values=False,
+                                   preset="anthropic", model="m", rules={}, enabled_sources=())
+    assert look.start(values, "fr") is True
+    assert look.busy and look.start(values, "fr") is False
+    message, context, kwargs = sent[0]
+    assert "Roads" in context and "Find hospitals near my roads" in context and "auto" in context
+    assert kwargs["preload"] == ()
+    assert built[0].policy.posture == "respond" and built[0].session._limits.max_model_turns == 6
+    assert all(spec.read_only for spec in built[0].session._tools)
+    assert controller._engine is main_engine and controller._policy is main_policy
 
 
 def test_the_cards_of_a_turn_undone_say_so_and_are_saved_so(ctrl_module, controller, monkeypatch):

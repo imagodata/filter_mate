@@ -438,6 +438,41 @@ Godkänner du?</translation>
         <translation>Dölj förslagen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Granska den aktuella kartan och det senaste samtalet igen utan att upprepa tidigare idéer. Detta skickar en ny förfrågan till modellen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Andra idéer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Förklara målet, erbjud val och börja med första steget. Fortsätt tillsammans i din takt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Vägled mig steg för steg</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Vägled mig steg för steg: {} Förklara målet och nyttan med det första steget. Erbjud konkreta val vid behov. Fråga mig före varje ändring, utför bara det första steget och vänta sedan på mig.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Dessa förslag hör till ett tidigare samtal. Be om nya idéer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Inga nya förslag just nu. Ändra kartan eller berätta om ditt mål.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Tog {}</translation>
@@ -3802,6 +3837,11 @@ Slå på MCP-servern?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Ett klick får agenten att titta på kartan och föreslå åtgärder: några förfrågningar skickas till modellen, med en bild av kartan om modellen kan läsa bilder. Högerklicka för de andra åtgärderna.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Ett klick granskar kartan och det senaste samtalet för att föreslå varierade nästa steg: några förfrågningar skickas till modellen, med en kartbild om den kan läsa den. Du kan välja stegvis vägledning. Högerklicka för andra åtgärder.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -438,6 +438,41 @@ Sunteți de acord?</translation>
         <translation>Ascunde sugestiile</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Reexaminează harta actuală și conversația recentă fără a repeta ideile deja afișate. Aceasta trimite o nouă cerere modelului.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Alte idei</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Explică obiectivul, oferă opțiuni și începe cu primul pas. Continuăm împreună în ritmul tău.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Ghidează-mă pas cu pas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Ghidează-mă pas cu pas: {} Explică obiectivul și utilitatea primului pas. Oferă opțiuni concrete când este necesar. Întreabă-mă înainte de orice modificare, realizează doar primul pas și apoi așteaptă-mă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Aceste sugestii aparțin unei conversații anterioare. Cere idei noi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Nicio sugestie nouă momentan. Modifică harta sau descrie obiectivul tău.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>A durat {}</translation>
@@ -3802,6 +3837,11 @@ Activați serverul MCP?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Un clic face agentul să se uite la hartă și să propună acțiuni: câteva solicitări pleacă spre model, cu o imagine a hărții dacă modelul poate citi imagini. Clic dreapta pentru celelalte acțiuni.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Un clic examinează harta și conversația recentă pentru a propune pași următori variați: câteva cereri sunt trimise modelului, cu o imagine a hărții dacă o poate citi. Poți alege ghidarea pas cu pas. Clic dreapta pentru alte acțiuni.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

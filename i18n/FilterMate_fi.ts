@@ -438,6 +438,41 @@ Oletteko samaa mieltä?</translation>
         <translation>Piilota ehdotukset</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>Tarkastele nykyistä karttaa ja viime keskustelua uudelleen toistamatta aiempia ideoita. Tämä lähettää mallille uuden pyynnön.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>Muita ideoita</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>Selitä tavoite, tarjoa vaihtoehtoja ja aloita ensimmäisestä vaiheesta. Jatketaan yhdessä omaan tahtiisi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>Opasta minua vaiheittain</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>Opasta minua vaiheittain: {} Selitä tavoite ja ensimmäisen vaiheen hyöty. Tarjoa tarvittaessa konkreettisia vaihtoehtoja. Kysy minulta ennen muutoksia, suorita vain ensimmäinen vaihe ja odota sitten minua.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>Nämä ehdotukset kuuluvat aiempaan keskusteluun. Pyydä uusia ideoita.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>Ei uusia ehdotuksia juuri nyt. Muuta karttaa tai kerro tavoitteesi.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>Kesto: {}</translation>
@@ -3802,6 +3837,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>Napsautus saa agentin katsomaan karttaa ja ehdottamaan toimintoja: malliin lähetetään muutama pyyntö, ja mukana on kuva kartasta, jos malli osaa lukea kuvia. Napsauta hiiren kakkospainikkeella nähdäksesi muut toiminnot.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Napsautus tarkastelee karttaa ja viime keskustelua ja ehdottaa erilaisia jatkovaiheita: mallille lähetetään muutama pyyntö sekä karttakuva, jos se osaa lukea kuvia. Voit valita vaiheittaisen opastuksen. Muut toiminnot avautuvat hiiren oikealla painikkeella.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

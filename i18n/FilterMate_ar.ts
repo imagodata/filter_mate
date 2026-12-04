@@ -438,6 +438,41 @@ Do you agree?</source>
         <translation>إخفاء الاقتراحات</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>إعادة فحص الخريطة الحالية والمحادثة الأخيرة مع تجنّب الأفكار المعروضة سابقًا. يرسل ذلك طلبًا جديدًا إلى النموذج.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>أفكار أخرى</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>شرح الهدف وتقديم الخيارات والبدء بالخطوة الأولى. نتابع معًا بالوتيرة التي تناسبك.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>أرشدني خطوة بخطوة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>أرشدني خطوة بخطوة: {} اشرح الهدف وفائدة الخطوة الأولى. قدّم خيارات محددة عند الحاجة. اسألني قبل تطبيق أي تغيير، ونفّذ الخطوة الأولى فقط ثم انتظرني قبل المتابعة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>هذه الاقتراحات تخص محادثة سابقة. اطلب أفكارًا جديدة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>لا يوجد اقتراح جديد الآن. غيّر الخريطة أو أخبرني بهدفك.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>استغرق {}</translation>
@@ -3802,6 +3837,11 @@ Turn the MCP server on?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>النقر يجعل الوكيل ينظر إلى الخريطة ويقترح إجراءات: تُرسل بضعة طلبات إلى النموذج، مع صورة للخريطة إذا كان يستطيع قراءة الصور. انقر بزر الماوس الأيمن للاطلاع على الإجراءات الأخرى.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>تفحص النقرة الخريطة والمحادثة الأخيرة لاقتراح خطوات تالية متنوعة: تُرسل بضعة طلبات إلى النموذج مع صورة للخريطة إذا كان قادرًا على قراءتها. يمكنك اختيار الإرشاد خطوة بخطوة. انقر بزر الفأرة الأيمن لإجراءات أخرى.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>

@@ -438,6 +438,41 @@ Do you agree?</source>
         <translation>제안 숨기기</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Look at the current map and recent conversation again, avoiding ideas already shown. This sends a new request to the model.</source>
+        <translation>이미 표시한 아이디어를 피하면서 현재 지도와 최근 대화를 다시 살펴봅니다. 모델에 새 요청을 보냅니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Other ideas</source>
+        <translation>다른 아이디어</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Explain the goal, offer choices and start with the first step. Continue together at your pace.</source>
+        <translation>목표를 설명하고 선택지를 제공하며 첫 단계부터 시작합니다. 자신의 속도에 맞춰 함께 진행하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step</source>
+        <translation>단계별 안내</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>Guide me step by step: {} Explain the goal and why the first step helps. Offer concrete choices when needed. Ask me before applying any change, carry out only the first step, then wait for me before continuing.</source>
+        <translation>단계별로 안내해 줘: {} 목표와 첫 단계의 이점을 설명해 줘. 필요하면 구체적인 선택지를 제공해 줘. 변경을 적용하기 전에 물어보고, 첫 단계만 수행한 뒤 내가 응답할 때까지 기다려 줘.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>These suggestions belong to an earlier conversation. Ask for new ideas.</source>
+        <translation>이 제안은 이전 대화에 속합니다. 새 아이디어를 요청하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1"/>
+        <source>No new suggestion for now. Change the map or tell me your goal.</source>
+        <translation>지금은 새 제안이 없습니다. 지도를 바꾸거나 목표를 알려 주세요.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Took {}</source>
         <translation>소요 시간: {}</translation>
@@ -3802,6 +3837,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2592"/>
         <source>A click makes the agent look at the map and propose actions: a few requests go to the model, with an image of the map when it can read one. Right-click for the other actions.</source>
         <translation>클릭하면 에이전트가 지도를 보고 작업을 제안합니다. 모델에 요청이 몇 번 전송되며, 모델이 이미지를 읽을 수 있으면 지도 이미지도 함께 전송됩니다. 다른 작업은 오른쪽 클릭하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>클릭하면 지도와 최근 대화를 살펴보고 다양한 다음 단계를 제안합니다. 모델에 몇 번의 요청을 보내며, 이미지를 읽을 수 있으면 지도 이미지도 보냅니다. 단계별 안내를 선택할 수 있습니다. 다른 작업은 마우스 오른쪽 버튼을 클릭하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
