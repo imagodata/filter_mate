@@ -133,14 +133,19 @@ class Login:
         return self.discovery.authorization_endpoint + '?' + urlencode(query)
 
     def token_form(self, target: str, host: str):
+        """Return the token exchange form, or None for a valid authorization denial."""
         if self.used or time.monotonic() - self.created_at > 180:
             raise ValueError('Sign-in attempt expired')
         parsed = urlsplit(target)
         if parsed.scheme or parsed.netloc or parsed.path not in ('', '/') or host != urlsplit(self.redirect_uri).netloc:
             raise ValueError('Invalid callback address')
         query = parse_qs(parsed.query, max_num_fields=12)
-        if len(query.get('state', [])) != 1 or not secrets.compare_digest(query['state'][0], self.state):
+        states = query.get('state', [])
+        if len(states) != 1 or not states[0].isascii() or not secrets.compare_digest(states[0], self.state):
             raise ValueError('Invalid sign-in state')
+        if query.get('error') == ['access_denied'] and 'code' not in query:
+            self.used = True
+            return None
         if 'error' in query or len(query.get('code', [])) != 1 or not 1 <= len(query['code'][0]) <= 4096:
             raise ValueError('Sign-in was not completed')
         self.used = True
