@@ -597,9 +597,11 @@ def test_the_tools_are_asked_one_card_a_kind_with_the_buttons_shown_ticked(world
     vector = questions[0]
     assert [option.label for option in vector.options] == [
         "Zoom to the selected features", "Keep the map selection and the widgets in sync",
-        "Identify the selected features", "Follow the features on the map", "Zone",
+        "Identify the selected features", "Follow the features on the map",
         "Link the single and multiple selections", "Reset the layer properties"]
-    assert all(option.selected for question in questions for option in question.options)
+    assert [{option.label for option in question.options if not option.selected} for question in questions[:3]] == [
+        {"Reset the layer properties"}, {"Similar objects", "Reset the raster selection"},
+        {"Zone", "Reset the point cloud criteria"}]
     assert "right-click" in vector.question.lower()
 
 
@@ -622,14 +624,13 @@ def test_answering_the_tools_as_ticked_changes_nothing(world, chat):
 
 def test_unticking_a_tool_is_a_change_and_the_link_puts_it_back(world, chat):
     card = _run(world, chat, untick=("Identify the selected features", "Value pipette"))
-    assert len(card.lines) == 2
-    assert world.wizard.TOOL_SETTINGS["vector"] in card.lines[0] and "→ identify" in card.lines[0]
-    assert world.wizard.TOOL_SETTINGS["point_cloud"] in card.lines[1] and "→ value_pipette" in card.lines[1]
+    vector = world.wizard.TOOL_SETTINGS["vector"]
+    cloud = world.wizard.TOOL_SETTINGS["point_cloud"]
+    assert card.lines == [f"{vector}: reset → identify, reset", f"{cloud}: zone, reset → value_pipette, zone, reset"]
     card.apply_requested.emit()
-    assert world.applied == [{world.wizard.TOOL_SETTINGS["vector"]: "identify",
-                              world.wizard.TOOL_SETTINGS["point_cloud"]: "value_pipette"}]
+    assert world.applied == [{vector: "identify, reset", cloud: "value_pipette, zone, reset"}]
     assert chat.wizard.revert() is True
-    assert world.applied[-1] == {world.wizard.TOOL_SETTINGS["vector"]: "", world.wizard.TOOL_SETTINGS["point_cloud"]: ""}
+    assert world.applied[-1] == {vector: "reset", cloud: "zone, reset"}
 
 
 def test_with_the_headers_stacked_the_tour_speaks_of_headers(world, chat):
