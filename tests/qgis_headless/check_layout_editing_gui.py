@@ -17,7 +17,7 @@ import traceback
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsProperty, QgsRasterLayer, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QProgressBar, QPushButton
+from qgis.PyQt.QtWidgets import QMenu, QProgressBar, QPushButton
 from qgis.utils import iface
 import qgis.utils
 
@@ -240,7 +240,7 @@ def panel_visual_checks(dock, editor, controller):
               all(tab.buttons[command] is original for tab in controller._tabs.values())
               and len(dock.findChildren(QPushButton, name)) == 1)
 
-    editor.begin()
+    editor.begin_panel("module_m1")
     controller.section_opened("module_m1")
     dock._fm_sections.open_section("module_m1")
     editor._selected = "m1.w1"
@@ -251,8 +251,7 @@ def panel_visual_checks(dock, editor, controller):
         dock.resize(390, 950)
         QTest.qWait(200)
         check(f"{theme} editing commands have icons", all(not button.icon().isNull() for button in (
-            editor.toggle, editor.undo_button, editor.redo_button, editor.finish_button,
-            editor.tools_button, editor.row_up, editor.row_down)))
+            editor.toggle, editor.undo_button, editor.redo_button, editor.finish_button)))
         check(f"{theme} layout toggle keeps the title bar footprint", editor.toggle.height() <= 24)
         check(f"{theme} editing toolbar fits the requested narrow width", dock.width() <= 400)
         dock.grab().save(str(WORK / ("layout-edit-" + theme + ".png")))
@@ -278,7 +277,7 @@ def main():
     qgis.utils.showException = exception
     sys.excepthook = exception
     for name in ("filter_mate_dockwidget.py", "ui/controllers/layout_editor.py", "ui/controllers/modules_controller.py",
-                 "ui/controllers/widgets_driver.py", "ui/layout/widget_rows.py", "ui/layout/section_panels.py",
+                 "ui/controllers/widgets_driver.py", "ui/controllers/coverage_dock_extras.py", "ui/layout/widget_rows.py", "ui/layout/section_panels.py",
                  "ui/dialogs/module_editor.py", "ui/widgets/checkable_menu.py", "ui/widgets/module_tab.py",
                  "ui/styles/editor_style.py", "ui/styles/mockup_design.py", "resources/styles/mockup.qss",
                  "core/domain/exploring_tools.py", "config/config.default.json", "core/modules/model.py",
@@ -307,6 +306,19 @@ def main():
     from filter_mate.core.modules import kinds, model
     from filter_mate.adapters.modules import layout_store
     from filter_mate.ui.controllers.exploring_tool_choice import BUTTONS
+
+    iface.actionPan().trigger()
+    pan = iface.mapCanvas().mapTool()
+    dock.pushButton_checkable_exploring_selecting.setChecked(True)
+    check("selection sync keeps the current map tool", iface.mapCanvas().mapTool() is pan)
+    dock.pushButton_checkable_exploring_selecting.setChecked(False)
+    for button_name in ("finish_button", "abandon_button"):
+        require("scoped EXPLORING editing starts", editor.begin_panel("exploring"))
+        check("EXPLORING page and exit controls stay enabled", dock.frame_exploring.isEnabled()
+              and editor.finish_button.isEnabled() and editor.abandon_button.isEnabled())
+        check("fresh edit session shows only Done and Discard", editor.undo_button.isHidden() and editor.redo_button.isHidden())
+        QTest.mouseClick(getattr(editor, button_name), Qt.MouseButton.LeftButton)
+        check(f"real click on {button_name} exits scoped editing", not editor.editing)
 
     module = model.make_module([], "Layout full plugin")
     row = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id=source.id(), layer_name=source.name(),
@@ -404,6 +416,28 @@ def main():
         coverage = dock._controller_integration.coverage_controller
         require(f"complete plugin displays the {kind} rail", until(lambda: coverage.active_layer is layer
                 and coverage.rail().rail_kind() == kind and idle()))
+        rail = coverage.rail()
+        from filter_mate.core.domain.exploring_tools import DEFAULT_HIDDEN, tools_of
+        expected = [name for name in tools_of(kind) if name not in DEFAULT_HIDDEN[kind]]
+        visible = [name for name in tools_of(kind) if not rail._tool_button(BUTTONS[kind][name]).isHidden()]
+        check(f"{kind} default rail has five tools plus More in the agreed order", visible == expected, visible)
+        check(f"{kind} object detector is visible", not rail._tool_button(BUTTONS[kind]["detector" if kind == "raster" else "object"]).isHidden())
+        menus = []
+        original_exec = QMenu.exec
+        QMenu.exec = lambda menu, *_args: menus.append(menu)
+        try:
+            (rail._show_raster_more_menu if kind == "raster" else rail._show_point_cloud_more_menu)()
+            menu = menus[-1]
+            reset = next((action for action in menu.actions() if action.objectName() == "action_exploring_reset"), None)
+            check(f"{kind} Reset remains accessible from More", reset is not None and reset.isEnabled())
+            if kind == "raster":
+                check("raster hover tool and readout are removed", not hasattr(rail, "_hover_timer")
+                      and not hasattr(coverage._raster_panel, "_hover_label")
+                      and all("cursor" not in action.text().lower() for action in menu.actions()))
+        finally:
+            QMenu.exec = original_exec
+            for menu in menus:
+                menu.deleteLater()
         editor.begin()
         editor.set_exploring_tools(kind, ["zoom", "more"], ["reset", "zoom"])
         check(f"{kind} project visibility reaches the real buttons", all(coverage.rail()._tool_button(BUTTONS[kind][name]).isHidden()

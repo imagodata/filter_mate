@@ -14,11 +14,19 @@ SECTION = DEFAULT["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]
 
 
 class TestTheSettingsOfTheSchema:
+    @pytest.mark.parametrize("kind, expected", [
+        ("vector", ("zoom", "sync", "identify", "follow", "link", "more")),
+        ("raster", ("zoom", "preview", "pipette", "detector", "link", "more")),
+        ("point_cloud", ("zoom", "preview", "identify", "object", "value_pipette", "more")),
+    ])
+    def test_default_rails_keep_five_tools_in_a_consistent_order(self, kind, expected):
+        assert tools.shown_for(kind, SECTION[f"{kind}_hidden"]["value"]) == expected
+
     def test_one_setting_per_kind_with_a_compact_default(self):
         for kind, path in tools.SETTING_PATHS.items():
             assert path == f"APP.DOCKWIDGET.EXPLORING_TOOLS.{kind}_hidden"
             assert SECTION[f"{kind}_hidden"]["value"] == tools.format_hidden(kind, tools.DEFAULT_HIDDEN[kind])
-            assert len(tools.shown_for(kind, SECTION[f"{kind}_hidden"]["value"])) == 5
+            assert len(tools.shown_for(kind, SECTION[f"{kind}_hidden"]["value"])) == 6
 
     def test_the_names_the_schema_allows_are_the_buttons_that_can_be_hidden(self):
         """The agent and the setup check a text against ``names`` (core/agent/settings_reference.py): it must hold

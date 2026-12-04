@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- EXPLORING defaults to five tools plus More in a consistent order, with object detection visible for both
+  rasters and point clouds. Reset stays available in More; the raster cursor-hover readout is removed, while
+  click sampling remains available through the pipette. Selection synchronisation preserves the current map tool.
+- Panel editing uses drag handles and context menus instead of repeated movement buttons and a destination
+  dropdown. Done and Discard remain enabled inside EXPLORING, follow rows moved to another panel, and are shown
+  in the newly created panel. Undo and Redo only appear when available.
 - Custom panels offer FILTERING-style rows or EXPLORING-style collapsible groups. Widget editing is local to
   the chosen panel; section chips can be reordered, moved between their rails or detached without entering
   edit mode. Group switches and rail buttons stay in sync, and panel presentation and collapsed groups travel

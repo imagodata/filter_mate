@@ -370,12 +370,28 @@ class ModulesController(QObject):
             return None
         self._flush_tabs()
         layout_editor = getattr(self._dock, "_fm_layout_editor", None)
+        started = layout_editor is not None and not layout_editor.editing
         if layout_editor is not None and not layout_editor.begin():
             return None
         from ..dialogs.module_editor import ModuleEditor
         editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
                               allow_empty=layout_editor is not None)
-        return self._edit(editor, lambda description: self.create(**description), source_id)
+        created = False
+        generation = self._generation
+
+        def create(description):
+            nonlocal created
+            module_id = self.create(**description)
+            created = True
+            if layout_editor is not None and layout_editor.finish():
+                layout_editor.begin_panel(model.section_key(module_id))
+
+        def closed(*_args):
+            if started and not created and generation == self._generation and layout_editor.editing:
+                layout_editor.abandon()
+
+        editor.finished.connect(closed)
+        return self._edit(editor, create, source_id)
 
     def edit_widget(self, module_id, row_id=""):
         self._flush_tabs()

@@ -5,7 +5,7 @@ Plain Python, no Qt. The rail of EXPLORING changes with the kind of the current 
 and the user may hide some of its buttons for each kind: ``APP.DOCKWIDGET.EXPLORING_TOOLS.<kind>_hidden`` holds the
 short names of the buttons hidden, as text (``"zoom, identify"``). The list of the hidden ones, not of the shown
 ones, so that an explicit empty setting shows every button. Fresh configurations use DEFAULT_HIDDEN to keep
-five common tools visible. Existing choices and configurations without these settings need no migration.
+five tools and the More menu visible. Existing choices and configurations without these settings need no migration.
 
 What each name stands for on screen (the Qt button) is in ``ui/controllers/exploring_tool_choice.py``.
 
@@ -36,15 +36,15 @@ TOOLS: Dict[str, Tuple[str, ...]] = {
     POINT_CLOUD: ("zoom", "preview", "identify", "object", "value_pipette", "zone", "more", "reset"),
 }
 
-# A fresh setup keeps five common tools on each rail; an explicit empty setting still shows all of them.
+# A fresh setup keeps five tools plus More; an explicit empty setting still shows all of them.
 DEFAULT_HIDDEN: Dict[str, Tuple[str, ...]] = {
-    VECTOR: ("follow", "zone", "link"),
-    RASTER: ("detector", "similar", "link"),
-    POINT_CLOUD: ("object", "value_pipette", "zone"),
+    VECTOR: ("zone", "reset"),
+    RASTER: ("similar", "reset"),
+    POINT_CLOUD: ("zone", "reset"),
 }
 
-# What the workstation setting never hides: the "more" button is the way to the functions that live only in its menu (the zone and the
-# value under the cursor of a raster, the target of the object detector, the shape of the zone, the QGIS tools), and
+# What the workstation setting never hides: the "more" button is the way to the functions that live only in its menu
+# (zone selection, the target of the object detector, the shape of the zone, the QGIS tools, reset), and
 # the one button that always stays on the rail: the rail is never empty, and a right-click on it brings the others
 # back. A project's shared layout editor can also recover buttons from the dock title, so its independent
 # project choices may hide this button too. The other buttons only start a tool or turn a mode on, and the group each belongs to (the pipette, the

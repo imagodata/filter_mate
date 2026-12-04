@@ -171,6 +171,8 @@ class ModuleTab(QWidget):
             tools = view[3].findChild(QWidget, "widget_module_row_tools")
             if tools is not None:
                 tools.setVisible(editing)
+                for button in tools.findChildren(QPushButton):
+                    button.setVisible(editor is None or "_edit_" in button.objectName())
         self._style_rows(editing)
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
         self.empty.setVisible(not has_rows)

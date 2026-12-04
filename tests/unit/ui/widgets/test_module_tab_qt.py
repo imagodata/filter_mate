@@ -681,6 +681,48 @@ def test_widget_editing_is_required_for_rows_but_not_for_panel_drags(layout_edit
     assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
 
 
+@pytest.mark.parametrize("exit_button", ["finish_button", "abandon_button"])
+def test_scoped_exploring_editing_keeps_exit_buttons_enabled(layout_editor, exit_button):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    page = dock.frame_exploring
+    dock._fm_sections._pages["exploring"] = page
+    QtWidgets.QVBoxLayout(page)
+    active = QtWidgets.QLineEdit(page)
+    inactive = QtWidgets.QLineEdit(page)
+    inactive.setEnabled(False)
+    page.layout().addWidget(active)
+    page.layout().addWidget(inactive)
+    for _ in range(2):
+        assert editor.begin_panel("exploring")
+        editor.sync()  # a refresh must keep the controls usable, too
+        assert page.isEnabled() and editor.toolbar.isEnabled()
+        assert not active.isEnabled() and not inactive.isEnabled()
+        getattr(editor, exit_button).click()
+        assert not editor.editing
+        assert active.isEnabled() and not inactive.isEnabled()
+
+
+def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    assert len(editor.toolbar.findChildren(QtWidgets.QPushButton)) == 4
+    assert editor.undo_button.isHidden() and editor.redo_button.isHidden()
+    assert not editor.inspector.findChildren(QtWidgets.QPushButton)
+    assert not editor.inspector.findChildren(QtWidgets.QComboBox)
+    tools = ctrl.tab("m1").findChildren(QtWidgets.QWidget, "widget_module_row_tools")
+    for bar in tools:
+        visible = [button for button in bar.findChildren(QtWidgets.QPushButton) if not button.isHidden()]
+        assert len(visible) == 1 and "_edit_" in visible[0].objectName()
+    grip = editor.rows["m1.w1"].holder.findChild(QtWidgets.QPushButton, "toolButton_layout_row_grip")
+    assert not grip.isHidden()
+    before = editor.positions()["module_m1"]
+    assert editor.move_row("m1.w2", "module_m1", 0)
+    assert not editor.undo_button.isHidden()
+    assert editor.positions()["module_m1"] == list(reversed(before))
+    editor.abandon_button.click()
+    assert not editor.editing and editor.positions()["module_m1"] == before
+
+
 def test_panel_scoped_editing_keeps_other_widgets_live_and_discard_preserves_other_panels(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     ctrl.create("Other", source_id="m1")
@@ -698,6 +740,40 @@ def test_panel_scoped_editing_keeps_other_widgets_live_and_discard_preserves_oth
     assert ctrl.tab("m2").widgets()[1]["low"] == 7
     assert dock._fm_sections.bottom_rail.sections()[0] == "module_m2"
     assert editor.toolbar.parentWidget() is dock.dockWidgetContents
+
+
+def test_scoped_row_drop_keeps_edit_controls_with_the_destination_and_discard_restores_placement(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.create("Other", source_id="m1")
+    assert editor.begin_panel("module_m1")
+    ctrl.tab("m2").control("m2.w2").low.setValue(7)
+    ctrl.tab("m2").flush()
+    assert editor.move_row("m1.w2", "module_m2", 0)
+    assert editor.editing_host == "module_m2" and editor.toolbar.parentWidget() is ctrl.tab("m2")
+    assert editor.finish_button.isEnabled() and editor.abandon_button.isEnabled()
+    editor.abandon_button.click()
+    assert not editor.editing and editor.host_of("m1.w2") == "module_m1"
+    assert ctrl.tab("m2").widgets()[1]["low"] == 7
+
+
+def test_creation_opens_a_scoped_edit_session_on_the_new_panel(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    dialog = ctrl.edit_module()
+    dialog.title.setText("New panel")
+    dialog.submitted.emit()
+    assert not dialog.isVisible()
+    assert editor.editing_host == "module_m2" and editor.toolbar.parentWidget() is ctrl.tab("m2")
+    editor.finish_button.click()
+    assert not editor.editing
+
+
+def test_canceling_panel_creation_closes_its_temporary_edit_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dialog = ctrl.edit_module()
+    assert editor.editing
+    dialog.reject()
+    assert not editor.editing and len(ctrl.modules()) == 1
 
 
 def test_local_configure_button_enters_and_exits_only_its_panel(layout_editor):
