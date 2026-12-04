@@ -79,9 +79,11 @@ When the user gives none, choose, and say what you chose.
 
 - Never bring the elevation in again when the project already holds an elevation raster over the area (list_layers,
   describe_layer): style that one, and draw the contours from it.
-- Never write an address. When add_elevation or add_basemap is not offered, its source is not ticked: say it can be
-  ticked in the settings of the agent, Sources tab (Copernicus DEM under Satellite imagery, the basemaps under
-  Basemaps), and stop there.
+- Never write an address. In the chat, when add_elevation or add_basemap is not offered, inspect agent_options and
+  use turn_on_agent_options for a suitable disabled source: the interface asks for confirmation, and it applies
+  after this request. Respect a refusal and continue in the next request after activation.
+  When activation is unavailable, or outside the chat, explain Settings > Sources (Copernicus DEM under Satellite
+  imagery, the basemaps under Basemaps).
 - Never ask for a whole region when a town is asked, nor for a finer resolution than the 30 m of the source.
 - Never change the CRS of the project for a relief map: the layers are reprojected on the fly.
 - Never go on with the next steps of the chain when one was refused or declined: say where it stopped.

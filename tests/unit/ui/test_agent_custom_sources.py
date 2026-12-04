@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .test_agent_provider_tab import _APP, _dialog
+from .test_agent_provider_tab import _APP, _dialog, panel_module  # noqa: F401 - keep the Qt application alive
 
 pytestmark = pytest.mark.unit
 
@@ -55,4 +55,59 @@ def test_manual_kind_choice_is_not_replaced_while_editing_the_address():
     dialog.new_kind.activated.emit(dialog.new_kind.currentIndex())
     dialog.new_address.setText('https://example.org/wfs')
     assert dialog.new_kind.currentData() == 'wms'
+    dialog.close()
+
+
+def _source_row(dialog, identifier):
+    root = dialog.sources_tree.invisibleRootItem()
+    return next(root.child(i).child(j) for i in range(root.childCount()) for j in range(root.child(i).childCount())
+                if root.child(i).child(j).data(0, panel_module._TURN_ROLE) == identifier)
+
+
+def _bulk_actions(dialog, item):
+    menu = dialog._sources_context_menu(item)
+    return menu, [action for action in menu.actions() if action.text() in ('Select all', 'Deselect all',
+                                                                 'Select all visible', 'Deselect all visible')]
+
+
+def test_source_category_can_be_checked_and_unchecked_from_header_or_child_without_saving():
+    dialog = _dialog(enabled_sources=('ign_wfs',))
+    basemap = _source_row(dialog, 'osm_tiles')
+    group = basemap.parent()
+    menu, actions = _bulk_actions(dialog, group)
+    assert menu.actions()[0].text() == group.text(0)
+    assert not menu.actions()[0].isSeparator() and not menu.actions()[0].isEnabled()
+    assert actions[0].isEnabled() and not actions[1].isEnabled()
+    actions[0].trigger()
+    expected = {'ign_wfs'} | {group.child(i).data(0, panel_module._TURN_ROLE) for i in range(group.childCount())}
+    assert set(dialog.chosen_sources()) == expected
+    menu.deleteLater()
+    menu, actions = _bulk_actions(dialog, basemap)
+    assert not actions[0].isEnabled() and actions[1].isEnabled()
+    actions[1].trigger()
+    assert dialog.chosen_sources() == ('ign_wfs',)
+    dialog.reject()
+
+
+def test_bulk_checking_respects_search_and_keeps_hidden_checked_sources():
+    dialog = _dialog(enabled_sources=('ign_wfs',))
+    dialog.sources_search.setText('OpenStreetMap')
+    menu, actions = _bulk_actions(dialog, _source_row(dialog, 'osm_tiles').parent())
+    assert actions[0].text() == 'Select all visible'
+    actions[0].trigger()
+    assert 'osm_tiles' in dialog.chosen_sources() and 'ign_wfs' in dialog.chosen_sources()
+    actions[1].trigger()
+    assert dialog.chosen_sources() == ('ign_wfs',)
+    menu.deleteLater()
+    dialog.close()
+
+
+def test_clicking_a_source_can_check_its_protocol_without_checking_other_types():
+    dialog = _dialog()
+    menu, actions = _bulk_actions(dialog, _source_row(dialog, 'ign_wfs'))
+    assert len(actions) == 4  # its category, then its exact WFS type
+    actions[2].trigger()
+    sources = {source.id: source for source in dialog._listed()}
+    assert set(dialog.chosen_sources()) == {key for key, source in sources.items() if source.kind == 'wfs'}
+    menu.deleteLater()
     dialog.close()

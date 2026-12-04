@@ -12,7 +12,8 @@ from .open_data import NO_DATA_KINDS
 from .sources import Source, describe_enabled
 from .system_prompt import SYSTEM_PROMPT, platforms_note
 from .tool_catalog import (
-    ADD_TABLE, FILTERING_NOTE, LIST_TABLES, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON, SHOW_SETTINGS_LINK, VIEW_MAP,
+    ADD_TABLE, AGENT_OPTIONS, FILTERING_NOTE, LIST_TABLES, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON, SHOW_SETTINGS_LINK,
+    TURN_ON_OPTIONS, VIEW_MAP,
 )
 from .tool_index import index_block
 
@@ -41,6 +42,9 @@ MISSING_SOURCES = {
 MISSING_TITLE = "\n\nSources not ticked, their tools not offered: "
 MISSING_RULE = (". When one is needed and no tool offered gives the same, say it can be ticked in the Sources tab of "
                 "the settings of the agent and call show_settings_link with target sources; never guess coordinates.")
+ENABLE_RULE = (". When one is needed, call agent_options to find a suitable source, then turn_on_agent_options: "
+               "the interface asks the user to confirm. It applies after this request; say to continue in the next "
+               "request. Respect a refusal; never guess coordinates.")
 # How the note reaches the link to the settings: "direct" (offered), "index" (the families are on: not offered until
 # use_tools adds it; a direct call is offered and run in the same turn, ChatEngine._run_tools), "none" (turned off in
 # the Tools tab, or not in the chat).
@@ -48,13 +52,16 @@ LINK_DIRECT, LINK_INDEX, LINK_NONE = "direct", "index", "none"
 _LINK_CALL = " and call show_settings_link with target sources"
 
 
-def missing_sources_note(missing: Sequence[str], link: str = LINK_DIRECT) -> str:
+def missing_sources_note(missing: Sequence[str], link: str = LINK_DIRECT, can_enable: bool = True) -> str:
     """One paragraph for the tools of the sources not ticked, in the order of ``MISSING_SOURCES``; empty for none.
 
+    Prefer the agent's activation tool with confirmation. Fall back to the settings link when it is unavailable.
     ``link``: how the model reaches show_settings_link (``LINK_*``); the note names it only when it can be called."""
     names = [name for name in MISSING_SOURCES if name in missing]
     if not names:
         return ""
+    if can_enable:
+        return MISSING_TITLE + ", ".join(names) + ENABLE_RULE
     rule = MISSING_RULE
     if link == LINK_NONE:
         rule = rule.replace(_LINK_CALL, "")
@@ -178,4 +185,5 @@ def chat_instructions(active: Sequence[Source], *, send_values: bool = True, fil
         link = LINK_NONE
     else:
         link = LINK_INDEX if any(tool.name == SHOW_SETTINGS_LINK for tool in available) else LINK_DIRECT
-    return SYSTEM_PROMPT + index_block(available) + "".join(notes) + missing_sources_note(missing, link)
+    can_enable = offered is None or {AGENT_OPTIONS, TURN_ON_OPTIONS} <= set(offered)
+    return SYSTEM_PROMPT + index_block(available) + "".join(notes) + missing_sources_note(missing, link, can_enable)

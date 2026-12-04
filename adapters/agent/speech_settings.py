@@ -47,8 +47,12 @@ def save_speech_settings(values, key='', *, forget_key=False):
     key_target = old.key_target if authcfg else ''
     if forget_key:
         authcfg, key_target = '', ''
-    if values.service != 'local' and not (values.use_provider_key or key or authcfg):
+    if values.service in ('openai', 'mistral') and not (values.use_provider_key or key or authcfg):
         raise ValueError('This transcription service needs an API key.')
+    if values.service in ('system', 'whisper'):
+        if key:
+            raise ValueError('This dictation mode does not use an API key.')
+        authcfg, key_target = '', ''
     if values.use_provider_key:
         speech_key(values)  # validate before changing or deleting any saved credential
     if '\r' in key or '\n' in key:

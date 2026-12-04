@@ -3,10 +3,10 @@ name: basemaps
 title: Find a basemap for this place
 description: regional and offline basemaps
 metadata:
-  version: 2
+  version: 3
   plugin_min: 5.1.3
   audience: chat, mcp
-  tools: list_layers, describe_layer, map_context, find_place, zoom_to, add_basemap, search_open_data, add_service_layer, add_layer, set_layers_visibility, local_copy, view_map, show_settings_link
+  tools: list_layers, describe_layer, map_context, find_place, zoom_to, add_basemap, search_open_data, add_service_layer, add_layer, set_layers_visibility, local_copy, view_map, show_settings_link, agent_options, turn_on_agent_options
   risk: change
   trust: builtin
 ---
@@ -48,8 +48,10 @@ The plugin tests a regional service at a known covered point when the view is el
 not coverage of the view. For a map of that region, zoom_to its extent or layer; otherwise explain the coverage limit
 and choose a relevant enabled source. Never change the project CRS to show Web Mercator tiles: QGIS reprojects them.
 
-A suitable source not enabled: say which one to tick (in the chat, show_settings_link with target sources). Never
-turn sources on because this skill lists them.
+A suitable source needed for the task but not enabled: in the chat, use agent_options for its ID, then
+turn_on_agent_options to request confirmation. Respect a refusal, and continue in the next request after activation.
+In the chat, show_settings_link with target sources is the fallback when the activation tool is unavailable.
+Elsewhere, say which source to enable. A source listed by this skill alone is never permission to enable it.
 
 ## Another local authority or a survey year
 

@@ -33,7 +33,7 @@ from qgis.PyQt.QtWidgets import (
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
-from .bubble_menu import BubbleMenu, bubble
+from .bubble_menu import CURSOR, BubbleMenu, bubble
 from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
@@ -4017,6 +4017,8 @@ class AgentSettingsDialog(QDialog):
         self.sources_tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.sources_tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.sources_tree.currentItemChanged.connect(lambda *_: self._on_source_selected())
+        self.sources_tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.sources_tree.customContextMenuRequested.connect(self._show_sources_menu)
         self.test_button = QPushButton(_tr("Test"), page)
         self.test_button.clicked.connect(self._on_test_source)
         self.remove_button = QPushButton(_tr("Remove"), page)
@@ -4133,6 +4135,63 @@ class AgentSettingsDialog(QDialog):
                 if group.child(index).checkState(0) == Qt.CheckState.Checked:
                     ids.append(str(group.child(index).data(0, _TURN_ROLE)))
         return tuple(ids)
+
+    def _sources_context_menu(self, item=None) -> QMenu:
+        """Bulk checking of the clicked category or service type, limited to visible search results.
+
+        As with individual checkboxes, this only edits the form: Save commits the selection.
+        """
+        menu = QMenu(self.sources_tree)
+        menu.setObjectName("menu_agent_sources")
+        root = self.sources_tree.invisibleRootItem()
+        groups = [root.child(row) for row in range(root.childCount())]
+        visible = [group.child(index) for group in groups if not group.isHidden()
+                   for index in range(group.childCount()) if not group.child(index).isHidden()]
+
+        def add_actions(title, items):
+            heading = menu.addAction(title.replace("&", "&&"))
+            heading.setEnabled(False)
+            font = heading.font()
+            font.setBold(True)
+            heading.setFont(font)
+            filtered = bool(self.sources_search.text().strip())
+            for checked, label in ((True, _tr("Select all visible") if filtered else _tr("Select all")),
+                                   (False, _tr("Deselect all visible") if filtered else _tr("Deselect all"))):
+                action = menu.addAction(label)
+                state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+                action.setEnabled(self.sources_tree.isEnabled() and any(row.checkState(0) != state for row in items))
+                action.triggered.connect(lambda _checked=False, rows=tuple(items), value=state:
+                                         self._check_source_items(rows, value))
+
+        if item is not None:
+            group = item.parent() or item
+            members = [row for row in visible if row.parent() is group]
+            add_actions(group.text(0), members)
+            # A category such as Open data holds several protocols. A click on a source also offers its exact type.
+            by_id = {source.id: source for source in self._listed()}
+            source = by_id.get(item.data(0, _TURN_ROLE))
+            if source is not None and any(by_id[row.data(0, _TURN_ROLE)].kind != source.kind for row in members):
+                menu.addSeparator()
+                add_actions(source.kind.upper(), [row for row in visible
+                            if by_id[row.data(0, _TURN_ROLE)].kind == source.kind])
+        else:
+            add_actions(_tr("Sources"), visible)
+        return menu
+
+    def _check_source_items(self, items, state) -> None:
+        if not self.sources_tree.isEnabled():
+            return
+        for item in items:
+            if item.flags() & Qt.ItemFlag.ItemIsEnabled and item.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+                item.setCheckState(0, state)
+
+    def _show_sources_menu(self, position) -> None:
+        menu = self._sources_context_menu(self.sources_tree.itemAt(position))
+        try:
+            bubble(menu, CURSOR)
+            menu.exec(self.sources_tree.viewport().mapToGlobal(position))
+        finally:
+            menu.deleteLater()
 
     def _selected_source(self):
         item = self.sources_tree.currentItem()

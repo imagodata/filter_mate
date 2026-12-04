@@ -3,7 +3,7 @@ name: configuration
 title: Configure FilterMate
 description: FilterMate settings (look, language), profiles, slow filters
 metadata:
-  version: 6
+  version: 7
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: describe_settings, get_setting, change_settings, list_layers, map_context, diagnose_performance, show_settings_link, export_settings_profile, apply_settings_profile, ask_user, agent_options, turn_off_agent_options, turn_on_agent_options
@@ -22,7 +22,8 @@ The settings of FilterMate are its configuration file, kept on this machine for 
 2. Read the current value (get_setting for one setting) and say, in the user's words, what it does and holds now,
    before changing anything. To explain a setting, only read.
 3. Propose which settings, from which value to which, why and when it takes effect; then one change_settings with
-   every change of the request and a reason in the user's language.
+   every change needed for the request and a reason in the user's language. The interface asks for approval of the
+   actual values, including display settings in Auto. Do not add a separate authorization question.
 4. Declined: ask what they want instead; do not try another way. In the chat, a change may come back as proposed
    (a card in the thread): do not call it again; the next request says what they chose.
 5. Report what changed and when it applies: now, at the next use (the next filter or export), or after restarting
@@ -44,8 +45,9 @@ setting before the user answered.
 4. The agent itself, which only the user changes: its mode (the button under the line of the chat: Answer, Propose,
    Act or Auto), the layers it never changes and the tools always asked, in Settings (menu ⋯ of the AGENT panel),
    tab Permissions; in the chat, show_settings_link with permissions. Never suggest Auto as a default.
-5. The sources of the agent, which only the user ticks: recommend those the answers call for, tick nothing. Settings,
-   tab Sources; in the chat, show_settings_link with sources.
+5. Recommend the sources the answers call for. In the chat, use agent_options for their IDs and turn_on_agent_options
+   to propose activation with confirmation in the interface. When activation is unavailable, in the chat,
+   show_settings_link with sources opens Settings, tab Sources. A recommendation alone changes nothing; respect a refusal.
    - France: data.gouv.fr, IGN Géoplateforme (WFS), data.gouv.fr (MCP), IGN geocontext (MCP local, started apart).
    - statistics: StatsMCP. OpenStreetMap: OpenStreetMap (MCP). Satellite imagery: Earth Search.
    - portals of the world: CKAN portals (MCP), Socrata portals (MCP), the national CKAN platforms, Opendatasoft,
@@ -75,6 +77,8 @@ turn_off_agent_options, without a question unless the mode asks for every change
 MCP server or switch to another provider set up: propose it and say why, then turn_on_agent_options. A provider not
 set up, a key and the consent to send data are the user's: in the chat, show_settings_link with provider. The menu ⋯
 of the AGENT panel (Sources, Model) and Settings, tab Integrations (the MCP server), do it too.
+Activation is queued until the current request ends: continue with the source in the next request, never as if its
+tools were already available. The user confirms each activation; do not retry after a refusal.
 
 ## Where to look
 

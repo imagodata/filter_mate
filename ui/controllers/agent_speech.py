@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """Microphone capture -> transcription -> editable draft. It never submits an agent request."""
 import time
+import sys
+from dataclasses import replace
 
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 from qgis.PyQt.QtWidgets import QDialog
 
 from ...adapters.agent.speech_settings import load_speech_settings, speech_key
-from ...core.agent.speech import MAX_SECONDS, transcription_request, validate_settings
+from ...core.agent.speech import MAX_SECONDS, system_dictation_hint, transcription_request, validate_settings
 
 
 def _tr(text):
@@ -33,15 +35,27 @@ class AgentSpeechController(QObject):
         self.cancel()
         from ..widgets.agent_speech import SpeechSettingsDialog
         from ...adapters.agent.settings import load_settings
-        dialog = SpeechSettingsDialog(load_speech_settings(), load_settings(), self.host.panel)
+        values = load_speech_settings()
+        if not values.configured:
+            values = replace(values, service='whisper' if sys.platform.startswith('linux') else 'system',
+                             base_url='', model='', authcfg='', key_target='',
+                             use_provider_key=False)
+        dialog = SpeechSettingsDialog(values, load_settings(), self.host.panel)
         try:
             if dialog.exec() == QDialog.DialogCode.Accepted:
-                self.host.panel.set_status(_tr('Microphone configured. Click the microphone to dictate.'))
+                if dialog.chosen.service == 'system':
+                    self._system_dictation()
+                else:
+                    self.host.panel.set_status(_tr('Microphone configured. Click the microphone to dictate.'))
                 return True
         finally:
             dialog.key.clear()
             dialog.deleteLater()
         return False
+
+    def _system_dictation(self):
+        self.host.panel.input.setFocus()
+        self.host.panel.set_status(_tr(system_dictation_hint(sys.platform)))
 
     def toggle(self):
         if self._closed:
@@ -56,10 +70,18 @@ class AgentSpeechController(QObject):
         if not values.configured:
             self.settings()
             return
+        if values.service == 'system':
+            self._system_dictation()
+            return
+        if values.service == 'whisper':
+            from ...adapters.agent.speech_whisper import installed
+            if not installed():
+                self.settings()
+                return
         try:
             validate_settings(values)
             key = speech_key(values)
-            if values.service != 'local' and not key:
+            if values.service in ('openai', 'mistral') and not key:
                 raise ValueError('This transcription service needs an API key.')
             self._generation += 1
             generation = self._generation
@@ -91,7 +113,8 @@ class AgentSpeechController(QObject):
         if seconds >= MAX_SECONDS:
             self.transcribe()
             return
-        label = {'local': _tr('Local service'), 'openai': 'OpenAI', 'mistral': 'Mistral'}[self._settings.service]
+        label = {'local': _tr('Local service'), 'whisper': _tr('Whisper on this computer'),
+                 'openai': 'OpenAI', 'mistral': 'Mistral'}[self._settings.service]
         self.host.panel.set_speech_state('recording', _tr('Recording… {} · {}').format(
             f'{seconds // 60}:{seconds % 60:02} / {MAX_SECONDS // 60}:{MAX_SECONDS % 60:02}', label))
 
@@ -107,9 +130,14 @@ class AgentSpeechController(QObject):
             capture.deleteLater()
             if self._closed or generation != self._generation:
                 return
+            self.host.panel.set_speech_state('transcribing', _tr('Transcribing…'))
+            if self._settings.service == 'whisper':
+                from ...adapters.agent.speech_whisper import WhisperJob
+                self._request = WhisperJob(lambda text, error: self._done(generation, text, error), self,
+                                           wav=wav, language=self._settings.language)
+                return
             request = transcription_request(self._settings, wav, self._key)
             self._key = ''
-            self.host.panel.set_speech_state('transcribing', _tr('Transcribing…'))
             if self._request_factory is None:
                 from ...adapters.agent.speech_transport import SpeechRequest
                 factory = SpeechRequest

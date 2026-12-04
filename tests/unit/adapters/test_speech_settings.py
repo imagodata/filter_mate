@@ -107,3 +107,16 @@ def test_a_key_kept_is_never_deleted(settings):
     module.save_speech_settings(replace(values, language='fr'))  # the same address: the key stays
     module.save_speech_settings(values, 'another-key')  # replaced in place (store_key keeps its id)
     module.delete_own_key.assert_not_called()
+
+
+@pytest.mark.parametrize('service', ['system', 'whisper'])
+def test_switching_from_cloud_to_local_dictation_keeps_no_cloud_credential(settings, service):
+    module, data = settings
+    cloud = module.SpeechSettings(service='openai')
+    module.save_speech_settings(replace(cloud, accepted_target=cloud.target), 'private-secret-key')
+    values = module.SpeechSettings(service=service)
+    saved = module.save_speech_settings(replace(values, accepted_target=values.target))
+    assert saved.configured and not saved.authcfg and not module.speech_key(saved)
+    assert module.load_speech_settings() == saved
+    assert 'private-secret-key' not in json.dumps(data)
+    module.delete_own_key.assert_called_once_with('speech-authcfg')

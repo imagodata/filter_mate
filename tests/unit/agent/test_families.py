@@ -192,7 +192,8 @@ def test_the_settings_link_of_the_missing_sources_says_how_to_get_it():
     from core.agent.chat_setup import chat_instructions
     index = [tool for tool in chat_tools() if tool.name not in CORE][:5] + [
         tool for tool in chat_tools() if tool.name == "show_settings_link"]
-    with_index, without = chat_instructions([], available=index), chat_instructions([])
+    offered = ['show_settings_link']  # activation is unavailable: fall back to the settings link
+    with_index, without = chat_instructions([], available=index, offered=offered), chat_instructions([], offered=offered)
     assert "show_settings_link" not in CORE
     # the mention follows the tool, so that "it" cannot be read as the sources
     assert "call show_settings_link (added by use_tools) with target sources;" in with_index
@@ -207,9 +208,21 @@ def test_a_settings_link_turned_off_is_not_sent_for():
 
     def note(text):
         return text.split(MISSING_TITLE)[1]  # the index above lists the tool: only the note is read
-    for text in (chat_instructions([], available=index, settings_link=False),
-                 chat_instructions([], settings_link=False)):
+    for text in (chat_instructions([], available=index, settings_link=False, offered=[]),
+                 chat_instructions([], settings_link=False, offered=[])):
         assert "show_settings_link" not in note(text) and "never guess coordinates" in note(text)
         assert "ticked in the Sources tab of the settings of the agent;" in note(text)
     # a tool the conversation does not have is no more offered by the note
     assert "show_settings_link" not in note(chat_instructions([], offered=["describe_layer"], available=index))
+
+
+def test_missing_sources_prefer_activation_with_confirmation_when_available():
+    from core.agent.chat_setup import MISSING_TITLE, chat_instructions
+    for offered in (None, ['agent_options', 'turn_on_agent_options']):
+        note = chat_instructions([], offered=offered).split(MISSING_TITLE)[1]
+        assert 'call agent_options' in note and 'then turn_on_agent_options' in note
+        assert 'confirm' in note and 'after this request' in note and 'Respect a refusal' in note
+        assert 'show_settings_link' not in note
+    for offered in (['agent_options', 'show_settings_link'], ['turn_on_agent_options', 'show_settings_link']):
+        note = chat_instructions([], offered=offered).split(MISSING_TITLE)[1]
+        assert 'call show_settings_link' in note and 'then turn_on_agent_options' not in note

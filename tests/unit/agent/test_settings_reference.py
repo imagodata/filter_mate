@@ -206,14 +206,14 @@ def _change(*paths):
     return {"changes": [{"path": path, "value": 1} for path in paths], "reason": "r"}
 
 
-def test_change_settings_is_asked_at_every_level_but_the_look_of_the_panel_when_autonomous():
+def test_change_settings_is_asked_at_every_level_including_the_look_of_the_panel():
     spec = next(tool for tool in SETTINGS_TOOLS if tool.name == CHANGE_SETTINGS)
     assert risk_of(spec) == LOCAL and not spec.read_only
     look, work = _change("APP.DOCKWIDGET.COLORS.ACTIVE_THEME"), _change("APP.OPTIONS.QUERY_CACHE.max_size")
     for level in (ADVISOR, CAREFUL, STANDARD):
         assert PermissionPolicy(level).verdict(spec, look) == ASK
         assert PermissionPolicy(level).verdict(spec, work) == ASK
-    assert PermissionPolicy(AUTONOMOUS).verdict(spec, look) == RUN
+    assert PermissionPolicy(AUTONOMOUS).verdict(spec, look) == ASK
     assert PermissionPolicy(AUTONOMOUS).verdict(spec, work) == ASK
     assert PermissionPolicy(AUTONOMOUS).verdict(spec, _change("APP.DOCKWIDGET.UI_PROFILE",
                                                              "APP.OPTIONS.QUERY_CACHE.max_size")) == ASK
@@ -226,7 +226,8 @@ def test_change_settings_rules_and_grant():
     spec = next(tool for tool in SETTINGS_TOOLS if tool.name == CHANGE_SETTINGS)
     work = _change("APP.OPTIONS.QUERY_CACHE.max_size")
     assert PermissionPolicy(STANDARD, rules={CHANGE_SETTINGS: RULE_NEVER}).verdict(spec, work) == TURNED_OFF
-    assert PermissionPolicy(STANDARD, rules={CHANGE_SETTINGS: RULE_ALLOW}).verdict(spec, work) == RUN
+    assert PermissionPolicy(STANDARD, rules={CHANGE_SETTINGS: RULE_ALLOW}).verdict(spec, work) == ASK
+    assert PermissionPolicy(AUTONOMOUS, rules={CHANGE_SETTINGS: RULE_ALLOW}).verdict(spec, work) == ASK
     assert PermissionPolicy(ADVISOR, rules={CHANGE_SETTINGS: RULE_ALLOW}).verdict(spec, work) == ASK
     look = _change("APP.DOCKWIDGET.COLORS.ACTIVE_THEME")
     assert PermissionPolicy(AUTONOMOUS, rules={CHANGE_SETTINGS: RULE_ASK}).verdict(spec, look) == ASK

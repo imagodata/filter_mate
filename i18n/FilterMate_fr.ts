@@ -2983,6 +2983,26 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Détecter le type de service</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Select all</source>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Deselect all</source>
+        <translation>Tout désélectionner</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Select all visible</source>
+        <translation>Sélectionner les sources visibles</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1"/>
+        <source>Deselect all visible</source>
+        <translation>Désélectionner les sources visibles</translation>
+    </message>
+    <message>
         <source>Source name (optional)</source>
         <translation>Nom de la source (facultatif)</translation>
     </message>
@@ -17460,6 +17480,140 @@ Si vous choisissez Non, ces données resteront dans le dossier temporaire de QGI
     <message>
         <source>Audio stays in memory and is discarded after transcription. The text is inserted in the draft; you review it and press Send yourself.</source>
         <translation>L’audio reste en mémoire puis est supprimé après la transcription. Le texte est inséré dans le brouillon ; relisez-le puis cliquez sur Envoyer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>System dictation (no installation)</source>
+        <translation>Dictée du système (sans installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Whisper on this computer (offline after installation)</source>
+        <translation>Whisper sur cet ordinateur (hors ligne après installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Whisper on this computer</source>
+        <translation>Whisper sur cet ordinateur</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Existing local server (advanced)</source>
+        <translation>Serveur local existant (avancé)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Install Whisper…</source>
+        <translation>Installer Whisper…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Install Whisper</source>
+        <translation>Installer Whisper</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Install or repair Whisper…</source>
+        <translation>Installer ou réparer Whisper…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Cancel installation</source>
+        <translation>Annuler l’installation</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Installation cancelled.</source>
+        <translation>Installation annulée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Installing the engine and downloading the model…</source>
+        <translation>Installation du moteur et téléchargement du modèle…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Installing the Whisper engine…</source>
+        <translation>Installation du moteur Whisper…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Downloading and checking the Whisper model…</source>
+        <translation>Téléchargement et vérification du modèle Whisper…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Whisper is ready. Test the microphone, then save.</source>
+        <translation>Whisper est prêt. Testez le microphone, puis enregistrez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Wait for installation to finish, or cancel it first.</source>
+        <translation>Attendez la fin de l’installation ou annulez-la d’abord.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Install Whisper before testing transcription.</source>
+        <translation>Installez Whisper avant de tester la transcription.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Install Whisper before selecting this dictation mode.</source>
+        <translation>Installez Whisper avant de choisir ce mode de dictée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
+        <translation>Choisissez votre mode de dictée. Le texte reconnu reste dans le brouillon jusqu’à son envoi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
+        <translation>Whisper reconnaît la parole sur cet ordinateur, sans clé API ni serveur. L’installation télécharge le moteur et un modèle multilingue (environ 150 Mo pour le modèle, plus les composants du moteur). Aucun enregistrement audio n’est envoyé à un service.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Download and install Whisper for FilterMate?
+
+The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
+        <translation>Télécharger et installer Whisper pour FilterMate ?
+
+Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (environ 150 Mo pour le modèle, plus les composants du moteur). Les fichiers sont conservés dans votre profil QGIS, séparément des composants Python de QGIS. Après installation, la reconnaissance s’effectue localement sur le processeur, sans envoi de l’audio. Vous pouvez annuler l’installation.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
+        <translation>Cliquez dans le brouillon, puis appuyez sur Windows + H pour dicter. La saisie vocale Windows utilise un service en ligne ; le microphone et la confidentialité se règlent dans Windows.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
+        <translation>Activez Dictée dans Réglages Système &gt; Clavier, puis cliquez dans le brouillon et utilisez votre raccourci de dictée ou la touche microphone. macOS indique si la reconnaissance s’effectue sur ce Mac ou sur un serveur.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
+        <translation>Utilisez votre outil de dictée du bureau dans le brouillon, s’il est installé. Il n’existe pas de raccourci de dictée commun à tous les bureaux Linux. Pour une dictée gérée par FilterMate, choisissez Whisper sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Whisper took too long. Try again or use system dictation.</source>
+        <translation>Whisper met trop de temps à répondre. Réessayez ou utilisez la dictée du système.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
+        <translation>Impossible de lancer Python pour Whisper. Utilisez la dictée du système ou configurez un serveur local.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
+        <translation>Whisper n’a pas pu terminer. Vérifiez la connexion et l’espace disque disponible ou utilisez la dictée du système.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="1"/>
+        <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
+        <translation>Whisper n’a pas pu transcrire l’audio. Ouvrez les paramètres du microphone pour réparer l’installation.</translation>
     </message>
     <message>
         <source>Automatic, or a language code: fr, en…</source>

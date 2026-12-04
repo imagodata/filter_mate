@@ -3,12 +3,15 @@
 from dataclasses import replace
 from functools import partial
 import time
+import sys
 
 from qgis.PyQt.QtCore import QCoreApplication, QTimer, Qt
+from qgis.PyQt.QtGui import QGuiApplication
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
-                                 QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout)
+                                 QLabel, QLayout, QLineEdit, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
+                                 QScrollArea, QVBoxLayout, QWidget)
 
-from ...core.agent.speech import SERVICES, SpeechSettings, transcription_request, validate_settings
+from ...core.agent.speech import SERVICES, SpeechSettings, system_dictation_hint, transcription_request, validate_settings
 
 
 def _tr(text):
@@ -23,6 +26,7 @@ class SpeechSettingsDialog(QDialog):
         self._original, self._provider, self._saver = values, provider, saver
         self.chosen = None
         self.forget_key = False
+        self._install_job = None
         self._capture_factory, self._request_factory = capture_factory, request_factory
         self._test_capture = self._test_request = None
         self._test_wav = b''
@@ -32,7 +36,11 @@ class SpeechSettingsDialog(QDialog):
         self._test_timer.setInterval(100)
         self._test_timer.timeout.connect(self._test_tick)
         self.service = QComboBox(self)
-        for key, label in (('local', 'Local server (OpenAI-compatible)'), ('openai', 'OpenAI'), ('mistral', 'Mistral')):
+        self.service.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.service.setMinimumContentsLength(22)
+        for key, label in (('system', 'System dictation (no installation)'),
+                           ('whisper', 'Whisper on this computer (offline after installation)'),
+                           ('local', 'Existing local server (advanced)'), ('openai', 'OpenAI'), ('mistral', 'Mistral')):
             self.service.addItem(_tr(label), key)
         self.service.setCurrentIndex(max(0, self.service.findData(values.service)))
         self.address = QLineEdit(values.target, self)
@@ -40,6 +48,8 @@ class SpeechSettingsDialog(QDialog):
         self.language = QLineEdit(values.language, self)
         self.language.setPlaceholderText(_tr('Automatic, or a language code: fr, en…'))
         self.device = QComboBox(self)
+        self.device.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.device.setMinimumContentsLength(22)
         self.device.addItem(_tr('System default microphone'), '')
         try:
             from ...adapters.agent.speech_audio import device_choices
@@ -62,6 +72,14 @@ class SpeechSettingsDialog(QDialog):
         self.note = QLabel(self)
         self.note.setWordWrap(True)
         self.note.setTextFormat(Qt.TextFormat.PlainText)
+        self.install_whisper = QPushButton(_tr('Install Whisper…'), self)
+        self.install_whisper.clicked.connect(self._install_whisper)
+        self.install_status = QLabel(self)
+        self.install_status.setWordWrap(True)
+        self.install_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.install_progress = QProgressBar(self)
+        self.install_progress.setRange(0, 0)
+        self.install_progress.hide()
         self.error = QLabel(self)
         self.error.setWordWrap(True)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
@@ -82,18 +100,31 @@ class SpeechSettingsDialog(QDialog):
         self.test_result.setMaximumHeight(85)
         self.test_result.hide()
         form = QFormLayout()
+        self._form = form
         for label, widget in (('Transcription service', self.service), ('Service address', self.address),
                               ('Transcription model', self.model), ('Language', self.language),
                               ('Microphone', self.device), ('API key', self.key)):
             form.addRow(_tr(label), widget)
+            widget.setMinimumHeight(widget.sizeHint().height())
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, self)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        self._body = QWidget(self)
+        layout = QVBoxLayout(self._body)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
+        intro = QLabel(_tr('Choose how to dictate. The recognized text stays in your draft until you send it.'), self)
+        self._intro = intro
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
         layout.addLayout(form)
         layout.addWidget(self.reuse_key)
         layout.addWidget(self.remove_key)
         layout.addWidget(self.note)
+        layout.addWidget(self.install_whisper)
+        layout.addWidget(self.install_status)
+        layout.addWidget(self.install_progress)
         layout.addWidget(self.consent)
         test_buttons = QHBoxLayout()
         test_buttons.addWidget(self.test_microphone)
@@ -103,7 +134,13 @@ class SpeechSettingsDialog(QDialog):
         layout.addWidget(self.test_status)
         layout.addWidget(self.test_result)
         layout.addWidget(self.error)
-        layout.addWidget(buttons)
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setWidget(self._body)
+        outer.addWidget(scroll)
+        outer.addWidget(buttons)
+        self._buttons = buttons
         self.service.currentIndexChanged.connect(self._service_changed)
         self.address.textChanged.connect(self._destination_changed)
         self.reuse_key.toggled.connect(lambda checked: self.key.setEnabled(not checked))
@@ -146,6 +183,8 @@ class SpeechSettingsDialog(QDialog):
         self.test_status.setText(_tr(error))
 
     def _toggle_test(self):
+        if self.service.currentData() == 'system' or self._install_job is not None:
+            return
         if self._test_capture is not None:
             self._stop_test()
             return
@@ -217,6 +256,16 @@ class SpeechSettingsDialog(QDialog):
             validate_settings(values)
             if not values.configured:
                 raise ValueError('Choose whether to send recorded audio to this transcription service.')
+            if values.service == 'whisper':
+                from ...adapters.agent.speech_whisper import WhisperJob, installed
+                if not installed():
+                    raise ValueError('Install Whisper before testing transcription.')
+                self._test_request = WhisperJob(lambda text, error: self._test_done(generation, text, error), self,
+                                               wav=self._test_wav, language=values.language)
+                self.test_transcription.setEnabled(False)
+                self.test_microphone.setText(_tr('Cancel transcription'))
+                self.test_status.setText(_tr('Transcribing…'))
+                return
             # Test the unsaved form without writing settings or credentials.
             if not self.forget_key and values.target == self._original.key_target:
                 values = replace(values, authcfg=self._original.authcfg, key_target=self._original.key_target)
@@ -256,6 +305,7 @@ class SpeechSettingsDialog(QDialog):
         self.remove_key.setEnabled(False)
 
     def _service_changed(self, *_):
+        self._reset_test(discard=self.service.currentData() == 'system')
         base, model = SERVICES[self.service.currentData()]
         self.key.clear()
         self.reuse_key.setChecked(False)
@@ -266,7 +316,20 @@ class SpeechSettingsDialog(QDialog):
     def _destination_changed(self, *_):
         service = self.service.currentData()
         target = self.address.text().strip().rstrip('/')
-        cloud = service != 'local'
+        cloud = service in ('openai', 'mistral')
+        managed = service in ('system', 'whisper')
+        for widget in (self.address, self.model, self.key):
+            widget.setVisible(not managed)
+            self._form.labelForField(widget).setVisible(not managed)
+        for widget in (self.device, self.language):
+            widget.setVisible(service != 'system')
+            self._form.labelForField(widget).setVisible(service != 'system')
+        for widget in (self.test_microphone, self.test_transcription, self.test_level, self.test_status):
+            widget.setVisible(service != 'system')
+        self.reuse_key.setVisible(cloud)
+        self.remove_key.setVisible(cloud)
+        self.install_whisper.setVisible(service == 'whisper')
+        self.install_status.setVisible(service == 'whisper')
         self.consent.setVisible(cloud)
         self.consent.setChecked(self._original.accepted_target == target)
         matching = (self._provider.preset == service and self._provider.target == target and self._provider.has_key)
@@ -277,22 +340,84 @@ class SpeechSettingsDialog(QDialog):
         # it ends with, never wiped by a keystroke in the address (audit of 2026-11-30, W12: paste it, add /v1, gone).
         stored = bool(self._original.authcfg) and not self.forget_key and target == self._original.key_target
         self.key.setPlaceholderText(_tr('Stored key') if stored else '')
-        self.note.setText(_tr('Audio stays in memory and is discarded after transcription. The text is inserted '
+        if service == 'system':
+            note = _tr(system_dictation_hint(sys.platform))
+        elif service == 'whisper':
+            note = _tr('Whisper recognizes speech on this computer, without an API key or a server. '
+                                 'Installation downloads the engine and a multilingual model (about 150 MB for the '
+                                 'model, plus engine packages). No recorded audio is sent to a service.')
+        else:
+            note = (_tr('Audio stays in memory and is discarded after transcription. The text is inserted '
                              'in the draft; you review it and press Send yourself.') + '\n' +
             (_tr('Start your local OpenAI-compatible transcription server first. No audio leaves this computer.')
              if not cloud else _tr('The selected service receives the recorded audio and may charge for transcription. '
                                     'Keys are stored in the QGIS authentication database.')))
+        self.note.setText(note)
+        self._fit_to_contents()
+
+    def _fit_to_contents(self):
+        """Keep the chosen mode readable on small screens; overflow scrolls above the fixed Save/Cancel row."""
+        width = max(540, min(680, self.width()))
+        content_width = width - 44  # margins and room for a scrollbar
+        for label in (self._intro, self.note, self.test_status):
+            label.setMinimumHeight(max(label.fontMetrics().height(), label.heightForWidth(content_width)))
+        self._body.layout().activate()
+        height = self._body.layout().sizeHint().height() + self._buttons.sizeHint().height() + 30
+        screen = QGuiApplication.primaryScreen()
+        maximum = screen.availableGeometry().height() - 60 if screen is not None else 760
+        self.resize(width, min(height, maximum))
 
     def values(self):
         values = SpeechSettings(service=self.service.currentData(), base_url=self.address.text().strip(),
             model=self.model.text().strip(), language=self.language.text().strip().lower(),
             device=self.device.currentData() or '', use_provider_key=self.reuse_key.isChecked())
-        return replace(values, accepted_target=values.target if values.service == 'local' or self.consent.isChecked() else '')
+        return replace(values, accepted_target=values.target if values.service in ('local', 'system', 'whisper')
+                       or self.consent.isChecked() else '')
+
+    def _install_whisper(self):
+        if self._install_job is not None:
+            job, self._install_job = self._install_job, None
+            job.abort()
+            self._installation_done('', _tr('Installation cancelled.'))
+            return
+        question = _tr('Download and install Whisper for FilterMate?\n\n'
+                       'The engine is downloaded from PyPI and the multilingual base model from Hugging Face '
+                       '(about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, '
+                       'separately from QGIS Python packages. After installation, recognition runs locally on the CPU '
+                       'and no audio is uploaded. You can cancel the installation.')
+        if QMessageBox.question(self, _tr('Install Whisper'), question,
+                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        from ...adapters.agent.speech_whisper import WhisperJob
+        self._reset_test()
+        self.install_whisper.setText(_tr('Cancel installation'))
+        self.install_status.setText(_tr('Installing the engine and downloading the model…'))
+        self.install_progress.show()
+        self.service.setEnabled(False)
+        self.test_microphone.setEnabled(False)
+        self._install_job = WhisperJob(self._installation_done, self, prepare=True)
+        self._install_job.progress_changed.connect(lambda message: self.install_status.setText(_tr(message)))
+
+    def _installation_done(self, _text, error):
+        self._install_job = None
+        self.install_progress.hide()
+        self.service.setEnabled(True)
+        self.test_microphone.setEnabled(True)
+        self.install_whisper.setText(_tr('Install or repair Whisper…'))
+        self.install_status.setText(_tr(error) if error else _tr('Whisper is ready. Test the microphone, then save.'))
 
     def accept(self):
+        if self._install_job is not None:
+            self.error.setText(_tr('Wait for installation to finish, or cancel it first.'))
+            return
         try:
             values = self.values()
             validate_settings(values)
+            if values.service == 'whisper':
+                from ...adapters.agent.speech_whisper import installed
+                if not installed():
+                    raise ValueError('Install Whisper before selecting this dictation mode.')
             if not values.configured:
                 raise ValueError('Choose whether to send recorded audio to this transcription service.')
             if self._saver is None:
@@ -308,6 +433,9 @@ class SpeechSettingsDialog(QDialog):
         super().accept()
 
     def done(self, result):
+        if self._install_job is not None:
+            self._install_job.abort()
+            self._install_job = None
         self._reset_test()
         self.test_result.clear()
         self.key.clear()

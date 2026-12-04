@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: find datasets, suggest sources, even disabled ones
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_open_data, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -30,10 +30,12 @@ the appropriate source and the user's next action.
 
 ## Disabled sources and tools
 
-- A suitable disabled source: say it is off and call show_settings_link with target sources, where the user may
-  activate it. A recommendation, an answer or a dataset description never enables it.
-- turn_on_agent_options only once the user explicitly asks to enable those source IDs; continue the search in a
-  later request, when its tools are there, never as if already active.
+- A suitable disabled source needed for the task: explain why it fits, then turn_on_agent_options with its IDs from
+  agent_options, when offered. The interface asks for confirmation before activation; respect a refusal and do not
+  retry. A recommendation, an answer or a dataset description never enables it by itself.
+- Activation applies after this request: continue the search in a later request, when its tools are there, never
+  as if already active. When turn_on_agent_options is unavailable, show_settings_link with target sources lets the
+  user activate it manually.
 - A source on does not override a tool disabled in the Tools tab: use_tools when offered; the search tool absent,
   say which setting limits it and show the Tools tab with show_settings_link.
   Never use run_pyqgis or another connector to bypass a refused source.
@@ -44,8 +46,8 @@ the appropriate source and the user's next action.
 
 ### A new source on the web
 
-When the project state does not answer, agent_options says whether web_search (DuckDuckGo) is on. Off: offer to
-enable it from Sources, never query it. On, with search_data_sources offered: a public topic and place plus terms
+When the project state does not answer, agent_options says whether web_search (DuckDuckGo) is on. Off: propose its
+activation with confirmation as above; never query it before activation. On, with search_data_sources offered: a public topic and place plus terms
 such as open data, WFS, CKAN or STAC; never connection information or internal addresses. An enabled web-search
 connector works under its own permissions.
 
