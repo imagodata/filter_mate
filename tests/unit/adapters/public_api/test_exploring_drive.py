@@ -43,10 +43,10 @@ class _Layer:
 
 
 class _Rail:
-    """Vector rail: sync, follow, link are modes; zone a tool for the map; zoom and identify run once."""
+    """Vector rail: sync, follow and link are toggles, zoom and identify run once."""
 
     def __init__(self, hidden=()):
-        self.on = {"sync": False, "follow": False, "zone": False, "link": False}
+        self.on = {"sync": False, "follow": False, "link": False}
         self.hidden = set(hidden)
         self.clicks = []
 
@@ -137,23 +137,23 @@ def test_undo_takes_back_the_layer_and_the_button(setup):
 
 def test_what_the_user_changed_since_is_left(setup):
     mark, _ = _mark_and_drive(setup, tools={"zone": True})
-    setup.rail.on["zone"] = False  # the user puts it down; the undo has nothing to take back
+    setup.rail.on["sync"] = False  # the user puts it down; the undo has nothing to take back
     assert drive.replay(setup.dock, drive.journal_since(mark), undo=True, project=setup.project) == ""
 
 
 def test_a_button_the_rail_puts_down_for_another_is_noted(setup):
     """Review 6: one tool on the map at a time; the one the rail put down comes back with an undo."""
-    setup.rail.on["zone"] = True
+    setup.rail.on["sync"] = True
 
     def click(key):
         setup.rail.clicks.append(key)
         if key == "follow":
-            setup.rail.on.update(follow=not setup.rail.on["follow"], zone=False)
+            setup.rail.on.update(follow=not setup.rail.on["follow"], sync=False)
         return True
     setup.rail.click_tool = click
     mark, answer = _mark_and_drive(setup, tools={"follow": True})
     entries = drive.net(drive.journal_since(mark))
-    assert {entry["key"] for entry in entries} == {"follow", "zone"}
+    assert {entry["key"] for entry in entries} == {"follow", "sync"}
 
 
 def test_a_layer_the_panel_does_not_list_is_refused_before_anything(setup):

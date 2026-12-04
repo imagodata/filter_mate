@@ -378,13 +378,15 @@ def test_a_kind_of_data_left_as_it_is_is_asked_as_the_settings_say(values):
     assert [ask.key for ask in questions] == ["tools_vector", "tools_point_cloud", "project"]
 
 
-def test_the_choices_are_the_buttons_that_can_be_hidden_all_ticked_by_default(values):
+def test_the_choices_offer_every_tool_and_show_five_by_default(values):
     for ask in _tools_step(values, ["rasters", "point_clouds"])[1]:
         kind = ask.key[len("tools_"):]
         assert ask.multi and "more" not in [choice.key for choice in ask.choices]
         assert [choice.key for choice in ask.choices] == [name for name in wizard.exploring_tools.tools_of(kind)
                                                          if name != "more"]
-        assert all(choice.selected for choice in ask.choices)
+        hidden = {name.strip() for name in values[TOOLS[kind]].split(',') if name.strip()}
+        assert {choice.key for choice in ask.choices if not choice.selected} == hidden
+        assert sum(choice.selected for choice in ask.choices) == 5
 
 
 def test_the_buttons_shown_now_are_ticked(values):
@@ -404,26 +406,28 @@ def test_answering_as_ticked_changes_nothing_whatever_the_setting_holds(values, 
 
 
 def test_unticking_a_tool_writes_the_setting_of_its_kind_only(values):
-    answers, _questions = _tools_step(values, ["rasters", "point_clouds"])
-    answers.record(wizard.EXPLORING, {"tools_vector": ["zoom", "sync", "follow", "zone", "link", "reset"],
-                                      "tools_raster": [c.key for c in _tools_step(values, ["rasters"])[1][1].choices],
-                                      "tools_point_cloud": [c.key for c in _tools_step(values, ["point_clouds"])[1][1].choices]})
+    answers, questions = _tools_step(values, ["rasters", "point_clouds"])
+    selections = {ask.key: [choice.key for choice in ask.choices if choice.selected] for ask in questions}
+    selections['tools_vector'].remove('identify')
+    answers.record(wizard.EXPLORING, selections)
     asked = {change["path"]: change["value"] for change in wizard.changes(values, answers)
              if change["path"] in TOOLS.values()}
-    assert asked == {TOOLS["vector"]: "identify"}
+    default_hidden = {name.strip() for name in values[TOOLS['vector']].split(',') if name.strip()}
+    expected = ', '.join(name for name in wizard.exploring_tools.tools_of('vector') if name in default_hidden | {'identify'})
+    assert asked == {TOOLS['vector']: expected}
 
 
 def test_unticking_everything_hides_every_button_but_the_locked_one(values):
     answers, _questions = _tools_step(values, [])
     answers.record(wizard.EXPLORING, {"tools_vector": []})
     asked = {change["path"]: change["value"] for change in wizard.changes(values, answers)}
-    assert asked[TOOLS["vector"]] == "zoom, sync, identify, follow, zone, link, reset"
+    assert asked[TOOLS["vector"]] == ", ".join(name for name in wizard.exploring_tools.tools_of("vector") if name != "more")
 
 
 def test_ticking_a_tool_again_empties_the_setting(values):
     values = dict(values, **{TOOLS["vector"]: "zoom, reset"})
     answers, _questions = _tools_step(values, [])
-    answers.record(wizard.EXPLORING, {"tools_vector": ["zoom", "sync", "identify", "follow", "zone", "link", "reset"]})
+    answers.record(wizard.EXPLORING, {"tools_vector": ["zoom", "sync", "identify", "follow", "link", "reset"]})
     assert [c for c in wizard.changes(values, answers) if c["path"] in TOOLS.values()] == [
         {"path": TOOLS["vector"], "value": ""}]
 

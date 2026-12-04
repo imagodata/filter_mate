@@ -273,7 +273,10 @@ TOOLS_PATH = "APP.DOCKWIDGET.EXPLORING_TOOLS.{}_hidden"
 def test_the_tools_of_the_rail_are_settings_the_panel_applies_at_once(default, kind):
     rows = read_settings(None, default)
     row = _row(rows, TOOLS_PATH.format(kind))
-    assert row.names and row.value == "" and "more" not in row.names
+    assert row.names and row.value == row.default and "more" not in row.names
+    hidden = {name.strip() for name in row.value.split(',') if name.strip()}
+    assert hidden <= set(row.names)
+    assert len(set(row.names) - hidden) == 5
     assert plan(rows, [{"path": row.path, "value": row.names[0]}])[0]["effect"] == EFFECT_NOW
     assert row.row()["names"] == list(row.names)
 

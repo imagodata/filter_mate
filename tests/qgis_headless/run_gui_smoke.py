@@ -4574,11 +4574,11 @@ def s_audit_theme():
 
 def s_audit_theme_check():
     d = dock()
-    names = ('pushButton_exploring_vector_more', 'pushButton_checkable_exploring_vector_zone')
+    names = ('pushButton_exploring_vector_more',)
     drawn = {name: icon_lightness(d.findChild(QAbstractButton, name)) for name in names
              if d.findChild(QAbstractButton, name) is not None}
     check('audit: a dark theme set while the panel is open draws the tools of the rail light',
-          len(drawn) == 2 and all(value > 140 for value in drawn.values()),
+          len(drawn) == len(names) and all(value > 140 for value in drawn.values()),
           f"before={AUDIT['light_before']} dark={drawn}")
     apply_settings({'APP.DOCKWIDGET.COLORS.ACTIVE_THEME': 'light'})
     return waits(0.8)
@@ -7585,8 +7585,10 @@ def s_tools_begin():
     current = d.comboBox_filtering_current_layer.currentLayer()
     TOOLS.update(layer=current.name() if current else 'zones', saved={kind: config_value(TOOLS_PATH.format(kind))
                                                                         for kind in TOOLS_HIDDEN})
-    check('tools: nothing is hidden by default, every kind keeps all of its buttons',
-          all(value == '' for value in TOOLS['saved'].values()), str(TOOLS['saved']))
+    module = tools_module()
+    check('tools: each kind uses its default button visibility',
+          all(module.hidden_for(kind, value) == set(module.DEFAULT_HIDDEN[kind])
+              for kind, value in TOOLS['saved'].items()), str(TOOLS['saved']))
     apply_settings({TOOLS_PATH.format(kind): text for kind, text in TOOLS_HIDDEN.items()})
     return tools_pick('zones', coverage_page=False)
 
@@ -7606,6 +7608,9 @@ def s_tools_raster_check():
     zoom = dock().pushButton_exploring_zoom
     check('tools: zoom hidden for vector layers is shown on a raster (one choice per kind)',
           zoom.isVisibleTo(dock().widget_exploring_keys))
+    apply_settings({TOOLS_PATH.format('raster'): 'pipette'})
+    tools_check_preview('raster')
+    apply_settings({TOOLS_PATH.format('raster'): TOOLS_HIDDEN['raster']})
     if not has_point_clouds():
         report('SKIP', 'tools: the point cloud rail', f"QGIS {Qgis.QGIS_VERSION} < 3.26 (FilterMate gate)")
         return tools_pick('zones', coverage_page=False)
@@ -7615,8 +7620,21 @@ def s_tools_raster_check():
 def s_tools_cloud_check():
     if has_point_clouds():
         tools_check('point_cloud', 'point cloud')
+        tools_check_preview('point_cloud')
         grab('tools_point_cloud')
     return tools_pick('zones', coverage_page=False)
+
+
+def tools_check_preview(kind):
+    button = dock().pushButton_checkable_exploring_selecting
+    previous = iface.mapCanvas().mapTool()
+    if button.isChecked():
+        button.click()
+    button.click()
+    enabled = button.isChecked() and (kind != 'raster' or coverage()._raster_panel.preview_enabled())
+    button.click()
+    check(f'tools: {kind} uses the shared button for preview and keeps the map tool',
+          enabled and not button.isChecked() and iface.mapCanvas().mapTool() is previous)
 
 
 def tools_on_map():
@@ -7684,18 +7702,38 @@ def s_tools_live():
     d = dock()
     check('tools: a button hidden then shown again is back in its place', d.pushButton_exploring_zoom.isVisibleTo(d.widget_exploring_keys)
           and not d.pushButton_exploring_identify.isVisibleTo(d.widget_exploring_keys), '')
-    # a tool on the map is put down when its button goes
     extras = coverage()._extras
     link = d.pushButton_checkable_exploring_linking_widgets
-    zone = extras._tools['pushButton_checkable_exploring_vector_zone']
-    zone.setChecked(True)
+    sync = d.pushButton_checkable_exploring_selecting
+    sync.setChecked(False)
+    d.mGroupBox_exploring_single_selection.setChecked(True)
+    iface.actionPan().trigger()
+    pan = iface.mapCanvas().mapTool()
+    sync.click()
     pump(100)
-    on = zone.isChecked()
-    apply_settings({TOOLS_PATH.format('vector'): 'zone'})
+    rectangle_names = importlib.import_module(f'{PACKAGE}.ui.controllers.coverage_dock_extras').ACTION_SELECT_RECTANGLE
+    rectangle = extras._main_window_action(rectangle_names)
+    check('tools: one vector button enables sync and arms native rectangle selection',
+          sync.isChecked() and rectangle is not None and rectangle.isChecked() and iface.mapCanvas().mapTool() is not pan
+          and d.findChild(QPushButton, 'pushButton_checkable_exploring_vector_zone') is None)
+    from qgis.PyQt.QtTest import QTest
+    zones = d.current_layer
+    target = next(feature for feature in zones.getFeatures() if feature.id() not in zones.selectedFeatureIds())
+    canvas = iface.mapCanvas()
+    canvas.setExtent(canvas.mapSettings().layerExtentToOutputExtent(zones, zones.extent()))
+    canvas.refresh()
+    pump(200)
+    point = canvas.mapSettings().layerToMapCoordinates(zones, target.geometry().pointOnSurface().asPoint())
+    pixel = canvas.getCoordinateTransform().transform(point)
+    QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     QPoint(round(pixel.x()), round(pixel.y())))
+    check('tools: native map selection updates the vector picker',
+          settles(lambda: set(zones.selectedFeatureIds()) == {target.id()}
+                  and [feature.id() for feature in d.get_current_features()[0]] == [target.id()], 3.0))
+    apply_settings({TOOLS_PATH.format('vector'): 'sync'})
     pump(150)
-    check('tools: a tool put on the map is put down before its button goes', on and not zone.isChecked()
-          and not zone.isVisibleTo(d.widget_exploring_keys) and not extras.zone_tool_on(),
-          f"on={on} checked={zone.isChecked()} tool on map={extras.zone_tool_on()}")
+    check('tools: hiding the combined control releases the rectangle while keeping sync',
+          sync.isChecked() and not sync.isVisibleTo(d.widget_exploring_keys) and iface.mapCanvas().mapTool() is pan)
     # a mode keeps its state while its button is hidden (audit 24/11 #10): hiding a button is display-only,
     # it writes nothing to the layer nor to the project, and showing it again finds the mode as left
     link.setChecked(True)
@@ -7709,16 +7747,15 @@ def s_tools_live():
     check('tools: a mode (link) keeps its state while its button is hidden, and shown again is still on',
           kept and link.isChecked() and link.isVisibleTo(d.widget_exploring_keys),
           f"kept={kept} checked={link.isChecked()}")
-    sync = d.pushButton_checkable_exploring_selecting
     sync.setChecked(False)
     apply_settings({TOOLS_PATH.format('vector'): 'sync'})
     pump(150)
     hidden = not sync.isVisibleTo(d.widget_exploring_keys)
-    from qgis.core import QgsGeometry
-    extras._on_vector_zone_drawn(QgsGeometry.fromRect(d.current_layer.extent()))
+    extras._select_with_qgis(rectangle_names, mode=True, map_tool=True)
     pump(100)
-    check('tools: the zone does not turn (sync) on while its button is hidden',
-          hidden and not sync.isChecked(), f"hidden={hidden} after the zone={sync.isChecked()}")
+    check('tools: native rectangle is available from More without enabling hidden sync',
+          hidden and not sync.isChecked() and rectangle is not None and rectangle.isChecked())
+    iface.actionPan().trigger()
     apply_settings({TOOLS_PATH.format('vector'): ''})
     pump(150)
     return waits(0.3)
@@ -7764,11 +7801,11 @@ def s_tools_layer_modes_back():
 
 
 def s_tools_menu():
-    """The right-click menu of the rail: one check box per button, "more" always on, a box writes the setting; the menu
-    is destroyed once it ran."""
+    """The right-click menu lists the available controls and applies a visibility choice."""
     from qgis.PyQt import sip
     from qgis.PyQt.QtGui import QContextMenuEvent
     d = dock()
+    editor = getattr(d, '_fm_layout_editor', None)
     seen, snapshots = [], []
 
     def fake_exec(menu, *args):
@@ -7779,7 +7816,7 @@ def s_tools_menu():
             [a for a in menu.actions() if a.isCheckable()][TOOLS['trigger']].trigger()  # a box ticked or unticked
 
     def right_click():
-        button = d.pushButton_exploring_reset_layer_properties  # no menu of its own: the click goes on to the rail
+        button = d.pushButton_exploring_zoom  # no menu of its own: the click goes on to the rail
         point = QPoint(button.width() // 2, button.height() // 2)
         QApplication.sendEvent(button, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, point, button.mapToGlobal(point)))
         pump(300)
@@ -7796,9 +7833,9 @@ def s_tools_menu():
         module = tools_module()
         wanted = [key not in module.hidden_for('vector', 'follow') for key in module.tools_of('vector')]
         locked = [row for row in boxes if not row[3]]
-        check('tools: a right-click on a button of the rail lists its tools, one check box each, "more" always on',
-              len(boxes) == len(wanted) and [row[2] for row in boxes] == wanted and len(locked) == 1
-              and locked[0][0].startswith('More tools') and all(row[3] for row in boxes if row not in locked),
+        check('tools: a right-click on the rail lists the available controls once each',
+              len(boxes) == len(wanted) and [row[2] for row in boxes] == wanted
+              and (not locked if editor is not None else len(locked) == 1 and locked[0][0].startswith('More tools')),
               f"menu={bool(seen)} actions={shown}")
         check('tools: the title of the menu is a disabled entry (a section is not drawn by the native styles)',
               title and title[0][0] == 'Tools shown for this type of layer' and not title[0][1] and not title[0][3], str(title))
@@ -7806,12 +7843,16 @@ def s_tools_menu():
         TOOLS['trigger'] = 0  # zoom unticked
         right_click()
         pump(300)
-        check('tools: a box of the menu writes the setting and the rail follows at once',
-              config_value(TOOLS_PATH.format('vector')) == 'zoom, follow' and tools_rail_is('vector', 'zoom, follow'),
+        saved = (editor.exploring_hidden('vector') == {'zoom', 'follow'} if editor is not None else
+                 config_value(TOOLS_PATH.format('vector')) == 'zoom, follow')
+        check('tools: changing a visibility choice in the menu updates the rail at once',
+              saved and tools_rail_is('vector', 'zoom, follow'),
               f"setting={config_value(TOOLS_PATH.format('vector'))!r} rail={tools_rail('vector')}")
     finally:
         QMenu.exec = original
         TOOLS['trigger'] = None
+        if editor is not None and editor.editing:
+            editor.abandon()
     return waits(0.3)
 
 

@@ -49,8 +49,15 @@ def test_two_tools_for_the_map_are_refused():
 
 
 def test_a_mode_and_a_tool_go_together():
+    plan, problems = check_request(RASTER, {"preview": True, "pipette": True}, [], rail(RASTER))
+    assert problems == [] and plan["tools"] == [("preview", True), ("pipette", True)]
+
+
+def test_legacy_vector_zone_targets_the_shared_sync_button():
     plan, problems = check_request(VECTOR, {"sync": True, "zone": True}, [], rail(VECTOR))
-    assert problems == [] and plan["tools"] == [("sync", True), ("zone", True)]
+    assert problems == [] and plan["tools"] == [("sync", True)]
+    plan, problems = check_request(VECTOR, {"sync": True, "zone": False}, [], rail(VECTOR))
+    assert plan == {} and "conflicting" in problems[0]
 
 
 def test_a_button_the_user_hid_is_refused_with_the_way_back():
@@ -86,7 +93,7 @@ def test_the_users_own_buttons_are_never_driven():
 def test_a_name_of_another_rail_lists_those_of_this_one():
     _plan, problems = check_request(VECTOR, {"pipette": True}, [], rail(VECTOR))
     assert problems[0].startswith("pipette: not a button of the rail of a vector layer")
-    assert "sync, follow, zone, link" in problems[0] and "zoom, identify" in problems[0]
+    assert "sync, follow, link" in problems[0] and "zoom, identify" in problems[0]
 
 
 @pytest.mark.parametrize("tools, press", [("pipette", []), ({"pipette": "yes"}, []), ({}, "zoom"), ({1: True}, [])])

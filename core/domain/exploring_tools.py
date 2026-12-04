@@ -31,14 +31,14 @@ SETTING_PATHS: Dict[str, str] = {kind: f"{SECTION}.{kind}_hidden" for kind in KI
 # (``link``: the link of the single and multiple selections of a vector layer, the link of the range to the style
 # of a raster; ``zoom``, ``preview``, ``reset``: the shared buttons of the dock).
 TOOLS: Dict[str, Tuple[str, ...]] = {
-    VECTOR: ("zoom", "sync", "identify", "follow", "zone", "link", "more", "reset"),
+    VECTOR: ("zoom", "sync", "identify", "follow", "link", "more", "reset"),
     RASTER: ("zoom", "preview", "pipette", "detector", "similar", "link", "more", "reset"),
     POINT_CLOUD: ("zoom", "preview", "identify", "object", "value_pipette", "zone", "more", "reset"),
 }
 
 # A fresh setup keeps five tools plus More; an explicit empty setting still shows all of them.
 DEFAULT_HIDDEN: Dict[str, Tuple[str, ...]] = {
-    VECTOR: ("zone", "reset"),
+    VECTOR: ("reset",),
     RASTER: ("similar", "reset"),
     POINT_CLOUD: ("zone", "reset"),
 }
@@ -125,6 +125,8 @@ def hidden_for(kind: str, raw: Any) -> FrozenSet[str]:
     A name no button has is left out, and said once in the log."""
     own = tuple(tools_of(kind))
     words = _words(raw, own)
+    if kind == VECTOR:
+        words = [word for word in words if word != "zone"]  # old profiles could hide the separate vector Zone
     if own:
         _report(kind, words, own)
     return frozenset(word for word in words if word in set(own) - LOCKED)

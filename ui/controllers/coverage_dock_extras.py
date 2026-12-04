@@ -67,7 +67,8 @@ STREAM_COPY_BUTTON = 'pushButton_exploring_stream_copy'
 ACTION_ELEVATION_PROFILE = ('mActionElevationProfile',)
 # The QGIS selection tools and actions of the vector "more" menu (2026-10-18): the native tools, not a
 # FilterMate copy; the "Select" mode is put on first so the map selection reaches the panel (R2).
-VECTOR_SELECT_TOOLS = (('rectangle', ('mActionSelectFeatures', 'mActionSelectRectangle')),
+ACTION_SELECT_RECTANGLE = ('mActionSelectFeatures', 'mActionSelectRectangle')
+VECTOR_SELECT_TOOLS = (('rectangle', ACTION_SELECT_RECTANGLE),
                        ('polygon', ('mActionSelectPolygon',)), ('freehand', ('mActionSelectFreehand',)),
                        ('radius', ('mActionSelectRadius',)))
 ACTION_SELECT_BY_EXPRESSION = ('mActionSelectByExpression',)
@@ -76,12 +77,10 @@ ACTION_DESELECT_ALL = ('mActionDeselectAll',)
 ACTION_OPEN_TABLE_SELECTED = ('mActionOpenTableSelected',)
 VECTOR_LINK_BUTTON = 'pushButton_checkable_exploring_linking_widgets'
 VECTOR_SELECT_BUTTON = 'pushButton_checkable_exploring_selecting'
-# The Zone buttons (shapes of the QGIS selection tools): one a layer kind, one map tool shared by the three.
-VECTOR_ZONE_BUTTON = 'pushButton_checkable_exploring_vector_zone'
-ZONE_BUTTONS = ('pushButton_checkable_exploring_raster_zone', 'pushButton_checkable_exploring_point_cloud_zone',
-                VECTOR_ZONE_BUTTON)
+# The raster and point cloud share a map tool for drawing selection shapes.
+ZONE_BUTTONS = ('pushButton_checkable_exploring_raster_zone', 'pushButton_checkable_exploring_point_cloud_zone')
 # Rubber band colour of the shape, by layer kind (mockup kind colours).
-ZONE_COLORS = {'vector': '#6fb1f0', 'raster': '#f0b35a', 'point_cloud': '#4fd1b0'}
+ZONE_COLORS = {'raster': '#f0b35a', 'point_cloud': '#4fd1b0'}
 # The object detector of a point cloud (CLASSES, 2026-10-18): the object under a click, or the similar ones.
 PC_OBJECT_BUTTON = 'pushButton_checkable_exploring_point_cloud_object'
 ACTION_NEW_3D_VIEW = ('mActionNew3DMapCanvas', 'mActionNew3DMapView')
@@ -228,8 +227,7 @@ def card_html(name: str, kind_label: str, meta: str, color: str, square: bool) -
 # accessible from More. The point cloud Identify button is the class pipette.
 RAIL_TOOLS = {
     # 2026-10-18: the vector rail gets a "more" menu (the QGIS selection tools and actions).
-    # 2026-10-21: the vector rail gets the Zone too: the shape drawn selects the features it touches.
-    'vector': (VECTOR_ZONE_BUTTON, 'pushButton_exploring_vector_more'),
+    'vector': ('pushButton_exploring_vector_more',),
     'raster': ('pushButton_checkable_exploring_raster_pipette', 'pushButton_checkable_exploring_raster_detector',
                'pushButton_checkable_exploring_raster_similar', 'pushButton_checkable_exploring_raster_link',
                'pushButton_exploring_raster_more'),
@@ -275,8 +273,11 @@ class CoverageDockExtras(QObject):
         self._card = None
         self._tools: Dict[str, Any] = {}
         self._hidden_vector_buttons: Dict[str, bool] = {}
-        self._pc_zone_tool = None  # the shapes of the QGIS selection tools: the one Zone tool of the three rails
+        self._pc_zone_tool = None
         self._pc_zone_previous_tool = None
+        self._vector_select_tool = None
+        self._vector_previous_tool = None
+        self._vector_select_layer_id: Optional[str] = None
         self._vector_link_tip = None  # the Link tooltip of the dock, given back after the custom selection
         self._pc_zone_shape = 'rectangle'
         self._pc_object_tip = None  # the detector tooltip, given back on a point cloud with classes
@@ -430,10 +431,6 @@ class CoverageDockExtras(QObject):
              self.tr("Zone: draw a rectangle, a polygon, a freehand shape or a circle on the map (right-click the "
                      "button for the shape); its X / Y box goes to ATTRIBUTES, the shape itself cuts the targets"),
              self._on_pc_zone_toggled),
-            (VECTOR_ZONE_BUTTON, True,
-             self.tr("Zone: draw a rectangle, a polygon, a freehand shape or a circle on the map (right-click the "
-                     "button for the shape) and the features it touches are selected"),
-             self._on_pc_zone_toggled),
             ('pushButton_exploring_raster_more', False,
              labels('raster')['more'], self._show_raster_more_menu),
             ('pushButton_exploring_vector_more', False,
@@ -468,13 +465,16 @@ class CoverageDockExtras(QObject):
                 button.clicked.connect(slot)
             layout.insertWidget(index + offset, button, 0, layout.itemAt(layout.indexOf(anchor)).alignment())
             self._tools[name] = button
-            if name in ('pushButton_checkable_exploring_point_cloud_zone', VECTOR_ZONE_BUTTON, PC_OBJECT_BUTTON):
+            if name in ('pushButton_checkable_exploring_point_cloud_zone', PC_OBJECT_BUTTON):
                 from qgis.PyQt.QtCore import Qt
                 button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
                 button.customContextMenuRequested.connect(
                     self._on_pc_object_context_menu if name == PC_OBJECT_BUTTON
                     else lambda position, n=name: self._on_pc_zone_context_menu(position, n))
         self._guarded(self._build_stream_copy_button, anchor, layout, index + len(specs))
+        select = getattr(dw, VECTOR_SELECT_BUTTON, None)
+        if select is not None:
+            select.clicked.connect(self._on_vector_selection_clicked)
         self._guarded(self._connect_rail_menu, anchor)
 
     def _build_stream_copy_button(self, anchor: Any, layout: Any, position: int) -> None:
@@ -605,7 +605,6 @@ class CoverageDockExtras(QObject):
             PC_OBJECT_BUTTON: ICON_DETECTOR,
             'pushButton_checkable_exploring_point_cloud_value_pipette': ICON_VALUE_PIPETTE,
             'pushButton_checkable_exploring_point_cloud_zone': ICON_PC_ZONE,
-            VECTOR_ZONE_BUTTON: ICON_PC_ZONE,
             'pushButton_exploring_raster_more': ICON_MORE,
             'pushButton_exploring_point_cloud_more': ICON_MORE,
             'pushButton_exploring_vector_more': ICON_MORE,
@@ -632,6 +631,7 @@ class CoverageDockExtras(QObject):
         layer_id = self._safe_id(layer)
         if layer_id != self._layer_id:
             self.leave()
+            self._guarded(self._stop_vector_selection)
         self._layer_id = layer_id
         self._update_card(layer, kind_value)
         self._hide_vector_buttons(RASTER_HIDDEN_BUTTONS if kind_value == 'raster' else ())
@@ -695,10 +695,11 @@ class CoverageDockExtras(QObject):
 
     def show_vector(self, layer: Any = None) -> None:
         """Vector layer: its card, no kind tool, vector buttons back (no card without a layer: it was removed)."""
+        if self._vector_select_layer_id != self._safe_id(layer):
+            self._guarded(self._stop_vector_selection)
         self._layer_id = None
         if not self._tools:
-            # 2026-10-22: the rail buttons were built by the first raster / point cloud only, so the vector
-            # Zone was missing until one had been shown. Built here too (retried while the rail is not found).
+            # Build the vector rail before a raster or point cloud has been shown.
             self._guarded(self._build_tools)
         for step in (self.leave, self._hide_coverage_widgets, self._restore_vector_buttons):
             self._guarded(step)
@@ -707,6 +708,10 @@ class CoverageDockExtras(QObject):
             if button is not None:
                 self._guarded(button.setVisible, True)
         self._rail_kind = 'vector'
+        select = getattr(self.dockwidget, VECTOR_SELECT_BUTTON, None)
+        if select is not None:
+            from .exploring_tool_choice import labels
+            self._guarded(select.setToolTip, self.tr("Select on the map") + "\n" + labels('vector')['sync'])
         self._guarded(self.apply_tool_choice)
         self._guarded(self._show_stream_copy, layer)
         self._guarded(self._refresh_icons)
@@ -751,7 +756,7 @@ class CoverageDockExtras(QObject):
                      'pushButton_checkable_exploring_raster_zone',
                      'pushButton_checkable_exploring_raster_link', 'pushButton_checkable_exploring_point_cloud_pipette',
                      'pushButton_checkable_exploring_point_cloud_value_pipette', PC_OBJECT_BUTTON,
-                     'pushButton_checkable_exploring_point_cloud_zone', VECTOR_ZONE_BUTTON):
+                     'pushButton_checkable_exploring_point_cloud_zone'):
             button = self._tools.get(name)
             if button is not None:
                 self._guarded(self._uncheck, button)
@@ -776,6 +781,8 @@ class CoverageDockExtras(QObject):
 
         if gone(self._linked_layer_id):
             self._linked_layer_id = None
+        if gone(self._vector_select_layer_id):
+            self._guarded(self._stop_vector_selection)
         self._vector_counts = {key: count for key, count in self._vector_counts.items() if not gone(key[0])}
         if gone(self._layer_id):
             self.leave()
@@ -785,6 +792,13 @@ class CoverageDockExtras(QObject):
 
     def teardown(self) -> None:
         self.leave()
+        self._guarded(self._stop_vector_selection)
+        select = getattr(self.dockwidget, VECTOR_SELECT_BUTTON, None)
+        if select is not None and hasattr(select, 'clicked'):
+            try:
+                select.clicked.disconnect(self._on_vector_selection_clicked)
+            except (TypeError, RuntimeError):
+                pass
         self._guarded(self._disconnect_rail_menu)
         self._guarded(self._unlink_all_styles)  # plugin unloaded: every layer gets its own style back
         self._guarded(self._restore_vector_buttons)
@@ -1059,7 +1073,7 @@ class CoverageDockExtras(QObject):
             if button is None:
                 continue
             if key in hidden:
-                if key in MAP_TOOLS:
+                if key in MAP_TOOLS or (kind == 'vector' and key == 'sync'):
                     self._guarded(self._put_tool_down, kind, key, button)
                 self._guarded(button.setVisible, False)
             else:
@@ -1068,7 +1082,9 @@ class CoverageDockExtras(QObject):
     def _put_tool_down(self, kind: str, key: str, button: Any) -> None:
         """The map tool of a button about to be hidden leaves the map (modes keep their state, see above)."""
         controller = self._controller
-        if kind == 'point_cloud' and key == 'identify':  # the class pipette: its button is not a toggle
+        if kind == 'vector' and key == 'sync':
+            self._stop_vector_selection()  # sync remains a property of the layer
+        elif kind == 'point_cloud' and key == 'identify':  # the class pipette: its button is not a toggle
             if controller._tool_on_map(controller._class_tool) and controller._pc_pick_mode == 'class':
                 controller._on_class_pick_toggled(False)
         elif button.isCheckable() and button.isChecked():
@@ -1299,7 +1315,7 @@ class CoverageDockExtras(QObject):
     # === Point cloud: zone (the shapes of the QGIS selection tools) ===
 
     def _on_pc_zone_toggled(self, checked: bool) -> None:
-        """Zone button of any rail (vector, raster, point cloud): the shared shape tool goes on the map, or leaves."""
+        """Put the shared coverage shape tool on the map, or take it off."""
         if checked:
             self._start_pc_zone_tool()
             self._sync_zone_buttons(True)
@@ -1318,7 +1334,7 @@ class CoverageDockExtras(QObject):
             from ..tools.zone_tools import ShapeZoneTool
         except ImportError:
             return
-        color = ZONE_COLORS.get(self._strip_kind, ZONE_COLORS['vector'])
+        color = ZONE_COLORS.get(self._strip_kind, ZONE_COLORS['point_cloud'])
         if self._pc_zone_tool is None:
             self._pc_zone_tool = ShapeZoneTool(canvas, self._pc_zone_shape, color)
             self._pc_zone_tool.zoneDrawn.connect(self._on_zone_shape_drawn)
@@ -1423,15 +1439,13 @@ class CoverageDockExtras(QObject):
             more.setDown(bool(checked) and (self._rail_kind == 'raster' or 'zone' in self.hidden_tools()))
 
     def _on_zone_shape_drawn(self, geometry: Any) -> None:
-        """A shape drawn on the map: the vector layer selects it, the raster cuts its pixels, the cloud filters X / Y."""
+        """A shape drawn on the map cuts raster pixels or filters the point cloud in X / Y."""
         if geometry is None or geometry.isEmpty():
             return
         if self._strip_kind == 'point_cloud':
             self._on_point_cloud_zone_drawn(geometry)
         elif self._strip_kind == 'raster':
             self._on_raster_zone_drawn(geometry)
-        else:
-            self._on_vector_zone_drawn(geometry)
 
     def _shape_in_layer_crs(self, geometry: Any, layer: Any) -> Any:
         """The canvas shape in the CRS of ``layer`` (the shape itself when it cannot be reprojected)."""
@@ -1446,27 +1460,6 @@ class CoverageDockExtras(QObject):
             logger.debug(f"[FM5] zone not reprojected to the layer CRS: {exc}")
             return geometry
 
-    def _on_vector_zone_drawn(self, geometry: Any) -> None:
-        """Select the features of the vector layer the shape touches (the panel follows the selection, R2)."""
-        dw = self.dockwidget
-        layer = getattr(dw, 'current_layer', None)
-        if layer is None:
-            return
-        try:
-            from qgis.core import QgsFeatureRequest, QgsGeometry
-            shape = self._shape_in_layer_crs(geometry, layer)
-            engine = QgsGeometry.createGeometryEngine(shape.constGet())
-            engine.prepareGeometry()
-            request = QgsFeatureRequest().setFilterRect(shape.boundingBox()).setSubsetOfAttributes([])
-            ids = [feature.id() for feature in layer.getFeatures(request)
-                   if feature.hasGeometry() and engine.intersects(feature.geometry().constGet())]
-            select = getattr(dw, VECTOR_SELECT_BUTTON, None)
-            if select is not None and not select.isChecked() and 'sync' not in self.hidden_tools('vector'):
-                select.setChecked(True)  # R2: the selection reaches the widgets; no map tool is forced
-            layer.selectByIds(ids)
-        except Exception as exc:
-            logger.warning(f"[FM5] features of the zone not selected: {exc}")
-
     def _on_raster_zone_drawn(self, geometry: Any) -> None:
         """The shape cuts the selected pixels (its box gives the statistics of the zone)."""
         controller = self._controller
@@ -1479,6 +1472,31 @@ class CoverageDockExtras(QObject):
         self._on_zone_drawn(geometry.boundingBox())
 
     # === Vector: the tools follow the group (R1) and the "more" menu ===
+
+    def _on_vector_selection_clicked(self, checked: bool) -> None:
+        """An explicit click arms selection. Programmatic checks only synchronize the layer."""
+        if self._rail_kind != 'vector':
+            return  # the shared button is Preview on coverage layers
+        if checked:
+            self._select_with_qgis(ACTION_SELECT_RECTANGLE, mode=True, map_tool=True)
+        else:
+            self._stop_vector_selection()
+
+    def _stop_vector_selection(self) -> None:
+        tool, previous = self._vector_select_tool, self._vector_previous_tool
+        self._vector_select_tool = self._vector_previous_tool = self._vector_select_layer_id = None
+        if tool is None:
+            return
+        canvas = self._canvas()
+        if canvas is None or canvas.mapTool() is not tool:
+            return
+        if previous is not None:
+            try:
+                canvas.setMapTool(previous)
+                return
+            except RuntimeError:
+                pass  # the previous tool was deleted
+        canvas.unsetMapTool(tool)
 
     def sync_vector_tools(self, groupbox: Optional[str]) -> None:
         """R1 on the vector rail: Link and the similar features tool belong to the single / multiple selections.
@@ -1513,7 +1531,7 @@ class CoverageDockExtras(QObject):
         for key, names in VECTOR_SELECT_TOOLS:
             action = tools.addAction(labels[key])
             action.setEnabled(self._main_window_action(names) is not None)
-            action.triggered.connect(lambda _checked=False, n=names: self._select_with_qgis(n, mode=True))
+            action.triggered.connect(lambda _checked=False, n=names: self._select_with_qgis(n, mode=True, map_tool=True))
         menu.addMenu(tools)
         for text, names, mode in ((self.tr("Select by expression…"), ACTION_SELECT_BY_EXPRESSION, True),
                                   (self.tr("Invert the selection"), ACTION_INVERT_SELECTION, False),
@@ -1527,27 +1545,36 @@ class CoverageDockExtras(QObject):
         table.triggered.connect(lambda _checked=False: self._select_with_qgis(ACTION_OPEN_TABLE_SELECTED, mode=False))
         self._popup(button, menu)
 
-    def _select_with_qgis(self, names: Sequence[str], mode: bool) -> None:
+    def _select_with_qgis(self, names: Sequence[str], mode: bool, map_tool: bool = False) -> None:
         """Run a QGIS selection action on the current vector layer.
 
         Args:
             names: The action's object names (the first found is run).
             mode: Put the "Select" mode on first, so the selection made on the map reaches the
-                panel (R2: the tool makes its mode active); the action run after it puts its own
-                tool on the map.
+                panel (R2: the action makes its mode active).
+            map_tool: The action takes over the canvas until the selection control is turned off.
         """
         dw = self.dockwidget
         action = self._main_window_action(names)
-        if action is None:
+        layer = getattr(dw, 'current_layer', None)
+        if action is None or layer is None or (map_tool and not layer.isSpatial()):
             return
         iface = self._controller._iface()
-        layer = getattr(dw, 'current_layer', None)
-        if iface is not None and layer is not None:
+        if iface is not None:
             self._guarded(iface.setActiveLayer, layer)
         select = getattr(dw, VECTOR_SELECT_BUTTON, None)
-        if mode and select is not None and not select.isChecked() and 'sync' not in self.hidden_tools('vector'):
+        sync_available = select is not None and 'sync' not in self.hidden_tools('vector')
+        if mode and sync_available and not select.isChecked():
             select.setChecked(True)  # sync first; only the explicit action below chooses a map tool
+        canvas = self._canvas() if map_tool and sync_available else None
+        previous = canvas.mapTool() if canvas is not None else None
         action.trigger()
+        current = canvas.mapTool() if canvas is not None else None
+        if current is not None and current is not previous:
+            if previous is not self._vector_select_tool or self._vector_select_tool is None:
+                self._vector_previous_tool = previous
+            self._vector_select_tool = current
+            self._vector_select_layer_id = self._safe_id(layer)
 
     # === More tools (menus of the "..." buttons) ===
 
