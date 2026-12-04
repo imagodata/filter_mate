@@ -1,5 +1,5 @@
 """Project tabs in the dock; their edits are saved without applying filters."""
-from qgis.core import QgsFeedback, QgsProject
+from qgis.core import QgsApplication, QgsFeedback, QgsProject, QgsProxyProgressTask
 from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
@@ -150,10 +150,12 @@ class ModulesController(QObject):
         if module is None:
             return None
         busy = (self._feedback is not None
-                or getattr(getattr(self._dock, "_fm_layout_editor", None), "editing", False) is True)
+                or getattr(self._dock, "_filtering_in_progress", False) is True
+                or getattr(self._dock, "_plugin_busy", False) is True
+                or self._panel_editing(model.section_key(module_id)))
         can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "cross")
                                                       for row in module["rows"])
-        return dict(filter=not busy and can_filter,
+        return dict(filter=not busy and can_filter and self._tabs[module_id].is_valid(),
                     undo=not busy and runner.can_undo(module_id), redo=not busy and runner.can_redo(module_id),
                     unfilter=not busy and bool(module.get("applied")))
 
@@ -180,6 +182,10 @@ class ModulesController(QObject):
             except RuntimeError:
                 pass
         self._menus.clear()
+
+    def _panel_editing(self, host):
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        return editor is not None and editor.is_editing(host) is True
 
     def _remove(self, module_id):
         tab = self._tabs.pop(module_id)
@@ -245,9 +251,9 @@ class ModulesController(QObject):
                 tab.row_dropped.connect(lambda source, row_id, index, page=tab, token=generation:
                                         self.move_row(token, source, page, row_id, index))
                 tab.changed.connect(lambda row, token=generation, page=tab: self._row_changed(token, page, row))
+                tab.validity_changed.connect(self.update_actions)
                 tab.shown.connect(lambda host=key: self._driver.host_shown(host))
                 tab.shown.connect(lambda host=key: self.section_opened(host))
-                tab.cancel_requested.connect(self.cancel)
                 tab.widget_command.connect(lambda command, row_id, token=generation, page=tab:
                                            self.widget_command(token, page, command, row_id))
                 sections.add_section(Section(key, module["title"], module["icon"], module["place"], custom=True), tab)
@@ -296,13 +302,15 @@ class ModulesController(QObject):
         self._sync(checked)
         return checked
 
-    def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None):
+    def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None):
         if not store.writable():
             raise model.ModuleError(_tr("This project uses a newer custom tab format."))
         self._flush_tabs()
         modules = self.modules()
         module = (model.copy_module(modules, source_id, title, place, icon) if source_id else
-                  model.make_module(modules, title, place, icon))
+                  model.make_module(modules, title, place, icon, layout or "rows"))
+        if layout is not None:
+            module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)
         if widget is not None:
             from ...adapters.modules.rows import create_row
@@ -492,8 +500,7 @@ class ModulesController(QObject):
         self.update_actions()
 
     def run(self, module_id, command, confirmed=False):
-        editor = getattr(self._dock, "_fm_layout_editor", None)
-        if editor is not None and editor.editing:
+        if self._panel_editing(model.section_key(module_id)):
             return None
         if self._closed or self._feedback is not None or command not in ("filter", "unfilter", "undo", "redo"):
             return None
@@ -505,6 +512,8 @@ class ModulesController(QObject):
             control = tab.control(row["id"])
             if hasattr(control, "flush"):
                 control.flush()
+        if command == "filter" and not tab.is_valid():
+            return None
         module = next(item for item in self.modules() if item["id"] == module_id)
         if command == "filter" and not confirmed:
             targets = [store.layer_of(target) for row in module["rows"] if row.get("kind") == "cross"
@@ -520,10 +529,14 @@ class ModulesController(QObject):
         self.create_button.setEnabled(False)
         for page in self._tabs.values():
             page.set_busy(True)
-        feedback.progressChanged.connect(lambda value: tab.progress.setValue(int(value))
-                                         if not self._closed and generation == self._generation
-                                         and self.tab(module_id) is tab else None)
+        activity, result = None, None
         try:
+            # Use QGIS's existing task status and cancellation, shared with the native panels.
+            # The proxy only reports activity; the runner still owns its main-thread writes.
+            activity = QgsProxyProgressTask("FilterMate · " + module["title"], True)
+            activity.canceled.connect(feedback.cancel)
+            feedback.progressChanged.connect(activity.setProxyProgress)
+            QgsApplication.taskManager().addTask(activity)
             if command == "filter":
                 result = runner.apply(module, feedback=feedback)
             elif command == "unfilter":
@@ -548,6 +561,9 @@ class ModulesController(QObject):
             tab.set_status(text, bool(text))
             return result
         finally:
+            if activity is not None:
+                feedback.progressChanged.disconnect(activity.setProxyProgress)
+                activity.finalize(result is not None and not result.error)
             self._feedback = None
             if not self._closed:
                 self.create_button.setEnabled(store.writable() and len(self.modules()) < model.MAX_MODULES)
@@ -601,10 +617,20 @@ class ModulesController(QObject):
         tab = self.tab(module_id)
         if tab is None:
             return
+        if command in ("layout_rows", "layout_groups"):
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None and not editor.begin_panel(tab.host_id()):
+                return
+            self._flush_tabs()
+            try:
+                self.save(model.changed_module(self.modules(), module_id, layout=command[7:]))
+            except model.ModuleError as exc:
+                tab.set_status(str(exc), error=True)
+            return
         if command == "configure":
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None:
-                editor.begin()
+                editor.begin_panel(tab.host_id())
             self._dock._fm_sections.open_section(tab.host_id())
             tab.configure.setChecked(True)
             return

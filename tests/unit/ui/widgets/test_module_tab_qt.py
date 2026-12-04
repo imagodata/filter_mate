@@ -87,6 +87,81 @@ def test_rows_have_checkable_icon_buttons_and_the_shared_controls(tab):
     assert not tab.findChild(QtWidgets.QPushButton, "pushButton_module_filter")
 
 
+def test_busy_custom_tabs_have_no_internal_progress_or_cancel_controls(tab):
+    tab.set_busy(True)
+    assert not tab.values.isEnabled() and not tab.keys.isEnabled()
+    assert not tab.findChildren(QtWidgets.QProgressBar)
+    assert not hasattr(tab, "progress") and not hasattr(tab, "cancel")
+    tab.set_busy(False)
+    assert tab.values.isEnabled() and tab.keys.isEnabled()
+
+
+def test_native_task_activity_is_cancellable_and_finalized_when_the_runner_raises(host, monkeypatch):
+    ctrl, state, project, dock, driver = host
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    created = []
+
+    class Feedback(QtCore.QObject):
+        progressChanged = QtCore.pyqtSignal(float)
+
+        def cancel(self):
+            self.cancelled = True
+
+    class Activity(QtCore.QObject):
+        canceled = QtCore.pyqtSignal()
+
+        def __init__(self, _description, _cancellable):
+            super().__init__()
+            self.progress, self.result = None, None
+            created.append(self)
+
+        def setProxyProgress(self, value):  # noqa: N802
+            self.progress = value
+
+        def finalize(self, result):
+            self.result = result
+
+    monkeypatch.setattr(controller_module, "QgsFeedback", Feedback)
+    monkeypatch.setattr(controller_module, "QgsProxyProgressTask", Activity)
+    manager = Mock()
+    monkeypatch.setattr(controller_module, "QgsApplication", types.SimpleNamespace(taskManager=lambda: manager))
+
+    def apply(_module, feedback):
+        feedback.progressChanged.emit(25)
+        created[-1].canceled.emit()
+        assert feedback.cancelled
+        assert not ctrl.tab("m1").findChildren(QtWidgets.QProgressBar)
+        raise ValueError("worker failed")
+
+    monkeypatch.setattr(runner, "apply", apply)
+    with pytest.raises(ValueError, match="worker failed"):
+        ctrl.run("m1", "filter", confirmed=True)
+    manager.addTask.assert_called_once_with(created[0])
+    assert created[0].progress == 25 and created[0].result is False
+    assert ctrl._feedback is None and ctrl.tab("m1").values.isEnabled()
+
+
+def test_bulk_values_menu_changes_check_states_once_and_keeps_null_and_typed_values():
+    row = kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="L", field="type"),
+                                   values=[None, "A", 2])
+    row["chosen"] = []
+    control = tab_module.row_controls.build(row)
+    emitted = []
+    control.changed.connect(emitted.append)
+    menu = control._values_menu.menu()
+    menu.actions()[0].trigger()
+    assert control.flush() and len(emitted) == 1
+    assert emitted[-1]["chosen"] == row["values"]
+    control._values_menu.set_checked(0, True)
+    assert not control.flush()  # All checked already: no redundant refresh/filter.
+    menu.deleteLater()
+    menu = control._values_menu.menu()
+    menu.actions()[1].trigger()
+    assert control.flush() and len(emitted) == 2 and emitted[-1]["chosen"] == []
+    menu.deleteLater()
+    control.deleteLater()
+
+
 def test_unticking_a_row_disables_its_control_and_keeps_pending_values(tab):
     said = []
     tab.changed.connect(said.append)
@@ -115,6 +190,42 @@ def test_metadata_updates_keep_the_controls_and_uncommitted_input(tab):
     tab.set_module(renamed)
     assert tab.control("m1.w2") is control and control.low.value() == 4
     assert control.flush() and tab.widgets()[1]["low"] == 4
+
+
+def test_rows_and_groups_share_controls_values_and_the_same_rail_toggle(tab):
+    control = tab.control("m1.w2")
+    control.low.setValue(4)
+    button, _, _, holder = tab._views["m1.w2"]
+    tab.set_module(dict(tab._module, layout="groups"))
+    assert tab.control("m1.w2") is control and control.low.value() == 4
+    assert holder.title() == "range" and holder.isCheckable()
+    assert control.flush()
+    changed = []
+    tab.changed.connect(changed.append)
+    holder.setChecked(False)
+    assert not button.isChecked() and not control.isEnabled() and len(changed) == 1
+    assert changed[-1]["low"] == 4 and changed[-1]["on"] is False
+    button.click()
+    assert holder.isChecked() and control.isEnabled() and len(changed) == 2
+    tab.set_module(dict(tab._module, layout="rows"))
+    assert tab.control("m1.w2") is control and not holder.isCheckable() and holder.title() == ""
+    assert control.low.value() == 4
+
+
+def test_changing_panel_presentation_is_undoable_without_losing_controls(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    control = ctrl.tab("m1").control("m1.w2")
+    control.low.setValue(6)
+    ctrl.menu_command("m1", "layout_groups")
+    assert state.data[0]["layout"] == "groups"
+    assert ctrl.tab("m1").control("m1.w2") is control and control.low.value() == 6
+    assert not control.isEnabled()  # Editing keeps business inputs suspended, including group checkboxes.
+    editor.undo()
+    assert state.data[0].get("layout", "rows") == "rows"
+    assert ctrl.tab("m1").control("m1.w2") is control
+    editor.redo()
+    editor.finish()
+    assert ctrl.tab("m1")._views["m1.w2"][3].isCheckable() and control.isEnabled()
 
 
 def test_a_style_change_refreshes_dynamic_row_icons_even_outside_the_main_dock(tab):
@@ -185,7 +296,7 @@ def test_custom_rows_follow_the_same_fill_and_fit_setting_as_filtering(tab):
         _APP.processEvents()
     spread = tab.control('m1.w2').mapTo(tab, QtCore.QPoint()).y()
     assert spread > compact + 20
-    assert tab._title.isHidden() and tab.configure.isHidden()
+    assert tab._title.isHidden() and not tab.configure.isHidden()
 
 
 def test_one_widget_keeps_its_title_and_fields_together_in_a_tall_section(tab):
@@ -553,10 +664,10 @@ def layout_editor(host, monkeypatch, request):
     del dock._fm_layout_editor
 
 
-def test_shared_editor_locks_row_buttons_and_tab_drags_outside_editing(layout_editor):
+def test_widget_editing_is_required_for_rows_but_not_for_panel_drags(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert not editor.editing and not entries
-    assert not dock._fm_sections.bottom_rail.takes("filtering", dock._fm_sections.bottom_rail)
+    assert dock._fm_sections.bottom_rail.takes("filtering", dock._fm_sections.bottom_rail)
     assert not editor.move_row("filtering.buffer", "module_m1", 0)
     assert editor.begin()
     assert dock._fm_sections.bottom_rail.takes("filtering", dock._fm_sections.bottom_rail)
@@ -568,6 +679,35 @@ def test_shared_editor_locks_row_buttons_and_tab_drags_outside_editing(layout_ed
     assert not dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
     editor.finish()
     assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
+
+
+def test_panel_scoped_editing_keeps_other_widgets_live_and_discard_preserves_other_panels(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.create("Other", source_id="m1")
+    first, second = ctrl.tab("m1"), ctrl.tab("m2")
+    assert editor.begin_panel("module_m1")
+    assert editor.toolbar.parentWidget() is first and editor.inspector.parentWidget() is first
+    assert not first.control("m1.w2").isEnabled() and second.control("m2.w2").isEnabled()
+    assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
+    assert not editor.move_row("filtering.buffer", "module_m1", 0)
+    second.control("m2.w2").low.setValue(7)
+    second.flush()
+    dock._fm_sections.bottom_rail.move("module_m2", 0)
+    editor.sections_changed()
+    editor.abandon()
+    assert ctrl.tab("m2").widgets()[1]["low"] == 7
+    assert dock._fm_sections.bottom_rail.sections()[0] == "module_m2"
+    assert editor.toolbar.parentWidget() is dock.dockWidgetContents
+
+
+def test_local_configure_button_enters_and_exits_only_its_panel(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    panel = ctrl.tab("m1")
+    panel.configure.click()
+    assert editor.is_editing("module_m1") and not editor.is_editing("filtering")
+    assert panel.configure.isChecked()
+    panel.configure.click()
+    assert not editor.editing and not panel.configure.isChecked()
 
 
 def test_native_buffer_moves_with_its_original_button_type_segments_and_signals(layout_editor):
@@ -1276,6 +1416,10 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     editor.kind.setCurrentIndex(editor.kind.findData("values"))
     assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["label", "depth"]
     editor.kind.setCurrentIndex(editor.kind.findData("cross"))
+    assert [editor.display.itemText(n) for n in range(editor.display.count())] == ['"label"', '"depth"']
+    editor.display.setCurrentIndex(0)
+    assert editor.description()["display"] == '"label"'
+    editor.display.setEditText('"label" || \' / \' || "depth"')
     target = next(editor.targets.topLevelItem(n) for n in range(editor.targets.topLevelItemCount())
                   if editor.targets.topLevelItem(n).data(0, QtCore.Qt.ItemDataRole.UserRole) == "Cables")
     target.setCheckState(0, QtCore.Qt.CheckState.Checked)
@@ -1284,4 +1428,20 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     description = editor.description()
     assert description["targets"] == description["centroid_targets"] == ["Cables"]
     assert description["predicates"] == ["Intersect"]
+    assert description["display"] == '"label" || \' / \' || "depth"'
+    changes = []
+    editor.validity_changed.connect(changes.append)
+    menu = editor._targets_menu.menu()
+    menu.actions()[0].menu().actions()[0].trigger()
+    assert len(changes) == 1 and set(editor.description()["targets"]) == {"Zones", "Cables"}
+    assert editor.description()["centroid_targets"] == ["Cables"]
+    menu.actions()[1].menu().actions()[0].trigger()
+    assert set(editor.description()["centroid_targets"]) == {"Zones", "Cables"}
+    menu.deleteLater()
+    menu = editor._predicates_menu.menu()
+    menu.actions()[1].trigger()
+    assert not editor.is_valid() and editor.description()["predicates"] == []
+    menu.actions()[0].trigger()
+    assert editor.is_valid()
+    menu.deleteLater()
     editor.close()

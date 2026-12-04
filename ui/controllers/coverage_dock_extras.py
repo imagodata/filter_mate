@@ -1106,7 +1106,7 @@ class CoverageDockExtras(QObject):
         """Right-click on the rail: the tools it can show for this kind of layer, one check box each."""
         from qgis.PyQt.QtWidgets import QMenu
         from ...core.domain import exploring_tools as choice
-        from .exploring_tool_choice import labels, menu_title, project_labels
+        from .exploring_tool_choice import labels, menu_title, project_labels, tool_icon
         kind = self._rail_kind
         hidden = self.hidden_tools(kind)
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
@@ -1119,6 +1119,9 @@ class CoverageDockExtras(QObject):
         menu.addSeparator()
         for key in choice.tools_of(kind):
             action = menu.addAction(words.get(key, key))
+            icon = tool_icon(kind, key, bool(getattr(getattr(self.dockwidget, '_icon_manager', None), 'is_dark_mode', False)))
+            if icon is not None:
+                action.setIcon(icon)
             action.setCheckable(True)
             action.setChecked(key not in hidden)
             if key in choice.LOCKED and editor is None:
@@ -1568,6 +1571,12 @@ class CoverageDockExtras(QObject):
 
     def _popup(self, button: Any, menu: Any) -> None:
         from ..widgets.bubble_menu import bubble
+        from .exploring_tool_choice import menu_title
+        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
+        if editor is not None:
+            menu.addSeparator()
+            configure = menu.addAction(menu_title())
+            configure.triggered.connect(editor.show_exploring_tools)
         bubble(menu, button)  # the bubble of the menus of FilterMate, its tail toward the button
         delete_when_closed(menu)
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))  # PyQt5 and PyQt6 both spell it exec

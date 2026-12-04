@@ -104,6 +104,7 @@ SOURCES = \
     ../ui/widgets/agent_thread.py \
     ../ui/widgets/agent_widgets_strip.py \
     ../ui/widgets/row_controls.py \
+    ../ui/widgets/checkable_menu.py \
     ../ui/widgets/selection_strip.py \
     ../ui/controllers/backend_controller.py \
     ../ui/controllers/config_controller.py \

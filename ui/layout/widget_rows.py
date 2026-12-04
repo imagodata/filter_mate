@@ -92,6 +92,10 @@ def native_hosts(dock, skip=()):
             grip.setFixedSize(24, 24)
             grip.setToolTip(tr("Move the complete row, including its button"))
             grip.setAccessibleName(grip.toolTip())
+            if getattr(dock, "_icon_manager", None) is not None:
+                dock._icon_manager.set_button_icon(grip, "layout_grip.svg")
+                if not grip.icon().isNull():
+                    grip.setText("")
             head.addWidget(grip)
             column.addWidget(heading)
             content = QWidget(holder)
@@ -134,6 +138,10 @@ def module_rows(tab):
             grip.setToolTip(tr("Move the complete row, including its button"))
             grip.setAccessibleName(grip.toolTip())
             holder.layout().itemAt(0).layout().addWidget(grip)
+        if tab._icons is not None:
+            tab._icons.set_button_icon(grip, "layout_grip.svg")
+            if not grip.icon().isNull():
+                grip.setText("")
         grip.hide()
         handles = [button, holder, grip]
         heading = holder.layout().itemAt(0).layout()

@@ -61,6 +61,20 @@ MAP_TOOLS = frozenset({'identify', 'pipette', 'detector', 'similar', 'object', '
 MODES = frozenset({'sync', 'follow', 'link', 'preview'})
 
 
+def tool_icon(kind: str, key: str, dark: bool = False):
+    """Draw from the requested kind, independently of the kind currently shown on the rail."""
+    from ..styles.mockup_design import render_icon
+    name = {'sync': 'select', 'follow': 'track', 'pipette': 'class_pipette',
+            'object': 'detector', 'link': 'link', 'reset': 'reset_props'}.get(key, key)
+    if key == 'identify' and kind == tools.POINT_CLOUD:
+        name = 'class_pipette'
+    if key == 'preview' and kind == tools.POINT_CLOUD:
+        name = 'live_preview'
+    if key == 'link' and kind == tools.RASTER:
+        name = 'zone'
+    return render_icon(name, dark)
+
+
 def _tr(text: str) -> str:
     return QCoreApplication.translate("ExploringTools", text)
 

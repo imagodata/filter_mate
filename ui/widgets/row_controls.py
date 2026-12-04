@@ -17,6 +17,7 @@ from qgis.PyQt.QtWidgets import (
 
 from ...core.modules.widget_types import CATEGORIES, decimals
 from .coverage_panels.histogram_widget import RangeHistogramWidget
+from .checkable_menu import CheckableMenu
 
 APPLY_DELAY_MS = 400
 VALUES_MAX_HEIGHT = 100
@@ -326,6 +327,7 @@ class ValuesControl(RowControl):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if value in chosen else Qt.CheckState.Unchecked)
         self.values.itemChanged.connect(self._on_values)
+        self._values_menu = CheckableMenu(self.values, self._on_values)
         buttons = QHBoxLayout()
         for text, state in ((_tr("All"), Qt.CheckState.Checked), (_tr("None"), Qt.CheckState.Unchecked)):
             button = QPushButton(text, box)

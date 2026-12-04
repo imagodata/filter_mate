@@ -2366,15 +2366,9 @@ class SectionPanels:
         when it would be empty."""
         from qgis.PyQt.QtWidgets import QMenu
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        if editor is not None and not editor.editing:
-            menu = QMenu(parent)
-            action = menu.addAction(_tr("Edit panel layout…"))
-            action.setObjectName("action_section_edit_layout")
-            action.triggered.connect(lambda _checked=False: editor.begin())
-            return menu
         entries = [(command, name) for command, name in menu_entries(key, self.groups(), self._present())
                    if command not in ("detach", "group") or key in self._home or self.can_detach(key)]
-        if not entries:
+        if not entries and not (editor is not None and (key in editor.hosts or key == "exploring")):
             return None
         texts = {
             "detach": lambda name: _tr("Open {} in its own panel").format(TITLES[name]),
@@ -2395,7 +2389,26 @@ class SectionPanels:
             for command in ("configure", "duplicate", "rename", "move", "delete"):
                 texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
                 runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
+        from qgis.PyQt.QtCore import QCoreApplication
         menu = QMenu(parent)
+        if editor is not None and (key in editor.hosts or key == "exploring"):
+            action = menu.addAction(_tr("Edit panel layout…"))
+            action.setObjectName("action_section_edit_layout")
+            action.triggered.connect(lambda _checked=False: editor.begin_panel(key))
+            menu.addSeparator()
+        if section is not None and section.custom and modules is not None:
+            presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
+            current = next((module.get("layout", "rows") for module in modules.modules()
+                            if module["id"] == key[len("module_"):]), "rows")
+            for value, word, reference in (("rows", "Rows", "FILTERING"), ("groups", "Groups", "EXPLORING")):
+                label = QCoreApplication.translate("SetupWizard", word) + " · " + reference
+                action = presentation.addAction(label)
+                action.setObjectName("action_section_layout_" + value)
+                action.setCheckable(True)
+                action.setChecked(value == current)
+                action.triggered.connect(lambda _checked=False, mode=value:
+                                         modules.menu_command(key[len("module_"):], "layout_" + mode))
+            menu.addSeparator()
         if editor is not None and key == "exploring":
             from ..controllers.exploring_tool_choice import menu_title
             tools_action = menu.addAction(menu_title())

@@ -14,10 +14,11 @@ SECTION = DEFAULT["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]
 
 
 class TestTheSettingsOfTheSchema:
-    def test_one_setting_per_kind_empty_by_default(self):
+    def test_one_setting_per_kind_with_a_compact_default(self):
         for kind, path in tools.SETTING_PATHS.items():
             assert path == f"APP.DOCKWIDGET.EXPLORING_TOOLS.{kind}_hidden"
-            assert SECTION[f"{kind}_hidden"]["value"] == ""
+            assert SECTION[f"{kind}_hidden"]["value"] == tools.format_hidden(kind, tools.DEFAULT_HIDDEN[kind])
+            assert len(tools.shown_for(kind, SECTION[f"{kind}_hidden"]["value"])) == 5
 
     def test_the_names_the_schema_allows_are_the_buttons_that_can_be_hidden(self):
         """The agent and the setup check a text against ``names`` (core/agent/settings_reference.py): it must hold
@@ -96,9 +97,10 @@ class TestReadingAConfiguration:
     def test_a_configuration_without_the_setting_hides_nothing(self, config):
         assert tools.hidden_in_config(config, "raster") == frozenset()
 
-    def test_the_defaults_hide_nothing(self):
+    def test_the_defaults_keep_advanced_tools_off_the_rail(self):
         for kind in tools.KINDS:
-            assert tools.hidden_in_config(DEFAULT, kind) == frozenset()
+            assert tools.hidden_in_config(DEFAULT, kind) == frozenset(tools.DEFAULT_HIDDEN[kind])
+            assert tools.hidden_for(kind, "") == frozenset()  # An existing explicit choice stays authoritative.
 
 
 class TestSeparatorsOfTheTree:

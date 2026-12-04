@@ -387,7 +387,7 @@ def _rail_class():
                 self._row_timer.stop()
                 self._row_hover = None
             if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
-                self._press = (chip, event.pos()) if self._editing is not False else None
+                self._press = (chip, event.pos())
             elif kind == QEvent.Type.MouseButtonRelease:
                 self._press = None
             elif kind == QEvent.Type.MouseMove and self._press is not None and self._press[0] is chip:
@@ -411,8 +411,6 @@ def _rail_class():
                 self.chosen.emit(target.host_id())
 
         def _drag(self, chip: Any) -> None:
-            if self._editing is False:
-                return
             key = chip.property("fm_section")
             data = QMimeData()
             data.setData(SECTION_MIME, str(key).encode("utf-8"))
@@ -437,7 +435,8 @@ def _rail_class():
                 drag.deleteLater()
             place = catcher.place
             catcher.deleteLater()  # one per drag: kept, they piled up as children of the rail
-            current = editor is None or (not editor.closed and editor._generation == generation and editor.editing)
+            current = editor is None or (not editor.closed and editor._generation == generation
+                                          and not editor._project_changing)
             if not current:
                 place = None  # A project switch cancelled this gesture; an identically named tab may now be new.
             self.finish_drag(str(key), place)
@@ -470,7 +469,7 @@ def _rail_class():
 
         def takes(self, key: Optional[str], source: Any) -> bool:
             """A chip of this rail is put elsewhere on it; one of another rail comes if the owner takes it."""
-            if key is None or self._editing is False:
+            if key is None:
                 return False
             return key in self._chips if source is self else bool(self._accepts(key))
 

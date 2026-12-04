@@ -3659,7 +3659,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def section_active(self, key: str) -> bool:
         """The buttons of the section ``key`` act: it is the one open below, or it is in its own panel."""
         editor = getattr(self, '_fm_layout_editor', None)
-        if getattr(editor, 'editing', False) is True:
+        if editor is not None and editor.is_editing(key) is True:
             return False
         if getattr(editor, '_context', None) == key:
             return True
@@ -7674,7 +7674,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """The user clicked Unfilter: its controller takes the click (one layer, the bubble, nothing to unfilter), or
         leaves the historical task to run. Scripts and checks call ``launchTaskEvent('unfilter')``: the task, never
         a menu waiting for a click."""
-        if getattr(getattr(self, '_fm_layout_editor', None), 'editing', False) is True:
+        layout_editor = getattr(self, '_fm_layout_editor', None)
+        if layout_editor is not None and layout_editor.blocks_action('unfilter') is True:
             return
         dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
         if callable(dispatch) and dispatch('unfilter') is True:
@@ -7701,7 +7702,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             - Export task syncs HAS_LAYERS_TO_EXPORT flag before execution
         """
         layout_editor = getattr(self, '_fm_layout_editor', None)
-        if getattr(layout_editor, 'editing', False) is True:
+        if layout_editor is not None and layout_editor.blocks_action(task_name) is True:
             return
         dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
         if callable(dispatch) and dispatch(task_name) is True:
@@ -8257,7 +8258,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def _toggle_layout_editing(self):
         editor = getattr(self, '_fm_layout_editor', None)
         if editor is not None:
-            editor.finish() if editor.editing else editor.begin()
+            editor.finish() if editor.editing else editor.begin_panel(editor.active_panel())
 
     def findChildren(self, *args, **kwargs):  # noqa: N802 - Qt name
         """The children of the dock, and what its sections shown in their own QGIS panel hold: moved there, their
@@ -8301,7 +8302,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def _on_undo_shortcut(self):
         """Handle Ctrl+Z to undo last filter, or the last step of the agent from the panel of AGENT."""
         editor = getattr(self, '_fm_layout_editor', None)
-        if getattr(editor, 'editing', False) is True:
+        if editor is not None and editor.is_editing(editor.active_panel()) is True:
             editor.undo()
             return
         if self._agent_panel_has_focus():
@@ -8313,7 +8314,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def _on_redo_shortcut(self):
         """Handle Ctrl+Y to redo last filter, or the last step undone of the agent from the panel of AGENT."""
         editor = getattr(self, '_fm_layout_editor', None)
-        if getattr(editor, 'editing', False) is True:
+        if editor is not None and editor.is_editing(editor.active_panel()) is True:
             editor.redo()
             return
         if self._agent_panel_has_focus():
