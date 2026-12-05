@@ -494,6 +494,8 @@ class CloudAccountWidget(QWidget):
                 words = _tr('Check your payment in the billing portal.')
             elif value.get('checkout_pending'):
                 words = _tr('Payment is being confirmed. Refresh your account after Checkout.')
+            elif state == 'active':
+                words = _tr('There is no current paid quota.')
             elif value.get('checkout_available'):
                 words = _tr('Connected. Choose an offer to activate the hosted agent.')
             else:
