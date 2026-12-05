@@ -44,6 +44,8 @@ def _json(reply):
             raise ReconnectRequired(_tr('Your Cloud session expired. Sign in again.'))
         if code == 'sales_not_open':
             raise CloudAccountError(_tr('New subscriptions are currently closed.'))
+        if code == 'checkout_payment_pending':
+            raise CloudAccountError(_tr('Payment is being confirmed. Refresh your account after Checkout.'))
         if code == 'account_suspended':
             raise CloudAccountError(_tr('This Cloud account has been suspended. Contact support.'))
         raise CloudAccountError(_tr('The service could not complete this request. Check your account and try again.'))
@@ -363,14 +365,18 @@ class CloudAccountWidget(QWidget):
         for button in (self.refresh_button, self.profile_button, self.usage_button, self.library_button):
             button.setEnabled(available and not self._busy)
         self.remove_button.setEnabled(has_session and not self._busy and not self.login.active)
-        self.manage_button.setEnabled(available and self._status.get('portal_available') is True and not self._busy)
+        checkout_plan = self._status.get('checkout_plan')
+        checkout_in_progress = checkout_plan in ('essential', 'pro')
+        self.manage_button.setEnabled(available and not self._busy and (
+            checkout_in_progress or self._status.get('portal_available') is True))
         self.reference_button.setVisible(bool(self._status.get('account_reference')))
         self.support_button.setVisible(self._status.get('support_available') is True)
         self.reference_button.setEnabled(available and not self._busy)
         offers = {item['code']: item for item in self._status.get('plans', []) if isinstance(item, dict) and 'code' in item}
         for code, button in self.checkout_buttons.items():
             label = offers.get(code)
-            visible = bool(label and self._status.get('checkout_available') is True)
+            visible = bool(label and self._status.get('checkout_available') is True
+                           and (not checkout_in_progress or code == checkout_plan))
             button.setVisible(visible)
             button.setEnabled(available and not self._busy)
             if visible:
@@ -492,6 +498,8 @@ class CloudAccountWidget(QWidget):
                     words += '\n' + _tr('Cancellation scheduled for {}.').format(self._date(value['period_ends_at']))
             elif state in ('incomplete', 'past_due', 'unpaid'):
                 words = _tr('Check your payment in the billing portal.')
+            elif value.get('checkout_plan') in ('essential', 'pro'):
+                words = _tr('Complete the operation in Stripe, then refresh your account.')
             elif value.get('checkout_pending'):
                 words = _tr('Payment is being confirmed. Refresh your account after Checkout.')
             elif state == 'active':
@@ -596,6 +604,10 @@ class CloudAccountWidget(QWidget):
 
     def _billing(self, plan):
         try:
+            if plan is None and self._status.get('checkout_plan') in ('essential', 'pro'):
+                if not QDesktopServices.openUrl(QUrl(service_url(self._origin()) + '/compte')):
+                    raise ValueError()
+                return
             path = '/v1/billing/checkout' if plan else '/v1/billing/portal'
             value = self._account_request(path, {'plan': plan} if plan else {})
             url = urlsplit(value['url'])

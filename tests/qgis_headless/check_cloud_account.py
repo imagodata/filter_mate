@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import types
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
 
@@ -21,7 +22,6 @@ from qgis.PyQt.QtCore import QCoreApplication, QEventLoop, QTimer, QTranslator  
 
 
 def check_library(origin, parent, values, target_of):
-    from unittest.mock import patch
     from qgis.core import QgsProject, QgsVectorLayer
     from qgis.PyQt.QtWidgets import QDialog, QLabel, QTreeWidget
     from filter_mate.adapters.agent.recipes_store import read_recipes, write_recipes
@@ -227,6 +227,15 @@ def main():
         account_status['subscription_status'] = 'active'
         dialog.cloud_account.refresh()
         assert QCoreApplication.translate('AgentPanel', 'There is no current paid quota.') in dialog.cloud_account.note.text()
+        account_status.update(subscription_status='none', checkout_pending=True, checkout_available=True, checkout_plan='essential',
+                              plans=[{'code': 'essential', 'name': 'Essentiel', 'monthly_eur_cents_ex_tax': 900},
+                                     {'code': 'pro', 'name': 'Pro', 'monthly_eur_cents_ex_tax': 2900}])
+        dialog.cloud_account.refresh()
+        assert not dialog.cloud_account.essential_button.isHidden() and dialog.cloud_account.pro_button.isHidden()
+        assert dialog.cloud_account.manage_button.isEnabled()
+        with patch('filter_mate.adapters.agent.cloud_account.QDesktopServices') as browser:
+            dialog.cloud_account.manage_button.click()
+            assert browser.openUrl.call_args.args[0].toString() == origin + '/compte'
         dialog.cloud_account._remove()
         assert not cloud_ref(origin) and captured[-1]['refresh_token'] == ['rotated-test-refresh']
         dialog.cloud_account.login.origin = origin
