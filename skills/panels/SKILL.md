@@ -61,7 +61,8 @@ What the panel keeps, set as the user sets it there, then moved by them:
   attributes (Z, Intensity...), not both.
 
 Features chosen in the lists of EXPLORING (to look at them, or as the source the user filters from): sync on, then
-select_features with the expression; one feature goes in the single selection, several in the multiple one.
+select_features with the expression. In Single, selecting several features opens Multiple. Multiple stays active
+as the selection changes.
 
 To filter other layers by them, cross_filter keeps its own arguments: the panel is for the user to look and adjust.
 
