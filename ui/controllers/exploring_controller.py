@@ -2792,11 +2792,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
         is_selecting_from_button = dw.pushButton_checkable_exploring_selecting.isChecked() if hasattr(dw, 'pushButton_checkable_exploring_selecting') else False
 
         if not getattr(dw, '_syncing_from_qgis', False):
-            # The number of features chooses the group (selection_modes.group_for_count, the rule shared
-            # with the map): several features from the widgets move the single selection to the multiple
-            # one, whether "Select" is on or not (2026-10-18; it used to need the button). The multiple list
-            # is never left from the widgets, and never reconfigured here (that cleared its checks).
-            target = group_for_count(current_groupbox, feature_count, from_map=False)
+            target = group_for_count(current_groupbox, feature_count)
             if target != current_groupbox:
                 logger.info(f"handle_exploring_features_result: {feature_count} features from the widgets, "
                             f"{current_groupbox} -> {target}")
@@ -3702,7 +3698,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
         Synchronize single and multiple selection widgets with QGIS selection.
 
         v3.1 Sprint 7: Migrated from dockwidget._sync_widgets_from_qgis_selection.
-        Auto-switches groupbox based on selection count.
+        Opens Multiple if Single is active and several features are selected.
         """
         try:
             logger.info("🔄 _sync_widgets_from_qgis_selection CALLED")
@@ -3751,19 +3747,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
             # which reset the checked items
             self._dockwidget._syncing_from_qgis = True
             try:
-                # The number of features chooses the group (selection_modes.group_for_count, the rule shared
-                # with the widgets): several from the map move single -> multiple, one moves multiple -> single.
-                target = group_for_count(current_groupbox, selected_count, from_map=True)
+                target = group_for_count(current_groupbox, selected_count)
+                # Reconfiguring the active group can clear the multiple picker's checks.
                 if target != current_groupbox:
                     logger.info(f"  🔀 {selected_count} features from the map: {current_groupbox} -> {target}")
                     self._dockwidget._force_exploring_groupbox_exclusive(target)
                     self._configure_groupbox(target)
-                else:
-                    logger.info(f"  ℹ️ No groupbox switch needed (count={selected_count}, current={current_groupbox})")
-                    # FIX 2026-01-19 v4: Do NOT call _configure_multiple_selection_groupbox when syncing from QGIS
-                    # This was causing the list to be reconfigured via _configure_groupbox_common,
-                    # which could trigger setDisplayExpression and lose checked state.
-                    # The sync is handled by _sync_multiple_selection_from_qgis below.
 
                 # Sync both widgets (still under _syncing_from_qgis protection)
                 logger.info("  🔧 Syncing single selection widget...")

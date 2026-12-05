@@ -8139,6 +8139,7 @@ def s_drive_pick_begin():
     """Features chosen in the lists of EXPLORING as the skill panels says: sync on, then select_features."""
     zones = layer('zones')
     zones.removeSelection()
+    dock().exploring_groupbox_changed('single_selection')
     DRIVE['pick'] = drive(layer='zones', tools={'sync': True})
     control = importlib.import_module(f'{PACKAGE}.adapters.public_api.project_control')
     DRIVE['picked'] = control.select_features('zones', "\"name\" IS NOT NULL")
@@ -8154,6 +8155,16 @@ def s_drive_pick_check():
           and dock().current_exploring_groupbox == 'multiple_selection',
           f"selected={zones.selectedFeatureCount()} listed={len(listed)} group={dock().current_exploring_groupbox} "
           f"{DRIVE['pick']} {DRIVE['picked']}")
+    selected_ids = sorted(zones.selectedFeatureIds())
+    for ids in (selected_ids[:1], selected_ids):
+        zones.selectByIds(ids)
+        pump(400)  # let the single picker's debounced signal run
+        listed = widget.currentSelectedFeatures() or []
+        group = dock().current_exploring_groupbox
+        check(f'drive: the multiple group stays active with {len(ids)} selected features',
+              group == 'multiple_selection' and sorted(zones.selectedFeatureIds()) == ids
+              and sorted(int(item[1]) for item in listed) == ids,
+              f"selected={zones.selectedFeatureIds()} listed={listed} group={group}")
     drive(tools={'sync': False})
     zones.removeSelection()
     dock().exploring_groupbox_changed('single_selection')

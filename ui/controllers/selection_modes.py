@@ -11,8 +11,8 @@ and point cloud rails and the tests, so the same rules hold everywhere:
   targets of the point cloud detector); a target chosen on the rail (a button, a menu) puts its tool on.
 - R5: a tool QGIS drops releases its button; the group stays.
 
-The vector groups are also chosen by the number of features (:func:`group_for_count`): the rule
-is the same from the widgets and from the map.
+The vector panel switches from Single to Multiple when several features are selected
+(:func:`group_for_count`). This applies to selections from the widgets and from the map.
 """
 from typing import Dict, Optional, Tuple
 
@@ -60,22 +60,8 @@ def group_for_tool(kind: str, tool: str) -> Optional[str]:
     return groups[0] if groups else None
 
 
-def group_for_count(current: Optional[str], count: int, from_map: bool) -> Optional[str]:
-    """The vector group the number of selected features asks for.
-
-    Args:
-        current: The active group.
-        count: Features selected (from the widgets or from the map).
-        from_map: The selection was made on the map.
-
-    Returns:
-        The group to make active: several features move the single selection to the multiple
-        one; one feature selected on the map moves the multiple selection back to the single
-        one. From the widgets the multiple list is never left (checking its first item must not
-        change the group), and the custom selection is never left by a count.
-    """
+def group_for_count(current: Optional[str], count: int) -> Optional[str]:
+    """Open Multiple for several features in Single. Keep the active group otherwise."""
     if current == 'single_selection' and count > 1:
         return 'multiple_selection'
-    if current == 'multiple_selection' and count == 1 and from_map:
-        return 'single_selection'
     return current
