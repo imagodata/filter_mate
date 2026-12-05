@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FilterMate Cloud — pilote et liste d’attente</title>
+    <title>FilterMate Cloud — pilote QGIS et liste d’attente</title>
     <meta name="description" content="Découvrez le pilote FilterMate Cloud, le compte facultatif dans QGIS, l’agent hébergé et sa bibliothèque personnelle.">
-    <meta property="og:title" content="FilterMate Cloud — pilote et liste d’attente">
+    <meta property="og:title" content="FilterMate Cloud — pilote QGIS et liste d’attente">
     <meta property="og:description" content="Agent hébergé et bibliothèque personnelle dans QGIS. Découvrez les formules prévues pour le pilote FilterMate Cloud.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://imagodata.github.io/filter_mate/cloud.fr.html">
@@ -46,39 +46,47 @@
 
 <header class="hero">
     <div class="container">
-        <div class="hero-badge">
-            <span class="pulse"></span>
-            Liste d’attente du pilote
-        </div>
         <h1>FilterMate Cloud<br><span class="gradient">L’agent hébergé dans QGIS</span></h1>
-        <p>Le pilote prévoit un agent hébergé et une bibliothèque personnelle, accessibles avec un compte facultatif dans QGIS.</p>
-        <p class="roadmap-note">Les formules ci-dessous sont prévues pour le pilote. Les prix sont hors taxes.</p>
+        <p>Le pilote proposera un abonnement facultatif pour utiliser l’agent hébergé et une bibliothèque privée de favoris et de recettes.</p>
+        <p class="roadmap-note">L’ouverture des abonnements est prévue pour le pilote. La liste d’attente est ouverte.</p>
+        <div class="cta-buttons">
+            <a class="btn btn-primary" href="#waitlist">Rejoindre la liste d’attente</a>
+            <a class="btn" href="#tiers">Comparer les formules</a>
+        </div>
     </div>
 </header>
 
 <section class="section" id="tiers">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Les formules du pilote</h2>
-            <p class="section-subtitle">Les unités mesurent l’usage du modèle. La consommation varie selon le modèle, le contexte et la longueur des réponses.</p>
+            <h2 class="section-title">Plugin gratuit et formules du pilote</h2>
         </div>
         <div class="features-grid">
-            <div class="feature-card highlight">
-                <span class="star-label">Gratuit et libre</span>
-                <div class="feature-title">Plugin</div>
-                <div class="feature-desc">Filtrage, export, favoris locaux et agent avec votre propre clé ou Ollama.</div>
-            </div>
-            <div class="feature-card">
-                <div class="feature-title">Essentiel</div>
-                <div class="feature-desc">Haiku, 200 unités d’usage IA par mois et jusqu’à 25 favoris dans la bibliothèque privée.</div>
-                <div class="tier-price">9 € HT / mois <small>(pilote)</small></div>
-            </div>
-            <div class="feature-card">
-                <div class="feature-title">Pro</div>
-                <div class="feature-desc">Haiku et Sonnet, 500 unités d’usage IA par mois, jusqu’à 100 favoris et 20 recettes privées.</div>
-                <div class="tier-price">29 € HT / mois <small>(pilote)</small></div>
-            </div>
+            <article class="feature-card">
+                <h3 class="feature-title">FilterMate pour QGIS</h3>
+                <p class="tier-price">Gratuit et libre</p>
+                <p class="feature-desc">Filtrage, export, favoris locaux, partage via Git, MCP et API. Utilisez l’agent avec votre clé API ou Ollama, sans compte Cloud.</p>
+            </article>
+            <article class="feature-card">
+                <h3 class="feature-title">Essentiel</h3>
+                <p class="tier-price">9 € <small>HT par mois</small></p>
+                <ul class="feature-desc">
+                    <li>Agent hébergé avec Haiku</li>
+                    <li>200 unités d’usage IA par mois</li>
+                    <li>Jusqu’à 25 favoris privés</li>
+                </ul>
+            </article>
+            <article class="feature-card">
+                <h3 class="feature-title">Pro</h3>
+                <p class="tier-price">29 € <small>HT par mois</small></p>
+                <ul class="feature-desc">
+                    <li>Agent hébergé avec Haiku et Sonnet</li>
+                    <li>500 unités d’usage IA par mois</li>
+                    <li>Jusqu’à 100 favoris et 20 recettes privées</li>
+                </ul>
+            </article>
         </div>
+        <p class="cloud-note">Les unités mesurent la consommation du modèle. Une tâche peut déclencher plusieurs appels et leur coût varie selon le modèle et la quantité de données envoyées et générées. Le quota se renouvelle à chaque période payée, sans recharge ni dépassement facturé automatiquement.</p>
     </div>
 </section>
 
@@ -87,13 +95,16 @@
 <section class="section" id="rules">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Le compte et vos données</h2>
+            <h2 class="section-title">Comment se passera le pilote</h2>
         </div>
         <ol class="steps">
-            <li>Le compte Cloud est facultatif pour les fonctions locales, votre propre clé API et Ollama.</li>
-            <li>Vous choisissez ce que vous ajoutez à votre bibliothèque Cloud privée.</li>
-            <li>Le guide détaille <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">les données transmises par l’agent</a>.</li>
+            <li>Dans les réglages AGENT, ouvrez <strong>Compte Cloud</strong>, créez votre compte dans le navigateur et vérifiez votre adresse e-mail.</li>
+            <li>Choisissez une formule dans QGIS ou dans le compte web. Le paiement se fait dans le navigateur chez Stripe. Actualisez votre compte Cloud dans QGIS après confirmation du paiement.</li>
+            <li>Utilisez l’agent hébergé dans QGIS, consultez vos unités restantes et choisissez les favoris ou recettes à copier dans votre bibliothèque privée.</li>
         </ol>
+        <p class="cloud-note"><a href="https://filtermate.cloud/compte">Ouvrir mon compte Cloud sur le web</a>.</p>
+        <p class="cloud-note">Après la fin de l’abonnement, votre compte vous permet de consulter votre bibliothèque, de copier ses éléments dans QGIS ou de les supprimer.</p>
+        <p class="cloud-note">Quand vous utilisez l’agent hébergé, votre demande et le contexte transmis par QGIS passent par FilterMate Cloud et Anthropic. Les opérations SIG s’exécutent dans QGIS. <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">Consultez le détail des données transmises à l’agent</a>.</p>
     </div>
 </section>
 
@@ -102,15 +113,13 @@
 <section class="section" id="waitlist">
     <div class="container">
         <div class="section-header">
-            <div class="section-label">Liste d’attente</div>
             <h2 class="section-title">Rejoindre la liste d’attente</h2>
-            <p class="section-subtitle">Dites-nous ce que vous attendez du pilote ou d’une future offre. L’inscription à la liste est gratuite.</p>
+            <p class="section-subtitle">Dites-nous comment vous utiliseriez FilterMate Cloud. L’inscription sur la liste est gratuite et sans engagement.</p>
         </div>
         <div class="cloud-form">
-<iframe data-tally-src="https://tally.so/embed/EqlgyN?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1" loading="lazy" width="100%" height="420" frameborder="0" marginheight="0" marginwidth="0" title="Liste d’attente FilterMate Cloud"></iframe>
-<script async src="https://tally.so/widgets/embed.js"></script>
+            <iframe data-tally-src="https://tally.so/embed/EqlgyN?alignLeft=1&amp;hideTitle=1&amp;transparentBackground=1&amp;dynamicHeight=1" loading="lazy" width="720" height="420" title="Liste d’attente FilterMate Cloud"></iframe>
         </div>
-        <p class="cloud-fallback">Le formulaire ne s’affiche pas ? Écrivez à <a href="mailto:simon.ducournau+filter_mate@gmail.com">simon.ducournau+filter_mate@gmail.com</a></p>
+        <p class="cloud-fallback"><a href="https://tally.so/r/EqlgyN">Ouvrir le formulaire dans Tally</a> ou écrire à <a href="mailto:simon.ducournau+filter_mate@gmail.com">simon.ducournau+filter_mate@gmail.com</a>.</p>
     </div>
 </section>
 
@@ -119,9 +128,8 @@
 <section class="section" id="services">
     <div class="container">
         <div class="section-header">
-            <div class="section-label">Services</div>
-            <h2 class="section-title">Formation et services</h2>
-            <p class="section-subtitle">imagodata propose de la formation, des fonctions financées publiées en open source et des packs métier. <a href="feedback.fr.html?ref=cloud#services">Envoyer une demande</a> ou écrire à <a href="mailto:simon.ducournau+filter_mate@gmail.com">simon.ducournau+filter_mate@gmail.com</a>.</p>
+            <h2 class="section-title">Équipes et formation</h2>
+            <p class="section-subtitle">Les bibliothèques partagées et les comptes d’organisation sont à l’étude pour une version ultérieure. Pour une formation ou pour financer une fonctionnalité libre, <a href="feedback.fr.html?ref=cloud#services">contactez imagodata</a>.</p>
         </div>
     </div>
 </section>
@@ -132,6 +140,7 @@
 </footer>
 
 <script src="assets/fm.js"></script>
+<script async src="https://tally.so/widgets/embed.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "91a2e4ff61104522817f80ff9b49f655"}'></script>
 </body>
 </html>

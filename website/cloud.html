@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FilterMate Cloud — pilot and waitlist</title>
+    <title>FilterMate Cloud — QGIS pilot and waitlist</title>
     <meta name="description" content="Explore the optional FilterMate Cloud account in QGIS, the hosted agent, and the personal library. Join the pilot waitlist.">
-    <meta property="og:title" content="FilterMate Cloud — pilot and waitlist">
+    <meta property="og:title" content="FilterMate Cloud — QGIS pilot and waitlist">
     <meta property="og:description" content="A hosted agent and a personal library in QGIS. Explore the planned FilterMate Cloud pilot tiers.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://imagodata.github.io/filter_mate/cloud.html">
@@ -46,39 +46,47 @@
 
 <header class="hero">
     <div class="container">
-        <div class="hero-badge">
-            <span class="pulse"></span>
-            Pilot waitlist
-        </div>
         <h1>FilterMate Cloud<br><span class="gradient">The hosted agent in QGIS</span></h1>
-        <p>The pilot will offer a hosted agent and a personal library through an optional account in QGIS.</p>
-        <p class="roadmap-note">The tiers below are planned for the upcoming pilot. Prices exclude VAT.</p>
+        <p>The pilot will offer an optional subscription for the hosted agent and a private library of favorites and recipes.</p>
+        <p class="roadmap-note">Subscriptions are planned for the pilot. You can register your interest today.</p>
+        <div class="cta-buttons">
+            <a class="btn btn-primary" href="#waitlist">Join the pilot waitlist</a>
+            <a class="btn" href="#tiers">Compare plans</a>
+        </div>
     </div>
 </header>
 
 <section class="section" id="tiers">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Pilot tiers</h2>
-            <p class="section-subtitle">Units measure model usage. Consumption depends on the model, the context and the response length.</p>
+            <h2 class="section-title">Free plugin and pilot plans</h2>
         </div>
         <div class="features-grid">
-            <div class="feature-card highlight">
-                <span class="star-label">Free and open source</span>
-                <div class="feature-title">Plugin</div>
-                <div class="feature-desc">Filtering, export, local favorites and the agent with your own API key or Ollama.</div>
-            </div>
-            <div class="feature-card">
-                <div class="feature-title">Essentiel</div>
-                <div class="feature-desc">Haiku, 200 monthly AI usage units and up to 25 favorites in the private library.</div>
-                <div class="tier-price">€9 / month excl. VAT <small>(pilot)</small></div>
-            </div>
-            <div class="feature-card">
-                <div class="feature-title">Pro</div>
-                <div class="feature-desc">Haiku and Sonnet, 500 monthly AI usage units, up to 100 favorites and 20 private recipes.</div>
-                <div class="tier-price">€29 / month excl. VAT <small>(pilot)</small></div>
-            </div>
+            <article class="feature-card">
+                <h3 class="feature-title">FilterMate for QGIS</h3>
+                <p class="tier-price">Free and open source</p>
+                <p class="feature-desc">Filtering, export, local favorites, Git sharing, MCP and the API. Use the agent with your own API key or Ollama, without a Cloud account.</p>
+            </article>
+            <article class="feature-card">
+                <h3 class="feature-title">Essentiel</h3>
+                <p class="tier-price">€9 <small>per month excl. VAT</small></p>
+                <ul class="feature-desc">
+                    <li>Hosted agent with Haiku</li>
+                    <li>200 AI usage units per month</li>
+                    <li>Up to 25 private favorites</li>
+                </ul>
+            </article>
+            <article class="feature-card">
+                <h3 class="feature-title">Pro</h3>
+                <p class="tier-price">€29 <small>per month excl. VAT</small></p>
+                <ul class="feature-desc">
+                    <li>Hosted agent with Haiku and Sonnet</li>
+                    <li>500 AI usage units per month</li>
+                    <li>Up to 100 private favorites and 20 recipes</li>
+                </ul>
+            </article>
         </div>
+        <p class="cloud-note">Units measure model usage. A task may use several model calls, and cost varies with the model and the amount of data sent and generated. Your allowance renews with each paid period, with no automatic top-ups or overage charges.</p>
     </div>
 </section>
 
@@ -87,13 +95,16 @@
 <section class="section" id="rules">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Your account and data</h2>
+            <h2 class="section-title">How the pilot will work</h2>
         </div>
         <ol class="steps">
-            <li>A Cloud account is optional for local features, personal API keys and Ollama.</li>
-            <li>You choose what to add to your private Cloud library.</li>
-            <li>The guide describes <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">what the agent sends</a>.</li>
+            <li>Open <strong>Cloud Account</strong> in the AGENT settings, create your account in the browser and verify your email address.</li>
+            <li>Choose a plan in QGIS or in the web account. Stripe handles payment in the browser. Refresh your Cloud account in QGIS once Stripe confirms the payment.</li>
+            <li>Use the hosted agent in QGIS, check your remaining units and choose which favorites or recipes to copy to your private library.</li>
         </ol>
+        <p class="cloud-note"><a href="https://filtermate.cloud/compte">Open the Cloud account portal</a> (in French).</p>
+        <p class="cloud-note">After the subscription ends, you can still access your library with your account to copy items to QGIS or delete them.</p>
+        <p class="cloud-note">When you use the hosted agent, your request and the context provided by QGIS pass through FilterMate Cloud and Anthropic. GIS operations run in QGIS. <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">See how the agent handles your data</a>.</p>
     </div>
 </section>
 
@@ -102,15 +113,13 @@
 <section class="section" id="waitlist">
     <div class="container">
         <div class="section-header">
-            <div class="section-label">Waitlist</div>
-            <h2 class="section-title">Join the waitlist</h2>
-            <p class="section-subtitle">Tell us what you expect from the pilot or a future tier. Joining the waitlist is free.</p>
+            <h2 class="section-title">Join the pilot waitlist</h2>
+            <p class="section-subtitle">Tell us how you would use FilterMate Cloud. Joining the waitlist is free and carries no commitment.</p>
         </div>
         <div class="cloud-form">
-<iframe data-tally-src="https://tally.so/embed/PR9gVb?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1" loading="lazy" width="100%" height="420" frameborder="0" marginheight="0" marginwidth="0" title="FilterMate Cloud waitlist"></iframe>
-<script async src="https://tally.so/widgets/embed.js"></script>
+            <iframe data-tally-src="https://tally.so/embed/PR9gVb?alignLeft=1&amp;hideTitle=1&amp;transparentBackground=1&amp;dynamicHeight=1" loading="lazy" width="720" height="420" title="FilterMate Cloud waitlist"></iframe>
         </div>
-        <p class="cloud-fallback">Form not showing? Write to <a href="mailto:simon.ducournau+filter_mate@gmail.com">simon.ducournau+filter_mate@gmail.com</a></p>
+        <p class="cloud-fallback"><a href="https://tally.so/r/PR9gVb">Open the form in Tally</a> or write to <a href="mailto:simon.ducournau+filter_mate@gmail.com">simon.ducournau+filter_mate@gmail.com</a>.</p>
     </div>
 </section>
 
@@ -119,9 +128,8 @@
 <section class="section" id="services">
     <div class="container">
         <div class="section-header">
-            <div class="section-label">Services</div>
-            <h2 class="section-title">Training and services</h2>
-            <p class="section-subtitle">imagodata offers training, funded features released as open source, and domain packs. <a href="feedback.html?ref=cloud#services">Send a request</a> or write to <a href="mailto:simon.ducournau+filter_mate@gmail.com">simon.ducournau+filter_mate@gmail.com</a>.</p>
+            <h2 class="section-title">Teams and training</h2>
+            <p class="section-subtitle">Shared libraries and organisation accounts are being explored for a later release. For training or to fund an open-source feature, <a href="feedback.html?ref=cloud#services">send a request to imagodata</a>.</p>
         </div>
     </div>
 </section>
@@ -132,6 +140,7 @@
 </footer>
 
 <script src="assets/fm.js"></script>
+<script async src="https://tally.so/widgets/embed.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "91a2e4ff61104522817f80ff9b49f655"}'></script>
 </body>
 </html>

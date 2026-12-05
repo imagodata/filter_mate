@@ -7,7 +7,7 @@ Forms (``--form``):
     services  A request for training, a funded feature or a domain pack.
     feature   Suggest a feature without a GitHub account.
     testers   Volunteer to test the experimental features.
-    waitlist  The FilterMate Cloud waitlist (already live: EN PR9gVb, FR EqlgyN).
+    waitlist  The FilterMate Cloud pilot template (live forms: EN PR9gVb, FR EqlgyN).
 
 Each form measures one criterion of the commercial strategy for the end of
 January 2027 (150 sign-ups, 5 teams, one service contract). Every form has a
@@ -26,7 +26,8 @@ Usage:
     TALLY_API_KEY=tly-... python3 scripts/tally_forms.py --form usage --lang fr
 
 The key comes from https://tally.so/settings/api-keys. Only the standard
-library is used.
+library is used. This script creates forms. To align the existing waitlist,
+edit the published forms in place so their links and submissions are kept.
 """
 
 from __future__ import annotations
@@ -514,12 +515,11 @@ def waitlist(f: Form, lang: str) -> None:
     t = {
         "en": dict(
             title="FilterMate Cloud waitlist",
-            intro="Tell us which tier you would use and what you expect from it. "
-                  "No payment, no commitment; you will only be written to about "
-                  "FilterMate Cloud.",
-            tier="Which tier would you use?",
-            tiers=["Free account", "Pro", "Team", "Organisation",
-                   "Services only (training, funded features)"],
+            intro="Tell us how you would use FilterMate Cloud. Joining the waitlist "
+                  "is free and carries no commitment.",
+            tier="Which plan are you interested in?",
+            tiers=["Essentiel (€9/month excl. VAT)", "Pro (€29/month excl. VAT)",
+                   "I’m still deciding", "Future team features", "Future organisation features"],
             team="Team or Organisation: how many people, and which organisation?",
             team_ph="e.g. 6 GIS analysts, Example County Council",
             service="Do you need training or a funded feature?",
@@ -536,17 +536,15 @@ def waitlist(f: Form, lang: str) -> None:
             letter="FilterMate letter",
             letter_txt="Also send me the FilterMate letter (one a month at most).",
             thanks_title="Thank you, you are on the list.",
-            thanks="We will write to you when FilterMate Cloud opens a tier you "
-                   "chose, and only about that.",
+            thanks="We will email you with news about the FilterMate Cloud pilot and your selected plan.",
         ),
         "fr": dict(
             title="Liste d’attente FilterMate Cloud",
-            intro="Dites-nous quelle formule vous utiliseriez et ce que vous en "
-                  "attendez. Aucun paiement, aucun engagement ; nous ne vous "
-                  "écrirons qu’au sujet de FilterMate Cloud.",
-            tier="Quelle formule utiliseriez-vous ?",
-            tiers=["Compte gratuit", "Pro", "Équipe", "Organisation",
-                   "Services seulement (formation, fonctions financées)"],
+            intro="Dites-nous comment vous utiliseriez FilterMate Cloud. "
+                  "L’inscription sur la liste est gratuite et sans engagement.",
+            tier="Quelle formule vous intéresse ?",
+            tiers=["Essentiel (9 € HT/mois)", "Pro (29 € HT/mois)",
+                   "Je n’ai pas encore choisi", "Fonctions d’équipe à l’étude", "Fonctions d’organisation à l’étude"],
             team="Équipe ou Organisation : combien de personnes, et quelle structure ?",
             team_ph="ex. 6 géomaticiens, communauté d’agglomération de …",
             service="Avez-vous besoin d’une formation ou d’une fonction financée ?",
@@ -563,8 +561,7 @@ def waitlist(f: Form, lang: str) -> None:
             letter="Lettre FilterMate",
             letter_txt="M’envoyer aussi la lettre FilterMate (une par mois au plus).",
             thanks_title="Merci, vous êtes sur la liste.",
-            thanks="Nous vous écrirons quand FilterMate Cloud ouvrira une formule "
-                   "que vous avez choisie, et seulement pour cela.",
+            thanks="Nous vous écrirons au sujet du pilote FilterMate Cloud et de la formule qui vous intéresse.",
         ),
     }[lang]
     f.title(t["title"])
