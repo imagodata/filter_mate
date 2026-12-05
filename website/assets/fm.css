@@ -946,8 +946,13 @@ a.card:hover h4, .story-card:hover h4 { text-decoration: underline; }
 @media (max-width: 640px) { .roadmap .hero-stats { gap: 28px; } }
 
 /* ------------------------------------------------------------------ cloud (waitlist page) */
-.cloud .tier-price { margin-top: 12px; font-weight: 600; }
-.cloud .tier-price small { color: var(--text-2); font-weight: 400; }
+.cloud .section { scroll-margin-top: var(--nav-h); }
+.cloud .features-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.cloud .tier-price { margin: 0 0 12px; font-size: 1.25rem; font-weight: 600; }
+.cloud .tier-price small { color: var(--text-2); font-size: .95rem; font-weight: 400; }
+.cloud .feature-desc { margin: 0; }
+.cloud ul.feature-desc { padding-left: 1.25em; }
+.cloud .cloud-note { color: var(--text-2); max-width: 70ch; margin: 16px 0 0; }
 .cloud .steps { max-width: 70ch; }
 .cloud .cloud-form { margin-top: 8px; max-width: 720px; }
 .cloud .cloud-form iframe { display: block; width: 100%; border: 0; }
