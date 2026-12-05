@@ -77,18 +77,16 @@ class TestRules:
         assert modes.group_for_tool("vector", "pushButton_checkable_exploring_linking_widgets") == "single_selection"
         assert modes.group_for_tool("vector", "pushButton_exploring_zoom") is None
 
-    @pytest.mark.parametrize("current, count, from_map, expected", [
-        ("single_selection", 2, False, "multiple_selection"),  # several from the widgets
-        ("single_selection", 2, True, "multiple_selection"),  # several from the map
-        ("single_selection", 1, True, "single_selection"),
-        ("single_selection", 0, False, "single_selection"),
-        ("multiple_selection", 1, True, "single_selection"),  # one from the map
-        ("multiple_selection", 1, False, "multiple_selection"),  # the first check of the list
-        ("multiple_selection", 3, True, "multiple_selection"),
-        ("multiple_selection", 0, True, "multiple_selection"),
-        ("custom_selection", 5, True, "custom_selection"),  # a count never leaves the expression
-        ("custom_selection", 1, False, "custom_selection"),
-        (None, 2, False, None),
+    @pytest.mark.parametrize("current, count, expected", [
+        ("single_selection", 2, "multiple_selection"),
+        ("single_selection", 1, "single_selection"),
+        ("single_selection", 0, "single_selection"),
+        ("multiple_selection", 1, "multiple_selection"),
+        ("multiple_selection", 3, "multiple_selection"),
+        ("multiple_selection", 0, "multiple_selection"),
+        ("custom_selection", 5, "custom_selection"),
+        ("custom_selection", 1, "custom_selection"),
+        (None, 2, None),
     ])
-    def test_the_count_chooses_the_vector_group(self, current, count, from_map, expected):
-        assert modes.group_for_count(current, count, from_map) == expected
+    def test_the_count_chooses_the_vector_group(self, current, count, expected):
+        assert modes.group_for_count(current, count) == expected
