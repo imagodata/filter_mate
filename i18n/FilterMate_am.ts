@@ -11518,8 +11518,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>የተመረጠውን ረድፍ ወደ ትር አንቀሳቅስ</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>የተመረጠውን ረድፍ ወደ ፓነል አንቀሳቅስ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>አቀማመጡን አርትዕ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>የፓነል አማራጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>ሁሉንም ፓነሎች አርም</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>ይህን ትር ሰርዝ</translation>
+        <source>Delete this panel</source>
+        <translation>ይህን ፓነል ሰርዝ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>ይህ ፕሮጀክት ለብጁ ትሮች አዲስ ቅርጸት ይጠቀማል።</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>ይህ ፕሮጀክት ለብጁ ፓነሎች አዲስ ቅርጸት ይጠቀማል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>ብጁ ትሮቹን በዚህ ፕሮጀክት ውስጥ ማስቀመጥ አልተቻለም።</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>ብጁ ፓነሎቹን በዚህ ፕሮጀክት ውስጥ ማስቀመጥ አልተቻለም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>ይህን ትር ከመሰረዝህ በፊት ማጣሪያውን አስወግድ።</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>ይህን ፓነል ከመሰረዝህ በፊት ማጣሪያውን አስወግድ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>ለዚህ ትር የሚያስፈልጉ መቆጣጠሪያዎችን ያክሉ።</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>ለዚህ ፓነል የሚያስፈልጉ መቆጣጠሪያዎችን ያክሉ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>ትር ቅዳ</translation>
+        <source>Duplicate panel</source>
+        <translation>ፓነል ቅዳ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>ባዶ ትር</translation>
+        <source>Empty panel</source>
+        <translation>ባዶ ፓነል</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>ትር ፍጠር</translation>
+        <source>Create panel</source>
+        <translation>ፓነል ፍጠር</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>ብጁ ትሮች</translation>
+        <source>Custom panels</source>
+        <translation>ብጁ ፓነሎች</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

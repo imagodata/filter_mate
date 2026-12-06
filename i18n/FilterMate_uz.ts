@@ -11518,8 +11518,8 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Tanlangan qatorni varaqqa ko‘chirish</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Tanlangan qatorni panelga ko'chirish</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Joylashuvni tahrirlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Panel parametrlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Barcha panellarni tahrirlash</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Bu varaqni o'chirish</translation>
+        <source>Delete this panel</source>
+        <translation>Bu panelni o'chirish</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Bu loyiha maxsus varaqlarning yangiroq formatidan foydalanadi.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Bu loyiha maxsus panellarning yangiroq formatidan foydalanadi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Maxsus varaqlarni bu loyihada saqlab bo'lmadi.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Maxsus panellarni bu loyihada saqlab bo'lmadi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Bu varaqni o‘chirishdan oldin filtrini olib tashlang.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Bu panelni o'chirishdan oldin filtrini olib tashlang.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Ushbu varaqqa kerakli vidjetlarni qo‘shing.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Ushbu panelga kerakli vidjetlarni qo'shing.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Varaqni nusxalash</translation>
+        <source>Duplicate panel</source>
+        <translation>Panelni nusxalash</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Bo‘sh varaq</translation>
+        <source>Empty panel</source>
+        <translation>Bo'sh panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Varaq yaratish</translation>
+        <source>Create panel</source>
+        <translation>Panel yaratish</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Maxsus varaqlar</translation>
+        <source>Custom panels</source>
+        <translation>Maxsus panellar</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

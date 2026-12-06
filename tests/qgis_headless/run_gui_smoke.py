@@ -7582,10 +7582,7 @@ def s_tools_ui_regression():
     from qgis.PyQt.QtWidgets import QStyle, QStyleOptionButton
     button = dock()._fm_modules.create_button
     rail = dock()._fm_sections.bottom_rail
-    editor = dock()._fm_layout_editor
-    editor.begin()  # the creation button is shown while the layout is edited
-    pump(300)
-    option = QStyleOptionButton()
+    option = QStyleOptionButton()  # the creation button is on the rail with or without a session
     button.initStyleOption(option)
     content = button.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, button)
     check('rail UI: creation button fits the header and its label fits its content rectangle',
@@ -7595,8 +7592,6 @@ def s_tools_ui_regression():
           and content.height() >= button.fontMetrics().height(),
           (button.size(), rail.size(), content, button.fontMetrics().height(), button.isVisibleTo(rail),
            rail.contentsRect(), button.geometry()))
-    editor.finish()
-    pump(300)
     clicked = []
     reset = dock().pushButton_exploring_reset_layer_properties
     on_reset = lambda _checked=False: clicked.append(True)

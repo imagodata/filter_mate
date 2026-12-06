@@ -682,12 +682,12 @@ def test_widget_editing_is_required_for_rows_but_not_for_panel_drags(layout_edit
     assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
 
 
-def test_pencil_toggles_the_global_edit_session(layout_editor):
+def test_pencil_toggles_a_session_of_the_panel_in_use(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     editor.toggle.click()
-    assert editor.toggle.isChecked() and editor.editing_host is None
-    assert all(editor.is_editing(host) for host in ("exploring", "filtering", "exporting", "module_m1"))
-    assert not editor.exploring_button.isHidden()
+    host = editor.editing_host
+    assert editor.toggle.isChecked() and host is not None and host == editor.panel_to_edit()
+    assert [key for key in ("exploring", "filtering", "exporting", "module_m1") if editor.is_editing(key)] == [host]
     editor.toggle.click()
     assert not editor.toggle.isChecked() and not editor.editing
 
@@ -811,12 +811,21 @@ def test_creation_opens_a_scoped_edit_session_on_the_new_panel(layout_editor):
     assert not editor.editing
 
 
-def test_canceling_panel_creation_closes_its_temporary_edit_session(layout_editor):
+def test_canceling_panel_creation_opens_no_edit_session(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     dialog = ctrl.edit_module()
-    assert editor.editing
+    assert not editor.editing
     dialog.reject()
     assert not editor.editing and len(ctrl.modules()) == 1
+
+
+def test_creation_from_outside_a_session_edits_the_new_empty_panel(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dialog = ctrl.edit_module()
+    dialog.title.setText("New panel")
+    dialog.submitted.emit()
+    assert not dialog.isVisible() and not dialog.error.text()
+    assert editor.editing_host == "module_m2" and not ctrl.tab("m2").widgets()
 
 
 def test_local_configure_button_enters_and_exits_only_its_panel(layout_editor):
@@ -972,7 +981,7 @@ def test_editing_blocks_module_execution_and_applied_tab_deletion(layout_editor,
     editor.begin()
     assert ctrl.run("m1", "filter") is None
     assert ctrl.run("m1", "unfilter") is None
-    with pytest.raises(model.ModuleError, match="Unfilter this tab"):
+    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
         ctrl.delete("m1")
     assert state.data[0]["applied"]["L"]["print"] == "before"
 
@@ -1319,7 +1328,7 @@ def test_exploring_group_order_restores_the_original_controls_and_layout(layout_
     separator = QtWidgets.QLabel("Fixed item")
     layout.insertWidget(1, separator)
     control = QtWidgets.QLineEdit("Preserved value", groups[-1])
-    editor.toggle.click()
+    editor.begin()
     assert groups[-1].isEnabled() and not control.isEnabled()
     assert editor.move_exploring_item("groups", kind, default[-1], default[0], default)
     assert layout.itemAt(0).widget() is groups[-1] and layout.stretch(0) == len(groups)

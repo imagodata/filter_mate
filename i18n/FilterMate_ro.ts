@@ -11518,8 +11518,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Mută rândul selectat într-o filă</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Mută rândul selectat într-un panou</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Editează aranjarea</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Opțiunile panoului</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Editează toate panourile</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Șterge această filă</translation>
+        <source>Delete this panel</source>
+        <translation>Șterge acest panou</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Acest proiect utilizează un format mai nou pentru filele personalizate.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Acest proiect utilizează un format mai nou pentru panourile personalizate.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Filele personalizate nu au putut fi salvate în acest proiect.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Panourile personalizate nu au putut fi salvate în acest proiect.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Eliminați filtrul acestei file înainte de a o șterge.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Eliminați filtrul acestui panou înainte de a-l șterge.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Adăugați widgeturile necesare pentru această filă.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Adăugați widgeturile necesare pentru acest panou.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Duplică fila</translation>
+        <source>Duplicate panel</source>
+        <translation>Duplică panoul</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Filă goală</translation>
+        <source>Empty panel</source>
+        <translation>Panou gol</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Creează filă</translation>
+        <source>Create panel</source>
+        <translation>Creează panou</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>File personalizate</translation>
+        <source>Custom panels</source>
+        <translation>Panouri personalizate</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

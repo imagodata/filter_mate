@@ -11518,8 +11518,8 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Siirrä valittu rivi välilehteen</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Siirrä valittu rivi paneeliin</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Muokkaa asettelua</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Paneelin asetukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Muokkaa kaikkia paneeleja</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Poista tämä välilehti</translation>
+        <source>Delete this panel</source>
+        <translation>Poista tämä paneeli</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Tämä projekti käyttää mukautettujen välilehtien uudempaa muotoa.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Tämä projekti käyttää mukautettujen paneelien uudempaa muotoa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Mukautettuja välilehtiä ei voitu tallentaa tähän projektiin.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Mukautettuja paneeleja ei voitu tallentaa tähän projektiin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Poista tämän välilehden suodatin ennen välilehden poistamista.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Poista tämän paneelin suodatin ennen paneelin poistamista.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Lisää tähän välilehteen tarvittavat widgetit.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Lisää tähän paneeliin tarvittavat widgetit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Monista välilehti</translation>
+        <source>Duplicate panel</source>
+        <translation>Monista paneeli</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Tyhjä välilehti</translation>
+        <source>Empty panel</source>
+        <translation>Tyhjä paneeli</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Luo välilehti</translation>
+        <source>Create panel</source>
+        <translation>Luo paneeli</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Omat välilehdet</translation>
+        <source>Custom panels</source>
+        <translation>Omat paneelit</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

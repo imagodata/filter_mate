@@ -11513,8 +11513,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Move the selected row to a tab</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Move the selected row to a panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11565,6 +11565,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Edit panel layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Panel options</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Edit every panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11649,8 +11659,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Delete this tab</translation>
+        <source>Delete this panel</source>
+        <translation>Delete this panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11664,13 +11674,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>This project uses a newer custom tab format.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>This project uses a newer custom panel format.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>The custom tabs could not be saved in this project.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>The custom panels could not be saved in this project.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11689,8 +11699,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Unfilter this tab before deleting it.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Unfilter this panel before deleting it.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11744,8 +11754,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Add the widgets needed for this tab.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Add the widgets this panel needs.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11804,8 +11814,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Duplicate tab</translation>
+        <source>Duplicate panel</source>
+        <translation>Duplicate panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11819,13 +11829,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Empty tab</translation>
+        <source>Empty panel</source>
+        <translation>Empty panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Create tab</translation>
+        <source>Create panel</source>
+        <translation>Create panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11889,8 +11899,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Custom tabs</translation>
+        <source>Custom panels</source>
+        <translation>Custom panels</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

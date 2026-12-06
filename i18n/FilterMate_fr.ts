@@ -11314,8 +11314,8 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Déplacer la ligne sélectionnée vers un onglet</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Déplacer la ligne sélectionnée vers un panneau</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11366,6 +11366,16 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Modifier la disposition</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Options du panneau</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Modifier tous les panneaux</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11450,8 +11460,8 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Supprimer cet onglet</translation>
+        <source>Delete this panel</source>
+        <translation>Supprimer ce panneau</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11465,13 +11475,13 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Ce projet utilise un format plus récent pour les onglets personnalisés.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Ce projet utilise un format plus récent pour les panneaux personnalisés.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Impossible d’enregistrer les onglets personnalisés dans ce projet.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Impossible d’enregistrer les panneaux personnalisés dans ce projet.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11490,8 +11500,8 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Défiltrez cet onglet avant de le supprimer.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Défiltrez ce panneau avant de le supprimer.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11545,8 +11555,8 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Ajoutez les widgets utiles à cet onglet.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Ajoutez les widgets utiles à ce panneau.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11605,8 +11615,8 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Dupliquer l’onglet</translation>
+        <source>Duplicate panel</source>
+        <translation>Dupliquer le panneau</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11620,13 +11630,13 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Onglet vide</translation>
+        <source>Empty panel</source>
+        <translation>Panneau vide</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Créer un onglet</translation>
+        <source>Create panel</source>
+        <translation>Créer un panneau</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11690,8 +11700,8 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Onglets personnalisés</translation>
+        <source>Custom panels</source>
+        <translation>Panneaux personnalisés</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

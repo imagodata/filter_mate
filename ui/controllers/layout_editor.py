@@ -312,6 +312,8 @@ class LayoutEditor(QObject):
         self.toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self.toggle.setAccessibleName(tr("Edit panel layout"))
         self.toggle.setToolTip(tr("Edit panel layout"))
+        # By Tab, not by a click: the panel the keyboard is in is the one the click edits.
+        self.toggle.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.toggle.clicked.connect(self.toggle_editing)
         if bar is not None:
             bar.hold(self.toggle)
@@ -335,6 +337,13 @@ class LayoutEditor(QObject):
         self.exploring_button.setAccessibleName(menu_title())
         self.exploring_button.clicked.connect(self.show_exploring_tools)
         row.addWidget(self.exploring_button)
+        # What the session of one panel can do with that panel, and the way to every panel.
+        self.panel_button = QPushButton("⋯", self.toolbar)
+        self.panel_button.setObjectName("pushButton_layout_panel")
+        self.panel_button.setToolTip(tr("Panel options"))
+        self.panel_button.setAccessibleName(tr("Panel options"))
+        self.panel_button.clicked.connect(self.show_panel_menu)
+        row.addWidget(self.panel_button)
         self.undo_button = QPushButton(self.toolbar)
         self.redo_button = QPushButton(self.toolbar)
         self.abandon_button = QPushButton(tr("Discard"), self.toolbar)
@@ -855,7 +864,11 @@ class LayoutEditor(QObject):
                 or getattr(self.dock, "_plugin_busy", False) is True)
 
     def toggle_editing(self):
-        self.finish() if self.editing else self.begin()
+        """The pencil and its shortcut: the panel in use, where the whole dock held back every action.
+
+        Every panel is one step further, on the bar of the session (``widen``).
+        """
+        self.finish() if self.editing else self.begin_panel(self.panel_to_edit())
         self.toggle.setChecked(self.editing)
 
     def begin(self):
@@ -877,6 +890,10 @@ class LayoutEditor(QObject):
         self.session += 1
         self._set_editing(True)
         return True
+
+    def may_edit(self):
+        """Whether the layout can change now; says why not where it can be read (for what opens no session)."""
+        return self._may_edit()
 
     def _may_edit(self):
         """Whether the layout can change now; says why not where it can be read.
@@ -949,6 +966,130 @@ class LayoutEditor(QObject):
         self._update_inspector()
         self._place_edit_ui()
         return True
+
+    def widen(self):
+        """Open the session of one panel to every panel; False when it stays as it is.
+
+        The same session: what it changed, its history and what Discard puts back are kept. The tabs of the
+        other panels were live until now, so every snapshot takes them as they are today: the whole dock
+        puts back every tab, and would undo what these did meanwhile.
+        """
+        if not self.editing or self.editing_host is None or self.closed or self._project_changing:
+            return False
+        if not self._may_edit():
+            return False
+        self._stop_drag()
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            modules._flush_tabs()
+        current = self._modules_data()
+        kept = {host[7:] for host in self._edited_hosts if host.startswith("module_")}
+        tabs_now = {module["id"] for module in current}
+        rows_now = {row["id"] for module in current for row in module.get("rows", ())}
+        for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
+            if snapshot is not None:
+                saved = {module["id"]: module for module in snapshot["modules"]}
+                # A snapshot is how _without_gone_rows knows what was removed since: once it takes the tabs of
+                # today, the place of what the live panels removed meanwhile has to go with them, or it comes
+                # back with Undo or Discard for the next widget that takes the identifier. A tab of the
+                # session keeps its own: Discard brings its rows back, and their place with them.
+                replaced = [module for module in snapshot["modules"]
+                            if module["id"] not in kept or module["id"] not in tabs_now]
+                gone = {row["id"] for module in replaced for row in module.get("rows", ())} - rows_now
+                rows = snapshot["layout"]["rows"]
+                for module in replaced:
+                    if module["id"] not in tabs_now:
+                        rows.pop("module_" + module["id"], None)
+                for names in rows.values():
+                    names[:] = [name for name in names if name not in gone]
+                snapshot["modules"] = [copy.deepcopy(saved[module["id"]] if module["id"] in kept
+                                                     and module["id"] in saved else module) for module in current]
+        self._last_modules = current
+        # A step that only held what another panel did puts nothing back now: Undo would do nothing, once
+        # per value changed elsewhere.
+        for stack in (self.history.undo_stack, self.history.redo_stack):
+            steps, beside = [], self._snapshot()
+            for snapshot in reversed(stack):
+                if snapshot != beside:
+                    steps.append(snapshot)
+                    beside = snapshot
+            stack[:] = reversed(steps)
+        self.editing_host = None
+        self._set_editing(True)
+        return True
+
+    def panel_menu(self, parent=None):
+        """The commands of the panel of the session, for its bar; None when the session is of every panel."""
+        key = self.editing_host
+        if not self.editing or key is None:
+            return None
+        menu = QMenu(parent if parent is not None else self.toolbar)
+        section = REGISTRY.get(key)
+        modules = getattr(self.dock, "_fm_modules", None)
+        tab = modules.tab(key[len("module_"):]) if modules is not None and key.startswith("module_") else None
+        if section is not None and section.custom and tab is not None:
+            from .modules_controller import menu_label
+            module_id = tab.module_id()
+
+            def entry(owner, name, label, run):
+                action = owner.addAction(label)
+                action.setObjectName("action_layout_panel_" + name)
+                action.triggered.connect(lambda _checked=False: run())
+                return action
+
+            def add_widget():
+                page = modules.tab(module_id)  # looked up when asked: the menu may outlive the tab
+                if page is not None:
+                    modules.widget_command(modules._generation, page, "add", "")
+
+            from ...core.modules import model
+            entry(menu, "add_widget", QCoreApplication.translate("Modules", "Add widget"), add_widget)
+            menu.addSeparator()
+            for command in ("rename", "duplicate", "move"):
+                action = entry(menu, command, menu_label(command, section.stack),
+                               lambda cmd=command: modules.menu_command(module_id, cmd))
+                if command == "duplicate":
+                    action.setEnabled(len(modules.modules()) < model.MAX_MODULES)
+            presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
+            shown = next((module.get("layout", "rows") for module in modules.modules()
+                          if module["id"] == module_id), "rows")
+            for value, word, reference in (("rows", "Rows", "FILTERING"), ("groups", "Groups", "EXPLORING")):
+                action = entry(presentation, "layout_" + value,
+                               QCoreApplication.translate("SetupWizard", word) + " · " + reference,
+                               lambda mode=value: modules.menu_command(module_id, "layout_" + mode))
+                action.setCheckable(True)
+                action.setChecked(value == shown)
+            menu.addSeparator()
+            delete = entry(menu, "delete", menu_label("delete", section.stack),
+                           lambda: modules.menu_command(module_id, "delete"))
+            if any(module["id"] == module_id and module.get("applied") for module in modules.modules()):
+                # Unfiltering waits for the end of the session, and deleting for the unfiltering.
+                delete.setEnabled(False)
+                delete.setToolTip(QCoreApplication.translate("Modules", "Unfilter this panel before deleting it."))
+                menu.setToolTipsVisible(True)
+            menu.addSeparator()
+        every = menu.addAction(tr("Edit every panel"))
+        every.setObjectName("action_layout_every_panel")
+        every.triggered.connect(lambda _checked=False: self.widen())
+        return menu
+
+    def show_panel_menu(self, *_args):
+        """The menu of the panel under its button of the bar; never modal, as the menu of a chip."""
+        try:
+            menu = self.panel_menu()
+            if menu is None:
+                return None
+            menu.aboutToHide.connect(menu.deleteLater)
+            from ..widgets.bubble_menu import bubble
+            bubble(menu, self.panel_button)
+            menu.popup(self.panel_button.mapToGlobal(QPoint(0, self.panel_button.height())))
+            return menu
+        except RuntimeError:
+            return None
+
+    def _rows_to_select(self):
+        """Whether the panel of the session has a row to select: the words about rows are for them."""
+        return self.editing_host is None or bool(self.positions().get(self.editing_host))
 
     def _park_edit_ui(self):
         self._release_room()
@@ -1081,7 +1222,8 @@ class LayoutEditor(QObject):
             layout.insertWidget(0, self.toolbar)
         layout.addWidget(self.inspector)
         self.toolbar.show()
-        self.inspector.setVisible(self.editing_host != "exploring")  # EXPLORING has no row to select
+        # EXPLORING has no row to select, nor has a panel still empty: the words about rows were shown to nobody.
+        self.inspector.setVisible(self.editing_host != "exploring" and self._rows_to_select())
         self._pin_bar()
         self._make_room(page)
 
@@ -1097,8 +1239,9 @@ class LayoutEditor(QObject):
         self.toggle.setChecked(self.editing)
         self.toggle.setToolTip(tr("Finish editing layout") if self.editing else tr("Edit panel layout"))
         self.exploring_button.setVisible(self.is_editing("exploring"))
+        self.panel_button.setVisible(self.editing and self.editing_host is not None)
         self.toolbar.setVisible(self.editing)
-        self.inspector.setVisible(self.editing and self.editing_host != "exploring")
+        self.inspector.setVisible(self.editing and self.editing_host != "exploring" and self._rows_to_select())
         if not self.editing and self._tool_dialog is not None:
             self._tool_dialog.close()
         self._place_edit_ui()
@@ -1108,7 +1251,6 @@ class LayoutEditor(QObject):
         if modules is not None:
             for tab in modules._tabs.values():
                 tab._configure()
-            modules.create_button.setVisible(self.editing)
         self._set_rails_editing()
         self._buttons()
         self._update_context_bars()
@@ -1444,7 +1586,7 @@ class LayoutEditor(QObject):
             action = menu.addAction(QCoreApplication.translate("Modules", label))
             action.setEnabled(0 <= index + delta < len(names))
             action.triggered.connect(lambda _checked=False, step=delta: self.move_row(row_id, host, index + step))
-        destinations = menu.addMenu(tr("Move the selected row to a tab"))
+        destinations = menu.addMenu(tr("Move the selected row to a panel"))
         for key in self.hosts:
             if key == host:
                 continue

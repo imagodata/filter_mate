@@ -11518,8 +11518,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>चुनी गई पंक्ति को टैब में स्थानांतरित करें</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>चुनी गई पंक्ति को पैनल में स्थानांतरित करें</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>लेआउट संपादित करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>पैनल विकल्प</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>सभी पैनल संपादित करें</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>यह टैब हटाएँ</translation>
+        <source>Delete this panel</source>
+        <translation>यह पैनल हटाएँ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>यह प्रोजेक्ट कस्टम टैब के नए प्रारूप का उपयोग करता है।</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>यह प्रोजेक्ट कस्टम पैनल के नए प्रारूप का उपयोग करता है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>इस प्रोजेक्ट में कस्टम टैब सहेजे नहीं जा सके।</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>इस प्रोजेक्ट में कस्टम पैनल सहेजे नहीं जा सके।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>इस टैब को हटाने से पहले इसका फ़िल्टर हटाएँ।</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>इस पैनल को हटाने से पहले इसका फ़िल्टर हटाएँ।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>इस टैब के लिए आवश्यक विजेट जोड़ें।</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>इस पैनल के लिए आवश्यक विजेट जोड़ें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>टैब की प्रतिलिपि बनाएँ</translation>
+        <source>Duplicate panel</source>
+        <translation>पैनल की प्रतिलिपि बनाएँ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>खाली टैब</translation>
+        <source>Empty panel</source>
+        <translation>खाली पैनल</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>टैब बनाएँ</translation>
+        <source>Create panel</source>
+        <translation>पैनल बनाएँ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>कस्टम टैब</translation>
+        <source>Custom panels</source>
+        <translation>कस्टम पैनल</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

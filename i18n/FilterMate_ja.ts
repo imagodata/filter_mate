@@ -11518,8 +11518,8 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>選択した行をタブに移動</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>選択した行をパネルに移動</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>レイアウトを編集</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>パネルのオプション</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>すべてのパネルを編集</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>このタブを削除</translation>
+        <source>Delete this panel</source>
+        <translation>このパネルを削除</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>このプロジェクトでは、より新しいカスタムタブ形式が使用されています。</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>このプロジェクトでは、より新しいカスタムパネル形式が使用されています。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>このプロジェクトにカスタムタブを保存できませんでした。</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>このプロジェクトにカスタムパネルを保存できませんでした。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>このタブを削除する前にフィルタを解除してください。</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>このパネルを削除する前にフィルタを解除してください。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>このタブに必要なウィジェットを追加してください。</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>このパネルに必要なウィジェットを追加してください。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>タブを複製</translation>
+        <source>Duplicate panel</source>
+        <translation>パネルを複製</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>空のタブ</translation>
+        <source>Empty panel</source>
+        <translation>空のパネル</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>タブを作成</translation>
+        <source>Create panel</source>
+        <translation>パネルを作成</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>カスタムタブ</translation>
+        <source>Custom panels</source>
+        <translation>カスタムパネル</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

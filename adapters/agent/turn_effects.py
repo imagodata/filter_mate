@@ -1318,7 +1318,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 from ..modules import store
                 from ...core.modules import model
                 from ..public_api.panel_options import running_dock
-                label = QCoreApplication.translate("Modules", "Custom tabs")
+                label = QCoreApplication.translate("Modules", "Custom panels")
                 dock = running_dock()
                 editor = getattr(dock, "_fm_layout_editor", None)
                 # A layout session open: reloading the tabs would close it, and its Discard would undo them again.

@@ -11511,8 +11511,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Přesunout vybraný řádek na kartu</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Přesunout vybraný řádek do panelu</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11563,6 +11563,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Upravit rozložení</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Možnosti panelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Upravit všechny panely</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11647,8 +11657,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Odstranit tuto kartu</translation>
+        <source>Delete this panel</source>
+        <translation>Odstranit tento panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11662,13 +11672,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Tento projekt používá novější formát vlastních karet.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Tento projekt používá novější formát vlastních panelů.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Vlastní karty se nepodařilo uložit do tohoto projektu.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Vlastní panely se nepodařilo uložit do tohoto projektu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11687,8 +11697,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Před odstraněním této karty zrušte její filtr.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Před odstraněním tohoto panelu zrušte jeho filtr.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11742,8 +11752,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Přidejte widgety potřebné pro tuto kartu.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Přidejte widgety potřebné pro tento panel.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11802,8 +11812,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Duplikovat kartu</translation>
+        <source>Duplicate panel</source>
+        <translation>Duplikovat panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11817,13 +11827,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Prázdná karta</translation>
+        <source>Empty panel</source>
+        <translation>Prázdný panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Vytvořit kartu</translation>
+        <source>Create panel</source>
+        <translation>Vytvořit panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11887,8 +11897,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Vlastní karty</translation>
+        <source>Custom panels</source>
+        <translation>Vlastní panely</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

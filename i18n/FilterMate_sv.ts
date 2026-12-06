@@ -11518,8 +11518,8 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Flytta den markerade raden till en flik</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Flytta den markerade raden till en panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Redigera layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Panelalternativ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Redigera alla paneler</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Ta bort denna flik</translation>
+        <source>Delete this panel</source>
+        <translation>Ta bort denna panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Det här projektet använder ett nyare format för anpassade flikar.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Det här projektet använder ett nyare format för anpassade paneler.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>De anpassade flikarna kunde inte sparas i det här projektet.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>De anpassade panelerna kunde inte sparas i det här projektet.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Ta bort filtret från den här fliken innan du tar bort den.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Ta bort filtret från den här panelen innan du tar bort den.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Lägg till de widgetar som behövs för den här fliken.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Lägg till de widgetar som behövs för den här panelen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Duplicera flik</translation>
+        <source>Duplicate panel</source>
+        <translation>Duplicera panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Tom flik</translation>
+        <source>Empty panel</source>
+        <translation>Tom panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Skapa flik</translation>
+        <source>Create panel</source>
+        <translation>Skapa panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Egna flikar</translation>
+        <source>Custom panels</source>
+        <translation>Egna paneler</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

@@ -16,6 +16,8 @@ from .module_rows_drag import RowDrag
 _GroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
 KEYS_NAME = "widget_module_keys"
+# The widgets an empty panel offers at once: those that filter, named as the editor of a widget names them.
+STARTERS = (("values", "Values"), ("range", "Numeric range"), ("cross", "Spatial list"))
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
 BAR_NAME = "frame_actions"
 
@@ -40,6 +42,8 @@ class ModuleTab(QWidget):
         self.row_acceptor = None
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
+        self.body_margin = False  # the body of an empty panel stands off the edges
+        self._nothing_shown = False  # no row is shown here: what the panel says stands in its middle
         self._look_timer = QTimer(self)
         self._look_timer.setSingleShot(True)
         self._look_timer.setInterval(0)
@@ -86,13 +90,34 @@ class ModuleTab(QWidget):
         columns.addWidget(self.keys)
         columns.addWidget(self.values, 1)
         body_layout.addLayout(columns)
-        self.empty = QLabel(_tr("Add the widgets needed for this tab."), body)
+        # A panel with no widget yet: what to do is in its middle, where the eye is, and one click from the
+        # three widgets that filter.
+        self.empty = QLabel(_tr("Add the widgets this panel needs."), body)
+        self.empty.setObjectName("label_module_empty")
         self.empty.setWordWrap(True)
+        self.empty.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         body_layout.addWidget(self.empty)
         self.add_widget = QPushButton(_tr("Add widget"), body)
         self.add_widget.setObjectName("pushButton_module_add_widget")
         self.add_widget.clicked.connect(lambda: self.widget_command.emit("add", ""))
         body_layout.addWidget(self.add_widget)
+        self.starters = QWidget(body)
+        self.starters.setObjectName("widget_module_starters")
+        starters = QHBoxLayout(self.starters)
+        starters.setContentsMargins(0, 0, 0, 0)
+        starters.setSpacing(RAIL_GAP)
+        for kind, title in STARTERS:
+            if kinds.get(kind) is None:
+                continue
+            button = QPushButton(_tr(title), self.starters)
+            button.setObjectName("pushButton_module_start_" + kind)
+            button.setToolTip(_tr("Add widget") + " · " + _tr(title))
+            button.setAccessibleName(_tr("Add widget") + " · " + _tr(title))
+            # Three in a row share the width of a narrow dock: their words may be cut, the dock is not widened.
+            button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            button.clicked.connect(lambda _checked=False, name=kind: self.widget_command.emit("add:" + name, ""))
+            starters.addWidget(button)
+        body_layout.addWidget(self.starters)
         body_layout.addStretch(1)
         layout.addWidget(body, 1)
         self._status = QLabel(self)
@@ -177,6 +202,16 @@ class ModuleTab(QWidget):
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
         self.empty.setVisible(not has_rows)
         self.add_widget.setVisible(editing or not has_rows)
+        # A panel whose widgets are all shown elsewhere is not a new panel: only one with no widget of its own
+        # is offered the first ones, in its middle.
+        new = not has_rows and not self._rows
+        self.starters.setVisible(new)
+        if self.body_margin != new:
+            self.body_margin = new
+            self._body_layout.setContentsMargins(*((12, 24, 12, 12) if new else (0, 0, 0, 0)))
+        if self._nothing_shown != (not has_rows):
+            self._nothing_shown = not has_rows
+            self._stretch_body()
         self._aligner.reset()
 
     def _configure_toggled(self, _checked):
@@ -215,6 +250,17 @@ class ModuleTab(QWidget):
             holder.style().unpolish(holder)
             holder.style().polish(holder)
 
+    def _stretch_body(self):
+        """Who takes the height left: the rows of a panel that fills, the end of one that fits.
+
+        A panel that shows no row has none to stretch: the room is shared above and below what it says, which
+        stands in the middle (the empty columns took it all, and the words were at the very bottom).
+        """
+        from ..layout.mockup_layout import SECTION_FILL
+        fill = self._row_layout_mode == SECTION_FILL
+        self._body_layout.setStretch(0, 1 if fill else 0)
+        self._body_layout.setStretch(self._body_layout.count() - 1, 1 if not fill or self._nothing_shown else 0)
+
     def apply_row_layout(self, mode=None, force=False):
         from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, row_items, section_height
         dock = getattr(self._icons, "dockwidget", None)
@@ -231,8 +277,7 @@ class ModuleTab(QWidget):
         for position, item in enumerate(items):
             if item is None:
                 self._values.insertStretch(position, 1)
-        self._body_layout.setStretch(0, 1 if mode == SECTION_FILL else 0)
-        self._body_layout.setStretch(self._body_layout.count() - 1, 0 if mode == SECTION_FILL else 1)
+        self._stretch_body()
         policy = self.sizePolicy()
         policy.setVerticalPolicy(QSizePolicy.Policy.Preferred if mode == SECTION_FILL else QSizePolicy.Policy.Fixed)
         self.setSizePolicy(policy)
@@ -252,6 +297,7 @@ class ModuleTab(QWidget):
     def set_busy(self, busy):
         self.configure.setEnabled(not busy)
         self.add_widget.setEnabled(not busy)
+        self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
         self.values.setEnabled(not busy)
 
