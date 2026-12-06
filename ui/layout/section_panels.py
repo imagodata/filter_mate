@@ -2388,8 +2388,14 @@ class SectionPanels:
         modules = getattr(self._dock, "_fm_modules", None)
         if section is not None and section.custom:
             from ..controllers.modules_controller import menu_label
-            texts["move"] = lambda _name: menu_label("move", section.stack)
-            runs["move"] = lambda name: modules.menu_command(name[len("module_"):], "move")
+            commands = ["move"]
+            if modules is not None and not (editor is not None and editor.offers_panel_menu(key)):
+                # The bar of its session cannot offer them now: they stay here, as before that bar.
+                commands += ["rename", "duplicate", "delete"]
+                entries += [(command, key) for command in commands[1:]]
+            for command in commands:
+                texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
+                runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
         from qgis.PyQt.QtCore import QCoreApplication
         menu = QMenu(parent)
         if editor is not None and (key in editor.hosts or key == "exploring"):
@@ -2410,14 +2416,15 @@ class SectionPanels:
             tools_action.setObjectName("action_section_exploring_tools")
             tools_action.triggered.connect(lambda _checked=False: editor.show_exploring_tools())
             menu.addSeparator()
-        parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2, "move": 3}
+        parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2,
+                 "move": 3, "rename": 3, "duplicate": 3, "delete": 3}
         before = None
         for command, name in entries:
             if before is not None and parts[command] != before:
                 menu.addSeparator()
             action = menu.addAction(texts[command](name))
             action.setObjectName(f"action_section_{command}" + (f"_{name}" if command == "group" else ""))
-            if command == "move":
+            if parts[command] == 3:
                 action.setEnabled(modules is not None)
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]

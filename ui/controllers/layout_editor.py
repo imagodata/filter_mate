@@ -931,6 +931,16 @@ class LayoutEditor(QObject):
         key = current() if callable(current) else None
         return key if key in self.hosts else "exploring"
 
+    def offers_panel_menu(self, key):
+        """Whether the bar of a session can hold the commands of the panel ``key``.
+
+        Not where its session cannot be had (a layout this version cannot write, a panel with no page here),
+        nor during a session of every panel, whose bar has no menu of a panel: the menu of the chip keeps
+        the commands then, or the panel could not be renamed or deleted at all.
+        """
+        return (not self.closed and key in self.hosts and layout_store.writable(self.project)
+                and not (self.editing and self.editing_host is None))
+
     def is_editing(self, host):
         return self.editing and (self.editing_host is None or self.editing_host == host)
 
@@ -1086,13 +1096,8 @@ class LayoutEditor(QObject):
             holder.setDefaultWidget(grid)
             pictures.addAction(holder)
             menu.addSeparator()
-            delete = entry(menu, "delete", menu_label("delete", section.stack),
-                           lambda: modules.menu_command(module_id, "delete"))
-            if any(module["id"] == module_id and module.get("applied") for module in modules.modules()):
-                # Unfiltering waits for the end of the session, and deleting for the unfiltering.
-                delete.setEnabled(False)
-                delete.setToolTip(QCoreApplication.translate("Modules", "Unfilter this panel before deleting it."))
-                menu.setToolTipsVisible(True)
+            entry(menu, "delete", menu_label("delete", section.stack),
+                  lambda: modules.menu_command(module_id, "delete"))
             menu.addSeparator()
         every = menu.addAction(tr("Edit every panel"))
         every.setObjectName("action_layout_every_panel")

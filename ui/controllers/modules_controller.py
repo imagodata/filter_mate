@@ -499,7 +499,12 @@ class ModulesController(QObject):
         if module.get("applied"):
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None and editor.editing:
-                raise model.ModuleError(_tr("Unfilter this panel before deleting it."))
+                # Nothing filters or unfilters during a session. The session of this panel alone ends with
+                # its panel, as by Done: it ends first, so that the filter of the panel can go with it. A
+                # session of every panel is not ended for one of them.
+                if editor.editing_host != model.section_key(module_id) or not editor.finish():
+                    raise model.ModuleError(_tr("Unfilter this panel before deleting it."))
+                module = next(item for item in self.modules() if item["id"] == module_id)
             from ...adapters.modules.runner import unfilter
             result = unfilter(module)
             if result.error:

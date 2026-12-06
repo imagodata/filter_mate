@@ -45,7 +45,10 @@ All notable changes to FilterMate will be documented in this file.
   keyboard by one place, as they move a row of the other panels.
 - The right-click menu of the chip of a custom panel keeps what places it (its own panel, its group, the other
   rail) and Edit panel layout. Rename, Duplicate, Layout and Delete are in one place, the menu (⋯) of the bar
-  of its session, where Delete is off while the panel filters and Duplicate at the maximum number of panels.
+  of its session. Deleting there a panel that filters ends the session first, as Done, then removes its
+  filter with it. The chip keeps Rename, Duplicate and Delete where no such bar can be had: during a session
+  of every panel, and in a project whose layout a newer version wrote. The messages about the limits of a
+  panel say panel, as the dock does.
 - The rails of EXPLORING show the same number of tools for vector, raster and point cloud layers by default
   (five and More tools). A configuration written while every tool was shown takes that default once for the
   lists it left empty; a list that names a tool is kept, and any tool can still be ticked from the rail.

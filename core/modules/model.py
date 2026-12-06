@@ -40,7 +40,7 @@ def _copy(value):
     try:
         return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
     except (TypeError, ValueError, RecursionError) as exc:
-        raise ModuleError("Tabs must contain finite JSON data.") from exc
+        raise ModuleError("Panels must contain finite JSON data.") from exc
 
 
 def _module_id(value):
@@ -187,7 +187,7 @@ def dumps(modules: Sequence[Dict[str, Any]]) -> str:
     try:
         return json.dumps({"version": VERSION, "modules": list(modules)}, ensure_ascii=False, sort_keys=True, allow_nan=False)
     except (TypeError, ValueError, RecursionError) as exc:
-        raise ModuleError("Tabs must contain finite JSON data.") from exc
+        raise ModuleError("Panels must contain finite JSON data.") from exc
 
 
 def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = "rows") -> Dict[str, Any]:
