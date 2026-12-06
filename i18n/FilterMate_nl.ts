@@ -7793,6 +7793,11 @@ Pas een filter toe op een laag, klik op het ★-symbool en kies «Huidige filter
         <translation>Favorieten zijn nog niet gereed: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Rond het bewerken van de indeling van het paneel af voordat u een favoriet toepast.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Kon '{0}' niet verwijderen: {1}</translation>

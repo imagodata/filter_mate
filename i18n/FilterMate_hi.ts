@@ -7793,6 +7793,11 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
         <translation>पसंदीदा अभी तैयार नहीं हैं: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>पसंदीदा लागू करने से पहले पैनल के लेआउट का संपादन पूरा करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>'{0}' हटाया नहीं जा सका: {1}</translation>

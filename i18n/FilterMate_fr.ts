@@ -7594,6 +7594,11 @@ Appliquez un filtre à une couche, puis cliquez sur l'indicateur ★ et choisiss
         <translation>Les favoris ne sont pas encore prêts : {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Terminez la modification de la disposition du panneau avant d'appliquer un favori.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Impossible de supprimer « {0} » : {1}</translation>

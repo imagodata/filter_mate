@@ -43,6 +43,8 @@ class _FreezeGuard(QObject):
     """Holds the widgets of an edit session disabled while business code enables them (Unfilter, Compare, Filter).
 
     Such an enable is what that code wants once the session is over: it replaces the state kept at the freeze.
+    A disable that follows goes unseen (the widget already is, Qt sends nothing): the action buttons get their
+    state from their own rules when the session ends (``_rule_states``), a widget with no rule comes back enabled.
     """
 
     def __init__(self, frozen, parent):
@@ -76,6 +78,7 @@ class LayoutEditor(QObject):
         self._selected = None
         self._pending_drop = None
         self._frozen = {}
+        self._rules_due = False
         self._freeze_guard = _FreezeGuard(self._frozen, self)
         self._context = None
         self._save_error = ""
@@ -747,13 +750,22 @@ class LayoutEditor(QObject):
             if widget is None:
                 continue
             if widget not in self._frozen:
-                self._frozen[widget] = widget.isEnabled()
+                # Its own state, not the one it has from a disabled parent: put back as False, that one would
+                # keep it disabled once the parent is enabled again.
+                self._frozen[widget] = not widget.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled)
                 widget.installEventFilter(self._freeze_guard)
+                self._rules_due = True
             widget.setEnabled(False)
 
     def _thaw(self):
         # Still editing: a module or project change that freezes again right after, or the dock going away.
-        self._release(list(self._frozen), rules=not self.editing and not self.closed)
+        ended = not self.editing and not self.closed
+        released = list(self._frozen)
+        self._release(released, rules=False)
+        if ended and (released or self._rules_due):
+            # Also when a change of the tabs or of project released them first and then ended the session.
+            self._rules_due = False
+            self._rule_states()
 
     def _release(self, widgets, rules):
         """Give ``widgets`` back their state: kept at the freeze (or enabled since), then what the rules say now."""

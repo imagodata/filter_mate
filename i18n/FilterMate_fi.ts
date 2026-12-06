@@ -7793,6 +7793,11 @@ Käytä suodatinta tasoon, napsauta ★-ilmaisinta ja valitse «Lisää nykyinen
         <translation>Suosikit eivät ole vielä valmiita: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Lopeta paneelin asettelun muokkaus ennen suosikin käyttämistä.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Kohteen '{0}' poistaminen epäonnistui: {1}</translation>

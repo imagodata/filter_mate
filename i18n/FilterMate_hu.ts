@@ -7793,6 +7793,11 @@ Alkalmazzon egy szűrőt egy rétegre, majd kattintson a ★ jelzőre, és vála
         <translation>A kedvencek még nem állnak készen: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Kedvenc alkalmazása előtt fejezze be a panel elrendezésének szerkesztését.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>'{0}' eltávolítása nem sikerült: {1}</translation>

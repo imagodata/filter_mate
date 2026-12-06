@@ -973,6 +973,9 @@ class FavoritesManagerDialog(QDialog if HAS_QGIS else object):
         """Ask for ``fav_id`` to be applied (the signal depends on its scope), then close."""
         if not fav_id:
             return
+        held = getattr(self, "apply_held", None)  # set by the controller: FILTERING is being rearranged
+        if callable(held) and held():
+            return
         if fav_id in self._global_ids:
             self.globalFavoriteApplied.emit(fav_id)
         else:

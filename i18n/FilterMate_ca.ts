@@ -7793,6 +7793,11 @@ Apliqueu un filtre a una capa, feu clic a l'indicador ★ i trieu «Afegeix el f
         <translation>Els preferits encara no estan llestos: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Acabeu d'editar la disposició del plafó abans d'aplicar un preferit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>No s'ha pogut eliminar '{0}': {1}</translation>

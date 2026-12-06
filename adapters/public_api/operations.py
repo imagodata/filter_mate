@@ -271,11 +271,18 @@ def editing_reason(panel: str) -> str:
     filter or an export from a script, REST, MCP or the agent would change what the session shows and keeps.
     """
     from .panel_options import running_dock
-    editor = getattr(running_dock(), "_fm_layout_editor", None)
+    dock = running_dock()
+    editor = getattr(dock, "_fm_layout_editor", None)
     if editor is None or editor.is_editing(panel) is not True:
         return ""
-    name = "a custom tab" if panel.startswith("module_") else f"the {panel.upper()} panel"
-    return f"the user is rearranging {name} of FilterMate: try again once they finish editing its layout"
+    shown = getattr(dock, "isVisible", None)
+    if callable(shown) and shown() is False:
+        return ""  # a session nobody sees (the dock was hidden during it) holds nothing outside the dock
+    if getattr(editor, "editing_host", panel) is None:
+        name = "the panels"  # a session of the whole dock
+    else:
+        name = "a custom tab" if panel.startswith("module_") else f"the {panel.upper()} panel"
+    return f"the user is rearranging {name} of FilterMate: try again once they finish editing the layout"
 
 
 class running:  # noqa: N801 - used as a context manager, as a function would be

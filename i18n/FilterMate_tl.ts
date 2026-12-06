@@ -7793,6 +7793,11 @@ Mag-apply ng filter sa isang layer, pagkatapos ay i-click ang indicator na ★ a
         <translation>Hindi pa handa ang mga paborito: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Tapusin ang pag-edit ng ayos ng panel bago ilapat ang isang paborito.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Hindi maalis ang '{0}': {1}</translation>

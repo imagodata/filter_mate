@@ -7792,6 +7792,11 @@ Aplikujte filtr na vrstvu, klikněte na indikátor ★ a zvolte «Přidat aktuá
         <translation>Oblíbené ještě nejsou připraveny: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Před použitím oblíbené dokončete úpravu rozložení panelu.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Nelze odebrat '{0}': {1}</translation>

@@ -1551,3 +1551,32 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     assert editor.is_valid()
     menu.deleteLater()
     editor.close()
+
+
+def test_compare_gets_its_rule_when_the_edited_tab_goes_away(layout_editor):
+    """The change of the tabs released the buttons first, then ended the session: the rules never ran."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dock.pushButton_action_compare = QtWidgets.QPushButton(dock)
+    synced = []
+    dock._controller_integration = types.SimpleNamespace(compare_controller=types.SimpleNamespace(
+        _sync_button=lambda: synced.append(1)))
+    assert editor.begin_panel("module_m1")
+    synced.clear()
+    ctrl.save([])  # the tab goes away during its session
+    assert not editor.editing and synced and not editor._frozen
+    synced.clear()
+    ctrl.save([module()])  # outside a session a change of the tabs runs no rule
+    assert not synced
+
+
+def test_a_widget_disabled_through_its_parent_follows_it_after_the_session(layout_editor):
+    """Kept as disabled at the freeze, it was put back disabled for itself: its parent enabled, it stayed so."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    child = QtWidgets.QWidget(dock.frame_exploring)
+    own = QtWidgets.QWidget(dock.frame_exploring)
+    own.setEnabled(False)
+    dock.frame_exploring.setEnabled(False)
+    assert editor.begin_panel("exploring")
+    assert editor.finish()
+    dock.frame_exploring.setEnabled(True)
+    assert child.isEnabled() and not own.isEnabled()

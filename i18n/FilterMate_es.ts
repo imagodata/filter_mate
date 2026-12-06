@@ -7793,6 +7793,11 @@ Aplique un filtro a una capa, haga clic en el indicador ★ y elija «Añadir fi
         <translation>Los favoritos aún no están listos: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Termine de editar la disposición del panel antes de aplicar un favorito.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>No se pudo eliminar '{0}': {1}</translation>

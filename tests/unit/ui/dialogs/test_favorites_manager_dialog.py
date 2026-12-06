@@ -137,6 +137,20 @@ def test_applying_a_global_favorite_emits_its_own_signal():
     assert applied == [("global", global_favorite.id)]
 
 
+def test_a_favorite_that_must_wait_is_not_asked_for_and_keeps_the_dialog_open():
+    # FILTERING being rearranged: the dialog closed and the favorite was refused without a word.
+    project = _favorite("Roads")
+    dialog = dialog_module.FavoritesManagerDialog(_Service([project], []))
+    applied = []
+    dialog.favoriteApplied.connect(applied.append)
+    dialog.apply_held = lambda: True
+    dialog._on_item_double_clicked(dialog._list_widget.item(0))
+    assert not applied and dialog.result() != QtWidgets.QDialog.DialogCode.Accepted
+    dialog.apply_held = lambda: False
+    dialog._on_item_double_clicked(dialog._list_widget.item(0))
+    assert applied == [project.id] and dialog.result() == QtWidgets.QDialog.DialogCode.Accepted
+
+
 @pytest.fixture
 def warnings(monkeypatch):
     """The warnings the dialog pushes to the message bar."""

@@ -149,6 +149,26 @@ class TestPanelBeingRearranged:
         edited.add("*")  # a session over the whole dock
         assert a_filter().details["busy"] is True and an_export().details["busy"] is True
 
+    def test_a_session_nobody_sees_holds_nothing(self, idle, monkeypatch):
+        # The dock closed during a session kept every filter of a script, of REST or of the agent waiting,
+        # with nothing on screen to end it.
+        shown = [True]
+        editor = types.SimpleNamespace(is_editing=lambda panel: True, editing_host="filtering")
+        dock = types.SimpleNamespace(_fm_layout_editor=editor, isVisible=lambda: shown[0])
+        panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
+        monkeypatch.setattr(panel_options, "running_dock", lambda: dock)
+        assert "FILTERING" in operations.editing_reason("filtering")
+        shown[0] = False
+        assert operations.editing_reason("filtering") == ""
+
+    def test_a_session_of_the_whole_dock_is_named_as_such(self, idle, monkeypatch):
+        editor = types.SimpleNamespace(is_editing=lambda panel: True, editing_host=None)
+        panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
+        monkeypatch.setattr(panel_options, "running_dock", lambda: types.SimpleNamespace(_fm_layout_editor=editor))
+        for panel in ("filtering", "module_m1"):
+            reason = operations.editing_reason(panel)
+            assert "the panels" in reason and "FILTERING" not in reason and "custom tab" not in reason
+
     def test_without_the_dock_nothing_is_held(self, idle, monkeypatch):
         panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
         monkeypatch.setattr(panel_options, "running_dock", lambda: None)

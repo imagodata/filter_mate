@@ -105,10 +105,15 @@ All notable changes to FilterMate will be documented in this file.
     Unfilter menu after a filter changed, Compare after a pin, the Filter button after a task made them available
     again in the middle of a session. Done gives them the state their own rules give then (Compare too), not the
     one kept when the session started.
-  - the filters and exports of scripts, Processing, REST, MCP and the agent wait while the panel they act for is
-    edited (FILTERING for a filter, an Unfilter, a favourite, Undo and Redo of the dock history; EXPORTING for an
-    export), and say why; a custom tab runs while FILTERING is edited, as its own buttons do. The favourites of the
-    title bar wait while FILTERING is edited.
+  - the operations of the plugin asked by scripts, Processing, REST, MCP and the agent wait while the panel they
+    act for is edited (FILTERING for a filter, an Unfilter, a favourite, Undo and Redo of the dock history;
+    EXPORTING for an export), and say why; a custom tab runs while FILTERING is edited, as its own buttons do. A
+    session nobody sees (the dock hidden during it) holds none of them. Not held yet: `apply_filter` and
+    `clear_filter` of the Python API called by another plugin, the Processing algorithm `batch_filter`, the undo
+    of an agent turn, and the tools that set the options of the panel being edited.
+  - the favourites wait while FILTERING is edited and say so in the message bar, before anything is done for
+    them: a global favourite was copied into the project and the dialog of the favourites closed, then the
+    favourite was refused without a word.
   - the agent leaves the custom tabs alone during any session (Discard put them back as they were, its Undo took
     back what the agent did), and the undo of a turn leaves them as they are instead of closing the session.
   `tests/qgis_headless/check_layout_guards.py` holds it in QGIS LTR and latest.

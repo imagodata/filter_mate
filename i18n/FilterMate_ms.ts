@@ -7793,6 +7793,11 @@ Gunakan penapis pada lapisan, kemudian klik penunjuk ★ dan pilih «Tambah pena
         <translation>Kegemaran belum sedia: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Selesaikan penyuntingan susun atur panel sebelum menggunakan kegemaran.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Tidak dapat mengalih keluar '{0}': {1}</translation>
