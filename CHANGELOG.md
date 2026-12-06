@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+## [5.1.5] - 2026-12-05
+
 - The optional FilterMate Cloud account tab opens registration and sign-in in the browser, keeps the personal
   session in QGIS authentication storage and links to profile and billing management. The account shows the
   current plan, remaining usage, recent calls and the private library of favorites and recipes.
