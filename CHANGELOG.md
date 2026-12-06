@@ -76,6 +76,20 @@ All notable changes to FilterMate will be documented in this file.
     `FieldValues` and `FilterPreview` did not hold (`TypeError ... unexpected keyword argument 'area'`). A test reads the
     keys of each answer against the fields of its type. The REST routes and the MCP server of these three reads now carry
     those keys too (empty or default) for a layer that is not on a service; the chat leaves them out.
+- FilterMate Cloud in the chat (audit of 2026-12-06):
+  - a session that expired during a conversation says so ("Your Cloud session expired. Sign in again.", with the
+    settings button) instead of "The request could not be sent."; an identity service that did not answer, or
+    failed, offers to send again.
+  - a failure the service may have charged (502, an error inside the answer) is no longer asked again by itself:
+    under the same identifier the service answered 409 `request_already_submitted`, shown as raw JSON, and under
+    a new one it would be charged twice. It goes back to the user, who sends it again. A refusal at the door of
+    the service (429, or 503 with Retry-After) and a try that got no answer are still asked again, under the same
+    identifier.
+  - Stop while the session is being renewed ends the request once, and the paid request no longer leaves after it.
+  - a refusal of the service shows its code, not its JSON.
+  - the Cloud library is offered the favourites of the project: they were read on the plugin, where they are not,
+    so that half of the library never appeared.
+- The documentation no longer links to the private repository of the Cloud server, nor names its host.
 
 ## [5.1.4] - 2026-11-30
 

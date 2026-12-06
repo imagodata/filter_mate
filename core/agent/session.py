@@ -393,6 +393,15 @@ class AgentSession:
             calls = ()
         return changes
 
+    def retrying(self, error) -> bool:
+        """Whether the turn that failed with ``error`` may be asked again by itself.
+
+        Yes for most providers. One that names and bills its requests (FilterMate Cloud) says no when a new try
+        would be refused or charged twice.
+        """
+        hook = getattr(self._provider, 'retry_request', None)
+        return hook(error) is not False if callable(hook) else True
+
     def next_request(self) -> HttpRequest:
         return self._provider.build_request(self._system, self._messages, self._tools)
 

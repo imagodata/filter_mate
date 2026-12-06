@@ -265,6 +265,16 @@ def controller(ctrl_module, dock):
     return ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock, ask_user=lambda title, text: True)
 
 
+def test_the_cloud_library_gets_the_favourites_of_the_application(ctrl_module):
+    """They live on ``plugin.app``: read on the plugin, the library never had them (audit of 2026-12-06)."""
+    service = object()
+    read = ctrl_module.AgentChatController._favorites_service
+    plugin = types.SimpleNamespace(app=types.SimpleNamespace(favorites_manager=service))
+    assert read(types.SimpleNamespace(_plugin=plugin)) is service
+    assert read(types.SimpleNamespace(_plugin=types.SimpleNamespace(app=None))) is None  # the application not built yet
+    assert read(types.SimpleNamespace(_plugin=types.SimpleNamespace(favorites_manager=service))) is service
+
+
 def test_designer_preference_rebuilds_guidance_without_changing_authorization(ctrl_module, controller, monkeypatch):
     saved, rebuilt = [], []
     monkeypatch.setattr(ctrl_module, 'write_designer_mode', saved.append)

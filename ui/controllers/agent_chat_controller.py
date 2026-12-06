@@ -1620,7 +1620,7 @@ class AgentChatController(QObject):
                                      export_folder=str(self._configured_export_folder() or ""),
                                      folder_chooser=self._choose_export_folder,
                                      microphone_setup=lambda: self._speech_controller().settings(),
-                                     cloud_library=(getattr(getattr(self, '_plugin', None), 'favorites_manager', None), self._refresh_recipes),
+                                     cloud_library=(self._favorites_service(), self._refresh_recipes),
                                      cloud_before_change=self._cloud_before_change, cloud_changed=self._refresh_ready,
                                      confirm=None if self._ask_user == self._ask_yes_no else self._ask_user,
                                      tools=[(tool.name, tool.title or tool.name, risk_of(tool))
@@ -2905,6 +2905,16 @@ class AgentChatController(QObject):
         except Exception:  # a card is never worth a failure
             recipe = None
         return recipe["name"] if recipe is not None else recipe_id
+
+    def _favorites_service(self):
+        """The favourites of the project, for the Cloud library; None while the application is not built.
+
+        They live on the application (``plugin.app``), not on the plugin: read from the plugin, the half
+        "favourites" of the library was never offered (audit of 2026-12-06).
+        """
+        plugin = getattr(self, '_plugin', None)
+        service = getattr(getattr(plugin, 'app', None), 'favorites_manager', None)
+        return service if service is not None else getattr(plugin, 'favorites_manager', None)
 
     def _refresh_recipes(self) -> None:
         try:

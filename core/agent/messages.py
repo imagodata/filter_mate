@@ -34,6 +34,8 @@ REASON_REDIRECT = "redirect"
 REASON_CUT = "cut"  # the answer stopped before its end
 REASON_EMPTY = "empty"  # the model said nothing
 REASON_UNREADABLE = "unreadable"  # an answer no parser expected
+REASON_SESSION = "session"  # the personal session of the service must be opened again (``message`` says why)
+REASON_IDENTITY = "identity"  # the session could not be renewed for now (``message`` says why)
 
 
 @dataclass(frozen=True)
@@ -135,6 +137,14 @@ class ProviderError:
     # One of the ``REASON_*`` above, "" when the kind says enough; ``waited``: seconds a request waited in vain.
     reason: str = ""
     waited: Optional[float] = None
+
+
+class RequestNotSent(Exception):
+    """A request that cannot leave, for a reason its user can act on: ``error`` is what the panel shows."""
+
+    def __init__(self, error: "ProviderError"):
+        super().__init__(error.message)
+        self.error = error
 
 
 @dataclass(frozen=True)

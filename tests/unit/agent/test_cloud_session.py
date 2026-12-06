@@ -118,3 +118,86 @@ def test_a_deliberate_new_request_can_follow_a_failed_identical_one():
     second = session.next_request()
     assert first.body == second.body
     assert first.headers['X-Request-ID'] != second.headers['X-Request-ID']
+
+
+def _cloud_session():
+    from core.agent.session import AgentSession
+    provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5',
+        api_key='personal-access', base_url=DEFAULT_URL))
+    session = AgentSession(provider, [], 'prompt')
+    session.add_user_text('Same question')
+    return provider, session
+
+
+@pytest.mark.parametrize('status,retry_after,again', [
+    (502, None, False), (500, None, False), (529, None, False), (409, None, False),
+    (503, None, False),  # service_budget_exhausted: found out after the identifier was taken
+    (503, 20.0, True),  # the identity service down: refused at the door, with when to come back
+    (429, None, True), (None, None, True)])
+def test_only_what_the_service_cannot_have_taken_is_asked_again_by_itself(status, retry_after, again):
+    """The service settles a request it took even when the model failed (502): a new try under the same identifier
+    is refused (409 request_already_submitted, shown raw before the audit of 2026-12-06), under a new one it is
+    charged a second time. 429 is a refusal at the door; no status at all is no answer."""
+    from core.agent.messages import ProviderError
+    _, session = _cloud_session()
+    first = session.next_request().headers['X-Request-ID']
+    session.new_parser()
+    assert session.retrying(ProviderError('server', 'x', status=status, retry_after=retry_after)) is again
+    assert session.next_request().headers['X-Request-ID'] == first  # never a new identifier without the user
+
+
+def test_a_try_whose_answer_had_started_is_not_asked_again_by_itself():
+    """An error inside the stream, or a connection cut in the middle: the request ran, and is settled."""
+    from core.agent.messages import ProviderError
+    _, session = _cloud_session()
+    session.next_request()
+    parser = session.new_parser()
+    parser.feed(b'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":3}}}\n\n')
+    assert session.retrying(ProviderError('server', 'Overloaded', status=529)) is False
+    assert session.retrying(ProviderError('network', 'reset', transient=True)) is False
+    session.new_parser()  # the next try starts clean
+    assert session.retrying(ProviderError('network', 'reset', transient=True)) is True
+
+
+def test_a_provider_that_does_not_bill_its_requests_is_asked_again_as_before():
+    from core.agent.messages import ProviderError
+    from core.agent.session import AgentSession
+    session = AgentSession(create_provider(ProviderConfig('anthropic', 'm', api_key='k')), [], 'prompt')
+    session.add_user_text('hello')
+    assert session.retrying(ProviderError('server', 'Overloaded', status=529)) is True
+
+
+class _SignInAgain(ValueError):
+    sign_in_again = True  # as adapters/agent/cloud_account.py ReconnectRequired
+
+
+class _AccountSays(ValueError):
+    cloud_public = True  # as CloudAccountError: words for the user, but not a session to open again
+
+
+@pytest.mark.parametrize('raised,kind,reason', [
+    (_SignInAgain('Your Cloud session expired. Sign in again.'), 'auth', 'session'),
+    (ValueError('The identity service did not answer.'), 'network', 'identity'),
+    (_AccountSays('The service could not complete this request.'), 'network', 'identity'),  # the identity in 5xx
+])
+def test_a_session_that_cannot_be_used_says_so_instead_of_request_not_sent(raised, kind, reason):
+    from core.agent.messages import RequestNotSent
+    provider, session = _cloud_session()
+
+    def source():
+        raise raised
+    provider.set_access_token_source(source)
+    with pytest.raises(RequestNotSent) as refused:
+        session.next_request()
+    error = refused.value.error
+    assert (error.kind, error.reason, error.message) == (kind, reason, str(raised))
+
+
+def test_an_unexpected_failure_of_the_token_source_is_not_dressed_as_a_session_problem():
+    provider, session = _cloud_session()
+
+    def source():
+        raise RuntimeError('a bug, not a session')
+    provider.set_access_token_source(source)
+    with pytest.raises(RuntimeError):
+        session.next_request()
