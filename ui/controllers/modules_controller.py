@@ -30,6 +30,10 @@ def menu_label(command, place):
     return _tr("Move to the top") if place == "bottom" else _tr("Move to the bottom")
 
 
+class _Refused(Exception):
+    """What a dialog asked cannot be done now, and the reason was already said: the dialog stays open."""
+
+
 class ModulesController(QObject):
     def __init__(self, dock, driver):
         super().__init__(dock)
@@ -347,6 +351,8 @@ class ModulesController(QObject):
                 if self._feedback is not None:
                     raise model.ModuleError(_tr("Wait for filtering to finish."))
                 apply(editor.description())
+            except _Refused:  # said by who refused
+                return
             except (model.ModuleError, WidgetError, ValueError, RuntimeError) as exc:
                 editor.show_error(str(exc))
                 return
@@ -382,8 +388,14 @@ class ModulesController(QObject):
                               allow_empty=layout_editor is not None)
 
         def create(description):
+            if layout_editor is not None:
+                # The dialog holds nothing back: a filter may have started, or a session may fail to end,
+                # since it opened. Asked before the panel exists, so that it is never left empty and unedited
+                # behind a message that says to wait; the dialog stays open, with what was typed.
+                if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish()):
+                    raise _Refused()
             module_id = self.create(allow_empty=layout_editor is not None, **description)
-            if layout_editor is not None and (not layout_editor.editing or layout_editor.finish()):
+            if layout_editor is not None:
                 layout_editor.begin_panel(model.section_key(module_id))
 
         return self._edit(editor, create, source_id)

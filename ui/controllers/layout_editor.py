@@ -978,9 +978,24 @@ class LayoutEditor(QObject):
             modules._flush_tabs()
         current = self._modules_data()
         kept = {host[7:] for host in self._edited_hosts if host.startswith("module_")}
+        tabs_now = {module["id"] for module in current}
+        rows_now = {row["id"] for module in current for row in module.get("rows", ())}
         for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
             if snapshot is not None:
                 saved = {module["id"]: module for module in snapshot["modules"]}
+                # A snapshot is how _without_gone_rows knows what was removed since: once it takes the tabs of
+                # today, the place of what the live panels removed meanwhile has to go with them, or it comes
+                # back with Undo or Discard for the next widget that takes the identifier. A tab of the
+                # session keeps its own: Discard brings its rows back, and their place with them.
+                replaced = [module for module in snapshot["modules"]
+                            if module["id"] not in kept or module["id"] not in tabs_now]
+                gone = {row["id"] for module in replaced for row in module.get("rows", ())} - rows_now
+                rows = snapshot["layout"]["rows"]
+                for module in replaced:
+                    if module["id"] not in tabs_now:
+                        rows.pop("module_" + module["id"], None)
+                for names in rows.values():
+                    names[:] = [name for name in names if name not in gone]
                 snapshot["modules"] = [copy.deepcopy(saved[module["id"]] if module["id"] in kept
                                                      and module["id"] in saved else module) for module in current]
         self._last_modules = current
@@ -1016,12 +1031,19 @@ class LayoutEditor(QObject):
                 action.triggered.connect(lambda _checked=False: run())
                 return action
 
-            entry(menu, "add_widget", QCoreApplication.translate("Modules", "Add widget"),
-                  lambda: tab.widget_command.emit("add", ""))
+            def add_widget():
+                page = modules.tab(module_id)  # looked up when asked: the menu may outlive the tab
+                if page is not None:
+                    modules.widget_command(modules._generation, page, "add", "")
+
+            from ...core.modules import model
+            entry(menu, "add_widget", QCoreApplication.translate("Modules", "Add widget"), add_widget)
             menu.addSeparator()
             for command in ("rename", "duplicate", "move"):
-                entry(menu, command, menu_label(command, section.stack),
-                      lambda cmd=command: modules.menu_command(module_id, cmd))
+                action = entry(menu, command, menu_label(command, section.stack),
+                               lambda cmd=command: modules.menu_command(module_id, cmd))
+                if command == "duplicate":
+                    action.setEnabled(len(modules.modules()) < model.MAX_MODULES)
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
             shown = next((module.get("layout", "rows") for module in modules.modules()
                           if module["id"] == module_id), "rows")
@@ -1050,8 +1072,13 @@ class LayoutEditor(QObject):
             holder.setDefaultWidget(grid)
             pictures.addAction(holder)
             menu.addSeparator()
-            entry(menu, "delete", menu_label("delete", section.stack),
-                  lambda: modules.menu_command(module_id, "delete"))
+            delete = entry(menu, "delete", menu_label("delete", section.stack),
+                           lambda: modules.menu_command(module_id, "delete"))
+            if any(module["id"] == module_id and module.get("applied") for module in modules.modules()):
+                # Unfiltering waits for the end of the session, and deleting for the unfiltering.
+                delete.setEnabled(False)
+                delete.setToolTip(QCoreApplication.translate("Modules", "Unfilter this panel before deleting it."))
+                menu.setToolTipsVisible(True)
             menu.addSeparator()
         every = menu.addAction(tr("Edit every panel"))
         every.setObjectName("action_layout_every_panel")

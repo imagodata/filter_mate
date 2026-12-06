@@ -143,6 +143,16 @@ def main():
     create = modules.create_button
 
     # --- the creation button is on the rail without a session
+    content = dock.dockWidgetContents
+    rail = create.parentWidget()
+    with_button = (content.minimumSizeHint().width(), rail.minimumSizeHint().width())
+    create.hide()
+    settle()
+    without = (content.minimumSizeHint().width(), rail.minimumSizeHint().width())
+    create.show()
+    settle()
+    check("the creation button does not make the dock wider than it could be", with_button[0] == without[0]
+          and rail.minimumSizeHint().width() <= content.minimumSizeHint().width(), f"{with_button} {without}")
     check("the creation button shows without a session", not editor.editing and create.isVisible()
           and create.isEnabled(), (create.isVisible(), create.isEnabled()))
 
