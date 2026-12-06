@@ -505,6 +505,13 @@ def test_a_panel_whose_widgets_are_shown_elsewhere_is_not_offered_its_first_ones
     tab = ctrl.tab("m1")
     assert not tab.empty.isHidden()  # nothing is shown here
     assert tab.starters.isHidden() and not tab.body_margin  # but it has its widgets
+    layout = importlib.import_module(PKG + ".ui.layout.mockup_layout")
+    tab.apply_row_layout(layout.SECTION_FILL, force=True)
+    body = tab._body_layout
+    assert body.stretch(0) == 1 and body.stretch(body.count() - 1) == 1  # what it says is in its middle too
+    assert editor.begin() and editor.move_row("m1.w1", "module_m1", 0)
+    assert body.stretch(0) == 1 and body.stretch(body.count() - 1) == 0  # a row shown: the rows take the height
+    editor.abandon()
 
 
 def test_what_an_empty_panel_says_stands_in_its_middle_when_it_fills_the_height():

@@ -43,6 +43,7 @@ class ModuleTab(QWidget):
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
         self.body_margin = False  # the body of an empty panel stands off the edges
+        self._nothing_shown = False  # no row is shown here: what the panel says stands in its middle
         self._look_timer = QTimer(self)
         self._look_timer.setSingleShot(True)
         self._look_timer.setInterval(0)
@@ -208,6 +209,8 @@ class ModuleTab(QWidget):
         if self.body_margin != new:
             self.body_margin = new
             self._body_layout.setContentsMargins(*((12, 24, 12, 12) if new else (0, 0, 0, 0)))
+        if self._nothing_shown != (not has_rows):
+            self._nothing_shown = not has_rows
             self._stretch_body()
         self._aligner.reset()
 
@@ -250,13 +253,13 @@ class ModuleTab(QWidget):
     def _stretch_body(self):
         """Who takes the height left: the rows of a panel that fills, the end of one that fits.
 
-        A new panel has no row to stretch: the room is shared above and below what it says, which stands in
-        the middle (the empty columns took it all, and the words were at the very bottom).
+        A panel that shows no row has none to stretch: the room is shared above and below what it says, which
+        stands in the middle (the empty columns took it all, and the words were at the very bottom).
         """
         from ..layout.mockup_layout import SECTION_FILL
         fill = self._row_layout_mode == SECTION_FILL
         self._body_layout.setStretch(0, 1 if fill else 0)
-        self._body_layout.setStretch(self._body_layout.count() - 1, 1 if not fill or self.body_margin else 0)
+        self._body_layout.setStretch(self._body_layout.count() - 1, 1 if not fill or self._nothing_shown else 0)
 
     def apply_row_layout(self, mode=None, force=False):
         from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, row_items, section_height
