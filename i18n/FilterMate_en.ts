@@ -11537,6 +11537,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>The panel layout could not be saved in this project.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>Discard the changes made to this panel?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>Drag a tool to change its place. Untick it to hide it.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>Combine operators</translation>

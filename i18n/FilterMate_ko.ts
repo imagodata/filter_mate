@@ -11542,6 +11542,16 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>이 프로젝트에 패널 레이아웃을 저장할 수 없습니다.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>이 패널에서 변경한 내용을 버리시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>도구를 끌어 위치를 바꿉니다. 숨기려면 선택을 해제하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>결합 연산자</translation>

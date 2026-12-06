@@ -11542,6 +11542,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Δεν ήταν δυνατή η αποθήκευση της διάταξης των πάνελ σε αυτό το έργο.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>Απόρριψη των αλλαγών που έγιναν σε αυτό το πάνελ;</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>Σύρετε ένα εργαλείο για να αλλάξετε τη θέση του. Αποεπιλέξτε το για να το αποκρύψετε.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>Τελεστές συνδυασμού</translation>

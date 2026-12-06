@@ -11542,6 +11542,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>无法在此项目中保存面板布局。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>放弃对此面板所做的更改？</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>拖动工具可更改其位置。取消勾选可将其隐藏。</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>组合运算符</translation>

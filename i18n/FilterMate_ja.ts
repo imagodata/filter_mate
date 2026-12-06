@@ -11542,6 +11542,16 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>このプロジェクトにパネルのレイアウトを保存できませんでした。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>このパネルに加えた変更を破棄しますか?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>ツールをドラッグして位置を変更します。非表示にするにはチェックを外します。</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>結合演算子</translation>

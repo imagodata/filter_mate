@@ -373,6 +373,7 @@ class ModulesController(QObject):
         started = layout_editor is not None and not layout_editor.editing
         if layout_editor is not None and not layout_editor.begin():
             return None
+        session = getattr(layout_editor, "session", None)
         from ..dialogs.module_editor import ModuleEditor
         editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
                               allow_empty=layout_editor is not None)
@@ -387,7 +388,10 @@ class ModulesController(QObject):
                 layout_editor.begin_panel(model.section_key(module_id))
 
         def closed(*_args):
-            if started and not created and generation == self._generation and layout_editor.editing:
+            # Only the session this dialog opened: closed after it ended, the dialog discarded the one
+            # the user had opened since.
+            if (started and not created and generation == self._generation and layout_editor.editing
+                    and layout_editor.session == session):
                 layout_editor.abandon()
 
         editor.finished.connect(closed)

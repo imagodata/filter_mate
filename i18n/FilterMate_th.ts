@@ -11542,6 +11542,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่สามารถบันทึกเค้าโครงแผงในโครงการนี้ได้</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>ละทิ้งการเปลี่ยนแปลงที่ทำกับแผงนี้หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>ลากเครื่องมือเพื่อเปลี่ยนตำแหน่ง ยกเลิกการเลือกเพื่อซ่อน</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>ตัวดำเนินการผสม</translation>
