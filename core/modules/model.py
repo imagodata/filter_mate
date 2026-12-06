@@ -51,7 +51,7 @@ def _module_id(value):
 
 def _title(value):
     if not isinstance(value, str) or not value.strip():
-        raise ModuleError("A tab needs a nonempty title.")
+        raise ModuleError("A panel needs a nonempty title.")
     return value.strip()[:MAX_TITLE]
 
 
@@ -192,7 +192,7 @@ def dumps(modules: Sequence[Dict[str, Any]]) -> str:
 
 def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = "rows") -> Dict[str, Any]:
     if len(modules) >= MAX_MODULES:
-        raise ModuleError(f"There are already {MAX_MODULES} tabs.")
+        raise ModuleError(f"There are already {MAX_MODULES} panels.")
     taken = {module["id"] for module in modules}
     number = 1
     while f"m{number}" in taken:
@@ -227,16 +227,16 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
     module_id = _module_id(module.get("id"))
     existing = any(item["id"] == module_id for item in modules)
     if not existing and len(modules) >= MAX_MODULES:
-        raise ModuleError(f"There are already {MAX_MODULES} tabs.")
+        raise ModuleError(f"There are already {MAX_MODULES} panels.")
     rows = module.get("rows", [])
     if not isinstance(rows, list) or len(rows) > MAX_ROWS:
-        raise ModuleError(f"A tab can hold at most {MAX_ROWS} rows.")
+        raise ModuleError(f"A panel can hold at most {MAX_ROWS} rows.")
     cleaned = {"id": module_id, "title": _title(module.get("title")),
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
                "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
                **_applied_settings(module), **_presentation(module, strict=True)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
-        raise ModuleError("Row ids must be unique within a tab.")
+        raise ModuleError("Row ids must be unique within a panel.")
     result = _copy(list(modules))
     if existing:
         result[_index(result, module_id)] = cleaned
@@ -283,7 +283,7 @@ def with_row(modules, module_id: str, row: Dict[str, Any], position: Optional[in
     row_id = row.get("id") if isinstance(row, dict) else None
     index = next((index for index, saved in enumerate(rows) if saved["id"] == row_id), len(rows))
     if index == len(rows) and len(rows) >= MAX_ROWS:
-        raise ModuleError(f"A tab can hold at most {MAX_ROWS} rows.")
+        raise ModuleError(f"A panel can hold at most {MAX_ROWS} rows.")
     cleaned = _row(row, module_id)
     if index < len(rows):
         rows.pop(index)
@@ -321,13 +321,13 @@ def moved_row(modules, row_id: str, target_id: str, position: int) -> List[Dict[
     target = modules[_index(modules, target_id)]
     if source["id"] != target_id:
         if len(target["rows"]) >= MAX_ROWS:
-            raise ModuleError(f"A tab can hold at most {MAX_ROWS} rows.")
+            raise ModuleError(f"A panel can hold at most {MAX_ROWS} rows.")
         kind = kinds.get(row.get("kind"))
         if kind is not None and kind.role == kinds.FIELD and any(
                 kinds.get(other.get("kind")) is not None and kinds.get(other["kind"]).role == kinds.FIELD
                 and (other.get("layer_id"), other.get("field")) == (row.get("layer_id"), row.get("field"))
                 for other in target["rows"]):
-            raise ModuleError("A row of this tab already filters this field of this layer.")
+            raise ModuleError("A row of this panel already filters this field of this layer.")
         row["id"] = new_row_id(target)
     return with_row(without_row(modules, row_id), target_id, row, position)
 

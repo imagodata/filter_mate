@@ -63,7 +63,7 @@ class ModuleTools:
             elif name == "remove_module":
                 tab = next((tab for tab in modules if tab["id"] == module_id), None)
                 if tab is None:
-                    raise ToolFailure("No such custom tab.")
+                    raise ToolFailure("No such custom panel.")
                 self._release(tab)
                 modules = model.without_module(modules, module_id)
             elif name == "create_widget":
