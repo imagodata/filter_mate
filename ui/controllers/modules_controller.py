@@ -22,11 +22,11 @@ def menu_label(command, place):
     if command == "configure":
         return _tr("Configure")
     if command == "duplicate":
-        return _tr("Duplicate tab")
+        return _tr("Duplicate panel")
     if command == "rename":
         return _tr("Rename…")
     if command == "delete":
-        return _tr("Delete this tab")
+        return _tr("Delete this panel")
     return _tr("Move to the top") if place == "bottom" else _tr("Move to the bottom")
 
 
@@ -52,7 +52,7 @@ class ModulesController(QObject):
         self._project.readProject.connect(self.reload)
         driver.layer_changed.connect(self._layer_changed)
         dock._fm_sections.on_reordered = self.reorder
-        self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Create tab"))
+        self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Create panel"))
         self.create_button.setObjectName("pushButton_module_create")
         self.create_button.setFixedSize(RAIL_HEIGHT, RAIL_HEIGHT)
         self.create_button.clicked.connect(lambda: self.edit_module())
@@ -283,9 +283,9 @@ class ModulesController(QObject):
         if self._closed or self._loading:
             return
         if self._feedback is not None and not getattr(self, "_saving_result", False):
-            raise model.ModuleError("Wait for this tab's filtering operation to finish.")
+            raise model.ModuleError("Wait for the filtering operation of this panel to finish.")
         if not store.writable():
-            raise model.ModuleError(_tr("This project uses a newer custom tab format."))
+            raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         previous = {module["id"]: module for module in self.modules()}
         checked = []
         for module in modules:
@@ -294,7 +294,7 @@ class ModulesController(QObject):
                 module = dict(module, applied_settings=settings(before))
             checked = model.with_module(checked, module)
         if not store.write_modules(checked) and store.read_modules() != checked:
-            raise model.ModuleError(_tr("The custom tabs could not be saved in this project."))
+            raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
         retired = set(previous) - {module["id"] for module in checked}
         if retired:
             from ...adapters.modules.runner import forget
@@ -303,9 +303,11 @@ class ModulesController(QObject):
         self._sync(checked)
         return checked
 
-    def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None):
+    def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None,
+               allow_empty=False):
+        """Create a panel and open it. ``allow_empty``: with no widget yet, for what edits it right after."""
         if not store.writable():
-            raise model.ModuleError(_tr("This project uses a newer custom tab format."))
+            raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
         modules = self.modules()
         module = (model.copy_module(modules, source_id, title, place, icon) if source_id else
@@ -321,8 +323,8 @@ class ModulesController(QObject):
             candidates = model.with_row(candidates, module["id"], row)
             module = candidates[-1]
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        if not module["rows"] and not (editor is not None and editor.editing):
-            raise model.ModuleError(_tr("Add the widgets needed for this tab."))
+        if not module["rows"] and not allow_empty and not (editor is not None and editor.editing):
+            raise model.ModuleError(_tr("Add the widgets this panel needs."))
         module["applied_settings"] = settings(dict(module, rows=[]))
         self.save(model.with_module(candidates, module))
         self._dock._fm_sections.open_section(model.section_key(module["id"]))
@@ -370,39 +372,28 @@ class ModulesController(QObject):
         if self._closed:
             return None
         self._flush_tabs()
+        # No session for the dialog: opened from anywhere, it held back the whole dock for a title to type.
+        # The panel it creates is what gets edited, once it exists.
         layout_editor = getattr(self._dock, "_fm_layout_editor", None)
-        started = layout_editor is not None and not layout_editor.editing
-        if layout_editor is not None and not layout_editor.begin():
+        if layout_editor is not None and not layout_editor.may_edit():
             return None
-        session = getattr(layout_editor, "session", None)
         from ..dialogs.module_editor import ModuleEditor
         editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
                               allow_empty=layout_editor is not None)
-        created = False
-        generation = self._generation
 
         def create(description):
-            nonlocal created
-            module_id = self.create(**description)
-            created = True
-            if layout_editor is not None and layout_editor.finish():
+            module_id = self.create(allow_empty=layout_editor is not None, **description)
+            if layout_editor is not None and (not layout_editor.editing or layout_editor.finish()):
                 layout_editor.begin_panel(model.section_key(module_id))
 
-        def closed(*_args):
-            # Only the session this dialog opened: closed after it ended, the dialog discarded the one
-            # the user had opened since.
-            if (started and not created and generation == self._generation and layout_editor.editing
-                    and layout_editor.session == session):
-                layout_editor.abandon()
-
-        editor.finished.connect(closed)
         return self._edit(editor, create, source_id)
 
-    def edit_widget(self, module_id, row_id=""):
+    def edit_widget(self, module_id, row_id="", kind=""):
+        """The editor of the widget ``row_id``, or of a new one (of ``kind`` when the panel offered one)."""
         self._flush_tabs()
         row = model.find_row(self.modules(), row_id)[1] if row_id else None
         from ..dialogs.module_editor import WidgetEditor
-        editor = WidgetEditor(row, self._dock)
+        editor = WidgetEditor(row, self._dock, kind=kind)
         return self._edit(editor, lambda description: self.save_widget(module_id, description, row_id), module_id)
 
     def save_widget(self, module_id, description, row_id=""):
@@ -431,8 +422,10 @@ class ModulesController(QObject):
             if editor is not None and editor.handle_widget_command(command, row_id):
                 return
             tab.flush()
-            if command in ("add", "edit"):
-                return self.edit_widget(tab.module_id(), row_id if command == "edit" else "")
+            if command == "edit":
+                return self.edit_widget(tab.module_id(), row_id)
+            if command == "add" or command.startswith("add:"):  # "add:values": a kind the empty panel offered
+                return self.edit_widget(tab.module_id(), kind=command[4:])
             modules = self.modules()
             if command == "remove":
                 self.save(model.without_row(modules, row_id))
@@ -491,7 +484,7 @@ class ModulesController(QObject):
         if module.get("applied"):
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None and editor.editing:
-                raise model.ModuleError(_tr("Unfilter this tab before deleting it."))
+                raise model.ModuleError(_tr("Unfilter this panel before deleting it."))
             from ...adapters.modules.runner import unfilter
             result = unfilter(module)
             if result.error:

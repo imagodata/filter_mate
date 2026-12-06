@@ -11518,8 +11518,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>将选中的行移至标签页</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>将选中的行移至面板</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>编辑布局</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>面板选项</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>编辑所有面板</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>删除此选项卡</translation>
+        <source>Delete this panel</source>
+        <translation>删除此面板</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>此工程使用了更新的自定义选项卡格式。</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>此工程使用了更新的自定义面板格式。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>无法在此工程中保存自定义选项卡。</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>无法在此工程中保存自定义面板。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>删除此标签页前请先取消其筛选。</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>删除此面板前请先取消其筛选。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>添加此选项卡所需的控件。</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>添加此面板所需的控件。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>复制选项卡</translation>
+        <source>Duplicate panel</source>
+        <translation>复制面板</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>空白选项卡</translation>
+        <source>Empty panel</source>
+        <translation>空白面板</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>创建选项卡</translation>
+        <source>Create panel</source>
+        <translation>创建面板</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>自定义选项卡</translation>
+        <source>Custom panels</source>
+        <translation>自定义面板</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

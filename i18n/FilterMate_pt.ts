@@ -11518,8 +11518,8 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Mover a linha selecionada para um separador</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Mover a linha selecionada para um painel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Editar disposição</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Opções do painel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Editar todos os painéis</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Eliminar este separador</translation>
+        <source>Delete this panel</source>
+        <translation>Eliminar este painel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Este projeto utiliza um formato mais recente de separadores personalizados.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Este projeto utiliza um formato mais recente de painéis personalizados.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Não foi possível guardar os separadores personalizados neste projeto.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Não foi possível guardar os painéis personalizados neste projeto.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Remova o filtro deste separador antes de o eliminar.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Remova o filtro deste painel antes de o eliminar.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Adicione os widgets necessários a este separador.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Adicione os widgets necessários a este painel.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Duplicar separador</translation>
+        <source>Duplicate panel</source>
+        <translation>Duplicar painel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Separador vazio</translation>
+        <source>Empty panel</source>
+        <translation>Painel vazio</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Criar separador</translation>
+        <source>Create panel</source>
+        <translation>Criar painel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Separadores personalizados</translation>
+        <source>Custom panels</source>
+        <translation>Painéis personalizados</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

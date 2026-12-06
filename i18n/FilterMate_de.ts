@@ -11518,8 +11518,8 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Die ausgewählte Zeile in einen Reiter verschieben</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Die ausgewählte Zeile in ein Bedienfeld verschieben</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Anordnung bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Bedienfeldoptionen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Alle Bedienfelder bearbeiten</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Diesen Tab löschen</translation>
+        <source>Delete this panel</source>
+        <translation>Dieses Bedienfeld löschen</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Dieses Projekt verwendet ein neueres Format für benutzerdefinierte Tabs.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dieses Projekt verwendet ein neueres Format für benutzerdefinierte Bedienfelder.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Die benutzerdefinierten Tabs konnten nicht in diesem Projekt gespeichert werden.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Die benutzerdefinierten Bedienfelder konnten nicht in diesem Projekt gespeichert werden.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Entfernen Sie den Filter dieses Reiters, bevor Sie ihn löschen.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Entfernen Sie den Filter dieses Bedienfelds, bevor Sie es löschen.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Fügen Sie die benötigten Widgets für diesen Reiter hinzu.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Fügen Sie die benötigten Widgets für dieses Bedienfeld hinzu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Reiter duplizieren</translation>
+        <source>Duplicate panel</source>
+        <translation>Bedienfeld duplizieren</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Leerer Reiter</translation>
+        <source>Empty panel</source>
+        <translation>Leeres Bedienfeld</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Reiter erstellen</translation>
+        <source>Create panel</source>
+        <translation>Bedienfeld erstellen</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Eigene Registerkarten</translation>
+        <source>Custom panels</source>
+        <translation>Eigene Bedienfelder</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

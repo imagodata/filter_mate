@@ -11518,8 +11518,8 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Mover la fila seleccionada a una pestaña</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Mover la fila seleccionada a un panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Editar disposición</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Opciones del panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Editar todos los paneles</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Eliminar esta pestaña</translation>
+        <source>Delete this panel</source>
+        <translation>Eliminar este panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Este proyecto utiliza un formato más reciente de pestañas personalizadas.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Este proyecto utiliza un formato más reciente de paneles personalizados.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>No se pudieron guardar las pestañas personalizadas en este proyecto.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>No se pudieron guardar los paneles personalizados en este proyecto.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Quite el filtro de esta pestaña antes de eliminarla.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Quite el filtro de este panel antes de eliminarlo.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Añada los widgets necesarios para esta pestaña.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Añada los widgets necesarios para este panel.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Duplicar pestaña</translation>
+        <source>Duplicate panel</source>
+        <translation>Duplicar panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Pestaña vacía</translation>
+        <source>Empty panel</source>
+        <translation>Panel vacío</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Crear pestaña</translation>
+        <source>Create panel</source>
+        <translation>Crear panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Pestañas personalizadas</translation>
+        <source>Custom panels</source>
+        <translation>Paneles personalizados</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

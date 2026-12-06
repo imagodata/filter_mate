@@ -11518,8 +11518,8 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Di chuyển hàng đã chọn sang thẻ</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Di chuyển hàng đã chọn sang bảng</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Chỉnh sửa bố cục</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Tùy chọn bảng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Chỉnh sửa mọi bảng</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Xóa thẻ này</translation>
+        <source>Delete this panel</source>
+        <translation>Xóa bảng này</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Dự án này sử dụng định dạng thẻ tùy chỉnh mới hơn.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dự án này sử dụng định dạng bảng tùy chỉnh mới hơn.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Không thể lưu các thẻ tùy chỉnh trong dự án này.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Không thể lưu các bảng tùy chỉnh trong dự án này.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Bỏ bộ lọc của thẻ này trước khi xóa thẻ.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Bỏ bộ lọc của bảng này trước khi xóa bảng.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Thêm các tiện ích cần thiết cho thẻ này.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Thêm các tiện ích cần thiết cho bảng này.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Nhân bản thẻ</translation>
+        <source>Duplicate panel</source>
+        <translation>Nhân bản bảng</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Thẻ trống</translation>
+        <source>Empty panel</source>
+        <translation>Bảng trống</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Tạo thẻ</translation>
+        <source>Create panel</source>
+        <translation>Tạo bảng</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Thẻ tùy chỉnh</translation>
+        <source>Custom panels</source>
+        <translation>Bảng tùy chỉnh</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

@@ -11518,8 +11518,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>ย้ายแถวที่เลือกไปยังแท็บ</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>ย้ายแถวที่เลือกไปยังแผง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>แก้ไขเค้าโครง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>ตัวเลือกของแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>แก้ไขทุกแผง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>ลบแท็บนี้</translation>
+        <source>Delete this panel</source>
+        <translation>ลบแผงนี้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>โครงการนี้ใช้รูปแบบแท็บแบบกำหนดเองที่ใหม่กว่า</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>โครงการนี้ใช้รูปแบบแผงแบบกำหนดเองที่ใหม่กว่า</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>ไม่สามารถบันทึกแท็บแบบกำหนดเองในโครงการนี้ได้</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>ไม่สามารถบันทึกแผงแบบกำหนดเองในโครงการนี้ได้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>ยกเลิกตัวกรองของแท็บนี้ก่อนลบแท็บ</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>ยกเลิกตัวกรองของแผงนี้ก่อนลบแผง</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>เพิ่มวิดเจ็ตที่จำเป็นสำหรับแท็บนี้</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>เพิ่มวิดเจ็ตที่จำเป็นสำหรับแผงนี้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>ทำสำเนาแท็บ</translation>
+        <source>Duplicate panel</source>
+        <translation>ทำสำเนาแผง</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>แท็บว่าง</translation>
+        <source>Empty panel</source>
+        <translation>แผงว่าง</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>สร้างแท็บ</translation>
+        <source>Create panel</source>
+        <translation>สร้างแผง</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>แท็บกำหนดเอง</translation>
+        <source>Custom panels</source>
+        <translation>แผงแบบกำหนดเอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

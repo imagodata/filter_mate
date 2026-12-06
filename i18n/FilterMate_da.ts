@@ -11518,8 +11518,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Flyt den valgte række til en fane</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Flyt den valgte række til et panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Rediger layout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Panelindstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Rediger alle paneler</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Slet denne fane</translation>
+        <source>Delete this panel</source>
+        <translation>Slet dette panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Dette projekt bruger et nyere format til brugerdefinerede faner.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dette projekt bruger et nyere format til brugerdefinerede paneler.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>De brugerdefinerede faner kunne ikke gemmes i dette projekt.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>De brugerdefinerede paneler kunne ikke gemmes i dette projekt.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Fjern filteret fra denne fane, før du sletter den.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Fjern filteret fra dette panel, før du sletter det.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Tilføj de nødvendige widgets til denne fane.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Tilføj de nødvendige widgets til dette panel.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Dupliker fane</translation>
+        <source>Duplicate panel</source>
+        <translation>Dupliker panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Tom fane</translation>
+        <source>Empty panel</source>
+        <translation>Tomt panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Opret fane</translation>
+        <source>Create panel</source>
+        <translation>Opret panel</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Egne faner</translation>
+        <source>Custom panels</source>
+        <translation>Egne paneler</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

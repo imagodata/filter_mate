@@ -73,15 +73,15 @@ class _Editor(QDialog):
 
 class ModuleEditor(_Editor):
     def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False):
-        super().__init__(_tr("Create tab"), parent)
+        super().__init__(_tr("Create panel"), parent)
         self.setObjectName("dialog_module_editor")
         self.title = QLineEdit(self)
         self.title.setMaxLength(model.MAX_TITLE)
         self.title.setObjectName("lineEdit_module_title")
         self.source = QComboBox(self)
-        self.source.addItem(_tr("Create tab"), "")
+        self.source.addItem(_tr("Create panel"), "")
         if allow_empty:
-            self.source.addItem(_tr("Empty tab"), "__empty__")
+            self.source.addItem(_tr("Empty panel"), "__empty__")
         for module in modules:
             self.source.addItem(module["title"], module["id"])
         self.icon = QComboBox(self)
@@ -154,10 +154,10 @@ class ModuleEditor(_Editor):
 class WidgetEditor(_Editor):
     validity_changed = pyqtSignal(bool)
 
-    def __init__(self, row=None, parent=None, project=None, embedded=False):
+    def __init__(self, row=None, parent=None, project=None, embedded=False, kind=""):
         super().__init__(_tr("Edit widget") if row else _tr("Add widget"), parent, embedded)
         self.setObjectName("dialog_module_widget_editor")
-        self._row = row or {}
+        self._row = row or ({"kind": kind} if kind else {})  # ``kind``: the one a new widget starts with
         self._project = QgsProject.instance() if project is None else project
         self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
                         if isinstance(layer, QgsVectorLayer) and layer.isValid()}

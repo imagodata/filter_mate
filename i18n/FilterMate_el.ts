@@ -11518,8 +11518,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Μετακίνηση της επιλεγμένης γραμμής σε καρτέλα</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Μετακίνηση της επιλεγμένης γραμμής σε πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Επεξεργασία διάταξης</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Επιλογές πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Επεξεργασία όλων των πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Διαγραφή αυτής της καρτέλας</translation>
+        <source>Delete this panel</source>
+        <translation>Διαγραφή αυτού του πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Αυτό το έργο χρησιμοποιεί νεότερη μορφή προσαρμοσμένων καρτελών.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Αυτό το έργο χρησιμοποιεί νεότερη μορφή προσαρμοσμένων πάνελ.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>Δεν ήταν δυνατή η αποθήκευση των προσαρμοσμένων καρτελών σε αυτό το έργο.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>Δεν ήταν δυνατή η αποθήκευση των προσαρμοσμένων πάνελ σε αυτό το έργο.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Αφαιρέστε το φίλτρο αυτής της καρτέλας πριν τη διαγράψετε.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Αφαιρέστε το φίλτρο αυτού του πάνελ πριν το διαγράψετε.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Προσθέστε τα απαραίτητα στοιχεία για αυτήν την καρτέλα.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Προσθέστε τα απαραίτητα στοιχεία για αυτό το πάνελ.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Αντιγραφή καρτέλας</translation>
+        <source>Duplicate panel</source>
+        <translation>Αντιγραφή πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Κενή καρτέλα</translation>
+        <source>Empty panel</source>
+        <translation>Κενό πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Δημιουργία καρτέλας</translation>
+        <source>Create panel</source>
+        <translation>Δημιουργία πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Προσαρμοσμένες καρτέλες</translation>
+        <source>Custom panels</source>
+        <translation>Προσαρμοσμένα πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

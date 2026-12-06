@@ -11518,8 +11518,8 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="113"/>
-        <source>Move the selected row to a tab</source>
-        <translation>Mou la fila seleccionada a una pestanya</translation>
+        <source>Move the selected row to a panel</source>
+        <translation>Mou la fila seleccionada a un plafó</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="375"/>
@@ -11570,6 +11570,16 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/controllers/layout_editor.py" line="73"/>
         <source>Edit panel layout</source>
         <translation>Edita la disposició</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Panel options</source>
+        <translation>Opcions del plafó</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="330"/>
+        <source>Edit every panel</source>
+        <translation>Edita tots els plafons</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="507"/>
@@ -11654,8 +11664,8 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Delete this tab</source>
-        <translation>Suprimeix aquesta pestanya</translation>
+        <source>Delete this panel</source>
+        <translation>Suprimeix aquest plafó</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11669,13 +11679,13 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>This project uses a newer custom tab format.</source>
-        <translation>Aquest projecte utilitza un format més recent de pestanyes personalitzades.</translation>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Aquest projecte utilitza un format més recent de plafons personalitzats.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>The custom tabs could not be saved in this project.</source>
-        <translation>No s’han pogut desar les pestanyes personalitzades en aquest projecte.</translation>
+        <source>The custom panels could not be saved in this project.</source>
+        <translation>No s’han pogut desar els plafons personalitzats en aquest projecte.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -11694,8 +11704,8 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
-        <source>Unfilter this tab before deleting it.</source>
-        <translation>Traieu el filtre d’aquesta pestanya abans de suprimir-la.</translation>
+        <source>Unfilter this panel before deleting it.</source>
+        <translation>Traieu el filtre d’aquest plafó abans de suprimir-lo.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -11749,8 +11759,8 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="72"/>
-        <source>Add the widgets needed for this tab.</source>
-        <translation>Afegiu els ginys necessaris per a aquesta pestanya.</translation>
+        <source>Add the widgets this panel needs.</source>
+        <translation>Afegiu els ginys necessaris per a aquest plafó.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
@@ -11809,8 +11819,8 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="23"/>
-        <source>Duplicate tab</source>
-        <translation>Duplica la pestanya</translation>
+        <source>Duplicate panel</source>
+        <translation>Duplica el plafó</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11824,13 +11834,13 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="61"/>
-        <source>Empty tab</source>
-        <translation>Pestanya buida</translation>
+        <source>Empty panel</source>
+        <translation>Plafó buit</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
-        <source>Create tab</source>
-        <translation>Crea una pestanya</translation>
+        <source>Create panel</source>
+        <translation>Crea un plafó</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -11894,8 +11904,8 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
-        <source>Custom tabs</source>
-        <translation>Pestanyes personalitzades</translation>
+        <source>Custom panels</source>
+        <translation>Plafons personalitzats</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

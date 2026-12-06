@@ -16,6 +16,8 @@ from .module_rows_drag import RowDrag
 _GroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
 KEYS_NAME = "widget_module_keys"
+# The widgets an empty panel offers at once: those that filter, named as the editor of a widget names them.
+STARTERS = (("values", "Values"), ("range", "Numeric range"), ("cross", "Spatial list"))
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
 BAR_NAME = "frame_actions"
 
@@ -40,6 +42,7 @@ class ModuleTab(QWidget):
         self.row_acceptor = None
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
+        self.body_margin = False  # the body of an empty panel stands off the edges
         self._look_timer = QTimer(self)
         self._look_timer.setSingleShot(True)
         self._look_timer.setInterval(0)
@@ -86,13 +89,34 @@ class ModuleTab(QWidget):
         columns.addWidget(self.keys)
         columns.addWidget(self.values, 1)
         body_layout.addLayout(columns)
-        self.empty = QLabel(_tr("Add the widgets needed for this tab."), body)
+        # A panel with no widget yet: what to do is in its middle, where the eye is, and one click from the
+        # three widgets that filter.
+        self.empty = QLabel(_tr("Add the widgets this panel needs."), body)
+        self.empty.setObjectName("label_module_empty")
         self.empty.setWordWrap(True)
+        self.empty.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         body_layout.addWidget(self.empty)
         self.add_widget = QPushButton(_tr("Add widget"), body)
         self.add_widget.setObjectName("pushButton_module_add_widget")
         self.add_widget.clicked.connect(lambda: self.widget_command.emit("add", ""))
         body_layout.addWidget(self.add_widget)
+        self.starters = QWidget(body)
+        self.starters.setObjectName("widget_module_starters")
+        starters = QHBoxLayout(self.starters)
+        starters.setContentsMargins(0, 0, 0, 0)
+        starters.setSpacing(RAIL_GAP)
+        for kind, title in STARTERS:
+            if kinds.get(kind) is None:
+                continue
+            button = QPushButton(_tr(title), self.starters)
+            button.setObjectName("pushButton_module_start_" + kind)
+            button.setToolTip(_tr("Add widget") + " · " + _tr(title))
+            button.setAccessibleName(_tr("Add widget") + " · " + _tr(title))
+            # Three in a row share the width of a narrow dock: their words may be cut, the dock is not widened.
+            button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            button.clicked.connect(lambda _checked=False, name=kind: self.widget_command.emit("add:" + name, ""))
+            starters.addWidget(button)
+        body_layout.addWidget(self.starters)
         body_layout.addStretch(1)
         layout.addWidget(body, 1)
         self._status = QLabel(self)
@@ -177,6 +201,10 @@ class ModuleTab(QWidget):
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
         self.empty.setVisible(not has_rows)
         self.add_widget.setVisible(editing or not has_rows)
+        self.starters.setVisible(not has_rows)
+        if self.body_margin != (not has_rows):
+            self.body_margin = not has_rows
+            self._body_layout.setContentsMargins(*((12, 24, 12, 12) if self.body_margin else (0, 0, 0, 0)))
         self._aligner.reset()
 
     def _configure_toggled(self, _checked):
@@ -252,6 +280,7 @@ class ModuleTab(QWidget):
     def set_busy(self, busy):
         self.configure.setEnabled(not busy)
         self.add_widget.setEnabled(not busy)
+        self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
         self.values.setEnabled(not busy)
 

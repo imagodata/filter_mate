@@ -115,24 +115,24 @@ def test_the_shortcut_edits_an_editable_panel_when_the_keyboard_is_elsewhere(lay
     assert editor.panel_to_edit() == "filtering"
 
 
-def test_closing_the_tab_dialog_leaves_a_session_opened_since(layout_editor):
+def test_closing_the_creation_dialog_leaves_a_session_opened_since(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     ctrl.create_button.click()
     dialog = ctrl._editors[-1]
-    assert editor.editing and editor.editing_host is None
-    assert editor.finish()
+    assert not editor.editing  # the dialog opens no session
     assert editor.begin_panel("filtering")
     names = move_first_row_down(editor)
     dialog.close()
     assert editor.is_editing("filtering") and editor.positions()["filtering"][1] == names[0]
 
 
-def test_closing_the_tab_dialog_still_discards_the_session_it_opened(layout_editor):
+def test_the_creation_dialog_holds_nothing_back_and_closing_it_changes_nothing(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
+    before = dict(entries)
     ctrl.create_button.click()
-    assert editor.editing
+    assert not editor.editing and not editor._frozen
     ctrl._editors[-1].close()
-    assert not editor.editing
+    assert not editor.editing and entries == before and len(ctrl.modules()) == 1
 
 
 def test_a_new_widget_does_not_inherit_the_place_of_one_that_was_removed(layout_editor):
@@ -566,7 +566,7 @@ def test_hiding_a_tool_keeps_the_usual_order_of_the_rail(exploring_editor):
 def test_escape_on_a_handle_of_exploring_ends_a_session_of_the_whole_dock(exploring_editor):
     editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
     dock.show()
-    editor.toggle.click()
+    assert editor.begin()
     assert editor.editing and editor.editing_host is None
     zoom = dock.pushButton_exploring_zoom
     assert zoom in editor._exploring_drag._handles

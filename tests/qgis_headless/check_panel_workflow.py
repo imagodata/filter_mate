@@ -1,0 +1,317 @@
+"""Creating and editing a panel in the complete plugin, run by QGIS with --code.
+
+Same harness as check_layout_session.py: a disposable --profiles-path, --profile and --noplugins;
+FM_LAYOUT_GUI_WORK, FM_LAYOUT_GUI_SOURCE (parent of a source-only filter_mate copy) and FM_FIXTURES
+(make_fixtures.py output). Results go to FM_LAYOUT_GUI_WORK/results.json.
+
+What it holds: the creation button is on the rail without a session; a click on the pencil of the title bar
+edits the panel the keyboard is in and leaves the keyboard there; the bar of that session has a menu that
+leads to every panel, with the history of the session kept; the creation dialog holds nothing back, and the
+panel it creates opens empty, in its session, with what to do in its middle and no words about rows; its
+first widget brings them; the bar of a custom panel holds its commands, and deleting the panel ends the
+session.
+"""
+import faulthandler
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+from qgis.core import Qgis, QgsApplication, QgsProject, QgsVectorLayer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer, Qt
+from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMenu, QPushButton, QWidget
+from qgis.utils import iface
+import qgis.utils
+
+faulthandler.enable()
+faulthandler.dump_traceback_later(45, repeat=True)
+sys.dont_write_bytecode = True
+WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
+SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
+RESULTS, ERRORS = [], []
+START = time.monotonic()
+
+
+def save_report():
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "creating and editing a panel, complete plugin",
+              "results": RESULTS, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
+    (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def check(label, condition, detail=""):
+    RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:500]})
+    with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
+        stream.write(f"{'PASS' if condition else 'FAIL'} {label}: {str(detail)[:500]}\n")
+    save_report()
+    return bool(condition)
+
+
+def require(label, condition, detail=""):
+    if not check(label, condition, detail):
+        raise RuntimeError(label)
+
+
+def exception(kind, value, tb, *_args, **_kwargs):
+    ERRORS.append("".join(traceback.format_exception(kind, value, tb)))
+    save_report()
+
+
+def until(condition, seconds=60):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        if condition():
+            return True
+        QTest.qWait(50)
+    return False
+
+
+def idle():
+    return not [task for task in QgsApplication.taskManager().activeTasks()
+                if task.description().startswith("FilterMate")]
+
+
+def settle(wait=150):
+    QTest.qWait(wait)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)  # a panel that went is deleted for good
+    QCoreApplication.processEvents()
+
+
+def focused():
+    return QApplication.focusWidget()
+
+
+def name_of(widget):
+    return "none" if widget is None else widget.objectName() or type(widget).__name__
+
+
+def main():
+    require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
+    settings = QSettings()
+    settings.setValue("FilterMate/discord_welcome_dismissed", True)
+    settings.setValue("FilterMate/whats_new_seen", 99)
+    settings.setValue("FilterMate/agent/starter_sources_offered", "1")
+    profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
+    profile_config.parent.mkdir(parents=True, exist_ok=True)
+    config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
+    config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = False
+    profile_config.write_text(json.dumps(config), encoding="utf-8")
+    sys.path.insert(0, str(SOURCE))
+    qgis.utils.plugin_paths.insert(0, str(SOURCE))
+    qgis.utils.showException = exception
+    sys.excepthook = exception
+    manifest = json.loads((Path(os.environ["FM_FIXTURES"]) / "manifest.json").read_text(encoding="utf-8"))
+    source = QgsVectorLayer(manifest["zones"] + "|layername=zones", "zones", "ogr")
+    QgsProject.instance().addMapLayer(source)
+    iface.setActiveLayer(source)
+    qgis.utils.updateAvailablePlugins()
+    require("complete plugin loads with iface", qgis.utils.loadPlugin("filter_mate")
+            and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    plugin.run()
+    require("complete dock initializes", until(lambda: plugin.app is not None
+            and plugin.app.dockwidget is not None and plugin.app.dockwidget.widgets_initialized and idle()))
+    dock = plugin.app.dockwidget
+    require("fixture registered by the real app", until(lambda: source.id() in plugin.app.PROJECT_LAYERS
+            and dock.current_layer is source and idle()))
+    QTest.qWait(2500)  # let deferred startup restores finish
+    editor = dock._fm_layout_editor
+    sections = dock._fm_sections
+    host = "filtering"
+    sections.open_section(host)
+    iface.mainWindow().activateWindow()
+    settle()
+
+    def menu_actions(menu):
+        return {action.objectName(): action for action in menu.findChildren(type(menu.menuAction()))
+                if action.objectName()}
+
+    def close_menus():
+        for menu in QApplication.topLevelWidgets():
+            if isinstance(menu, QMenu) and menu.isVisible():
+                menu.close()
+        settle()
+
+    modules = dock._fm_modules
+    create = modules.create_button
+
+    # --- the creation button is on the rail without a session
+    check("the creation button shows without a session", not editor.editing and create.isVisible()
+          and create.isEnabled(), (create.isVisible(), create.isEnabled()))
+
+    # --- the pencil edits the panel the keyboard is in, and leaves the keyboard there
+    page = sections._pages[host]
+    target = next((child for child in page.findChildren(QWidget) if child.isVisible() and child.isEnabled()
+                   and child.focusPolicy() == Qt.FocusPolicy.StrongFocus), None)
+    require("FILTERING has a field that takes the keyboard", target is not None)
+    target.setFocus(Qt.FocusReason.OtherFocusReason)
+    settle()
+    held = focused()
+    require("the keyboard is in FILTERING", held is not None and page.isAncestorOf(held)
+            and editor.active_panel() == host, (name_of(held), editor.active_panel()))
+    QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
+    settle()
+    check("the pencil starts a session of the panel the keyboard is in", editor.editing
+          and editor.editing_host == host and editor.toggle.isChecked() and not editor.is_editing("exploring"),
+          editor.editing_host)
+    check("the click did not take the keyboard to the pencil", focused() is not editor.toggle, name_of(focused()))
+    check("the creation button stays during a session", create.isVisible())
+    check("the bar of a panel shows the button of its menu", editor.panel_button.isVisible()
+          and bool(editor.panel_button.toolTip())
+          and editor.panel_button.accessibleName() == editor.panel_button.toolTip())
+    bar_width = editor.toolbar.width()
+    check("the bar holds its buttons in its width", editor.finish_button.geometry().right() <= bar_width
+          and editor.panel_button.geometry().left() >= 0 and editor.toolbar.minimumSizeHint().width() <= bar_width,
+          (bar_width, editor.toolbar.minimumSizeHint().width(), editor.finish_button.geometry()))
+
+    # --- the menu of the bar leads to every panel, and keeps the history of the session
+    order = list(editor.positions()[host])
+    require("a row moves in the session of FILTERING", editor.move_row(order[0], host, 1))
+    settle()
+    menu = editor.show_panel_menu()
+    settle()
+    require("the menu of the bar opens", menu is not None and menu.isVisible())
+    found = menu_actions(menu)
+    check("a panel of the plugin has only the way to every panel in it", list(found) == ["action_layout_every_panel"],
+          list(found))
+    session = editor.session
+    found["action_layout_every_panel"].trigger()
+    close_menus()
+    check("the session is of every panel now, the same one", editor.editing and editor.editing_host is None
+          and editor.session == session and editor.is_editing("exploring") and editor.is_editing("exporting"),
+          (editor.editing_host, editor.session, session))
+    check("the bar of every panel has no menu of a panel", not editor.panel_button.isVisible()
+          and editor.toolbar.isVisible() and editor.finish_button.isVisible())
+    check("the history of the session is kept", editor.undo_button.isVisible() and editor.undo_button.isEnabled()
+          and editor.changed())
+    editor.undo()
+    settle()
+    check("Undo puts back the row moved before the session was widened", list(editor.positions()[host]) == order,
+          list(editor.positions()[host]))
+    QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
+    settle()
+    check("the pencil ends the session", not editor.editing and not editor.toggle.isChecked())
+    check("Filter is back after the session", dock.pushButton_action_filter.isEnabled())
+
+    # --- the creation dialog holds nothing back
+    held = dock.pushButton_action_filter.isEnabled()
+    QTest.mouseClick(create, Qt.MouseButton.LeftButton)
+    settle()
+    dialog = next((item for item in dock.findChildren(QDialog) if item.objectName() == "dialog_module_editor"
+                   and item.isVisible()), None)
+    require("the creation button opens its dialog", dialog is not None)
+    check("the dialog opens no session and holds nothing back", not editor.editing
+          and dock.pushButton_action_filter.isEnabled() == held)
+    dialog.close()
+    settle()
+    check("closing the dialog creates nothing and opens no session", not editor.editing and not modules.modules())
+
+    # --- a panel created opens empty, in its session, with what to do in its middle
+    QTest.mouseClick(create, Qt.MouseButton.LeftButton)
+    settle()
+    dialog = next(item for item in dock.findChildren(QDialog) if item.objectName() == "dialog_module_editor"
+                  and item.isVisible())
+    dialog.title.setText("Besoin")
+    save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
+    require("a title is enough to create a panel", save.isEnabled())
+    save.click()
+    settle(400)
+    require("the panel exists and is the one edited", len(modules.modules()) == 1
+            and editor.is_editing("module_m1") and sections.is_open("module_m1"), editor.editing_host)
+    tab = modules.tab("m1")
+    check("the empty panel says what to do and offers Add widget", tab.empty.isVisible() and tab.add_widget.isVisible()
+          and tab.add_widget.isEnabled())
+    starters = tab.starters.findChildren(QPushButton)
+    check("it offers the three widgets that filter, in its width", tab.starters.isVisible() and len(starters) == 3
+          and all(button.isVisible() and button.width() > 20 for button in starters)
+          and tab.starters.geometry().right() <= tab.width(),
+          ([button.width() for button in starters], tab.starters.geometry(), tab.width()))
+    middle = tab.empty.parentWidget().width() // 2
+    check("the words are in the middle of the panel", abs(tab.empty.geometry().center().x() - middle) <= 14
+          and tab.empty.alignment() & Qt.AlignmentFlag.AlignHCenter,
+          (tab.empty.geometry(), tab.empty.parentWidget().width()))
+    check("no words about rows where there is none", not editor.inspector.isVisible())
+    check("the bar of the session is in view over the empty panel", editor.toolbar.isVisible()
+          and editor.finish_button.isVisible() and not editor.toolbar.visibleRegion().isEmpty())
+
+    # --- a starter opens the editor of a widget on its kind
+    QTest.mouseClick(tab.findChild(QPushButton, "pushButton_module_start_range"), Qt.MouseButton.LeftButton)
+    settle()
+    widget_dialog = next((item for item in dock.findChildren(QDialog)
+                          if item.objectName() == "dialog_module_widget_editor" and item.isVisible()), None)
+    require("a starter opens the editor of a widget", widget_dialog is not None)
+    check("on the kind it names", widget_dialog.kind.currentData() == "range", widget_dialog.kind.currentData())
+    widget_dialog.layer.setCurrentIndex(widget_dialog.layer.findData(source.id()))
+    widget_dialog.field.setCurrentIndex(widget_dialog.field.findData("fid"))
+    widget_dialog.title.setText("Identifiant")
+    save = widget_dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
+    require("the widget can be saved", save.isEnabled())
+    save.click()
+    settle(400)
+    require("the panel has its first widget, still in its session", len(tab.widgets()) == 1
+            and editor.is_editing("module_m1"), (len(tab.widgets()), editor.editing_host))
+    check("the empty words and the starters are gone", not tab.empty.isVisible() and not tab.starters.isVisible()
+          and tab.add_widget.isVisible())
+    check("the words about rows come with the first row", editor.inspector.isVisible())
+    check("the body of the panel is back to its edges", tab._body_layout.contentsMargins().top() == 0)
+
+    # --- the bar of a custom panel holds its commands; deleting the panel ends the session
+    menu = editor.show_panel_menu()
+    settle()
+    require("the menu of the bar opens on a custom panel", menu is not None and menu.isVisible())
+    found = menu_actions(menu)
+    wanted = {"action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
+              "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
+              "action_layout_panel_delete", "action_layout_every_panel"}
+    check("it holds the commands of the panel", set(found) == wanted
+          and all(action.text() for action in found.values()), sorted(set(found) ^ wanted))
+    found["action_layout_panel_layout_groups"].trigger()
+    close_menus()
+    check("the layout of the panel changes from the bar, in the session", modules.modules()[0].get("layout") == "groups"
+          and editor.is_editing("module_m1"))
+    menu = editor.show_panel_menu()
+    settle()
+    menu_actions(menu)["action_layout_panel_delete"].trigger()
+    settle()
+    confirm = next((button for owner in QApplication.topLevelWidgets()
+                    if isinstance(owner, QMenu) and owner.isVisible()
+                    for button in owner.findChildren(QPushButton)
+                    if button.objectName() == "pushButton_module_confirm"), None)
+    require("deleting asks first", confirm is not None and modules.modules())
+    confirm.click()
+    settle(400)
+    close_menus()
+    check("the panel is deleted and its session ended", not modules.modules() and not editor.editing
+          and not editor.toolbar.isVisible(), (len(modules.modules()), editor.editing))
+    check("nothing is held back after the panel went", not editor._frozen, [name_of(w) for w in editor._frozen])
+    sections.open_section(host)
+    check("Filter is back in FILTERING", until(lambda: dock.pushButton_action_filter.isEnabled(), 5),
+          (sections.bottom_key() if callable(getattr(sections, "bottom_key", None)) else None,
+           dock.pushButton_action_filter.isEnabled()))
+
+    check("no unhandled Python exception", not ERRORS, ERRORS[:1])
+    plugin.unload()
+
+
+def run():
+    try:
+        main()
+    except Exception:
+        exception(*sys.exc_info())
+        check("recipe completed", False, ERRORS[-1])
+    save_report()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0 if RESULTS and all(item["passed"] for item in RESULTS) and not ERRORS else 1)
+
+
+def watchdog():
+    check("watchdog", False, "The panel recipe exceeded four minutes")
+    os._exit(2)
+
+
+QTimer.singleShot(4 * 60 * 1000, watchdog)
+QTimer.singleShot(0, run)

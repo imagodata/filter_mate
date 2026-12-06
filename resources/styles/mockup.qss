@@ -29,6 +29,7 @@
 #dockWidgetContents QPushButton#pushButton_cross_options,
 #dockWidgetContents QPushButton#pushButton_cross_selection,
 #dockWidgetContents QPushButton#pushButton_module_add_widget,
+#dockWidgetContents #widget_module_starters QPushButton,
 #dockWidgetContents QPushButton#pushButton_module_create {
     background-color: {fm_field};
     color: {fm_text};
@@ -41,6 +42,7 @@
 #dockWidgetContents #widget_layout_row_inspector QPushButton:hover,
 #dockWidgetContents #widget_module_row_tools QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_add_widget:hover,
+#dockWidgetContents #widget_module_starters QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_create:hover {
     background-color: {fm_hover};
     border-color: {fm_accent};
@@ -70,6 +72,12 @@
 }
 #dockWidgetContents QPushButton#pushButton_layout_done:focus {
     border: 1px solid {fm_text};
+}
+#dockWidgetContents QLabel#label_module_empty {
+    color: {fm_text_muted};
+}
+#dockWidgetContents QWidget#widget_module_starters {
+    background-color: {fm_bg};
 }
 #dockWidgetContents QLabel#label_layout_mode {
     font-weight: 600;

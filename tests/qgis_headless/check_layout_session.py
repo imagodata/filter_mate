@@ -19,7 +19,7 @@ of EXPLORING.
 With the layout of EXPLORING: the buttons of its rail and its groups are the handles of the session, a click
 or Space does not run them, Tab leaves one and Escape ends the session from it; the drop line is drawn where
 the button will go and the rail follows; the button of the title bar has the size of its neighbours and
-starts a session of every panel.
+starts a session of the panel in use, which its bar opens to every panel (check_panel_workflow.py holds the rest).
 """
 import faulthandler
 import json
@@ -414,15 +414,17 @@ def main():
     other_group(False)
     check("and the groups come back as they were", groups_now() == at_first, differences(at_first))
 
-    # --- the button of the title bar: the size of its neighbours, the whole dock in and out
+    # --- the button of the title bar: the size of its neighbours, a panel in and out, every panel from its bar
     bar = dock._fm_title_bar
     check("the layout button has the size of the buttons of the title bar", editor.toggle.isVisible()
           and editor.toggle.size() == bar.close_button.size(), (editor.toggle.size(), bar.close_button.size()))
     QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
     settle()
-    check("it starts a session of every panel", editor.editing and editor.editing_host is None
-          and editor.toggle.isChecked() and editor.is_editing("filtering") and editor.is_editing("exploring"),
-          editor.editing_host)
+    check("it starts a session of the panel in use", editor.editing and editor.editing_host is not None
+          and editor.editing_host == editor.panel_to_edit() and editor.toggle.isChecked(), editor.editing_host)
+    check("which its bar opens to every panel", editor.widen() and editor.editing_host is None
+          and editor.is_editing("filtering") and editor.is_editing("exploring"), editor.editing_host)
+    settle()
     QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
     settle()
     check("and ends it", not editor.editing and not editor.toggle.isChecked())

@@ -21,13 +21,20 @@ All notable changes to FilterMate will be documented in this file.
   selection, the zone of a raster and the command that clears it, the elevation profile and the 3D view of a
   point cloud, Reset.
   Reset is in More tools and on the rail only when a project pins it there: the setting of the workstation
-  and the setup no longer act on it. The layout button is back in the title bar of the dock and edits every
-  panel at once. A handle does not hold the keyboard: Tab leaves it, Escape ends the session. A script or
+  and the setup no longer act on it. The layout button is back in the title bar of the dock. A handle does not hold the keyboard: Tab leaves it, Escape ends the session. A script or
   the agent no longer drives EXPLORING (its layer, its values, the buttons of its rail) while it is edited,
   and what a group that is not ticked holds comes back as it was before the session. With no order saved, the
   list of tools is in the order of the rail. A row whose button the panel turns on or off during a session
   keeps its Tab stop (Tab left the panel there). The layout button and the tab creation button keep the
   height of their bar.
+- The layout button of the title bar, and Ctrl+Shift+E, edit the panel in use (the one the keyboard is in, else
+  the one open) and leave the other panels live. The bar of that session has a menu (⋯): Edit every panel opens
+  the same session to the whole dock, with its history and what Discard puts back kept; for a custom panel the
+  menu also holds Add widget, Rename, Duplicate, Move, Layout and Delete. The button that creates a panel (+)
+  is on the rail with or without a session, and its dialog no longer holds the dock back while it is open. A
+  panel created empty opens in its session with what to do in its middle: Add widget, and the three widgets
+  that filter (Values, Numeric range, Spatial list) one click away. The words about moving rows show once a
+  panel has a row. The custom tabs are called panels everywhere they are named in the dock.
 - The rails of EXPLORING show the same number of tools for vector, raster and point cloud layers by default
   (five and More tools). A configuration written while every tool was shown takes that default once for the
   lists it left empty; a list that names a tool is kept, and any tool can still be ticked from the rail.
