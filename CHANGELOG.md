@@ -35,6 +35,14 @@ All notable changes to FilterMate will be documented in this file.
   panel created empty opens in its session with what to do in its middle: Add widget, and the three widgets
   that filter (Values, Numeric range, Spatial list) one click away. The words about moving rows show once a
   panel has a row. The custom tabs are called panels everywhere they are named in the dock.
+- The dialog that creates a panel asks three things: its title, what it starts with (rows as FILTERING, groups
+  as EXPLORING, or a copy of a panel of the project) and its icon, picked in a grid of pictures where a list
+  named the files. The place of the panel is no longer asked: its chip is dragged along the rails. The icon of
+  a panel also changes from the menu of the bar of its session. The editor of a widget asks the layer, then
+  the field, and proposes the widget that suits the field (a range for a number, a list of values otherwise);
+  a widget chosen by hand is kept.
+- While EXPLORING is edited, Alt+Up and Alt+Down move the button of its rail or the group that holds the
+  keyboard by one place, as they move a row of the other panels.
 - The rails of EXPLORING show the same number of tools for vector, raster and point cloud layers by default
   (five and More tools). A configuration written while every tool was shown takes that default once for the
   lists it left empty; a list that names a tool is kept, and any tool can still be ticked from the rail.

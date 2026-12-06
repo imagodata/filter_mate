@@ -18,6 +18,13 @@ GROUPS = {
 _PRESS_KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Select)
 
 
+def alt_alone(modifiers):
+    """Alt, and no other key the user holds: the arrows carry the keypad flag on macOS and on a numeric pad."""
+    held = Qt.KeyboardModifier
+    return bool(modifiers & held.AltModifier) and not bool(
+        modifiers & (held.ShiftModifier | held.ControlModifier | held.MetaModifier))
+
+
 def arrange_groups(layout, order):
     """Keep the group instances, their stretch and the slots of other layout items."""
     slots, items = [], {}
@@ -157,10 +164,43 @@ class ExploringDrag(QObject):
         if kind == QEvent.Type.MouseButtonRelease:
             self._press = None
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
+            # Alt+Up and Alt+Down move a handle by one place, as they move a row of the other panels: the
+            # pointer was the only way to order the rail and the groups.
+            if event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down) and alt_alone(event.modifiers()):
+                if kind == QEvent.Type.KeyPress:
+                    self.step(watched, -1 if event.key() == Qt.Key.Key_Up else 1)
+                return True
             # A handle is a button or a group of the panel: it must not run, but it must not hold the keyboard.
             return event.key() in _PRESS_KEYS
         return kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick,
                         QEvent.Type.ContextMenu)
+
+    def step(self, widget, delta):
+        """Move the handle ``widget`` one place up (-1) or down (1) among those shown; True when it moved."""
+        category = self._handles.get(widget)
+        if category is None or self._moving is not None or self.editor._busy():
+            return False
+        kind = self.editor.exploring_kind()
+        shown = [item.objectName() for item in self._widgets(category, kind) if item.isVisibleTo(self.page)]
+        name = widget.objectName()
+        if name not in shown:
+            return False
+        index = shown.index(name) + delta
+        if not 0 <= index < len(shown):
+            return False
+        others = [item for item in shown if item != name]
+        before = others[index] if index < len(others) else None
+        if not self.editor.move_exploring_item(category, kind, name, before, shown):
+            return False
+        QTimer.singleShot(0, lambda: self._keep_keyboard(widget))  # the rail laid out again may have taken it
+        return True
+
+    def _keep_keyboard(self, widget):
+        try:
+            if widget in self._handles and self.editor.is_editing("exploring") and widget.isVisibleTo(self.page):
+                widget.setFocus(Qt.FocusReason.OtherFocusReason)
+        except RuntimeError:  # a coverage panel was rebuilt meanwhile
+            pass
 
     def _start(self, widget):
         if self.editor._busy():

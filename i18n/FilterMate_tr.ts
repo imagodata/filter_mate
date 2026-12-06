@@ -11838,6 +11838,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <translation>Boş panel</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>Kopya: {title}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Panel oluştur</translation>

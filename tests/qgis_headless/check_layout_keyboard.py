@@ -316,6 +316,46 @@ def main():
     editor.finish()
     check("the session of the whole dock ends", not editor.editing)
 
+    # --- EXPLORING: Alt+Up / Alt+Down move a button of its rail and a group, and keep the keyboard on them
+    require("editing of EXPLORING starts", editor.begin_panel("exploring"))
+    settle()
+    drag = editor._exploring_drag
+    kind = editor.exploring_kind()
+    page = dock._fm_sections._pages["exploring"]
+    alt = Qt.KeyboardModifier.AltModifier
+
+    def shown_handles(category):
+        return [widget for widget in drag._widgets(category, kind) if widget.isVisibleTo(page)]
+
+    for category, label in (("buttons", "button of the rail"), ("groups", "group")):
+        handles = shown_handles(category)
+        require(f"EXPLORING shows at least two handles ({label})", len(handles) >= 2, len(handles))
+        moving, below = handles[0], handles[1]
+        steps = len(editor.history.undo_stack)
+        moving.setFocus(Qt.FocusReason.TabFocusReason)
+        settle()
+        QTest.keyClick(moving, Qt.Key.Key_Up, alt)
+        settle()
+        check(f"Alt+Up on the first {label} changes nothing", shown_handles(category) == handles
+              and len(editor.history.undo_stack) == steps)
+        QTest.keyClick(moving, Qt.Key.Key_Down, alt)
+        settle()
+        now = shown_handles(category)
+        check(f"Alt+Down moves the {label} one place down", now[:2] == [below, moving]
+              and sorted(map(name_of, now)) == sorted(map(name_of, handles)), [name_of(w) for w in now])
+        check(f"it is one step of the history ({label})", len(editor.history.undo_stack) == steps + 1)
+        check(f"the keyboard stays on the {label} that moved", focused() is moving, name_of(focused()))
+        QTest.keyClick(moving, Qt.Key.Key_Down)
+        settle()
+        check(f"an arrow without Alt moves no {label}", shown_handles(category) == now)
+        QTest.keyClick(moving, Qt.Key.Key_Up, alt)
+        settle()
+        check(f"Alt+Up puts the {label} back", shown_handles(category) == handles, [name_of(w) for w in handles])
+    check("moved and moved back, EXPLORING has no change to discard", not editor.changed())
+    editor.finish()
+    settle()
+    check("the session of EXPLORING ends", not editor.editing)
+
     check("no unhandled Python exception", not ERRORS, ERRORS[:1])
     plugin.unload()
 

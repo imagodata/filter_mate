@@ -11833,6 +11833,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>Empty panel</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>Copy of {title}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Create panel</translation>

@@ -1628,9 +1628,21 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     project = types.SimpleNamespace(mapLayers=lambda: layers)
     editor = editor_module.WidgetEditor(project=project)
     editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
+    # No widget chosen yet: every field is offered, and the field says which widget suits it.
+    assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["label", "depth"]
+    assert editor.field.currentData() == "label" and editor.kind.currentData() == "values"
+    editor.field.setCurrentIndex(editor.field.findData("depth"))
+    assert editor.kind.currentData() == "range" and editor.is_valid()
+    assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["label", "depth"]
+    editor.field.setCurrentIndex(editor.field.findData("label"))
+    assert editor.kind.currentData() == "values"
+    # A widget chosen is kept, and the fields follow it.
+    editor.kind.setCurrentIndex(editor.kind.findData("range"))
     assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["depth"]
     editor.kind.setCurrentIndex(editor.kind.findData("values"))
     assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["label", "depth"]
+    editor.field.setCurrentIndex(editor.field.findData("depth"))
+    assert editor.kind.currentData() == "values"
     editor.kind.setCurrentIndex(editor.kind.findData("cross"))
     assert [editor.display.itemText(n) for n in range(editor.display.count())] == ['"label"', '"depth"']
     editor.display.setCurrentIndex(0)

@@ -11838,6 +11838,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>空のパネル</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>{title} のコピー</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>パネルを作成</translation>

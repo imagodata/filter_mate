@@ -222,3 +222,163 @@ def test_the_words_about_rows_come_with_the_first_row_of_an_empty_panel(layout_e
     ctrl.save(model.with_row(ctrl.modules(), "m2", row))
     assert editor.is_editing("module_m2") and not editor.inspector.isHidden()
     assert ctrl.tab("m2").starters.isHidden()
+
+
+def fake_layers(monkeypatch, editor_module):
+    class Field:
+        def __init__(self, name, numeric):
+            self._name, self._numeric = name, numeric
+
+        def name(self):
+            return self._name
+
+        def isNumeric(self):  # noqa: N802 - QGIS name
+            return self._numeric
+
+    class Layer:
+        def __init__(self, name, fields):
+            self._name, self._fields = name, fields
+
+        def id(self):
+            return self._name
+
+        def name(self):
+            return self._name
+
+        def isValid(self):  # noqa: N802 - QGIS name
+            return True
+
+        def fields(self):
+            return self._fields
+
+    layers = {"Zones": Layer("Zones", [Field("label", False), Field("depth", True)]),
+              "Numbers": Layer("Numbers", [Field("count", True), Field("name", False)]),
+              "Bare": Layer("Bare", [])}
+    monkeypatch.setattr(editor_module, "QgsVectorLayer", Layer)
+    return types.SimpleNamespace(mapLayers=lambda: layers)
+
+
+def test_the_order_of_the_form_is_the_layer_its_field_then_the_widget(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module))
+    order = [editor.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
+             for row in range(editor.form.rowCount())]
+    assert order[:3] == [editor.layer, editor.field, editor.kind]
+    editor.deleteLater()
+
+
+def test_the_first_field_of_a_layer_proposes_its_widget_without_a_click(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module))
+    editor.layer.setCurrentIndex(editor.layer.findData("Numbers"))
+    assert editor.field.currentData() == "count" and editor.kind.currentData() == "range" and editor.is_valid()
+    editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
+    assert editor.field.currentData() == "label" and editor.kind.currentData() == "values" and editor.is_valid()
+    assert editor.description()["kind"] == "values" and editor.description()["field"] == "label"
+    editor.layer.setCurrentIndex(editor.layer.findData("Bare"))
+    assert editor.field.count() == 0 and not editor.is_valid()
+    editor.deleteLater()
+
+
+def test_a_kind_asked_by_a_starter_or_held_by_a_row_is_not_replaced_by_the_field(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    project = fake_layers(monkeypatch, editor_module)
+    asked = editor_module.WidgetEditor(project=project, kind="range")
+    asked.layer.setCurrentIndex(asked.layer.findData("Zones"))
+    assert asked.kind.currentData() == "range"
+    assert [asked.field.itemData(n) for n in range(asked.field.count())] == ["depth"]
+    asked.deleteLater()
+    monkeypatch.setattr(editor_module.store, "layer_of", lambda row, project=None: None)
+    held = editor_module.WidgetEditor({"kind": "values", "field": "depth", "title": "Depths"}, project=project)
+    held.layer.setCurrentIndex(held.layer.findData("Zones"))
+    assert held.kind.currentData() == "values" and held.field.currentData() == "depth"
+    held.deleteLater()
+
+
+def test_the_icons_are_a_grid_of_pictures_with_one_of_each_pair():
+    grid_module = importlib.import_module(PKG + ".ui.widgets.icon_grid")
+    shown = grid_module.shown_icons()
+    assert "folder_black.png" in shown and "folder_white.png" not in shown
+    assert "selection_white.png" in shown  # no black member of that name: it stays
+    grid = grid_module.IconGrid()
+    assert grid.count() == len(shown) and grid.currentData() == model.DEFAULT_ICON
+    assert grid.select("folder_white.png") and grid.currentData() == "folder_black.png"
+    assert not grid.select("nothing.png") and grid.currentData() == "folder_black.png"
+    labels = [grid.item(row).toolTip() for row in range(grid.count())]
+    assert all(labels) and "folder" in labels and not any("_" in label or ".png" in label for label in labels)
+    picked = []
+    grid.chosen.connect(picked.append)
+    grid.itemClicked.emit(grid.item(0))
+    assert picked == [shown[0]]
+    grid.deleteLater()
+
+
+def test_the_creation_dialog_asks_a_title_a_model_and_an_icon(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dialog = ctrl.edit_module()
+    save = dialog.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Save)
+    fields = [dialog.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
+              for row in range(dialog.form.rowCount())]
+    assert fields == [dialog.title, dialog.source, dialog.icon]
+    assert [dialog.source.itemData(n) for n in range(dialog.source.count())] == ["__rows__", "__groups__", "m1"]
+    assert dialog.widget_editor.isHidden() and dialog.fields_area.isHidden() and not save.isEnabled()
+    dialog.title.setText("Réseau")
+    assert save.isEnabled()
+    dialog.source.setCurrentIndex(dialog.source.findData("__groups__"))
+    assert dialog.icon.select("layers.png")
+    assert dialog.description() == dict(title="Réseau", source_id="", icon="layers.png", place="bottom",
+                                        layout="groups", widget=None)
+    dialog.submitted.emit()
+    created = ctrl.modules()[-1]
+    assert (created["title"], created["icon"], created.get("layout"), created["rows"]) == (
+        "Réseau", "layers.png", "groups", [])
+    assert editor.is_editing("module_" + created["id"])
+
+
+def test_a_copy_proposes_its_title_and_never_writes_over_one_typed(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dialog = ctrl.edit_module()
+    dialog.source.setCurrentIndex(dialog.source.findData("m1"))
+    assert dialog.title.text() == "Zones" and dialog.icon.currentData() == ctrl.modules()[0]["icon"]
+    dialog.source.setCurrentIndex(dialog.source.findData("__rows__"))
+    dialog.title.setText("Mine")
+    dialog.source.setCurrentIndex(dialog.source.findData("m1"))
+    assert dialog.title.text() == "Mine"
+    description = dialog.description()
+    assert description["source_id"] == "m1" and description["layout"] is None and description["widget"] is None
+    dialog.submitted.emit()
+    copy = ctrl.modules()[-1]
+    assert copy["title"] == "Mine" and len(copy["rows"]) == len(ctrl.modules()[0]["rows"])
+
+
+def test_duplicate_from_the_bar_opens_the_dialog_on_the_panel_to_copy(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    actions(editor.panel_menu())["action_layout_panel_duplicate"].trigger()
+    dialog = ctrl._editors[-1]
+    assert dialog.source.currentData() == "m1" and dialog.title.text() == "Zones"
+    dialog.close()
+
+
+def test_without_a_layout_editor_the_first_widget_is_still_asked(host):
+    ctrl, state, project, dock, driver = host
+    dialog = ctrl.edit_module()
+    dialog.title.setText("Câbles")
+    save = dialog.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Save)
+    assert not dialog.widget_editor.isHidden() and not save.isEnabled()
+    dialog.source.setCurrentIndex(dialog.source.findData("m1"))  # a copy brings its widgets
+    assert dialog.widget_editor.isHidden() and save.isEnabled()
+    dialog.close()
+
+
+def test_the_icon_of_a_panel_changes_from_the_bar_of_its_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    menu = editor.panel_menu()
+    pictures = menu.findChild(QtWidgets.QMenu, "menu_layout_panel_icon")
+    grid = pictures.findChild(QtWidgets.QListWidget, "listWidget_module_icons")
+    assert grid.currentData() == ctrl.modules()[0]["icon"]
+    grid.chosen.emit("layers.png")
+    assert ctrl.modules()[0]["icon"] == "layers.png" and editor.is_editing("module_m1")
+    editor.undo()
+    assert ctrl.modules()[0]["icon"] != "layers.png"  # a step of the session, as its other changes

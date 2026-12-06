@@ -9392,18 +9392,33 @@ def s_modules_manual():
     check('manual tabs: creation available before the first custom tab', controller.create_button.isEnabled())
     controller.create_button.click()
     editor = controller._editors[-1]
-    editor.title.setText('Chambres')
-    check('manual tabs: a panel cannot be created without its first configured widget',
+    layout_editor = d._fm_layout_editor
+    check('manual tabs: the creation dialog opens no session', not layout_editor.editing)
+    check('manual tabs: the dialog asks a title, a model and an icon as pictures',
+          editor.widget_editor.isHidden() and editor.icon.count() > 20
+          and all(not editor.icon.item(n).icon().isNull() for n in range(editor.icon.count())),
+          (editor.icon.count(), editor.widget_editor.isHidden()))
+    check('manual tabs: a panel needs a title',
           not editor.buttons.button(QDialogButtonBox.StandardButton.Save).isEnabled() and not controller.modules())
-    fields = editor.widget_editor
-    fields.layer.setCurrentIndex(fields.layer.findData(source.id()))
-    fields.field.setCurrentIndex(fields.field.findData('fid'))
-    fields.title.setText('Identifiant')
+    editor.title.setText('Chambres')
     editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
     pump(150)
     tab = controller.tab('m1')
-    check('manual tabs: creating the panel also creates its first widget', tab is not None
-          and d._fm_sections.is_open('module_m1') and len(tab.widgets()) == 1)
+    check('manual tabs: the panel is created empty and edited at once', tab is not None
+          and d._fm_sections.is_open('module_m1') and not tab.widgets() and layout_editor.is_editing('module_m1'))
+    tab.findChild(QPushButton, 'pushButton_module_start_values').click()
+    pump(150)
+    fields = controller._editors[-1]
+    fields.layer.setCurrentIndex(fields.layer.findData(source.id()))
+    fields.kind.setCurrentIndex(fields.kind.findData('range'))
+    fields.field.setCurrentIndex(fields.field.findData('fid'))
+    fields.title.setText('Identifiant')
+    fields.buttons.button(QDialogButtonBox.StandardButton.Save).click()
+    pump(150)
+    layout_editor.finish()
+    pump(150)
+    check('manual tabs: its first widget is added from the panel itself', len(tab.widgets()) == 1
+          and not layout_editor.editing, (len(tab.widgets()), layout_editor.editing))
     check('manual tabs: a real numeric field creates an aligned range row', len(tab.widgets()) == 1
           and tab.widgets()[0]['field'] == 'fid' and source.subsetString() == '')
     row_holder = tab.control('m1.w1').parentWidget()

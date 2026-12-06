@@ -472,6 +472,9 @@ class ModulesController(QObject):
     def rename(self, module_id, title):
         self.save(model.changed_module(self.modules(), module_id, title=title))
 
+    def set_icon(self, module_id, icon):
+        self.save(model.changed_module(self.modules(), module_id, icon=icon))
+
     def move(self, module_id, place):
         self.save(model.changed_module(self.modules(), module_id, place=place))
 

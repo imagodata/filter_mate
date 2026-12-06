@@ -11838,6 +11838,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>空白面板</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>{title} 的副本</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>创建面板</translation>
