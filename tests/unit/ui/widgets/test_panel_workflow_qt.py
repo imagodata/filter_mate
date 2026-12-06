@@ -222,3 +222,142 @@ def test_the_words_about_rows_come_with_the_first_row_of_an_empty_panel(layout_e
     ctrl.save(model.with_row(ctrl.modules(), "m2", row))
     assert editor.is_editing("module_m2") and not editor.inspector.isHidden()
     assert ctrl.tab("m2").starters.isHidden()
+
+
+def _new_stat(ctrl, module_id):
+    kinds = importlib.import_module(PKG + ".core.modules.kinds")
+    module = next(item for item in ctrl.modules() if item["id"] == module_id)
+    return kinds.get("stat").make(dict(id=model.new_row_id(module), kind="stat", layer_id="L", layer_name="Layer",
+                                       title="stat", field=""))
+
+
+@pytest.mark.parametrize("widened", [False, True])
+def test_a_widget_removed_elsewhere_leaves_no_place_behind_after_widening(layout_editor, widened):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.create("Other", source_id="m1")
+    assert editor.begin() and editor.move_row("m2.w1", "module_m1", 0) and editor.finish()
+    assert editor.begin_panel("module_m1")
+    assert editor.move_row("m1.w1", "module_m1", 2)
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m2"), "remove", "m2.w1")  # a widget of a panel that is live
+    assert editor.editing
+    if widened:
+        assert editor.widen()
+        assert len(editor.history.undo_stack) == 1  # no step is left that only held the widget removed
+    editor.abandon()
+    assert not any("m2.w1" in names for names in editor._state["rows"].values())
+    row = _new_stat(ctrl, "m2")
+    assert row["id"] == "m2.w1"  # the identifier is taken again
+    ctrl.save(model.with_row(ctrl.modules(), "m2", row))
+    assert editor.host_of("m2.w1") == "module_m2"  # and the new widget is in its own panel
+
+
+@pytest.mark.parametrize("widened", [False, True])
+def test_a_panel_deleted_elsewhere_leaves_no_place_behind_after_widening(layout_editor, widened):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.create("Other", source_id="m1")
+    assert editor.begin() and editor.move_row("m2.w1", "module_m1", 0) and editor.finish()
+    assert editor.begin_panel("module_m1")
+    assert editor.move_row("m1.w1", "module_m1", 2)
+    ctrl.delete("m2")
+    assert editor.editing
+    if widened:
+        assert editor.widen()
+    editor.abandon()
+    ctrl.create("Again", source_id="m1")
+    assert editor.host_of("m2.w1") == "module_m2"
+
+
+def test_widening_keeps_the_place_of_a_row_the_session_removed_and_discard_brings_back(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin() and editor.move_row("m1.w1", "filtering", 0) and editor.finish()
+    assert editor.begin_panel("module_m1")
+    ctrl.save(model.without_row(ctrl.modules(), "m1.w1"))  # the panel of the session loses a widget
+    assert editor.widen()
+    editor.abandon()
+    assert [row["id"] for row in ctrl.modules()[0]["rows"]][0] == "m1.w1"
+    assert editor.host_of("m1.w1") == "filtering"  # back where it was shown
+
+
+def test_a_panel_is_not_created_while_the_layout_cannot_change(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    said = []
+    monkeypatch.setattr(feedback, "show_warning", lambda words, *_rest: said.append(words))
+    dock.show()
+    dialog = ctrl.edit_module()
+    dock._filtering_in_progress = True  # a filter started while the dialog was open
+    try:
+        dialog.title.setText("New")
+        dialog.submitted.emit()
+        assert [module["id"] for module in ctrl.modules()] == ["m1"] and len(said) == 1
+        assert dialog.isVisible() and dialog.title.text() == "New"  # what was typed waits with the dialog
+    finally:
+        dock._filtering_in_progress = False
+    dialog.submitted.emit()
+    assert editor.is_editing("module_m2")
+
+
+def test_a_panel_is_not_created_when_the_session_open_cannot_end(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin()
+    dialog = ctrl.edit_module()
+    dialog.title.setText("New")
+    editor.finish = lambda: False
+    dialog.submitted.emit()
+    assert [module["id"] for module in ctrl.modules()] == ["m1"] and editor.editing_host is None
+
+
+def test_add_widget_of_a_menu_that_outlived_its_panel_does_nothing(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    menu = editor.panel_menu()
+    opened = []
+    ctrl.edit_widget = lambda *args, **more: opened.append(args)
+    ctrl.delete("m1")
+    QtWidgets.QApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    actions(menu)["action_layout_panel_add_widget"].trigger()  # raised on the tab deleted, in a slot
+    assert not opened
+
+
+def test_the_bar_does_not_offer_what_cannot_be_done(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    state.data[0]["applied"] = {"L": dict(print="x", conditions=[])}
+    ctrl.reload()
+    editor = dock._fm_layout_editor
+    assert editor.begin_panel("module_m1")
+    found = actions(editor.panel_menu())
+    assert not found["action_layout_panel_delete"].isEnabled() and found["action_layout_panel_delete"].toolTip()
+    assert found["action_layout_panel_duplicate"].isEnabled()
+    editor.finish()
+    for number in range(model.MAX_MODULES - 1):
+        ctrl.create("Other %d" % number, source_id="m1")
+    assert editor.begin_panel("module_m1")
+    assert not actions(editor.panel_menu())["action_layout_panel_duplicate"].isEnabled()  # as the "+" of the rail
+
+
+def test_a_panel_whose_widgets_are_shown_elsewhere_is_not_offered_its_first_ones(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dock.show()
+    assert editor.begin()
+    for name in list(editor.positions()["module_m1"]):
+        assert editor.move_row(name, "filtering", 0)
+    assert editor.finish()
+    tab = ctrl.tab("m1")
+    assert not tab.empty.isHidden()  # nothing is shown here
+    assert tab.starters.isHidden() and not tab.body_margin  # but it has its widgets
+
+
+def test_what_an_empty_panel_says_stands_in_its_middle_when_it_fills_the_height():
+    layout = importlib.import_module(PKG + ".ui.layout.mockup_layout")
+    tab_module = importlib.import_module(PKG + ".ui.widgets.module_tab")
+    icons = types.SimpleNamespace(set_button_icon=lambda *args, **more: None)
+    tab = tab_module.ModuleTab(model.make_module([], "Empty"), icons)
+    tab.apply_row_layout(layout.SECTION_FILL, force=True)
+    tab.resize(400, 800)
+    tab.show()
+    QtWidgets.QApplication.processEvents()
+    top = tab.empty.mapTo(tab, QtCore.QPoint(0, 0)).y()
+    bottom = tab.starters.mapTo(tab, QtCore.QPoint(0, 0)).y() + tab.starters.height()
+    assert abs((top + bottom) / 2 - 400) < 80, (top, bottom)  # the words were at y=697 of 800
+    tab.close()
+    tab.deleteLater()

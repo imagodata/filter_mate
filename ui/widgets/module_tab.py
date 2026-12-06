@@ -201,10 +201,14 @@ class ModuleTab(QWidget):
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
         self.empty.setVisible(not has_rows)
         self.add_widget.setVisible(editing or not has_rows)
-        self.starters.setVisible(not has_rows)
-        if self.body_margin != (not has_rows):
-            self.body_margin = not has_rows
-            self._body_layout.setContentsMargins(*((12, 24, 12, 12) if self.body_margin else (0, 0, 0, 0)))
+        # A panel whose widgets are all shown elsewhere is not a new panel: only one with no widget of its own
+        # is offered the first ones, in its middle.
+        new = not has_rows and not self._rows
+        self.starters.setVisible(new)
+        if self.body_margin != new:
+            self.body_margin = new
+            self._body_layout.setContentsMargins(*((12, 24, 12, 12) if new else (0, 0, 0, 0)))
+            self._stretch_body()
         self._aligner.reset()
 
     def _configure_toggled(self, _checked):
@@ -243,6 +247,17 @@ class ModuleTab(QWidget):
             holder.style().unpolish(holder)
             holder.style().polish(holder)
 
+    def _stretch_body(self):
+        """Who takes the height left: the rows of a panel that fills, the end of one that fits.
+
+        A new panel has no row to stretch: the room is shared above and below what it says, which stands in
+        the middle (the empty columns took it all, and the words were at the very bottom).
+        """
+        from ..layout.mockup_layout import SECTION_FILL
+        fill = self._row_layout_mode == SECTION_FILL
+        self._body_layout.setStretch(0, 1 if fill else 0)
+        self._body_layout.setStretch(self._body_layout.count() - 1, 1 if not fill or self.body_margin else 0)
+
     def apply_row_layout(self, mode=None, force=False):
         from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, row_items, section_height
         dock = getattr(self._icons, "dockwidget", None)
@@ -259,8 +274,7 @@ class ModuleTab(QWidget):
         for position, item in enumerate(items):
             if item is None:
                 self._values.insertStretch(position, 1)
-        self._body_layout.setStretch(0, 1 if mode == SECTION_FILL else 0)
-        self._body_layout.setStretch(self._body_layout.count() - 1, 0 if mode == SECTION_FILL else 1)
+        self._stretch_body()
         policy = self.sizePolicy()
         policy.setVerticalPolicy(QSizePolicy.Policy.Preferred if mode == SECTION_FILL else QSizePolicy.Policy.Fixed)
         self.setSizePolicy(policy)
