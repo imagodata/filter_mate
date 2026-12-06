@@ -614,6 +614,7 @@ def _operations(**overrides):
     """Fake ``adapters.public_api.operations`` + ``core.domain.api_requests`` for _plugin_module."""
     module = MagicMock()
     module.busy_reason.return_value = ""
+    module.editing_reason.return_value = ""
     module.raster_selection_from_dict.side_effect = lambda value: value
     module.point_cloud_criteria_from_dict.side_effect = lambda value: value
     for name, value in overrides.items():
@@ -710,6 +711,20 @@ class TestOperationsThroughTheAccessor:
         operations.busy_reason.return_value = "a FilterMate filter is still running"
         with pytest.raises(QGISBusy):
             accessor.undo_filter()
+        plugin.app.history_manager.undo.assert_not_called()
+
+    def test_apply_filter_and_undo_refused_while_the_user_rearranges_filtering(self, accessor, operations,
+                                                                               public_api, plugin):
+        # Audit 2026-12-06 (E3): the dock holds its Filter, Undo and Redo while FILTERING is edited; REST, MCP and
+        # the agent wait as well, told why.
+        from filtermate_api.main_thread import QGISBusy
+        reason = "the user is rearranging the FILTERING panel of FilterMate"
+        operations.editing_reason.side_effect = lambda panel: reason if panel == "filtering" else ""
+        with pytest.raises(QGISBusy, match="rearranging"):
+            accessor.apply_filter("communes", "x = 1", "rest_api")
+        with pytest.raises(QGISBusy, match="rearranging"):
+            accessor.undo_filter()
+        public_api.apply_filter.assert_not_called()
         plugin.app.history_manager.undo.assert_not_called()
 
     def test_undo_is_the_dock_undo_whatever_the_api_did_before(self, accessor, operations, plugin,

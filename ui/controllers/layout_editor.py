@@ -39,6 +39,23 @@ def _policy_value(policy):
 logger = logging.getLogger("FilterMate")
 
 
+class _FreezeGuard(QObject):
+    """Holds the widgets of an edit session disabled while business code enables them (Unfilter, Compare, Filter).
+
+    Such an enable is what that code wants once the session is over: it replaces the state kept at the freeze.
+    """
+
+    def __init__(self, frozen, parent):
+        super().__init__(parent)
+        self._frozen = frozen
+
+    def eventFilter(self, watched, event):  # noqa: N802 - Qt override
+        if event.type() == QEvent.Type.EnabledChange and watched in self._frozen and watched.isEnabled():
+            self._frozen[watched] = True
+            watched.setEnabled(False)
+        return False
+
+
 class LayoutEditor(QObject):
     """The layout entry owns placement; the original row owner keeps every business signal."""
 
@@ -59,6 +76,7 @@ class LayoutEditor(QObject):
         self._selected = None
         self._pending_drop = None
         self._frozen = {}
+        self._freeze_guard = _FreezeGuard(self._frozen, self)
         self._context = None
         self._save_error = ""
         self._section_drag_before = None
@@ -724,25 +742,44 @@ class LayoutEditor(QObject):
             "pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare",
             "pushButton_action_qfieldcloud") if self.blocks_action("export" if name in (
                 "pushButton_action_export", "pushButton_action_qfieldcloud") else "filter")]
-        for widget in set(self._frozen) - set(widgets):
-            try:
-                widget.setEnabled(self._frozen.pop(widget))
-            except RuntimeError:
-                self._frozen.pop(widget, None)
+        self._release([widget for widget in self._frozen if widget not in widgets], rules=True)
         for widget in widgets:
             if widget is None:
                 continue
             if widget not in self._frozen:
                 self._frozen[widget] = widget.isEnabled()
+                widget.installEventFilter(self._freeze_guard)
             widget.setEnabled(False)
 
     def _thaw(self):
-        for widget, enabled in list(self._frozen.items()):
+        # Still editing: a module or project change that freezes again right after, or the dock going away.
+        self._release(list(self._frozen), rules=not self.editing and not self.closed)
+
+    def _release(self, widgets, rules):
+        """Give ``widgets`` back their state: kept at the freeze (or enabled since), then what the rules say now."""
+        for widget in widgets:
+            enabled = self._frozen.pop(widget)
             try:
+                widget.removeEventFilter(self._freeze_guard)
                 widget.setEnabled(enabled)
             except RuntimeError:
                 pass
-        self._frozen.clear()
+        if rules and widgets:
+            self._rule_states()
+
+    def _rule_states(self):
+        """The action buttons as their own rules set them: what was kept at the freeze may be stale by now.
+
+        Business code that disabled one during the session went unseen (it already was), and Unfilter or Compare
+        depend on what was filtered or pinned meanwhile.
+        """
+        select = getattr(self.dock, "select_tabTools_index", None)
+        if callable(select):
+            select()  # Filter, Undo, Redo, Unfilter, Export, QFieldCloud and the actions of a custom tab
+        integration = getattr(self.dock, "_controller_integration", None)
+        sync = getattr(getattr(integration, "compare_controller", None), "_sync_button", None)
+        if callable(sync):
+            sync()  # Compare follows Undo and the pin
 
     def _buttons(self):
         self.undo_button.setEnabled(bool(self.history.undo_stack))

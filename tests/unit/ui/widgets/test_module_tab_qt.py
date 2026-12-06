@@ -702,6 +702,36 @@ def test_scoped_exploring_editing_keeps_exit_buttons_enabled(layout_editor, exit
         assert active.isEnabled() and not inactive.isEnabled()
 
 
+def test_frozen_actions_stay_disabled_and_come_back_as_their_rules_say(layout_editor):
+    """Audit 2026-12-06 (E4): business code re-enabled Unfilter and Compare in the middle of a session, and Done put
+    back the state they had at its start."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    unfilter = dock.pushButton_action_unfilter
+    compare = dock.pushButton_action_compare = QtWidgets.QPushButton(dock)
+    business = {"filtered": True, "pinned": True}
+    dock.select_tabTools_index = Mock(side_effect=lambda: unfilter.setEnabled(business["filtered"]))
+    dock._controller_integration = types.SimpleNamespace(compare_controller=types.SimpleNamespace(
+        _sync_button=lambda: compare.setEnabled(business["pinned"])))
+    assert unfilter.isEnabled() and compare.isEnabled()
+    assert editor.begin_panel("filtering")
+    assert not unfilter.isEnabled() and not compare.isEnabled()
+    for button in (unfilter, compare):  # set_widgets_enabled_state, the unfilter menu, Compare following Undo
+        button.setEnabled(True)
+        assert not button.isEnabled()
+    business.update(filtered=False, pinned=False)  # unfiltered, unpinned: disables no one can see, they already are
+    unfilter.setEnabled(False)
+    compare.setEnabled(False)
+    assert editor.finish()
+    assert not unfilter.isEnabled() and not compare.isEnabled()
+    assert editor.begin_panel("filtering")
+    business.update(filtered=True)
+    unfilter.setEnabled(True)
+    editor.abandon()
+    assert unfilter.isEnabled() and not compare.isEnabled()
+    unfilter.setEnabled(False)  # no session: business code is obeyed at once
+    assert not unfilter.isEnabled()
+
+
 def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("module_m1")

@@ -1269,6 +1269,25 @@ class TestApplyFavoriteCatchesNotInitialized:
         assert result is True
         ctrl.favorite_applied.emit.assert_called_once()
 
+    def test_waits_while_the_layout_of_filtering_is_edited(self):
+        # Audit 2026-12-06 (E3): the favorites of the title bar filtered while FILTERING, whose Filter, Undo and
+        # Unfilter are held, was being rearranged.
+        manager = MagicMock()
+        favorite = MagicMock(spatial_config={}, remote_layers={})
+        favorite.name = "fav-1"
+        manager.get_favorite.return_value = favorite
+        ctrl = self._make_controller(manager)
+        ctrl._spatial_instance = MagicMock()
+        ctrl._apply_favorite_expression = MagicMock(return_value=True)
+        editor = MagicMock()
+        editor.is_editing.side_effect = lambda panel: panel == "filtering"
+        ctrl._dockwidget = MagicMock(_fm_layout_editor=editor)
+        assert ctrl.apply_favorite("fav-1") is False
+        ctrl._apply_favorite_expression.assert_not_called()
+        editor.is_editing.side_effect = lambda panel: panel == "exporting"  # another panel: no reason to wait
+        assert ctrl.apply_favorite("fav-1") is True
+        ctrl._apply_favorite_expression.assert_called_once_with(favorite)
+
 
 class TestApplyGlobalFavorite:
     """Applying a global favorite imports it into the project once."""

@@ -1317,8 +1317,12 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 from qgis.PyQt.QtCore import QCoreApplication
                 from ..modules import store
                 from ...core.modules import model
+                from ..public_api.panel_options import running_dock
                 label = QCoreApplication.translate("Modules", "Custom tabs")
-                if not store.writable(project):
+                dock = running_dock()
+                editor = getattr(dock, "_fm_layout_editor", None)
+                # A layout session open: reloading the tabs would close it, and its Discard would undo them again.
+                if not store.writable(project) or (editor is not None and editor.editing is True):
                     left.append(label)
                     continue
                 current = store.read_modules(project)
@@ -1341,8 +1345,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                         current = model.changed_module(current, module_id, position=next(
                             n for n, tab in enumerate(desired) if tab["id"] == module_id))
                 store.write_modules(current, project)
-                from ..public_api.panel_options import running_dock
-                controller = getattr(running_dock(), "_fm_modules", None)
+                controller = getattr(dock, "_fm_modules", None)
                 if controller is not None:
                     controller.reload()
                 done.append(label)

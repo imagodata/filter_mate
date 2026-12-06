@@ -149,6 +149,20 @@ def _unless_busy(fn, *args, **kwargs):
     return fn(*args, **kwargs)
 
 
+def _unless_editing(panel: str) -> None:
+    """Raise :class:`QGISBusy` while the user rearranges ``panel`` of the dock (main thread).
+
+    The operations of ``adapters/public_api/operations.py`` refuse by themselves; a filter written here directly, or a
+    step of the dock's history, asks the same.
+    """
+    try:
+        reason = _plugin_module("adapters.public_api.operations").editing_reason(panel)
+    except ImportError:
+        reason = ""
+    if reason:
+        raise QGISBusy(reason)
+
+
 def _project_protection():
     """The layers the user protected from the agent in the open project (adapters/agent/protected_layers.py)."""
     return _plugin_module("adapters.agent.protected_layers").ProjectProtection()
@@ -1038,6 +1052,7 @@ class QGISFilterMateAccessor:
 
         def call():  # a layer the user protected from the agent is refused first, on the main thread too
             _refuse_protected("apply_filter", {"layer_name": layer_name})
+            _unless_editing("filtering")
             done = _unless_busy(callback, layer_name=layer_name, filter_expr=expression, source_plugin=source)
             return done, _shown_name(layer_name) if done else layer_name
 
@@ -1218,6 +1233,7 @@ class QGISFilterMateAccessor:
         :class:`HistoryStep` describing the layer most affected by the
         operation, or ``None`` when the stack is empty.
         """
+        _unless_editing("filtering")  # the dock's Undo and Redo are held as well while FILTERING is rearranged
         svc = self._app_attribute("history_manager")
         action = getattr(svc, direction, None) if svc is not None else None
         peek = getattr(svc, 'peek_' + direction) if callable(getattr(type(svc), 'peek_' + direction, None)) else None

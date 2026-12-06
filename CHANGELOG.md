@@ -100,6 +100,18 @@ All notable changes to FilterMate will be documented in this file.
   Two errors are gone: the menu of the source row while it is lent to EXPLORING (`KeyError: None`), and a drag
   over a tab that was created again (`RuntimeError`, the insertion line deleted with its page).
   `tests/qgis_headless/check_layout_keyboard.py` holds it in QGIS 3.22, LTR and latest.
+- What holds while a panel is being edited (audit of 2026-12-06, E3 and E4):
+  - the buttons the session holds stay disabled whatever the dock does meanwhile: enabling every widget, the
+    Unfilter menu after a filter changed, Compare after a pin, the Filter button after a task made them available
+    again in the middle of a session. Done gives them the state their own rules give then (Compare too), not the
+    one kept when the session started.
+  - the filters and exports of scripts, Processing, REST, MCP and the agent wait while the panel they act for is
+    edited (FILTERING for a filter, an Unfilter, a favourite, Undo and Redo of the dock history; EXPORTING for an
+    export), and say why; a custom tab runs while FILTERING is edited, as its own buttons do. The favourites of the
+    title bar wait while FILTERING is edited.
+  - the agent leaves the custom tabs alone during any session (Discard put them back as they were, its Undo took
+    back what the agent did), and the undo of a turn leaves them as they are instead of closing the session.
+  `tests/qgis_headless/check_layout_guards.py` holds it in QGIS LTR and latest.
 
 ## [5.1.4] - 2026-11-30
 

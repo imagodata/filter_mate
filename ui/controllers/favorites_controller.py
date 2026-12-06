@@ -312,6 +312,12 @@ class FavoritesController(BaseController):
         if not self._favorites_service:
             return False
 
+        # FILTERING being rearranged holds its Filter, Undo and Unfilter: a favorite filters as they do, it waits too.
+        editor = getattr(getattr(self, 'dockwidget', None), '_fm_layout_editor', None)
+        if editor is not None and editor.is_editing('filtering') is True:
+            logger.info(f"Favorite {favorite_id} not applied: the layout of FILTERING is being edited")
+            return False
+
         try:
             favorite = self._favorites_service.get_favorite(favorite_id)
         except FavoritesNotInitialized as e:

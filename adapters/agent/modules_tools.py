@@ -4,6 +4,9 @@ from ...core.modules import kinds, model
 from ...core.modules.errors import WidgetError
 from ..modules import rows, runner, store
 
+EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
+                   "editing the layout. Nothing was changed; try again later.")
+
 
 def summary(modules, share_values=True):
     return [dict(id=tab["id"], title=tab["title"], place=tab["place"], rows=[
@@ -40,6 +43,10 @@ class ModuleTools:
             raise ToolFailure(result.error)
 
     def run(self, name, arguments, share_values=True):
+        editor = getattr(self.dock, "_fm_layout_editor", None)
+        if editor is not None and editor.editing is True:
+            # Any session: its Discard puts the custom tabs back as they were, and its Undo would take this change.
+            raise ToolFailure(EDITING_REFUSAL)
         modules = store.read_modules()
         if not store.writable():
             raise ToolFailure("This project uses a newer custom tab format.")
