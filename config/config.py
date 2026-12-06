@@ -863,7 +863,7 @@ def init_env_vars():
             config_dirty = True
     github_page_val = _get_option_value(options.get("GITHUB_PAGE"), "")
     if not github_page_val.endswith("index.html"):
-        _set_option_value(options, "GITHUB_PAGE", "https://imagodata.github.io/filter_mate/index.html")
+        _set_option_value(options, "GITHUB_PAGE", "https://filtermate.cloud/index.html")
         config_dirty = True
 
     # Update APP_SQLITE_PATH in config if needed

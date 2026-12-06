@@ -116,7 +116,7 @@
       }
     },
     "paths": {
-      "github_page": "https://imagodata.github.io/filter_mate/",
+      "github_page": "https://filtermate.cloud/",
       "github_repo": "https://github.com/imagodata/filter_mate/",
       "plugin_repo": "https://plugins.qgis.org/plugins/filter_mate/",
       "sqlite_storage": ""
