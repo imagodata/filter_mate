@@ -19,6 +19,7 @@ ZOOM = 'pushButton_exploring_zoom'
 SELECTING = 'pushButton_checkable_exploring_selecting'  # sync (vector), preview (raster, point cloud)
 IDENTIFY = 'pushButton_exploring_identify'  # identify (vector), the class pipette (point cloud)
 RESET = 'pushButton_exploring_reset_layer_properties'
+STREAM_COPY = 'pushButton_exploring_stream_copy'
 
 BUTTONS: Dict[str, Dict[str, str]] = {
     tools.VECTOR: {
@@ -51,6 +52,45 @@ BUTTONS: Dict[str, Dict[str, str]] = {
         'reset': RESET,
     },
 }
+
+# These commands start in More tools and can also be pinned to the rail by a project.
+VECTOR_SHORTCUTS = {
+    'rectangle': 'pushButton_exploring_vector_rectangle',
+    'polygon': 'pushButton_exploring_vector_polygon',
+    'freehand': 'pushButton_exploring_vector_freehand',
+    'radius': 'pushButton_exploring_vector_radius',
+    'select_expression': 'pushButton_exploring_vector_select_expression',
+    'invert_selection': 'pushButton_exploring_vector_invert_selection',
+    'clear_selection': 'pushButton_exploring_vector_clear_selection',
+    'selection_table': 'pushButton_exploring_vector_selection_table',
+}
+SHORTCUTS = {
+    tools.VECTOR: {'reset': RESET, **VECTOR_SHORTCUTS},
+    tools.RASTER: {'reset': RESET, 'zone': 'pushButton_checkable_exploring_raster_zone',
+                   'clear_zone': 'pushButton_exploring_raster_clear_zone'},
+    tools.POINT_CLOUD: {'reset': RESET, 'profile': 'pushButton_exploring_point_cloud_profile',
+                        'view_3d': 'pushButton_exploring_point_cloud_3d'},
+}
+LAYOUT_BUTTONS = {kind: {**BUTTONS[kind], **SHORTCUTS[kind], 'stream_copy': STREAM_COPY} for kind in tools.KINDS}
+
+
+def usual_order(kind):
+    """The names of ``LAYOUT_BUTTONS[kind]`` as the rail lines them up when no order is saved.
+
+    The order of the rail itself (``rail_rank``): the commands of More tools and the local copy stand just above
+    More, Reset under it. The order of the table is not that one: taken for it, a button dropped where the
+    table already had it was not moved, and writing the order moved buttons nobody had touched.
+    """
+    from ..layout.mockup_layout import rail_rank
+    names = list(LAYOUT_BUTTONS.get(kind, ()))
+    return [names[index] for index in rail_rank([LAYOUT_BUTTONS[kind][name] for name in names])]
+
+
+def layout_hidden(kind, hidden, shortcuts=()):
+    """Keep the saved visibility of the established rail and require an explicit pin for shortcuts."""
+    optional = SHORTCUTS.get(kind, {}).keys()
+    return frozenset((set(hidden) - optional) | (optional - set(shortcuts)))
+
 
 # The buttons that start a tool on the map: when the button goes, the tool is put down (a tool on the map with no
 # button to show it, nor to put it off, would stay on the map unseen). The other toggles (sync, follow, link,
@@ -121,4 +161,18 @@ def project_labels(kind: str) -> Dict[str, str]:
     """The common edit command can recover every button, including the 'more' menu."""
     words = labels(kind)
     words["more"] = re.sub(r"\s*[(（].*?[)）]", "", words.get("more", ""))
+    translate = QCoreApplication.translate
+    context = "CoverageDockExtras"
+    if kind == tools.VECTOR:
+        words.update(rectangle=translate(context, "Rectangle"), polygon=translate(context, "Polygon"),
+                     freehand=translate(context, "Freehand"), radius=translate(context, "Radius"),
+                     select_expression=translate(context, "Select by expression…"),
+                     invert_selection=translate(context, "Invert the selection"),
+                     clear_selection=translate(context, "Clear the selection"),
+                     selection_table=translate(context, "Attribute table of the selection"))
+    elif kind == tools.RASTER:
+        words.update(zone=translate(context, "Zone"), clear_zone=translate(context, "Clear the zone"))
+    elif kind == tools.POINT_CLOUD:
+        words.update(profile=translate(context, "Elevation profile"), view_3d=translate(context, "3D view"))
+    words['stream_copy'] = translate(context, "Local copy")
     return words

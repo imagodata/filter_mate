@@ -11,6 +11,7 @@ from ...core.modules.errors import WidgetError
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
 from ..widgets.module_tab import ModuleTab
+from ..widgets.section_rail import RAIL_HEIGHT
 
 
 def _tr(text):
@@ -53,7 +54,7 @@ class ModulesController(QObject):
         dock._fm_sections.on_reordered = self.reorder
         self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Create tab"))
         self.create_button.setObjectName("pushButton_module_create")
-        self.create_button.setFixedWidth(30)
+        self.create_button.setFixedSize(RAIL_HEIGHT, RAIL_HEIGHT)
         self.create_button.clicked.connect(lambda: self.edit_module())
         self.reload()
         self._status_timer = QTimer(self)

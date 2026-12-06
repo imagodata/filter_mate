@@ -73,9 +73,9 @@ def idle():
 
 def widget_ux(dock, editor, controller):
     """Exercise the editor forms, icons and shared task surface with real QGIS/Qt."""
-    from filter_mate.core.domain.exploring_tools import DEFAULT_HIDDEN, tools_of
+    from filter_mate.core.domain.exploring_tools import DEFAULT_HIDDEN
     from filter_mate.ui.dialogs.module_editor import WidgetEditor
-    from filter_mate.ui.controllers.exploring_tool_choice import tool_icon
+    from filter_mate.ui.controllers.exploring_tool_choice import LAYOUT_BUTTONS, SHORTCUTS, tool_icon, usual_order
 
     isolated = QgsProject()
     for name in ("Source", "Target A", "Target B"):
@@ -113,17 +113,19 @@ def widget_ux(dock, editor, controller):
     dialog = editor.show_exploring_tools()
     for kind in DEFAULT_HIDDEN:
         editor._tool_kind.setCurrentIndex(editor._tool_kind.findData(kind))
+        order = tuple(LAYOUT_BUTTONS[kind])
         for dark in (False, True):
-            icons = [tool_icon(kind, key, dark) for key in tools_of(kind)]
+            icons = [tool_icon(kind, key, dark) for key in order]
             check(f"{kind} icons exist for every tool in {'dark' if dark else 'light'} mode",
                   all(icon is not None and not icon.isNull() for icon in icons))
         check(f"{kind} chooser has every icon even while another rail is active",
               all(not editor._tool_list.item(n).icon().isNull() for n in range(editor._tool_list.count())))
-        editor.set_exploring_tools(kind, tools_of(kind), reversed(tools_of(kind)))
+        editor.set_exploring_tools(kind, order, reversed(order), shortcuts=SHORTCUTS[kind])
         editor._default_tools()
         check(f"{kind} Reset restores the compact default and standard order",
               editor.exploring_hidden(kind) == frozenset(DEFAULT_HIDDEN[kind])
-              and tuple(editor.exploring_order(kind)) == tools_of(kind))
+              and SHORTCUTS[kind].keys() <= editor.exploring_layout_hidden(kind)
+              and list(editor.exploring_order(kind)) == usual_order(kind))
     dialog.grab().save(str(WORK / "exploring-tools.png"))
     editor.abandon()
     panel_visual_checks(dock, editor, controller)
@@ -192,8 +194,11 @@ def linked_panel_checks(dock, source):
           and settings(controller.modules()[-2]) == stamp)
     first._views[first.widgets()[0]["id"]][3].setCollapsed(False)
     editor.begin_panel(first.host_id())
+    # The bar of the session is pinned to the viewport that scrolls the panel, the inspector laid out in the panel.
     check("editing is local to one panel", not a.isEnabled() and b.isEnabled()
-          and editor.toolbar.parentWidget() is first and editor.inspector.parentWidget() is first)
+          and editor.toolbar.parentWidget() in (first, first.parentWidget())
+          and editor.inspector.parentWidget() is first,
+          (a.isEnabled(), b.isEnabled(), editor.toolbar.parentWidget(), editor.inspector.parentWidget()))
     b.options.buffer.setValue(250)
     b.flush()
     dock._fm_sections._on_dropped_in(second.host_id(), 0, "top")
@@ -252,7 +257,8 @@ def panel_visual_checks(dock, editor, controller):
         QTest.qWait(200)
         check(f"{theme} editing commands have icons", all(not button.icon().isNull() for button in (
             editor.toggle, editor.undo_button, editor.redo_button, editor.finish_button)))
-        check(f"{theme} layout toggle keeps the title bar footprint", editor.toggle.height() <= 24)
+        check(f"{theme} layout toggle keeps the title bar footprint", editor.toggle.height() <= 24,
+              (editor.toggle.size(), editor.toggle.minimumSize()))
         check(f"{theme} editing toolbar fits the requested narrow width", dock.width() <= 400)
         dock.grab().save(str(WORK / ("layout-edit-" + theme + ".png")))
     dock._theme_manager.set_theme("default")
@@ -305,7 +311,7 @@ def main():
     sections, panels = dock._fm_sections, dock._fm_panels
     from filter_mate.core.modules import kinds, model
     from filter_mate.adapters.modules import layout_store
-    from filter_mate.ui.controllers.exploring_tool_choice import BUTTONS
+    from filter_mate.ui.controllers.exploring_tool_choice import BUTTONS, LAYOUT_BUTTONS, SHORTCUTS
 
     iface.actionPan().trigger()
     pan = iface.mapCanvas().mapTool()
@@ -388,22 +394,23 @@ def main():
     iface.setActiveLayer(source)
     require("vector rail ready", until(lambda: dock._controller_integration.coverage_controller.rail().rail_kind() == "vector"))
     editor.begin()
-    editor.set_exploring_tools("vector", [])  # This cleanup scenario explicitly starts with every tool visible.
+    editor.set_exploring_tools("vector", [], shortcuts=("rectangle",))
     editor.finish()
-    zone = dock._controller_integration.coverage_controller.rail()._tool_button(BUTTONS["vector"]["zone"])
-    zone.setChecked(True)
+    rectangle = dock._controller_integration.coverage_controller.rail()._tool_button(LAYOUT_BUTTONS["vector"]["rectangle"])
+    iface.actionPan().trigger()
+    before_tool = iface.mapCanvas().mapTool()
+    rectangle.click()
     tool = iface.mapCanvas().mapTool()
-    require("vector interactive tool starts", zone.isChecked() and tool is not None)
+    require("vector selection shortcut starts the native map tool", tool is not None and tool is not before_tool)
     link = dock.pushButton_checkable_exploring_linking_widgets
     follow = dock.pushButton_checkable_exploring_tracking
     modes = link.isChecked(), follow.isChecked()
     editor.begin()
-    editor.set_exploring_tools("vector", ["zone", "link", "follow", "more"], ["reset", "zoom"])
-    check("hiding a map tool really releases it", zone.isHidden() and not zone.isChecked()
-          and iface.mapCanvas().mapTool() is not tool)
+    editor.set_exploring_tools("vector", ["link", "follow", "more"], ["reset", "zoom"], shortcuts=())
+    check("hiding a map shortcut releases it", rectangle.isHidden() and iface.mapCanvas().mapTool() is before_tool)
     check("hidden vector modes retain their states", (link.isChecked(), follow.isChecked()) == modes)
     editor.abandon()
-    check("discard restores vector button visibility", not zone.isHidden())
+    check("discard restores vector button visibility", not rectangle.isHidden())
 
     raster = QgsRasterLayer(manifest["dem"], "dem", "gdal")
     from qgis.core import QgsPointCloudLayer, QgsProviderRegistry
@@ -419,7 +426,7 @@ def main():
         rail = coverage.rail()
         from filter_mate.core.domain.exploring_tools import DEFAULT_HIDDEN, tools_of
         expected = [name for name in tools_of(kind) if name not in DEFAULT_HIDDEN[kind]]
-        visible = [name for name in tools_of(kind) if not rail._tool_button(BUTTONS[kind][name]).isHidden()]
+        visible = [key for key, name in LAYOUT_BUTTONS[kind].items() if not rail._tool_button(name).isHidden()]
         check(f"{kind} default rail has five tools plus More in the agreed order", visible == expected, visible)
         check(f"{kind} object detector is visible", not rail._tool_button(BUTTONS[kind]["detector" if kind == "raster" else "object"]).isHidden())
         menus = []
@@ -439,9 +446,12 @@ def main():
             for menu in menus:
                 menu.deleteLater()
         editor.begin()
-        editor.set_exploring_tools(kind, ["zoom", "more"], ["reset", "zoom"])
+        shortcut = "zone" if kind == "raster" else "profile"
+        editor.set_exploring_tools(kind, ["zoom", "more"], [shortcut, "reset", "zoom"], shortcuts=("reset", shortcut))
         check(f"{kind} project visibility reaches the real buttons", all(coverage.rail()._tool_button(BUTTONS[kind][name]).isHidden()
               for name in ("zoom", "more")))
+        check(f"{kind} optional commands can move onto the real rail", all(not rail._tool_button(SHORTCUTS[kind][key]).isHidden()
+              for key in ("reset", shortcut)))
         editor.finish()
 
     require("business tasks settle before persistence", until(idle))

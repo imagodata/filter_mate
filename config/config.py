@@ -302,6 +302,28 @@ def _migrate_config(config_data, default_data):
             user_dock["SECTION_HEIGHT"] = "fill"
             dirty = True
 
+    # 0d) The rails of EXPLORING show the same number of tools for the three kinds of layer by default (five
+    # and More tools). A configuration written while every tool was shown by default holds an empty list,
+    # chosen or not, and its raster and point cloud rails are longer than the vector one: an empty list takes
+    # the default once. A list that names a tool is a choice and is kept. The merge below adds the marker, so
+    # a list the user empties afterwards (every tool shown) is kept too.
+    if (isinstance(user_dock, dict) and isinstance(default_dock, dict)
+            and "EXPLORING_TOOLS_EQUAL_BY_DEFAULT" in default_dock
+            and "EXPLORING_TOOLS_EQUAL_BY_DEFAULT" not in user_dock):
+        user_tools, default_tools = user_dock.get("EXPLORING_TOOLS"), default_dock.get("EXPLORING_TOOLS")
+        if isinstance(user_tools, dict) and isinstance(default_tools, dict):
+            for key, reference in default_tools.items():
+                wanted = reference.get("value") if isinstance(reference, dict) else None
+                if not key.endswith("_hidden") or not isinstance(wanted, str) or not wanted.strip():
+                    continue
+                leaf = user_tools.get(key)
+                if isinstance(leaf, dict) and isinstance(leaf.get("value"), str) and not leaf["value"].strip():
+                    leaf["value"] = wanted
+                    dirty = True
+                elif isinstance(leaf, str) and not leaf.strip():
+                    user_tools[key] = wanted
+                    dirty = True
+
     # 1) Merge new keys from default into user config (recursive, non-destructive)
     if _merge_missing_keys(config_data, default_data):
         dirty = True

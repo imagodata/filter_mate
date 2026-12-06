@@ -32,7 +32,8 @@ def main(work):
     sys.path.insert(0, str(root.parent))
     tested_sources = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in (
         "ui/controllers/layout_editor.py", "ui/controllers/modules_controller.py",
-        "ui/controllers/widgets_driver.py", "ui/layout/widget_rows.py",
+        "ui/controllers/widgets_driver.py", "ui/layout/widget_rows.py", "ui/layout/exploring_layout.py",
+        "ui/controllers/coverage_dock_extras.py", "ui/controllers/exploring_tool_choice.py", "ui/styles/mockup_design.py",
         "core/modules/panel_layout.py", "adapters/modules/layout_store.py")}
 
     from qgis.core import Qgis, QgsApplication, QgsProject, QgsProperty, QgsPropertyDefinition, QgsVectorLayer
@@ -53,6 +54,7 @@ def main(work):
 
     from filter_mate.adapters.modules import layout_store, store
     from filter_mate.core.modules import kinds, model
+    from filter_mate.ui.controllers.exploring_tool_choice import LAYOUT_BUTTONS, SHORTCUTS
     from filter_mate.ui.controllers.layout_editor import LayoutEditor
     from filter_mate.ui.controllers.modules_controller import ModulesController
     from filter_mate.ui.controllers.widgets_driver import install_widgets_driver
@@ -185,7 +187,19 @@ def main(work):
     check("layout operations leave values, subset and selection untouched", not value_events and not subset_events
           and source.subsetString() == subset and source.selectedFeatureIds() == selection and not tasks)
     for kind in ("vector", "raster", "point_cloud"):
-        editor.set_exploring_tools(kind, ["zoom", "more"], ["reset", "zoom"])
+        shortcut = {"vector": "polygon", "raster": "zone", "point_cloud": "profile"}[kind]
+        editor.set_exploring_tools(kind, ["zoom", "more"], [shortcut, "reset", "zoom"], shortcuts=("reset", shortcut))
+    chooser = editor.show_exploring_tools()
+    for kind, shortcut in (("vector", "polygon"), ("raster", "zone"), ("point_cloud", "profile")):
+        editor._tool_kind.setCurrentIndex(editor._tool_kind.findData(kind))
+        items = {editor._tool_list.item(i).data(Qt.ItemDataRole.UserRole): editor._tool_list.item(i)
+                 for i in range(editor._tool_list.count())}
+        visible_shortcuts = {key for key in SHORTCUTS[kind] if items[key].checkState() == Qt.CheckState.Checked}
+        check(f"{kind} chooser shows all commands and the saved checks", set(items) == set(LAYOUT_BUTTONS[kind])
+              and all(not item.icon().isNull() for item in items.values()) and visible_shortcuts == {"reset", shortcut})
+    chooser.close()
+    group_order = editor.exploring_group_order("vector")[::-1]
+    editor.set_exploring_groups("vector", group_order)
     editor.finish()
     spin.setValue(40)
     check("native value signal still connected after reparent", value_events == [40])
@@ -209,6 +223,13 @@ def main(work):
     pump()
     check("project reload restores native identity and placement", reloaded and editor.rows["filtering.buffer"].button is button
           and editor.host_of("filtering.buffer") == "module_m1" and not editor.editing)
+    groups = dock.verticalLayout_exploring_tabs_content
+    check("project reload restores the reordered Exploring group boxes", editor.exploring_group_order("vector") == group_order
+          and [groups.itemAt(i).widget().objectName() for i in range(groups.count())
+               if groups.itemAt(i).widget() is not None] == group_order)
+    check("project reload restores each set of Exploring shortcuts in order",
+          all(editor.exploring_order(kind)[0] == shortcut and set(editor.exploring_shortcuts(kind)) == {"reset", shortcut}
+              for kind, shortcut in (("vector", "polygon"), ("raster", "zone"), ("point_cloud", "profile"))))
     project.clear()
     pump()
     check("empty project has independent layout and history", editor.host_of("filtering.buffer") == "filtering"

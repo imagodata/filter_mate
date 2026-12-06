@@ -598,10 +598,9 @@ def test_the_tools_are_asked_one_card_a_kind_with_the_buttons_shown_ticked(world
     assert [option.label for option in vector.options] == [
         "Zoom to the selected features", "Keep the map selection and the widgets in sync",
         "Identify the selected features", "Follow the features on the map",
-        "Link the single and multiple selections", "Reset the layer properties"]
+        "Link the single and multiple selections"]  # Reset is in More tools: a project pins it, not the setup
     assert [{option.label for option in question.options if not option.selected} for question in questions[:3]] == [
-        {"Reset the layer properties"}, {"Similar objects", "Reset the raster selection"},
-        {"Zone", "Reset the point cloud criteria"}]
+        set(), {"Similar objects"}, {"Zone"}]
     assert "right-click" in vector.question.lower()
 
 

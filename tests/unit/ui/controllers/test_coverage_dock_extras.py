@@ -785,6 +785,12 @@ class RailButton:
     def setVisible(self, visible):
         self.visible = bool(visible)
 
+    def isHidden(self):
+        return not self.visible
+
+    def setEnabled(self, enabled):
+        self.enabled = bool(enabled)
+
     def setToolTip(self, text):
         self.tooltip = text
 
@@ -809,11 +815,11 @@ def _config(**hidden):
 def rail(dock_extras):
     """The rail of the dock as the three kinds of layer show it: every button of the table, on the dock or in the
     tools of the additions, all shown."""
-    from fm_cov_extras_test.ui.controllers.exploring_tool_choice import BUTTONS
+    from fm_cov_extras_test.ui.controllers.exploring_tool_choice import BUTTONS, LAYOUT_BUTTONS
     dock = dock_extras.dock
     dock.tr = lambda text: text
     dock.dockwidget.CONFIG_DATA = _config()
-    names = {name for table in BUTTONS.values() for name in table.values()}
+    names = {name for table in LAYOUT_BUTTONS.values() for name in table.values()}
     buttons = {name: RailButton() for name in sorted(names)}
     shared = {name for name in names if name in (
         "pushButton_exploring_zoom", "pushButton_checkable_exploring_selecting", "pushButton_exploring_identify",
@@ -826,7 +832,7 @@ def rail(dock_extras):
 
 
 def _hidden_keys(rail, kind):
-    return {key for key, name in rail.table[kind].items() if not rail.buttons[name].visible}
+    return {key for key, name in rail.table[kind].items() if key != "reset" and not rail.buttons[name].visible}
 
 
 class TestToolChoiceTable:
@@ -865,11 +871,50 @@ class TestToolChoiceTable:
 
 
 class TestApplyToolChoice:
+    @pytest.mark.parametrize("kind", ["vector", "raster", "point_cloud"])
+    def test_only_one_more_button_is_visible_and_reset_is_in_its_menu(self, rail, kind):
+        rail.dock._rail_kind = kind
+        rail.dock.apply_tool_choice()
+        assert rail.buttons[rail.table[kind]['more']].visible
+        assert not rail.buttons[rail.table[kind]['reset']].visible
+
     def test_nothing_hidden_by_default_shows_every_button(self, rail):
         for kind in ("vector", "raster", "point_cloud"):
             rail.dock._rail_kind = kind
             rail.dock.apply_tool_choice()
             assert _hidden_keys(rail, kind) == set()
+
+    @pytest.mark.parametrize("kind, shortcut", [("vector", "polygon"), ("raster", "zone"), ("point_cloud", "profile")])
+    def test_only_project_pins_show_optional_shortcuts(self, rail, kind, shortcut):
+        from fm_cov_extras_test.ui.controllers.exploring_tool_choice import LAYOUT_BUTTONS, SHORTCUTS
+        rail.dock._rail_kind = kind
+        pin = rail.buttons[LAYOUT_BUTTONS[kind][shortcut]]
+        rail.dock.apply_tool_choice()
+        assert all(rail.buttons[name].isHidden() for name in SHORTCUTS[kind].values())
+        rail.dock.dockwidget._fm_layout_editor = types.SimpleNamespace(
+            exploring_hidden=lambda _kind: frozenset(), exploring_shortcuts=lambda _kind: (shortcut, "reset"))
+        rail.dock.apply_tool_choice()
+        assert not pin.isHidden() and not rail.buttons[rail.table[kind]["reset"]].isHidden()
+        assert rail.buttons[rail.table[kind]["more"]].visible
+
+    def test_the_rail_is_not_driven_while_the_layout_of_exploring_is_edited(self, rail):
+        """Its buttons are the handles of the session: enabled, and a driver must not run them."""
+        rail.dock._rail_kind = "vector"
+        rail.dock.apply_tool_choice()
+        for button in rail.buttons.values():
+            button.isEnabled = lambda: True
+        assert rail.dock.tool_states()["zoom"][0] == "press"
+        editing = []
+        rail.dock.dockwidget._fm_layout_editor = types.SimpleNamespace(
+            exploring_hidden=lambda _kind: None, exploring_shortcuts=lambda _kind: (),
+            is_editing=lambda host: bool(editing) and host == "exploring")
+        assert rail.dock.tool_states()["zoom"][0] == "press"
+        editing.append(True)
+        states = rail.dock.tool_states()
+        assert states and all(state == "unavailable" and why for state, why in states.values()), states
+        assert rail.dock.click_tool("zoom") is False
+        rail.dock.dockwidget.isVisible = lambda: False  # a session nobody sees holds nothing
+        assert rail.dock.tool_states()["zoom"][0] == "press"
 
     @pytest.mark.parametrize("kind, text, hidden", [
         ("vector", "zoom, identify", {"zoom", "identify"}),
@@ -887,6 +932,18 @@ class TestApplyToolChoice:
         rail.dock._rail_kind = "vector"
         rail.dock.apply_tool_choice()
         assert _hidden_keys(rail, "vector") == {"zoom"}
+
+    def test_local_copy_stays_contextual_and_can_be_hidden_by_the_project(self, rail):
+        button = rail.buttons[extras.STREAM_COPY_BUTTON]
+        rail.dock.apply_tool_choice()
+        assert button.isHidden()
+        rail.dock._stream_copy_state = 'copy'
+        rail.dock.apply_tool_choice()
+        assert not button.isHidden()
+        rail.dock.dockwidget._fm_layout_editor = types.SimpleNamespace(
+            exploring_hidden=lambda _kind: frozenset({"stream_copy"}), exploring_shortcuts=lambda _kind: ())
+        rail.dock.apply_tool_choice()
+        assert button.isHidden()
 
     def test_a_setting_that_cannot_be_read_hides_nothing(self, rail):
         for config in ({}, None, {"APP": 3}, _config(vector=7), _config(vector=["zoom"]), _config(vector="nothing, here")):
@@ -1203,6 +1260,8 @@ class TestTheMenuOfTheRail:
                 action.setEnabled = lambda on: setattr(action, "enabled", on)
                 action.setCheckable = lambda on: setattr(action, "checkable", on)
                 action.setChecked = lambda on: setattr(action, "checked", on)
+                action.setObjectName = lambda name: setattr(action, "name", name)
+                action.setIcon = lambda icon: setattr(action, "icon", icon)
                 self.actions.append(action)
                 return action
 
@@ -1238,4 +1297,36 @@ class TestTheMenuOfTheRail:
         rail.dock._show_tool_choice_menu(FakeRail(), (0, 0))
         boxes = [a for a in menus.made[0].actions if a != "-" and a.checkable]
         locked = [a for a in boxes if not a.enabled]
-        assert len(boxes) == 7 and len(locked) == 1 and locked[0].checked
+        # Reset is not offered there: it is in More tools, and only the layout of a project pins it to the rail.
+        assert len(boxes) == 6 and len(locked) == 1 and locked[0].checked
+
+    @pytest.mark.parametrize("kind", ["vector", "raster", "point_cloud"])
+    def test_reset_in_the_menu_runs_the_original_kind_handler(self, rail, menus, kind):
+        rail.dock._rail_kind = kind
+        original = rail.buttons[rail.table[kind]['reset']]
+        original.isEnabled = lambda: True
+        original.click = MagicMock()
+        menu = menus()
+        rail.dock._append_reset_action(menu)
+        assert len(menu.actions) == 2 and menu.actions[0] == '-'
+        action = menu.actions[1]
+        assert action.enabled and len(action.triggered.slots) == 1 and action.name == 'action_exploring_reset'
+        action.triggered.slots[0](False)
+        original.click.assert_called_once_with()
+
+    def test_reset_is_in_the_menu_whatever_the_setting_of_the_workstation(self, rail, menus):
+        rail.dock._rail_kind = 'vector'
+        rail.buttons[rail.table['vector']['reset']].isEnabled = lambda: True
+        for text in ('reset', ''):
+            rail.dock.dockwidget.CONFIG_DATA = _config(vector=text)
+            menu = menus()
+            rail.dock._append_reset_action(menu)
+            assert len(menu.actions) == 2, text
+
+    def test_reset_pinned_to_the_rail_is_not_in_the_menu_too(self, rail, menus):
+        rail.dock._rail_kind = 'vector'
+        rail.dock.dockwidget._fm_layout_editor = types.SimpleNamespace(
+            exploring_hidden=lambda _kind: frozenset(), exploring_shortcuts=lambda _kind: ('reset',))
+        menu = menus()
+        rail.dock._append_reset_action(menu)
+        assert not menu.actions

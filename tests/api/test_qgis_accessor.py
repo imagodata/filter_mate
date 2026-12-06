@@ -795,6 +795,32 @@ class TestPanelOptions:
             with pytest.raises(FilterRejected, match="Open the FilterMate panel first"):
                 call()
 
+    def test_a_panel_the_user_rearranges_is_busy_not_a_wrong_request(self, public_api, monkeypatch):
+        """A client tries again after 503; after 400 it takes its request for a wrong one."""
+        from filtermate_api import qgis_accessor
+        from filtermate_api.accessor import FilterRejected
+        from filtermate_api.main_thread import QGISBusy
+
+        class Rearranging(ValueError):
+            busy = True
+
+        def set_exploring(_dock, **_asked):
+            raise Rearranging("The user is rearranging the EXPLORING panel of FilterMate.")
+
+        def set_layer_options(_dock, _layers):
+            raise ValueError("communes: unknown field")
+
+        module = _operations(set_exploring=set_exploring, set_layer_options=set_layer_options)
+        monkeypatch.setattr(qgis_accessor, "_plugin_module", lambda name: module)
+        monkeypatch.setattr(qgis_accessor, "_refuse_protected", lambda *_args: None)
+        monkeypatch.setattr(qgis_accessor, "run_on_main_thread", lambda call: call())
+        accessor = QGISFilterMateAccessor(public_api=public_api, plugin=types.SimpleNamespace(
+            app=types.SimpleNamespace(dockwidget=types.SimpleNamespace(widgets_initialized=True))))
+        with pytest.raises(QGISBusy, match="rearranging the EXPLORING panel"):
+            accessor.set_exploring(press=["zoom"])
+        with pytest.raises(FilterRejected, match="unknown field"):
+            accessor.set_layer_options([{"layer": "communes"}])
+
     def test_they_go_to_the_panel_module_with_the_dock(self, public_api, monkeypatch):
         dock = types.SimpleNamespace(widgets_initialized=True)
         accessor = QGISFilterMateAccessor(public_api=public_api, plugin=types.SimpleNamespace(

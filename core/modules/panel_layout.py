@@ -8,6 +8,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
 VERSION = 1
 MAX_ITEMS = 512
 MAX_TEXT = 256
+_EXPLORING_KINDS = ("vector", "raster", "point_cloud")
 
 
 class LayoutError(ValueError):
@@ -53,9 +54,17 @@ def clean(value: Any) -> dict:
             seen.update(out["rows"][host])
     exploring = value.get("exploring")
     if isinstance(exploring, dict):
-        out["exploring"] = {kind: {"order": _names(settings.get("order")), "hidden": _names(settings.get("hidden"))}
-                            for kind, settings in exploring.items()
-                            if kind in ("vector", "raster", "point_cloud") and isinstance(settings, dict)}
+        out["exploring"] = {}
+        for kind, settings in exploring.items():
+            if kind in _EXPLORING_KINDS and isinstance(settings, dict):
+                entry = {"order": _names(settings.get("order"))}
+                for key in ("hidden", "shortcuts"):
+                    if key in settings:
+                        entry[key] = _names(settings[key])
+                out["exploring"][kind] = entry
+    groups = value.get("groups")
+    if isinstance(groups, dict):
+        out["groups"] = {kind: _names(groups[kind]) for kind in _EXPLORING_KINDS if kind in groups}
     return out
 
 

@@ -382,9 +382,10 @@ def test_the_choices_offer_every_tool_and_show_five_by_default(values):
     for ask in _tools_step(values, ["rasters", "point_clouds"])[1]:
         kind = ask.key[len("tools_"):]
         assert ask.multi and "more" not in [choice.key for choice in ask.choices]
+        # Reset is in More tools: a project pins it to the rail, the setup does not ask about it.
         assert [choice.key for choice in ask.choices] == [name for name in wizard.exploring_tools.tools_of(kind)
-                                                         if name != "more"]
-        hidden = {name.strip() for name in values[TOOLS[kind]].split(',') if name.strip()}
+                                                         if name not in ("more", "reset")]
+        hidden = {name.strip() for name in values[TOOLS[kind]].split(',') if name.strip()} - {"reset"}
         assert {choice.key for choice in ask.choices if not choice.selected} == hidden
         assert sum(choice.selected for choice in ask.choices) == 5
 
@@ -447,3 +448,14 @@ def test_the_answers_are_checked_as_the_agent_checks_a_setting(settings, values)
     by_path = {row["path"]: row for row in rows}
     assert by_path[TOOLS["raster"]]["after"] == "preview, pipette, detector, similar, link, reset"
     assert all(by_path[path]["effect"] == "now" for path in TOOLS.values())
+
+
+def test_answering_the_tools_leaves_reset_as_the_setting_has_it(values):
+    """Reset is not asked: a setting that hides it keeps hiding it, one that does not is not made to."""
+    for text, kept in (("reset", "reset"), ("", "")):
+        current = dict(values, **{TOOLS["vector"]: text})
+        answers, questions = _tools_step(current, [])
+        shown = [choice.key for choice in questions[0].choices if choice.selected]
+        answers.record(wizard.EXPLORING, {questions[0].key: [name for name in shown if name != "zoom"]})
+        changes = {change["path"]: change["value"] for change in wizard.changes(current, answers)}
+        assert changes[TOOLS["vector"]] == ", ".join(name for name in ("zoom", kept) if name)

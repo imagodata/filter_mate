@@ -5,15 +5,16 @@ import copy
 import logging
 
 from qgis.core import QgsProject
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QContextMenuEvent, QCursor, QDrag
 from qgis.PyQt.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
+    QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QGroupBox, QHBoxLayout, QLabel,
     QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
 )
 
 from ...adapters.modules import layout_store
 from ...core.modules import panel_layout
+from ..layout.exploring_layout import GROUPS, ExploringDrag, arrange_groups
 from ..layout.section_registry import REGISTRY
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
 from ..widgets.module_rows_drag import ROW_MIME, RowDrag
@@ -48,23 +49,172 @@ def _policy_value(policy):
 logger = logging.getLogger("FilterMate")
 
 
+def _group_of(widget):
+    """The group box that can be ticked ``widget`` is a direct child of, None when it is in none."""
+    parent = widget.parentWidget()
+    return parent if isinstance(parent, QGroupBox) and parent.isCheckable() else None
+
+
+_GROUP_MARK = "widget_layout_group_mark"  # the child the guard gives a followed group box: never held
+
+
 class _FreezeGuard(QObject):
     """Holds the widgets of an edit session disabled while business code enables them (Unfilter, Compare, Filter).
 
     Such an enable is what that code wants once the session is over: it replaces the state kept at the freeze.
     A disable that follows goes unseen (the widget already is, Qt sends nothing): the action buttons get their
     state from their own rules when the session ends (``_rule_states``), a widget with no rule comes back enabled.
+
+    A group box that can be ticked rules what it holds: unticked, it disables its enabled children and clears
+    the attribute that says "disabled on purpose"; ticked, it enables those without that attribute. A held
+    widget has the attribute, so Qt passes it by, and the group is followed here instead. ``_ticked`` says, for
+    a held child of such a group that is to come back enabled, whether an untick of the group is still ahead of
+    it (True: unticked at the end, the group has it disabled) or behind it (False: enabled in a group that was
+    already unticked, as its fold button is, or a field the dock enabled there).
+
+    A tick is read from a child of the group made for it (``_GROUP_MARK``), hidden and never held: Qt enables it
+    at each tick, with or without the signals of the group (the raster and point cloud panels tick theirs with
+    the signals blocked).
     """
 
     def __init__(self, frozen, parent):
         super().__init__(parent)
         self._frozen = frozen
+        self._ticked = {}
+        self._groups = {}  # group box followed -> its mark
+
+    def hold(self, widget):
+        """Keep the state of ``widget`` and watch it; the caller disables it, again when it is held already."""
+        if widget in self._frozen:
+            self._enabled_unseen(widget)  # before the caller sets the attribute again
+            return
+        forced = widget.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled)
+        # Its own state, not the one it has from a disabled parent: put back as False, that one would keep it
+        # disabled once the parent is enabled again.
+        self._frozen[widget] = not forced
+        group = _group_of(widget)
+        if group is not None:
+            # Disabled without the attribute in an unticked group: the group did it, an untick is ahead of it
+            # again as soon as the group is ticked. Enabled there: the untick is behind it.
+            self._ticked[widget] = group.isChecked() or not widget.isEnabled()
+            self._follow(group)
+        widget.installEventFilter(self)
+
+    def _follow(self, group):
+        if group in self._groups:
+            return
+        mark = QWidget(group)
+        mark.setObjectName(_GROUP_MARK)
+        mark.setGeometry(0, 0, 0, 0)
+        mark.hide()
+        mark.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._as_its_group(mark, group)
+        mark.installEventFilter(self)
+        group.installEventFilter(self)
+        self._groups[group] = mark
+
+    @staticmethod
+    def _as_its_group(mark, group):
+        """``mark`` as Qt leaves a child of ``group``: disabled without the attribute when the group is unticked."""
+        if group.isChecked():
+            mark.setEnabled(True)
+        elif mark.isEnabled() or mark.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled):
+            mark.setEnabled(False)
+            mark.setAttribute(Qt.WidgetAttribute.WA_ForceDisabled, False)
+
+    @staticmethod
+    def is_mark(widget):
+        return widget.objectName() == _GROUP_MARK
+
+    def _ahead(self, group):
+        """What ``group`` holds enabled is disabled by its next untick, as Qt does to an enabled child."""
+        for widget in list(self._ticked):
+            try:
+                if widget.parentWidget() is group:
+                    self._ticked[widget] = True
+            except RuntimeError:  # deleted meanwhile
+                pass
+
+    def _enabled_unseen(self, widget):
+        """Take an enable Qt said nothing of: under a disabled parent it only clears the attribute a held
+        widget has. The widget is enabled as soon as that parent is, its group allowing."""
+        if not widget.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled):
+            self._frozen[widget] = True
+            if widget in self._ticked:
+                self._ticked[widget] = True
+
+    def release(self, widget):
+        """Give ``widget`` the state it would have had, had it not been held (RuntimeError: it was deleted)."""
+        enabled = self._frozen.pop(widget)
+        ticked = self._ticked.pop(widget, False)
+        if not widget.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled):
+            enabled = ticked = True  # as _enabled_unseen
+        if widget not in self._groups:  # a group that is followed keeps being so
+            widget.removeEventFilter(self)
+        group = _group_of(widget) if enabled and ticked else None
+        if group is not None and not group.isChecked():
+            # As Qt leaves it: disabled, without the attribute, so that ticking the group enables it.
+            widget.setEnabled(False)
+            widget.setAttribute(Qt.WidgetAttribute.WA_ForceDisabled, False)
+        else:
+            widget.setEnabled(enabled)
+
+    def forget_idle_groups(self):
+        """Stop following the groups that hold nothing held any more."""
+        used = set()
+        for widget in self._ticked:
+            try:
+                used.add(widget.parentWidget())
+            except RuntimeError:
+                pass
+        for group in [group for group in self._groups if group not in used]:
+            mark = self._groups.pop(group)
+            try:
+                mark.removeEventFilter(self)
+                mark.setParent(None)  # out of its group at once: nothing that lists its children meets it
+                mark.deleteLater()
+            except RuntimeError:  # deleted with its group
+                pass
+            try:
+                if group not in self._frozen:
+                    group.removeEventFilter(self)
+            except RuntimeError:
+                pass
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
-        if event.type() == QEvent.Type.EnabledChange and watched in self._frozen and watched.isEnabled():
+        if event.type() != QEvent.Type.EnabledChange or not watched.isEnabled():
+            return False
+        if watched in self._frozen:
             self._frozen[watched] = True
+            if watched in self._ticked:
+                group = _group_of(watched)
+                # Enabled in an unticked group: Qt leaves it so. In a ticked one: its untick will disable it.
+                self._ticked[watched] = group is not None and group.isChecked()
             watched.setEnabled(False)
+        elif self.is_mark(watched):
+            group = watched.parentWidget()
+            if group in self._groups:
+                if group.isChecked():
+                    self._ahead(group)  # ticked: Qt enabled what the group holds, the held ones excepted
+                else:
+                    self._as_its_group(watched, group)  # enabled by another hand: the next tick must show
+        if watched in self._groups and not watched.isChecked():
+            self._ahead(watched)  # an unticked group that comes back enabled disables what it holds again
         return False
+
+
+class _OrderList(QListWidget):
+    order_changed = pyqtSignal()
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.setDefaultDropAction(Qt.DropAction.MoveAction)
+
+    def dropEvent(self, event):  # noqa: N802
+        super().dropEvent(event)
+        if event.isAccepted():
+            QTimer.singleShot(0, self.order_changed.emit)
 
 
 class LayoutEditor(QObject):
@@ -89,6 +239,7 @@ class LayoutEditor(QObject):
         self._pending_drop = None
         self._frozen = {}
         self._rules_due = False
+        self._stops_due = False  # a refresh of the Tab stops is queued
         self._freeze_guard = _FreezeGuard(self._frozen, self)
         self._context = None
         self._save_error = ""
@@ -127,6 +278,7 @@ class LayoutEditor(QObject):
         self._follow_timer.setInterval(0)
         self._follow_timer.timeout.connect(self._follow_page)
         self._build_ui()
+        self._exploring_drag = ExploringDrag(self)
         self._theme_manager = getattr(dock, "_theme_manager", None)
         if self._theme_manager is not None:
             self._theme_manager.add_theme_changed_callback(self._theme_changed)
@@ -150,16 +302,21 @@ class LayoutEditor(QObject):
         self._set_editing(False)
 
     def _build_ui(self):
+        from ..layout.dock_chrome import TITLE_BUTTON
         bar = getattr(self.dock, "_fm_title_bar", None)
-        self.toggle = QPushButton(tr("Edit layout"), self.dock)
+        self.toggle = QPushButton(self.dock)
         self.toggle.setObjectName("pushButton_layout_edit")
         self.toggle.setCheckable(True)
+        self.toggle.setFixedSize(TITLE_BUTTON, TITLE_BUTTON)
+        self.toggle.setIconSize(QSize(14, 14))
+        self.toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self.toggle.setAccessibleName(tr("Edit panel layout"))
         self.toggle.setToolTip(tr("Edit panel layout"))
-        self.toggle.clicked.connect(lambda checked: self.begin_panel(self.active_panel()) if checked else self.finish())
+        self.toggle.clicked.connect(self.toggle_editing)
         if bar is not None:
             bar.hold(self.toggle)
-        self.toggle.hide()  # Editing belongs to a panel; title/shortcut compatibility keeps this object alive.
+        else:
+            self.dock.dockWidgetContents.layout().insertWidget(0, self.toggle, 0, Qt.AlignmentFlag.AlignRight)
         self.toolbar = QWidget(self.dock.dockWidgetContents)
         self.toolbar.setObjectName("widget_layout_edit_bar")
         # One line: the name of the session, then its buttons. On two, the bar took 66 px of a small dock.
@@ -171,6 +328,13 @@ class LayoutEditor(QObject):
         self.mode_label.setTextFormat(Qt.TextFormat.PlainText)
         self.mode_label.setWordWrap(True)
         row.addWidget(self.mode_label, 1)
+        self.exploring_button = QPushButton("EXPLORING…", self.toolbar)
+        self.exploring_button.setObjectName("pushButton_layout_exploring")
+        from .exploring_tool_choice import menu_title
+        self.exploring_button.setToolTip(menu_title())
+        self.exploring_button.setAccessibleName(menu_title())
+        self.exploring_button.clicked.connect(self.show_exploring_tools)
+        row.addWidget(self.exploring_button)
         self.undo_button = QPushButton(self.toolbar)
         self.redo_button = QPushButton(self.toolbar)
         self.abandon_button = QPushButton(tr("Discard"), self.toolbar)
@@ -209,24 +373,23 @@ class LayoutEditor(QObject):
 
     def _refresh_edit_icons(self):
         icons = getattr(self.dock, "_icon_manager", None)
-        if icons is None:
-            return
-        for button, name in ((self.toggle, "layout_edit.svg"), (self.undo_button, "undo.png"),
-                             (self.redo_button, "redo.png"), (self.finish_button, "layout_done.svg")):
-            icons.set_button_icon(button, name)
-        from ..styles.mockup_design import render_icon, TITLE_BADGE_TEXT, title_badge_colors
-        from ..layout.dock_chrome import TITLE_BUTTON
+        if icons is not None:
+            for button, name in ((self.undo_button, "undo.png"), (self.redo_button, "redo.png"),
+                                 (self.finish_button, "layout_done.svg")):
+                icons.set_button_icon(button, name)
+        from ..styles.mockup_design import render_icon, TITLE_BADGE_PRESSED, TITLE_BADGE_TEXT, title_badge_colors
         dark = bool(getattr(icons, "is_dark_mode", False))
         background, hover = title_badge_colors(dark)
         icon = render_icon("edit", False, TITLE_BADGE_TEXT)
         if icon is not None:
             self.toggle.setIcon(icon)
-        self.toggle.setFixedHeight(TITLE_BUTTON)
+        elif icons is not None:
+            icons.set_button_icon(self.toggle, "layout_edit.svg")
         self.toggle.setStyleSheet(
             "QPushButton { background: %s; color: %s; border: 1px solid transparent;"
-            " border-radius: 4px; padding: 0px 6px; min-height: 0px; max-height: 22px; font-size: 11px;"
-            " font-weight: normal; } QPushButton:hover, QPushButton:checked { background: %s;"
-            " border-color: %s; }" % (background, TITLE_BADGE_TEXT, hover, TITLE_BADGE_TEXT))
+            " border-radius: 4px; padding: 0px; } QPushButton:hover { background: %s; }"
+            " QPushButton:checked { background: %s; } QPushButton:checked, QPushButton:focus { border-color: %s; }"
+            % (background, TITLE_BADGE_TEXT, hover, TITLE_BADGE_PRESSED, TITLE_BADGE_TEXT))
 
     def _theme_changed(self, _theme):
         # Other theme callbacks rebuild button styles and icons; apply after they finish.
@@ -250,6 +413,66 @@ class LayoutEditor(QObject):
                 style_editor(dialog)
         if self._tool_dialog is not None:
             self._fill_tools()
+
+    def exploring_group_layout(self, kind):
+        if kind == "vector":
+            return getattr(self.dock, "verticalLayout_exploring_tabs_content", None)
+        page = self.dock._fm_sections._pages.get("exploring")
+        panel = page.findChild(QWidget, f"widget_{kind}_exploring_panel") if page is not None else None
+        return panel.layout() if panel is not None else None
+
+    def exploring_group_order(self, kind):
+        return panel_layout.ordered(self._state.get("groups", {}).get(kind, ()), GROUPS[kind])
+
+    def apply_exploring_groups(self):
+        for kind in GROUPS:
+            layout = self.exploring_group_layout(kind)
+            if layout is not None:
+                arrange_groups(layout, self.exploring_group_order(kind))
+
+    def exploring_panels_ready(self):
+        self.apply_exploring_groups()
+        if self.is_editing("exploring"):
+            self._freeze()
+
+    def exploring_kind(self):
+        coverage = getattr(getattr(self.dock, "_controller_integration", None), "coverage_controller", None)
+        rail = coverage.rail() if coverage is not None else None
+        return rail.rail_kind() if rail is not None else "vector"
+
+    def set_exploring_groups(self, kind, order):
+        if not self.is_editing("exploring") or kind not in GROUPS or self._busy():
+            return False
+        order = panel_layout.ordered(order, GROUPS[kind])
+        if order != self.exploring_group_order(kind):
+            state = copy.deepcopy(self._state)
+            state.setdefault("groups", {})[kind] = order
+            self._record(state)
+            self.apply_exploring_groups()
+        return True
+
+    def move_exploring_item(self, category, kind, name, before, visible):
+        if self.exploring_kind() != kind or not self.is_editing("exploring") or name not in visible or self._busy():
+            return False
+        target = [item for item in visible if item != name]
+        target.insert(target.index(before) if before in target else len(target), name)
+        if target == visible:
+            return False
+        if category == "groups":
+            order = self.exploring_group_order(kind)
+        else:
+            from .exploring_tool_choice import LAYOUT_BUTTONS
+            names = {button: key for key, button in LAYOUT_BUTTONS[kind].items()}
+            order = self.exploring_order(kind)
+            visible, target = [names[item] for item in visible], [names[item] for item in target]
+        replacements = iter(target)
+        order = [next(replacements) if item in visible else item for item in order]
+        if category == "groups":
+            return self.set_exploring_groups(kind, order)
+        moved = self._set_exploring_order(kind, order)
+        if self._tool_dialog is not None:
+            self._fill_tools()
+        return moved
 
     def _modules_data(self):
         modules = getattr(self.dock, "_fm_modules", None)
@@ -456,10 +679,12 @@ class LayoutEditor(QObject):
         self._sync_timer.stop()
         self._thaw()
         self._rules_due = False  # the project that comes sets the buttons itself
+        self._exploring_drag.clear_handles()
         self._place(self.owners())
         self._lines.clear()
         self.editing = False
         self.editing_host = None
+        self.toggle.setChecked(False)
         self._set_rails_editing()
         self.toolbar.hide()
         self.inspector.hide()
@@ -586,6 +811,7 @@ class LayoutEditor(QObject):
             apply_tools = getattr(self.dock, "apply_exploring_tools", None)
             if callable(apply_tools):
                 apply_tools()
+            self.apply_exploring_groups()
             spreader = getattr(self.dock, "_fm_rail_spreader", None)
             if spreader is not None:
                 spreader.reset()
@@ -628,6 +854,10 @@ class LayoutEditor(QObject):
                 or getattr(self.dock, "_filtering_in_progress", False) is True
                 or getattr(self.dock, "_plugin_busy", False) is True)
 
+    def toggle_editing(self):
+        self.finish() if self.editing else self.begin()
+        self.toggle.setChecked(self.editing)
+
     def begin(self):
         if self.closed or self._project_changing:
             return False
@@ -651,7 +881,8 @@ class LayoutEditor(QObject):
     def _may_edit(self):
         """Whether the layout can change now; says why not where it can be read.
 
-        The tooltip of the title button was the only sign, and that button is no longer shown.
+        The tooltip of the title button alone was missed, and a session may be asked from elsewhere (the menu
+        of a section, the rail of EXPLORING, a shortcut).
         """
         if not self._busy() and layout_store.writable(self.project):
             return True
@@ -822,7 +1053,9 @@ class LayoutEditor(QObject):
         if page is None:
             page = self.dock.dockWidgetContents
         layout = page.layout()
-        if not isinstance(layout, QVBoxLayout):
+        if layout is None:
+            layout = QVBoxLayout(page)
+        elif not isinstance(layout, QVBoxLayout):
             body = QWidget(page)
             body.setLayout(layout)
             layout = QVBoxLayout(page)
@@ -830,9 +1063,10 @@ class LayoutEditor(QObject):
             layout.addWidget(body)
         viewport = page.parentWidget()
         area = viewport.parentWidget() if viewport is not None else None
-        if self.editing_host == "exploring" and page not in self._watched:  # no host of rows: Escape from it
-            page.installEventFilter(self)
-            self._watched.add(page)
+        exploring = self.dock._fm_sections._pages.get("exploring")
+        if self.is_editing("exploring") and exploring is not None and exploring not in self._watched:
+            exploring.installEventFilter(self)  # no host of rows: Escape from it, from its handles too
+            self._watched.add(exploring)
         if isinstance(area, QScrollArea) and area.widget() is page:
             layout.insertWidget(0, self._bar_room)
             self._bar_room.show()
@@ -858,7 +1092,11 @@ class LayoutEditor(QObject):
             self._edited_hosts.clear()
             self._discard_tried = self._restore_failed = False
             self._park_edit_ui()
+        if not self.is_editing("exploring"):
+            self._exploring_drag.clear_handles()
         self.toggle.setChecked(self.editing)
+        self.toggle.setToolTip(tr("Finish editing layout") if self.editing else tr("Edit panel layout"))
+        self.exploring_button.setVisible(self.is_editing("exploring"))
         self.toolbar.setVisible(self.editing)
         self.inspector.setVisible(self.editing and self.editing_host != "exploring")
         if not self.editing and self._tool_dialog is not None:
@@ -880,7 +1118,6 @@ class LayoutEditor(QObject):
 
     def _refresh_handles(self):
         self._refresh_edit_icons()
-        self._order_tab_stops()
         for row in self.rows.values():
             editing = self.is_editing(self.host_of(row.key))
             selected = editing and row.key == self._selected
@@ -907,6 +1144,17 @@ class LayoutEditor(QObject):
             elif not editing and kept is not None:
                 row.button.setFocusPolicy(Qt.FocusPolicy(kept))
                 row.button.setProperty("fm_layout_focus_policy", None)
+        # Once every stop has its focus policy: a grip chained while it could not take the keyboard was not
+        # where Tab looked, and Tab left the panel from the row above a disabled button.
+        self._order_tab_stops()
+
+    def _refresh_stops(self):
+        self._stops_due = False
+        if self.editing and not self.closed:
+            try:
+                self._refresh_handles()
+            except RuntimeError:  # the dock went away meanwhile
+                pass
 
     @staticmethod
     def _key_stops(row):
@@ -943,11 +1191,7 @@ class LayoutEditor(QObject):
     def _freeze(self):
         widgets = [row.control for row in self.rows.values() if self.is_editing(self.host_of(row.key))]
         if self.is_editing("exploring"):
-            page = getattr(self.dock, "frame_exploring", None)
-            if page is not None:
-                # The toolbar lives inside this page: disabling the page also disables Done/Discard.
-                widgets.extend(child for child in page.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
-                               if child not in (self.toolbar, self.inspector))
+            widgets.extend(self._exploring_drag.frozen_widgets(self.toolbar, self.inspector))
         widgets += [getattr(self.dock, name, None) for name in (
             "pushButton_action_filter", "pushButton_action_export", "pushButton_action_unfilter",
             "pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare",
@@ -955,14 +1199,11 @@ class LayoutEditor(QObject):
                 "pushButton_action_export", "pushButton_action_qfieldcloud") else "filter")]
         self._release([widget for widget in self._frozen if widget not in widgets], rules=True)
         for widget in widgets:
-            if widget is None:
+            if widget is None or self._freeze_guard.is_mark(widget):
                 continue
             if widget not in self._frozen:
-                # Its own state, not the one it has from a disabled parent: put back as False, that one would
-                # keep it disabled once the parent is enabled again.
-                self._frozen[widget] = not widget.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled)
-                widget.installEventFilter(self._freeze_guard)
                 self._rules_due = True
+            self._freeze_guard.hold(widget)
             widget.setEnabled(False)
 
     def _thaw(self):
@@ -978,12 +1219,11 @@ class LayoutEditor(QObject):
     def _release(self, widgets, rules):
         """Give ``widgets`` back their state: kept at the freeze (or enabled since), then what the rules say now."""
         for widget in widgets:
-            enabled = self._frozen.pop(widget)
             try:
-                widget.removeEventFilter(self._freeze_guard)
-                widget.setEnabled(enabled)
-            except RuntimeError:
+                self._freeze_guard.release(widget)
+            except RuntimeError:  # deleted meanwhile
                 pass
+        self._freeze_guard.forget_idle_groups()
         if rules and widgets:
             self._rule_states()
 
@@ -1058,8 +1298,26 @@ class LayoutEditor(QObject):
         if not self.editing or self._baseline is None:
             return False
         now = self._snapshot()
-        return (now["layout"] != self._baseline["layout"]
+        return (self._layout_effect(now["layout"]) != self._layout_effect(self._baseline["layout"])
                 or self._session_modules(now) != self._session_modules(self._baseline))
+
+    @staticmethod
+    def _layout_effect(layout):
+        """``layout`` with the orders of EXPLORING as they are applied.
+
+        An order that is not written is the usual one: a button moved and moved back wrote the usual order
+        where there was none, and Discard asked about a change nobody could see.
+        """
+        from .exploring_tool_choice import usual_order
+        effect = copy.deepcopy(layout)
+        exploring, groups = dict(effect.get("exploring") or {}), dict(effect.get("groups") or {})
+        for kind in GROUPS:
+            settings = dict(exploring.get(kind) or {})
+            settings["order"] = list(panel_layout.ordered(settings.get("order", ()), usual_order(kind)))
+            exploring[kind] = settings
+            groups[kind] = list(panel_layout.ordered(groups.get(kind, ()), GROUPS[kind]))
+        effect["exploring"], effect["groups"] = exploring, groups
+        return effect
 
     def _session_modules(self, snapshot):
         """The tabs a snapshot puts back: all of them for the whole dock, those of the edited panels otherwise.
@@ -1242,21 +1500,48 @@ class LayoutEditor(QObject):
 
     def exploring_hidden(self, kind):
         """None inherits the workstation configuration; a project list is an explicit choice."""
-        settings = self._state.get("exploring", {}).get(kind)
-        if settings is None:
+        hidden = self._state.get("exploring", {}).get(kind, {}).get("hidden")
+        if hidden is None:
             return None
-        from ...core.domain.exploring_tools import tools_of
-        return frozenset(name for name in settings.get("hidden", ()) if name in tools_of(kind))
+        from .exploring_tool_choice import LAYOUT_BUTTONS
+        return frozenset(name for name in hidden if name in LAYOUT_BUTTONS.get(kind, ()))
+
+    def exploring_shortcuts(self, kind):
+        return self._state.get("exploring", {}).get(kind, {}).get("shortcuts", ())
+
+    def exploring_layout_hidden(self, kind):
+        from ...core.domain.exploring_tools import hidden_in_config
+        from .exploring_tool_choice import layout_hidden
+        hidden = self.exploring_hidden(kind)
+        if hidden is None:
+            hidden = hidden_in_config(getattr(self.dock, "CONFIG_DATA", None), kind)
+        return layout_hidden(kind, hidden, self.exploring_shortcuts(kind))
 
     def exploring_order(self, kind):
-        from ...core.domain.exploring_tools import tools_of
-        return panel_layout.ordered(self._state.get("exploring", {}).get(kind, {}).get("order", ()), tools_of(kind))
+        """The names of the rail of ``kind`` in the order shown: the saved one, then the usual one of the rail."""
+        from .exploring_tool_choice import usual_order
+        saved = self._state.get("exploring", {}).get(kind, {}).get("order", ())
+        return panel_layout.ordered(saved, usual_order(kind))
 
-    def set_exploring_tools(self, kind, hidden, order=None):
-        from ...core.domain.exploring_tools import KINDS
-        if not self.is_editing("exploring") or kind not in KINDS or self._busy():
+    def _set_exploring_order(self, kind, order):
+        """Record the order of the rail of ``kind``; False when it could not be taken now."""
+        if not self.is_editing("exploring") or self._busy():
             return False
-        self._record(self._tools_state(kind, hidden, order))
+        if order == self.exploring_order(kind):
+            return True
+        state = copy.deepcopy(self._state)
+        state.setdefault("exploring", {}).setdefault(kind, {})["order"] = order
+        self._record(state)
+        spreader = getattr(self.dock, "_fm_rail_spreader", None)
+        if spreader is not None:
+            spreader.reset()
+        return True
+
+    def set_exploring_tools(self, kind, hidden, order=None, *, shortcuts=None):
+        from .exploring_tool_choice import LAYOUT_BUTTONS
+        if not self.is_editing("exploring") or kind not in LAYOUT_BUTTONS or self._busy():
+            return False
+        self._record(self._tools_state(kind, hidden, order, shortcuts))
         self._apply_tools()
         return True
 
@@ -1265,13 +1550,20 @@ class LayoutEditor(QObject):
 
         One change, saved at once: opening a session for it left the dock in editing, the actions held
         back, with nobody having asked to edit. A session of another panel keeps it out of its history.
+        A shortcut shown this way is pinned to the rail, as ``set_exploring_layout_tools`` pins it.
+
+        ``hidden`` is the whole list, as ``exploring_layout_hidden`` gives it: a command of More tools it
+        leaves out is pinned to the rail.
         """
-        from ...core.domain.exploring_tools import KINDS
-        if self.is_editing("exploring"):
-            return self.set_exploring_tools(kind, hidden, order)
-        if self.closed or self._project_changing or kind not in KINDS or not self._may_edit():
+        from .exploring_tool_choice import LAYOUT_BUTTONS, SHORTCUTS
+        if kind not in LAYOUT_BUTTONS:
             return False
-        self._state = panel_layout.clean(self._tools_state(kind, hidden, order))
+        if self.is_editing("exploring"):
+            return self.set_exploring_layout_tools(kind, hidden, order)
+        if self.closed or self._project_changing or not self._may_edit():
+            return False
+        self._state = panel_layout.clean(
+            self._tools_state(kind, hidden, order, SHORTCUTS[kind].keys() - set(hidden)))
         for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack if self.editing else ():
             if snapshot is not None:
                 snapshot["layout"]["exploring"] = copy.deepcopy(self._state.get("exploring", {}))
@@ -1284,14 +1576,15 @@ class LayoutEditor(QObject):
             self._buttons()
         return True
 
-    def _tools_state(self, kind, hidden, order=None):
-        from ...core.domain.exploring_tools import tools_of
-        known = tools_of(kind)
+    def _tools_state(self, kind, hidden, order=None, shortcuts=None):
+        from .exploring_tool_choice import BUTTONS, SHORTCUTS, usual_order
         state = copy.deepcopy(self._state)
-        state.setdefault("exploring", {})[kind] = {
-            "hidden": [name for name in known if name in hidden],
-            "order": panel_layout.ordered(order if order is not None else self.exploring_order(kind), known),
-        }
+        settings = state.setdefault("exploring", {}).setdefault(kind, {})
+        settings["hidden"] = [name for name in (*BUTTONS[kind], "stream_copy") if name in hidden]
+        settings["order"] = panel_layout.ordered(
+            order if order is not None else self.exploring_order(kind), usual_order(kind))
+        if shortcuts is not None:
+            settings["shortcuts"] = [name for name in SHORTCUTS[kind] if name in shortcuts]
         return state
 
     def _apply_tools(self):
@@ -1302,16 +1595,20 @@ class LayoutEditor(QObject):
         if spreader is not None:
             spreader.reset()
 
+    def set_exploring_layout_tools(self, kind, hidden, order=None):
+        """The rail of ``kind`` with ``hidden`` off it: the whole list, the commands of More tools included
+        (one it leaves out is pinned to the rail)."""
+        from .exploring_tool_choice import SHORTCUTS
+        return self.set_exploring_tools(kind, hidden, order, shortcuts=SHORTCUTS[kind].keys() - set(hidden))
+
     def exploring_rank(self, names, usual):
         if not self._state.get("exploring"):
             return usual
-        from .exploring_tool_choice import BUTTONS
-        coverage = getattr(getattr(self.dock, "_controller_integration", None), "coverage_controller", None)
-        rail = coverage.rail() if coverage is not None else None
-        kind = rail.rail_kind() if rail is not None else "vector"
+        from .exploring_tool_choice import LAYOUT_BUTTONS
+        kind = self.exploring_kind()
         if kind not in self._state.get("exploring", {}):
             return usual
-        table = BUTTONS[kind]
+        table = LAYOUT_BUTTONS[kind]
         preferred = [table[key] for key in self.exploring_order(kind) if key in table]
         ranks = {name: index for index, name in enumerate(preferred)}
         return sorted(usual, key=lambda index: (0, ranks[names[index]]) if names[index] in ranks
@@ -1337,14 +1634,12 @@ class LayoutEditor(QObject):
             for kind in KINDS:
                 self._tool_kind.addItem(names[kind], kind)
             column.addWidget(self._tool_kind)
-            self._tool_list = QListWidget(self._tool_dialog)
+            self._tool_list = _OrderList(self._tool_dialog)
             self._tool_list.setObjectName("listWidget_layout_exploring_tools")
             self._tool_list.setAccessibleName(menu_title())
             self._tool_list.setToolTip(tr("Drag a tool to change its place. Untick it to hide it."))
-            self._tool_list.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
-            self._tool_list.setDefaultDropAction(Qt.DropAction.MoveAction)
             self._tool_list.itemChanged.connect(self._tools_changed)
-            self._tool_list.model().rowsMoved.connect(self._tools_changed)
+            self._tool_list.order_changed.connect(self._tools_changed)
             self._tool_menu = CheckableMenu(self._tool_list, self._tools_changed)
             column.addWidget(self._tool_list)
             reset = QPushButton(QCoreApplication.translate("FilterMateDockWidgetBase", "Reset"), self._tool_dialog)
@@ -1361,9 +1656,7 @@ class LayoutEditor(QObject):
             self._tool_kind.currentIndexChanged.connect(self._fill_tools)
             self._tool_dialog.resize(460, 360)
         self._fill_tools()
-        coverage = getattr(getattr(self.dock, "_controller_integration", None), "coverage_controller", None)
-        rail = coverage.rail() if coverage is not None else None
-        kind = rail.rail_kind() if rail is not None else "vector"
+        kind = self.exploring_kind()
         index = self._tool_kind.findData(kind)
         if index >= 0:
             self._tool_kind.setCurrentIndex(index)
@@ -1372,14 +1665,11 @@ class LayoutEditor(QObject):
         return self._tool_dialog
 
     def _fill_tools(self, *_args):
-        from ...core.domain.exploring_tools import hidden_in_config
         from .exploring_tool_choice import project_labels, tool_icon
         self._filling_tools = True
         try:
             kind = self._tool_kind.currentData()
-            hidden = self.exploring_hidden(kind)
-            if hidden is None:
-                hidden = hidden_in_config(getattr(self.dock, "CONFIG_DATA", None), kind)
+            hidden = self.exploring_layout_hidden(kind)
             self._tool_list.clear()
             words = project_labels(kind)
             for name in self.exploring_order(kind):
@@ -1398,18 +1688,35 @@ class LayoutEditor(QObject):
             self._filling_tools = False
 
     def _default_tools(self):
-        from ...core.domain.exploring_tools import DEFAULT_HIDDEN, tools_of
+        from ...core.domain.exploring_tools import DEFAULT_HIDDEN
+        from .exploring_tool_choice import usual_order
         kind = self._tool_kind.currentData()
-        if self.set_exploring_tools(kind, DEFAULT_HIDDEN[kind], tools_of(kind)):
+        if self.set_exploring_tools(kind, DEFAULT_HIDDEN[kind], usual_order(kind), shortcuts=()):
             self._fill_tools()
 
     def _tools_changed(self, *_args):
         if self._filling_tools or not self.editing:
             return
         order = [self._tool_list.item(index).data(Qt.ItemDataRole.UserRole) for index in range(self._tool_list.count())]
-        hidden = [name for index, name in enumerate(order)
-                  if self._tool_list.item(index).checkState() != Qt.CheckState.Checked]
-        self.set_exploring_tools(self._tool_kind.currentData(), hidden, order)
+        hidden = {name for index, name in enumerate(order)
+                  if self._tool_list.item(index).checkState() != Qt.CheckState.Checked}
+        kind = self._tool_kind.currentData()
+        if hidden == self.exploring_layout_hidden(kind):
+            taken = self._set_exploring_order(kind, order)
+        else:
+            taken = self.set_exploring_layout_tools(kind, hidden, order)
+        if not taken:
+            # The list as it is kept, not as it was just dragged; once its own signal is over (rows of a list
+            # removed while it tells of one of them is not something Qt promises to survive).
+            QTimer.singleShot(0, self._refill_tools)
+
+    def _refill_tools(self):
+        if self._tool_dialog is None or self.closed:
+            return
+        try:
+            self._fill_tools()
+        except RuntimeError:  # the dock went away meanwhile
+            pass
 
     def _update_context_bars(self):
         for bar in self._context_bars.values():
@@ -1486,7 +1793,7 @@ class LayoutEditor(QObject):
             self._unpin_bar()
             return False
         host = next((key for key, value in self.hosts.items() if value.page is watched), None)
-        if host is None and self.editing_host == "exploring" and watched is self.dock._fm_sections._pages.get(
+        if host is None and self.is_editing("exploring") and watched is self.dock._fm_sections._pages.get(
                 "exploring"):
             host = "exploring"
         if (kind == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape and self.editing
@@ -1541,6 +1848,13 @@ class LayoutEditor(QObject):
             self.row_menu(row_id, watched.mapToGlobal(watched.rect().center()) if by_key else event.globalPos())
             return True
         stops = self._key_stops(self.rows[row_id])
+        if kind == QEvent.Type.EnabledChange and watched is stops[0]:
+            # A rule of the panel turned the button of the row on or off: its grip takes the keyboard when the
+            # button cannot, and gives it back. Left as it was, Tab skipped the row and went out of the panel.
+            if not self._stops_due:
+                self._stops_due = True
+                QTimer.singleShot(0, self._refresh_stops)
+            return False
         if kind == QEvent.Type.FocusIn and watched in stops and event.reason() in _KEYBOARD_FOCUS:
             # Tab reached the row: selecting it is what shows where the keyboard is.
             self._selected = row_id
@@ -1701,6 +2015,7 @@ class LayoutEditor(QObject):
     def _stop_drag(self):
         self._press = None
         self._pending_drop = None
+        self._exploring_drag.stop()
         if self._dragging or self._section_dragging:
             QDrag.cancel()
         self._section_dragging = False
@@ -1722,6 +2037,7 @@ class LayoutEditor(QObject):
         self._stop_drag()
         self._sync_timer.stop()
         self._follow_timer.stop()
+        self._exploring_drag.clear_handles()
         if self._tool_dialog is not None:
             self._tool_dialog.close()
         self._rules_due = False  # the dock goes: no rule to run on it

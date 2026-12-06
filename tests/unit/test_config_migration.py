@@ -882,3 +882,54 @@ class TestExploringTools:
         config_helpers._migrate_config(user, default)
         node = user["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]["vector_hidden"]
         assert node["value"] == "zoom" and node["names"] == default["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]["vector_hidden"]["names"]
+
+
+class TestExploringToolsEqualByDefault:
+    """APP.DOCKWIDGET.EXPLORING_TOOLS: the rails of the three kinds of layer show the same number of tools by
+    default. A configuration written while every tool was shown holds empty lists: they take the default once,
+    marked by EXPLORING_TOOLS_EQUAL_BY_DEFAULT; a list that names a tool, or one emptied afterwards, is kept."""
+
+    MARKER = "EXPLORING_TOOLS_EQUAL_BY_DEFAULT"
+    KEYS = ("vector_hidden", "raster_hidden", "point_cloud_hidden")
+
+    @staticmethod
+    def _default():
+        return json.loads(CONFIG_DEFAULT_PATH.read_text(encoding="utf-8"))
+
+    @staticmethod
+    def _shown(kind, text):
+        from core.domain import exploring_tools as tools
+        return [name for name in tools.shown_for(kind, text) if name not in tools.IN_MORE]
+
+    def test_the_defaults_show_as_many_tools_for_each_kind(self):
+        dockwidget = self._default()["APP"]["DOCKWIDGET"]
+        assert dockwidget[self.MARKER]["value"] is True and dockwidget[self.MARKER]["_hidden"] is True
+        counts = {key: len(self._shown(key[:-len("_hidden")], dockwidget["EXPLORING_TOOLS"][key]["value"]))
+                  for key in self.KEYS}
+        assert set(counts.values()) == {6}, counts  # five tools and More tools
+
+    def test_empty_lists_take_the_default_once(self, config_helpers):
+        default = self._default()
+        user = {"APP": {"DOCKWIDGET": {"EXPLORING_TOOLS": {key: {"value": ""} for key in self.KEYS}}}}
+        assert config_helpers._migrate_config(user, default)
+        tools = user["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]
+        assert {key: tools[key]["value"] for key in self.KEYS} == {
+            key: default["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"][key]["value"] for key in self.KEYS}
+        assert user["APP"]["DOCKWIDGET"][self.MARKER]["value"] is True
+
+    def test_a_list_that_names_a_tool_is_kept(self, config_helpers):
+        default = self._default()
+        user = {"APP": {"DOCKWIDGET": {"EXPLORING_TOOLS": {
+            "vector_hidden": {"value": "zoom"}, "raster_hidden": {"value": ""}, "point_cloud_hidden": "identify"}}}}
+        config_helpers._migrate_config(user, default)
+        tools = user["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]
+        assert tools["vector_hidden"]["value"] == "zoom" and tools["point_cloud_hidden"] == "identify"
+        assert tools["raster_hidden"]["value"] == default["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]["raster_hidden"]["value"]
+
+    def test_a_list_emptied_afterwards_is_kept(self, config_helpers):
+        default = self._default()
+        user = {"APP": {"DOCKWIDGET": {"EXPLORING_TOOLS": {key: {"value": ""} for key in self.KEYS}}}}
+        config_helpers._migrate_config(user, default)
+        user["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]["raster_hidden"]["value"] = ""
+        config_helpers._migrate_config(user, default)
+        assert user["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]["raster_hidden"]["value"] == ""

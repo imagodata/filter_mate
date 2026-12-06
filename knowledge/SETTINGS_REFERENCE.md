@@ -30,13 +30,13 @@
 
 `APP.DOCKWIDGET.EXPLORING_TOOLS`
 
-The tool buttons of the EXPLORING rail, for each kind of layer: the names of the buttons to hide, separated by commas (empty: all of them are shown). A tool hidden is not on the rail: a tool put on the map is put down before its button goes, while a mode (sync, follow, link, preview) keeps its state (hiding a button changes no layer and writes nothing to the project); no other way turns one on again meanwhile; the '...' button (more) is always shown. Right-click the rail to choose them with check boxes
+The tool buttons of the EXPLORING rail, for each kind of layer: the names of the buttons to hide, separated by commas (empty: all of them are shown; by default five tools and '...' for each kind). A tool hidden is not on the rail: a tool put on the map is put down before its button goes, while a mode (sync, follow, link, preview) keeps its state (hiding a button changes no layer and writes nothing to the project); no other way turns one on again meanwhile; the '...' button (more) is always shown. Right-click the rail to choose them with check boxes. Reset is in the '...' menu: its button is on the rail only when the layout of a project pins it there, whatever this list says
 
 | Setting | Default | Allowed | Description |
 |---|---|---|---|
-| `vector_hidden` | reset | names among zoom, sync, identify, follow, link, reset | Buttons hidden on the rail of a vector layer: zoom, sync (select on the map and synchronize with the widgets), identify, follow (auto-zoom), link (single and multiple selections), reset |
-| `raster_hidden` | similar, reset | names among zoom, preview, pipette, detector, similar, link, reset | Buttons hidden on the rail of a raster layer: zoom, preview, pipette, detector (clicked object), similar (similar objects), link (range to the style), reset |
-| `point_cloud_hidden` | zone, reset | names among zoom, preview, identify, object, value_pipette, zone, reset | Buttons hidden on the rail of a point cloud: zoom, preview, identify (class pipette), object (object detector), value_pipette, zone, reset |
+| `vector_hidden` | reset | names among zoom, sync, identify, follow, link, reset | Buttons hidden on the rail of a vector layer: zoom, sync (select on the map and synchronize with the widgets), identify, follow (auto-zoom), link (single and multiple selections) (reset: read for older settings, without effect on the rail) |
+| `raster_hidden` | similar, reset | names among zoom, preview, pipette, detector, similar, link, reset | Buttons hidden on the rail of a raster layer: zoom, preview, pipette, detector (clicked object), similar (similar objects), link (range to the style) (reset: read for older settings, without effect on the rail) |
+| `point_cloud_hidden` | zone, reset | names among zoom, preview, identify, object, value_pipette, zone, reset | Buttons hidden on the rail of a point cloud: zoom, preview, identify (class pipette), object (object detector), value_pipette, zone (reset: read for older settings, without effect on the rail) |
 
 ## Settings > Interface
 
