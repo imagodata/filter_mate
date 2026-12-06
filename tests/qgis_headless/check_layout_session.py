@@ -10,6 +10,11 @@ nothing changed; a tool hidden from the menu of the rail opens no session; the s
 rows when the keyboard is in one that has none; Escape ends the session from its bar; the bar of the session
 keeps Done and Discard in view in a small dock; the list of the tools closes with Close; closing the dock ends
 the session.
+
+After the review of that change: the bar follows the page of the session into a panel and back to the dock
+(it was deleted with the panel, and Filter and Export stayed held); Ctrl+Z from the bar stays with the layout;
+a row dragged under the bar still scrolls the panel up; the splitter keeps what the user set during a session
+of EXPLORING.
 """
 import faulthandler
 import json
@@ -21,7 +26,8 @@ import traceback
 
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsVectorLayer
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, QTimer, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, QTimer, Qt
+from qgis.PyQt.QtGui import QCursor, QMouseEvent
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QListWidget, QMessageBox, QPushButton, QWidget
 from qgis.utils import iface
@@ -75,8 +81,9 @@ def idle():
                 if task.description().startswith("FilterMate")]
 
 
-def settle():
-    QTest.qWait(150)
+def settle(wait=150):
+    QTest.qWait(wait)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)  # a panel that went is deleted for good
     QCoreApplication.processEvents()
 
 
@@ -279,6 +286,115 @@ def main():
     settle()
     check("after the session EXPLORING has its own height again", dock.frame_exploring.minimumHeight() <= page_floor
           and dock.frame_exploring.minimumHeight() == explore_floor, (dock.frame_exploring.minimumHeight(), explore_floor))
+
+    # --- the bar of the session follows its page: out of the dock, into another panel, back to the dock
+    panels = dock._fm_panels
+    filter_button = dock.pushButton_action_filter
+
+    def bar_alive(where):
+        alive = not sip.isdeleted(editor.toolbar)
+        check("the bar of the session is still there " + where, alive)
+        return alive
+
+    sections.open_section(host)
+    settle()
+    filter_before = filter_button.isEnabled()
+    require("editing of FILTERING starts in the dock", editor.begin_panel(host))
+    order = list(editor.positions()[host])
+    editor.move_row(order[0], host, 1)
+    settle()
+    require("FILTERING leaves the dock during its session", panels.detach(host))
+    settle(400)
+    panel = panels.panel(host)
+    if bar_alive("once its section is in a panel of its own"):
+        check("it went to that panel, Done and Discard in view", panel is not None
+              and panel.isAncestorOf(editor.toolbar) and not editor.finish_button.visibleRegion().isEmpty()
+              and not editor.abandon_button.visibleRegion().isEmpty(), name_of(editor.toolbar.parentWidget()))
+        editor.undo_button.setFocus(Qt.FocusReason.TabFocusReason)
+        settle()
+        check("Ctrl+Z from the bar stays with the layout, not with the filters", editor.active_panel() == host
+              and editor.is_editing(editor.active_panel()), (editor.active_panel(), name_of(focused())))
+    require("EXPORTING leaves the dock too", panels.detach("exporting"))
+    settle(400)
+    panels.move(host, panels.panel("exporting"))
+    settle(400)
+    if bar_alive("once its section is moved into another panel"):
+        check("it is in the panel that took the section", panels.panel(host) is not None
+              and panels.panel(host).isAncestorOf(editor.toolbar))
+    panels.panel(host).close()  # the X of the panel: its sections go back to the dock, the panel is deleted
+    settle(600)
+    sections.open_section(host)
+    settle()
+    if bar_alive("once the panel is closed"):
+        check("it is back in the dock, Done in view", dock.isAncestorOf(editor.toolbar)
+              and not editor.finish_button.visibleRegion().isEmpty(), name_of(editor.toolbar.parentWidget()))
+    check("the session went on through all of it", editor.is_editing(host)
+          and list(editor.positions()[host])[1] == order[0])
+    check("Done ends it", editor.finish() and not editor.editing)
+    settle()
+    check("Filter is given back as it was, nothing stays held", filter_button.isEnabled() == filter_before
+          and not editor._frozen, (filter_button.isEnabled(), filter_before, len(editor._frozen)))
+    require("a session starts again afterwards", editor.begin_panel("exporting"))
+    bar_in_view("EXPORTING after the panels")
+    editor.abandon()
+    panels.attach_all()
+    settle(400)
+
+    # --- a row dragged under the pinned bar still scrolls the panel up
+    sections.open_section(host)
+    settle()
+    require("editing of FILTERING starts for a drag", editor.begin_panel(host))
+    settle()
+    viewport = editor._pinned
+    if check("the bar is pinned over the page that scrolls", viewport is not None):
+        page = editor.hosts[host].page
+        scroll = viewport.parentWidget().verticalScrollBar()
+        scroll.setValue(scroll.maximum())
+        settle()
+        start = scroll.value()
+        under_bar = QPoint(viewport.width() // 2, editor.toolbar.height() // 2)
+        editor.toolbar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)  # as a drag sets it
+        below = viewport.childAt(under_bar)
+        check("a drag over the bar reaches the page under it", below is page or page.isAncestorOf(below),
+              name_of(below))
+        editor._hover = host, editor.positions()[host][-1]
+        QCursor.setPos(viewport.mapToGlobal(under_bar))
+        settle()
+        editor._autoscroll()
+        check("the panel scrolls up with the pointer under the bar", start > 0 and scroll.value() < start,
+              (start, scroll.value(), viewport.mapFromGlobal(QCursor.pos()).y()))
+        editor._clear_drag_mark()
+        editor.toolbar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+    editor.abandon()
+
+    # --- the splitter keeps what the user set during a session of EXPLORING
+    require("editing of EXPLORING starts for the splitter", editor.begin_panel("exploring"))
+    settle()
+    roomed = editor._roomed
+    if check("EXPLORING was given room for the bar", roomed is not None and roomed[2] is not None):
+        splitter = roomed[2]
+        handle = splitter.handle(1)
+        grab = QPoint(handle.width() // 2, handle.height() // 2)
+
+        def mouse(kind, point, button, buttons):
+            QApplication.sendEvent(handle, QMouseEvent(
+                kind, QPointF(point), QPointF(handle.mapToGlobal(point)), button, buttons,
+                Qt.KeyboardModifier.NoModifier))
+
+        mouse(QEvent.Type.MouseButtonPress, grab, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton)
+        mouse(QEvent.Type.MouseMove, grab + QPoint(0, 24), Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton)
+        mouse(QEvent.Type.MouseButtonRelease, grab + QPoint(0, 24), Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton)
+        settle()
+        set_by_user = splitter.sizes()
+        check("the handle of the splitter was moved", set_by_user != roomed[3], (roomed[3], set_by_user))
+        editor.finish()
+        settle()
+        check("what the user set during the session is kept", splitter.sizes() == set_by_user,
+              (set_by_user, splitter.sizes(), roomed[3]))
+    editor.finish()
+    settle()
+    check("EXPLORING has its own height again after that session too",
+          dock.frame_exploring.minimumHeight() == explore_floor, dock.frame_exploring.minimumHeight())
 
     # --- closing the dock ends the session, as Done
     sections.open_section(host)

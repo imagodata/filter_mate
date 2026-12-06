@@ -118,7 +118,15 @@ All notable changes to FilterMate will be documented in this file.
   - closing the "new tab" dialog no longer discards a session opened since; a widget created after another was
     removed no longer appears where the old one had been moved; Undo and Redo wait for a running operation;
   - the list of the EXPLORING tools has an accessible name, says it can be reordered by dragging, and closes with
-    Close (Done is the button of the session).
+    Close (Done is the button of the session);
+  - the bar follows the page of the session when its section is detached, merged, moved to another panel or
+    brought back to the dock; Ctrl+Z and Ctrl+Y from the bar stay with the layout; a row dragged under the bar
+    still scrolls the panel up; the splitter keeps what the user set during a session of EXPLORING;
+  - Discard counts what it can put back: a tab of another panel renamed meanwhile is no change of the session.
+    It does not bring back the place of a widget removed meanwhile, and restores nothing when the session ended,
+    or its project left, while its question was open;
+  - AGENT keeps its first place in the top rail after a change of project or of layout: it joins the rail after
+    the saved order is read, and was sent to the end with the tabs of a project.
   `tests/qgis_headless/check_layout_session.py` holds it in QGIS LTR and latest.
 
 ## [5.1.4] - 2026-11-30

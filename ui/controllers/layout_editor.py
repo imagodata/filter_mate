@@ -74,6 +74,9 @@ class LayoutEditor(QObject):
         self._section_drag_before = None
         self._tool_dialog = None
         self._roomed = None
+        self._room_moved = False
+        self._discard_tried = False
+        self._restore_failed = False
         self._filling_tools = False
         self._lines = {}
         self._watched = set()
@@ -98,6 +101,10 @@ class LayoutEditor(QObject):
         self._scroll_timer.setInterval(60)
         self._scroll_timer.timeout.connect(self._autoscroll)
         self._hover = None
+        self._follow_timer = QTimer(self)  # the page of the session went to another panel: the bar follows it
+        self._follow_timer.setSingleShot(True)
+        self._follow_timer.setInterval(0)
+        self._follow_timer.timeout.connect(self._follow_page)
         self._build_ui()
         self._theme_manager = getattr(dock, "_theme_manager", None)
         if self._theme_manager is not None:
@@ -164,6 +171,7 @@ class LayoutEditor(QObject):
         self._bar_room.setObjectName("widget_layout_edit_bar_room")
         self._bar_room.hide()
         self._pinned = None
+        self._pinned_page = None
         self.inspector = QWidget(self.dock.dockWidgetContents)
         self.inspector.setObjectName("widget_layout_row_inspector")
         inspector_column = QVBoxLayout(self.inspector)
@@ -288,6 +296,7 @@ class LayoutEditor(QObject):
         before = self._snapshot()
         self._state = panel_layout.clean(state)
         self._last_modules = self._modules_data()
+        self._discard_tried = False
         if self.editing and self._section_drag_before is None:
             self.history.record(before, self._snapshot())
         self._write()
@@ -379,6 +388,22 @@ class LayoutEditor(QObject):
             self._record(state)
         self._apply()
 
+    def _without_gone_rows(self, state):
+        """``state`` without the place of what no longer exists: a widget or a tab removed since it was taken.
+
+        A snapshot put back (Undo, Discard) names them again, while the tabs of another panel are not put
+        back: the next widget created takes the identifier, and would appear where the old one had been moved.
+        """
+        modules = self._modules_data()
+        tabs = {"module_" + module["id"] for module in modules}
+        live = {row["id"] for module in modules for row in module.get("rows", ())}
+        live.update(section + "." + key for section, names in NATIVE_KEYS.items() for key in names)
+        for host in [host for host in state["rows"] if host.startswith("module_") and host not in tabs]:
+            del state["rows"][host]
+        for names in state["rows"].values():
+            names[:] = [name for name in names if name in live]
+        return state
+
     def _project_clearing(self):
         self.before_project_change()
         if self._early_project_signal == "removeAll":
@@ -431,7 +456,7 @@ class LayoutEditor(QObject):
             # Start from the session's original native order, followed by this project's modules.
             for zone in ("top", "bottom"):
                 available = [key for key in REGISTRY.keys(stack=zone) if key in self.dock._fm_sections._pages]
-                self._state["rails"][zone] = panel_layout.ordered(self._default_rails[zone], available)
+                self._state["rails"][zone] = self._rail_order(self._default_rails[zone], available)
         self._last_modules = self._modules_data()
         self.history = panel_layout.History()
         self._baseline = None
@@ -445,6 +470,24 @@ class LayoutEditor(QObject):
             return
         self._collect()
         self._apply()
+
+    @staticmethod
+    def _rail_order(saved, available):
+        """The chips of a rail: ``saved`` first, and what it does not name where it usually is.
+
+        AGENT joins its rail after the dock is built, hence after the order was read: sent to the end
+        with the tabs of a project, it lost its first place at the first change of project or of layout.
+        A section of the plugin goes before those that usually follow it; a tab of a project goes last.
+        """
+        usual = list(available)
+        order = [key for key in dict.fromkeys(saved) if key in usual]
+        for index, key in enumerate(usual):
+            section = REGISTRY.get(key)
+            if key in order or section is None or section.custom:
+                continue
+            following = [name for name in usual[index + 1:] if name in order]
+            order.insert(order.index(following[0]) if following else len(order), key)
+        return panel_layout.ordered(order, usual)
 
     @staticmethod
     def _empty(layout):
@@ -490,7 +533,7 @@ class LayoutEditor(QObject):
             sections = self.dock._fm_sections
             for zone, rail in (("top", sections.top_rail), ("bottom", sections.bottom_rail)):
                 known = [key for key in REGISTRY.keys(stack=zone) if key in sections._pages]
-                rail.set_sections(panel_layout.ordered(self._state["rails"][zone], known))
+                rail.set_sections(self._rail_order(self._state["rails"][zone], known))
             if panels:
                 self._restore_panels()
             sections.refresh_rails()
@@ -601,6 +644,10 @@ class LayoutEditor(QObject):
     def active_panel(self):
         focus = QApplication.focusWidget()
         if focus is not None:
+            # The bar is pinned over the page, not in it: Ctrl+Z from Undo of the bar undid a filter.
+            if self.editing and self.editing_host is not None and (
+                    focus is self.toolbar or self.toolbar.isAncestorOf(focus)):
+                return self.editing_host
             for key, page in self.dock._fm_sections._pages.items():
                 if focus is page or page.isAncestorOf(focus):
                     return key
@@ -648,10 +695,32 @@ class LayoutEditor(QObject):
 
     def _park_edit_ui(self):
         self._release_room()
-        self._pinned = None
+        self._follow_timer.stop()
+        self._pinned = self._pinned_page = None
         for widget in (self.toolbar, self.inspector, self._bar_room):
-            widget.hide()
-            widget.setParent(self.dock.dockWidgetContents)
+            try:
+                widget.hide()
+                widget.setParent(self.dock.dockWidgetContents)
+            except RuntimeError:  # deleted with a panel that went: nothing here may keep the session from ending
+                logger.warning("A widget of the layout session was deleted with its panel")
+
+    def _unpin_bar(self):
+        """Take the bar out of the viewport it is pinned to, before that viewport goes with its panel.
+
+        The page of the session is taken out of its scroll area when its section is attached, detached,
+        merged or moved; the panel it leaves is then deleted, and the bar pinned to its viewport with it.
+        """
+        self._pinned = self._pinned_page = None
+        try:
+            self.toolbar.hide()
+            self.toolbar.setParent(self.dock.dockWidgetContents)
+        except RuntimeError:
+            pass
+        self._follow_timer.start()
+
+    def _follow_page(self):
+        if self.editing and not (self.closed or self.restoring or self._project_changing or self._updating_modules):
+            self._place_edit_ui()
 
     def _pin_bar(self):
         """Keep the bar of the session at the top of the page that scrolls, whatever is scrolled.
@@ -691,6 +760,9 @@ class LayoutEditor(QObject):
                 while splitter is not None and not isinstance(splitter, QSplitter):
                     splitter = splitter.parentWidget()
                 self._roomed = (page, floor, splitter, splitter.sizes() if splitter is not None else None)
+                self._room_moved = False
+                if splitter is not None:
+                    splitter.splitterMoved.connect(self._room_was_moved)
             page.setMinimumHeight(need)
         except RuntimeError:
             self._roomed = None
@@ -702,10 +774,19 @@ class LayoutEditor(QObject):
         page, floor, splitter, sizes = roomed
         try:
             page.setMinimumHeight(floor)
-            if splitter is not None and len(sizes) == splitter.count():
-                splitter.setSizes(sizes)
+            if splitter is not None:
+                try:
+                    splitter.splitterMoved.disconnect(self._room_was_moved)
+                except TypeError:
+                    pass
+                # What the user set with the handle during the session stays as they set it.
+                if not self._room_moved and len(sizes) == splitter.count():
+                    splitter.setSizes(sizes)
         except RuntimeError:
             pass
+
+    def _room_was_moved(self, *_args):
+        self._room_moved = True
 
     def _place_edit_ui(self):
         if not self.editing:
@@ -723,16 +804,19 @@ class LayoutEditor(QObject):
             layout.addWidget(body)
         viewport = page.parentWidget()
         area = viewport.parentWidget() if viewport is not None else None
+        if self.editing_host == "exploring" and page not in self._watched:  # no host of rows: Escape from it
+            page.installEventFilter(self)
+            self._watched.add(page)
         if isinstance(area, QScrollArea) and area.widget() is page:
             layout.insertWidget(0, self._bar_room)
             self._bar_room.show()
             self.toolbar.setParent(viewport)
-            self._pinned = viewport
+            self._pinned, self._pinned_page = viewport, page
             if viewport not in self._watched:
                 viewport.installEventFilter(self)
                 self._watched.add(viewport)
         else:
-            self._pinned = None
+            self._pinned = self._pinned_page = None
             self._bar_room.hide()
             layout.insertWidget(0, self.toolbar)
         layout.addWidget(self.inspector)
@@ -746,6 +830,7 @@ class LayoutEditor(QObject):
         if not self.editing:
             self.editing_host = None
             self._edited_hosts.clear()
+            self._discard_tried = self._restore_failed = False
             self._park_edit_ui()
         self.toggle.setChecked(self.editing)
         self.toolbar.setVisible(self.editing)
@@ -883,6 +968,7 @@ class LayoutEditor(QObject):
 
     def _restore_snapshot(self, snapshot):
         self.restoring = True
+        self._restore_failed = False
         try:
             self._thaw()
             self._place(self.owners())
@@ -898,21 +984,38 @@ class LayoutEditor(QObject):
                 try:
                     modules.save(restored)
                 except Exception as exc:  # the tabs stay as they are; the placement still goes back
+                    self._restore_failed = True
                     logger.warning("Custom tabs not restored: %s", exc)
             self._collect()
-            self._state = copy.deepcopy(snapshot["layout"])
+            self._state = self._without_gone_rows(copy.deepcopy(snapshot["layout"]))
             self._last_modules = self._modules_data()
         finally:
             self.restoring = False
         self._apply(panels=True)
         if self._tool_dialog is not None:
             self._fill_tools()
-        self._write()
+        if self._write() and self._restore_failed:  # said on the bar of the session, as a layout not saved
+            self._save_error = tr("The panel layout could not be saved in this project.")
         self._buttons()
 
     def changed(self):
-        """Whether the session moved, added or removed anything since it began."""
-        return self.editing and self._baseline is not None and self._snapshot() != self._baseline
+        """Whether the session moved, added or removed anything Discard would put back."""
+        if not self.editing or self._baseline is None:
+            return False
+        now = self._snapshot()
+        return (now["layout"] != self._baseline["layout"]
+                or self._session_modules(now) != self._session_modules(self._baseline))
+
+    def _session_modules(self, snapshot):
+        """The tabs a snapshot puts back: all of them for the whole dock, those of the edited panels otherwise.
+
+        The tab of another panel renamed, or a value kept by a live tab, is no change of this session:
+        Discard asked about it, wrote the project, and found the same difference again afterwards.
+        """
+        if self.editing_host is None:
+            return snapshot["modules"]
+        targets = {host[7:] for host in self._edited_hosts if host.startswith("module_")}
+        return [module for module in snapshot["modules"] if module["id"] in targets]
 
     def abandon(self, confirm=False):
         """End the session and put back what it began with; False when the session stays open.
@@ -923,20 +1026,28 @@ class LayoutEditor(QObject):
         self._stop_drag()
         if not self.editing:
             return True
-        if self.changed():
+        if self.changed() and not self._discard_tried:
             if not self._may_edit():
                 return False
+            baseline = self._baseline
             if confirm and not self._confirm_discard():
                 return False
-            self._restore_snapshot(self._baseline)
+            if not self.editing or self._baseline is not baseline:
+                # The session ended, or its project went, while the question was asked: what Done kept
+                # stays kept, and the tabs of the project that left are not written into the one that came.
+                return not self.editing
+            self._restore_snapshot(baseline)
             if self._save_error:  # shown on the bar of the session: Done, or Discard again, tries once more
+                self._discard_tried = True
                 self.toggle.setChecked(True)
                 self._buttons()
                 return False
-        elif self._save_error and not self._write():
+        elif self._save_error:
             # Asked again with nothing left to put back: the session ends, else nothing could leave it.
-            from ...infrastructure.feedback import show_warning
-            show_warning(self._save_error)
+            words = self._save_error
+            if not self._write() or self._restore_failed:
+                from ...infrastructure.feedback import show_warning
+                show_warning(words)
             self._save_error = ""
         self._set_editing(False)
         return True
@@ -953,7 +1064,9 @@ class LayoutEditor(QObject):
         discard = box.addButton(tr("Discard"), QMessageBox.ButtonRole.DestructiveRole)
         box.setDefaultButton(box.addButton(QMessageBox.StandardButton.Cancel))
         box.exec()
-        return box.clickedButton() is discard
+        answer = box.clickedButton() is discard
+        box.deleteLater()  # parented to the main window: one stayed there per question
+        return answer
 
     def undo(self):
         if self.editing and self.history.undo_stack and not self._busy():
@@ -1112,6 +1225,8 @@ class LayoutEditor(QObject):
             show_warning(self._save_error)
             self._save_error = ""
         self._apply_tools()
+        if self.editing:
+            self._buttons()
         return True
 
     def _tools_state(self, kind, hidden, order=None):
@@ -1312,7 +1427,13 @@ class LayoutEditor(QObject):
             if kind == QEvent.Type.Close and self.editing:
                 self.finish()  # as Done: a session nobody sees would keep the actions held back
             return False
+        if watched is self._pinned_page and kind == QEvent.Type.ParentChange:
+            self._unpin_bar()
+            return False
         host = next((key for key, value in self.hosts.items() if value.page is watched), None)
+        if host is None and self.editing_host == "exploring" and watched is self.dock._fm_sections._pages.get(
+                "exploring"):
+            host = "exploring"
         if (kind == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape and self.editing
                 and (watched is self.toolbar or (host is not None and self.is_editing(host)))):
             self.finish()  # Escape from anywhere in the panel, not only from the button of a row
@@ -1323,6 +1444,8 @@ class LayoutEditor(QObject):
             if kind == QEvent.Type.Resize:
                 self._pin_bar()
             return False
+        if host == "exploring":
+            return False  # no row to show or to drop there
         if host is not None and kind == QEvent.Type.Show and not self._project_changing:
             modules = getattr(self.dock, "_fm_modules", None)
             if modules is not None:
@@ -1454,6 +1577,9 @@ class LayoutEditor(QObject):
         row.button.setDown(False)
         self._dragging = True
         self._drag_row = row_id
+        # The pinned bar covers the top of the page: let the drag reach the page under it, else it left the
+        # page there and the panel no longer scrolled up.
+        self.toolbar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         try:
             run = getattr(drag, "exec", None) or drag.exec_
             run(Qt.DropAction.MoveAction)
@@ -1462,6 +1588,10 @@ class LayoutEditor(QObject):
             self._drag_row = None
             self._clear_drag_mark()
             drag.deleteLater()
+            try:
+                self.toolbar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+            except RuntimeError:
+                pass
         QTimer.singleShot(0, self._commit_drop)
 
     def _indicate(self, host, names, index):
@@ -1503,7 +1633,8 @@ class LayoutEditor(QObject):
         if area is None:
             return
         point = area.viewport().mapFromGlobal(QCursor.pos())
-        direction = -1 if point.y() < 28 else 1 if point.y() > area.viewport().height() - 28 else 0
+        covered = self.toolbar.height() if self._pinned is area.viewport() else 0  # by the bar of the session
+        direction = -1 if point.y() < covered + 28 else 1 if point.y() > area.viewport().height() - 28 else 0
         if direction:
             bar = area.verticalScrollBar()
             bar.setValue(bar.value() + direction * bar.singleStep())
@@ -1535,6 +1666,7 @@ class LayoutEditor(QObject):
         self._generation += 1
         self._stop_drag()
         self._sync_timer.stop()
+        self._follow_timer.stop()
         if self._tool_dialog is not None:
             self._tool_dialog.close()
         self._thaw()

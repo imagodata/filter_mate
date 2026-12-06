@@ -192,3 +192,95 @@ def test_the_list_of_tools_says_what_it_is_and_closes_with_close(layout_editor):
     close.click()
     assert dialog.isHidden() and editor.is_editing("exploring")
     editor.finish()
+
+
+# --- after the review of the change above ---------------------------------------------------------------------
+
+
+def test_the_keyboard_on_the_bar_is_in_the_panel_of_the_session(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    editor.toolbar.setParent(dock.dockWidgetContents)  # as when pinned over the page: no longer inside it
+    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: editor.undo_button))
+    assert editor.active_panel() == "filtering"  # Ctrl+Z from Undo of the bar undid a filter otherwise
+    assert editor.finish()
+    assert editor.active_panel() != "filtering" or dock._fm_sections.bottom_key() == "filtering"
+
+
+def test_what_another_tab_changes_is_no_change_of_the_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    asked = []
+    editor._confirm_discard = lambda: asked.append(1) or True
+    assert editor.begin_panel("filtering")
+    renamed = [dict(module, title="Renamed meanwhile") for module in ctrl.modules()]
+    ctrl.save(renamed)
+    assert not editor.changed()
+    before = dict(entries)
+    assert editor.abandon(confirm=True) and not editor.editing and not asked
+    assert ctrl.modules()[0]["title"] == "Renamed meanwhile" and entries == before
+
+
+def test_a_second_discard_leaves_even_when_nothing_could_be_put_back(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = said_warnings(monkeypatch)
+    assert editor.begin_panel("module_m1")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    assert editor.changed()
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    monkeypatch.setattr(ctrl, "save", Mock(side_effect=RuntimeError("the tabs cannot be written")))
+    assert editor.abandon() is False and editor.editing and editor.changed()
+    assert editor.abandon() is True and not editor.editing and len(said) == 1
+
+
+def test_a_session_ended_while_discard_was_asked_keeps_what_done_kept(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    names = move_first_row_down(editor)
+    editor._confirm_discard = lambda: editor.finish() and True  # Done, by a program, while the question is open
+    assert editor.abandon(confirm=True) is True and not editor.editing
+    assert editor.positions()["filtering"][1] == names[0]
+
+
+def test_a_project_that_left_while_discard_was_asked_is_not_restored(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+
+    def leave():
+        editor.before_project_change()
+        editor.project_reloaded()
+        return True
+
+    editor._confirm_discard = leave
+    writes = state.writes
+    assert editor.abandon(confirm=True) is True and not editor.editing
+    assert state.writes == writes  # the tabs of the project that left are not written into the one that came
+
+
+def test_discard_does_not_bring_back_the_place_of_a_widget_removed_meanwhile(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    assert editor.move_row("m1.w2", "filtering", 0)
+    assert editor.finish() and editor.host_of("m1.w2") == "filtering"
+    assert editor.begin_panel("filtering")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    assert editor.abandon() and not editor.editing  # the baseline names m1.w2 in FILTERING; its tab is not put back
+    assert all("m1.w2" not in names for names in editor._state["rows"].values())
+    tab = next(module for module in ctrl.modules() if module["id"] == "m1")
+    row = kinds.get("stat").make(dict(id=model.new_row_id(tab), kind="stat", layer_id="L", layer_name="Layer",
+                                      title="stat", field=""))
+    assert row["id"] == "m1.w2"
+    ctrl.save(model.with_row(ctrl.modules(), "m1", row))
+    assert editor.host_of("m1.w2") == "module_m1"
+
+
+def test_a_section_the_saved_order_does_not_name_keeps_its_usual_place(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    order = type(editor)._rail_order
+    # AGENT joins the top rail after the order was read: it stays first, as the plugin registers it.
+    assert order(["exploring"], ["agent", "exploring"]) == ["agent", "exploring"]
+    assert order(["exploring", "agent"], ["agent", "exploring"]) == ["exploring", "agent"]  # what the user set
+    assert order(["exporting", "filtering"], ["filtering", "exporting", "configuration"]) == [
+        "exporting", "filtering", "configuration"]
+    assert order(["filtering"], ["filtering", "module_m1"]) == ["filtering", "module_m1"]  # a tab goes last
+    assert order(["gone", "filtering"], ["filtering"]) == ["filtering"]
