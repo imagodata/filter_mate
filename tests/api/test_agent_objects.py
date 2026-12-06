@@ -75,6 +75,7 @@ def plugin_modules(monkeypatch):
     import filtermate_api.qgis_accessor as qgis_accessor
     operations = MagicMock()
     operations.busy_reason.return_value = ""
+    operations.editing_reason.return_value = ""
     operations.raster_selection_from_dict.side_effect = lambda value: value
     operations.point_cloud_criteria_from_dict.side_effect = lambda value: value
     operations.resolve_layer.return_value = _Layer("R1", "ortho")

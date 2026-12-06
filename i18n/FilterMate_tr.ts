@@ -7793,6 +7793,11 @@ Bir katmana filtre uygulayın, ★ göstergesine tıklayın ve ilk sık kullanı
         <translation>Favoriler henüz hazır değil: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Bir favoriyi uygulamadan önce panel düzenini düzenlemeyi bitirin.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>'{0}' kaldırılamadı: {1}</translation>

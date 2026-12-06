@@ -45,6 +45,7 @@ def operations(monkeypatch):
     """Every plugin module is a recorder: what reaches it is what was not refused."""
     module = MagicMock()
     module.busy_reason.return_value = ""
+    module.editing_reason.return_value = ""
     module.raster_selection_from_dict.side_effect = lambda value: value
     module.point_cloud_criteria_from_dict.side_effect = lambda value: value
     module.cross_filter.return_value = types.SimpleNamespace(

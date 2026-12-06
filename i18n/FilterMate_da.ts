@@ -7793,6 +7793,11 @@ Anvend et filter på et lag, klik derefter på ★-indikatoren og vælg «Tilfø
         <translation>Favoritter er ikke klar endnu: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Afslut redigeringen af panelets layout, før du anvender en favorit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Kunne ikke fjerne '{0}': {1}</translation>

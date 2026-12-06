@@ -7788,6 +7788,11 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
         <translation>Favorites are not ready yet: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Finish editing the panel layout before applying a favorite.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Could not remove '{0}': {1}</translation>

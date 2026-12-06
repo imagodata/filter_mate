@@ -7793,6 +7793,11 @@ Qatlamga filtr qoʻllang, soʻng ★ koʻrsatkichini bosing va birinchi sevimlin
         <translation>Sevimlilar hali tayyor emas: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Sevimlini qo'llashdan oldin panel joylashuvini tahrirlashni tugating.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>'{0}' ni olib tashlab bo‘lmadi: {1}</translation>

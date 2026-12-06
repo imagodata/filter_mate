@@ -97,6 +97,84 @@ class TestOneAtATime:
         assert report.details["busy"] is True
 
 
+class TestPanelBeingRearranged:
+    """Audit 2026-12-06 (E3): an operation waits while the user rearranges the panel of the dock it acts for, as the
+    dock's own buttons do; scripts, REST, MCP and the agent read why."""
+
+    @pytest.fixture
+    def edited(self, idle, monkeypatch):
+        panels = set()
+        editor = types.SimpleNamespace(is_editing=lambda panel: panel in panels or "*" in panels)
+        panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
+        monkeypatch.setattr(panel_options, "running_dock", lambda: types.SimpleNamespace(_fm_layout_editor=editor))
+        return panels
+
+    @pytest.mark.parametrize("call", [
+        lambda: operations.cross_filter("src", ["t"], project=MagicMock()),
+        lambda: operations.cross_filter_by_geometry(MagicMock(), None, ["t"], project=MagicMock()),
+        lambda: operations.filter_point_clouds(["t"], "Classification = 2", project=MagicMock()),
+        lambda: operations.clear_filters(["t"], project=MagicMock()),
+        lambda: operations.apply_favorite("fav", service=MagicMock(), project=MagicMock()),
+    ])
+    def test_filters_wait_while_filtering_is_edited(self, edited, call):
+        edited.add("filtering")
+        report = call()
+        assert report.details["busy"] is True and "FILTERING" in report.error
+
+    def test_export_waits_while_exporting_is_edited(self, edited):
+        edited.add("exporting")
+        report = operations.export_layers(["parcelle"], "/tmp/x", project=MagicMock())
+        assert report.details["busy"] is True and "EXPORTING" in report.error
+
+    def test_only_the_panel_edited_holds_its_operations(self, edited):
+        @operations._exclusive(tidy=False)
+        def a_filter():  # no ``panel`` parameter: the keyword never reaches the operation
+            return operations.OperationReport()
+
+        @operations._exclusive(tidy=False, panel="exporting")
+        def an_export():
+            return operations.OperationReport()
+
+        assert operations.editing_reason("filtering") == ""
+        edited.add("exporting")
+        assert not a_filter().error and an_export().details["busy"] is True
+        edited.clear()
+        edited.add("filtering")
+        assert a_filter().details["busy"] is True and not an_export().error
+        # A custom tab's runner acts for its own tab: FILTERING under edit does not hold it.
+        assert not a_filter(panel="module_m1").error
+        edited.add("module_m1")
+        assert "a custom tab" in a_filter(panel="module_m1").error
+        edited.clear()
+        edited.add("*")  # a session over the whole dock
+        assert a_filter().details["busy"] is True and an_export().details["busy"] is True
+
+    def test_a_session_nobody_sees_holds_nothing(self, idle, monkeypatch):
+        # The dock closed during a session kept every filter of a script, of REST or of the agent waiting,
+        # with nothing on screen to end it.
+        shown = [True]
+        editor = types.SimpleNamespace(is_editing=lambda panel: True, editing_host="filtering")
+        dock = types.SimpleNamespace(_fm_layout_editor=editor, isVisible=lambda: shown[0])
+        panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
+        monkeypatch.setattr(panel_options, "running_dock", lambda: dock)
+        assert "FILTERING" in operations.editing_reason("filtering")
+        shown[0] = False
+        assert operations.editing_reason("filtering") == ""
+
+    def test_a_session_of_the_whole_dock_is_named_as_such(self, idle, monkeypatch):
+        editor = types.SimpleNamespace(is_editing=lambda panel: True, editing_host=None)
+        panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
+        monkeypatch.setattr(panel_options, "running_dock", lambda: types.SimpleNamespace(_fm_layout_editor=editor))
+        for panel in ("filtering", "module_m1"):
+            reason = operations.editing_reason(panel)
+            assert "the panels" in reason and "FILTERING" not in reason and "custom tab" not in reason
+
+    def test_without_the_dock_nothing_is_held(self, idle, monkeypatch):
+        panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
+        monkeypatch.setattr(panel_options, "running_dock", lambda: None)
+        assert operations.editing_reason("filtering") == ""
+
+
 class _Task:
     def __init__(self, description, status=2):  # QgsTask.TaskStatus.Running
         self._description = description

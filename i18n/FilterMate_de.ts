@@ -7793,6 +7793,11 @@ Wenden Sie einen Filter auf einen Layer an, klicken Sie dann auf das ★-Symbol 
         <translation>Favoriten sind noch nicht bereit: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Beenden Sie die Bearbeitung der Anordnung des Bedienfelds, bevor Sie einen Favoriten anwenden.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>'{0}' konnte nicht entfernt werden: {1}</translation>

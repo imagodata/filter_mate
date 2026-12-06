@@ -7793,6 +7793,11 @@ Zastosuj filtr do warstwy, a następnie kliknij wskaźnik ★ i wybierz «Dodaj 
         <translation>Ulubione nie są jeszcze gotowe: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Zakończ edycję układu panelu przed zastosowaniem ulubionego.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Nie można usunąć '{0}': {1}</translation>

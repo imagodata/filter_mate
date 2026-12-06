@@ -264,6 +264,27 @@ def busy_reason() -> str:
     return BACKGROUND_BUSY if _background_tasks_running() else ""
 
 
+def editing_reason(panel: str) -> str:
+    """Why an operation acting for ``panel`` of the dock cannot start now, "" when it can.
+
+    The user rearranges that panel (``ui/controllers/layout_editor.py``): its own buttons are held meanwhile, and a
+    filter or an export from a script, REST, MCP or the agent would change what the session shows and keeps.
+    """
+    from .panel_options import running_dock
+    dock = running_dock()
+    editor = getattr(dock, "_fm_layout_editor", None)
+    if editor is None or editor.is_editing(panel) is not True:
+        return ""
+    shown = getattr(dock, "isVisible", None)
+    if callable(shown) and shown() is False:
+        return ""  # a session nobody sees (the dock was hidden during it) holds nothing outside the dock
+    if getattr(editor, "editing_host", panel) is None:
+        name = "the panels"  # a session of the whole dock
+    else:
+        name = "a custom tab" if panel.startswith("module_") else f"the {panel.upper()} panel"
+    return f"the user is rearranging {name} of FilterMate: try again once they finish editing the layout"
+
+
 class running:  # noqa: N801 - used as a context manager, as a function would be
     """``with running("segment_objects"):`` the operations refuse to start meanwhile (``busy_reason``).
 
@@ -294,15 +315,18 @@ def _tidy_cache(project=None) -> None:
         logger.debug(f"[FM5] cache not tidied: {exc}")
 
 
-def _exclusive(tidy: bool = True):
+def _exclusive(tidy: bool = True, panel: str = "filtering"):
     """Run the operation alone (refused with ``details["busy"]`` while FilterMate is busy).
 
-    ``tidy``: the operation filters layers, the cache is tidied once it is over.
+    ``tidy``: the operation filters layers, the cache is tidied once it is over. ``panel``: the panel of the dock it
+    acts for, refused as busy while the user rearranges it (``editing_reason``). A caller acting for another one names
+    it with the keyword ``panel``: a custom tab, whose runner the dock already holds while that tab is edited.
     """
     def decorate(operation):
         @functools.wraps(operation)
         def run(*args, **kwargs) -> OperationReport:
-            reason = busy_reason()
+            acting_for = kwargs.pop("panel", panel)
+            reason = busy_reason() or editing_reason(acting_for)
             if reason:
                 report = OperationReport(error=reason)
                 report.details["busy"] = True
@@ -996,7 +1020,7 @@ def _available_driver(candidates: Sequence[str]) -> str:
     return next((driver for driver in candidates if driver in available), "")
 
 
-@_exclusive(tidy=False)
+@_exclusive(tidy=False, panel="exporting")
 def export_layers(layers: Sequence, folder: str, vector_format: str = "GPKG", raster_format: str = "COG",
                   point_cloud_format: str = "LAZ", crs=None, feedback=None, project=None, styles: str = "none",
                   single_file: bool = False, zip_archive: bool = False,

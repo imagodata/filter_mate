@@ -48,6 +48,25 @@ def _policy_value(policy):
 logger = logging.getLogger("FilterMate")
 
 
+class _FreezeGuard(QObject):
+    """Holds the widgets of an edit session disabled while business code enables them (Unfilter, Compare, Filter).
+
+    Such an enable is what that code wants once the session is over: it replaces the state kept at the freeze.
+    A disable that follows goes unseen (the widget already is, Qt sends nothing): the action buttons get their
+    state from their own rules when the session ends (``_rule_states``), a widget with no rule comes back enabled.
+    """
+
+    def __init__(self, frozen, parent):
+        super().__init__(parent)
+        self._frozen = frozen
+
+    def eventFilter(self, watched, event):  # noqa: N802 - Qt override
+        if event.type() == QEvent.Type.EnabledChange and watched in self._frozen and watched.isEnabled():
+            self._frozen[watched] = True
+            watched.setEnabled(False)
+        return False
+
+
 class LayoutEditor(QObject):
     """The layout entry owns placement; the original row owner keeps every business signal."""
 
@@ -69,6 +88,8 @@ class LayoutEditor(QObject):
         self._selected = None
         self._pending_drop = None
         self._frozen = {}
+        self._rules_due = False
+        self._freeze_guard = _FreezeGuard(self._frozen, self)
         self._context = None
         self._save_error = ""
         self._section_drag_before = None
@@ -388,20 +409,24 @@ class LayoutEditor(QObject):
             self._record(state)
         self._apply()
 
-    def _without_gone_rows(self, state):
-        """``state`` without the place of what no longer exists: a widget or a tab removed since it was taken.
+    def _without_gone_rows(self, snapshot):
+        """The layout of ``snapshot`` without the place of what was removed since it was taken.
 
-        A snapshot put back (Undo, Discard) names them again, while the tabs of another panel are not put
-        back: the next widget created takes the identifier, and would appear where the old one had been moved.
+        A snapshot put back (Undo, Discard) names again a widget or a tab removed meanwhile, while the tabs of
+        another panel are not put back: the next widget created takes the identifier, and would appear where the
+        old one had been moved. Only what the snapshot knew and the project no longer has is dropped: a name
+        this version does not know (a project saved by a newer one) keeps its place, as the format wants.
         """
-        modules = self._modules_data()
-        tabs = {"module_" + module["id"] for module in modules}
-        live = {row["id"] for module in modules for row in module.get("rows", ())}
-        live.update(section + "." + key for section, names in NATIVE_KEYS.items() for key in names)
-        for host in [host for host in state["rows"] if host.startswith("module_") and host not in tabs]:
-            del state["rows"][host]
+        state = copy.deepcopy(snapshot["layout"])
+        now = self._modules_data()
+        gone_tabs = ({"module_" + module["id"] for module in snapshot["modules"]}
+                     - {"module_" + module["id"] for module in now})
+        gone_rows = ({row["id"] for module in snapshot["modules"] for row in module.get("rows", ())}
+                     - {row["id"] for module in now for row in module.get("rows", ())})
+        for host in gone_tabs:
+            state["rows"].pop(host, None)
         for names in state["rows"].values():
-            names[:] = [name for name in names if name in live]
+            names[:] = [name for name in names if name not in gone_rows]
         return state
 
     def _project_clearing(self):
@@ -430,6 +455,7 @@ class LayoutEditor(QObject):
         self._stop_drag()
         self._sync_timer.stop()
         self._thaw()
+        self._rules_due = False  # the project that comes sets the buttons itself
         self._place(self.owners())
         self._lines.clear()
         self.editing = False
@@ -927,25 +953,53 @@ class LayoutEditor(QObject):
             "pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare",
             "pushButton_action_qfieldcloud") if self.blocks_action("export" if name in (
                 "pushButton_action_export", "pushButton_action_qfieldcloud") else "filter")]
-        for widget in set(self._frozen) - set(widgets):
-            try:
-                widget.setEnabled(self._frozen.pop(widget))
-            except RuntimeError:
-                self._frozen.pop(widget, None)
+        self._release([widget for widget in self._frozen if widget not in widgets], rules=True)
         for widget in widgets:
             if widget is None:
                 continue
             if widget not in self._frozen:
-                self._frozen[widget] = widget.isEnabled()
+                # Its own state, not the one it has from a disabled parent: put back as False, that one would
+                # keep it disabled once the parent is enabled again.
+                self._frozen[widget] = not widget.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled)
+                widget.installEventFilter(self._freeze_guard)
+                self._rules_due = True
             widget.setEnabled(False)
 
     def _thaw(self):
-        for widget, enabled in list(self._frozen.items()):
+        # Still editing: a module or project change that freezes again right after, or the dock going away.
+        ended = not self.editing and not self.closed
+        released = list(self._frozen)
+        self._release(released, rules=False)
+        if ended and (released or self._rules_due):
+            # Also when a change of the tabs or of project released them first and then ended the session.
+            self._rules_due = False
+            self._rule_states()
+
+    def _release(self, widgets, rules):
+        """Give ``widgets`` back their state: kept at the freeze (or enabled since), then what the rules say now."""
+        for widget in widgets:
+            enabled = self._frozen.pop(widget)
             try:
+                widget.removeEventFilter(self._freeze_guard)
                 widget.setEnabled(enabled)
             except RuntimeError:
                 pass
-        self._frozen.clear()
+        if rules and widgets:
+            self._rule_states()
+
+    def _rule_states(self):
+        """The action buttons as their own rules set them: what was kept at the freeze may be stale by now.
+
+        Business code that disabled one during the session went unseen (it already was), and Unfilter or Compare
+        depend on what was filtered or pinned meanwhile.
+        """
+        select = getattr(self.dock, "select_tabTools_index", None)
+        if callable(select):
+            select()  # Filter, Undo, Redo, Unfilter, Export, QFieldCloud and the actions of a custom tab
+        integration = getattr(self.dock, "_controller_integration", None)
+        sync = getattr(getattr(integration, "compare_controller", None), "_sync_button", None)
+        if callable(sync):
+            sync()  # Compare follows Undo and the pin
 
     def _buttons(self):
         self.undo_button.setEnabled(bool(self.history.undo_stack))
@@ -969,6 +1023,7 @@ class LayoutEditor(QObject):
     def _restore_snapshot(self, snapshot):
         self.restoring = True
         self._restore_failed = False
+        self._discard_tried = False  # an Undo since a Discard that could not be saved: Discard restores again
         try:
             self._thaw()
             self._place(self.owners())
@@ -987,7 +1042,7 @@ class LayoutEditor(QObject):
                     self._restore_failed = True
                     logger.warning("Custom tabs not restored: %s", exc)
             self._collect()
-            self._state = self._without_gone_rows(copy.deepcopy(snapshot["layout"]))
+            self._state = self._without_gone_rows(snapshot)
             self._last_modules = self._modules_data()
         finally:
             self.restoring = False
@@ -1669,6 +1724,7 @@ class LayoutEditor(QObject):
         self._follow_timer.stop()
         if self._tool_dialog is not None:
             self._tool_dialog.close()
+        self._rules_due = False  # the dock goes: no rule to run on it
         self._thaw()
         self._place(self.owners())
         self.editing, self.editing_host = False, None

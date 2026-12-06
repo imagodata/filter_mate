@@ -100,6 +100,23 @@ All notable changes to FilterMate will be documented in this file.
   Two errors are gone: the menu of the source row while it is lent to EXPLORING (`KeyError: None`), and a drag
   over a tab that was created again (`RuntimeError`, the insertion line deleted with its page).
   `tests/qgis_headless/check_layout_keyboard.py` holds it in QGIS 3.22, LTR and latest.
+- What holds while a panel is being edited (audit of 2026-12-06, E3 and E4):
+  - the buttons the session holds stay disabled whatever the dock does meanwhile: enabling every widget, the
+    Unfilter menu after a filter changed, Compare after a pin, the Filter button after a task made them available
+    again in the middle of a session. Done gives them the state their own rules give then (Compare too), not the
+    one kept when the session started.
+  - the operations of the plugin asked by scripts, Processing, REST, MCP and the agent wait while the panel they
+    act for is edited (FILTERING for a filter, an Unfilter, a favourite, Undo and Redo of the dock history;
+    EXPORTING for an export), and say why; a custom tab runs while FILTERING is edited, as its own buttons do. A
+    session nobody sees (the dock hidden during it) holds none of them. Not held yet: `apply_filter` and
+    `clear_filter` of the Python API called by another plugin, the Processing algorithm `batch_filter`, the undo
+    of an agent turn, and the tools that set the options of the panel being edited.
+  - the favourites wait while FILTERING is edited and say so in the message bar, before anything is done for
+    them: a global favourite was copied into the project and the dialog of the favourites closed, then the
+    favourite was refused without a word.
+  - the agent leaves the custom tabs alone during any session (Discard put them back as they were, its Undo took
+    back what the agent did), and the undo of a turn leaves them as they are instead of closing the session.
+  `tests/qgis_headless/check_layout_guards.py` holds it in QGIS LTR and latest.
 
 - The session of panel editing, its way in and its way out (audit of 2026-12-06):
   - the bar of the session is one line (42 px, it was 66) and stays at the top of a panel that scrolls: Done and
@@ -123,8 +140,9 @@ All notable changes to FilterMate will be documented in this file.
     brought back to the dock; Ctrl+Z and Ctrl+Y from the bar stay with the layout; a row dragged under the bar
     still scrolls the panel up; the splitter keeps what the user set during a session of EXPLORING;
   - Discard counts what it can put back: a tab of another panel renamed meanwhile is no change of the session.
-    It does not bring back the place of a widget removed meanwhile, and restores nothing when the session ended,
-    or its project left, while its question was open;
+    It does not bring back the place of a widget removed meanwhile (a placement this version does not know keeps
+    its place), restores nothing when the session ended, or its project left, while its question was open, and
+    restores again after an Undo that followed a Discard the project could not save;
   - AGENT keeps its first place in the top rail after a change of project or of layout: it joins the rail after
     the saved order is read, and was sent to the end with the tabs of a project.
   `tests/qgis_headless/check_layout_session.py` holds it in QGIS LTR and latest.

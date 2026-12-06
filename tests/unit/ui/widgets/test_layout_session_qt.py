@@ -284,3 +284,37 @@ def test_a_section_the_saved_order_does_not_name_keeps_its_usual_place(layout_ed
         "exporting", "filtering", "configuration"]
     assert order(["filtering"], ["filtering", "module_m1"]) == ["filtering", "module_m1"]  # a tab goes last
     assert order(["gone", "filtering"], ["filtering"]) == ["filtering"]
+
+
+def test_undo_and_discard_keep_the_placements_this_version_does_not_know(layout_editor):
+    """Second review: the purge of rows that are gone erased what a newer version of the plugin had placed."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor._state["rows"]["filtering"] = list(editor.positions()["filtering"]) + ["filtering.future_row"]
+    editor._state["rows"]["future_host"] = ["future_host.a"]
+
+    def kept():
+        rows = editor._state["rows"]
+        return "filtering.future_row" in rows["filtering"] and rows.get("future_host") == ["future_host.a"]
+
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    assert kept()
+    editor.undo()
+    assert kept()
+    move_first_row_down(editor)
+    assert editor.abandon() and kept()
+
+
+def test_discard_after_an_undo_still_puts_the_session_back(layout_editor, monkeypatch):
+    """Second review: an Undo between two Discards made the second one leave with the changes kept."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    names = list(editor.positions()["filtering"])
+    assert editor.move_row(names[0], "filtering", 1) and editor.move_row(names[0], "filtering", 2)
+    with monkeypatch.context() as patch:
+        patch.setattr(project, "writeEntry", lambda *_: False)
+        assert editor.abandon() is False and editor.editing
+    editor.undo()  # back to the first move: a change again, and the project can be written now
+    assert editor.positions()["filtering"] != names
+    assert editor.abandon() is True and not editor.editing
+    assert editor.positions()["filtering"] == names

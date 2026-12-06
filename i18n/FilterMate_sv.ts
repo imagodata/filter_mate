@@ -7793,6 +7793,11 @@ Tillämpa ett filter på ett lager, klicka sedan på ★-indikatorn och välj «
         <translation>Favoriterna är inte redo ännu: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Slutför redigeringen av panelens layout innan du verkställer en favorit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Kunde inte ta bort ”{0}”: {1}</translation>

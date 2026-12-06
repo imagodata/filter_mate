@@ -292,6 +292,22 @@ class FavoritesController(BaseController):
 
         return success
 
+    def held_by_layout_editing(self) -> bool:
+        """Whether a favorite must wait because FILTERING is being rearranged; says so when it must.
+
+        The session holds Filter, Undo and Unfilter of that panel: a favorite filters as they do. Asked before
+        anything is done for it (a global favorite copied into the project, an orphan adopted, a dialog closed),
+        and said in the message bar: the click did nothing that could be seen.
+
+        Returns:
+            True when the favorite is not to be applied now.
+        """
+        editor = getattr(getattr(self, 'dockwidget', None), '_fm_layout_editor', None)
+        if editor is None or editor.is_editing('filtering') is not True:
+            return False
+        self._show_warning(self.tr("Finish editing the panel layout before applying a favorite."))
+        return True
+
     def apply_favorite(self, favorite_id: str) -> bool:
         """
         Apply a saved favorite filter.
@@ -310,6 +326,10 @@ class FavoritesController(BaseController):
         re-init in progress) and raise from any of its mutators.
         """
         if not self._favorites_service:
+            return False
+
+        if self.held_by_layout_editing():
+            logger.info(f"Favorite {favorite_id} not applied: the layout of FILTERING is being edited")
             return False
 
         try:
@@ -637,6 +657,7 @@ class FavoritesController(BaseController):
             # Open cycle and re-fire ``apply_favorite`` for every prior
             # session. Disconnect in ``finally`` so the lifetime is
             # bounded by this call.
+            dialog.apply_held = self.held_by_layout_editing  # asked before an orphan is adopted, the dialog closed
             dialog.favoriteApplied.connect(self.apply_favorite)
             dialog.globalFavoriteApplied.connect(self._apply_global_favorite)
             try:
@@ -1087,6 +1108,9 @@ class FavoritesController(BaseController):
         again reuses the project favorite of the same name and expression.
         """
         if not self._favorites_service:
+            return False
+
+        if self.held_by_layout_editing():  # before the favorite is copied into the project
             return False
 
         global_favorite = next(

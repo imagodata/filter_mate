@@ -125,7 +125,8 @@ def apply(module, project=None, feedback=None):
             result = operations.cross_filter(
                 layer_of(row, project), targets, predicates=row["predicates"], buffer=row["buffer"],
                 source_features=features, centroid_targets=[layers[t["layer_id"]] for t in row["targets"] if t["centroid"]],
-                operator=None, service=CrossFilterService(), project=project, feedback=feedback)
+                operator=None, service=CrossFilterService(), project=project, feedback=feedback,
+                panel=model.section_key(module["id"]))  # its own tab: FILTERING may be under edit meanwhile
             report.skipped.update(result.skipped)
             if result.error:
                 raise ValueError(result.error)

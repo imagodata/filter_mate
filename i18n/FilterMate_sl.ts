@@ -7793,6 +7793,11 @@ Uporabite filter na sloju, kliknite indikator ★ in izberite «Dodaj trenutni f
         <translation>Priljubljene še niso pripravljene: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Pred uveljavitvijo priljubljenega dokončajte urejanje razporeditve plošče.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>»{0}« ni bilo mogoče odstraniti: {1}</translation>

@@ -7793,6 +7793,11 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
         <translation>Τα αγαπημένα δεν είναι ακόμη έτοιμα: {0}</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/favorites_controller.py" line="308"/>
+        <source>Finish editing the panel layout before applying a favorite.</source>
+        <translation>Ολοκληρώστε την επεξεργασία της διάταξης του πάνελ πριν εφαρμόσετε ένα αγαπημένο.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
         <translation>Δεν ήταν δυνατή η αφαίρεση του '{0}': {1}</translation>

@@ -1269,6 +1269,28 @@ class TestApplyFavoriteCatchesNotInitialized:
         assert result is True
         ctrl.favorite_applied.emit.assert_called_once()
 
+    def test_waits_while_the_layout_of_filtering_is_edited(self):
+        # Audit 2026-12-06 (E3): the favorites of the title bar filtered while FILTERING, whose Filter, Undo and
+        # Unfilter are held, was being rearranged.
+        manager = MagicMock()
+        favorite = MagicMock(spatial_config={}, remote_layers={})
+        favorite.name = "fav-1"
+        manager.get_favorite.return_value = favorite
+        ctrl = self._make_controller(manager)
+        ctrl._spatial_instance = MagicMock()
+        ctrl._apply_favorite_expression = MagicMock(return_value=True)
+        editor = MagicMock()
+        editor.is_editing.side_effect = lambda panel: panel == "filtering"
+        ctrl._dockwidget = MagicMock(_fm_layout_editor=editor)
+        ctrl._show_warning = MagicMock()
+        assert ctrl.apply_favorite("fav-1") is False
+        ctrl._apply_favorite_expression.assert_not_called()
+        # Said in the message bar: the click did nothing that could be seen (review of that change).
+        ctrl._show_warning.assert_called_once_with("Finish editing the panel layout before applying a favorite.")
+        editor.is_editing.side_effect = lambda panel: panel == "exporting"  # another panel: no reason to wait
+        assert ctrl.apply_favorite("fav-1") is True
+        ctrl._apply_favorite_expression.assert_called_once_with(favorite)
+
 
 class TestApplyGlobalFavorite:
     """Applying a global favorite imports it into the project once."""
@@ -1301,6 +1323,23 @@ class TestApplyGlobalFavorite:
 
         service.import_global_to_project.assert_not_called()
         ctrl.apply_favorite.assert_called_once_with("p1")
+
+    def test_a_global_favorite_is_not_copied_into_the_project_while_filtering_is_edited(self):
+        # The copy was made, then the favorite refused without a word: the project changed for nothing.
+        service = MagicMock()
+        service.get_global_favorites.return_value = [self._favorite("g1", "Roads")]
+        service.get_all_favorites.return_value = []
+        ctrl = self._make_controller(service)
+        ctrl._show_warning = MagicMock()
+        editor = MagicMock()
+        editor.is_editing.side_effect = lambda panel: panel == "filtering"
+        ctrl._dockwidget = MagicMock(_fm_layout_editor=editor)
+
+        assert ctrl._apply_global_favorite("g1") is False
+
+        service.import_global_to_project.assert_not_called()
+        ctrl.apply_favorite.assert_not_called()
+        ctrl._show_warning.assert_called_once()
 
     def test_the_copy_made_by_copy_to_global_is_found_without_its_suffix(self):
         service = MagicMock()
