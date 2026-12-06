@@ -160,6 +160,10 @@ def _error_text(body: bytes) -> str:
                 candidate = candidate.get("message") or candidate.get("type")
             if isinstance(candidate, str) and candidate:
                 return candidate[:_MAX_ERROR_CHARS]
+        # A service that gives a code and no sentence ({"error": {"code": "..."}}): the code, not the JSON.
+        code = data["error"].get("code") if isinstance(data.get("error"), dict) else None
+        if isinstance(code, str) and code:
+            return code[:_MAX_ERROR_CHARS]
     return text[:_MAX_ERROR_CHARS]
 
 

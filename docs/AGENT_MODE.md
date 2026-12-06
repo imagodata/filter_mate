@@ -9,7 +9,7 @@ the user's own key or a local Ollama model. For developers of FilterMate; the us
 
 An optional paid FilterMate Cloud connection is implemented locally, with browser PKCE sign-in,
 QGIS authentication storage, server-enforced quotas and Stripe subscriptions. Sales start closed;
-see the [launch and Hostinger AlmaLinux deployment plan](https://github.com/imagodata/filtermate-cloud#readme) and
+see the [FilterMate Cloud page](https://www.filtermate.cloud/cloud.html) and
 [data handling](AI_AND_DATA.md#optional-filtermate-cloud). The server is deployed separately from the QGIS plugin.
 
 An AGENT section, first in the upper stack of the dock, before EXPLORING: the user writes "buildings above 1200 m in the selected commune" and the agent filters.

@@ -6,13 +6,14 @@ import uuid
 
 from .anthropic_messages import AnthropicProvider
 from .base import HttpRequest
-from ..messages import TurnComplete
+from ..messages import ERROR_AUTH, ERROR_NETWORK, REASON_IDENTITY, REASON_SESSION, ProviderError, RequestNotSent, TurnComplete
 
 
 class FilterMateCloudProvider:
     def __init__(self, config):
         self._namespace = uuid.uuid4()
         self._access_token_source = None
+        self._answering = False  # the answer of the try under way has started to arrive
         self._provider = AnthropicProvider(replace(config, api_key='', extra_headers={'Authorization': 'Bearer ' + config.api_key}))
 
     def set_access_token_source(self, source):
@@ -28,15 +29,46 @@ class FilterMateCloudProvider:
         request_id = str(uuid.uuid5(self._namespace, hashlib.sha256(request.body).hexdigest()))
         headers = dict(request.headers, **{'X-Request-ID': request_id})
         if self._access_token_source is not None:
-            headers['Authorization'] = 'Bearer ' + self._access_token_source()
+            headers['Authorization'] = 'Bearer ' + self._access_token()
         return HttpRequest(request.url, headers, request.body)
+
+    def _access_token(self):
+        try:
+            return self._access_token_source()
+        except ValueError as exc:
+            # What the account says is for its user: without this the chat only knows that "the request could not
+            # be sent". ``sign_in_again``: the session is over (expired, changed, unreadable). Anything else may
+            # pass by itself (the identity service silent or failing).
+            again = bool(getattr(exc, 'sign_in_again', False))
+            raise RequestNotSent(ProviderError(ERROR_AUTH if again else ERROR_NETWORK, str(exc),
+                                               reason=REASON_SESSION if again else REASON_IDENTITY)) from exc
+
+    def retry_request(self, error):
+        """Whether the try that failed with ``error`` may be asked again by itself, under the same identifier.
+
+        The service refuses an identifier it has already taken (409 request_already_submitted), and it settles a
+        request it took even when the model failed (an upstream failure, an error inside the stream). A new try
+        would be refused, or, under a new identifier, charged a second time. So only what the service cannot have
+        taken is asked again: no answer at all (if the request did arrive, the same identifier keeps it from
+        running twice) and the refusals at its door: 429, and a 503 that says when to come back (the identity
+        service down). A 503 without Retry-After may be the budget of the month used up, which the service finds
+        out after it took the identifier. Anything else goes back to the user, who decides to send it again: that
+        is a new request, with a new identifier.
+        """
+        if self._answering:
+            return False
+        status = getattr(error, 'status', None)
+        return status is None or status == 429 or (status == 503 and getattr(error, 'retry_after', None) is not None)
 
     def new_parser(self):
         parent = self
         parser = self._provider.new_parser()
+        self._answering = False
 
         class Parser:
             def feed(self, chunk):
+                if chunk:
+                    parent._answering = True
                 events = parser.feed(chunk)
                 if any(isinstance(event, TurnComplete) for event in events):
                     parent._namespace = uuid.uuid4()

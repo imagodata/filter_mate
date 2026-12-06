@@ -18,7 +18,7 @@ from ...core.agent.providers.base import without_credentials
 from ...core.agent.messages import (
     ERROR_AUTH, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, REASON_CUT, REASON_EMPTY,
     REASON_HOST, REASON_MODEL, REASON_NOT_FOUND, REASON_REDIRECT, REASON_REFUSED, REASON_TIMEOUT, REASON_TLS,
-    REASON_UNREADABLE, ProviderError,
+    REASON_IDENTITY, REASON_SESSION, REASON_UNREADABLE, ProviderError,
 )
 
 # What the button of the error does.
@@ -72,6 +72,10 @@ def error_words(error: ProviderError, ollama: bool = False, model: str = "", add
     """
     kind, reason = error.kind, error.reason
     model = (model or "").strip()
+    if cloud and reason == REASON_SESSION and error.message:  # the account says it: expired, changed, signed out
+        return ErrorWords(error.message, '', SETTINGS)
+    if cloud and reason == REASON_IDENTITY and error.message:  # may pass: the identity service did not answer
+        return ErrorWords(error.message, '', RETRY)
     if cloud and kind == ERROR_AUTH:
         return ErrorWords(_tr('Check your FilterMate session, subscription and selected model in the agent settings.'), '', SETTINGS)
     if kind == ERROR_AUTH:

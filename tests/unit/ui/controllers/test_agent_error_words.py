@@ -269,3 +269,26 @@ def test_the_failures_of_qt_that_say_more_get_their_reason(transport):
         messages.REASON_REFUSED, messages.REASON_HOST, messages.REASON_TLS]
     # A timeout to connect, a proxy, an abort: "could not be reached" with the text of Qt, not "3 min of silence".
     assert [transport.network_reason(code) for code in (4, 5, 6, 99)] == ["", "", "", ""]
+
+
+def test_a_cloud_session_to_open_again_is_said_in_the_words_of_the_account():
+    said = "Your Cloud session expired. Sign in again."
+    answer = words(failure(messages.ERROR_AUTH, said, reason=messages.REASON_SESSION), cloud=True)
+    assert (answer.title, answer.advice, answer.action) == (said, "", texts.SETTINGS)
+
+
+def test_an_identity_service_that_did_not_answer_offers_to_send_again():
+    said = "The identity service did not answer."
+    answer = words(failure(messages.ERROR_NETWORK, said, reason=messages.REASON_IDENTITY), cloud=True)
+    assert (answer.title, answer.action) == (said, texts.RETRY)
+
+
+def test_a_refusal_of_the_cloud_service_names_its_code_not_its_json():
+    error = base.error_from_response(409, b'{"error": {"code": "request_already_submitted"}}')
+    assert error.message == "request_already_submitted"
+    assert "{" not in words(error, cloud=True).title
+
+
+def test_a_sentence_of_the_provider_wins_over_a_bare_code():
+    body = b'{"error": {"code": "x"}, "message": "A sentence for a person."}'
+    assert base.error_from_response(400, body).message == "A sentence for a person."

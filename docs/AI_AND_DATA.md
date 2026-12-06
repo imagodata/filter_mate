@@ -52,7 +52,7 @@ New account labels are available in French and English. Existing translations ar
 where available, with English used for the remaining labels.
 Connecting, refreshing the account and opening billing pages make explicit account-related requests.
 Cloud registration, data retention and billing require the operator's published terms before public launch;
-the implementation starts with sales closed. See [Cloud operations and launch plan](https://github.com/imagodata/filtermate-cloud#readme).
+the implementation starts with sales closed. See the [FilterMate Cloud page](https://www.filtermate.cloud/cloud.html).
 
 ## What stays on your computer
 

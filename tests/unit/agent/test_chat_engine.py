@@ -913,6 +913,70 @@ def test_stop_during_the_wait_cancels_the_new_try():
     assert len(transport.starts) == 2 and len(listener.outcomes) == 1
 
 
+def test_a_request_the_provider_cannot_send_shows_its_reason_not_a_generic_failure():
+    """A session of the paid service expired in the middle of a conversation: the panel said only "The request could
+    not be sent." (audit of 2026-12-06)."""
+    from core.agent.messages import RequestNotSent
+    engine, session, transport, listener, _ = _engine()
+    reason = ProviderError("auth", "Your Cloud session expired. Sign in again.", reason="session")
+
+    def refused():
+        raise RequestNotSent(reason)
+    session.next_request = refused
+    engine.send("hello")
+    assert transport.starts == [] and not engine.busy
+    assert listener.outcomes[0].status == "failed" and listener.outcomes[0].error is reason
+
+
+def test_stop_while_the_request_is_built_ends_it_once_and_sends_nothing():
+    """A provider renewing its session runs an event loop for seconds: Stop during it ended the request, then the
+    failure of the renewal ended it a second time (a failure shown after Stop); a renewal that succeeded sent the
+    paid request after Stop."""
+    from core.agent.messages import RequestNotSent
+    for fails in (True, False):
+        engine, session, transport, listener, _ = _engine()
+        build = session.next_request
+
+        def stopped_meanwhile(fails=fails, engine=engine, build=build):
+            engine.cancel()
+            if fails:
+                raise RequestNotSent(ProviderError("auth", "expired", reason="session"))
+            return build()
+        session.next_request = stopped_meanwhile
+        engine.send("hello")
+        assert [outcome.status for outcome in listener.outcomes] == ["cancelled"]
+        assert transport.starts == [] and not engine.busy
+
+
+def test_a_session_that_refuses_a_new_try_gets_none():
+    delays = []
+    engine, session, transport, listener, _ = _engine(delays=delays)
+    asked = []
+    session.retrying = lambda error: asked.append(error) or False
+    engine.send("hello")
+    failure = ProviderError("server", "inference_unavailable", status=502)
+    transport.emit(StreamFailure(failure))
+    assert asked == [failure] and delays == [] and listener.retries == [] and len(transport.starts) == 1
+    assert listener.outcomes[0].status == "failed" and listener.outcomes[0].error is failure
+
+
+def test_the_paid_service_is_not_asked_again_after_a_failure_it_may_have_charged():
+    """The whole path with the real provider of FilterMate Cloud: 502 ends the request; 429 is asked again under
+    the same identifier."""
+    cloud = ProviderConfig("filtermate_cloud", "claude-haiku-5-5", api_key="personal-access",
+                           base_url="https://filtermate.cloud")
+    engine, _, transport, listener, _ = _engine(cloud)
+    engine.send("hello")
+    transport.emit(StreamFailure(ProviderError("server", "inference_unavailable", status=502)))
+    assert len(transport.starts) == 1 and listener.outcomes[0].status == "failed"
+
+    engine, _, transport, listener, _ = _engine(cloud)
+    engine.send("hello")
+    transport.emit(StreamFailure(ProviderError("rate_limit", "service_busy", status=429)))
+    assert len(transport.starts) == 2 and listener.outcomes == []
+    assert transport.starts[0][0].headers["X-Request-ID"] == transport.starts[1][0].headers["X-Request-ID"]
+
+
 def test_a_listener_without_on_retry_is_fine():
     session = AgentSession(create_provider(PROVIDERS["anthropic"]), [READ], "S")
     transport, listener = Transport(), Listener()

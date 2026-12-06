@@ -13,8 +13,8 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Sequence, Tuple, Union
 
 from .messages import (
-    ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, StreamEvent,
-    StreamFailure, TextDelta, ToolCallPart, ToolResultPart, TurnComplete,
+    ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, RequestNotSent,
+    StreamEvent, StreamFailure, TextDelta, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from .providers.base import HttpRequest
 from .session import CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_DONE, STATUS_RUN_TOOLS, AgentSession, TurnDecision
@@ -275,8 +275,25 @@ class ChatEngine:
         self._streamed = False
         self._partial_answer = []
         self._executor.sent()
+        # Building the request may run an event loop (a provider renewing its session over the network): Stop, or
+        # another request, can arrive meanwhile. Then nothing leaves and nothing more is reported: the request was
+        # already ended, and a second end would show a failure after Stop, or end the request that followed.
+        error = None
         try:
-            handle = self._transport.start(self._session.next_request(), self._session.new_parser(),
+            request = self._session.next_request()
+        except RequestNotSent as refused:  # the provider says why, in words for the user (a session to open again)
+            logger.info("Agent request not sent (%s)", refused.error.reason or refused.error.kind)
+            error = refused.error
+        except Exception:
+            logger.exception("Agent request could not be built")
+            error = ProviderError(ERROR_STREAM, "The request could not be sent.")
+        if not self._busy or generation != self._generation:
+            return
+        if error is not None:
+            self._interrupt(OUTCOME_FAILED, CAUSE_FAILED, error=error)
+            return
+        try:
+            handle = self._transport.start(request, self._session.new_parser(),
                                            lambda event: self._on_event(generation, event))
         except Exception:
             logger.exception("Agent request could not be started")
@@ -309,6 +326,9 @@ class ChatEngine:
         end of the turn only, so none was taken yet. A Stop during the wait makes the new try stale.
         """
         if self._streamed or self._tries >= len(RETRY_WAITS) or not worth_retrying(error):
+            return False
+        allowed = getattr(self._session, "retrying", None)
+        if allowed is not None and not allowed(error):  # a provider that bills its requests: see its retry_request
             return False
         wait = retry_wait(error, self._tries)
         self._tries += 1

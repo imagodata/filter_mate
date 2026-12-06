@@ -25,7 +25,15 @@ class CloudAccountError(ValueError):
 
 
 class ReconnectRequired(CloudAccountError):
-    pass
+    sign_in_again = True  # read by the provider (core cannot import this module): the session is over
+
+
+def _stored_session(secret, origin):
+    """The session kept in QGIS; one that cannot be read (signed out, damaged) is a session to open again."""
+    try:
+        return Session.load(secret, origin)
+    except ValueError:
+        raise ReconnectRequired(_tr('Your Cloud session expired. Sign in again.')) from None
 
 
 def _json(reply):
@@ -61,7 +69,7 @@ _REFRESHING = set()
 
 def refreshed_secret(values, secret):
     """Refresh before a paid turn and persist rotated credentials in QgsAuthManager."""
-    session = Session.load(secret, values.target)
+    session = _stored_session(secret, values.target)
     if not session.expired():
         return secret
     if values.authcfg in _REFRESHING:
@@ -98,7 +106,7 @@ def access_token_source(values):
     def current():
         if cloud_ref(values.target) != values.authcfg:
             raise ReconnectRequired(_tr('Your Cloud session changed. Sign in again.'))
-        return Session.load(refreshed_secret(values, read_key(values.authcfg)), values.target).access_token
+        return _stored_session(refreshed_secret(values, read_key(values.authcfg)), values.target).access_token
     return current
 
 
