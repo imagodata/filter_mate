@@ -127,3 +127,7 @@ docs/communication/**
 docs/internal/
 .claude/memory.md
 docs/communication/strategy.md
+
+# FilterMate Cloud: the server lives in the private repository imagodata/filtermate-cloud.
+# A copy dropped here must never be published by a `git add -A` (decision of 2026-12-06).
+/cloud/
