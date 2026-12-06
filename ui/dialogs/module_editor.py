@@ -127,7 +127,8 @@ class ModuleEditor(_Editor):
             if self.title.text() in ("", self._named):
                 self._named = module["title"]
                 self.title.setText(module["title"])
-            if self.icon.select(module["icon"]):
+            # Its icon as well: one picked by hand is not the default nor the one of the copy before.
+            if self.icon.currentData() in (model.DEFAULT_ICON, self._pictured) and self.icon.select(module["icon"]):
                 self._pictured = self.icon.currentData()
         else:
             # No longer a copy: what the copy proposed goes with it, what the user typed or picked stays.

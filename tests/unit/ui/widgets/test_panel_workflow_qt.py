@@ -550,8 +550,9 @@ def test_what_a_copy_proposed_goes_when_the_panel_is_no_longer_a_copy(layout_edi
     dialog.title.setText("Mine")
     dialog.icon.select("layers.png")
     dialog.source.setCurrentIndex(dialog.source.findData("m1"))
+    assert dialog.icon.currentData() == "layers.png"  # picked: not replaced by the icon of the copy
     dialog.source.setCurrentIndex(dialog.source.findData(module_editor.GROUPS))
-    assert dialog.title.text() == "Mine"  # typed: kept, to a copy and back
+    assert dialog.title.text() == "Mine" and dialog.icon.currentData() == "layers.png"  # kept, to a copy and back
     dialog.close()
 
 
