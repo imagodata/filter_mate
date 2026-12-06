@@ -113,6 +113,7 @@ class ModuleEditor(_Editor):
         self.widget_editor.validity_changed.connect(self._validate)
         self._modules = {module["id"]: module for module in modules}
         self._named = ""  # the title this dialog wrote itself, from the panel to copy
+        self._pictured = ""  # and the icon
         self.source.currentIndexChanged.connect(self._source_changed)
         _select(self.source, source_id or ROWS)
         self.title.textChanged.connect(self._validate)
@@ -126,7 +127,15 @@ class ModuleEditor(_Editor):
             if self.title.text() in ("", self._named):
                 self._named = module["title"]
                 self.title.setText(module["title"])
-            self.icon.select(module["icon"])
+            if self.icon.select(module["icon"]):
+                self._pictured = self.icon.currentData()
+        else:
+            # No longer a copy: what the copy proposed goes with it, what the user typed or picked stays.
+            if self._named and self.title.text() == self._named:
+                self.title.clear()
+            if self._pictured and self.icon.currentData() == self._pictured:
+                self.icon.select(model.DEFAULT_ICON)
+            self._named = self._pictured = ""
         # The first widget is asked here only where no session can open on an empty panel.
         show_fields = not self._allow_empty and (module is None or not module["rows"])
         self.widget_editor.setVisible(show_fields)
@@ -142,8 +151,11 @@ class ModuleEditor(_Editor):
         chosen = self.source.currentData()
         source = self._modules.get(chosen)
         asked = not self._allow_empty and not (source and source["rows"])
+        icon = self.icon.currentData()
+        if source is not None and self.icon.shown_name(source["icon"]) == icon:
+            icon = source["icon"]  # the copy keeps the name its panel has, where a pair shows one cell
         return dict(title=self.title.text().strip(), source_id=chosen if source is not None else "",
-                    icon=self.icon.currentData(), place=source["place"] if source is not None else "bottom",
+                    icon=icon, place=source["place"] if source is not None else "bottom",
                     layout=None if source is not None else "groups" if chosen == GROUPS else "rows",
                     widget=self.widget_editor.description() if asked else None)
 
@@ -215,6 +227,7 @@ class WidgetEditor(_Editor):
         spatial_form.addRow(_tr("Buffer (m)"), self.buffer)
         self.column.insertWidget(1, self.spatial)
         self.kind.currentIndexChanged.connect(self._kind_picked)
+        self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
         self.aggregate.currentIndexChanged.connect(self._kind_changed)
         self.layer.currentIndexChanged.connect(self._layer_changed)
         self.field.currentIndexChanged.connect(self._field_changed)

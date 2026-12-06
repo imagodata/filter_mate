@@ -528,3 +528,72 @@ def test_what_an_empty_panel_says_stands_in_its_middle_when_it_fills_the_height(
     assert abs((top + bottom) / 2 - 400) < 80, (top, bottom)  # the words were at y=697 of 800
     tab.close()
     tab.deleteLater()
+
+
+def test_the_widget_already_shown_picked_by_hand_is_kept(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    form = editor_module.WidgetEditor(project=types.SimpleNamespace(mapLayers=lambda: {}))
+    assert not form._kind_chosen
+    form.kind.activated.emit(form.kind.currentIndex())  # the user opens the list and picks the one shown
+    assert form._kind_chosen
+    form.deleteLater()
+
+
+def test_what_a_copy_proposed_goes_when_the_panel_is_no_longer_a_copy(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    module_editor = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="zip.png"))
+    dialog = ctrl.edit_module("m1")
+    assert dialog.title.text() == "Zones" and dialog.icon.currentData() == "zip.png"
+    dialog.source.setCurrentIndex(dialog.source.findData(module_editor.ROWS))
+    assert dialog.title.text() == "" and dialog.icon.currentData() == model.DEFAULT_ICON
+    dialog.title.setText("Mine")
+    dialog.icon.select("layers.png")
+    dialog.source.setCurrentIndex(dialog.source.findData("m1"))
+    dialog.source.setCurrentIndex(dialog.source.findData(module_editor.GROUPS))
+    assert dialog.title.text() == "Mine"  # typed: kept, to a copy and back
+    dialog.close()
+
+
+def test_a_copy_keeps_the_icon_name_of_its_panel_where_a_pair_shows_one_cell(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="map_white.png"))
+    dialog = ctrl.edit_module("m1")
+    assert dialog.icon.currentData() == "map_black.png" and dialog.description()["icon"] == "map_white.png"
+    dialog.icon.select("layers.png")
+    assert dialog.description()["icon"] == "layers.png"
+    dialog.close()
+
+
+def test_the_grid_always_shows_the_icon_it_holds_and_says_a_click_once():
+    grid_module = importlib.import_module(PKG + ".ui.widgets.icon_grid")
+    grid = grid_module.IconGrid()
+    grid.select("layers.png")
+    grid.clearSelection()  # what Ctrl+click on the cell does
+    assert [item.data(QtCore.Qt.ItemDataRole.UserRole) for item in grid.selectedItems()] == ["layers.png"]
+    said = []
+    grid.chosen.connect(said.append)
+    grid.itemClicked.emit(grid.currentItem())
+    grid.itemActivated.emit(grid.currentItem())  # a desktop where one click activates
+    assert said == ["layers.png"]
+    QtWidgets.QApplication.processEvents()
+    grid.itemClicked.emit(grid.currentItem())
+    assert said == ["layers.png", "layers.png"]
+    grid.resize(8 * grid_module.CELL, 3 * grid_module.CELL)
+    grid.select(grid.item(grid.count() - 1).data(QtCore.Qt.ItemDataRole.UserRole))
+    grid.show()
+    QtWidgets.QApplication.processEvents()
+    assert grid.viewport().rect().intersects(grid.visualItemRect(grid.currentItem()))  # scrolled to, once shown
+    grid.close()
+    grid.deleteLater()
+
+
+def test_the_icon_of_the_pair_already_shown_changes_nothing(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="map_white.png"))
+    assert editor.begin_panel("module_m1")
+    menu = editor.panel_menu()
+    grid = menu.findChild(QtWidgets.QListWidget, "listWidget_module_icons")
+    assert grid.currentData() == "map_black.png"
+    grid.chosen.emit("map_black.png")
+    assert ctrl.modules()[0]["icon"] == "map_white.png" and not editor.changed()
