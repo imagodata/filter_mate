@@ -90,6 +90,16 @@ All notable changes to FilterMate will be documented in this file.
   - the Cloud library is offered the favourites of the project: they were read on the plugin, where they are not,
     so that half of the library never appeared.
 - The documentation no longer links to the private repository of the Cloud server, nor names its host.
+- Panel editing with the keyboard (audit of 2026-12-06): Tab and Shift+Tab leave the button of a row being
+  edited (they were held back with every other key, and the keyboard stayed on the row for good); the button of
+  each edited row is a Tab stop, Tab goes down the rows as they are shown (also after a move) and the row reached
+  is the selected one; Alt+Up and Alt+Down move the row (also when the arrow carries the keypad flag, as on
+  macOS), Escape ends the session, keeps what was done and takes the keyboard off the button, the Menu key opens
+  the menu of the row on the row. A row whose button is disabled (the buffer with no predicate) takes the keyboard
+  on its grip; the other grips are no longer Tab stops. A double click no longer leaves the button held down.
+  Two errors are gone: the menu of the source row while it is lent to EXPLORING (`KeyError: None`), and a drag
+  over a tab that was created again (`RuntimeError`, the insertion line deleted with its page).
+  `tests/qgis_headless/check_layout_keyboard.py` holds it in QGIS 3.22, LTR and latest.
 
 ## [5.1.4] - 2026-11-30
 

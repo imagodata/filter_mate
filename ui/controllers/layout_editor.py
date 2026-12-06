@@ -6,7 +6,7 @@ import logging
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, Qt, QTimer
-from qgis.PyQt.QtGui import QCursor, QDrag
+from qgis.PyQt.QtGui import QContextMenuEvent, QCursor, QDrag
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel,
     QListWidget, QListWidgetItem, QMenu, QPushButton, QScrollArea, QVBoxLayout, QWidget,
@@ -18,6 +18,23 @@ from ..layout.section_registry import REGISTRY
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
 from ..widgets.module_rows_drag import ROW_MIME, RowDrag
 from ..widgets.checkable_menu import CheckableMenu
+
+# The focus came by the keyboard: Tab, Shift+Tab, a shortcut.
+_KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
+                   Qt.FocusReason.ShortcutFocusReason)
+
+
+def _alt_alone(modifiers):
+    """Alt, and no other key the user holds: the arrows carry the keypad flag on macOS and on a numeric pad."""
+    held = Qt.KeyboardModifier
+    return bool(modifiers & held.AltModifier) and not bool(
+        modifiers & (held.ShiftModifier | held.ControlModifier | held.MetaModifier))
+
+
+def _policy_value(policy):
+    """A focus policy as a number a Qt property can hold: PyQt6 enums are not integers."""
+    return int(getattr(policy, "value", policy))
+
 
 logger = logging.getLogger("FilterMate")
 
@@ -634,6 +651,7 @@ class LayoutEditor(QObject):
 
     def _refresh_handles(self):
         self._refresh_edit_icons()
+        self._order_tab_stops()
         for row in self.rows.values():
             editing = self.is_editing(self.host_of(row.key))
             selected = editing and row.key == self._selected
@@ -648,7 +666,46 @@ class LayoutEditor(QObject):
             for handle in row.handles:
                 if handle.objectName() == "toolButton_layout_row_grip":
                     handle.setVisible(editing)
+                    # A grip is for the pointer, unless the button of its row is disabled and cannot hold the keyboard.
+                    handle.setFocusPolicy(Qt.FocusPolicy.StrongFocus if editing and not row.button.isEnabled()
+                                          else Qt.FocusPolicy.NoFocus)
             row.button.setCursor(Qt.CursorShape.OpenHandCursor if editing else Qt.CursorShape.PointingHandCursor)
+            # One Tab stop per row while it is edited; what the button had before comes back after.
+            kept = row.button.property("fm_layout_focus_policy")
+            if editing and kept is None:
+                row.button.setProperty("fm_layout_focus_policy", _policy_value(row.button.focusPolicy()))
+                row.button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            elif not editing and kept is not None:
+                row.button.setFocusPolicy(Qt.FocusPolicy(kept))
+                row.button.setProperty("fm_layout_focus_policy", None)
+
+    @staticmethod
+    def _key_stops(row):
+        """What can hold the keyboard for a row: its button, and its grip (used when the button is disabled)."""
+        return [row.button] + [handle for handle in row.handles
+                               if handle.objectName() == "toolButton_layout_row_grip"]
+
+    def _key_stop(self, row):
+        stops = self._key_stops(row)
+        return stops[0] if row.button.isEnabled() or len(stops) < 2 else stops[1]
+
+    def _order_tab_stops(self):
+        """Tab goes down the rows of an edited panel as they are shown.
+
+        Qt follows the order the buttons were made in, which no move changes: Tab skipped the row just moved.
+        Done at every refresh, a row placed again may have lost its place in the chain.
+        """
+        if not self.editing:
+            return
+        for host, names in self.positions().items():
+            if not self.is_editing(host):
+                continue
+            stops = [self._key_stop(self.rows[name]) for name in names if name in self.rows]
+            try:
+                for above, below in zip(stops, stops[1:]):
+                    QWidget.setTabOrder(above, below)
+            except RuntimeError:
+                pass
 
     def _set_rails_editing(self):
         for rail in getattr(self.dock, "_fm_rails", ()):
@@ -787,7 +844,9 @@ class LayoutEditor(QObject):
     def row_menu(self, row_id, position):
         """Secondary commands stay available without repeating buttons on every row."""
         host = self.host_of(row_id)
-        if row_id not in self.rows or not self.is_editing(host):
+        # host is None for a row no panel shows (the source row lent to EXPLORING): a session of the whole dock
+        # edits it too, and it has no place to move in.
+        if row_id not in self.rows or host is None or not self.is_editing(host):
             return
         self._selected = row_id
         self._update_inspector()
@@ -1090,10 +1149,22 @@ class LayoutEditor(QObject):
         if not self.is_editing(self.host_of(row_id)):
             return False
         if kind == QEvent.Type.ContextMenu:
-            self.row_menu(row_id, event.globalPos())
+            # Asked from the keyboard (Menu key, Shift+F10), the event has no pointer position worth using.
+            by_key = event.reason() == QContextMenuEvent.Reason.Keyboard
+            self.row_menu(row_id, watched.mapToGlobal(watched.rect().center()) if by_key else event.globalPos())
             return True
+        stops = self._key_stops(self.rows[row_id])
+        if kind == QEvent.Type.FocusIn and watched in stops and event.reason() in _KEYBOARD_FOCUS:
+            # Tab reached the row: selecting it is what shows where the keyboard is.
+            self._selected = row_id
+            self._update_inspector()
+            return False
         if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
             self._press = watched, event.pos(), row_id
+            return True
+        if kind == QEvent.Type.MouseButtonDblClick:  # else the button keeps the press and looks held down
+            if event.button() == Qt.MouseButton.LeftButton:
+                self._press = watched, event.pos(), row_id  # a drag may start from the second press
             return True
         if kind == QEvent.Type.MouseMove and self._press is not None and self._press[0] is watched:
             if (event.pos() - self._press[1]).manhattanLength() >= QApplication.startDragDistance():
@@ -1109,9 +1180,44 @@ class LayoutEditor(QObject):
             self._selected = row_id
             self._update_inspector()
             return True
-        if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and watched is self.rows[row_id].button:
-            return True
+        if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and watched in stops:
+            return self._row_key(row_id, event, kind == QEvent.Type.KeyPress)
         return False
+
+    def _row_key(self, row_id, event, pressed):
+        """A key on the button (or the grip) of a row being edited; True when it must not see it.
+
+        Tab and Shift+Tab pass: swallowed with the rest, they kept the keyboard on the row for good. Alt+Up and
+        Alt+Down move the row as the menu does, Escape ends the session and keeps what was done (as Done). Every
+        other key is held back: the button would run what it does outside editing.
+        """
+        key = event.key()
+        if key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab):
+            return False
+        if not pressed:
+            return True
+        if key == Qt.Key.Key_Escape:
+            row = self.rows[row_id]
+            if self.finish():
+                # Left on the button, the next Space would run what it does outside editing.
+                row.holder.setFocus(Qt.FocusReason.OtherFocusReason)
+        elif key in (Qt.Key.Key_Up, Qt.Key.Key_Down) and _alt_alone(event.modifiers()):
+            host = self.host_of(row_id)
+            if host is not None:
+                names = self.positions()[host]
+                index = names.index(row_id) + (-1 if key == Qt.Key.Key_Up else 1)
+                if 0 <= index < len(names) and self.move_row(row_id, host, index):
+                    QTimer.singleShot(0, lambda: self._focus_row(row_id))  # placing the rows again took the focus
+        return True
+
+    def _focus_row(self, row_id):
+        row = self.rows.get(row_id)
+        if self.closed or row is None or not self.is_editing(self.host_of(row_id)):
+            return
+        try:
+            self._key_stop(row).setFocus(Qt.FocusReason.OtherFocusReason)
+        except RuntimeError:
+            pass
 
     def _read_owner(self, owner, generation):
         if self.closed or self.restoring or self._project_changing or generation != self._generation:
@@ -1152,7 +1258,11 @@ class LayoutEditor(QObject):
     def _indicate(self, host, names, index):
         page = self.hosts[host].page
         line = self._lines.get(host)
-        if line is None or line.parent() is not page:
+        try:
+            stale = line is None or line.parent() is not page
+        except RuntimeError:  # the page it was on was rebuilt (a tab created again): Qt deleted the line with it
+            stale = True
+        if stale:
             line = self._lines[host] = QFrame(page)
             line.setObjectName("frame_layout_drop_indicator")
             line.setFrameShape(QFrame.Shape.HLine)
