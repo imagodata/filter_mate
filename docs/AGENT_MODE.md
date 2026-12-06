@@ -3,7 +3,7 @@
 Status: the steps below are in the code, first published in 5.1.0 (experimental). The chat is on by default
 (`APP.OPTIONS.AGENT.enabled`, read when the panel opens; a configuration written while it was off is turned on once), with
 the user's own key or a local Ollama model. For developers of FilterMate; the user guide has a chapter for users
-(https://imagodata.github.io/filter_mate/guide.html#agent).
+(https://www.filtermate.cloud/guide.html#agent).
 
 ## Goal
 

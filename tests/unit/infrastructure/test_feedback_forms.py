@@ -20,7 +20,7 @@ class FakeSettings:
 
 def test_url_points_to_the_section_with_its_ref():
     assert ff.feedback_url("review", "plugin-invite", "en") == (
-        "https://imagodata.github.io/filter_mate/feedback.html?ref=plugin-invite#review")
+        "https://www.filtermate.cloud/feedback.html?ref=plugin-invite#review")
 
 
 def test_french_plugin_opens_the_french_page_others_the_english_one():

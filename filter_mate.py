@@ -2022,7 +2022,7 @@ class FilterMate:
         settings.setValue('FilterMate/whats_new_seen', self.WHATS_NEW_VERSION)
 
         page = 'guide.fr.html' if getattr(self, '_current_locale', 'en') == 'fr' else 'guide.html'
-        guide_url = f"https://imagodata.github.io/filter_mate/{page}#interface"
+        guide_url = f"https://www.filtermate.cloud/{page}#interface"
 
         dlg = QDialog(self.iface.mainWindow())
         dlg.setWindowTitle(self.tr("What's new in FilterMate"))

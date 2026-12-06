@@ -22,13 +22,13 @@ about=Select something on one layer and the other layers keep only what relates 
     PostGIS, GeoPackage, Spatialite, files, WFS, WMS and tile basemaps. QGIS 3.22 to 4.x, Qt5 and Qt6, 34 languages. Processing algorithms and a Python API.
     Optional, installed only if you agree: psycopg2 for PostgreSQL, PDAL for heights above the ground, onnxruntime to draw objects on images with SAM.
 
-    📖 Guide: https://imagodata.github.io/filter_mate/guide.html
-    💡 Use cases: https://imagodata.github.io/filter_mate/stories.html
-    💬 Feedback: https://imagodata.github.io/filter_mate/feedback.html?ref=qgis-listing
+    📖 Guide: https://www.filtermate.cloud/guide.html
+    💡 Use cases: https://www.filtermate.cloud/stories.html
+    💬 Feedback: https://www.filtermate.cloud/feedback.html?ref=qgis-listing
 
 tracker=https://github.com/imagodata/filter_mate/issues
 repository=https://github.com/imagodata/filter_mate
-homepage=https://imagodata.github.io/filter_mate/
+homepage=https://www.filtermate.cloud/
 
 # Optional items
 
