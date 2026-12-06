@@ -33,9 +33,9 @@ def switcher(lang):
 
 def alternates():
     return '\n'.join(
-        f'    <link rel="alternate" hreflang="{lang}" href="https://filtermate.cloud/{filename if lang != "en" else ""}">'
+        f'    <link rel="alternate" hreflang="{lang}" href="https://www.filtermate.cloud/{filename if lang != "en" else ""}">'
         for lang, (_, filename) in LANGUAGES.items()
-    ) + '\n    <link rel="alternate" hreflang="x-default" href="https://filtermate.cloud/">'
+    ) + '\n    <link rel="alternate" hreflang="x-default" href="https://www.filtermate.cloud/">'
 
 
 def insert_alternates(source):
@@ -117,8 +117,8 @@ def build(check=False):
         page = page.replace('href="index.html"', f'href="{filename}"', 1)
         # Brand/footer home links, but not the English item in the language menu.
         page = page.replace('href="index.html" class="nav-brand"', f'href="{filename}" class="nav-brand"')
-        page = page.replace('content="https://filtermate.cloud/"', f'content="https://filtermate.cloud/{filename}"')
-        page = page.replace('rel="canonical" href="https://filtermate.cloud/"', f'rel="canonical" href="https://filtermate.cloud/{filename}"')
+        page = page.replace('content="https://www.filtermate.cloud/"', f'content="https://www.filtermate.cloud/{filename}"')
+        page = page.replace('rel="canonical" href="https://www.filtermate.cloud/"', f'rel="canonical" href="https://www.filtermate.cloud/{filename}"')
         page = insert_alternates(page)
         for target in ('guide.html', 'stories.html', 'roadmap.html', 'cloud.html', 'feedback.html'):
             page = re.sub(r'(<a\b[^>]*href="' + re.escape(target) + r'(?:[?#][^"]*)?"[^>]*>)(.*?)(</a>)',
@@ -134,7 +134,7 @@ def build(check=False):
     urls = [filename for _, filename in LANGUAGES.values()] + ['guide.html', 'guide.fr.html', 'stories.html', 'stories.fr.html', 'roadmap.html', 'roadmap.fr.html',
                                                                  'cloud.html', 'cloud.fr.html', 'feedback.html', 'feedback.fr.html']
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    sitemap += ''.join(f'  <url><loc>https://filtermate.cloud/{name if name != "index.html" else ""}</loc></url>\n' for name in urls)
+    sitemap += ''.join(f'  <url><loc>https://www.filtermate.cloud/{name if name != "index.html" else ""}</loc></url>\n' for name in urls)
     write(ROOT / 'sitemap.xml', sitemap + '</urlset>\n')
     if stale:
         raise ValueError('Run python3 scripts/build_site_translations.py to update: ' + ', '.join(stale))

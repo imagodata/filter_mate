@@ -24,7 +24,7 @@ def _tr(text):
     return QCoreApplication.translate('FilterMate', text)
 
 
-SITE = "https://filtermate.cloud/"
+SITE = "https://www.filtermate.cloud/"
 FORMS = ("usage", "review", "feature", "testers", "services")
 INVITE_AFTER = 20
 INVITE_SECONDS = 60

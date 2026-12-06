@@ -6,10 +6,10 @@
 [![QGIS 3.22 → 4.x](https://img.shields.io/badge/QGIS-3.22%20%E2%86%92%204.x%20%C2%B7%20Qt5%20%2F%20Qt6-589632)](https://plugins.qgis.org/plugins/filter_mate)
 [![Tests](https://github.com/imagodata/filter_mate/actions/workflows/test.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/test.yml)
 [![QGIS headless](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml)
-[![Website](https://img.shields.io/badge/docs-website-16232b)](https://filtermate.cloud)
+[![Website](https://img.shields.io/badge/docs-website-16232b)](https://www.filtermate.cloud)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
-**Your feedback shapes FilterMate:** [how you use it](https://filtermate.cloud/feedback.html?ref=readme#usage) · [a quick review](https://filtermate.cloud/feedback.html?ref=readme#review) · [suggest a feature](https://filtermate.cloud/feedback.html?ref=readme#feature) · [become a tester](https://filtermate.cloud/feedback.html?ref=readme#testers) · [training and services](https://filtermate.cloud/feedback.html?ref=readme#services)
+**Your feedback shapes FilterMate:** [how you use it](https://www.filtermate.cloud/feedback.html?ref=readme#usage) · [a quick review](https://www.filtermate.cloud/feedback.html?ref=readme#review) · [suggest a feature](https://www.filtermate.cloud/feedback.html?ref=readme#feature) · [become a tester](https://www.filtermate.cloud/feedback.html?ref=readme#testers) · [training and services](https://www.filtermate.cloud/feedback.html?ref=readme#services)
 
 Pick a layer, select what matters on it, and FilterMate filters every other layer of the project by its relation to
 that selection: buildings near main roads, parcels on steep slopes, LiDAR points beneath rooftops, a DTM
@@ -35,10 +35,10 @@ exports from a typed or dictated request, with the model you choose.
 </p>
 <p align="center"><em>AGENT (experimental): a request in a sentence and its filters, a question with choices when the decision is yours, and the offer to set FilterMate up.</em></p>
 
-🌐 [Website](https://filtermate.cloud) ·
-📖 [User guide](https://filtermate.cloud/guide.html) ·
-🇫🇷 [Guide utilisateur](https://filtermate.cloud/guide.fr.html) ·
-💡 [Use cases](https://filtermate.cloud/stories.html) ·
+🌐 [Website](https://www.filtermate.cloud) ·
+📖 [User guide](https://www.filtermate.cloud/guide.html) ·
+🇫🇷 [Guide utilisateur](https://www.filtermate.cloud/guide.fr.html) ·
+💡 [Use cases](https://www.filtermate.cloud/stories.html) ·
 📥 [Install from the QGIS repository](https://plugins.qgis.org/plugins/filter_mate)
 
 ---
@@ -110,9 +110,9 @@ splitter handle, 🔍 FILTERING, 📦 EXPORTING and 🔧 CONFIGURATION below.
 
 | Source ↓ / Target → | 🗺️ Vector | 🏔️ Raster | ☁️ Point cloud |
 |---|---|---|---|
-| 🗺️ **Vector** (features) | [Buildings near main roads](https://filtermate.cloud/stories.html#s2) | [DTM around the church](https://filtermate.cloud/stories.html#s12) | [Point cloud around the church](https://filtermate.cloud/stories.html#s12) |
-| 🏔️ **Raster** (value range, classes…) | [Parcels on steep slopes](https://filtermate.cloud/stories.html#s9) | [NDVI mask on an RGB orthophoto](https://filtermate.cloud/stories.html#s13) | [LiDAR points beneath rooftops](https://filtermate.cloud/stories.html#s14) |
-| ☁️ **Point cloud** (classes, ranges…) | [Building heights measured by LiDAR](https://filtermate.cloud/stories.html#s10) | [DTM beneath ground points](https://filtermate.cloud/stories.html#s15) | [High vegetation near power lines](https://filtermate.cloud/stories.html#s16) |
+| 🗺️ **Vector** (features) | [Buildings near main roads](https://www.filtermate.cloud/stories.html#s2) | [DTM around the church](https://www.filtermate.cloud/stories.html#s12) | [Point cloud around the church](https://www.filtermate.cloud/stories.html#s12) |
+| 🏔️ **Raster** (value range, classes…) | [Parcels on steep slopes](https://www.filtermate.cloud/stories.html#s9) | [NDVI mask on an RGB orthophoto](https://www.filtermate.cloud/stories.html#s13) | [LiDAR points beneath rooftops](https://www.filtermate.cloud/stories.html#s14) |
+| ☁️ **Point cloud** (classes, ranges…) | [Building heights measured by LiDAR](https://www.filtermate.cloud/stories.html#s10) | [DTM beneath ground points](https://www.filtermate.cloud/stories.html#s15) | [High vegetation near power lines](https://www.filtermate.cloud/stories.html#s16) |
 
 Filtered layers keep their id, style and place in the layer tree. Unfilter, Undo / Redo and unloading the plugin put
 the original source back, and project files are always saved with the original sources.
@@ -120,7 +120,7 @@ the original source back, and project files are always saved with the original s
 ## ✨ Features
 
 - ⚡ **Fast on large data.** Filters run as SQL on PostgreSQL / PostGIS, SpatiaLite and GeoPackage (spatial index used,
-  no reload), with an OGR path for everything else. In the [documented Saint-Gaudens run](https://filtermate.cloud/stories.html#s1),
+  no reload), with an OGR path for everything else. In the [documented Saint-Gaudens run](https://www.filtermate.cloud/stories.html#s1),
   12 layers from a 2.9 GB department-wide GeoPackage were filtered in under a second. Timings depend on the data, hardware and cache.
 - 🌐 **Web services and remote files** (WFS, OGC API Features, ArcGIS, WMS / WMTS / XYZ, WCS, vector tiles, remote COPC / EPT): filtered and explored with bounded, cancellable reads, never on the main thread, and with an explicit refusal rather than a silently partial result. A WMS, a WMTS or a tile basemap can itself be a layer to filter: captured over the area, then cut like a local raster.
 - 🤖 **AGENT** (experimental): a chat in the panel that drives FilterMate and QGIS from a sentence, Processing algorithms included, with Claude, Mistral,
@@ -240,8 +240,8 @@ The same operation is available as the `filtermate:cross_filter_from_raster` Pro
 
 | | |
 |---|---|
-| 📖 [User guide](https://filtermate.cloud/guide.html) · [Guide utilisateur](https://filtermate.cloud/guide.fr.html) | Step by step: first filter, exploring, predicates and buffers, rasters and point clouds, favorites, export, backends, configuration. |
-| 💡 [Use cases](https://filtermate.cloud/stories.html) · [Cas d'usage](https://filtermate.cloud/stories.fr.html) | Sixteen business questions covering all nine combinations: twelve QGIS recordings and four illustrated recipes, in English and French. |
+| 📖 [User guide](https://www.filtermate.cloud/guide.html) · [Guide utilisateur](https://www.filtermate.cloud/guide.fr.html) | Step by step: first filter, exploring, predicates and buffers, rasters and point clouds, favorites, export, backends, configuration. |
+| 💡 [Use cases](https://www.filtermate.cloud/stories.html) · [Cas d'usage](https://www.filtermate.cloud/stories.fr.html) | Sixteen business questions covering all nine combinations: twelve QGIS recordings and four illustrated recipes, in English and French. |
 | 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: providers, tools, modes and permissions, undo, recipes, widgets, sources, the built-in MCP server. |
 | 🔒 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) | AI and data: what the AGENT sends, to whom and when; no account, no telemetry. |
 | 🧩 [docs/SEGMENTATION.md](docs/SEGMENTATION.md) | Objects drawn by SAM: set up, use, Processing, what it is good at, with measured results. |

@@ -34,7 +34,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://filtermate.cloud/"
+Homepage = "https://www.filtermate.cloud/"
 Repository = "https://github.com/imagodata/filter_mate"
 Issues = "https://github.com/imagodata/filter_mate/issues"
 Changelog = "https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md"
