@@ -9302,13 +9302,35 @@ def s_modules():
         action.trigger()
         menu.deleteLater()
 
-    command(key, 'rename')
+    def session_command(section_key, name):
+        """What changes the panel itself is in the bar of the session that edits it."""
+        editor = d._fm_layout_editor
+        if not editor.is_editing(section_key) or editor.editing_host is None:
+            if editor.editing:
+                editor.finish()
+            editor.begin_panel(section_key)
+            pump(100)
+        menu = editor.panel_menu()
+        action = menu.findChild(type(menu.menuAction()), 'action_layout_panel_' + name)
+        action.trigger()
+        menu.deleteLater()
+
+    menu = panels.build_menu(key, d)
+    names = [a.objectName() for a in menu.actions() if a.objectName()]
+    check('modules: the menu of its chip separates, moves and edits it, nothing else',
+          'action_section_edit_layout' in names and 'action_section_move' in names
+          and not [n for n in names if n.split('action_section_')[-1] in ('rename', 'delete', 'duplicate', 'configure')]
+          and not menu.findChild(type(menu.menuAction()), 'action_section_layout_rows'), str(names))
+    menu.deleteLater()
+    session_command(key, 'rename')
     popup = controller._menus[-1]
     popup.findChild(QLineEdit).setText('Work sites')
     popup.findChild(QPushButton, 'pushButton_module_confirm').click()
     pump(100)
-    check('modules: renamed from the menu of its chip', controller.tab('m1') is tab
+    check('modules: renamed from the bar of its session', controller.tab('m1') is tab
           and sections.bottom_rail.chip(key).text() == 'Work sites' and store.read_modules()[0]['title'] == 'Work sites')
+    d._fm_layout_editor.finish()
+    pump(100)
     command(key, 'move')
     sections.open_section(key)
     pump(100)
@@ -9316,15 +9338,16 @@ def s_modules():
     controller.move('m2', 'top')
     sections.top_rail.move('module_m2', sections.top_rail.sections().index(key))
     check('modules: chip order is in the project', [item['id'] for item in store.read_modules()] == ['m2', 'm1'])
-    command('module_m2', 'delete')
+    session_command('module_m2', 'delete')
     popup = controller._menus[-1]
     check('modules: deletion waits for confirmation', controller.tab('m2') is not None)
     cancel = next(b for b in popup.findChildren(QPushButton) if b.objectName() != 'pushButton_module_confirm')
     cancel.click()
     check('modules: cancelling keeps the tab', controller.tab('m2') is not None)
-    command('module_m2', 'delete')
+    session_command('module_m2', 'delete')
     controller._menus[-1].findChild(QPushButton, 'pushButton_module_confirm').click()
     pump(100)
+    check('modules: deleting the panel of the session ended the session', not d._fm_layout_editor.editing)
     check('modules: deleted after the confirmation', controller.tab('m2') is None
           and [item['id'] for item in store.read_modules()] == ['m1'])
     check('modules: moved page keeps its control state', controller.tab('m1') is tab
