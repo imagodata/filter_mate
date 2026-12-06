@@ -2393,7 +2393,8 @@ class SectionPanels:
         menu = QMenu(parent)
         if editor is not None and (key in editor.hosts or key == "exploring"):
             if editor.is_editing(key):
-                for label, name, callback in (("Done", "done", editor.finish), ("Discard", "discard", editor.abandon)):
+                for label, name, callback in (("Done", "done", editor.finish),
+                                              ("Discard", "discard", lambda: editor.abandon(confirm=True))):
                     action = menu.addAction(QCoreApplication.translate("LayoutEditor", label))
                     action.setObjectName("action_section_edit_" + name)
                     action.triggered.connect(lambda _checked=False, run=callback: run())

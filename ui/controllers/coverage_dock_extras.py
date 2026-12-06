@@ -1138,9 +1138,7 @@ class CoverageDockExtras(QObject):
             hidden.add(key)
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
         if editor is not None:
-            if not editor.begin():
-                return False
-            return editor.set_exploring_tools(kind, hidden)
+            return editor.change_exploring_tools(kind, hidden)
         manager = getattr(self.dockwidget, '_config_model_manager', None)
         apply_settings = getattr(manager, 'apply_settings', None)
         if apply_settings is None:
