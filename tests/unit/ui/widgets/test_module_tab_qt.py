@@ -719,6 +719,7 @@ def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     assert editor.move_row("m1.w2", "module_m1", 0)
     assert not editor.undo_button.isHidden()
     assert editor.positions()["module_m1"] == list(reversed(before))
+    editor._confirm_discard = lambda: True  # the button asks when something changed
     editor.abandon_button.click()
     assert not editor.editing and editor.positions()["module_m1"] == before
 
@@ -751,6 +752,7 @@ def test_scoped_row_drop_keeps_edit_controls_with_the_destination_and_discard_re
     assert editor.move_row("m1.w2", "module_m2", 0)
     assert editor.editing_host == "module_m2" and editor.toolbar.parentWidget() is ctrl.tab("m2")
     assert editor.finish_button.isEnabled() and editor.abandon_button.isEnabled()
+    editor._confirm_discard = lambda: True  # the button asks when something changed
     editor.abandon_button.click()
     assert not editor.editing and editor.host_of("m1.w2") == "module_m1"
     assert ctrl.tab("m2").widgets()[1]["low"] == 7

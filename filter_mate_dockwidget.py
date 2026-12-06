@@ -8256,7 +8256,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def _toggle_layout_editing(self):
         editor = getattr(self, '_fm_layout_editor', None)
         if editor is not None:
-            editor.finish() if editor.editing else editor.begin_panel(editor.active_panel())
+            editor.finish() if editor.editing else editor.begin_panel(editor.panel_to_edit())
 
     def findChildren(self, *args, **kwargs):  # noqa: N802 - Qt name
         """The children of the dock, and what its sections shown in their own QGIS panel hold: moved there, their

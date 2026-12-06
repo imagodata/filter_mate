@@ -11537,6 +11537,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Подредбата на панелите не можа да бъде запазена в този проект.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>Отхвърляне на промените, направени в този панел?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>Плъзнете инструмент, за да промените мястото му. Махнете отметката, за да го скриете.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>Оператори за комбиниране</translation>

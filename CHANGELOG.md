@@ -101,6 +101,34 @@ All notable changes to FilterMate will be documented in this file.
   over a tab that was created again (`RuntimeError`, the insertion line deleted with its page).
   `tests/qgis_headless/check_layout_keyboard.py` holds it in QGIS 3.22, LTR and latest.
 
+- The session of panel editing, its way in and its way out (audit of 2026-12-06):
+  - the bar of the session is one line (42 px, it was 66) and stays at the top of a panel that scrolls: Done and
+    Discard left the view with the first row moved down a long panel. In a compact EXPLORING the bar was squeezed
+    to 12 px, its buttons out of reach: the page now grows for the time of the session;
+  - **Discard** asks before it loses changes ("Discard the changes made to this panel?", Cancel by default), and
+    neither asks nor writes in the project when nothing changed (the project was marked as modified). When the
+    layout cannot be saved, a second Discard leaves the session, which nothing could leave;
+  - an entry that is refused (an operation is running, a project of a newer format) says so in the message bar;
+    it was the tooltip of a button that is no longer shown. Asked for another panel, it leaves the session that
+    is open as it is;
+  - hiding or showing a tool from the menu of the EXPLORING rail no longer opens a session of the whole dock that
+    stayed open, Filter greyed, with nobody having asked to edit;
+  - Ctrl+Shift+E edits the panel that is open when the keyboard is in AGENT or CONFIGURATION (it did nothing);
+    Escape ends the session from its bar and from anywhere in the panel; closing the dock ends it, as Done;
+  - closing the "new tab" dialog no longer discards a session opened since; a widget created after another was
+    removed no longer appears where the old one had been moved; Undo and Redo wait for a running operation;
+  - the list of the EXPLORING tools has an accessible name, says it can be reordered by dragging, and closes with
+    Close (Done is the button of the session);
+  - the bar follows the page of the session when its section is detached, merged, moved to another panel or
+    brought back to the dock; Ctrl+Z and Ctrl+Y from the bar stay with the layout; a row dragged under the bar
+    still scrolls the panel up; the splitter keeps what the user set during a session of EXPLORING;
+  - Discard counts what it can put back: a tab of another panel renamed meanwhile is no change of the session.
+    It does not bring back the place of a widget removed meanwhile, and restores nothing when the session ended,
+    or its project left, while its question was open;
+  - AGENT keeps its first place in the top rail after a change of project or of layout: it joins the rail after
+    the saved order is read, and was sent to the end with the tabs of a project.
+  `tests/qgis_headless/check_layout_session.py` holds it in QGIS LTR and latest.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.

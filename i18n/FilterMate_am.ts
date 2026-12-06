@@ -11537,6 +11537,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>የፓነሎቹ አቀማመጥ በዚህ ፕሮጀክት ሊቀመጥ አልቻለም።</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>በዚህ ፓነል ላይ የተደረጉት ለውጦች ይተዉ?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>መሣሪያን ቦታውን ለመቀየር ይጎትቱት። ለመደበቅ ምልክቱን ያንሱ።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>የማጣመር ኦፕሬተሮች</translation>

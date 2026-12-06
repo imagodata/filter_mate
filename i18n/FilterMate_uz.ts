@@ -11537,6 +11537,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Panellar joylashuvini ushbu loyihaga saqlab bo‘lmadi.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="952"/>
+        <source>Discard the changes made to this panel?</source>
+        <translation>Ushbu panelga kiritilgan o'zgarishlar bekor qilinsinmi?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
+        <source>Drag a tool to change its place. Untick it to hide it.</source>
+        <translation>Vositani joyini o'zgartirish uchun torting. Yashirish uchun belgini olib tashlang.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Combine operators</source>
         <translation>Birlashtirish operatorlari</translation>
