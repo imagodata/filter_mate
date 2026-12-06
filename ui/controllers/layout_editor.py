@@ -1060,14 +1060,28 @@ class LayoutEditor(QObject):
                             rows=-(-len(shown_icons()) // 8), columns=8)
             grid.select(section.icon)
 
+            generation = modules._generation
+
             def set_icon(name):
                 menu.close()
+                page = modules.tab(module_id)  # looked up when asked, as Add widget
+                if page is None or generation != modules._generation or grid.shown_name(section.icon) == name:
+                    return  # the panel went, or its icon is this one already (its pair shows the same cell)
                 try:
                     modules.set_icon(module_id, name)
                 except ValueError as exc:  # a ModuleError: said where the panel says its errors
-                    tab.set_status(str(exc), error=True)
+                    page.set_status(str(exc), error=True)
 
             grid.chosen.connect(set_icon)
+            # A widget of a menu gets no key unless it holds the keyboard: the arrows and Enter pick an icon.
+
+            def to_grid():
+                try:
+                    grid.setFocus()
+                except RuntimeError:  # the menu closed meanwhile
+                    pass
+
+            pictures.aboutToShow.connect(lambda: QTimer.singleShot(0, to_grid))
             holder = QWidgetAction(pictures)
             holder.setDefaultWidget(grid)
             pictures.addAction(holder)
