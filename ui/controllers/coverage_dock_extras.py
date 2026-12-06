@@ -71,10 +71,17 @@ ACTION_SELECT_RECTANGLE = ('mActionSelectFeatures', 'mActionSelectRectangle')
 VECTOR_SELECT_TOOLS = (('rectangle', ACTION_SELECT_RECTANGLE),
                        ('polygon', ('mActionSelectPolygon',)), ('freehand', ('mActionSelectFreehand',)),
                        ('radius', ('mActionSelectRadius',)))
+VECTOR_MAP_ACTIONS = dict(VECTOR_SELECT_TOOLS)
 ACTION_SELECT_BY_EXPRESSION = ('mActionSelectByExpression',)
 ACTION_INVERT_SELECTION = ('mActionInvertSelection',)
 ACTION_DESELECT_ALL = ('mActionDeselectAll',)
 ACTION_OPEN_TABLE_SELECTED = ('mActionOpenTableSelected',)
+VECTOR_SHORTCUT_ACTIONS = tuple((key, names, True, True) for key, names in VECTOR_SELECT_TOOLS) + (
+    ('select_expression', ACTION_SELECT_BY_EXPRESSION, True, False),
+    ('invert_selection', ACTION_INVERT_SELECTION, False, False),
+    ('clear_selection', ACTION_DESELECT_ALL, False, False),
+    ('selection_table', ACTION_OPEN_TABLE_SELECTED, False, False),
+)
 VECTOR_LINK_BUTTON = 'pushButton_checkable_exploring_linking_widgets'
 VECTOR_SELECT_BUTTON = 'pushButton_checkable_exploring_selecting'
 # The raster and point cloud share a map tool for drawing selection shapes.
@@ -221,7 +228,7 @@ def card_html(name: str, kind_label: str, meta: str, color: str, square: bool) -
     return f"{head}<br>{escape(second)}" if second else head
 
 
-# Buttons available on each rail; core.domain.exploring_tools chooses the five tools shown by default.
+# Buttons offered by workstation settings; the project editor can also pin shortcuts from More.
 # Zoom and sync/preview are shared, followed by picking and object detection, then the type-specific tool.
 # Raster picking samples values on click. Zone statistics, cloud elevation profiles, 3D and reset are
 # accessible from More. The point cloud Identify button is the class pipette.
@@ -272,10 +279,12 @@ class CoverageDockExtras(QObject):
         self._controller = controller
         self._card = None
         self._tools: Dict[str, Any] = {}
+        self._stream_copy_state = ''
         self._hidden_vector_buttons: Dict[str, bool] = {}
         self._pc_zone_tool = None
         self._pc_zone_previous_tool = None
         self._vector_select_tool = None
+        self._vector_select_action = None
         self._vector_previous_tool = None
         self._vector_select_layer_id: Optional[str] = None
         self._vector_link_tip = None  # the Link tooltip of the dock, given back after the custom selection
@@ -388,7 +397,7 @@ class CoverageDockExtras(QObject):
         if layout is None or not hasattr(layout, 'insertWidget'):
             logger.debug("[FM5] EXPLORING tool rail not found, kind tools not added")
             return
-        from .exploring_tool_choice import labels
+        from .exploring_tool_choice import SHORTCUTS, VECTOR_SHORTCUTS, labels, project_labels
         self._link_tip = self.tr("Link the range to the style: the layer colours stretch over the selected range")
         self._class_pipette_tip = self.tr(
             "Class pipette: click the map and the class of the points drawn there is checked. Ctrl+click adds "
@@ -397,6 +406,10 @@ class CoverageDockExtras(QObject):
             "Object detector: click the map and the patch of pixels that look like the one you click is selected "
             "(a pool, a roof, a field, with the tolerance of the panel), not every pixel of its colour. "
             "Ctrl+click adds another object")
+        self._raster_zone_tip = self.tr(
+            "Zone: draw a rectangle, a polygon, a freehand shape or a circle on the map (right-click the "
+            "button for the shape); only the pixels inside it are selected, and the minimum, maximum and "
+            "mean of the current band (or of the slope, aspect... the range applies to) are read in its box")
         specs = (
             ('pushButton_checkable_exploring_raster_pipette', True,
              self.tr("Pipette: click the map and the pixels that look like the one you click are selected (a color "
@@ -409,11 +422,8 @@ class CoverageDockExtras(QObject):
                      "patches of such pixels whose area is within the ratios of the panel). Ctrl+click adds another "
                      "reference object"),
              self._on_similar_toggled),
-            ('pushButton_checkable_exploring_raster_zone', True,
-             self.tr("Zone: draw a rectangle, a polygon, a freehand shape or a circle on the map (right-click the "
-                     "button for the shape); only the pixels inside it are selected, and the minimum, maximum and "
-                     "mean of the current band (or of the slope, aspect... the range applies to) are read in its box"),
-             self._on_zone_toggled),
+            ('pushButton_checkable_exploring_raster_zone', True, self._raster_zone_tip, self._on_zone_toggled),
+            (SHORTCUTS['raster']['clear_zone'], False, self.tr("Clear the zone"), self._clear_raster_zone),
             ('pushButton_checkable_exploring_raster_link', True, self._link_tip, self._on_link_toggled),
             ('pushButton_checkable_exploring_point_cloud_pipette', True, self._class_pipette_tip,
              self._on_class_pipette_toggled),
@@ -444,7 +454,12 @@ class CoverageDockExtras(QObject):
             ('pushButton_exploring_point_cloud_3d', False,
              self.tr("3D view: open a new QGIS 3D map view"), self._open_3d_view),
         )
-        specs = tuple(spec for spec in specs if spec[0] in _RAIL_TOOL_NAMES)
+        vector_words = project_labels('vector')
+        for key, names, mode, map_tool in VECTOR_SHORTCUT_ACTIONS:
+            specs += ((VECTOR_SHORTCUTS[key], False, vector_words[key],
+                       lambda _checked=False, n=names, m=mode, t=map_tool: self._select_with_qgis(n, m, t)),)
+        shortcuts = {name for table in SHORTCUTS.values() for name in table.values()}
+        specs = tuple(spec for spec in specs if spec[0] in _RAIL_TOOL_NAMES or spec[0] in shortcuts)
         index = layout.indexOf(anchor) + 1
         for offset, (name, checkable, tip, slot) in enumerate(specs):
             button = QPushButton(anchor.parentWidget())
@@ -465,7 +480,7 @@ class CoverageDockExtras(QObject):
                 button.clicked.connect(slot)
             layout.insertWidget(index + offset, button, 0, layout.itemAt(layout.indexOf(anchor)).alignment())
             self._tools[name] = button
-            if name in ('pushButton_checkable_exploring_point_cloud_zone', PC_OBJECT_BUTTON):
+            if name in (*ZONE_BUTTONS, PC_OBJECT_BUTTON):
                 from qgis.PyQt.QtCore import Qt
                 button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
                 button.customContextMenuRequested.connect(
@@ -476,10 +491,12 @@ class CoverageDockExtras(QObject):
         if select is not None:
             select.clicked.connect(self._on_vector_selection_clicked)
         self._guarded(self._connect_rail_menu, anchor)
+        editor = getattr(dw, '_fm_layout_editor', None)
+        if editor is not None:
+            editor.exploring_panels_ready()
 
     def _build_stream_copy_button(self, anchor: Any, layout: Any, position: int) -> None:
-        """The local copy button (2026-11-22): on the rail of a web service layer or of its copy only, whatever the
-        kind, and not one of the tools the user chooses (``RAIL_TOOLS``): it acts on the source of the layer."""
+        """Build the contextual button for web services and their local copies."""
         from qgis.PyQt.QtWidgets import QPushButton
         button = QPushButton(anchor.parentWidget())
         button.setObjectName(STREAM_COPY_BUTTON)
@@ -518,7 +535,8 @@ class CoverageDockExtras(QObject):
         if actions is not None:
             actions.on_change(self._on_stream_copy_changed)  # once: on_change keeps one of each
         state = actions.state_of(layer) if actions is not None and layer is not None else ''
-        button.setVisible(bool(state))
+        self._stream_copy_state = state
+        button.setVisible(bool(state) and 'stream_copy' not in self.hidden_tools())
         if state:
             button.setToolTip(actions.tooltip_for(layer))
             button.setProperty('stream_copy_state', state)
@@ -595,6 +613,8 @@ class CoverageDockExtras(QObject):
             from qgis.PyQt.QtSvg import QSvgRenderer
         except ImportError:
             return
+        from ..styles.mockup_design import ICON_BODIES
+        from .exploring_tool_choice import SHORTCUTS, VECTOR_SHORTCUTS
         bodies = {
             'pushButton_checkable_exploring_raster_pipette': ICON_PIPETTE,
             'pushButton_checkable_exploring_raster_detector': ICON_DETECTOR,
@@ -611,6 +631,8 @@ class CoverageDockExtras(QObject):
             'pushButton_exploring_point_cloud_profile': ICON_PROFILE,
             'pushButton_exploring_point_cloud_3d': ICON_3D,
             STREAM_COPY_BUTTON: ICON_STREAM_COPY,
+            SHORTCUTS['raster']['clear_zone']: ICON_BODIES['clear_zone'],
+            **{name: ICON_BODIES[key] for key, name in VECTOR_SHORTCUTS.items()},
         }
         for name, button in self._tools.items():
             button.ensurePolished()  # the palette of a style sheet set since the button was last painted
@@ -642,19 +664,24 @@ class CoverageDockExtras(QObject):
         self._guarded(self.apply_tool_choice)
         self._guarded(self._show_stream_copy, layer)
         if kind_value == 'point_cloud':
-            self._tools_enabled_by_action()
+            self._tools_enabled_by_action(kind_value)
             self._guarded(self._class_pipette_enabled, layer)
         if kind_value == 'raster':
             self._guarded(self._watch_panel)
             from ...core.domain.source_capability import classify
             rendered = not classify(layer.providerType(), layer.source(), is_raster=True).has_raw_values
-            for name in ('pushButton_checkable_exploring_raster_zone',):
+            from .exploring_tool_choice import SHORTCUTS
+            for name in (SHORTCUTS['raster']['zone'], SHORTCUTS['raster']['clear_zone']):
                 button = self._tools.get(name)
                 if button is not None:
                     if hasattr(button, 'setEnabled'):
                         button.setEnabled(not rendered)
                     if rendered:
                         button.setToolTip(self.tr("Only color selection is available: rendered colors depend on style and scale."))
+                    elif name == SHORTCUTS['raster']['clear_zone']:
+                        button.setToolTip(self.tr("Clear the zone"))
+                    elif getattr(self, '_raster_zone_tip', None):
+                        button.setToolTip(self._raster_zone_tip)
         self._refresh_icons()
         self._guarded(self._set_kind_icons, kind_value)
         self._guarded(self.ensure_strip)
@@ -714,6 +741,7 @@ class CoverageDockExtras(QObject):
             self._guarded(select.setToolTip, self.tr("Select on the map") + "\n" + labels('vector')['sync'])
         self._guarded(self.apply_tool_choice)
         self._guarded(self._show_stream_copy, layer)
+        self._guarded(self._tools_enabled_by_action, 'vector')
         self._guarded(self._refresh_icons)
         self._guarded(self._set_kind_icons, 'vector')
         self._guarded(self.sync_vector_tools, getattr(self.dockwidget, 'current_exploring_groupbox', None))
@@ -1053,6 +1081,12 @@ class CoverageDockExtras(QObject):
     def _tool_button(self, name: str) -> Any:
         return self._tools.get(name) or getattr(self.dockwidget, name, None)
 
+    def layout_hidden_tools(self, kind: str) -> frozenset:
+        from .exploring_tool_choice import layout_hidden
+        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
+        shortcuts = editor.exploring_shortcuts(kind) if editor is not None else ()
+        return layout_hidden(kind, self.hidden_tools(kind), shortcuts)
+
     def apply_tool_choice(self) -> None:
         """The rail of the kind shown, as the user chose it: the buttons they hid are hidden, the others shown.
 
@@ -1061,29 +1095,34 @@ class CoverageDockExtras(QObject):
         A tool put on the map is put down before its button goes (a tool with no button to see would stay on the
         map). A mode of the layer (sync, follow, link, preview) keeps its state while its button is hidden: hiding
         a button is display-only, it writes nothing to the layer nor to the project (audit 24/11 #10: hiding link
-        turned the linkage off and saved it into the .qgz, and showing it again did not turn it back on). Nothing
-        turns a tool or a mode on again by another way while its button is hidden (the zone, the "more" menu).
+        turned the linkage off and saved it into the .qgz, and showing it again did not turn it back on).
         """
-        from .exploring_tool_choice import BUTTONS, MAP_TOOLS
+        from .exploring_tool_choice import LAYOUT_BUTTONS, MAP_TOOLS
         self._guarded(self._connect_rail_menu)
         kind = self._rail_kind
-        hidden = self.hidden_tools(kind)
-        for key, name in BUTTONS.get(kind, {}).items():
+        hidden = self.layout_hidden_tools(kind)
+        for key, name in LAYOUT_BUTTONS.get(kind, {}).items():
             button = self._tool_button(name)
             if button is None:
                 continue
             if key in hidden:
-                if key in MAP_TOOLS or (kind == 'vector' and key == 'sync'):
+                map_control = key in MAP_TOOLS or (kind == 'vector' and (key == 'sync' or key in VECTOR_MAP_ACTIONS))
+                if map_control and not button.isHidden():
                     self._guarded(self._put_tool_down, kind, key, button)
                 self._guarded(button.setVisible, False)
             else:
-                self._guarded(button.setVisible, True)
+                self._guarded(button.setVisible, key != 'stream_copy' or bool(self._stream_copy_state))
+        if kind != 'vector':
+            self._guarded(lambda: self._set_zone_indicator(self.zone_tool_on(), hidden))
 
     def _put_tool_down(self, kind: str, key: str, button: Any) -> None:
         """The map tool of a button about to be hidden leaves the map (modes keep their state, see above)."""
         controller = self._controller
         if kind == 'vector' and key == 'sync':
             self._stop_vector_selection()  # sync remains a property of the layer
+        elif kind == 'vector' and key in VECTOR_MAP_ACTIONS:
+            if self._vector_select_action == VECTOR_MAP_ACTIONS[key]:
+                self._stop_vector_selection()
         elif kind == 'point_cloud' and key == 'identify':  # the class pipette: its button is not a toggle
             if controller._tool_on_map(controller._class_tool) and controller._pc_pick_mode == 'class':
                 controller._on_class_pick_toggled(False)
@@ -1102,16 +1141,18 @@ class CoverageDockExtras(QObject):
         from ...core.domain import exploring_tools as choice
         from .exploring_tool_choice import labels, menu_title, project_labels, tool_icon
         kind = self._rail_kind
-        hidden = self.hidden_tools(kind)
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
         words = project_labels(kind) if editor is not None else labels(kind)
+        keys = (editor.exploring_order(kind) if editor is not None
+                else [key for key in choice.tools_of(kind) if key not in choice.IN_MORE])
+        hidden = self.layout_hidden_tools(kind) if editor is not None else self.hidden_tools(kind)
         menu = QMenu(rail)
         from ..widgets.bubble_menu import CURSOR, bubble
         bubble(menu, CURSOR)  # the bubble of the menus of FilterMate
         title = menu.addAction(menu_title())  # a section title is not drawn by the native styles of Windows and macOS
         title.setEnabled(False)
         menu.addSeparator()
-        for key in choice.tools_of(kind):
+        for key in keys:
             action = menu.addAction(words.get(key, key))
             icon = tool_icon(kind, key, bool(getattr(getattr(self.dockwidget, '_icon_manager', None), 'is_dark_mode', False)))
             if icon is not None:
@@ -1131,12 +1172,12 @@ class CoverageDockExtras(QObject):
         """Show or hide a button of the rail of ``kind`` by writing the setting as the configuration tree does (saved,
         the rail laid out again by the handler of the change). False when the panel could not apply it."""
         from ...core.domain import exploring_tools as choice
-        hidden = set(self.hidden_tools(kind))
+        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
+        hidden = set(self.layout_hidden_tools(kind) if editor is not None else self.hidden_tools(kind))
         if shown:
             hidden.discard(key)
         else:
             hidden.add(key)
-        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
         if editor is not None:
             return editor.change_exploring_tools(kind, hidden)
         manager = getattr(self.dockwidget, '_config_model_manager', None)
@@ -1172,10 +1213,13 @@ class CoverageDockExtras(QObject):
         hidden = self.hidden_tools(kind)
         table = BUTTONS.get(kind, {})
         states: Dict[str, Tuple[str, str]] = {}
+        editing = self._layout_editing_reason()
         for key in driven(kind):
             button = self._tool_button(table.get(key, ''))
             if key in hidden:
                 states[key] = (HIDDEN, '')
+            elif editing:  # its buttons are the handles of the session: enabled, and not to be run
+                states[key] = (UNAVAILABLE, editing)
             elif button is None or button.isHidden():
                 states[key] = (UNAVAILABLE, '')
             elif not button.isEnabled():
@@ -1186,11 +1230,31 @@ class CoverageDockExtras(QObject):
                 states[key] = (ON if self._tool_on(kind, key, button) else OFF, '')
         return states
 
+    def _layout_editing_reason(self) -> str:
+        """Why the rail cannot be driven now: the layout of EXPLORING is being edited. Empty otherwise.
+
+        During that session the buttons of the rail stay enabled, as the handles a hand drags: their state
+        no longer says that they must not run.
+        """
+        is_editing = getattr(getattr(self.dockwidget, '_fm_layout_editor', None), 'is_editing', None)
+        if not callable(is_editing) or not is_editing('exploring'):
+            return ''
+        shown = getattr(self.dockwidget, 'isVisible', None)
+        if callable(shown) and shown() is False:
+            return ''  # a session nobody sees holds nothing outside the dock (as ``editing_reason``)
+        words = ''
+        try:
+            from ...adapters.public_api.operations import editing_reason
+            words = editing_reason('exploring')
+        except Exception:  # nosec B110 - the words of the refusal only: the refusal itself stands
+            pass
+        return words or 'The layout of EXPLORING is being edited: finish editing the layout first.'
+
     def click_tool(self, key: str) -> bool:
         """Click the button ``key`` of the rail shown, as the user does: its own slots run, with the rules of the
         rail. False when the rail has no such button, or the user hid it."""
         from .exploring_tool_choice import BUTTONS
-        if key in self.hidden_tools(self._rail_kind):
+        if key in self.hidden_tools(self._rail_kind) or self._layout_editing_reason():
             return False
         button = self._tool_button(BUTTONS.get(self._rail_kind, {}).get(key, ''))
         if button is None or not button.isEnabled():
@@ -1431,10 +1495,13 @@ class CoverageDockExtras(QObject):
                     button.setChecked(checked)
                 finally:
                     button.blockSignals(False)
-        # A zone started from More must still have a visible active indicator on the rail.
+        self._set_zone_indicator(checked, self.layout_hidden_tools(self._rail_kind))
+
+    def _set_zone_indicator(self, checked: bool, hidden) -> None:
+        # A zone started from More needs an active indicator when the zone button is hidden.
         more = self._tools.get(f'pushButton_exploring_{self._rail_kind}_more')
         if more is not None and hasattr(more, 'setDown'):
-            more.setDown(bool(checked) and (self._rail_kind == 'raster' or 'zone' in self.hidden_tools()))
+            more.setDown(bool(checked) and 'zone' in hidden)
 
     def _on_zone_shape_drawn(self, geometry: Any) -> None:
         """A shape drawn on the map cuts raster pixels or filters the point cloud in X / Y."""
@@ -1483,6 +1550,7 @@ class CoverageDockExtras(QObject):
     def _stop_vector_selection(self) -> None:
         tool, previous = self._vector_select_tool, self._vector_previous_tool
         self._vector_select_tool = self._vector_previous_tool = self._vector_select_layer_id = None
+        self._vector_select_action = None
         if tool is None:
             return
         canvas = self._canvas()
@@ -1564,7 +1632,7 @@ class CoverageDockExtras(QObject):
         sync_available = select is not None and 'sync' not in self.hidden_tools('vector')
         if mode and sync_available and not select.isChecked():
             select.setChecked(True)  # sync first; only the explicit action below chooses a map tool
-        canvas = self._canvas() if map_tool and sync_available else None
+        canvas = self._canvas() if map_tool else None
         previous = canvas.mapTool() if canvas is not None else None
         action.trigger()
         current = canvas.mapTool() if canvas is not None else None
@@ -1573,22 +1641,30 @@ class CoverageDockExtras(QObject):
                 self._vector_previous_tool = previous
             self._vector_select_tool = current
             self._vector_select_layer_id = self._safe_id(layer)
+        if current is not None and current is self._vector_select_tool:
+            self._vector_select_action = tuple(names)
 
     # === More tools (menus of the "..." buttons) ===
 
-    def _popup(self, button: Any, menu: Any) -> None:
-        from ..widgets.bubble_menu import bubble
-        from .exploring_tool_choice import labels, menu_title, RESET, tool_icon
+    def _append_reset_action(self, menu: Any) -> None:
+        """Reset in the More tools menu of every kind of layer, while its button is not on the rail."""
+        from .exploring_tool_choice import RESET, labels, tool_icon
         reset = self._tool_button(RESET)
-        if reset is not None and 'reset' in self.hidden_tools():
-            menu.addSeparator()
-            action = menu.addAction(labels(self._rail_kind)['reset'])
-            action.setObjectName('action_exploring_reset')
-            action.setEnabled(reset.isEnabled())
-            icon = tool_icon(self._rail_kind, 'reset')
-            if icon is not None:
-                action.setIcon(icon)
-            action.triggered.connect(lambda _checked=False: reset.click())
+        if reset is None or 'reset' not in self.layout_hidden_tools(self._rail_kind):
+            return  # pinned to the rail by the project: one Reset, not two
+        menu.addSeparator()
+        action = menu.addAction(labels(self._rail_kind)['reset'])
+        action.setObjectName('action_exploring_reset')
+        action.setEnabled(reset.isEnabled())
+        icon = tool_icon(self._rail_kind, 'reset')
+        if icon is not None:
+            action.setIcon(icon)
+        action.triggered.connect(lambda _checked=False: reset.click())
+
+    def _popup(self, button: Any, menu: Any) -> None:
+        self._append_reset_action(menu)
+        from ..widgets.bubble_menu import bubble
+        from .exploring_tool_choice import menu_title
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
         if editor is not None:
             menu.addSeparator()
@@ -1599,7 +1675,7 @@ class CoverageDockExtras(QObject):
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))  # PyQt5 and PyQt6 both spell it exec
 
     def _show_raster_more_menu(self, *_args) -> None:
-        """Zone selection and statistics: the raster tools kept off the rail."""
+        """Zone selection, clearing and shape options for the current raster."""
         from qgis.PyQt.QtWidgets import QMenu
         button = self._tools.get('pushButton_exploring_raster_more')
         if button is None:
@@ -1617,8 +1693,13 @@ class CoverageDockExtras(QObject):
         panel = self._controller._raster_panel
         clear = menu.addAction(self.tr("Clear the zone"))
         clear.setEnabled(bool(panel is not None and hasattr(panel, 'zone_wkt') and panel.zone_wkt()))
-        clear.triggered.connect(lambda _checked=False: panel.clear_zone())
+        clear.triggered.connect(self._clear_raster_zone)
         self._popup(button, menu)
+
+    def _clear_raster_zone(self, *_args) -> None:
+        panel = self._controller._raster_panel
+        if panel is not None:
+            panel.clear_zone()
 
     def _show_point_cloud_more_menu(self, *_args) -> None:
         """The target of the object detector, the zone shape, then the QGIS elevation profile and 3D view."""
@@ -1895,9 +1976,14 @@ class CoverageDockExtras(QObject):
                 return action
         return None
 
-    def _tools_enabled_by_action(self) -> None:
-        for name, action_name in (('pushButton_exploring_point_cloud_profile', ACTION_ELEVATION_PROFILE),
-                                  ('pushButton_exploring_point_cloud_3d', ACTION_NEW_3D_VIEW)):
+    def _tools_enabled_by_action(self, kind: str) -> None:
+        from .exploring_tool_choice import SHORTCUTS, VECTOR_SHORTCUTS
+        if kind == 'vector':
+            actions = [(VECTOR_SHORTCUTS[key], names) for key, names, _, _ in VECTOR_SHORTCUT_ACTIONS]
+        else:
+            point_cloud = SHORTCUTS['point_cloud']
+            actions = [(point_cloud['profile'], ACTION_ELEVATION_PROFILE), (point_cloud['view_3d'], ACTION_NEW_3D_VIEW)]
+        for name, action_name in actions:
             button = self._tools.get(name)
             if button is not None:
                 button.setEnabled(self._main_window_action(action_name) is not None)

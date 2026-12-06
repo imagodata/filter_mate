@@ -680,6 +680,25 @@
 #dockWidgetContents QPushButton#pushButton_rail_section:hover {
     border-color: {fm_field_hover};
 }
+#dockWidgetContents QPushButton#pushButton_module_create {
+    background-color: {fm_section};
+    color: {fm_text};
+    border: 1px solid {fm_section_border};
+    border-radius: 6px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    text-align: center;
+}
+#dockWidgetContents QPushButton#pushButton_module_create:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton#pushButton_module_create:pressed {
+    background-color: {fm_active};
+}
 #dockWidgetContents QLabel#label_section_rail_trailer {
     color: {fm_text_muted};
     padding: 0px 4px 0px 0px;

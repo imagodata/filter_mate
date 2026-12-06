@@ -6,7 +6,7 @@ from unittest.mock import Mock, call
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
-    BINDING, PKG, QtCore, QtGui, QtWidgets, host, kinds, layout_editor, model, real_qt,
+    BINDING, PKG, QtCore, QtGui, QtWidgets, exploring_editor, host, kinds, layout_editor, model, real_qt,
 )
 
 pytestmark = pytest.mark.unit
@@ -152,15 +152,19 @@ def test_a_new_widget_does_not_inherit_the_place_of_one_that_was_removed(layout_
 
 def test_a_tool_shown_or_hidden_from_the_rail_opens_no_session(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
-    assert editor.change_exploring_tools("vector", ["zoom"])
-    assert not editor.editing and editor.exploring_hidden("vector") == frozenset({"zoom"})
+    # The menu of the rail gives the whole list: what it leaves out of More tools would be pinned to the rail.
+    in_more = set(editor.exploring_layout_hidden("vector"))
+    assert editor.change_exploring_tools("vector", in_more | {"zoom"})
+    assert not editor.editing and editor.exploring_hidden("vector") - {"reset"} == frozenset({"zoom"})
+    assert not editor.exploring_shortcuts("vector")
     # During a session of another panel it stays out of its history, and Discard keeps it.
     assert editor.begin_panel("filtering")
     assert not editor.set_exploring_tools("vector", [])  # the list of the session of EXPLORING only
-    assert editor.change_exploring_tools("vector", ["zoom", "link"])
+    assert editor.change_exploring_tools("vector", in_more | {"zoom", "link"})
     assert not editor.history.undo_stack and not editor.changed()
     assert editor.abandon()
-    assert editor.exploring_hidden("vector") == frozenset({"zoom", "link"})
+    assert editor.exploring_hidden("vector") - {"reset"} == frozenset({"zoom", "link"})
+    assert not editor.exploring_shortcuts("vector")
 
 
 def test_escape_on_the_bar_of_the_session_ends_it(layout_editor):
@@ -318,3 +322,264 @@ def test_discard_after_an_undo_still_puts_the_session_back(layout_editor, monkey
     assert editor.positions()["filtering"] != names
     assert editor.abandon() is True and not editor.editing
     assert editor.positions()["filtering"] == names
+
+
+def _exploring_groups(dock):
+    """The three groups of a vector layer, the first one ticked, each with one field."""
+    page = dock.frame_exploring
+    root = QtWidgets.QVBoxLayout(page)
+    dock.verticalLayout_exploring_tabs_content = root
+    groups = {}
+    for name in ("single", "multiple", "custom"):
+        group = QtWidgets.QGroupBox(name, page)
+        group.setObjectName("mGroupBox_exploring_%s_selection" % name)
+        group.setCheckable(True)
+        field = QtWidgets.QLineEdit(name, group)
+        QtWidgets.QVBoxLayout(group).addWidget(field)
+        group.setChecked(name == "single")
+        root.addWidget(group)
+        groups[name] = group, field
+    root.activate()  # the groups settled, as in a dock once shown: Qt disables what an unticked one holds
+    QtWidgets.QApplication.processEvents()
+    return groups
+
+
+def test_what_an_unticked_group_holds_stays_disabled_after_a_session(layout_editor):
+    """Qt disables the children of an unticked group and clears the attribute the freeze reads."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    group, field = _exploring_groups(dock)["multiple"]
+    assert not group.isChecked() and not field.isEnabled()
+    assert editor.begin_panel("exploring") and not field.isEnabled()
+    editor.finish()
+    assert not editor.editing and not field.isEnabled()
+    group.setChecked(True)
+    assert field.isEnabled()  # ticking the group still gives it back
+
+
+def test_what_a_group_unticked_during_the_session_holds_stays_disabled(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    groups = _exploring_groups(dock)
+    group, field = groups["single"]
+    assert editor.begin_panel("exploring")
+    group.setChecked(False)  # as a change of layer does
+    groups["custom"][0].setChecked(True)
+    editor.finish()
+    assert not field.isEnabled() and groups["custom"][1].isEnabled()
+
+
+def test_what_was_enabled_in_an_unticked_group_comes_back_enabled(layout_editor):
+    """The fold button of the group, a field the plugin enabled itself: enabled before, enabled after."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    group, field = _exploring_groups(dock)["multiple"]
+    field.setEnabled(True)  # as set_widgets_enabled_state(True) does, whatever the group
+    assert not group.isChecked() and field.isEnabled()
+    assert editor.begin_panel("exploring") and not field.isEnabled()
+    editor.finish()
+    assert field.isEnabled()
+    group.setChecked(True)
+    group.setChecked(False)
+    assert not field.isEnabled()  # and the group still rules it afterwards
+    group.setChecked(True)
+    assert field.isEnabled()
+
+
+def test_a_field_enabled_during_the_session_comes_back_enabled_in_an_unticked_group(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    group, field = _exploring_groups(dock)["multiple"]
+    assert editor.begin_panel("exploring")
+    field.setEnabled(True)  # the plugin asks for it during the session: held, and kept for the end
+    assert not field.isEnabled()
+    editor.finish()
+    assert field.isEnabled()
+
+
+def test_a_group_ticked_during_the_session_gives_back_what_it_holds(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    group, field = _exploring_groups(dock)["multiple"]
+    assert editor.begin_panel("exploring")
+    group.setChecked(True)
+    editor.finish()
+    assert field.isEnabled()
+
+
+def test_a_field_disabled_on_purpose_stays_so_whatever_its_group(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    groups = _exploring_groups(dock)
+    for name in ("single", "multiple"):
+        groups[name][1].setEnabled(False)
+    assert editor.begin_panel("exploring")
+    groups["multiple"][0].setChecked(True)
+    editor.finish()
+    assert not groups["single"][1].isEnabled() and not groups["multiple"][1].isEnabled()
+    force = QtCore.Qt.WidgetAttribute.WA_ForceDisabled
+    assert groups["single"][1].testAttribute(force) and groups["multiple"][1].testAttribute(force)
+
+
+def test_a_field_enabled_then_its_group_unticked_comes_back_disabled(layout_editor):
+    """A change of layer during the session: the dock enables every widget, then unticks the group."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    group, field = _exploring_groups(dock)["single"]
+    assert editor.begin_panel("exploring")
+    field.setEnabled(True)
+    group.setChecked(False)
+    editor.finish()
+    assert not field.isEnabled() and not field.testAttribute(QtCore.Qt.WidgetAttribute.WA_ForceDisabled)
+    group.setChecked(True)
+    assert field.isEnabled()
+
+
+def _quietly(group, checked):
+    group.blockSignals(True)  # as the raster and point cloud panels tick their groups
+    group.setChecked(checked)
+    group.blockSignals(False)
+
+
+_GROUP_STEPS = {
+    "tick": lambda group, field: group.setChecked(True),
+    "untick": lambda group, field: group.setChecked(False),
+    "tick quietly": lambda group, field: _quietly(group, True),
+    "untick quietly": lambda group, field: _quietly(group, False),
+    "enable the field": lambda group, field: field.setEnabled(True),
+    "group off": lambda group, field: group.setEnabled(False),
+    "group on": lambda group, field: group.setEnabled(True),
+    "panel off": lambda group, field: group.parentWidget().setEnabled(False),
+    "panel on": lambda group, field: group.parentWidget().setEnabled(True),
+}
+
+
+def _group_with_a_fold(parent, name):
+    """A group, a field, and a button the group enables again at each tick or untick, as QGIS does its fold."""
+    group = QtWidgets.QGroupBox(name, parent)
+    group.setObjectName("mGroupBox_exploring_%s_selection" % name)
+    group.setCheckable(True)
+    field, fold = QtWidgets.QLineEdit(name, group), QtWidgets.QToolButton(group)
+    column = QtWidgets.QVBoxLayout(group)
+    column.addWidget(fold)
+    column.addWidget(field)
+    group.toggled.connect(lambda _checked: fold.setEnabled(True))
+    return group, field, fold
+
+
+def test_a_held_field_ends_as_qt_would_have_left_it(layout_editor):
+    """The same steps on a group of the session and on one Qt rules alone give the same widgets.
+
+    Every step is one the plugin takes during a session, but a disable of the field: a held field already is,
+    Qt says nothing of it (the limit the guard states).
+    """
+    import random
+    editor, ctrl, state, project, dock, entries = layout_editor
+    panel = QtWidgets.QWidget(dock.frame_exploring)
+    root = QtWidgets.QVBoxLayout(dock.frame_exploring)
+    root.addWidget(panel)
+    dock.verticalLayout_exploring_tabs_content = QtWidgets.QVBoxLayout(panel)
+    held_group, held, held_fold = _group_with_a_fold(panel, "multiple")
+    dock.verticalLayout_exploring_tabs_content.addWidget(held_group)
+    aside = QtWidgets.QWidget()
+    aside_panel = QtWidgets.QWidget(aside)
+    QtWidgets.QVBoxLayout(aside).addWidget(aside_panel)
+    free_group, free, free_fold = _group_with_a_fold(aside_panel, "free")
+    QtWidgets.QVBoxLayout(aside_panel).addWidget(free_group)
+    for layout in (root, aside.layout()):
+        layout.activate()
+    QtWidgets.QApplication.processEvents()
+    force = QtCore.Qt.WidgetAttribute.WA_ForceDisabled
+    pairs = ((held_group, held, held_fold), (free_group, free, free_fold))
+
+    def both(names):
+        for name in names:
+            for group, field, _fold in pairs:
+                _GROUP_STEPS[name](group, field)
+
+    def facts(group, field, fold):
+        return (field.isEnabled(), field.testAttribute(force), fold.isEnabled(), fold.testAttribute(force),
+                group.isChecked(), group.isEnabled())
+
+    names = sorted(_GROUP_STEPS)
+    for seed in range(600):
+        chance = random.Random(seed)
+        for group, field, fold in pairs:  # from the same place: all enabled, the group ticked
+            group.parentWidget().setEnabled(True)
+            group.setEnabled(True)
+            group.setChecked(True)
+            field.setEnabled(True)
+            fold.setEnabled(True)
+        before = [chance.choice(names) for _ in range(chance.randint(0, 3))]
+        both(before)
+        if chance.random() < 0.25:
+            before.append("disable the field")
+            for _group, field, _fold in pairs:
+                field.setEnabled(False)
+        assert facts(*pairs[0]) == facts(*pairs[1]), (seed, before)
+        assert editor.begin_panel("exploring"), seed
+        assert held in editor._frozen and held_fold in editor._frozen
+        during = [chance.choice(names) for _ in range(chance.randint(0, 7))]
+        for name in during:
+            both([name])
+            if chance.random() < 0.15:
+                editor._freeze()  # a change of the tabs or of layer freezes again
+        editor.finish()
+        assert facts(*pairs[0]) == facts(*pairs[1]), (seed, before, during)
+        after = [chance.choice(names) for _ in range(2)]
+        both(after)
+        assert facts(*pairs[0]) == facts(*pairs[1]), (seed, before, during, after)
+        assert [child.objectName() for child in held_group.findChildren(QtWidgets.QWidget)
+                if child not in (held, held_fold)] == [], seed
+    assert not editor._freeze_guard._groups and not editor._freeze_guard._ticked and not editor._frozen
+
+
+def test_a_widget_deleted_during_the_session_is_forgotten(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    group, field = _exploring_groups(dock)["multiple"]
+    assert editor.begin_panel("exploring") and field in editor._frozen
+    group.setParent(None)
+    group.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    QtWidgets.QApplication.processEvents()
+    editor.finish()
+    assert not editor._frozen and not editor._freeze_guard._ticked and not editor._freeze_guard._groups
+
+
+def test_a_drop_under_more_moves_the_local_copy_there(exploring_editor):
+    """The usual order of the rail, not the one of the table: the local copy stands above More."""
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    table = choices.LAYOUT_BUTTONS["vector"]
+    usual = choices.usual_order("vector")
+    assert usual.index("stream_copy") < usual.index("more") < usual.index("reset")
+    assert editor.exploring_order("vector") == usual
+    assert editor.begin_panel("exploring")
+    copy, more, zoom = table["stream_copy"], table["more"], table["zoom"]
+    assert editor.move_exploring_item("buttons", "vector", copy, None, [zoom, copy, more])
+    order = editor.exploring_order("vector")
+    assert order.index("stream_copy") > order.index("more") and editor.changed()
+    assert editor.move_exploring_item("buttons", "vector", copy, more, [zoom, more, copy])
+    assert editor.exploring_order("vector") == usual and not editor.changed()
+
+
+def test_hiding_a_tool_keeps_the_usual_order_of_the_rail(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    usual = choices.usual_order("vector")
+    hidden = set(editor.exploring_layout_hidden("vector")) | {"follow"}
+    assert editor.change_exploring_tools("vector", hidden)
+    assert editor.exploring_order("vector") == usual
+
+
+def test_escape_on_a_handle_of_exploring_ends_a_session_of_the_whole_dock(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    dock.show()
+    editor.toggle.click()
+    assert editor.editing and editor.editing_host is None
+    zoom = dock.pushButton_exploring_zoom
+    assert zoom in editor._exploring_drag._handles
+    zoom.setFocus()
+    QTest.keyClick(zoom, QtCore.Qt.Key.Key_Escape)
+    assert not editor.editing
+
+
+def test_a_button_moved_and_moved_back_is_no_change(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    assert editor.begin_panel("exploring")
+    table = choices.LAYOUT_BUTTONS["vector"]
+    zoom, sync = table["zoom"], table["sync"]
+    assert editor.move_exploring_item("buttons", "vector", sync, zoom, [zoom, sync]) and editor.changed()
+    assert editor.move_exploring_item("buttons", "vector", zoom, sync, [sync, zoom])
+    assert not editor.changed()

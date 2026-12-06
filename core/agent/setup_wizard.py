@@ -223,7 +223,8 @@ def tools_key(kind: str) -> str:
 def _tools(kind: str, values: Mapping[str, Any]) -> Ask:
     """The buttons of the rail of ``kind`` that can be hidden, ticked when the setting shows them now."""
     shown = set(exploring_tools.shown_for(kind, values.get(TOOL_SETTINGS[kind])))
-    names = [name for name in exploring_tools.tools_of(kind) if name not in exploring_tools.LOCKED]
+    names = [name for name in exploring_tools.tools_of(kind)
+             if name not in exploring_tools.LOCKED and name not in exploring_tools.IN_MORE]
     return Ask(tools_key(kind), tuple(Choice(name, name in shown) for name in names), multi=True)
 
 
@@ -332,7 +333,9 @@ def changes(values: Mapping[str, Any], answers: Answers) -> List[Dict[str, Any]]
     for kind, path in TOOL_SETTINGS.items():
         chosen = answers.get(EXPLORING, tools_key(kind))
         if chosen is not None:  # an empty answer hides every button that can be
-            wanted[path] = exploring_tools.setting_from_shown(kind, chosen)
+            # What is not asked (Reset, in More tools) stays as the setting has it.
+            unasked = exploring_tools.IN_MORE - exploring_tools.hidden_for(kind, values.get(path))
+            wanted[path] = exploring_tools.setting_from_shown(kind, set(chosen) | unasked)
     switches(EXPLORING, "project", PROJECT_SWITCHES)
     switches(FILTERING, "after", AFTER_FILTER_SWITCHES)
     data = answers.get(FEATURES, "data")

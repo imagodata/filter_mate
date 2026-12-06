@@ -43,6 +43,11 @@ DEFAULT_HIDDEN: Dict[str, Tuple[str, ...]] = {
     POINT_CLOUD: ("zone", "reset"),
 }
 
+# Reset lives in the More tools menu of every kind of layer: the rail shows its button only when the layout of
+# a project pins it there. The setting of the workstation still reads the name (older settings hold it) and no
+# longer acts on it, and the setup does not ask about it.
+IN_MORE: FrozenSet[str] = frozenset({"reset"})
+
 # What the workstation setting never hides: the "more" button is the way to the functions that live only in its menu
 # (zone selection, the target of the object detector, the shape of the zone, the QGIS tools, reset), and
 # the one button that always stays on the rail: the rail is never empty, and a right-click on it brings the others

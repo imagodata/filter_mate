@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 RAIL_CHIP = "pushButton_rail_section"  # the chips of ui/widgets/section_rail.py: sized by their rail, not here
+RAIL_ACTIONS = ("pushButton_module_create",)  # the actions beside the chips: the height of their rail
 
 
 class ButtonStyler(StylerBase):
@@ -219,8 +220,10 @@ class ButtonStyler(StylerBase):
             # Skip key sidebar buttons - their sizing is managed by DimensionsManager
             if any(container.isAncestorOf(button) for container in key_containers):
                 continue
-            if button.objectName() == RAIL_CHIP:
-                continue  # the chips of the rails of sections size themselves (ui/widgets/section_rail.py)
+            if self._sizes_itself(button):
+                if button.objectName() in RAIL_ACTIONS:
+                    set_cursor_intent(button, Qt.CursorShape.PointingHandCursor)  # a button like the others
+                continue  # the chips of the rails and the buttons of the title bar size themselves
 
             # Set cursor to pointing hand
             set_cursor_intent(button, Qt.CursorShape.PointingHandCursor)
@@ -244,6 +247,22 @@ class ButtonStyler(StylerBase):
                 continue  # group arrows: sized with the title band (ui/layout/mockup_layout.py)
             button.setMinimumHeight(self._get_height('tool'))
 
+    def _sizes_itself(self, button: QPushButton) -> bool:
+        """Whether ``button`` keeps the size its owner gave it.
+
+        The chips of the rails of sections and the actions beside them are sized by their rail
+        (ui/widgets/section_rail.py). A button of the title bar of the dock has the height of the title: the
+        minimum height of a standard button made the layout button twice as high as the float and close
+        buttons beside it, and the creation button higher than its rail.
+        """
+        if button.objectName() == RAIL_CHIP or button.objectName() in RAIL_ACTIONS:
+            return True
+        bar = getattr(self.dockwidget, "_fm_title_bar", None)
+        try:
+            return bar is not None and bar.isAncestorOf(button)
+        except (RuntimeError, TypeError):  # the bar deleted with its dock
+            return False
+
     def _harmonize_checkable_pushbuttons(self) -> None:
         """
         Harmonize styling of checkable pushbuttons.
@@ -258,7 +277,7 @@ class ButtonStyler(StylerBase):
         icon_size = self._get_icon('standard')
 
         for button in self.dockwidget.findChildren(QPushButton):
-            if button.isCheckable() and button.objectName() != RAIL_CHIP:
+            if button.isCheckable() and not self._sizes_itself(button):
                 # Set icon size
                 button.setIconSize(QSize(icon_size, icon_size))
 

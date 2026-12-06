@@ -173,6 +173,47 @@ def test_a_busy_panel_is_refused_before_anything(setup, monkeypatch):
     assert setup.dock.current_layer is setup.roads
 
 
+def test_nothing_is_driven_while_the_user_rearranges_exploring(setup, monkeypatch):
+    """A layer, a value or a button turned off went through while the rail alone was refused."""
+    editing = [True]
+    setup.dock._fm_layout_editor = SimpleNamespace(
+        is_editing=lambda panel: editing[0] and panel == "exploring", editing_host="exploring")
+    panel_options = importlib.import_module(f"{_PKG}.adapters.public_api.panel_options")
+    monkeypatch.setattr(panel_options, "running_dock", lambda: setup.dock)
+    setup.rail.on["follow"] = True
+    mark = drive.journal_mark()
+    for request in ({"layer": "towns"}, {"tools": {"follow": False}}, {"press": ["zoom"]}, {"show": True},
+                    {"raster": {"min": 1}}):
+        with pytest.raises(ValueError, match="rearranging the EXPLORING panel"):
+            drive.set_exploring(setup.dock, project=setup.project, **request)
+    assert setup.dock.current_layer is setup.roads and setup.rail.clicks == [] and setup.rail.on["follow"]
+    assert drive.journal_since(mark) == []
+    setup.dock.isVisible = lambda: False  # a session nobody sees holds nothing
+    assert drive.set_exploring(setup.dock, layer="towns", project=setup.project)["changed"] == ["layer"]
+    setup.dock.isVisible = lambda: True
+    editing[0] = False
+    assert drive.set_exploring(setup.dock, tools={"follow": False}, project=setup.project)["changed"] == ["follow"]
+
+
+def test_the_undo_of_a_turn_leaves_exploring_while_the_user_rearranges_it(setup, monkeypatch):
+    mark, _ = _mark_and_drive(setup, layer="towns", tools={"follow": True})
+    entries = drive.journal_since(mark)
+    monkeypatch.setattr(drive, "rearranging", lambda: "the user is rearranging the EXPLORING panel")
+    assert drive.replay(setup.dock, entries, undo=True, project=setup.project) == "left"
+    assert setup.dock.current_layer is setup.towns and setup.rail.on["follow"] is True
+    monkeypatch.setattr(drive, "rearranging", lambda: "")
+    assert drive.replay(setup.dock, entries, undo=True, project=setup.project) == "done"
+    assert setup.dock.current_layer is setup.roads and setup.rail.on["follow"] is False
+
+
+def test_a_panel_the_user_rearranges_takes_no_other_layer(monkeypatch):
+    """What a cross filter asks before it shows its source in the panel."""
+    idle = SimpleNamespace()
+    assert drive._busy(idle) == ""
+    monkeypatch.setattr(drive, "rearranging", lambda: "the user is rearranging the EXPLORING panel")
+    assert "rearranging" in drive._busy(idle)
+
+
 def test_a_protected_layer_shows_but_its_tools_are_not_driven(setup, monkeypatch):
     """Reviews of #600 (2) and lot 2 (13): follow and link write options of the layer, a tool changes its group."""
     monkeypatch.setattr(drive, "_protected", lambda layer: True)

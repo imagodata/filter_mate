@@ -14,6 +14,23 @@ All notable changes to FilterMate will be documented in this file.
 - Panel editing uses drag handles and context menus instead of repeated movement buttons and a destination
   dropdown. Done and Discard remain enabled inside EXPLORING, follow rows moved to another panel, and are shown
   in the newly created panel. Undo and Redo only appear when available.
+- While EXPLORING is edited, the buttons of its rail and its groups are drag handles: dropping one changes the
+  order for that kind of layer (vector, raster, point cloud), and the order travels with the project. Commands
+  of More tools can be pinned to the rail as buttons, from the list of tools or the right-click menu of the
+  rail: the selection shapes, select by expression, invert and clear the selection, the attribute table of the
+  selection, the zone of a raster and the command that clears it, the elevation profile and the 3D view of a
+  point cloud, Reset.
+  Reset is in More tools and on the rail only when a project pins it there: the setting of the workstation
+  and the setup no longer act on it. The layout button is back in the title bar of the dock and edits every
+  panel at once. A handle does not hold the keyboard: Tab leaves it, Escape ends the session. A script or
+  the agent no longer drives EXPLORING (its layer, its values, the buttons of its rail) while it is edited,
+  and what a group that is not ticked holds comes back as it was before the session. With no order saved, the
+  list of tools is in the order of the rail. A row whose button the panel turns on or off during a session
+  keeps its Tab stop (Tab left the panel there). The layout button and the tab creation button keep the
+  height of their bar.
+- The rails of EXPLORING show the same number of tools for vector, raster and point cloud layers by default
+  (five and More tools). A configuration written while every tool was shown takes that default once for the
+  lists it left empty; a list that names a tool is kept, and any tool can still be ticked from the rail.
 - Custom panels offer FILTERING-style rows or EXPLORING-style collapsible groups. Widget editing is local to
   the chosen panel; section chips can be reordered, moved between their rails or detached without entering
   edit mode. Group switches and rail buttons stay in sync, and panel presentation and collapsed groups travel

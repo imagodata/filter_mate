@@ -549,6 +549,8 @@ class QGISFilterMateAccessor:
             try:
                 return _unless_busy(function, *args, **kwargs)
             except ValueError as exc:
+                if getattr(exc, "busy", False):  # the user rearranges the panel: to try again, not a wrong request
+                    raise QGISBusy(str(exc)) from None
                 raise FilterRejected(str(exc)) from None
         return run_on_main_thread(call)
 

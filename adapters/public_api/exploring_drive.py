@@ -215,9 +215,29 @@ def _busy(dock) -> str:
             return words
     try:
         from .operations import busy_reason
-        return busy_reason()
+        return busy_reason() or rearranging()
     except ImportError:
         return ""
+
+
+class Rearranging(ValueError):
+    """EXPLORING is not to be driven now. Not a wrong request: a client is told to try again (``busy``), as it is
+    for a filter while FILTERING is rearranged."""
+
+    busy = True
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason[:1].upper() + reason[1:] + ".")
+
+
+def rearranging() -> str:
+    """Why EXPLORING is not to be driven now: the user rearranges it (its buttons and its groups are then the
+    handles of that session, and another layer shown would change what the session shows); "" otherwise."""
+    try:
+        from .operations import editing_reason
+    except ImportError:
+        return ""
+    return editing_reason("exploring")
 
 
 def _show_layer(dock, layer) -> bool:
@@ -394,9 +414,14 @@ def set_exploring(dock, layer: str = "", tools: Optional[Dict[str, bool]] = None
     Raises:
         ValueError: What cannot be done, for the model. A name that is no button, a button the user hid and two tools
             for the map are refused before anything changes; a button greyed for the layer once it is shown is
-            refused with the layer shown.
+            refused with the layer shown. The whole request is refused while the user rearranges EXPLORING: its
+            buttons are then the handles of that session, and a layer or a value set meanwhile would change what the
+            session shows.
     """
     _checked(dock)
+    editing = rearranging()
+    if editing:
+        raise Rearranging(editing)
     project = _project(project)
     shown = _shown(dock)
     target = shown
@@ -560,8 +585,9 @@ def _put_active_back(entry: Dict[str, Any], undo: bool, project) -> None:
 
 def replay(dock, entries: Sequence[Dict[str, Any]], undo: bool, project=None) -> str:
     """Take back (``undo``) or make again what set_exploring noted: ``"done"`` when something was put back,
-    ``"left"`` when the user changed it since (theirs: left as it is), "" when all is already as wanted."""
-    if dock_problem(dock):
+    ``"left"`` when the user changed it since (theirs: left as it is) or rearranges EXPLORING, "" when all is
+    already as wanted."""
+    if dock_problem(dock) or rearranging():
         return "left"
     project = _project(project)
     done = left = False

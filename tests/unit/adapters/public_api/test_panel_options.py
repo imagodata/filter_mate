@@ -107,6 +107,24 @@ def test_current_layer_is_saved_and_shown(dock, project):
                       "shown_in_panel": True}
 
 
+def test_the_layer_shown_is_not_loaded_again_while_the_user_rearranges_exploring(dock, project, monkeypatch):
+    """The panel would load its layer again from the options: its groups, its buttons, under the handles."""
+    drive = importlib.import_module(f"{_PKG}.adapters.public_api.exploring_drive")
+    monkeypatch.setattr(drive, "rearranging", lambda: "the user is rearranging the EXPLORING panel of FilterMate")
+    dock.current_layer = COMMUNES
+    with pytest.raises(ValueError, match="rearranging the EXPLORING panel"):
+        panel_options.set_layer_options(
+            dock, [{"layer": "routes", "exploring": {"is_tracking": True}},
+                   {"layer": "communes", "exploring": {"single_selection_expression": '"nom"'}}], project=project)
+    dock.settingLayerVariable.emit.assert_not_called()  # all or none
+    dock.current_layer_changed.assert_not_called()
+    assert dock.PROJECT_LAYERS[ROUTES.id()]["exploring"]["is_tracking"] is False
+    # A layer the panel does not show is only written: nothing of the session changes.
+    answer = panel_options.set_layer_options(dock, [{"layer": "routes", "exploring": {"is_tracking": True}}],
+                                             project=project)
+    assert answer["shown_in_panel"] is False and dock.PROJECT_LAYERS[ROUTES.id()]["exploring"]["is_tracking"] is True
+
+
 def test_other_layer_is_saved_not_shown(dock, project):
     dock.current_layer = ROUTES
     answer = panel_options.set_layer_options(dock, [{"layer": "communes", "exploring": {"is_tracking": True}}],

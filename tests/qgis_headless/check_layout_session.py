@@ -15,6 +15,11 @@ After the review of that change: the bar follows the page of the session into a 
 (it was deleted with the panel, and Filter and Export stayed held); Ctrl+Z from the bar stays with the layout;
 a row dragged under the bar still scrolls the panel up; the splitter keeps what the user set during a session
 of EXPLORING.
+
+With the layout of EXPLORING: the buttons of its rail and its groups are the handles of the session, a click
+or Space does not run them, Tab leaves one and Escape ends the session from it; the drop line is drawn where
+the button will go and the rail follows; the button of the title bar has the size of its neighbours and
+starts a session of every panel.
 """
 import faulthandler
 import json
@@ -227,6 +232,7 @@ def main():
           and list(editor.positions()[host]) == order, editor.positions()[host])
 
     # --- a tool hidden from the menu of the rail opens no session
+    from filter_mate.ui.controllers.exploring_tool_choice import LAYOUT_BUTTONS
     coverage = dock._controller_integration.coverage_controller
     require("the rail of a vector layer is shown", until(lambda: coverage.rail().rail_kind() == "vector", 20))
     extras = coverage.rail()
@@ -281,6 +287,146 @@ def main():
         QTest.mouseClick(close, Qt.MouseButton.LeftButton)
         settle()
     check("closing the list keeps the session", dialog.isHidden() and editor.is_editing("exploring"))
+
+    # --- the handles of EXPLORING: the buttons of its rail and its groups move, and do not hold the keyboard
+    drag = editor._exploring_drag
+    zoom, group = dock.pushButton_exploring_zoom, dock.mGroupBox_exploring_single_selection
+    follow = next((handle for handle in drag._widgets("buttons", "vector")
+                   if handle.isCheckable() and handle.isVisibleTo(drag.page)), None)
+    require("the rail shows a button that can be checked", follow is not None)
+    check("the buttons of the rail and the groups are the handles of the session", all(
+        handle in drag._handles and handle.isEnabled() for handle in (zoom, follow, group))
+        and editor.exploring_button.isVisible(), [name_of(handle) for handle in drag._handles][:6])
+    check("what a group holds is held back", not any(
+        child.isEnabled() for child in group.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+        if child.objectName() != "widget_layout_group_mark"))  # the guard's own, which follows the ticks
+    was_followed = follow.isChecked()
+    QTest.mouseClick(follow, Qt.MouseButton.LeftButton)
+    follow.setFocus(Qt.FocusReason.TabFocusReason)
+    settle()
+    QTest.keyClick(follow, Qt.Key.Key_Space)
+    settle()
+    check("a click or Space on a handle does not run its button", follow.isChecked() == was_followed
+          and editor.is_editing("exploring"))
+    if focused() is follow:
+        QTest.keyClick(follow, Qt.Key.Key_Tab)
+        settle()
+        check("Tab leaves a handle", focused() is not follow, name_of(focused()))
+    else:
+        check("Tab leaves a handle", False, "the handle did not take the keyboard: " + name_of(focused()))
+    kind = editor.exploring_kind()
+    table = {button: key for key, button in LAYOUT_BUTTONS[kind].items()}
+    shown = [handle for handle in drag._widgets("buttons", kind) if handle.isVisibleTo(drag.page)]
+    order_before = list(editor.exploring_order(kind))
+    require("the rail shows at least two buttons to move", len(shown) >= 2, [name_of(handle) for handle in shown])
+    keys = [table[handle.objectName()] for handle in shown]
+    check("with no order saved, the order of the session is the one the rail shows",
+          [key for key in order_before if key in keys] == keys, (keys, order_before))
+    first, last = shown[0], shown[-1]
+    # What a drag does once started (QDrag.exec holds its caller until the drop): the pointer over the first button.
+    drag._moving = ("buttons", kind, last.objectName())
+    drag._point = first.mapTo(drag.page, QPoint(first.width() // 2, 1))
+    before, visible = drag._indicate()
+    line_y = drag._line.mapTo(drag.page, QPoint(0, 0)).y()
+    check("the drop line is drawn above the button under the pointer", before == first.objectName()
+          and drag._line.isVisible() and abs(line_y - first.mapTo(drag.page, QPoint(0, 0)).y()) <= 2,
+          (before, line_y, first.mapTo(drag.page, QPoint(0, 0)).y()))
+    drag._moving = None
+    drag._clear_indicator()
+    moved = editor.move_exploring_item("buttons", kind, last.objectName(), before, visible)
+    settle()
+    now = [handle for handle in drag._widgets("buttons", kind) if handle.isVisibleTo(drag.page)]
+    check("the button dropped there is the first of the rail", moved and now and now[0] is last
+          and editor.exploring_order(kind)[0] == table[last.objectName()] and not drag._line.isVisible(),
+          [name_of(handle) for handle in now])
+    editor.undo()
+    settle()
+    check("Undo puts the rail back in its order", list(editor.exploring_order(kind)) == order_before,
+          editor.exploring_order(kind))
+    follow.setFocus(Qt.FocusReason.TabFocusReason)
+    settle()
+    QTest.keyClick(follow, Qt.Key.Key_Escape)
+    settle()
+    check("Escape on a handle ends the session", not editor.editing)
+    check("the handles are plain buttons again", not drag._handles and follow.isEnabled()
+          and not editor.exploring_button.isVisible())
+    QTest.mouseClick(follow, Qt.MouseButton.LeftButton)
+    settle()
+    check("and a click runs them", follow.isChecked() != was_followed)
+    QTest.mouseClick(follow, Qt.MouseButton.LeftButton)
+    settle()
+
+    # --- an unticked group keeps what it had enabled (its fold button); nothing drives EXPLORING meanwhile
+    unticked = dock.mGroupBox_exploring_multiple_selection
+
+    def held_by(box):
+        return [(name_of(child), child.isEnabled()) for child in box.findChildren(
+            QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)]
+
+    require("a group of EXPLORING is unticked", not unticked.isChecked())
+    held = held_by(unticked)
+    check("an unticked group has widgets of its own enabled", any(enabled for _name, enabled in held), held)
+    require("the session of EXPLORING starts for the groups", editor.begin_panel("exploring"))
+    settle()
+    from filter_mate.adapters.public_api.exploring_drive import set_exploring
+    refusals = []
+    for request in ({"press": ["zoom"]}, {"tools": {"follow": not was_followed}}, {"layer": dock.current_layer.id()}):
+        try:
+            refusals.append(set_exploring(dock, **request))
+        except ValueError as error:
+            refusals.append(str(error))
+    check("a script or the agent drives nothing of EXPLORING during its session", all(
+        isinstance(refusal, str) and "rearranging" in refusal for refusal in refusals)
+        and follow.isChecked() == was_followed, refusals)
+    editor.finish()
+    settle()
+    check("what an unticked group holds is as it was before the session", not unticked.isChecked()
+          and held_by(unticked) == held, [pair for pair in zip(held, held_by(unticked)) if pair[0] != pair[1]])
+    check("and the rail is driven again", "pressed" in set_exploring(dock, press=["zoom"]))
+
+    # --- what the dock does at a change of layer (every widget enabled, another group ticked), during a session
+    def groups_now():
+        return {box.objectName(): (box.isChecked(), held_by(box)) for box in (
+            dock.mGroupBox_exploring_single_selection, unticked, dock.mGroupBox_exploring_custom_selection)}
+
+    def other_group(tick):
+        dock.set_widgets_enabled_state(True)
+        (unticked if tick else group).setChecked(True)
+        settle()
+
+    def differences(wanted):
+        return [(name, wanted[name], now) for name, now in groups_now().items() if now != wanted[name]]
+
+    other_group(True)
+    other_group(False)  # once round first: the dock folds the groups it unticks
+    at_first = groups_now()
+    other_group(True)
+    alone = groups_now()
+    other_group(False)
+    require("the groups are back as they were", groups_now() == at_first, differences(at_first))
+    require("the session of EXPLORING starts for a change of group", editor.begin_panel("exploring"))
+    settle()
+    other_group(True)
+    editor.finish()
+    settle()
+    check("a group ticked for another during the session leaves both as it does without one",
+          groups_now() == alone, differences(alone))
+    other_group(False)
+    check("and the groups come back as they were", groups_now() == at_first, differences(at_first))
+
+    # --- the button of the title bar: the size of its neighbours, the whole dock in and out
+    bar = dock._fm_title_bar
+    check("the layout button has the size of the buttons of the title bar", editor.toggle.isVisible()
+          and editor.toggle.size() == bar.close_button.size(), (editor.toggle.size(), bar.close_button.size()))
+    QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
+    settle()
+    check("it starts a session of every panel", editor.editing and editor.editing_host is None
+          and editor.toggle.isChecked() and editor.is_editing("filtering") and editor.is_editing("exploring"),
+          editor.editing_host)
+    QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
+    settle()
+    check("and ends it", not editor.editing and not editor.toggle.isChecked())
+    require("the session of EXPLORING starts again", editor.begin_panel("exploring"))
     page_floor = dock.frame_exploring.minimumHeight()
     editor.finish()
     settle()

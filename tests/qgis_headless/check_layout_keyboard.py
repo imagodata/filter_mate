@@ -177,6 +177,23 @@ def main():
           all((grip_of(row).focusPolicy() == Qt.FocusPolicy.StrongFocus) != row.button.isEnabled()
               for row in shown_rows()), [row.button.isEnabled() for row in shown_rows()])
     disabled = [row for row in shown_rows() if not row.button.isEnabled()]
+    if disabled and shown_rows().index(disabled[-1]) > 0:
+        # The plugin enables the button of a row, then disables it again (a rule of the panel, a layer that
+        # loads): each time, the stop of the row is the one that can take the keyboard.
+        off = disabled[-1]
+        above = stop_of(shown_rows()[shown_rows().index(off) - 1])
+        off.button.setEnabled(True)
+        settle()
+        check("a row whose button comes on is reached on its button", walk(above, Qt.Key.Key_Tab) is off.button,
+              name_of(focused()))
+        above.setFocus(Qt.FocusReason.TabFocusReason)
+        settle()
+        off.button.setEnabled(False)
+        settle()
+        QTest.keyClick(focused(), Qt.Key.Key_Tab)
+        settle()
+        check("and on its grip once the button went off again", focused() is grip_of(off), name_of(focused()))
+    disabled = [row for row in shown_rows() if not row.button.isEnabled()]
     if disabled:
         last, before = disabled[-1], list(editor.positions()[host])
         grip_of(last).setFocus(Qt.FocusReason.TabFocusReason)

@@ -14,6 +14,7 @@ code (1 when a check fails):
 
 Prints one ``PASS`` / ``FAIL`` / ``SKIP`` / ``XFAIL`` line per check, like ``run_smoke.py``.
 """
+import copy
 import faulthandler
 import importlib
 import importlib.util
@@ -4574,11 +4575,11 @@ def s_audit_theme():
 
 def s_audit_theme_check():
     d = dock()
-    names = ('pushButton_exploring_vector_more',)
+    names = ('pushButton_exploring_vector_more', 'pushButton_checkable_exploring_selecting')
     drawn = {name: icon_lightness(d.findChild(QAbstractButton, name)) for name in names
              if d.findChild(QAbstractButton, name) is not None}
     check('audit: a dark theme set while the panel is open draws the tools of the rail light',
-          len(drawn) == len(names) and all(value > 140 for value in drawn.values()),
+          len(drawn) == 2 and all(value > 140 for value in drawn.values()),
           f"before={AUDIT['light_before']} dark={drawn}")
     apply_settings({'APP.DOCKWIDGET.COLORS.ACTIVE_THEME': 'light'})
     return waits(0.8)
@@ -7558,7 +7559,10 @@ def tools_rail(kind):
 
 def tools_expected(kind, hidden=None):
     module = tools_module()
-    return list(module.shown_for(kind, TOOLS_HIDDEN[kind] if hidden is None else hidden))
+    # What starts in More tools (Reset among them) is on the rail only once a project pins it there.
+    in_menu = importlib.import_module(f'{PACKAGE}.ui.controllers.exploring_tool_choice').SHORTCUTS[kind]
+    return [key for key in module.shown_for(kind, TOOLS_HIDDEN[kind] if hidden is None else hidden)
+            if key not in in_menu]
 
 
 def tools_rail_is(kind, hidden=None):
@@ -7571,6 +7575,65 @@ def tools_check(kind, label, hidden=None):
     keys, problems = tools_rail(kind)
     check(f'tools: the {label} rail shows its buttons but those hidden, in place, none cut', ok,
           f"shown={keys} expected={tools_expected(kind, hidden)} {problems}")
+
+
+def s_tools_ui_regression():
+    """The screenshot regression: one menu per rail, Reset still usable, and a centered creation button."""
+    from qgis.PyQt.QtWidgets import QStyle, QStyleOptionButton
+    button = dock()._fm_modules.create_button
+    rail = dock()._fm_sections.bottom_rail
+    editor = dock()._fm_layout_editor
+    editor.begin()  # the creation button is shown while the layout is edited
+    pump(300)
+    option = QStyleOptionButton()
+    button.initStyleOption(option)
+    content = button.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, button)
+    check('rail UI: creation button fits the header and its label fits its content rectangle',
+          button.isVisibleTo(rail) and button.width() == button.height() == rail.height()
+          and rail.contentsRect().contains(button.geometry())
+          and content.width() >= button.fontMetrics().horizontalAdvance('+')
+          and content.height() >= button.fontMetrics().height(),
+          (button.size(), rail.size(), content, button.fontMetrics().height(), button.isVisibleTo(rail),
+           rail.contentsRect(), button.geometry()))
+    editor.finish()
+    pump(300)
+    clicked = []
+    reset = dock().pushButton_exploring_reset_layer_properties
+    on_reset = lambda _checked=False: clicked.append(True)
+    reset.clicked.connect(on_reset)
+    original_exec = QMenu.exec
+    captured = []
+    QMenu.exec = lambda menu, *_args: captured.append(menu)
+    try:
+        cases = [('zones', 'vector'), ('dem', 'raster')]
+        if has_point_clouds():
+            cases.append(('cloud', 'point_cloud'))
+        for name, kind in cases:
+            dock().comboBox_filtering_current_layer.setLayer(layer(name))
+            ready = settles(lambda: coverage()._extras._rail_kind == kind and tasks_idle()
+                            and not tools_rail(kind)[1], seconds=10)
+            extras = coverage()._extras
+            names, problems = tools_rail(kind)
+            check('rail UI: ' + kind + ' has one More tools button and no duplicate reset icon',
+                  ready and names.count('more') == 1 and 'reset' not in names and not problems,
+                  (names, problems))
+            grab('rail_ui_' + kind)
+            getattr(extras, '_show_' + kind + '_more_menu')()
+            menu = captured[-1]
+            labels = importlib.import_module(f'{PACKAGE}.ui.controllers.exploring_tool_choice').labels(kind)
+            actions = [action for action in menu.actions() if action.text() == labels['reset']]
+            before = len(clicked)
+            if len(actions) == 1:
+                actions[0].trigger()
+            check('rail UI: ' + kind + ' menu keeps the original Reset action working',
+                  len(actions) == 1 and len(clicked) == before + 1)
+            menu.deleteLater()
+            pump(150)
+    finally:
+        QMenu.exec = original_exec
+        reset.clicked.disconnect(on_reset)
+    grab_window('rail_ui_regression')
+    return tools_pick('zones', coverage_page=False)  # the vector layer again, as the steps that follow expect
 
 
 def tools_pick(name, coverage_page):
@@ -7806,6 +7869,7 @@ def s_tools_menu():
     from qgis.PyQt.QtGui import QContextMenuEvent
     d = dock()
     editor = getattr(d, '_fm_layout_editor', None)
+    layout_before = copy.deepcopy(editor._state) if editor is not None else None
     seen, snapshots = [], []
 
     def fake_exec(menu, *args):
@@ -7831,7 +7895,12 @@ def s_tools_menu():
         shown = snapshots[-1] if snapshots else []
         title, boxes = shown[:1], [row for row in shown if row[1]]
         module = tools_module()
-        wanted = [key not in module.hidden_for('vector', 'follow') for key in module.tools_of('vector')]
+        if editor is not None:  # with the project layout: every button it can place, the ones in More tools unticked
+            choice = importlib.import_module(f'{PACKAGE}.ui.controllers.exploring_tool_choice')
+            off = module.hidden_for('vector', 'follow') | choice.SHORTCUTS['vector'].keys()
+            wanted = [key not in off for key in editor.exploring_order('vector')]
+        else:
+            wanted = [key not in module.hidden_for('vector', 'follow') for key in module.tools_of('vector')]
         locked = [row for row in boxes if not row[3]]
         check('tools: a right-click on the rail lists the available controls once each',
               len(boxes) == len(wanted) and [row[2] for row in boxes] == wanted
@@ -7843,7 +7912,8 @@ def s_tools_menu():
         TOOLS['trigger'] = 0  # zoom unticked
         right_click()
         pump(300)
-        saved = (editor.exploring_hidden('vector') == {'zoom', 'follow'} if editor is not None else
+        # Reset is among what More tools holds: off the rail until a project pins it, whatever the list says.
+        saved = (editor.exploring_hidden('vector') - {'reset'} == {'zoom', 'follow'} if editor is not None else
                  config_value(TOOLS_PATH.format('vector')) == 'zoom, follow')
         check('tools: changing a visibility choice in the menu updates the rail at once',
               saved and tools_rail_is('vector', 'zoom, follow'),
@@ -7853,6 +7923,12 @@ def s_tools_menu():
         TOOLS['trigger'] = None
         if editor is not None and editor.editing:
             editor.abandon()
+        if editor is not None and layout_before is not None:
+            # The menu changes the layout of the project without a session: put it back, or the choice of the
+            # project would hide the setting of the workstation from the steps that follow.
+            editor._state = layout_before
+            editor._write()
+            d.apply_exploring_tools()
     return waits(0.3)
 
 
@@ -7934,7 +8010,7 @@ TOOLS_STEPS = [s_tools_begin, s_tools_vector_check, s_tools_raster_check, s_tool
                s_tools_groups_cloud, s_tools_live, s_tools_layer_modes_add, s_tools_layer_modes,
                s_tools_layer_modes_leave, s_tools_layer_modes_return,
                s_tools_layer_modes_check, s_tools_layer_modes_back, s_tools_menu,
-               s_tools_wizard, s_tools_wizard_apply, s_tools_wizard_check, s_tools_end]
+               s_tools_wizard, s_tools_wizard_apply, s_tools_wizard_check, s_tools_ui_regression, s_tools_end]
 
 
 # --- EXPLORING driven by the agent as a hand drives it (set_exploring, FM_ONLY=drive) ---------------------------------

@@ -598,6 +598,7 @@ def layout_editor(host, monkeypatch, request):
     dock.select_tabTools_index = Mock()
     dock.launchTaskEvent = Mock()
     dock.frame_exploring = QtWidgets.QWidget(dock.dockWidgetContents)
+    dock._fm_sections._pages["exploring"] = dock.frame_exploring
     dock._icon_manager.dockwidget = dock
     for zone in ("top", "bottom"):
         rail = rail_module.make_rail(dock.dockWidgetContents, icons=dock._icon_manager)
@@ -681,6 +682,16 @@ def test_widget_editing_is_required_for_rows_but_not_for_panel_drags(layout_edit
     assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
 
 
+def test_pencil_toggles_the_global_edit_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    editor.toggle.click()
+    assert editor.toggle.isChecked() and editor.editing_host is None
+    assert all(editor.is_editing(host) for host in ("exploring", "filtering", "exporting", "module_m1"))
+    assert not editor.exploring_button.isHidden()
+    editor.toggle.click()
+    assert not editor.toggle.isChecked() and not editor.editing
+
+
 @pytest.mark.parametrize("exit_button", ["finish_button", "abandon_button"])
 def test_scoped_exploring_editing_keeps_exit_buttons_enabled(layout_editor, exit_button):
     editor, ctrl, state, project, dock, entries = layout_editor
@@ -735,7 +746,7 @@ def test_frozen_actions_stay_disabled_and_come_back_as_their_rules_say(layout_ed
 def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("module_m1")
-    assert len(editor.toolbar.findChildren(QtWidgets.QPushButton)) == 4
+    assert editor.exploring_button.isHidden()
     assert editor.undo_button.isHidden() and editor.redo_button.isHidden()
     assert not editor.inspector.findChildren(QtWidgets.QPushButton)
     assert not editor.inspector.findChildren(QtWidgets.QComboBox)
@@ -1171,18 +1182,20 @@ def exploring_editor(layout_editor):
     layout_module = importlib.import_module(PKG + ".ui.layout.mockup_layout")
     rail = dock.widget_exploring_keys = QtWidgets.QWidget(dock.frame_exploring)
     column = dock.verticalLayout_exploring_content = QtWidgets.QVBoxLayout(rail)
-    for key, name in choices.BUTTONS["vector"].items():
+    for key, name in choices.LAYOUT_BUTTONS["vector"].items():
         button = QtWidgets.QPushButton(key, rail)
         button.setObjectName(name)
         button.setCheckable(key in choices.MODES)
         button.setChecked(key in choices.MODES)
-        button.setVisible(True)
+        button.setVisible(key not in choices.SHORTCUTS["vector"] and key != "stream_copy")
         setattr(dock, name, button)
         column.addWidget(button)
     policy = types.SimpleNamespace(dockwidget=dock, _rail_kind="vector", _connect_rail_menu=Mock(),
-                                   _guarded=lambda fn, *args: fn(*args), _put_tool_down=Mock())
+                                   _guarded=lambda fn, *args: fn(*args), _put_tool_down=Mock(),
+                                   _stream_copy_state='')
     policy._tool_button = lambda name: getattr(dock, name, None)
     policy.hidden_tools = types.MethodType(extras.CoverageDockExtras.hidden_tools, policy)
+    policy.layout_hidden_tools = types.MethodType(extras.CoverageDockExtras.layout_hidden_tools, policy)
     dock.apply_exploring_tools = types.MethodType(extras.CoverageDockExtras.apply_tool_choice, policy)
     dock._fm_rail_spreader = layout_module._RailSpreader(rail, column, dock)
     yield editor, ctrl, state, project, dock, entries, choices, policy
@@ -1235,6 +1248,92 @@ def test_exploring_order_is_applied_to_the_original_buttons_and_is_undoable(expl
     assert buttons[0] is dock.pushButton_exploring_zoom
 
 
+def test_moving_a_rail_button_leaves_visibility_inherited(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    choices_by_name = choices.BUTTONS["vector"]
+    zoom, identify = choices_by_name["zoom"], choices_by_name["identify"]
+    editor.begin()
+    assert editor.move_exploring_item("buttons", "vector", identify, zoom, [zoom, identify])
+    assert json.loads(entries[("FilterMate", "ui_layout")])["exploring"]["vector"]["order"][0] == "identify"
+    project.readProject.emit()
+    assert editor.exploring_order("vector")[0] == "identify"
+    assert editor.exploring_hidden("vector") is None
+
+
+@pytest.mark.parametrize("kind, shortcut", [("vector", "polygon"), ("raster", "zone"), ("point_cloud", "view_3d")])
+def test_exploring_chooser_pins_optional_tools_and_preserves_legacy_defaults(exploring_editor, monkeypatch, kind, shortcut):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtSvg", importlib.import_module(BINDING + ".QtSvg"))
+    entries[("FilterMate", "ui_layout")] = json.dumps({"version": 1, "exploring": {kind: {"hidden": []}}})
+    project.readProject.emit()
+    editor.show_exploring_tools()
+    editor._tool_kind.setCurrentIndex(editor._tool_kind.findData(kind))
+    items = {editor._tool_list.item(i).data(QtCore.Qt.ItemDataRole.UserRole): editor._tool_list.item(i)
+             for i in range(editor._tool_list.count())}
+    checked, unchecked = QtCore.Qt.CheckState.Checked, QtCore.Qt.CheckState.Unchecked
+    assert set(items) == set(choices.LAYOUT_BUTTONS[kind])
+    assert items["zoom"].checkState() == checked and items["more"].checkState() == checked
+    assert items["reset"].checkState() == unchecked and items[shortcut].checkState() == unchecked
+    assert all(not item.icon().isNull() for item in items.values())
+    items[shortcut].setCheckState(checked)
+    items["reset"].setCheckState(checked)
+    if kind == "vector":
+        table = choices.LAYOUT_BUTTONS[kind]
+        assert not getattr(dock, table[shortcut]).isHidden()
+        assert editor.move_exploring_item("buttons", kind, table[shortcut], table["zoom"],
+                                         [table["zoom"], table[shortcut]])
+        assert editor.exploring_order(kind)[0] == shortcut
+    editor.finish()
+    project.readProject.emit()
+    assert set(editor.exploring_shortcuts(kind)) == {"reset", shortcut}
+    assert "zoom" not in editor.exploring_layout_hidden(kind)
+    editor.show_exploring_tools()
+    editor._tool_kind.setCurrentIndex(editor._tool_kind.findData(kind))
+    editor._default_tools()
+    assert shortcut in editor.exploring_layout_hidden(kind) and "reset" in editor.exploring_layout_hidden(kind)
+
+
+@pytest.mark.parametrize("kind", ["vector", "raster", "point_cloud"])
+def test_exploring_group_order_restores_the_original_controls_and_layout(layout_editor, kind):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    page = dock.frame_exploring
+    root = QtWidgets.QVBoxLayout(page)
+    dock.verticalLayout_exploring_tabs_content = root
+    layout = root
+    if kind != "vector":
+        panel = QtWidgets.QWidget(page)
+        panel.setObjectName(f"widget_{kind}_exploring_panel")
+        root.addWidget(panel)
+        layout = QtWidgets.QVBoxLayout(panel)
+        dock._controller_integration = types.SimpleNamespace(coverage_controller=types.SimpleNamespace(
+            rail=lambda: types.SimpleNamespace(rail_kind=lambda: kind)))
+    default = editor.exploring_group_order(kind)
+    groups = []
+    for name in default:
+        group = QtWidgets.QGroupBox(name)
+        group.setObjectName(name)
+        group.setCheckable(True)
+        group.setChecked(True)
+        groups.append(group)
+        layout.addWidget(group, len(groups))
+    separator = QtWidgets.QLabel("Fixed item")
+    layout.insertWidget(1, separator)
+    control = QtWidgets.QLineEdit("Preserved value", groups[-1])
+    editor.toggle.click()
+    assert groups[-1].isEnabled() and not control.isEnabled()
+    assert editor.move_exploring_item("groups", kind, default[-1], default[0], default)
+    assert layout.itemAt(0).widget() is groups[-1] and layout.stretch(0) == len(groups)
+    assert layout.itemAt(1).widget() is separator
+    editor.undo()
+    assert layout.itemAt(0).widget() is groups[0]
+    editor.redo()
+    editor.finish()
+    project.readProject.emit()
+    assert layout.itemAt(0).widget() is groups[-1]
+    assert groups[-1].isChecked() and control.isEnabled() and control.text() == "Preserved value"
+    assert editor.exploring_hidden(kind) is None
+
+
 def test_project_exploring_choices_reopen_without_changing_their_toggle_states(exploring_editor):
     editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
     editor.begin()
@@ -1253,7 +1352,7 @@ def test_project_exploring_choices_reopen_without_changing_their_toggle_states(e
 def test_exploring_order_and_visibility_are_independent_for_each_kind(exploring_editor, kind):
     editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
     editor.begin()
-    order = list(reversed(choices.tools.tools_of(kind)))
+    order = list(reversed(choices.LAYOUT_BUTTONS[kind]))
     editor.set_exploring_tools(kind, ["zoom", "more"], order)
     stored = json.loads(entries[("FilterMate", "ui_layout")])
     assert stored["exploring"][kind]["order"] == order

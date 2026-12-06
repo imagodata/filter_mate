@@ -201,6 +201,12 @@ def set_layer_options(dock, layers: List[Dict[str, Any]], project=None) -> Dict[
             planned.append((target, qgis_layer, _props(dock, target) if target.vector else None, clean))
     if problems:
         raise ValueError("; ".join(problems))
+    if any(_is_current(dock, target.layer_id) for target, _layer, _props, _clean in planned):
+        # The panel loads its layer again from the options: not while the user rearranges EXPLORING.
+        from .exploring_drive import Rearranging, rearranging
+        editing = rearranging()
+        if editing:
+            raise Rearranging(editing)
     changed, shown = [], False
     for target, qgis_layer, props, clean in planned:
         keys = []

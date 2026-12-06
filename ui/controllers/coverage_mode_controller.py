@@ -657,16 +657,16 @@ class CoverageModeController(BaseController):
         passed to ``QGridLayout.getItemPosition`` crashes Qt).
         """
         dw = self.dockwidget
-        first = getattr(dw, VECTOR_EXPLORING_GROUPS[0], None)
-        last = getattr(dw, VECTOR_EXPLORING_GROUPS[-1], None) or first
-        if first is None:
+        groups = [getattr(dw, name, None) for name in VECTOR_EXPLORING_GROUPS]
+        groups = [group for group in groups if group is not None]
+        if not groups:
             return False
         layout = getattr(dw, 'verticalLayout_exploring_tabs_content', None)
-        if layout is None or layout.indexOf(last) < 0:
-            layout = self._find_parent_layout(last)
+        if layout is None or layout.indexOf(groups[0]) < 0:
+            layout = self._find_parent_layout(groups[0])
         if layout is None:
             return False
-        index = layout.indexOf(last)
+        index = max(layout.indexOf(group) for group in groups)
         if index < 0:
             return False
         try:
@@ -714,6 +714,9 @@ class CoverageModeController(BaseController):
         self._connect_panels()
         self._ensure_coverage_spin()
         self._extras_call('ensure', host)
+        editor = getattr(self.dockwidget, '_fm_layout_editor', None)
+        if editor is not None:
+            editor.exploring_panels_ready()
         return True
 
     def _extras_call(self, method: str, *args) -> None:
