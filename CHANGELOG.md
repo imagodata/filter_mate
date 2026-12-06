@@ -140,8 +140,9 @@ All notable changes to FilterMate will be documented in this file.
     brought back to the dock; Ctrl+Z and Ctrl+Y from the bar stay with the layout; a row dragged under the bar
     still scrolls the panel up; the splitter keeps what the user set during a session of EXPLORING;
   - Discard counts what it can put back: a tab of another panel renamed meanwhile is no change of the session.
-    It does not bring back the place of a widget removed meanwhile, and restores nothing when the session ended,
-    or its project left, while its question was open;
+    It does not bring back the place of a widget removed meanwhile (a placement this version does not know keeps
+    its place), restores nothing when the session ended, or its project left, while its question was open, and
+    restores again after an Undo that followed a Discard the project could not save;
   - AGENT keeps its first place in the top rail after a change of project or of layout: it joins the rail after
     the saved order is read, and was sent to the end with the tabs of a project.
   `tests/qgis_headless/check_layout_session.py` holds it in QGIS LTR and latest.

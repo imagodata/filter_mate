@@ -409,20 +409,24 @@ class LayoutEditor(QObject):
             self._record(state)
         self._apply()
 
-    def _without_gone_rows(self, state):
-        """``state`` without the place of what no longer exists: a widget or a tab removed since it was taken.
+    def _without_gone_rows(self, snapshot):
+        """The layout of ``snapshot`` without the place of what was removed since it was taken.
 
-        A snapshot put back (Undo, Discard) names them again, while the tabs of another panel are not put
-        back: the next widget created takes the identifier, and would appear where the old one had been moved.
+        A snapshot put back (Undo, Discard) names again a widget or a tab removed meanwhile, while the tabs of
+        another panel are not put back: the next widget created takes the identifier, and would appear where the
+        old one had been moved. Only what the snapshot knew and the project no longer has is dropped: a name
+        this version does not know (a project saved by a newer one) keeps its place, as the format wants.
         """
-        modules = self._modules_data()
-        tabs = {"module_" + module["id"] for module in modules}
-        live = {row["id"] for module in modules for row in module.get("rows", ())}
-        live.update(section + "." + key for section, names in NATIVE_KEYS.items() for key in names)
-        for host in [host for host in state["rows"] if host.startswith("module_") and host not in tabs]:
-            del state["rows"][host]
+        state = copy.deepcopy(snapshot["layout"])
+        now = self._modules_data()
+        gone_tabs = ({"module_" + module["id"] for module in snapshot["modules"]}
+                     - {"module_" + module["id"] for module in now})
+        gone_rows = ({row["id"] for module in snapshot["modules"] for row in module.get("rows", ())}
+                     - {row["id"] for module in now for row in module.get("rows", ())})
+        for host in gone_tabs:
+            state["rows"].pop(host, None)
         for names in state["rows"].values():
-            names[:] = [name for name in names if name in live]
+            names[:] = [name for name in names if name not in gone_rows]
         return state
 
     def _project_clearing(self):
@@ -451,6 +455,7 @@ class LayoutEditor(QObject):
         self._stop_drag()
         self._sync_timer.stop()
         self._thaw()
+        self._rules_due = False  # the project that comes sets the buttons itself
         self._place(self.owners())
         self._lines.clear()
         self.editing = False
@@ -1018,6 +1023,7 @@ class LayoutEditor(QObject):
     def _restore_snapshot(self, snapshot):
         self.restoring = True
         self._restore_failed = False
+        self._discard_tried = False  # an Undo since a Discard that could not be saved: Discard restores again
         try:
             self._thaw()
             self._place(self.owners())
@@ -1036,7 +1042,7 @@ class LayoutEditor(QObject):
                     self._restore_failed = True
                     logger.warning("Custom tabs not restored: %s", exc)
             self._collect()
-            self._state = self._without_gone_rows(copy.deepcopy(snapshot["layout"]))
+            self._state = self._without_gone_rows(snapshot)
             self._last_modules = self._modules_data()
         finally:
             self.restoring = False
@@ -1718,6 +1724,7 @@ class LayoutEditor(QObject):
         self._follow_timer.stop()
         if self._tool_dialog is not None:
             self._tool_dialog.close()
+        self._rules_due = False  # the dock goes: no rule to run on it
         self._thaw()
         self._place(self.owners())
         self.editing, self.editing_host = False, None
