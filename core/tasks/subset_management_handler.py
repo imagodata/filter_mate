@@ -317,7 +317,10 @@ class SubsetManagementHandler:
         Returns:
             str: The WHERE clause portion.
         """
-        from .builders.subset_string_builder import SubsetStringBuilder
+        try:
+            from ...filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
         _, where_clause = SubsetStringBuilder.extract_where_clause(sql_select)
         return where_clause
 

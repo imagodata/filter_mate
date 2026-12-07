@@ -50,10 +50,6 @@ def _load():
     sys.modules.setdefault("qgis", MagicMock())
     sys.modules.setdefault("qgis.core", MagicMock())
     _module(_PKG, _ROOT)
-    _module(f"{_PKG}.core", _ROOT / "core")
-    _module(f"{_PKG}.core.ports", _ROOT / "core" / "ports")
-    _load_file(f"{_PKG}.core.ports.geometric_filter_port",
-               _ROOT / "core" / "ports" / "geometric_filter_port.py", f"{_PKG}.core.ports")
     _module(f"{_PKG}.infrastructure", _ROOT / "infrastructure")
     _module(f"{_PKG}.infrastructure.database", _ROOT / "infrastructure" / "database")
     _module(f"{_PKG}.infrastructure.database.sql_utils", safe_set_subset_string=MagicMock(return_value=True))
@@ -71,15 +67,9 @@ def _core_module():
 
 
 def _sanitizer():
-    name = f"{_PKG}.core.filter.expression_sanitizer"
-    if name in sys.modules:
-        return sys.modules[name]
-    # Inside a core.filter package of its own: the sanitizer imports .sql_quotes.
-    for package, path in ((_PKG, _ROOT), (f"{_PKG}.core", _ROOT / "core"),
-                          (f"{_PKG}.core.filter", _ROOT / "core" / "filter")):
-        if package not in sys.modules:
-            _module(package, path)
-    return _load_file(name, _ROOT / "core" / "filter" / "expression_sanitizer.py", f"{_PKG}.core.filter")
+    if _PKG not in sys.modules:
+        _module(_PKG, _ROOT)
+    return importlib.import_module(f"{_PKG}.filtermate_core.filter.expression_sanitizer")
 
 
 @pytest.fixture

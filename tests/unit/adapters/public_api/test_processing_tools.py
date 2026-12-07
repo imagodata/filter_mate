@@ -31,7 +31,7 @@ def _load():
         package.__path__ = [str(path)]
         sys.modules[_PKG + name] = package
     return (importlib.import_module(f"{_PKG}.adapters.public_api.processing_tools"),
-            importlib.import_module(f"{_PKG}.core.domain.layer_kind").LayerKind)
+            importlib.import_module(f"{_PKG}.filtermate_core.domain.layer_kind").LayerKind)
 
 
 tools, LayerKind = _load()

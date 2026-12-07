@@ -18,13 +18,22 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from qgis.core import QgsTask
 
-from ...core.domain.materialization import (
-    MaterializationLimits,
-    MaterializationOutcome,
-    collect_materialization,
-)
-from ...core.filter.pk_formatter import is_null_value
-from ...core.optimization.config_provider import get_app_option_value
+try:
+    from ...filtermate_core.domain.materialization import (
+        MaterializationLimits,
+        MaterializationOutcome,
+        collect_materialization,
+    )
+    from ...filtermate_core.filter.pk_formatter import is_null_value
+    from ...filtermate_core.optimization.config_provider import get_app_option_value
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.materialization import (
+        MaterializationLimits,
+        MaterializationOutcome,
+        collect_materialization,
+    )
+    from filtermate_core.filter.pk_formatter import is_null_value
+    from filtermate_core.optimization.config_provider import get_app_option_value
 from .source_capability_probe import capture_network_manager, main_network_manager, stable_key_for_layer
 
 logger = logging.getLogger(__name__)
@@ -209,7 +218,10 @@ def request_bytes_limit(params=None) -> int:
     A list of keys that would make a longer one is not sent (``source_capability.key_list_fits``). A value that
     is unreadable, under 1,000 or over 1,000,000 keeps the default (8,000: what most servers read).
     """
-    from ...core.domain.source_capability import REMOTE_REQUEST_BYTES
+    try:
+        from ...filtermate_core.domain.source_capability import REMOTE_REQUEST_BYTES
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import REMOTE_REQUEST_BYTES
     try:
         value = int(get_app_option_value(params, "REMOTE_MATERIALIZATION", "max_request_bytes", REMOTE_REQUEST_BYTES))
     except (TypeError, ValueError):

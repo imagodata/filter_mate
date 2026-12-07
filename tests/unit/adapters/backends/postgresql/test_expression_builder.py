@@ -49,7 +49,6 @@ def _ensure_module_mocks():
         f"{ROOT}.core": MagicMock(),
         f"{ROOT}.core.ports": MagicMock(),
         f"{ROOT}.core.filter": MagicMock(),
-        f"{ROOT}.core.filter.expression_combiner": MagicMock(),
         f"{ROOT}.infrastructure": MagicMock(),
         f"{ROOT}.infrastructure.database": MagicMock(),
         f"{ROOT}.infrastructure.database.sql_utils": MagicMock(),
@@ -1084,7 +1083,7 @@ class TestPredicatesAgainstSourceUnion:
     def test_chained_disjoint_filter_stays_negated(self, builder, monkeypatch):
         """A source already filtered with disjoint chains NOT EXISTS, not EXISTS."""
         inner = 'EXISTS (SELECT 1 FROM "s"."zone" AS __source WHERE ST_Intersects("src"."geom", __source."geom"))'
-        combiner = sys.modules["filter_mate.core.filter.expression_combiner"]
+        combiner = sys.modules["filter_mate.filtermate_core.filter.expression_combiner"]
         monkeypatch.setattr(combiner, "extract_exists_clauses", lambda expr: [{"sql": inner}], raising=False)
         monkeypatch.setattr(
             combiner, "adapt_exists_for_nested_context",

@@ -5,7 +5,7 @@ Python 3.8 / 3.9 guard (QGIS 3.22 ships Python 3.8; 3.22 - 3.28 builds run 3.8 o
 CI runs the unit tests on Python 3.10 and 3.12 only, so a ``dict[str, int]``
 annotation or a ``str | None`` evaluated at import time crashed the plugin
 on QGIS 3.22 without any test noticing (``adapters/filter_result_handler.py``,
-``core/ports/cache_port.py``, October 2026). This test is the stand-in for a
+``filtermate_core/ports/cache_port.py``, October 2026). This test is the stand-in for a
 Python 3.9 CI job:
 
 1. every plugin file must parse with the Python 3.8 grammar

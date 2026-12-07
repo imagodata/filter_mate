@@ -25,7 +25,10 @@ try:
 except ImportError:
     from PyQt6 import sip
 
-from ..ports.qgis_port import get_qgis_factory
+try:
+    from ...filtermate_core.ports.qgis_port import get_qgis_factory
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import get_qgis_factory
 from ...infrastructure.logging import get_app_logger
 from ...infrastructure.feedback import show_warning, show_info
 from ...ui.config import UIConfig, DisplayProfile

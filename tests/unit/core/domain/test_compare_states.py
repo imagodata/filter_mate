@@ -150,7 +150,7 @@ def test_several_operations_keep_the_state_before_the_first_effect_on_each_layer
 
 
 def test_a_pin_of_the_map_before_a_step_differs_by_the_layers_changed_since():
-    from core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.filter_state import LayerSnapshot
     roads = LayerSnapshot("roads", "vector", "/d/v.gpkg|layername=roads", "ogr", subset='"type" = 2')
     dem = LayerSnapshot("dem", "raster", "/tmp/fm/dem_clip.vrt", "gdal", derived=True, original_source="/d/dem.tif")
     dem_then = LayerSnapshot("dem", "raster", "/d/dem.tif", "gdal")
@@ -175,7 +175,7 @@ def test_a_pin_of_the_map_before_a_step_differs_by_the_layers_changed_since():
 
 
 def test_a_pin_before_a_step_keeps_a_filter_kept_and_names_a_layer_not_read():
-    from core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.filter_state import LayerSnapshot
     roads = LayerSnapshot("roads", "vector", "/d/v.gpkg", "ogr", subset="x")
     now = MapState((LayerState("roads", "Roads", roads, "<blue/>", True), LayerState("unread", "U", None, None, True),
                     LayerState("gone_later", "G", None, None, True)))

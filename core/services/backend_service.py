@@ -8,7 +8,7 @@ Story: MIG-075
 Phase: 6 - God Class DockWidget Migration
 Pattern: Strangler Fig - Gradual extraction
 
-v4.1.5: BackendType now aliases canonical ProviderType from core.domain.filter_expression
+v4.1.5: BackendType now aliases canonical ProviderType from filtermate_core.domain.filter_expression
 """
 
 import logging
@@ -23,7 +23,10 @@ except ImportError:
 if TYPE_CHECKING:
     from qgis.core import QgsVectorLayer
 
-from ..domain.filter_expression import ProviderType
+try:
+    from ...filtermate_core.domain.filter_expression import ProviderType
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_expression import ProviderType
 from enum import Enum
 
 try:

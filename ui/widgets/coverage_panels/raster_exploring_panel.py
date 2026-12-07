@@ -60,7 +60,10 @@ try:
 except ImportError:
     QgsCollapsibleGroupBox = None
 
-from ....core.domain.raster_filter_criteria import DERIVATIVE_BOUNDS, RasterDerivative, RasterSelection, RasterSelectionMode
+try:
+    from ....filtermate_core.domain.raster_filter_criteria import DERIVATIVE_BOUNDS, RasterDerivative, RasterSelection, RasterSelectionMode
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.raster_filter_criteria import DERIVATIVE_BOUNDS, RasterDerivative, RasterSelection, RasterSelectionMode
 from ..selection_strip import percent_text
 from .histogram_widget import RangeHistogramWidget, histogram_quantile, normalize_range, spin_bounds
 

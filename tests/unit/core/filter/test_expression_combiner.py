@@ -9,31 +9,13 @@ subsets), producing invalid SQL: SQLite answered "incomplete input" and the
 source layer showed 0 features.
 """
 
-import importlib.util
 import re
-from pathlib import Path
 
 import pytest
 
 from core.filter.expression_builder import build_combined_filter_expression
-from core.filter.expression_combiner import combine_with_old_subset
-
-
-def _load_subset_string_builder():
-    # Loaded by path: importing the ``core.tasks`` package pulls in
-    # filter_task and its QGIS-only relative imports. Named inside ``core``
-    # so its relative import of core.filter resolves.
-    path = (
-        Path(__file__).resolve().parents[4]
-        / "core" / "tasks" / "builders" / "subset_string_builder.py"
-    )
-    spec = importlib.util.spec_from_file_location("core.tasks.builders._subset_string_builder", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.SubsetStringBuilder
-
-
-SubsetStringBuilder = _load_subset_string_builder()
+from filtermate_core.filter.expression_combiner import combine_with_old_subset
+from filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
 
 
 RTREE_OLD_SUBSET = (
@@ -122,7 +104,7 @@ _EXISTS_B = 'EXISTS (SELECT 1 FROM "s"."b" AS __source WHERE "x" = 1 OR "y" = 2)
     (None, False),
 ])
 def test_has_or_outside_subqueries(expression, expected):
-    from core.filter.expression_combiner import has_or_outside_subqueries
+    from filtermate_core.filter.expression_combiner import has_or_outside_subqueries
     assert has_or_outside_subqueries(expression) is expected
 
 
@@ -145,7 +127,7 @@ _PREFILTER = '("t"."geom" && (SELECT ST_Extent(g) FROM "s"."a" AS __source WHERE
     ("", False),
 ])
 def test_is_exists_conjunction(expression, expected):
-    from core.filter.expression_combiner import is_exists_conjunction
+    from filtermate_core.filter.expression_combiner import is_exists_conjunction
     assert is_exists_conjunction(expression) is expected
 
 
@@ -160,5 +142,5 @@ def test_is_exists_conjunction(expression, expected):
     ('"a" = 1', "OR", '"a" = 2', '("a" = 1) OR ("a" = 2)'),
 ])
 def test_combine_target_subset_adds_no_duplicate(old, operator, new, expected):
-    from core.filter.expression_combiner import combine_target_subset
+    from filtermate_core.filter.expression_combiner import combine_target_subset
     assert combine_target_subset(old, operator, new) == expected

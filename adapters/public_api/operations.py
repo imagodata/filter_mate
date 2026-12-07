@@ -44,7 +44,10 @@ from ...core.domain.api_requests import (
     VECTOR_EXPORT_FORMATS,
     relation_numbers,
 )
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +107,10 @@ def _name(layer, fallback: str = "?") -> str:
 
 def _project_targets(layers: Iterable, project, exclude_id: Optional[str], report: OperationReport, centroid_targets=()):
     """(TargetSpec list, layers) of the filterable project layers; the others go to ``report.skipped``."""
-    from ...core.domain.cross_filter import TargetSpec
+    try:
+        from ...filtermate_core.domain.cross_filter import TargetSpec
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.cross_filter import TargetSpec
     specs, kept = [], []
     seen = set()
     for reference in layers or []:
@@ -258,7 +264,10 @@ def busy_reason() -> str:
     """
     if _RUNNING:
         return f"FilterMate is already running {_RUNNING[0]}: try again when it ends"
-    from ...core.filter.server_filter_state import server_filter_pending
+    try:
+        from ...filtermate_core.filter.server_filter_state import server_filter_pending
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.filter.server_filter_state import server_filter_pending
     if server_filter_pending():
         return BACKGROUND_BUSY
     return BACKGROUND_BUSY if _background_tasks_running() else ""
@@ -603,7 +612,10 @@ def cross_filter(source, targets: Sequence, predicates: Sequence[str] = ("Inters
         when there is no target), ``details["source_filtered"]`` tells whether
         the source changed.
     """
-    from ...core.domain.cross_filter import CrossFilterRequest
+    try:
+        from ...filtermate_core.domain.cross_filter import CrossFilterRequest
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.cross_filter import CrossFilterRequest
     project = _project(project)
     report = OperationReport()
     targets = list(targets or [])
@@ -733,7 +745,10 @@ def _source_job(layer, kind: LayerKind, report: OperationReport, selected_only: 
         pixels = max_pixels or _option('raster_source_max_pixels', None)
         return source_jobs.RasterSourceJob(layer, raster_selection, pixels, filter_source=filter_source)
     # Point cloud: the criteria become the source subset, its footprint is the source geometry.
-    from ...core.domain.cross_filter import combine_subset, selection_subset
+    try:
+        from ...filtermate_core.domain.cross_filter import combine_subset, selection_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.cross_filter import combine_subset, selection_subset
     from ..qgis.coverage_layers.snapshots import take_snapshot
     before = take_snapshot(layer, LayerKind.POINT_CLOUD)
     expression = point_cloud_criteria if isinstance(point_cloud_criteria, str) else (
@@ -760,13 +775,19 @@ def _source_job(layer, kind: LayerKind, report: OperationReport, selected_only: 
 def _source_only(layer, kind: LayerKind, source_job, report: OperationReport, service, in_project: bool,
                  feedback=None, project=None) -> OperationReport:
     """No target: filter the source itself (raster mask, point cloud subset), undoable."""
-    from ...core.domain.filter_state import CrossOperation
+    try:
+        from ...filtermate_core.domain.filter_state import CrossOperation
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.filter_state import CrossOperation
     if _canceled(feedback):
         source_job.release()
         report.error = "canceled"
         return report
     if in_project and kind is LayerKind.RASTER and getattr(source_job, 'clips_source', False):
-        from ...core.domain.cross_filter import CrossFilterRequest
+        try:
+            from ...filtermate_core.domain.cross_filter import CrossFilterRequest
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.cross_filter import CrossFilterRequest
         request = CrossFilterRequest(source_layer_id=layer.id(), source_kind=kind, targets=())
         project = _project(project)
 
@@ -827,7 +848,10 @@ def cross_filter_by_geometry(geometry, crs, targets: Sequence, predicates: Seque
     :func:`clear_filters` or the dock's Unfilter. ``feedback``: progress, cancellation.
     """
     from qgis.core import QgsCoordinateTransform, QgsGeometry
-    from ...core.domain.cross_filter import CrossFilterRequest
+    try:
+        from ...filtermate_core.domain.cross_filter import CrossFilterRequest
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.cross_filter import CrossFilterRequest
     from ..qgis.coverage_layers.source_jobs import FixedGeometrySourceJob
     project = _project(project)
     report = OperationReport()
@@ -873,8 +897,12 @@ def filter_point_clouds(layers: Sequence, criteria, operator: Optional[str] = No
     A cancel request (``feedback``) stops before the next layer: the layers
     already filtered stay so, in the undoable step.
     """
-    from ...core.domain.cross_filter import combine_subset
-    from ...core.domain.filter_state import CrossOperation
+    try:
+        from ...filtermate_core.domain.cross_filter import combine_subset
+        from ...filtermate_core.domain.filter_state import CrossOperation
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.cross_filter import combine_subset
+        from filtermate_core.domain.filter_state import CrossOperation
     from ..qgis.coverage_layers.snapshots import take_snapshot
     project = _project(project)
     report = OperationReport()

@@ -21,11 +21,18 @@ except ImportError:
     from PyQt6.QtCore import pyqtSignal, QObject
 
 # Export FilterFavorite from domain
-from ..domain.exceptions import (
-    FavoritePersistenceError,
-    FavoritesError,
-    FavoritesNotInitialized,
-)
+try:
+    from ...filtermate_core.domain.exceptions import (
+        FavoritePersistenceError,
+        FavoritesError,
+        FavoritesNotInitialized,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.exceptions import (
+        FavoritePersistenceError,
+        FavoritesError,
+        FavoritesNotInitialized,
+    )
 from ..domain.favorite_import_handler import FavoriteImportHandler
 from ..domain.favorites_manager import FilterFavorite
 from ..domain.layer_signature import LayerSignatureIndex

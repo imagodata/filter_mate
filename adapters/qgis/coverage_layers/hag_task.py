@@ -15,8 +15,12 @@ import time
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.core import QgsGeometry, QgsRectangle, QgsTask
 
-from ....core.domain.filter_state import LayerSnapshot
-from ....core.domain.layer_kind import LayerKind
+try:
+    from ....filtermate_core.domain.filter_state import LayerSnapshot
+    from ....filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.layer_kind import LayerKind
 from . import cache, pdal_cli
 from .snapshots import registry, take_snapshot
 

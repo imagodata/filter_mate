@@ -4,7 +4,7 @@ FilterMate Provider Utilities.
 Consolidated provider detection logic to eliminate duplicate patterns.
 This module replaces 15+ instances of inline provider detection.
 
-v4.1.5: ProviderType is now imported from core.domain.filter_expression
+v4.1.5: ProviderType is now imported from filtermate_core.domain.filter_expression
 to ensure a single source of truth.
 """
 from typing import Optional, Dict, Any
@@ -17,7 +17,10 @@ except ImportError:
     QgsVectorLayer = None
 
 # v4.1.5: Import canonical ProviderType from domain layer
-from ...core.domain.filter_expression import ProviderType
+try:
+    from ...filtermate_core.domain.filter_expression import ProviderType
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_expression import ProviderType
 
 try:
     from ...filtermate_core.domain.layer_facts import provider_key_of

@@ -700,7 +700,10 @@ class FilteringOrchestrator:
         # 2026-10-17: read from the configuration the task really carries
         # (task_parameters['task']['config_data']); task_parameters['config']
         # was never set, so the setting had no effect.
-        from ..optimization.config_provider import get_app_option_value
+        try:
+            from ...filtermate_core.optimization.config_provider import get_app_option_value
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.optimization.config_provider import get_app_option_value
         parallel_enabled = get_app_option_value(task_parameters, 'PARALLEL_FILTERING', 'enabled', True)
         min_layers_for_parallel = get_app_option_value(task_parameters, 'PARALLEL_FILTERING', 'min_layers', 2)
         max_workers = get_app_option_value(task_parameters, 'PARALLEL_FILTERING', 'max_workers', 0)

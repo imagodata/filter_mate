@@ -666,7 +666,10 @@ def similar_candidate_points(layer: Any, criterion: Any, reference: Any, visible
     import math
     from dataclasses import replace
     from qgis.core import QgsRectangle
-    from ....core.domain.raster_filter_criteria import RasterSelectionMode
+    try:
+        from ....filtermate_core.domain.raster_filter_criteria import RasterSelectionMode
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.raster_filter_criteria import RasterSelectionMode
     from .raster_adapter import SIMILAR_LIVE_MAX_PIXELS, geometry_parts, selection_geometry, selection_virtual_layer
     extent = layer.extent()
     if layer.width() <= 0 or layer.height() <= 0:

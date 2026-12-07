@@ -5,7 +5,7 @@ FilterMate Application Orchestrator
     This module is a legacy God Class (5,900+ lines) and will be progressively
     refactored in future versions. New code should use the hexagonal architecture:
 
-    - For filtering logic: core/services/filter_service.py
+    - For filtering logic: filtermate_core/services/filter_service.py
     - For task management: adapters/qgis/tasks/
     - For backend operations: adapters/backends/
 
@@ -211,7 +211,7 @@ class FilterMateApp:
         This class is a legacy God Class (~2,400 lines) being progressively
         refactored to hexagonal architecture. For new code, use:
 
-        - ``core/services/filter_service.py`` for filtering logic
+        - ``filtermate_core/services/filter_service.py`` for filtering logic
         - ``adapters/qgis/tasks/`` for task management
         - ``adapters/backends/`` for backend operations
         - ``core/tasks/filter_task.py`` for async filtering
@@ -1331,7 +1331,10 @@ class FilterMateApp:
 
     def _execute_filter_task(self, task_name: str, task_parameters: dict):
         """Execute filter/unfilter/reset/export task (callback for TaskOrchestrator)."""
-        from .core.filter.server_filter_state import server_filter_pending
+        try:
+            from .filtermate_core.filter.server_filter_state import server_filter_pending
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.server_filter_state import server_filter_pending
         if server_filter_pending():
             show_warning(QCoreApplication.translate('FilterMateApp', 'A server filter is being prepared. Wait for it to finish before starting another operation.'))
             return
@@ -2724,7 +2727,10 @@ class FilterMateApp:
 
     def _handle_undo_redo(self, is_undo: bool):
         """Handle undo/redo operation (delegates to UndoRedoHandler, with legacy fallback)."""
-        from .core.filter.server_filter_state import server_filter_pending
+        try:
+            from .filtermate_core.filter.server_filter_state import server_filter_pending
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.server_filter_state import server_filter_pending
         if server_filter_pending():
             show_warning(QCoreApplication.translate('FilterMateApp', 'A server filter is being prepared. Wait for it to finish before starting another operation.'))
             return

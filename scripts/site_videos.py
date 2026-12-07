@@ -2009,7 +2009,7 @@ def class_condition(code, dtm, hag, story):
     row = lambda: pc_panel()._condition_rows[-1]  # noqa: E731
 
     def set_condition():
-        from filter_mate.core.domain.point_cloud_attributes import OP_EQUAL, JOIN_AND
+        from filter_mate.filtermate_core.domain.point_cloud_attributes import OP_EQUAL, JOIN_AND
         row().set_condition({'attribute': 'Classification', 'op': OP_EQUAL, 'low': float(code), 'high': None,
                              'join': JOIN_AND})
         pc_panel()._changed()
@@ -4319,7 +4319,7 @@ def ln_class_condition(code, hag):
     row = lambda: pc_panel()._condition_rows[-1]  # noqa: E731
 
     def set_condition():
-        from filter_mate.core.domain.point_cloud_attributes import OP_EQUAL, JOIN_AND
+        from filter_mate.filtermate_core.domain.point_cloud_attributes import OP_EQUAL, JOIN_AND
         row().set_condition({'attribute': 'Classification', 'op': OP_EQUAL, 'low': float(code), 'high': None,
                              'join': JOIN_AND})
         pc_panel()._changed()

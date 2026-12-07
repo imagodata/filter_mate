@@ -13,7 +13,7 @@ This adapter handles:
 - WKT generation with optimization
 
 The pure calculation logic (tolerances, precision) is delegated to
-core/services/buffer_service.py to maintain hexagonal separation.
+filtermate_core/services/buffer_service.py to maintain hexagonal separation.
 
 Author: FilterMate Team
 Date: January 2026

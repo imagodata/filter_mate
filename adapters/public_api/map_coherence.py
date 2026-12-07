@@ -21,7 +21,10 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from ...core.agent import map_coherence as rule
 from ...core.agent import palettes
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from .operations import layer_kind
 
 logger = logging.getLogger('FilterMate.MapCoherence')

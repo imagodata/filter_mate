@@ -14,8 +14,12 @@ from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tup
 
 from qgis.core import QgsProject
 
-from ...core.domain.filter_state import CrossOperation, LayerSnapshot
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.filter_state import CrossOperation, LayerSnapshot
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import CrossOperation, LayerSnapshot
+    from filtermate_core.domain.layer_kind import LayerKind
 from ..public_api.operations import _api_service, busy_reason, layer_kind
 from ..qgis.coverage_layers.snapshots import take_snapshot
 from .turn_effects import EffectsRecorder, apply_effects, takes_away

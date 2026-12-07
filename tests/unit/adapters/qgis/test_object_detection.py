@@ -24,7 +24,7 @@ def _fakes():
 fk = _fakes()
 raster_adapter = fk.load("raster_adapter")
 geometry_tools = fk.load("geometry_tools")
-criteria = fk.load("core.domain.raster_filter_criteria")
+criteria = fk.load("filtermate_core.domain.raster_filter_criteria")
 RasterSelection = criteria.RasterSelection
 RasterSelectionMode = criteria.RasterSelectionMode
 

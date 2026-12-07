@@ -169,7 +169,7 @@ def _setup_handler_mocks():
             get_backend_services=mock_get_bs,
             BackendServices=MagicMock(),
         ),
-        f'{ROOT}.core.ports.qgis_port': MagicMock(
+        f'{ROOT}.filtermate_core.ports.qgis_port': MagicMock(
             get_qgis_factory=MagicMock(return_value=MagicMock()),
         ),
         f'{ROOT}.infrastructure.signal_utils': MagicMock(
@@ -180,9 +180,9 @@ def _setup_handler_mocks():
         f'{ROOT}.core.export': MagicMock(),
         f'{ROOT}.core.export.style_exporter': MagicMock(),
         f'{ROOT}.core.services': MagicMock(),
-        f'{ROOT}.core.services.buffer_service': MagicMock(),
+        f'{ROOT}.filtermate_core.services.buffer_service': MagicMock(),
         f'{ROOT}.core.services.filter_config_builder': MagicMock(),
-        f'{ROOT}.core.services.source_subset_buffer_builder': MagicMock(),
+        f'{ROOT}.filtermate_core.services.source_subset_buffer_builder': MagicMock(),
         f'{ROOT}.core.services.geometry_preparer': MagicMock(),
         f'{ROOT}.core.geometry': MagicMock(),
         f'{ROOT}.core.geometry.crs_utils': MagicMock(
@@ -194,7 +194,7 @@ def _setup_handler_mocks():
         f'{ROOT}.core.geometry.spatial_index': MagicMock(),
         f'{ROOT}.core.geometry.buffer_processor': MagicMock(),
         f'{ROOT}.core.optimization': MagicMock(),
-        f'{ROOT}.core.optimization.config_provider': MagicMock(),
+        f'{ROOT}.filtermate_core.optimization.config_provider': MagicMock(),
         f'{ROOT}.core.backends': MagicMock(),
         f'{ROOT}.core.backends.auto_optimizer': MagicMock(),
 
@@ -206,13 +206,13 @@ def _setup_handler_mocks():
         ),
         f'{ROOT}.adapters.backends': MagicMock(),
         f'{ROOT}.adapters.backends.postgresql': MagicMock(),
-        f'{ROOT}.adapters.backends.postgresql.mv_reference_tracker': MagicMock(),
+        f'{ROOT}.filtermate_core.sql.postgresql.mv_reference_tracker': MagicMock(),
         f'{ROOT}.adapters.backends.spatialite': MagicMock(),
         f'{ROOT}.adapters.backends.ogr': MagicMock(),
 
         # tasks sub-modules
         f'{ROOT}.core.tasks.builders': MagicMock(),
-        f'{ROOT}.core.tasks.builders.subset_string_builder': MagicMock(),
+        f'{ROOT}.filtermate_core.tasks.builders.subset_string_builder': MagicMock(),
     }
 
     # 2026-11-18: always ours (they are put back after this directory): an entry left by a module

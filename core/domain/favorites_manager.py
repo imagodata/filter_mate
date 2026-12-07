@@ -17,10 +17,17 @@ from typing import List, Dict, Optional, Any
 from datetime import datetime
 from dataclasses import dataclass, asdict, field
 
-from .exceptions import FavoritePersistenceError, FavoritesNotInitialized
+try:
+    from ...filtermate_core.domain.exceptions import FavoritePersistenceError, FavoritesNotInitialized
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.exceptions import FavoritePersistenceError, FavoritesNotInitialized
 from .layer_signature import LayerSignatureIndex
-from .remote_layers_normalizer import RemoteLayersNormalizer
-from .schema_constants import GLOBAL_PROJECT_UUID
+try:
+    from ...filtermate_core.domain.remote_layers_normalizer import RemoteLayersNormalizer
+    from ...filtermate_core.domain.schema_constants import GLOBAL_PROJECT_UUID
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.remote_layers_normalizer import RemoteLayersNormalizer
+    from filtermate_core.domain.schema_constants import GLOBAL_PROJECT_UUID
 
 logger = logging.getLogger('FilterMate.FavoritesManager')
 

@@ -3,7 +3,7 @@
 QGIS Vector Layer Adapter - Concrete Implementation of IVectorLayer
 
 Wraps QgsVectorLayer to implement the abstract IVectorLayer interface
-from core.ports.qgis_port, enabling hexagonal architecture.
+from filtermate_core.ports.qgis_port, enabling hexagonal architecture.
 
 Author: FilterMate Team
 Version: 4.1.0 (January 2026)
@@ -14,13 +14,22 @@ from typing import Optional, List
 from qgis.core import QgsVectorLayer, QgsWkbTypes
 from qgis.PyQt.QtCore import QMetaType
 
-from ...core.ports.qgis_port import (
-    IVectorLayer,
-    GeometryType,
-    FieldType,
-    BoundingBox,
-    CoordinateReferenceSystem
-)
+try:
+    from ...filtermate_core.ports.qgis_port import (
+        IVectorLayer,
+        GeometryType,
+        FieldType,
+        BoundingBox,
+        CoordinateReferenceSystem
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import (
+        IVectorLayer,
+        GeometryType,
+        FieldType,
+        BoundingBox,
+        CoordinateReferenceSystem
+    )
 
 
 class QGISVectorLayerAdapter(IVectorLayer):

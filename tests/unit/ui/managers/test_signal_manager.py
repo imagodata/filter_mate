@@ -32,17 +32,14 @@ import pytest
 # infrastructure.logging and other deep imports.  We bypass __init__.py
 # entirely and load dockwidget_signal_manager.py directly from disk.
 #
-# The target module uses `from ...core.domain.exceptions import ...`
-# which is a 3-level relative import:  ui.managers -> ui -> filter_mate -> core
+# The target module uses `from ...infrastructure.signal_utils import ...`
+# which is a 3-level relative import:  ui.managers -> ui -> filter_mate -> infrastructure
 # So we must register the full filter_mate.ui.managers package hierarchy.
 # ---------------------------------------------------------------------------
 
 _project_root = pathlib.Path(__file__).resolve().parents[4]
 
 # Build the full package hierarchy that the relative imports expect.
-# The relative import `from ...core.domain.exceptions` from
-# filter_mate.ui.managers.dockwidget_signal_manager resolves to
-# filter_mate.core.domain.exceptions
 _package_hierarchy = [
     ("filter_mate", _project_root),
     ("filter_mate.ui", _project_root / "ui"),
@@ -58,25 +55,12 @@ for _pkg_name, _pkg_dir in _package_hierarchy:
         pkg.__package__ = _pkg_name
         sys.modules[_pkg_name] = pkg
 
-# The exceptions module is pure Python, import it properly
-_exc_spec = importlib.util.spec_from_file_location(
-    "filter_mate.core.domain.exceptions",
-    str(_project_root / "core" / "domain" / "exceptions.py"),
-)
-_exc_module = importlib.util.module_from_spec(_exc_spec)
-_exc_module.__package__ = "filter_mate.core.domain"
-sys.modules["filter_mate.core.domain.exceptions"] = _exc_module
-_exc_spec.loader.exec_module(_exc_module)
-
 # Mock modules that ConfigurationManager would import
 sys.modules.setdefault("filter_mate.ui.managers.configuration_manager", MagicMock())
 _infra_mock = MagicMock()
 sys.modules.setdefault("filter_mate.infrastructure", _infra_mock)
 sys.modules.setdefault("filter_mate.infrastructure.logging", MagicMock())
 sys.modules.setdefault("filter_mate.infrastructure.signal_utils", MagicMock())
-
-# Also register short-name aliases since conftest uses them
-# (core.domain.exceptions is already importable from conftest setup)
 
 # Load the target module from file, skipping __init__.py
 _module_path = _project_root / "ui" / "managers" / "dockwidget_signal_manager.py"

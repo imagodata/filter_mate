@@ -17,7 +17,7 @@ Target centroids are available with vector, raster and point cloud sources.
 The choice is stored per source layer in ``filtering.centroid_layers``; the old
 global ``filtering.use_centroids_distant_layers`` flag follows the button (True
 only when every target uses its centroids) and still seeds the toggles of
-projects saved before (:func:`core.domain.centroid_targets.initial_centroid_layers`).
+projects saved before (:func:`filtermate_core.domain.centroid_targets.initial_centroid_layers`).
 """
 import logging
 from typing import Any, List, Optional
@@ -28,9 +28,14 @@ except ImportError:  # pragma: no cover - unit tests without Qt
     QObject = object
     Qt = QTimer = None
 
-from ...core.domain.centroid_targets import (
-    CENTROID_LAYERS_KEY, LEGACY_FLAG_KEY, global_centroid_state, initial_centroid_layers,
-)
+try:
+    from ...filtermate_core.domain.centroid_targets import (
+        CENTROID_LAYERS_KEY, LEGACY_FLAG_KEY, global_centroid_state, initial_centroid_layers,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.centroid_targets import (
+        CENTROID_LAYERS_KEY, LEGACY_FLAG_KEY, global_centroid_state, initial_centroid_layers,
+    )
 
 logger = logging.getLogger(__name__)
 

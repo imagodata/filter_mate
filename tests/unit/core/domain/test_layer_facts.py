@@ -9,14 +9,14 @@ when a task is created, and the worker gets that reading: the layer is not
 called from it.
 
 Module tested: filtermate_core.domain.layer_facts, and its readers
-(core.domain.source_capability.classify_layer, the Spatialite builder).
+(filtermate_core.domain.source_capability.classify_layer, the Spatialite builder).
 """
 import gc
 import threading
 
 import pytest
 
-from core.domain.source_capability import Locality, classify_layer
+from filtermate_core.domain.source_capability import Locality, classify_layer
 from filtermate_core.domain import layer_facts
 from filtermate_core.domain.layer_facts import capture, facts_of, id_of, name_of, provider_key_of, source_of
 from filtermate_core.sql.spatialite.expression_builder import gpkg_layer_location

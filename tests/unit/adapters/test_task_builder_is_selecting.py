@@ -12,7 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from core.filter import sql_quotes
+from filtermate_core.filter import sql_quotes
 
 pytestmark = pytest.mark.unit
 
@@ -29,7 +29,7 @@ def module(monkeypatch):
             stub = types.ModuleType(package)
             stub.__path__ = [str(path)]
             monkeypatch.setitem(sys.modules, package, stub)
-    monkeypatch.setitem(sys.modules, 'filter_mate.core.filter.sql_quotes', sql_quotes)
+    monkeypatch.setitem(sys.modules, 'filter_mate.filtermate_core.filter.sql_quotes', sql_quotes)
     spec = importlib.util.spec_from_file_location(_NAME, _ROOT / 'adapters' / 'task_builder.py')
     loaded = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, _NAME, loaded)

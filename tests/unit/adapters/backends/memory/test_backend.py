@@ -26,6 +26,7 @@ import pytest
 # ---------------------------------------------------------------------------
 
 def _ensure_memory_mocks():
+    """Returns what the names of the core held before: they are put back once the backend is loaded."""
     ROOT = "filter_mate"
     if ROOT not in sys.modules:
         fm = types.ModuleType(ROOT)
@@ -105,30 +106,32 @@ def _ensure_memory_mocks():
     mocks = {
         f"{ROOT}.core": MagicMock(),
         f"{ROOT}.core.ports": MagicMock(),
-        f"{ROOT}.core.ports.backend_port": MagicMock(),
+        f"{ROOT}.filtermate_core.ports.backend_port": MagicMock(),
         f"{ROOT}.core.domain": MagicMock(),
-        f"{ROOT}.core.domain.filter_expression": MagicMock(),
-        f"{ROOT}.core.domain.filter_result": MagicMock(),
-        f"{ROOT}.core.domain.layer_info": MagicMock(),
+        f"{ROOT}.filtermate_core.domain.filter_expression": MagicMock(),
+        f"{ROOT}.filtermate_core.domain.filter_result": MagicMock(),
+        f"{ROOT}.filtermate_core.domain.layer_info": MagicMock(),
         f"{ROOT}.adapters": MagicMock(),
         f"{ROOT}.adapters.backends": MagicMock(),
         f"{ROOT}.adapters.backends.memory": MagicMock(),
     }
 
-    mocks[f"{ROOT}.core.ports.backend_port"].BackendPort = FakeBackendPort
-    mocks[f"{ROOT}.core.ports.backend_port"].BackendInfo = FakeBackendInfo
-    mocks[f"{ROOT}.core.ports.backend_port"].BackendCapability = FakeBackendCapability
-    mocks[f"{ROOT}.core.domain.filter_expression"].FilterExpression = FakeFilterExpression
-    mocks[f"{ROOT}.core.domain.filter_expression"].ProviderType = FakeProviderType
-    mocks[f"{ROOT}.core.domain.filter_result"].FilterResult = FakeFilterResult
-    mocks[f"{ROOT}.core.domain.layer_info"].LayerInfo = FakeLayerInfo
+    mocks[f"{ROOT}.filtermate_core.ports.backend_port"].BackendPort = FakeBackendPort
+    mocks[f"{ROOT}.filtermate_core.ports.backend_port"].BackendInfo = FakeBackendInfo
+    mocks[f"{ROOT}.filtermate_core.ports.backend_port"].BackendCapability = FakeBackendCapability
+    mocks[f"{ROOT}.filtermate_core.domain.filter_expression"].FilterExpression = FakeFilterExpression
+    mocks[f"{ROOT}.filtermate_core.domain.filter_expression"].ProviderType = FakeProviderType
+    mocks[f"{ROOT}.filtermate_core.domain.filter_result"].FilterResult = FakeFilterResult
+    mocks[f"{ROOT}.filtermate_core.domain.layer_info"].LayerInfo = FakeLayerInfo
 
+    core_before = {name: sys.modules.get(name) for name in mocks if name.startswith(f"{ROOT}.filtermate_core.")}
     for name, mock_obj in mocks.items():
-        if name not in sys.modules:
+        if name in core_before or name not in sys.modules:
             sys.modules[name] = mock_obj
+    return core_before
 
 
-_ensure_memory_mocks()
+_core_before = _ensure_memory_mocks()
 
 import importlib.util
 import os
@@ -152,9 +155,18 @@ MemoryBackend = _mod.MemoryBackend
 create_memory_backend = _mod.create_memory_backend
 
 # Get the fake types for building test fixtures
-FakeProviderType = sys.modules["filter_mate.core.domain.filter_expression"].ProviderType
-FakeFilterExpression = sys.modules["filter_mate.core.domain.filter_expression"].FilterExpression
-FakeLayerInfo = sys.modules["filter_mate.core.domain.layer_info"].LayerInfo
+FakeProviderType = sys.modules["filter_mate.filtermate_core.domain.filter_expression"].ProviderType
+FakeFilterExpression = sys.modules["filter_mate.filtermate_core.domain.filter_expression"].FilterExpression
+FakeLayerInfo = sys.modules["filter_mate.filtermate_core.domain.layer_info"].LayerInfo
+
+
+# The stand-ins of the core were for this load. Left in sys.modules they would be, for every module loaded after
+# this file under the same root package, the core itself: its own modules import each other by these names.
+for _name, _module in _core_before.items():
+    if _module is None:
+        sys.modules.pop(_name, None)
+    else:
+        sys.modules[_name] = _module
 
 
 # ===========================================================================

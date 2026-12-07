@@ -3,7 +3,7 @@
 Source-layer key list of the selected features (2026-10-17).
 
 A layer without a unique key field is registered with the pseudo key '$id'
-(core.domain.stable_key). AttributeFilterExecutor.build_feature_id_expression
+(filtermate_core.domain.stable_key). AttributeFilterExecutor.build_feature_id_expression
 read ``feature['fid']`` (KeyError on a Shapefile / memory layer); it now uses
 the feature ids (``fid`` in OGR SQL, ``$id`` for the providers whose subset is
 a QGIS expression), refuses a key list on a web service / virtual layer

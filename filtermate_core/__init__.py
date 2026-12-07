@@ -22,6 +22,6 @@ Rules (checked by tests/test_filtermate_core_is_host_free.py)
       the plugin (``filter_mate.filtermate_core``) and standalone
       (``import filtermate_core`` with the repository root on ``sys.path``).
 
-The plugin's former module paths (``core.filter.expression_combiner`` and the
-like) remain as aliasing shims, so both spellings name the same objects.
+No alias is left at the plugin's former module paths (``core.filter.expression_combiner``
+and the like): the plugin imports the modules from here.
 """

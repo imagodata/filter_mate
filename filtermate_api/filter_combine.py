@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Optional, Tuple
 
 try:
-    from ..core.domain.source_capability import extent_expression, split_extent_subset
+    from ..filtermate_core.domain.source_capability import extent_expression, split_extent_subset
 except ImportError:
     try:
         from filtermate_core.domain.source_capability import extent_expression, split_extent_subset

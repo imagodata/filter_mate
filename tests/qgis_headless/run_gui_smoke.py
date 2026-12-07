@@ -69,7 +69,7 @@ REPO = os.environ.get('FM_REPO') or (os.path.dirname(os.path.dirname(os.path.dir
 PACKAGE = os.environ.get('FM_PACKAGE') or 'filter_mate'  # FM_PACKAGE=fm_main: the plugin folder is not always filter_mate
 EXCLUDED = ('.git', '.github', '.claude', '.serena', '_bmad', '_bmad-output', 'dist', 'build', 'scripts',
             'knowledge', 'website', 'tests', 'docs', 'logs', '__pycache__', '*.pyc', 'test_*.py')
-POINT_CLOUD_MIN_VERSION = 32600  # core/domain/point_cloud_support.py
+POINT_CLOUD_MIN_VERSION = 32600  # filtermate_core/domain/point_cloud_support.py
 FIXTURES = os.environ.get('FM_FIXTURES', '/tmp/fm')
 STEP_TIMEOUT = float(os.environ.get('FM_STEP_TIMEOUT', '60'))
 
@@ -1285,7 +1285,7 @@ def s_raster_select():
           f"{getattr(d, 'current_layer', None) and d.current_layer.name()}", flush=True)
     check('raster layer: EXPLORING shows the raster panel, not the vector groups',
           ctrl._raster_panel.isVisible() and not d.mGroupBox_exploring_single_selection.isVisible())
-    RasterSelection = importlib.import_module(f'{PACKAGE}.core.domain.raster_filter_criteria').RasterSelection
+    RasterSelection = importlib.import_module(f'{PACKAGE}.filtermate_core.domain.raster_filter_criteria').RasterSelection
     low, high = M['east_range']
     ctrl._raster_panel.set_selection(RasterSelection(band=1, minimum=float(low), maximum=float(high)))
     set_targets(['zones'])

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Source capability of a QGIS layer (see core.domain.source_capability).
+Source capability of a QGIS layer (see filtermate_core.domain.source_capability).
 
 :func:`capability_for_layer` classifies ``layer.providerType()`` and
 ``layer.source()`` once per (layer id, source): a layer whose source
@@ -9,7 +9,7 @@ Every QGIS call is guarded: the module loads and answers under test mocks.
 In the worker of a task the three are those the task read on the main thread
 when it was created (``filtermate_core.domain.layer_facts``).
 
-It also proves the stable key of a local layer (core.domain.stable_key):
+It also proves the stable key of a local layer (filtermate_core.domain.stable_key):
 :func:`key_field_is_unique` reads one field of every feature (in a task,
 never on the main thread) and :func:`stable_key_for_layer` picks the key.
 """
@@ -17,13 +17,13 @@ import logging
 from typing import Any, Dict, Optional, Tuple
 
 try:
-    from ...core.domain.source_capability import SourceCapability, classify
-    from ...core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key
-    from ...core.filter.pk_formatter import is_null_value
+    from ...filtermate_core.domain.source_capability import SourceCapability, classify
+    from ...filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key
+    from ...filtermate_core.filter.pk_formatter import is_null_value
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from core.domain.source_capability import SourceCapability, classify
-    from core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key
-    from core.filter.pk_formatter import is_null_value
+    from filtermate_core.domain.source_capability import SourceCapability, classify
+    from filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key
+    from filtermate_core.filter.pk_formatter import is_null_value
 
 try:
     from ...filtermate_core.domain.layer_facts import id_of, provider_key_of, source_of
@@ -155,7 +155,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True) -> Optional[bo
 
 
 def stable_key_for_layer(layer: Any, scan: bool = True) -> KeyChoice:
-    """The stable key of ``layer`` (core.domain.stable_key), its capability applied.
+    """The stable key of ``layer`` (filtermate_core.domain.stable_key), its capability applied.
 
     A local layer without a proven key is keyed by its feature id, except
     where a subset cannot list feature ids (virtual layer, web service):

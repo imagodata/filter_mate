@@ -17,7 +17,10 @@ import math
 from typing import Any, Dict, List, Optional
 
 from ...core.agent.sql_guard import processing_expression_problem
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from .operations import busy_reason, layer_kind, resolve_layer
 
 logger = logging.getLogger('FilterMate.FeatureEdits')

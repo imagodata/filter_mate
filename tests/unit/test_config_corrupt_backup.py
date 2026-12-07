@@ -49,7 +49,7 @@ def config_module(monkeypatch, tmp_path):
         package = types.ModuleType(name)
         package.__path__ = [str(path)]
         monkeypatch.setitem(sys.modules, name, package)
-    provider = types.ModuleType(f"{pkg}.core.optimization.config_provider")
+    provider = types.ModuleType(f"{pkg}.filtermate_core.optimization.config_provider")
     provider.get_optimization_thresholds = MagicMock()
     monkeypatch.setitem(sys.modules, provider.__name__, provider)
     # the real helpers (the packages above are bare: their __init__ files import the whole plugin)

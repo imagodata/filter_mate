@@ -95,7 +95,7 @@ def _qgis_isolation(monkeypatch):
     def plugin_module(name):
         if name == 'adapters.qgis.feature_count':
             return _feature_count_module()
-        if name == 'core.domain.source_capability':
+        if name == 'filtermate_core.domain.source_capability':
             # These accessor doubles model local layers. Actual remote
             # classification/application is covered by check_stream_A.py.
             return types.SimpleNamespace(classify_layer=lambda layer:

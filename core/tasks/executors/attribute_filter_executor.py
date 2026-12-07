@@ -30,7 +30,10 @@ from ....infrastructure.constants import (
 
 # Import utilities
 from ....infrastructure.utils import safe_set_subset_string
-from ...filter.sql_quotes import has_comparison_operator
+try:
+    from ....filtermate_core.filter.sql_quotes import has_comparison_operator
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.filter.sql_quotes import has_comparison_operator
 
 try:
     from ....filtermate_core.domain.layer_facts import name_of, provider_key_of
@@ -152,7 +155,10 @@ class AttributeFilterExecutor:
             logger.debug("TaskBridge: no expression - using legacy code")
             return None
 
-        from ...domain.source_capability import classify_layer
+        try:
+            from ....filtermate_core.domain.source_capability import classify_layer
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
         if classify_layer(self.layer).requires_server_translation:
             from ....adapters.qgis.server_filter_translation import prepare_server_subset
             # The bridge may evaluate the expression on an unbounded remote
@@ -250,7 +256,10 @@ class AttributeFilterExecutor:
         # "origine" or "ordre" through, and ( old ) AND ( "importance" )
         # reached the provider (PostgreSQL: argument of AND must be boolean).
         qgs_expr = QgsExpression(expression)
-        from ...domain.source_capability import classify_layer
+        try:
+            from ....filtermate_core.domain.source_capability import classify_layer
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
         if classify_layer(self.layer).requires_server_translation:
             from ....adapters.qgis.server_filter_translation import prepare_server_subset
             # A refusal raises before the source executor's ID-list fallback.
@@ -326,18 +335,26 @@ class AttributeFilterExecutor:
             Filter expression string or None
         """
         from ...filter.expression_builder import build_feature_id_expression
-        from ...filter.expression_combiner import combine_with_old_subset
-        from ...filter.expression_sanitizer import optimize_duplicate_in_clauses
+        try:
+            from ....filtermate_core.filter.expression_combiner import combine_with_old_subset
+            from ....filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_combiner import combine_with_old_subset
+            from filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
 
-        from ...domain.source_capability import classify_layer
-        from ...filter.pk_formatter import QGIS_EXPRESSION, SQL
+        try:
+            from ....filtermate_core.domain.source_capability import classify_layer
+            from ....filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, SQL
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
+            from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, SQL
 
         # Extract feature IDs
         # CRITICAL FIX: Handle ctid (PostgreSQL internal identifier)
         # 2026-10-17: the values keep their type (the formatter quotes text, a
         # NULL key - None or a null QVariant - is NULL). A key that is no field of
         # the layer ('$id', a legacy 'fid') is the QGIS feature id
-        # (core.domain.stable_key); the FID of a Shapefile / CSV is its row
+        # (filtermate_core.domain.stable_key); the FID of a Shapefile / CSV is its row
         # number, renumbered when the file is edited.
         self.last_refusal = None
         feature_id_key = self.primary_key != 'ctid' and self.primary_key not in self.field_names
@@ -427,8 +444,12 @@ class AttributeFilterExecutor:
         Returns:
             Combined expression
         """
-        from ...filter.expression_combiner import combine_with_old_subset
-        from ...filter.expression_sanitizer import optimize_duplicate_in_clauses
+        try:
+            from ....filtermate_core.filter.expression_combiner import combine_with_old_subset
+            from ....filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_combiner import combine_with_old_subset
+            from filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
 
         # If no existing filter, return new expression
         if not self.old_subset:
@@ -564,8 +585,8 @@ class AttributeFilterExecutor:
             return expression
 
         try:
-            from ....core.services.expression_service import ExpressionService
-            from ....core.domain.filter_expression import ProviderType
+            from ....filtermate_core.services.expression_service import ExpressionService
+            from ....filtermate_core.domain.filter_expression import ProviderType
 
             return ExpressionService().to_sql(expression, ProviderType.POSTGRESQL, self._geometry_column())
         except ImportError:
@@ -587,8 +608,8 @@ class AttributeFilterExecutor:
             return expression
 
         try:
-            from ....core.services.expression_service import ExpressionService
-            from ....core.domain.filter_expression import ProviderType
+            from ....filtermate_core.services.expression_service import ExpressionService
+            from ....filtermate_core.domain.filter_expression import ProviderType
 
             return ExpressionService().to_sql(expression, ProviderType.SPATIALITE, self._geometry_column())
         except ImportError:

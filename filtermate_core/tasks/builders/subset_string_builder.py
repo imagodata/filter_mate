@@ -10,7 +10,7 @@ Responsibilities:
 - Sanitize and validate subset strings
 - Optimize combined queries with CombinedQueryOptimizer
 
-Location: core/tasks/builders/subset_string_builder.py
+Location: filtermate_core/tasks/builders/subset_string_builder.py
 """
 
 import logging

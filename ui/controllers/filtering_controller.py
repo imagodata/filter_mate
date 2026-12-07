@@ -11,7 +11,10 @@ from enum import Enum
 import logging
 
 from qgis.PyQt.QtCore import QTimer
-from ...core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS, PREDICATE_LABELS
+try:
+    from ...filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS, PREDICATE_LABELS
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS, PREDICATE_LABELS
 from .base_controller import BaseController
 from .mixins.layer_selection_mixin import LayerSelectionMixin
 
@@ -30,7 +33,7 @@ except ImportError:
 if TYPE_CHECKING:
     from qgis.core import QgsVectorLayer
     from filter_mate_dockwidget import FilterMateDockWidget
-    from ...core.services.filter_service import FilterService
+    from ...filtermate_core.services.filter_service import FilterService
     from ...adapters.qgis.signals.signal_manager import SignalManager
 
 

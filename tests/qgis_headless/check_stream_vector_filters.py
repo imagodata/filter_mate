@@ -146,7 +146,7 @@ assert batch[algorithm.LAYERS_FILTERED] == 0
 print('PASS Processing reports a refused server filter as failed', flush=True)
 
 from filter_mate.adapters.qgis import server_subset_job as job_module  # noqa: E402
-from filter_mate.core.filter.server_transfer_policy import ASYNC, PRELOADED_PROVIDER_MIN  # noqa: E402
+from filter_mate.filtermate_core.filter.server_transfer_policy import ASYNC, PRELOADED_PROVIDER_MIN  # noqa: E402
 if Qgis.QGIS_VERSION_INT < PRELOADED_PROVIDER_MIN:
     from filter_mate.adapters.qgis.server_subset_job import ServerSubsetJob
     local = QgsVectorLayer('Point?field=id:integer', 'old QGIS fixture', 'memory')

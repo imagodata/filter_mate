@@ -230,8 +230,9 @@ def test_icons_are_an_explicit_sorted_allowlist_of_existing_png_files():
 
 
 def test_the_model_imports_without_qgis_or_qt():
-    core = Path(__file__).resolve().parents[4] / "core"
+    core = Path(__file__).resolve().parents[4] / "core"  # then the repository root: core/domain imports filtermate_core
     result = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(core)!r}); "
+                             f"sys.path.append({str(core.parent)!r}); "
                              "from modules import model; assert 'qgis' not in sys.modules; "
                              "assert model.make_module([], 'A')['id'] == 'm1'"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

@@ -230,9 +230,9 @@ def format_ogr_pk_values(
     # 2026-10-17: the one formatter of key literals (a non-numeric value in a
     # numeric list is quoted, never written raw).
     try:
-        from ....core.filter.pk_formatter import format_key_literal
+        from ....filtermate_core.filter.pk_formatter import format_key_literal
     except ImportError:
-        from core.filter.pk_formatter import format_key_literal
+        from filtermate_core.filter.pk_formatter import format_key_literal
     return ', '.join(format_key_literal(v, is_numeric) for v in values)
 
 
@@ -328,9 +328,9 @@ def apply_ogr_subset(
         bool: True if successful
     """
     try:
-        from ....core.domain.source_capability import classify_layer
+        from ....filtermate_core.domain.source_capability import classify_layer
     except ImportError:
-        from core.domain.source_capability import classify_layer
+        from filtermate_core.domain.source_capability import classify_layer
     if classify_layer(layer).requires_server_translation:
         from ...qgis.server_filter_translation import apply_server_subset, prepare_server_subset
         prepare_server_subset(layer, subset_string)
@@ -620,7 +620,7 @@ def recover_features_from_fids(
             capability = capability_for_layer(layer)
             remote = bool(capability and capability.is_remote_service)
         except ImportError:
-            from core.domain.source_capability import classify_layer
+            from filtermate_core.domain.source_capability import classify_layer
             remote = classify_layer(layer).is_remote_service
         if remote:
             copied = copy_remote_source(layer, task_parameters, feedback, selected_fids=feature_fids)
@@ -799,7 +799,7 @@ def prepare_ogr_source_geom(
         capability = capability_for_layer(layer)
         remote_source = bool(capability and capability.is_remote_service)
     except ImportError:  # unit harness without QGIS adapter packages
-        from core.domain.source_capability import classify_layer
+        from filtermate_core.domain.source_capability import classify_layer
         remote_source = classify_layer(layer).is_remote_service
     if remote_source:
         from ...qgis.remote_materializer import is_partial_source
@@ -1241,7 +1241,10 @@ def apply_remote_spatial_filter(builder, layer, source, names, buffer_value, buf
         """
         if not extent_possible or complement or union.isEmpty():
             return None
-        from ....core.domain.source_capability import extent_subset
+        try:
+            from ....filtermate_core.domain.source_capability import extent_subset
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import extent_subset
         expression = extent_subset(capability, rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())
         if expression is None:
             return None
@@ -1361,7 +1364,10 @@ def apply_remote_spatial_filter(builder, layer, source, names, buffer_value, buf
     if keys and extent_possible and not complement:
         # 2026-11-15: QGIS writes the keys in the address of each request, and a server stops reading an address at
         # a length of its own (8 KB for most): a longer list gave an empty layer, or was refused. Not sent.
-        from ....core.domain.source_capability import asks_by_rectangle, key_list_fits
+        try:
+            from ....filtermate_core.domain.source_capability import asks_by_rectangle, key_list_fits
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import asks_by_rectangle, key_list_fits
         from ...qgis.remote_materializer import request_bytes_limit
         sent = list(keys) + [keys[0]] * max(0, listed - len(keys))  # the keys of a previous step go with them
         if not key_list_fits(builder._get_primary_key(layer), sent, request_bytes_limit(builder.task_params),
@@ -1393,7 +1399,10 @@ def apply_remote_spatial_filter(builder, layer, source, names, buffer_value, buf
     if queued and extent_possible and not complement and not union.isEmpty():
         # 2026-11-15: a service may refuse this list of keys (their address is too long for it, well under 500
         # keys: read on a real WFS). Whoever sets it falls back to the cut by extent left here (extent_fallback).
-        from ....core.domain.source_capability import extent_subset
+        try:
+            from ....filtermate_core.domain.source_capability import extent_subset
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import extent_subset
         from ...qgis.extent_fallback import remember
         by_extent = extent_subset(capability, rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())
         if by_extent is not None:

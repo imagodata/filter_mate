@@ -82,7 +82,7 @@ def project_xml(path):
 
 def check_tiles(actions, folder, port):
     from filter_mate.adapters.qgis import stream_copy
-    from filter_mate.core.domain import stream_copy as rules
+    from filter_mate.filtermate_core.domain import stream_copy as rules
     project = QgsProject.instance()
     uri = f"type=xyz&url=http://127.0.0.1:{port}/tiles/{{z}}/{{x}}/{{y}}.png&zmin=0&zmax=14&crs=EPSG:3857"
     layer = QgsRasterLayer(uri, "Fond de tuiles", "wms")

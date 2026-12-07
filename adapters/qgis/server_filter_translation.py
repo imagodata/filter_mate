@@ -9,11 +9,11 @@ from dataclasses import replace
 from weakref import WeakKeyDictionary
 
 try:
-    from ...core.domain.source_capability import ServerFilter
-    from ...core.filter.server_dialect import Node, ServerFilterError, ServerTranslation, TranslationStatus, Unsupported, translate_node
+    from ...filtermate_core.domain.source_capability import ServerFilter
+    from ...filtermate_core.filter.server_dialect import Node, ServerFilterError, ServerTranslation, TranslationStatus, Unsupported, translate_node
 except ImportError:  # plugin root on sys.path in pure unit tests
-    from core.domain.source_capability import ServerFilter
-    from core.filter.server_dialect import Node, ServerFilterError, ServerTranslation, TranslationStatus, Unsupported, translate_node
+    from filtermate_core.domain.source_capability import ServerFilter
+    from filtermate_core.filter.server_dialect import Node, ServerFilterError, ServerTranslation, TranslationStatus, Unsupported, translate_node
 from .source_capability_probe import capability_for_layer
 
 _LAST_ERRORS = WeakKeyDictionary()
@@ -147,9 +147,9 @@ def _extent_bounds(node, cache):
             not isinstance(wkt[0], Literal)):
         return None
     try:
-        from ...core.domain.source_capability import extent_of_wkt
+        from ...filtermate_core.domain.source_capability import extent_of_wkt
     except ImportError:  # plugin root on sys.path in pure unit tests
-        from core.domain.source_capability import extent_of_wkt
+        from filtermate_core.domain.source_capability import extent_of_wkt
     return extent_of_wkt(wkt[0].value())
 
 
@@ -302,7 +302,10 @@ def prepare_server_subset(layer, expression, *, rect=None, limits=None, feedback
         if rect is not None:
             from .remote_materializer import materialize_translation, unfiltered_snapshot
             from ..backends.ogr.filter_executor import _remote_message
-            from ...core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+            try:
+                from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
             from .source_capability_probe import stable_key_for_layer
             if dialect not in ('wfs', 'arcgis'):
                 # These providers cannot accept a proven final key filter.

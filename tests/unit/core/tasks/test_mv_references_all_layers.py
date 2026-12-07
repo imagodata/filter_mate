@@ -69,7 +69,7 @@ def test_task_without_organized_layers_has_none():
 def _load_tracker():
     spec = importlib.util.spec_from_file_location(
         "fm_test_mv_reference_tracker",
-        PLUGIN_ROOT / "adapters" / "backends" / "postgresql" / "mv_reference_tracker.py",
+        PLUGIN_ROOT / "filtermate_core" / "sql" / "postgresql" / "mv_reference_tracker.py",
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

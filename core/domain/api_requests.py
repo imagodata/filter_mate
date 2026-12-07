@@ -20,10 +20,16 @@ import math
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
-from .cross_filter import COMBINE_OPERATORS, PREDICATE_METHODS
-from .filter_options import PREDICATE_LABELS
-from .point_cloud_filter_criteria import AttributeRange, PointCloudFilterCriteria
-from .raster_filter_criteria import RasterDerivative, RasterSelection, RasterSelectionMode
+try:
+    from ...filtermate_core.domain.cross_filter import COMBINE_OPERATORS, PREDICATE_METHODS
+    from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from ...filtermate_core.domain.point_cloud_filter_criteria import AttributeRange, PointCloudFilterCriteria
+    from ...filtermate_core.domain.raster_filter_criteria import RasterDerivative, RasterSelection, RasterSelectionMode
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import COMBINE_OPERATORS, PREDICATE_METHODS
+    from filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from filtermate_core.domain.point_cloud_filter_criteria import AttributeRange, PointCloudFilterCriteria
+    from filtermate_core.domain.raster_filter_criteria import RasterDerivative, RasterSelection, RasterSelectionMode
 
 # Predicate labels of the FILTERING tab, in the order of the Processing enum (BBOX last): the catalog's.
 PREDICATES: Tuple[str, ...] = PREDICATE_LABELS

@@ -15,7 +15,7 @@ from core.domain.api_requests import (
     raster_selection_from_values,
     relation_numbers,
 )
-from core.domain.raster_filter_criteria import RasterDerivative, RasterSelectionMode
+from filtermate_core.domain.raster_filter_criteria import RasterDerivative, RasterSelectionMode
 
 
 class TestClassCodes:
@@ -128,7 +128,7 @@ class TestRasterDerivative:
         assert type(raster_selection_from_values(minimum=1)).from_dict(data).derivative is RasterDerivative.VALUE
 
     def test_text_is_accepted_by_the_dataclass(self):
-        from core.domain.raster_filter_criteria import RasterSelection
+        from filtermate_core.domain.raster_filter_criteria import RasterSelection
         assert RasterSelection(maximum=3, derivative="aspect").derivative is RasterDerivative.ASPECT
         with pytest.raises(ValueError):
             RasterSelection(maximum=3, derivative="curvature")

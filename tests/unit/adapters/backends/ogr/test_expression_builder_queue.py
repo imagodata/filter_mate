@@ -28,6 +28,7 @@ from unittest.mock import MagicMock
 # ---------------------------------------------------------------------------
 
 def _install_ogr_builder_mocks():
+    """Returns what the names of the core held before: they are put back once the builder is loaded."""
     ROOT = "filter_mate"
     if ROOT not in sys.modules:
         fm = types.ModuleType(ROOT)
@@ -50,7 +51,7 @@ def _install_ogr_builder_mocks():
     mocks = {
         f"{ROOT}.core": MagicMock(),
         f"{ROOT}.core.ports": MagicMock(),
-        f"{ROOT}.core.ports.geometric_filter_port": MagicMock(),
+        f"{ROOT}.filtermate_core.ports.geometric_filter_port": MagicMock(),
         f"{ROOT}.infrastructure": MagicMock(),
         f"{ROOT}.infrastructure.database": MagicMock(),
         f"{ROOT}.infrastructure.database.sql_utils": MagicMock(),
@@ -59,13 +60,15 @@ def _install_ogr_builder_mocks():
         f"{ROOT}.adapters.backends.ogr": MagicMock(),
     }
     mocks[f"{ROOT}.infrastructure.database.sql_utils"].safe_set_subset_string = MagicMock(return_value=True)
-    mocks[f"{ROOT}.core.ports.geometric_filter_port"].GeometricFilterPort = _FakeGeometricFilterPort
+    mocks[f"{ROOT}.filtermate_core.ports.geometric_filter_port"].GeometricFilterPort = _FakeGeometricFilterPort
 
+    core_before = {name: sys.modules.get(name) for name in mocks if name.startswith(f"{ROOT}.filtermate_core.")}
     for name, mock_obj in mocks.items():
         sys.modules[name] = mock_obj
+    return core_before
 
 
-_install_ogr_builder_mocks()
+_core_before = _install_ogr_builder_mocks()
 
 _builder_path = os.path.normpath(os.path.join(
     os.path.dirname(__file__),
@@ -84,6 +87,15 @@ sys.modules[_mod_name] = _mod
 _spec.loader.exec_module(_mod)
 
 OGRExpressionBuilder = _mod.OGRExpressionBuilder
+
+
+# The stand-ins of the core were for this load. Left in sys.modules they would be, for every module loaded after
+# this file under the same root package, the core itself: its own modules import each other by these names.
+for _name, _module in _core_before.items():
+    if _module is None:
+        sys.modules.pop(_name, None)
+    else:
+        sys.modules[_name] = _module
 
 
 # ---------------------------------------------------------------------------

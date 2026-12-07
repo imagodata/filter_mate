@@ -11,10 +11,16 @@ FilterEngineTask, eliminating direct imports from core/ to adapters/.
 import logging
 from typing import Any, Dict, Optional, TYPE_CHECKING
 
-from ..core.ports.filter_executor_port import (
-    FilterExecutorPort,
-    BackendRegistryPort,
-)
+try:
+    from ..filtermate_core.ports.filter_executor_port import (
+        FilterExecutorPort,
+        BackendRegistryPort,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.filter_executor_port import (
+        FilterExecutorPort,
+        BackendRegistryPort,
+    )
 from ..infrastructure.constants import (
     PROVIDER_POSTGRES, PROVIDER_SPATIALITE, PROVIDER_OGR, PROVIDER_MEMORY,
 )

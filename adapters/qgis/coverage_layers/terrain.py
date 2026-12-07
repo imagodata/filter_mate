@@ -14,7 +14,10 @@ its edge (a plane keeps its slope up to the last pixel, as ``gdaldem -compute_ed
 import math
 from typing import Tuple
 
-from ....core.domain.raster_filter_criteria import RasterDerivative
+try:
+    from ....filtermate_core.domain.raster_filter_criteria import RasterDerivative
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.raster_filter_criteria import RasterDerivative
 
 # Metres per degree at the equator, WGS84 (mean values are enough for a filter threshold).
 _METRES_PER_DEGREE_LAT = 110574.0

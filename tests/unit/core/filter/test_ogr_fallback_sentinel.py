@@ -52,7 +52,7 @@ class _BackendError(Exception):
 
 _ports = types.ModuleType(f"{ROOT}.core.ports")
 _ports.get_backend_services = MagicMock()
-_exceptions = types.ModuleType(f"{ROOT}.core.domain.exceptions")
+_exceptions = types.ModuleType(f"{ROOT}.filtermate_core.domain.exceptions")
 _exceptions.BackendError = _BackendError
 _constants = types.ModuleType(f"{ROOT}.infrastructure.constants")
 _constants.PROVIDER_POSTGRES = "postgresql"
@@ -70,7 +70,7 @@ orchestrator_module = _load(
         f"{ROOT}.core.filter": _package(f"{ROOT}.core.filter"),
         f"{ROOT}.core.ports": _ports,
         f"{ROOT}.core.domain": _package(f"{ROOT}.core.domain"),
-        f"{ROOT}.core.domain.exceptions": _exceptions,
+        f"{ROOT}.filtermate_core.domain.exceptions": _exceptions,
         f"{ROOT}.infrastructure": _package(f"{ROOT}.infrastructure"),
         f"{ROOT}.infrastructure.constants": _constants,
     },

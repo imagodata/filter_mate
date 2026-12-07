@@ -23,7 +23,10 @@ import logging
 from typing import Any, Dict
 
 from .layer_signature import LayerSignatureIndex
-from .remote_layers_normalizer import RemoteLayersNormalizer
+try:
+    from ...filtermate_core.domain.remote_layers_normalizer import RemoteLayersNormalizer
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.remote_layers_normalizer import RemoteLayersNormalizer
 
 logger = logging.getLogger(__name__)
 

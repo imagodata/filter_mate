@@ -102,7 +102,7 @@ class MaterializedViewHandler:
             )
 
             # Register MV references to prevent premature cleanup
-            from ...adapters.backends.postgresql.mv_reference_tracker import get_mv_reference_tracker
+            from ...filtermate_core.sql.postgresql.mv_reference_tracker import get_mv_reference_tracker
             tracker = get_mv_reference_tracker()
 
             # The task's own views (2026-10-17): the only ones a canceled task may drop
@@ -194,12 +194,12 @@ class MaterializedViewHandler:
 
         try:
             # Import filter chain optimizer
-            from ...adapters.backends.postgresql.filter_chain_optimizer import (
+            from ...filtermate_core.sql.postgresql.filter_chain_optimizer import (
                 FilterChainOptimizer,
                 FilterChainContext,
                 OptimizationStrategy
             )
-            from ..filter.expression_combiner import extract_exists_clauses
+            from ...filtermate_core.filter.expression_combiner import extract_exists_clauses
 
             # Extract spatial filters from source_subset
             exists_clauses = extract_exists_clauses(source_subset)

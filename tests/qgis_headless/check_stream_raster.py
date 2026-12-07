@@ -359,8 +359,8 @@ def measure_geopf(app, adapter):
                            QgsPointXY, QgsProject, QgsSingleBandColorDataRenderer, QgsVectorLayer)
     from filter_mate.adapters.qgis.coverage_layers.rendered_raster import RenderedRasterTask
     from filter_mate.adapters.qgis.coverage_layers.source_jobs import RasterSourceJob
-    from filter_mate.core.domain.cross_filter import CrossFilterRequest, TargetSpec
-    from filter_mate.core.domain.layer_kind import LayerKind
+    from filter_mate.filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
+    from filter_mate.filtermate_core.domain.layer_kind import LayerKind
     from filter_mate.core.services.cross_filter_service import CrossFilterService
     from filter_mate.ui.widgets.coverage_panels.raster_exploring_panel import RasterExploringPanel
 
@@ -540,7 +540,7 @@ def main():
         _link_dir(plugins / 'filter_mate', REPO)
         sys.path.insert(0, str(plugins))
         from filter_mate.adapters.qgis.coverage_layers import raster_adapter as adapter
-        from filter_mate.core.domain.raster_filter_criteria import (
+        from filter_mate.filtermate_core.domain.raster_filter_criteria import (
             RasterDerivative, RasterSelection, RasterSelectionMode)
         from filter_mate.ui.controllers.coverage_mode_controller import CoverageModeController
 

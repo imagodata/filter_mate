@@ -117,7 +117,7 @@ sys.path.insert(0, str(WORK / 'plugins'))
 from filter_mate.adapters.public_api import operations as ops  # noqa: E402
 from filter_mate.adapters.qgis.coverage_layers import cache, favorites_bridge, snapshots  # noqa: E402
 from filter_mate.adapters.qgis.coverage_layers import vector_tile_filters as tile_filters  # noqa: E402
-from filter_mate.core.domain.layer_kind import LayerKind  # noqa: E402
+from filter_mate.filtermate_core.domain.layer_kind import LayerKind  # noqa: E402
 
 cache.set_cache_root(str(WORK / 'cache'))
 # The dock reads the user's options: raster filtering is on in a session that filters rasters, which is what this
@@ -430,7 +430,7 @@ def wmts_checks():
     from filter_mate.adapters.qgis.coverage_layers import raster_adapter as adapter
     from filter_mate.adapters.qgis.coverage_layers.rendered_raster import RenderedRasterTask
     from filter_mate.adapters.qgis.coverage_layers.source_jobs import RasterSourceJob
-    from filter_mate.core.domain.cross_filter import CrossFilterRequest, TargetSpec
+    from filter_mate.filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
     from filter_mate.core.services.cross_filter_service import CrossFilterService
     from filter_mate.ui.widgets.coverage_panels.raster_exploring_panel import RasterExploringPanel
     from qgis.core import QgsSingleBandColorDataRenderer
@@ -683,7 +683,7 @@ def tile_service():
 def filter_tiles_by_zone(layer):
     """Lot E path (CrossFilterService + FixedGeometrySourceJob), what the dock runs."""
     from filter_mate.adapters.qgis.coverage_layers.source_jobs import FixedGeometrySourceJob
-    from filter_mate.core.domain.cross_filter import CrossFilterRequest, TargetSpec
+    from filter_mate.filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
     zone = QgsGeometry.fromWkt(rect_wkt(*ZONE))
     to_tiles = QgsCoordinateTransform(QgsCoordinateReferenceSystem('EPSG:4326'), layer.crs(), PROJECT.transformContext())
     zone.transform(to_tiles)

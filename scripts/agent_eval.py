@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # core/__init__.py imports QGIS; core/agent itself does not, it is loaded on its own.
 sys.path.insert(0, str(ROOT / "core"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # agent_eval_policy.py, beside this file
+if str(ROOT) not in sys.path:
+    sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
 
 from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402

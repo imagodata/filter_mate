@@ -25,8 +25,12 @@ from typing import Any, Callable, List, Optional, Tuple
 
 from qgis.core import QgsTask
 
-from ...core.domain import stream_copy as rules
-from ...core.domain.source_capability import extent_subset_in, split_extent_subset
+try:
+    from ...filtermate_core.domain import stream_copy as rules
+    from ...filtermate_core.domain.source_capability import extent_subset_in, split_extent_subset
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain import stream_copy as rules
+    from filtermate_core.domain.source_capability import extent_subset_in, split_extent_subset
 from ..agent import data_store
 
 logger = logging.getLogger(__name__)
@@ -516,7 +520,10 @@ class StreamCopyTask(QgsTask):
     def _copy_features(self) -> rules.LocalCopy:
         from qgis.core import (QgsCoordinateTransformContext, QgsFeatureRequest, QgsFields, QgsVectorFileWriter,
                                QgsWkbTypes)
-        from ...core.domain.materialization import MaterializationLimits
+        try:
+            from ...filtermate_core.domain.materialization import MaterializationLimits
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.materialization import MaterializationLimits
         from .remote_materializer import _bbox_source, bounded_rectangle, read_bounded_features
         plan = self.plan
         snapshot = self._snapshot
@@ -646,8 +653,12 @@ class StreamCopyTask(QgsTask):
             RuntimeError: The area cannot be cut in pieces, a piece gave more than counted, or Stop during a count.
         """
         from qgis.core import QgsFeatureRequest, QgsRectangle
-        from ...core.domain.materialization import MaterializationLimits, MaterializationOutcome
-        from ...core.filter.pk_formatter import is_null_value
+        try:
+            from ...filtermate_core.domain.materialization import MaterializationLimits, MaterializationOutcome
+            from ...filtermate_core.filter.pk_formatter import is_null_value
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.materialization import MaterializationLimits, MaterializationOutcome
+            from filtermate_core.filter.pk_formatter import is_null_value
         from .remote_materializer import _bbox_source, bounded_rectangle, read_bounded_features
         from .service_area import count_in
         plan = self.plan

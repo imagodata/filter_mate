@@ -49,7 +49,7 @@ EXCLUDED = ('.git', '.github', '.claude', '.serena', '_bmad', '_bmad-output', 'd
 FM5_ALGORITHMS = {'cross_filter', 'cross_filter_from_raster', 'cross_filter_from_point_cloud',
                   'cross_filter_from_geometry', 'filter_point_cloud', 'clear_filters', 'apply_favorite',
                   'export_filtered_layers'}
-POINT_CLOUD_MIN_VERSION = 32600  # core/domain/point_cloud_support.py
+POINT_CLOUD_MIN_VERSION = 32600  # filtermate_core/domain/point_cloud_support.py
 
 app = QgsApplication([], False)
 app.initQgis()
@@ -884,10 +884,10 @@ def _communes_layers():
 def remote_sources():
     from filter_mate.adapters.backends.ogr.expression_builder import OGRExpressionBuilder
     from filter_mate.adapters.qgis.source_capability_probe import capability_for_layer
-    from filter_mate.core.domain.source_capability import Locality, classify
+    from filter_mate.filtermate_core.domain.source_capability import Locality, classify
     from qgis.core import QgsFeature
-    from filter_mate.core.domain.stable_key import FEATURE_ID_KEY
-    from filter_mate.core.filter.pk_formatter import format_key_literal, is_null_value
+    from filter_mate.filtermate_core.domain.stable_key import FEATURE_ID_KEY
+    from filter_mate.filtermate_core.filter.pk_formatter import format_key_literal, is_null_value
     from filter_mate.core.tasks.layer_management_task import LayersManagementEngineTask
 
     for key, uri in OFFLINE_SERVICES:
@@ -950,7 +950,7 @@ def remote_sources():
               f"{clause} -> {count(clause)}; before {before} -> {count(before)}")
 
     from qgis.core import QgsExpression
-    from filter_mate.core.filter.pk_formatter import qgis_string_literal
+    from filter_mate.filtermate_core.filter.pk_formatter import qgis_string_literal
     samples = ["L'Isle", 'b\\c', 'd\\', 'tab\there', 'line\nbreak', "''"]
     check('QGIS expression literals are QgsExpression.quotedString', all(
         qgis_string_literal(text) == QgsExpression.quotedString(text) for text in samples),
@@ -1052,8 +1052,8 @@ def coverage_target_centroids():
     from qgis.PyQt.QtGui import QIcon
     from qgis.PyQt.QtWidgets import QCheckBox, QWidget
     from filter_mate.adapters.qgis.coverage_layers.target_appliers import VectorTargetJob
-    from filter_mate.core.domain.cross_filter import CrossFilterRequest, TargetSpec
-    from filter_mate.core.domain.layer_kind import LayerKind
+    from filter_mate.filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
+    from filter_mate.filtermate_core.domain.layer_kind import LayerKind
     from filter_mate.ui.controllers.centroid_targets_sync import CentroidTargetsSync
     from filter_mate.ui.controllers.coverage_mode_controller import CoverageModeController
     from filter_mate.ui.widgets.custom_widgets import CENTROID_ROLE, QgsCheckableComboBoxLayer

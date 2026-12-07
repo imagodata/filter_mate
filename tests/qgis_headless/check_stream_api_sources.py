@@ -43,7 +43,7 @@ sys.modules["filter_mate"] = package
 from filter_mate.adapters.public_api import operations  # noqa: E402
 from filter_mate.adapters.qgis import remote_materializer  # noqa: E402
 from filter_mate.adapters.qgis.coverage_layers import cache  # noqa: E402
-from filter_mate.core.domain.materialization import MaterializationLimits  # noqa: E402
+from filter_mate.filtermate_core.domain.materialization import MaterializationLimits  # noqa: E402
 from stream_vector_fixture import VectorService  # noqa: E402
 
 cache.set_cache_root(tempfile.mkdtemp(prefix="fm_api_sources_"))

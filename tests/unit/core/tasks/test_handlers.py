@@ -140,7 +140,7 @@ class TestCleanupHandler:
             create=True,
         ):
             with patch.dict('sys.modules', {
-                'adapters.backends.postgresql.mv_reference_tracker': MagicMock(
+                'filtermate_core.sql.postgresql.mv_reference_tracker': MagicMock(
                     get_mv_reference_tracker=MagicMock(return_value=mock_tracker)
                 )
             }):
@@ -161,7 +161,7 @@ class TestCleanupHandler:
         from pathlib import Path
         spec = importlib.util.spec_from_file_location(
             "fm_test_tracker_for_cleanup",
-            Path(__file__).resolve().parents[4] / "adapters" / "backends" / "postgresql" / "mv_reference_tracker.py")
+            Path(__file__).resolve().parents[4] / "filtermate_core" / "sql" / "postgresql" / "mv_reference_tracker.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module.MVReferenceTracker()
@@ -170,8 +170,8 @@ class TestCleanupHandler:
         connexion = connexion or MagicMock()
         stub = MagicMock(get_mv_reference_tracker=MagicMock(return_value=tracker))
         with patch.dict('sys.modules', {
-            'adapters.backends.postgresql.mv_reference_tracker': stub,
-            'filter_mate.adapters.backends.postgresql.mv_reference_tracker': stub,
+            'filtermate_core.sql.postgresql.mv_reference_tracker': stub,
+            'filter_mate.filtermate_core.sql.postgresql.mv_reference_tracker': stub,
         }):
             dropped = self.handler.drop_task_materialized_views(
                 set(names), layer_ids, in_use_fn=lambda name: name in in_use,

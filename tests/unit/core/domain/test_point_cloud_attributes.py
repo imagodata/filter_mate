@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Tests for core.domain.point_cloud_attributes: the attribute registry and the
+Tests for filtermate_core.domain.point_cloud_attributes: the attribute registry and the
 chained attribute conditions of the point cloud EXPLORING panel.
 
 PURE PYTHON tests -- no QGIS dependency. Expressions are checked character
@@ -11,8 +11,8 @@ import inspect
 
 import pytest
 
-import core.domain.point_cloud_attributes as attributes_module
-from core.domain.point_cloud_attributes import (
+import filtermate_core.domain.point_cloud_attributes as attributes_module
+from filtermate_core.domain.point_cloud_attributes import (
     FALLBACK_CONDITION_ATTRIBUTES,
     KNOWN_ATTRIBUTES,
     PointCloudAttribute,
@@ -28,7 +28,7 @@ from core.domain.point_cloud_attributes import (
     parse_conditions,
     quote_attribute,
 )
-from core.domain.point_cloud_filter_criteria import AttributeRange, PointCloudFilterCriteria
+from filtermate_core.domain.point_cloud_filter_criteria import AttributeRange, PointCloudFilterCriteria
 
 pytestmark = pytest.mark.unit
 

@@ -585,7 +585,10 @@ def _mark_icon():
 
 def _was_a_stream(layer) -> bool:
     """A layer whose record names a service (its copy is found again just after it is added)."""
-    from ...core.domain.stream_copy import PROPERTY, copy_kind, LocalCopy
+    try:
+        from ...filtermate_core.domain.stream_copy import PROPERTY, copy_kind, LocalCopy
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.stream_copy import PROPERTY, copy_kind, LocalCopy
     try:
         record = LocalCopy.from_json(layer.customProperty(PROPERTY))
     except RuntimeError:

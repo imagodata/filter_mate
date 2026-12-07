@@ -14,7 +14,7 @@ import logging
 from typing import Optional, List, Any
 
 # HEXAGONAL MIGRATION Removed unused QgsGeometry import
-# Use adapters from core.ports.qgis_port when needed
+# Use adapters from filtermate_core.ports.qgis_port when needed
 
 # Import infrastructure cache
 from ....infrastructure.cache import SourceGeometryCache

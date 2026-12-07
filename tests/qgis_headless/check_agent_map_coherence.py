@@ -351,7 +351,7 @@ def check_position_and_summary(work):
     from filter_mate.adapters.public_api import layer_tree, map_coherence as adapter, project_control
     from filter_mate.core.agent.messages import ToolCallPart
     from filter_mate.core.agent.project_summary import LAYERS_HEADER, project_changes, project_state, project_summary
-    from filter_mate.core.domain.layer_kind import LayerKind
+    from filter_mate.filtermate_core.domain.layer_kind import LayerKind
     from filter_mate.adapters.public_api.operations import layer_kind
     project = QgsProject.instance()
     project.removeAllMapLayers()

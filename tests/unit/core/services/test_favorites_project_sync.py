@@ -288,7 +288,7 @@ def test_an_import_while_nothing_can_be_bound_writes_nothing(tmp_path):
 
 def test_the_manager_refuses_a_favorite_with_no_project():
     """FavoritesManager: no row without a project (before, the NOT NULL constraint refused it, by luck)."""
-    from core.domain.exceptions import FavoritesNotInitialized
+    from filtermate_core.domain.exceptions import FavoritesNotInitialized
     manager = FavoritesManager()
     manager._initialized = True
     with pytest.raises(FavoritesNotInitialized):

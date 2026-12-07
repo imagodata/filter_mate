@@ -649,7 +649,7 @@ def get_feedback_adapter() -> IFeedback:
 """
 Example Usage in Core Domain:
 
-    from core.ports.qgis_port import (
+    from filtermate_core.ports.qgis_port import (
         get_layer_repository,
         get_qgis_factory,
         get_feedback_adapter,
@@ -679,7 +679,7 @@ Example Usage in Core Domain:
 
 Adapter Implementation (in adapters/qgis/):
 
-    from core.ports.qgis_port import IVectorLayer, GeometryType
+    from filtermate_core.ports.qgis_port import IVectorLayer, GeometryType
     from qgis.core import QgsVectorLayer, QgsWkbTypes
 
     class QGISVectorLayerAdapter(IVectorLayer):

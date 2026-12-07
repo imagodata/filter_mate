@@ -97,7 +97,7 @@ class CleanupHandler:
                 return
 
             # Import reference tracker
-            from ...adapters.backends.postgresql.mv_reference_tracker import get_mv_reference_tracker
+            from ...filtermate_core.sql.postgresql.mv_reference_tracker import get_mv_reference_tracker
 
             # Collect layer IDs
             layer_ids = []
@@ -188,7 +188,10 @@ class CleanupHandler:
         Returns:
             The views dropped.
         """
-        from ...adapters.backends.postgresql.mv_reference_tracker import get_mv_reference_tracker
+        try:
+            from ...filtermate_core.sql.postgresql.mv_reference_tracker import get_mv_reference_tracker
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.sql.postgresql.mv_reference_tracker import get_mv_reference_tracker
         tracker = get_mv_reference_tracker()
         droppable = []
         for mv_name in sorted(mv_names or ()):

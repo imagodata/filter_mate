@@ -48,7 +48,7 @@ from filter_mate.adapters.qgis.remote_materializer import (  # noqa: E402
 )
 from filter_mate.adapters.backends.ogr.expression_builder import OGRExpressionBuilder  # noqa: E402
 from filter_mate.adapters.backends.ogr.filter_executor import copy_remote_source  # noqa: E402
-from filter_mate.core.domain.materialization import MaterializationLimits  # noqa: E402
+from filter_mate.filtermate_core.domain.materialization import MaterializationLimits  # noqa: E402
 
 network_requests = []
 QgsNetworkAccessManager.instance().requestAboutToBeCreated[QgsNetworkRequestParameters].connect(
@@ -549,7 +549,7 @@ def local_http(task):
               not empty.complete and not empty.keys and empty.reason == "unverified_filter", repr(empty))
         from filter_mate.adapters.qgis.server_filter_translation import prepare_server_subset, translate
         from filter_mate.adapters.qgis.remote_materializer import materialize_translation
-        from filter_mate.core.filter.server_dialect import TranslationStatus
+        from filter_mate.filtermate_core.filter.server_dialect import TranslationStatus
 
         expression = '"id" >= 1 AND abs("id") < 3'
         translation = translate(expression, 'wfs', layer.fields())

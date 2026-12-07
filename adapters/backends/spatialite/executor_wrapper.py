@@ -8,10 +8,16 @@ Delegates to existing SpatialiteBackend to avoid breaking changes.
 import logging
 from typing import Any, Dict, List, Optional, Tuple, Callable
 
-from ....core.ports.filter_executor_port import (
-    FilterExecutorPort,
-    FilterExecutionResult,
-)
+try:
+    from ....filtermate_core.ports.filter_executor_port import (
+        FilterExecutorPort,
+        FilterExecutionResult,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.filter_executor_port import (
+        FilterExecutorPort,
+        FilterExecutionResult,
+    )
 from .backend import SpatialiteBackend
 from .filter_executor import (
     prepare_spatialite_source_geom,

@@ -5,7 +5,7 @@ used to import ``iface`` directly at module level. This adapter provides the
 QGIS-side implementation so the domain only depends on the abstract port.
 
 The adapter is wired in :meth:`FilterMate.__init__` via
-:func:`core.ports.qgis_port.set_feedback_adapter`.
+:func:`filtermate_core.ports.qgis_port.set_feedback_adapter`.
 """
 from __future__ import annotations
 
@@ -14,7 +14,10 @@ import logging
 from qgis.core import Qgis
 from qgis.utils import iface
 
-from ...core.ports.qgis_port import IFeedback, MessageLevel
+try:
+    from ...filtermate_core.ports.qgis_port import IFeedback, MessageLevel
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import IFeedback, MessageLevel
 
 logger = logging.getLogger("filter_mate")
 

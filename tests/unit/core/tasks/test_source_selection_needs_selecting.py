@@ -36,9 +36,9 @@ def _restore():
 @pytest.fixture(autouse=True)
 def local_source(monkeypatch):
     """The source is a local layer: its FIDs are stable."""
-    capability = types.ModuleType("core.domain.source_capability")
+    capability = types.ModuleType("filtermate_core.domain.source_capability")
     capability.classify_layer = lambda layer: types.SimpleNamespace(requires_server_translation=False)
-    monkeypatch.setitem(sys.modules, "core.domain.source_capability", capability)
+    monkeypatch.setitem(sys.modules, "filtermate_core.domain.source_capability", capability)
 
 
 def _task(task_section, exploring=None):

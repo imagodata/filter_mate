@@ -21,7 +21,10 @@ from dataclasses import dataclass
 from qgis.core import QgsFeature
 
 # FIX 2026-01-18: Import get_qgis_factory for hexagonal expression handling
-from ..ports.qgis_port import get_qgis_factory
+try:
+    from ...filtermate_core.ports.qgis_port import get_qgis_factory
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import get_qgis_factory
 
 try:
     from ...filtermate_core.domain.layer_facts import name_of

@@ -24,15 +24,26 @@ from qgis.core import (
     QgsProject,
 )
 
-from ...core.ports.filter_optimizer import (
-    IFilterOptimizer,
-    ISelectivityEstimator,
-    FilterStrategy,
-    FilterPlan,
-    FilterStep,
-    LayerStatistics,
-    PlanBuilderConfig,
-)
+try:
+    from ...filtermate_core.ports.filter_optimizer import (
+        IFilterOptimizer,
+        ISelectivityEstimator,
+        FilterStrategy,
+        FilterPlan,
+        FilterStep,
+        LayerStatistics,
+        PlanBuilderConfig,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.filter_optimizer import (
+        IFilterOptimizer,
+        ISelectivityEstimator,
+        FilterStrategy,
+        FilterPlan,
+        FilterStep,
+        LayerStatistics,
+        PlanBuilderConfig,
+    )
 
 # Singleton instances
 _optimizer_instance: Optional["QgisFilterOptimizer"] = None
@@ -627,7 +638,10 @@ class SpatialiteQueryBuilder:
             where_clauses.append(bbox_filter.strip())
 
         # Exact spatial predicate
-        from ...core.domain.filter_options import sql_predicate_call
+        try:
+            from ...filtermate_core.domain.filter_options import sql_predicate_call
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.filter_options import sql_predicate_call
         spatial_filter = sql_predicate_call(spatial_predicate, f'"{geom_column}"', geom_expr, 'spatialite')
         where_clauses.append(spatial_filter)
 

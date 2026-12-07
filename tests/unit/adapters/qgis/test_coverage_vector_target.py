@@ -28,8 +28,8 @@ appliers = fk.load("target_appliers")
 geometry_tools = fk.load("geometry_tools")
 source_jobs = fk.load("source_jobs")
 task_module = fk.load("cross_filter_task")
-domain = fk.load("core.domain.cross_filter")
-LayerKind = fk.load("core.domain.layer_kind").LayerKind
+domain = fk.load("filtermate_core.domain.cross_filter")
+LayerKind = fk.load("filtermate_core.domain.layer_kind").LayerKind
 
 ZONES = {
     1: ('east_a', (700, 400, 800, 500)),
@@ -624,12 +624,12 @@ class _Remote:
 @pytest.fixture
 def remote(monkeypatch):
     """The lot B modules the web service targets call (materializer, the dock's messages)."""
-    stand_in = _Remote(fk.load('core.domain.materialization').MaterializationOutcome)
+    stand_in = _Remote(fk.load('filtermate_core.domain.materialization').MaterializationOutcome)
     module = types.ModuleType(f'{fk.PACKAGE}.adapters.qgis.remote_materializer')
     for name in ('_snapshot', 'unfiltered_snapshot', 'materialization_limits', 'materialize', 'mark_partial_result'):
         setattr(module, name, getattr(stand_in, name))
     # 2026-11-15: the longest address sent to a service (its default) and a QGIS that checks what a service answers
-    module.request_bytes_limit = lambda params=None: fk.load('core.domain.source_capability').REMOTE_REQUEST_BYTES
+    module.request_bytes_limit = lambda params=None: fk.load('filtermate_core.domain.source_capability').REMOTE_REQUEST_BYTES
     module.supports_reply_validation = lambda: True
     module.mark_extent_result = lambda layer, extent: stand_in.extents.append(extent)
     monkeypatch.setitem(sys.modules, module.__name__, module)

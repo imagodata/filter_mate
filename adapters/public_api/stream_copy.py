@@ -85,7 +85,10 @@ def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None, serve
     """
     from ...adapters.qgis import stream_copy
     from ...core.agent import work_area as rules
-    from ...core.domain.source_capability import split_extent_subset
+    try:
+        from ...filtermate_core.domain.source_capability import split_extent_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import split_extent_subset
     from .work_area import resolve
     given = bool((extent_wkt or '').strip()) or rules.parse_area(area)[0] != 'empty'
     clip = None
@@ -192,7 +195,10 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
     # 2026-11-29 (audit P7): the chat waits for its service the time the chat allows, not the 600 s of the dock (two
     # copies of 600 s, one of 1,117 s in a day), and Stop hands the hand back at once. A copy in pieces: that time for
     # each piece it needs, never more than the bound of the dock (2026-11-30).
-    from ...core.domain import stream_copy as copy_rules
+    try:
+        from ...filtermate_core.domain import stream_copy as copy_rules
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain import stream_copy as copy_rules
     chat = (copy_rules.pieces_seconds(plan.pieces_total, plan.limits.auto_features, plan.limits.chat_seconds,
                                       plan.limits.timeout_seconds) if plan.pieces_total else plan.limits.chat_seconds)
     plan.limits = replace(plan.limits, timeout_seconds=min(plan.limits.timeout_seconds, chat))
@@ -283,7 +289,10 @@ def _count_before_copying(layer, plan) -> None:
     if plan.kind != 'features' or plan.area is None:
         return
     from ...adapters.qgis import service_area
-    from ...core.domain import stream_copy as copy_rules
+    try:
+        from ...filtermate_core.domain import stream_copy as copy_rules
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain import stream_copy as copy_rules
     # What the copy reads: the whole area, or what the filter of the layer keeps when the server applies it.
     counted = service_area.count(layer, plan.area, filtered=plan.server_filter)
     if counted.reason == 'canceled':  # Stop while the server was asked: nothing is copied

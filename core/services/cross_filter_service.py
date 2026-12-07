@@ -16,9 +16,14 @@ import time
 import weakref
 from typing import Callable, Iterable, List, Optional
 
-from ..domain.cross_filter import CrossFilterOutcome, CrossFilterRequest
-from ..domain.filter_state import CrossOperation, CrossOperationHistory
-from ..domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.cross_filter import CrossFilterOutcome, CrossFilterRequest
+    from ...filtermate_core.domain.filter_state import CrossOperation, CrossOperationHistory
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import CrossFilterOutcome, CrossFilterRequest
+    from filtermate_core.domain.filter_state import CrossOperation, CrossOperationHistory
+    from filtermate_core.domain.layer_kind import LayerKind
 
 logger = logging.getLogger(__name__)
 
@@ -228,7 +233,10 @@ def replay_project_filters(service: Optional['CrossFilterService'] = None, synch
     """
     from ...adapters.qgis.coverage_layers.snapshots import pending_replays, registry
     from ...adapters.qgis.coverage_layers.source_jobs import FixedGeometrySourceJob
-    from ..domain.cross_filter import CrossFilterRequest, TargetSpec
+    try:
+        from ...filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
     service = service or get_cross_filter_service()
     registry().install()
     queued = 0

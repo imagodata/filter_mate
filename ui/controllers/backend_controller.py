@@ -89,12 +89,12 @@ BACKEND_STYLES = {
 
 
 def _source_capability(layer):
-    """core.domain.source_capability of ``layer`` (cached by the QGIS probe in the plugin)."""
+    """filtermate_core.domain.source_capability of ``layer`` (cached by the QGIS probe in the plugin)."""
     try:
         from ...adapters.qgis.source_capability_probe import capability_for_layer
     except ImportError:  # loaded outside the plugin package (unit tests)
         try:
-            from core.domain.source_capability import classify_layer as capability_for_layer
+            from filtermate_core.domain.source_capability import classify_layer as capability_for_layer
         except ImportError:
             return None
     try:

@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from core.filter import sql_quotes
+from filtermate_core.filter import sql_quotes
 
 _ROOT = pathlib.Path(__file__).resolve().parents[3]
 _NAME = 'filter_mate.adapters.task_builder'
@@ -28,7 +28,7 @@ def builder(monkeypatch):
             stub = types.ModuleType(package)
             stub.__path__ = [str(path)]
             monkeypatch.setitem(sys.modules, package, stub)
-    monkeypatch.setitem(sys.modules, 'filter_mate.core.filter.sql_quotes', sql_quotes)
+    monkeypatch.setitem(sys.modules, 'filter_mate.filtermate_core.filter.sql_quotes', sql_quotes)
     spec = importlib.util.spec_from_file_location(_NAME, _ROOT / 'adapters' / 'task_builder.py')
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, _NAME, module)

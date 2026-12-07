@@ -8,7 +8,7 @@ enabling both fine-grained and broad exception handling.
 
 Usage::
 
-    from core.domain.exceptions import BackendError, PostgreSQLError
+    from filtermate_core.domain.exceptions import BackendError, PostgreSQLError
 
     try:
         execute_query(...)

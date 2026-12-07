@@ -3,7 +3,7 @@
 QGIS Expression Adapter - Concrete Implementation of IExpression
 
 Wraps QgsExpression to implement the abstract IExpression interface
-from core.ports.qgis_port, enabling hexagonal architecture.
+from filtermate_core.ports.qgis_port, enabling hexagonal architecture.
 
 Author: FilterMate Team
 Version: 4.1.0 (January 2026)
@@ -13,7 +13,10 @@ License: GNU GPL v2+
 from typing import Optional, List, Dict, Any, Tuple
 from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsVectorLayer
 
-from ...core.ports.qgis_port import IExpression
+try:
+    from ...filtermate_core.ports.qgis_port import IExpression
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import IExpression
 
 
 class QGISExpressionAdapter(IExpression):

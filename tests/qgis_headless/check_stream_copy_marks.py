@@ -126,7 +126,7 @@ def write_gpkg(path):
 def copied_layers(folder):
     """A web map of tiles on its GeoTIFF (through switch_to_copy) and a WFS on its GeoPackage (its record)."""
     from filter_mate.adapters.qgis import stream_copy
-    from filter_mate.core.domain import stream_copy as rules
+    from filter_mate.filtermate_core.domain import stream_copy as rules
     project = QgsProject.instance()
     tif = os.path.join(folder, 'tuiles_copie.tif')
     write_tif(tif)

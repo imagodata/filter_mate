@@ -8,9 +8,9 @@ parentheses inside values and squeezed their spaces. Dropping an operand is
 only exact when it is the same condition as one already kept in the same AND
 chain (``X AND X`` is ``X``).
 
-Module tested: core.filter.expression_sanitizer
+Module tested: filtermate_core.filter.expression_sanitizer
 """
-from core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+from filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
 
 
 def test_different_lists_on_the_same_field_are_both_kept():

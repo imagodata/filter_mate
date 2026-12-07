@@ -846,7 +846,7 @@ def sanitize_subset_string(subset_string: str, logger=None) -> str:
     """
     Remove non-boolean display expressions and fix type casting issues in subset string.
 
-    CONSOLIDATED v4.1: Delegates to core.filter.expression_sanitizer for DRY compliance.
+    CONSOLIDATED v4.1: Delegates to filtermate_core.filter.expression_sanitizer for DRY compliance.
     Wrapper maintained for backward compatibility with logger parameter.
 
     Args:

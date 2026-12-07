@@ -56,7 +56,7 @@ def test_vertex_budget_refuses_instead_of_changing_geometry():
 
 def test_tile_snapshot_style_is_part_of_history():
     root = _PATH.parents[3]
-    spec = importlib.util.spec_from_file_location('fm_tile_snapshot_test', root / 'core/domain/filter_state.py')
+    spec = importlib.util.spec_from_file_location('fm_tile_snapshot_test', root / 'filtermate_core/domain/filter_state.py')
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -70,7 +70,7 @@ def _snapshots():
     spec = importlib.util.spec_from_file_location('fm_tile_fakes', pathlib.Path(__file__).with_name('coverage_fakes.py'))
     fake = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fake)
-    return fake.load('snapshots'), fake.load('core.domain.filter_state').LayerSnapshot
+    return fake.load('snapshots'), fake.load('filtermate_core.domain.filter_state').LayerSnapshot
 
 
 def test_portable_tile_favorite_drops_connection_credentials():

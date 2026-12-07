@@ -275,7 +275,10 @@ class InitializationHandler:
                 - has_buffer, buffer_value, buffer_expression
                 - buffer_type, buffer_segments
         """
-        from ..services.source_subset_buffer_builder import build_source_subset_buffer_config
+        try:
+            from ...filtermate_core.services.source_subset_buffer_builder import build_source_subset_buffer_config
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.services.source_subset_buffer_builder import build_source_subset_buffer_config
 
         config = build_source_subset_buffer_config(
             task_parameters=task_parameters,

@@ -430,7 +430,7 @@ def test_fork_binds_the_project_on_screen_or_refuses():
 
 
 def test_fork_refused_by_the_manager_is_a_failure_not_an_error_dialog():
-    from core.domain.exceptions import FavoritesNotInitialized
+    from filtermate_core.domain.exceptions import FavoritesNotInitialized
     from extensions.favorites_sharing.services.fork import FavoritesForkService
     service = MagicMock()
     service._bound_for_writing.return_value = True

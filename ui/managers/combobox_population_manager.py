@@ -24,7 +24,10 @@ from typing import TYPE_CHECKING
 
 from qgis.PyQt.QtCore import QCoreApplication
 
-from ...core.domain.filter_options import BUFFER_TYPES, PREDICATE_LABELS
+try:
+    from ...filtermate_core.domain.filter_options import BUFFER_TYPES, PREDICATE_LABELS
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import BUFFER_TYPES, PREDICATE_LABELS
 from ...infrastructure.signal_utils import SignalBlocker
 
 if TYPE_CHECKING:
