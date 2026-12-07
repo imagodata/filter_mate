@@ -20,6 +20,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ...filter_combine import combined, current_filter
+from ...raster_selection import check_segments_selection
 from ...accessors import (
     CrossFilterResult,
     FilteredLayer,
@@ -245,24 +246,6 @@ def redo_filter(request: Request) -> HistoryStepResponse:
 
 _PREDICATES = ("Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within", "Cross")
 _OPERATORS = ("AND", "OR", "AND NOT")
-
-
-def check_segments_selection(segments, minimum, maximum, classes, expression, derivative, dock_objects=False) -> None:
-    """Segments are polygons and a selection of their own (shared by the REST and MCP models).
-
-    ``dock_objects`` stands for the objects drawn in the dock: the same selection, read in QGIS.
-
-    Raises:
-        ValueError: For a segment that is no polygon WKT, or objects mixed with a pixel selection or given twice.
-    """
-    for item in segments:
-        if not item.strip().upper().startswith(("POLYGON", "MULTIPOLYGON")):
-            raise ValueError(f"a segment must be a POLYGON or MULTIPOLYGON WKT, got {item.strip()[:30]!r}")
-    if dock_objects and segments:
-        raise ValueError("give either segments or dock_objects, not both")
-    if minimum is not None or maximum is not None or classes or (expression or "").strip() or derivative != "value":
-        what = "dock_objects" if dock_objects else "segments"
-        raise ValueError(f"{what} are a selection of their own: leave the range, classes, expression and derivative unset")
 
 
 class RasterSelectionBody(BaseModel):

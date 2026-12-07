@@ -27,6 +27,7 @@ except ImportError:  # mcp 1.x
 from mcp.types import ToolAnnotations
 
 from ..layer_listing import DEFAULT_LIMIT, MAX_LIMIT, select_layers, short_filter
+from ..raster_selection import check_segments_selection
 from .rest_client import FilterMateAPIError, FilterMateClient, quote_segment
 from .settings import ConfigError, parse_settings
 
@@ -126,7 +127,6 @@ class RasterSelection(BaseModel):
     @model_validator(mode="after")
     def _check_segments(self) -> "RasterSelection":
         if self.segments or self.dock_objects:
-            from ..server.routers.filters import check_segments_selection
             check_segments_selection(self.segments, self.minimum, self.maximum, self.classes, self.expression,
                                      self.derivative, self.dock_objects)
         return self
