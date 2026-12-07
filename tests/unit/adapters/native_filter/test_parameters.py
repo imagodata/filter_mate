@@ -97,3 +97,93 @@ def test_filtering_none_keeps_the_live_sections():
     assert result["task"]["config_data"] is config
     assert "forced_backends" not in result
     assert "task" not in entry
+
+
+# --- a filter built without the dock (native_filter_parameters) ------------------------------------------------
+
+class _Source:
+    def __init__(self, subset=""):
+        self._subset = subset
+
+    def id(self):
+        return "s"
+
+    def subsetString(self):
+        return self._subset
+
+
+def _settings():
+    """FILTERING settings, the secondary ones (centroids, buffer by expression, simplification) included."""
+    return {"has_layers_to_filter": True, "layers_to_filter": ["t"], "has_geometric_predicates": True,
+            "geometric_predicates": ["Intersect", "BBOX"], "has_buffer_value": True, "buffer_value": 200.0,
+            "has_combine_operator": True, "source_layer_combine_operator": "AND",
+            "other_layers_combine_operator": "AND", "use_centroids_source_layer": True,
+            "use_centroids_distant_layers": False, "centroid_layers": ["t"], "buffer_value_property": True,
+            "buffer_value_expression": '"width" * 2', "simplify_tolerance": 2.0}
+
+
+def _project_layers(filtering):
+    return {"s": {"infos": {"layer_id": "s", "layer_name": "s", "is_already_subset": False},
+                  "exploring": {"is_selecting": True}, "filtering": dict(filtering)},
+            "t": {"infos": {"layer_id": "t", "layer_name": "t"}, "exploring": {}, "filtering": {}}}
+
+
+@pytest.fixture
+def entry(monkeypatch):
+    module = _load()
+    asked = []
+
+    def targets(source_layer, layer_ids, project_layers, project):
+        asked.append(list(layer_ids))
+        return [dict(project_layers[layer_id]["infos"]) for layer_id in layer_ids]
+
+    monkeypatch.setattr(module, "_targets", targets)
+    module.asked = asked
+    return module
+
+
+def _choice(module, features=None):
+    from types import SimpleNamespace
+    return SimpleNamespace(features=features or [_Feature(3)], expression='"code" IN (3)', empty=False, refusal=None)
+
+
+def test_entry_parameters_equal_the_dock_parameters(entry):
+    settings = _settings()
+    common = dict(options={"LAYERS": {}}, session_id="session", db_file_path="/db", project_uuid="uuid")
+    dock_layers, features = _project_layers(settings), [_Feature(3)]
+    dock = entry.build_filter_task_parameters(
+        dock_layers["s"], entry.task_section(features, '"code" IN (3)', [{"layer_id": "t", "layer_name": "t"}],
+                                             is_selecting=False, forced_backends={}, **common),
+        config_data={"APP": {}}, skip_source_filter=False, forced_backends={})
+    other = _project_layers({"layers_to_filter": [], "geometric_predicates": ["Disjoint"], "buffer_value": 0.0})
+    built = entry.native_filter_parameters(_Source('"x" = 1'), _choice(entry, features), settings, project_layers=other,
+                                           project=None, config_data={"APP": {}}, forced_backends={}, **common)
+    assert built["filtering"] == dict(other["s"]["filtering"], **settings) == dock["filtering"]
+    assert built["task"] == dock["task"]
+    assert dict(built["infos"], is_already_subset=False) == dock["infos"]
+    assert built["infos"]["is_already_subset"] is True
+    assert built["forced_backends"] == {}
+    assert entry.asked == [["t"]]
+
+
+def test_entry_writes_nothing(entry):
+    project_layers = _project_layers({"buffer_value": 0.0})
+    before = copy.deepcopy(project_layers)
+    entry.native_filter_parameters(_Source(), _choice(entry), _settings(), project_layers=project_layers,
+                                   project=None, config_data={}, options={})
+    assert project_layers == before
+
+
+@pytest.mark.parametrize("empty, refusal", [(True, None), (False, "keeps_nothing")])
+def test_entry_refuses_an_empty_or_refused_choice(entry, empty, refusal):
+    from types import SimpleNamespace
+    reading = SimpleNamespace(features=[], expression="", empty=empty, refusal=refusal)
+    with pytest.raises(ValueError):
+        entry.native_filter_parameters(_Source(), reading, _settings(), project_layers=_project_layers({}),
+                                       project=None, config_data={}, options={})
+
+
+def test_entry_refuses_a_source_out_of_the_project_layers(entry):
+    with pytest.raises(ValueError):
+        entry.native_filter_parameters(_Source(), _choice(entry), _settings(), project_layers={}, project=None,
+                                       config_data={}, options={})

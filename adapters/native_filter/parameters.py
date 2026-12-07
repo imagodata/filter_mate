@@ -139,3 +139,70 @@ def build_filter_task_parameters(
     if forced_backends is not None:
         parameters["forced_backends"] = forced_backends
     return parameters
+
+
+def _targets(source_layer, layer_ids: Sequence[str], project_layers: Mapping, project) -> List[Dict[str, Any]]:
+    """The validated ``infos`` of the targets, auto-filled in copies only (LayerFilterBuilder, nothing written)."""
+    try:
+        from ...core.services.filter_config_builder import LayerFilterBuilder, LayerFilterConfig
+    except (ImportError, ValueError):  # loaded on its own, with the plugin root on the path
+        from core.services.filter_config_builder import LayerFilterBuilder, LayerFilterConfig
+    builder = LayerFilterBuilder(project_layers, project, LayerFilterConfig(update_project_layers=False))
+    return builder.build_layers_to_filter(source_layer, layer_ids=list(layer_ids))
+
+
+def native_filter_parameters(
+    source_layer,
+    choice,
+    filtering: Mapping,
+    *,
+    project_layers: Mapping,
+    project,
+    config_data: Any,
+    options: Mapping,
+    session_id: str = "",
+    db_file_path: str = "",
+    project_uuid: str = "",
+    forced_backends: Optional[Mapping] = None,
+) -> Dict[str, Any]:
+    """The parameters of a native filter built without the dock: no current layer, no widget, nothing written.
+
+    The source is filtered on the features of the choice, then the targets of ``filtering`` by its predicates and
+    buffer, each combined with the filter the layer has now (FILTERING's rule). Never the « every feature of the
+    source » states of FILTERING: an empty choice is not a filter.
+
+    Args:
+        source_layer: The source layer (in ``project_layers``).
+        choice: A ChoiceReading (adapters/native_filter/choice.read_choice): its features and expression.
+        filtering: The settings, in the form PROJECT_LAYERS keeps for FILTERING (``layers_to_filter``,
+            ``geometric_predicates``, buffer, combine operators and their ``has_*``; centroids, buffer by expression
+            and ``simplify_tolerance`` too).
+        project_layers: PROJECT_LAYERS (read only).
+        project: The QgsProject of the layers.
+        config_data: The configuration of the plugin.
+        options: The OPTIONS of the project.
+        session_id: Session of the materialized views of this client.
+        db_file_path: The FilterMate database of the project.
+        project_uuid: The project id.
+        forced_backends: The backends forced by layer id.
+
+    Returns:
+        The parameters FilterEngineTask receives.
+
+    Raises:
+        ValueError: The source is not in PROJECT_LAYERS, or the choice is empty or refused.
+    """
+    layer_id = source_layer.id()
+    if layer_id not in project_layers:
+        raise ValueError(f"Layer {layer_id} is not in PROJECT_LAYERS")
+    if getattr(choice, "refusal", None):
+        raise ValueError(f"Choice refused: {choice.refusal}")
+    if getattr(choice, "empty", False) or not (choice.features or choice.expression):
+        raise ValueError("Empty choice: nothing to filter by")
+    layers = _targets(source_layer, filtering.get("layers_to_filter") or [], project_layers, project)
+    task = task_section(choice.features, choice.expression, layers, is_selecting=False, options=options,
+                        session_id=session_id, db_file_path=db_file_path, project_uuid=project_uuid,
+                        forced_backends=forced_backends)
+    return build_filter_task_parameters(
+        project_layers[layer_id], task, config_data=config_data, skip_source_filter=False,
+        forced_backends=forced_backends, filtering=filtering, source_subset=source_layer.subsetString() or "")
