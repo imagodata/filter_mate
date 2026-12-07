@@ -140,8 +140,10 @@ from ...adapters.repositories.history_repository import (
 )
 
 try:
+    from ...filtermate_core.domain.filter_options import native_predicate_names
     from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import native_predicate_names
     from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of
 
 # EPIC-1 E13: Use BackendServices facade for all adapter imports
@@ -425,28 +427,9 @@ class FilterEngineTask(QgsTask):
         self.current_predicates = {}
         self.outputs = {}
         self.message = None
-        # Initialize with standard spatial predicates mapping user-friendly names to SQL functions
-        # FIXED: Updated to include standard predicate names used in UI
-        self.predicates = {
-            "Intersect": "ST_Intersects",
-            "intersects": "ST_Intersects",
-            "Contain": "ST_Contains",
-            "contains": "ST_Contains",
-            "Disjoint": "ST_Disjoint",
-            "disjoint": "ST_Disjoint",
-            "Equal": "ST_Equals",
-            "equals": "ST_Equals",
-            "Touch": "ST_Touches",
-            "touches": "ST_Touches",
-            "Overlap": "ST_Overlaps",
-            "overlaps": "ST_Overlaps",
-            "Are within": "ST_Within",
-            "within": "ST_Within",
-            "Cross": "ST_Crosses",
-            "crosses": "ST_Crosses",
-            "covers": "ST_Covers",
-            "coveredby": "ST_CoveredBy"
-        }
+        # Every spelling of a spatial predicate (label of the UI, lower-case alias) and its name in
+        # the native engine: the catalog (core/domain/filter_options.py).
+        self.predicates = native_predicate_names()
         # Use QgsProject.instance() directly - always available in QGIS
         self.PROJECT = QgsProject.instance()
         self.current_materialized_view_schema = DEFAULT_TEMP_SCHEMA

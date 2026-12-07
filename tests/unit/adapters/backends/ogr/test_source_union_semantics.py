@@ -298,6 +298,8 @@ def qgis(monkeypatch):
         QgsFeatureRequest=_Request,
         QgsGeometry=_QgsGeometry,
         QgsVectorLayer=_Layer,
+        QgsRectangle=_Rect,
+        QgsSpatialIndex=_Index,
         QgsWkbTypes=wkb_types,
         QgsProject=types.SimpleNamespace(instance=lambda: types.SimpleNamespace(transformContext=lambda: "ctx")),
         QgsProviderRegistry=types.SimpleNamespace(instance=lambda: _Registry()),
@@ -669,6 +671,132 @@ def test_failed_union_falls_back_with_a_warning(qgis):
     builder = ogr_builder.OGRExpressionBuilder(task_params={})
     assert builder._source_geometry(_rivers(3)) is None
     assert any("each source feature is tested on its own" in w for w in builder.warnings)
+
+
+# ---------------------------------------------------------------------------
+# BBOX (2026-12-07): the box of the target meets the box of ONE source element,
+# after its buffer. Never the box of the union, which covers what lies between.
+# ---------------------------------------------------------------------------
+
+class _Rect:
+    """QgsRectangle: (xmin, ymin, xmax, ymax), or a copy."""
+
+    def __init__(self, *args):
+        self.box = tuple(args[0].box) if len(args) == 1 else tuple(float(value) for value in args)
+
+    def intersects(self, other):
+        a, b = self.box, other.box
+        return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+    def combineExtentWith(self, other):
+        a, b = self.box, other.box
+        self.box = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+
+    def __eq__(self, other):
+        return isinstance(other, _Rect) and self.box == other.box
+
+    def __repr__(self):
+        return f"_Rect{self.box}"
+
+
+class _Index:
+    """QgsSpatialIndex of boxes."""
+
+    def __init__(self):
+        self.boxes = {}
+
+    def addFeature(self, number, box):
+        self.boxes[number] = box
+        return True
+
+    def intersects(self, box):
+        return [number for number, known in self.boxes.items() if known.intersects(box)]
+
+
+class _BoxGeom(_Geom):
+    """A geometry known by its box (and by its name on the union path)."""
+
+    def __init__(self, name, *box):
+        super().__init__(name, POLYGON)
+        self._box = box
+
+    def isNull(self):
+        return False
+
+    def boundingBox(self):
+        return _Rect(*self._box)
+
+    def buffer(self, distance, segments, cap, join, miter):
+        x0, y0, x1, y1 = self._box
+        if x1 + distance < x0 - distance or y1 + distance < y0 - distance:
+            return _Geom(f"{self.name} eroded", POLYGON, empty=True)
+        return _BoxGeom(f"{self.name}{distance:+}", x0 - distance, y0 - distance, x1 + distance, y1 + distance)
+
+    def pointOnSurface(self):
+        x, y = (self._box[0] + self._box[2]) / 2, (self._box[1] + self._box[3]) / 2
+        return _BoxGeom(f"{self.name} point", x, y, x, y)
+
+
+# Two source squares far apart; the targets sit around the first one (the geometries of the cross engine's tests).
+SQUARES = [("square_a", 0, 0, 1, 1), ("square_b", 10, 0, 11, 1)]
+AROUND = {
+    1: ("triangle", 0.8, 0.8, 2, 2),              # its box meets the box of square_a (its shape does not)
+    2: ("touching_square", 1, 0, 2, 1),           # shares a side of square_a
+    3: ("between", 5, 0, 6, 1),                   # in the box of the union only
+    4: ("near_square", 2.6, -1.9, 2.9, -1.6),     # in the box of square_a buffered by 2
+}
+
+
+def _apply_boxes(qgis, predicates, **extra):
+    squares = _Layer("squares", [_Feature(i, _BoxGeom(*square)) for i, square in enumerate(SQUARES)], layer_id="squares")
+    builder, queue = _builder(qgis, rivers=squares)
+    target = _Layer("around", [_Feature(fid, _BoxGeom(*box)) for fid, box in AROUND.items()])
+    payload = dict({"predicates": predicates}, **extra)
+    assert builder.apply_filter(target, json.dumps(payload)) is True, builder.last_error
+    return queue.call_args.args[1], target
+
+
+def test_bbox_keeps_the_targets_whose_box_meets_the_box_of_one_element(qgis):
+    subset, target = _apply_boxes(qgis, ["BBOX"])
+    assert subset == "fid IN (1, 2)"
+    # No union of the source and no exact predicate: one request, on the window of the boxes, in the source CRS.
+    assert qgis.unions == [] and qgis.engines == []
+    qgis.processing.run.assert_not_called()
+    (request,) = target.requests
+    assert request.crs == "EPSG:2154" and request.rect == _Rect(0, 0, 11, 1)
+
+
+def test_bbox_uses_the_box_of_each_buffered_element(qgis):
+    assert _apply_boxes(qgis, ["BBOX"], buffer_value=2.0)[0] == "fid IN (1, 2, 4)"
+
+
+def test_bbox_of_elements_the_buffer_erased_keeps_nothing(qgis):
+    assert _apply_boxes(qgis, ["BBOX"], buffer_value=-0.6)[0] == "1 = 0"
+
+
+def test_bbox_tests_the_point_on_surface_of_the_targets_with_centroids(qgis):
+    # Boxes grown to 1.45: the point of the triangle (1.4, 1.4) is inside, the one of touching_square (1.5, 0.5) is not.
+    assert _apply_boxes(qgis, ["BBOX"], buffer_value=0.45)[0] == "fid IN (1, 2)"
+    assert _apply_boxes(qgis, ["BBOX"], buffer_value=0.45, use_centroids=True)[0] == "fid IN (1)"
+
+
+def test_bbox_or_another_predicate_keeps_what_either_keeps(qgis):
+    qgis.relations["between"] = {"intersects", "touches"}
+    subset, _ = _apply_boxes(qgis, ["BBOX", "ST_Touches"])
+    assert subset == "fid IN (1, 2, 3)"
+    assert len(qgis.unions) == 1  # the other predicate is tested against the union, as ever
+
+
+def test_bbox_with_disjoint_lists_what_either_keeps(qgis):
+    # Not the complement form (NOT the intersecting keys): BBOX keeps targets the union meets.
+    qgis.relations["touching_square"] = {"intersects"}
+    assert _apply_boxes(qgis, ["BBOX", "ST_Disjoint"])[0] == "fid IN (1, 2, 3, 4)"
+
+
+def test_the_processing_codes_come_from_the_catalog():
+    codes = ogr_builder.OGRExpressionBuilder.PREDICATE_CODES
+    assert codes["intersects"] == 0 and codes["within"] == 6 and codes["crosses"] == 7
+    assert "bbox" not in codes  # native:selectbylocation has no test of the boxes
 
 
 def test_covers_and_coveredby_codes_are_marked_as_approximations():

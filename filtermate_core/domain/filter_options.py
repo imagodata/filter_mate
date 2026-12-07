@@ -10,7 +10,7 @@ BBOX keeps a target whose bounding box meets the bounding box of at least one so
 buffer), never the box of their union.
 """
 from dataclasses import dataclass
-from typing import Optional, Tuple, Union
+from typing import Dict, Optional, Tuple, Union
 
 BBOX = "BBOX"
 
@@ -82,6 +82,16 @@ def predicate(value: Union[str, int]) -> Predicate:
     if found is None:
         raise ValueError(f"unknown predicate {value!r}, expected one of {', '.join(PREDICATE_LABELS)}")
     return found
+
+
+def native_predicate_names() -> Dict[str, str]:
+    """Every accepted spelling of a predicate (label, alias) and its name in the native engine."""
+    return {name: item.sql for item in PREDICATES for name in (item.label, *item.aliases)}
+
+
+def native_processing_codes() -> Dict[str, int]:
+    """The ``native:selectbylocation`` code of each native name that has one (BBOX has none)."""
+    return {item.sql: item.qgis_code for item in PREDICATES if item.qgis_code is not None}
 
 
 def sql_predicate_call(sql_name: str, target: str, source: str, dialect: str) -> str:

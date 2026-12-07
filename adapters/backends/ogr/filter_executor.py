@@ -24,8 +24,10 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Optional
 
 try:
+    from ....filtermate_core.domain.filter_options import BBOX, PREDICATES
     from ....filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import BBOX, PREDICATES
     from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.OGR.FilterExecutor')
@@ -1288,6 +1290,13 @@ def apply_remote_spatial_filter(builder, layer, source, names, buffer_value, buf
             'coveredby': lambda geometry: _de9im_any(engine.relate(geometry), COVERS_PATTERNS),
         }
         predicates = ['intersects'] if complement else names
+        if BBOX.lower() in predicates:
+            # The box of ONE source element after its buffer, never the box of the union (read in
+            # the source CRS, as the geometries tested below).
+            boxes = builder._source_boxes(source, buffer_value, buffer_expression)
+            if boxes is None:
+                return refuse('invalid_geometry')
+            tests[BBOX.lower()] = lambda geometry: any(box.intersects(geometry.boundingBox()) for box in boxes)
         if any(name not in tests for name in predicates):
             return refuse('invalid_geometry')
 
@@ -1433,7 +1442,7 @@ def execute_ogr_spatial_selection(
         if context.feedback is not None:
             params['_parent_task'] = context.feedback
         builder = OGRExpressionBuilder(task_params=params)
-        numeric = ['intersects', 'contains', 'disjoint', 'equals', 'touches', 'overlaps', 'within', 'crosses']
+        numeric = [item.aliases[0] for item in PREDICATES if item.listed and item.qgis_code is not None]
         predicates = {}
         for key in context.current_predicates:
             if str(key).isdigit() and 0 <= int(key) < len(numeric):
@@ -1458,6 +1467,12 @@ def execute_ogr_spatial_selection(
     if source_capability and source_capability.is_remote_service:
         context = replace(context, ogr_source_geom=copy_remote_source(
             context.ogr_source_geom, context.task_parameters, context.feedback))
+    # select-by-location has no test of the boxes, and BBOX is tested against each source element:
+    # refused here rather than run as an Intersect (the code 0 an unknown predicate fell back to).
+    # OGRExpressionBuilder.apply_filter selects it by the rectangle of each element.
+    if any(str(key).upper() == BBOX for key in (context.current_predicates or {})):
+        raise ValueError("BBOX is not available in this selection: OGRExpressionBuilder.apply_filter selects it")
+
     from qgis import processing
 
     # Import geometry validation from geometry_safety module
@@ -1595,14 +1610,9 @@ def execute_ogr_spatial_selection(
         logger.warning(f"[OGR] No numeric QGIS predicate codes found in current_predicates: {context.current_predicates}")
         # DIAGNOSTIC 2026-01-16: Try to recover from SQL names
         sql_name_to_code = {
-            'ST_Intersects': 0, 'intersects': 0,
-            'ST_Contains': 1, 'contains': 1,
-            'ST_Disjoint': 2, 'disjoint': 2,
-            'ST_Equals': 3, 'equals': 3,
-            'ST_Touches': 4, 'touches': 4,
-            'ST_Overlaps': 5, 'overlaps': 5,
-            'ST_Within': 6, 'within': 6,
-            'ST_Crosses': 7, 'crosses': 7,
+            name: item.qgis_code
+            for item in PREDICATES if item.listed and item.qgis_code is not None
+            for name in (item.sql, *item.aliases)
         }
         for key in context.current_predicates.keys():
             if isinstance(key, str) and key in sql_name_to_code:

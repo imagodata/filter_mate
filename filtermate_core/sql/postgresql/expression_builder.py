@@ -33,6 +33,7 @@ import uuid
 from typing import Dict, List, Optional, Tuple, Any
 
 from ...domain.datasource_uri import geometry_column_from_uri, table_from_uri
+from ...domain.filter_options import BBOX, native_predicate_names, sql_predicate_call
 from ...ports.geometric_filter_port import GeometricFilterPort
 
 logger = logging.getLogger('FilterMate.Backend.PostgreSQL.ExpressionBuilder')
@@ -99,19 +100,8 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         'intersects': 8,   # Least selective - any overlap
     }
 
-    # PostGIS predicate mapping
-    PREDICATE_FUNCTIONS = {
-        'intersects': 'ST_Intersects',
-        'contains': 'ST_Contains',
-        'within': 'ST_Within',
-        'touches': 'ST_Touches',
-        'overlaps': 'ST_Overlaps',
-        'crosses': 'ST_Crosses',
-        'disjoint': 'ST_Disjoint',
-        'equals': 'ST_Equals',
-        'covers': 'ST_Covers',
-        'coveredby': 'ST_CoveredBy',
-    }
+    # PostGIS name of each predicate, by its lower-case spelling (the catalog: BBOX is written "&&")
+    PREDICATE_FUNCTIONS = {name.lower(): sql for name, sql in native_predicate_names().items()}
 
     def __init__(self, task_params: Dict[str, Any]):
         """
@@ -238,6 +228,12 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
             wkt_length <= self.MAX_WKT_LENGTH
         )
 
+        # BBOX tests the box of ONE source element: a WKT holding several has the box of their
+        # union (and what lies between them). The rows of the source table are read instead.
+        box_asked = any(func.upper() == BBOX for _, func in self._sort_predicates(predicates))
+        if box_asked:
+            use_simple_wkt = False
+
         if use_simple_wkt:
             self.log_info(f"📝 Using SIMPLE WKT mode ({source_feature_count} features, {wkt_length} chars)")
         else:
@@ -266,6 +262,9 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         # count; otherwise return None so the caller hands the layer to the
         # OGR backend (exact).
         if not use_simple_wkt and not self._is_source_table_reference(source_geom):
+            if box_asked:
+                self.log_info("BBOX needs the rows of a source table - no PostgreSQL expression, OGR fallback")
+                return None
             if source_wkt is not None and source_srid is not None and wkt_length <= self.MAX_WKT_LENGTH:
                 use_simple_wkt = True
                 self.log_info(f"📝 No source table for EXISTS: using SIMPLE WKT mode ({wkt_length} chars)")
@@ -1304,6 +1303,14 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         join. Other predicates, negative buffers and flat/square caps keep the
         explicit ``ST_Buffer()``.
         """
+        if predicate_func.upper() == BBOX:
+            # The box of the buffered row. A positive round buffer grows the box of the row by its
+            # distance on both axes: no buffer geometry per pair of rows. Any other buffer is computed.
+            if float(buffer_value) > 0 and str(self._get_buffer_endcap_style()).lower() == 'round':
+                buffered = f"ST_Expand({source_expr}, {buffer_value})"
+            else:
+                buffered = self._build_st_buffer_with_style(source_expr, buffer_value)
+            return self._index_aware_predicate(predicate_func, geom_expr, buffered, raw_geom_expr)
         use_dwithin = (
             predicate_func.upper() == 'ST_INTERSECTS'
             and buffer_value is not None and float(buffer_value) > 0
@@ -1339,7 +1346,7 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         box. Skipped for ST_Disjoint, for a reprojected target geometry (bbox
         in another CRS) and when the predicate already uses the raw column.
         """
-        predicate = f"{predicate_func}({geom_expr}, {source_expr})"
+        predicate = sql_predicate_call(predicate_func, geom_expr, source_expr, 'postgresql')
         if not raw_geom_expr or raw_geom_expr == geom_expr:
             return predicate
         if predicate_func.upper() == 'ST_DISJOINT' or 'ST_TRANSFORM(' in geom_expr.upper():
@@ -1409,6 +1416,19 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         selection = " AND ".join(filter_clauses)
         not_null = f"{raw_geom_expr or geom_expr} IS NOT NULL"
 
+        if predicate_upper == BBOX:
+            # The box of ONE source row, after its buffer: boxes are never united (the box of a
+            # union also covers what lies between its rows), whatever the sign of the buffer.
+            if has_buffer and geography_buffer:
+                row_test = self._index_aware_predicate(
+                    predicate_func, geom_expr, self._buffer_sql(source_expr, buffer_value, True), raw_geom_expr)
+            elif has_buffer:
+                row_test = self._buffered_predicate(predicate_func, geom_expr, source_expr, buffer_value, raw_geom_expr)
+            else:
+                row_test = self._index_aware_predicate(predicate_func, geom_expr, source_expr, raw_geom_expr)
+            where = f"{row_test} AND {selection}" if selection else row_test
+            return f'EXISTS (SELECT 1 FROM {from_sql} WHERE {where})'  # nosec B608 - identifiers quoted, SQL fragments FilterMate built
+
         if predicate_upper in ('ST_INTERSECTS', 'ST_DISJOINT') and not eroding:
             test_func = 'ST_Intersects' if predicate_upper == 'ST_DISJOINT' else predicate_func
             if has_buffer:
@@ -1432,7 +1452,7 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
             test_func = 'ST_Intersects' if predicate_upper in ('ST_INTERSECTS', 'ST_DISJOINT') else predicate_func
             exists_expr = (
                 f'EXISTS (SELECT 1 FROM {from_sql} WHERE {where} '  # nosec B608 - identifiers quoted, SQL fragments FilterMate built
-                f'HAVING {test_func}({geom_expr}, {operand}))'
+                f"HAVING {sql_predicate_call(test_func, geom_expr, operand, 'postgresql')})"
             )
             if predicate_upper == 'ST_DISJOINT':
                 return f"({not_null} AND NOT {exists_expr})"
@@ -1459,7 +1479,8 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
             f'FROM {global_alias(from_sql)}{where})'  # nosec B608 - identifiers quoted, SQL fragments FilterMate built
         )
         bbox_test = f"{raw_geom_expr or geom_expr} {'~' if holds_union else '&&'} {envelope}"
-        return f"CASE WHEN {bbox_test} THEN {predicate_func}({geom_expr}, {operand}) ELSE FALSE END"
+        test = sql_predicate_call(predicate_func, geom_expr, operand, 'postgresql')
+        return f"CASE WHEN {bbox_test} THEN {test} ELSE FALSE END"
 
     def _buffer_sql(self, geom_expr: str, buffer_value: float, geography: bool = False) -> str:
         """``ST_Buffer(geom, d, style)``, on the geography for a lon/lat geometry.
