@@ -1446,6 +1446,120 @@ class FilterMateApp:
             )
         QgsApplication.taskManager().addTask(self.appTasks[task_name])
 
+    # The key of a native filter launched without the dock in appTasks; its task is a 'filter' task (same
+    # description: a Filter click cancels it and back, as a second click on Filter does).
+    NATIVE_FILTER_TASK = 'native_filter'
+
+    def run_native_filter(self, task_parameters: dict, on_finished=None) -> bool:
+        """Launch a native filter built without the dock (adapters/native_filter.native_filter_parameters).
+
+        The guards of FILTERING's Filter (manage_task / _execute_filter_task): plugin unloading, layers being
+        removed, an API operation or a server filter running, layers in edit mode. Never the dock's current layer,
+        its combo protection, its history or its widgets: a panel launches it (design of the composite panels).
+
+        Args:
+            task_parameters: The parameters of the task.
+            on_finished: Called once the task is over with ``{"status": "completed" | "failed" | "canceled" |
+                "ignored", "source_layer_id", "feature_count", "refused", "task_parameters"}``.
+
+        Returns:
+            Whether the task was launched.
+        """
+        if getattr(self, '_unloading', False) or getattr(self, '_removing_all_layers', False):
+            return False
+        if _api_operation_running():
+            iface.messageBar().pushWarning(
+                "FilterMate", QCoreApplication.translate(
+                    "FilterMateApp", "A FilterMate API operation is running. Wait for it to finish."))
+            return False
+        from .core.filter.server_filter_state import server_filter_pending
+        if server_filter_pending():
+            show_warning(QCoreApplication.translate('FilterMateApp', 'A server filter is being prepared. Wait for it to finish before starting another operation.'))
+            return False
+        source_id = (task_parameters.get("infos") or {}).get("layer_id") or ""
+        source_layer = QgsProject.instance().mapLayer(source_id)
+        if source_layer is None:
+            logger.warning(f"run_native_filter: source layer {source_id} is not in the project")
+            return False
+        target_ids = [info.get("layer_id") for info in task_parameters["task"].get("layers", [])]
+        edit_layers = self._edit_mode_layers(source_layer, target_ids)
+        if edit_layers and not self._handle_edit_mode_before_task(edit_layers, 'filter'):
+            return False
+        targets = [layer for layer in (QgsProject.instance().mapLayer(layer_id) for layer_id in target_ids)
+                   if layer is not None]
+        if self._backend_registry is not None:
+            self._backend_registry.update_project_context(targets)
+
+        from .core.tasks import FilterEngineTask
+        perf_mark_start("task_native_filter")  # closed by FilterResultHandler.handle_entry_completion
+        task = FilterEngineTask(self.tasks_descriptions['filter'], 'filter', task_parameters,
+                                backend_registry=self._backend_registry)
+        task.setDependentLayers([source_layer])  # a target removed meanwhile is left out (FinishedHandler)
+        self._native_filter_gen = getattr(self, '_native_filter_gen', 0) + 1
+        generation = self._native_filter_gen
+        self.appTasks[self.NATIVE_FILTER_TASK] = task
+        task.taskCompleted.connect(
+            lambda t=task, gen=generation, src=source_layer, tp=task.task_parameters, sid=source_id:
+                self._native_filter_succeeded(t, gen, src, sid, tp, on_finished))
+        task.taskTerminated.connect(
+            lambda t=task, sid=source_id, tp=task.task_parameters:
+                self._native_filter_terminated(t, sid, tp, on_finished))
+        self._cancel_conflicting_tasks()
+        freeze_token = self._freeze_canvas_for_task(self.NATIVE_FILTER_TASK)
+        task.taskCompleted.connect(lambda tok=freeze_token: self._unfreeze_canvas_after_task(tok))
+        task.taskTerminated.connect(lambda tok=freeze_token: self._unfreeze_canvas_after_task(tok))
+        QgsApplication.taskManager().addTask(task)
+        return True
+
+    def _native_filter_succeeded(self, task, generation, source_layer, source_id, task_parameters, on_finished):
+        """taskCompleted of a native filter launched without the dock: its results, unless it was replaced."""
+        if getattr(self, '_unloading', False):
+            return
+        outcome = {"status": "completed", "source_layer_id": source_id, "feature_count": None,
+                   "refused": list(task_parameters.get('_apply_failures') or []), "task_parameters": task_parameters}
+        try:
+            canceled = task.isCanceled()
+        except RuntimeError:  # task deleted meanwhile
+            canceled = True
+        layer = None if canceled else self._layer_in_project(source_layer)
+        if canceled or generation != getattr(self, '_native_filter_gen', None) \
+                or getattr(self, '_removing_all_layers', False):
+            outcome["status"] = "canceled"
+        elif layer is None:
+            logger.info("Native filter: source layer removed meanwhile, results ignored")
+            outcome["status"] = "ignored"
+        else:
+            try:
+                outcome["feature_count"] = self._filter_result_handler.handle_entry_completion(layer, task_parameters)
+            except Exception as e:
+                logger.error(f"Native filter completion failed: {e}")
+                outcome["status"] = "failed"
+        self._report_native_filter(on_finished, outcome)
+
+    def _native_filter_terminated(self, task, source_id, task_parameters, on_finished):
+        """taskTerminated of a native filter launched without the dock: canceled (by QGIS, a Filter click or a
+        newer launch) or failed."""
+        if getattr(self, '_unloading', False):
+            return
+        try:
+            canceled = task.isCanceled()
+        except RuntimeError:
+            canceled = True
+        self._report_native_filter(on_finished, {
+            "status": "canceled" if canceled else "failed", "source_layer_id": source_id, "feature_count": None,
+            "refused": list(task_parameters.get('_apply_failures') or []), "task_parameters": task_parameters})
+
+    @staticmethod
+    def _report_native_filter(on_finished, outcome):
+        """Give the outcome of a native filter to its caller; an error of the caller is logged, never raised in the
+        task manager's signal."""
+        if on_finished is None:
+            return
+        try:
+            on_finished(outcome)
+        except Exception as e:
+            logger.error(f"Native filter: the caller failed on its outcome: {e}", exc_info=True)
+
     def _execute_layer_task(self, task_name: str, task_parameters: dict):
         """Execute layer management task (callback for TaskOrchestrator)."""
         from .core.tasks import LayersManagementEngineTask
@@ -2124,24 +2238,23 @@ class FilterMateApp:
         if not self.dockwidget:
             return []
 
-        edit_layers = []
-
-        # Check source layer
+        # The target (distant) layers from PROJECT_LAYERS[id]["filtering"]["layers_to_filter"]
         current_layer = self.dockwidget.current_layer
-        if current_layer and hasattr(current_layer, 'isEditable') and current_layer.isEditable():
-            edit_layers.append(current_layer)
-
-        # Check target (distant) layers from PROJECT_LAYERS
-        # The correct path is PROJECT_LAYERS[id]["filtering"]["layers_to_filter"]
+        distant_ids = []
         if current_layer and current_layer.id() in self.PROJECT_LAYERS:
-            layer_params = self.PROJECT_LAYERS[current_layer.id()]
-            distant_ids = layer_params.get("filtering", {}).get("layers_to_filter", [])
-            for layer_id in distant_ids:
-                layer = QgsProject.instance().mapLayer(layer_id)
-                if layer and hasattr(layer, 'isEditable') and layer.isEditable():
-                    if layer not in edit_layers:
-                        edit_layers.append(layer)
+            distant_ids = self.PROJECT_LAYERS[current_layer.id()].get("filtering", {}).get("layers_to_filter", [])
+        return self._edit_mode_layers(current_layer, distant_ids)
 
+    def _edit_mode_layers(self, source_layer, target_ids):
+        """The source layer and the targets (by id) in edit mode: setSubsetString is refused on them."""
+        edit_layers = []
+        if source_layer and hasattr(source_layer, 'isEditable') and source_layer.isEditable():
+            edit_layers.append(source_layer)
+        for layer_id in target_ids:
+            layer = QgsProject.instance().mapLayer(layer_id)
+            if layer and hasattr(layer, 'isEditable') and layer.isEditable():
+                if layer not in edit_layers:
+                    edit_layers.append(layer)
         return edit_layers
 
     def _get_edit_mode_layer_for_filter(self):
