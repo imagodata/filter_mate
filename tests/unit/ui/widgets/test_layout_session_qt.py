@@ -650,3 +650,22 @@ def test_a_button_moved_and_moved_back_is_no_change(exploring_editor):
     assert editor.move_exploring_item("buttons", "vector", sync, zoom, [zoom, sync]) and editor.changed()
     assert editor.move_exploring_item("buttons", "vector", zoom, sync, [sync, zoom])
     assert not editor.changed()
+
+
+def test_a_widget_of_the_session_deleted_does_not_keep_the_dock_frozen(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    assert editor._frozen  # the actions of the dock are held during the session
+    monkeypatch.setattr(editor.exploring_button, "setVisible", Mock(side_effect=RuntimeError("deleted")))
+    editor._end_session("done")
+    assert not editor.editing and editor.editing_host is None
+    assert not editor._frozen  # _thaw ran
+
+
+def test_end_session_never_raises(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    monkeypatch.setattr(editor, "_park_edit_ui", Mock(side_effect=[RuntimeError("deleted"), None, None, None]))
+    editor._end_session("dock")
+    assert not editor.editing and not editor.toolbar.isVisible()
+    assert not editor._frozen

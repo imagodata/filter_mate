@@ -607,7 +607,7 @@ class LayoutEditor(QObject):
             return
         self._collect()
         if self.editing_host is not None and self.editing_host != "exploring" and self.editing_host not in self.hosts:
-            self._set_editing(False)
+            self._end_session("panel_removed")
         state = copy.deepcopy(self._state)
         # ModulesController reconstructs its default rails. Keep the project's mixed order around new tabs.
         for zone, rail in (("top", self.dock._fm_sections.top_rail), ("bottom", self.dock._fm_sections.bottom_rail)):
@@ -717,7 +717,7 @@ class LayoutEditor(QObject):
         self._save_error = ""
         self._selected = None
         self._apply(panels=True)
-        self._set_editing(False)
+        self._end_session("project")
 
     def sync(self):
         if self.closed or self.restoring or self._project_changing:
@@ -1258,13 +1258,58 @@ class LayoutEditor(QObject):
         self._pin_bar()
         self._make_room(page)
 
+    def _end_session(self, reason):
+        """End the session whatever happens, the dock thawed; never raises (audit of 2026-12-07).
+
+        Every way out comes here (``reason``: done, discard, escape, dock, project, panel_removed). A widget of
+        the session deleted with its panel, or any step that fails, is logged and skipped: a session that could
+        not end left Filter, Export and Undo greyed for good.
+        """
+        logger.debug("Layout session ends: %s", reason)
+        self.editing = False
+        self.editing_host = None
+        steps = (
+            self._edited_hosts.clear,
+            lambda: setattr(self, "_restore_failed", False),
+            lambda: setattr(self, "_discard_tried", False),
+            self._park_edit_ui,
+            self._exploring_drag.clear_handles,
+            lambda: self.toggle.setChecked(False),
+            lambda: self.toggle.setToolTip(tr("Edit panel layout")),
+            lambda: self.exploring_button.setVisible(False),
+            lambda: self.panel_button.setVisible(False),
+            lambda: self.toolbar.setVisible(False),
+            lambda: self.inspector.setVisible(False),
+            lambda: self._tool_dialog is not None and self._tool_dialog.close(),
+            self._place_edit_ui,
+        )
+        try:
+            for step in steps:
+                self._quietly(step)
+        finally:
+            self._quietly(self._thaw)
+        for step in (self._refresh_handles, self._configure_tabs, self._set_rails_editing, self._buttons,
+                     self._update_context_bars, self._place_edit_ui, self.dock.select_tabTools_index):
+            self._quietly(step)
+
+    @staticmethod
+    def _quietly(step):
+        try:
+            step()
+        except Exception:  # noqa: BLE001 - nothing may keep a session from ending
+            logger.warning("A step of the end of the layout session failed", exc_info=True)
+
+    def _configure_tabs(self):
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            for tab in modules._tabs.values():
+                tab._configure()
+
     def _set_editing(self, enabled):
-        self.editing = bool(enabled)
-        if not self.editing:
-            self.editing_host = None
-            self._edited_hosts.clear()
-            self._discard_tried = self._restore_failed = False
-            self._park_edit_ui()
+        if not enabled:
+            self._end_session("done")
+            return
+        self.editing = True
         if not self.is_editing("exploring"):
             self._exploring_drag.clear_handles()
         self.toggle.setChecked(self.editing)
@@ -1273,21 +1318,14 @@ class LayoutEditor(QObject):
         self.panel_button.setVisible(self.editing and self.editing_host is not None)
         self.toolbar.setVisible(self.editing)
         self.inspector.setVisible(self.editing and self.editing_host != "exploring" and self._rows_to_select())
-        if not self.editing and self._tool_dialog is not None:
-            self._tool_dialog.close()
         self._place_edit_ui()
-        self._freeze() if self.editing else self._thaw()
+        self._freeze()
         self._refresh_handles()
-        modules = getattr(self.dock, "_fm_modules", None)
-        if modules is not None:
-            for tab in modules._tabs.values():
-                tab._configure()
+        self._configure_tabs()
         self._set_rails_editing()
         self._buttons()
         self._update_context_bars()
         self._place_edit_ui()
-        if not self.editing:
-            self.dock.select_tabTools_index()
 
     def _refresh_handles(self):
         self._refresh_edit_icons()
