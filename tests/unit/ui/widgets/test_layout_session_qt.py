@@ -832,3 +832,16 @@ def test_a_refused_entry_leaves_the_tooltip_of_the_pencil_alone(layout_editor, m
     finally:
         ctrl._feedback = None
     assert not editor.editing and editor.toggle.toolTip() == "Edit panel layout"
+
+
+def test_the_bar_follows_exploring_into_a_panel_that_scrolls(exploring_editor):
+    editor, ctrl, state, project, dock, entries = exploring_editor[:6]
+    assert editor.begin_panel("exploring")
+    page = dock._fm_sections._pages["exploring"]
+    assert editor.toolbar.parentWidget() is page  # in the dock, EXPLORING does not scroll: the bar is in it
+    area = QtWidgets.QScrollArea()
+    area.setWidget(page)  # as a QGIS panel of its own holds it
+    QtWidgets.QApplication.processEvents()
+    assert editor.toolbar.parentWidget() is area.viewport()  # pinned at the top of what scrolls
+    assert editor.finish() and not editor.editing
+    area.takeWidget()

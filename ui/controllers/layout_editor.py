@@ -276,6 +276,7 @@ class LayoutEditor(QObject):
         self._scroll_timer.setInterval(60)
         self._scroll_timer.timeout.connect(self._autoscroll)
         self._hover = None
+        self._session_page = None  # the page of the session, pinned or not: where it goes, the bar follows
         self._follow_timer = QTimer(self)  # the page of the session went to another panel: the bar follows it
         self._follow_timer.setSingleShot(True)
         self._follow_timer.setInterval(0)
@@ -1169,7 +1170,7 @@ class LayoutEditor(QObject):
     def _park_edit_ui(self):
         self._release_room()
         self._follow_timer.stop()
-        self._pinned = self._pinned_page = None
+        self._pinned = self._pinned_page = self._session_page = None
         for widget in (self.toolbar, self.inspector, self._bar_room):
             try:
                 widget.hide()
@@ -1277,6 +1278,10 @@ class LayoutEditor(QObject):
             layout = QVBoxLayout(page)
             layout.setContentsMargins(0, 0, 0, 0)
             layout.addWidget(body)
+        self._session_page = page
+        if page not in self._watched:
+            page.installEventFilter(self)  # moved out of the dock: the bar is placed again where it went
+            self._watched.add(page)
         viewport = page.parentWidget()
         area = viewport.parentWidget() if viewport is not None else None
         exploring = self.dock._fm_sections._pages.get("exploring")
@@ -2090,6 +2095,10 @@ class LayoutEditor(QObject):
             return False
         if watched is self._pinned_page and kind == QEvent.Type.ParentChange:
             self._unpin_bar()
+            return False
+        if watched is self._session_page and kind == QEvent.Type.ParentChange:
+            # Not pinned (EXPLORING does not scroll in the dock): it may now be in a panel that scrolls.
+            self._follow_timer.start()
             return False
         host = next((key for key, value in self.hosts.items() if value.page is watched), None)
         if host is None and self.is_editing("exploring") and watched is self.dock._fm_sections._pages.get(
