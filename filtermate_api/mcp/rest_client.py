@@ -15,7 +15,7 @@ import urllib.request
 from typing import Any, Dict, Optional
 from urllib.parse import quote
 
-from ..accessor import PROTECTED_HEADER
+from ..accessors import PROTECTED_HEADER
 
 API_KEY_HEADER = "X-API-Key"  # pragma: allowlist secret
 # A layer list of a big project stays far below this; it only bounds a rogue answer.

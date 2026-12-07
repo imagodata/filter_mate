@@ -13,7 +13,7 @@ pytest.importorskip("fastapi")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from filtermate_api.accessor import (  # noqa: E402
+from filtermate_api.accessors import (  # noqa: E402
     Favorite,
     InMemoryAccessor,
     LayerSummary,
@@ -39,7 +39,7 @@ class _NothingProtected:
 def _no_protected_layers(monkeypatch):
     """The stand-in projects of these tests protect no layer: QGISFilterMateAccessor checks every change against the
     protected layers of the open project, which the mocks cannot answer (test_protected_layers_rest.py checks it)."""
-    from filtermate_api import qgis_accessor
+    from filtermate_api.accessors import qgis as qgis_accessor
     monkeypatch.setattr(qgis_accessor, "_project_protection", _NothingProtected)
 
 

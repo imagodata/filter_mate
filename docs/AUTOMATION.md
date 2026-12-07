@@ -209,7 +209,7 @@ communes.removeSelection()
 ## REST API
 
 Start the API from QGIS with a `QGISFilterMateAccessor(plugin.get_public_api(), plugin)` (see
-`filtermate_api/qgis_accessor.py`; `plugin` is `qgis.utils.plugins["filter_mate"]`). FilterMate 5 routes:
+`filtermate_api/accessors/qgis.py`; `plugin` is `qgis.utils.plugins["filter_mate"]`). FilterMate 5 routes:
 
 | Route | Body | Returns |
 |---|---|---|
@@ -309,7 +309,7 @@ without `mcp` installed, FilterMate is unchanged.
    import os, threading, uvicorn
    from qgis.utils import plugins
    from filter_mate.filtermate_api.config import APIConfig
-   from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+   from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
    from filter_mate.filtermate_api.server import create_app
 
    os.environ["FILTERMATE_API_KEY"] = "<a long random key>"   # or API.api_key_sha256 in config.json

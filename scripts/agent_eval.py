@@ -509,7 +509,7 @@ class SimulatedProject:
             targets = self._targets(args.get("target_layers", []))
             source = self._layer(args["source_layer"])[0] if "source_layer" in args else "an area"
             if (args.get("raster_selection") or {}).get("dock_objects") and source not in self.drawn:
-                raise ToolFailure(  # as filtermate_api/qgis_accessor.py refuses it
+                raise ToolFailure(  # as filtermate_api/accessors/qgis.py refuses it
                     f"Cross filter failed: no object is drawn on '{source}' in the FilterMate dock: map_context lists "
                     "the rasters that have some (drawn_objects)")
             if ("source_layer" in args and args.get("selected_only", True) and self.layers[source]["kind"] == "vector"

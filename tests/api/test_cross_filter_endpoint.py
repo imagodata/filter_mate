@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from filtermate_api.accessor import LayerSummary
+from filtermate_api.accessors import LayerSummary
 
 
 @pytest.fixture

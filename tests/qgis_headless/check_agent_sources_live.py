@@ -112,7 +112,7 @@ def main():
           and round(buildings.minimumScale()) == 25000 and "1:25,000" in summary.get("note", ""), summary)
     check("IGN: and drawn at 1:25,000 itself", buildings.isInScaleRange(25000.000000006)
           and not buildings.isInScaleRange(25100), buildings.minimumScale())
-    from filter_mate.filtermate_api.accessor import AddedServiceLayer
+    from filter_mate.filtermate_api.accessors import AddedServiceLayer
     check("IGN: the answer, note and all, is what the chat and the REST API return",
           AddedServiceLayer(**summary).note == summary["note"], summary)
     summary = project_control.add_service_layer("ign_wfs", "BDTOPO_V3:troncon_de_route", name="routes_ign")

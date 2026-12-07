@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 DEFAULT_URL = "http://127.0.0.1:8000"
 DEFAULT_KEY_ENV = "FILTERMATE_API_KEY"
-# REST API calls wait up to 30 s for the QGIS main thread (main_thread.py);
+# REST API calls wait up to 30 s for the QGIS main thread (accessors/main_thread.py);
 # the MCP side must outlast that to read the 503 instead of timing out first.
 DEFAULT_TIMEOUT_SECONDS = 45.0
 MAX_TIMEOUT_SECONDS = 600.0

@@ -69,9 +69,6 @@ test_*.py
 logs/*
 !logs/.gitkeep
 
-# Serena cache
-.serena/cache/
-
 # Config backups
 config/backups/*.backup
 config/*.corrupt-*
@@ -104,12 +101,7 @@ TOOLS.md
 HEARTBEAT.md
 MEMORY.md
 memory/
-# 2026-11-12: also the symbolic link the memory-symlink hook creates in a worktree (a link is
-# a file for git, "memory/" does not match it); committed once, a pull replaced the main
-# checkout's memory folder by a link to itself and deleted its files.
-.claude/memory
 BOOTSTRAP.md
-.claude/settings.local.json
 
 # Communication material: only text, scripts and QGIS projects are versioned.
 # Data, captures, videos and publication zips stay local (several exceed 100 MB).
@@ -125,9 +117,21 @@ docs/communication/**
 
 # Internal notes: kept on disk, not published (decision of 2026-11-16)
 docs/internal/
-.claude/memory.md
 docs/communication/strategy.md
 
 # FilterMate Cloud: the server lives in a private repository, not here.
 # A copy dropped here must never be published by a `git add -A` (decision of 2026-12-06).
 /cloud/
+
+# AI assistant tooling and personal notes: kept on disk, not published (decision of 2026-12-07).
+# Claude Code, Serena, BMAD, Copilot agents, MCP config, research notes and reports.
+.claude/
+CLAUDE.md
+.serena/
+_bmad/
+_bmad-output/
+.mcp.json
+.github/agents/
+.github/copilot-instructions.md
+reports/
+research_notes/

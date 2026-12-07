@@ -388,6 +388,21 @@ def test_instructions_warn_that_undo_is_not_idempotent(mcp):
     assert "undo_filter / redo_filter are not idempotent" in instructions and "read filter_state" in instructions
 
 
+def test_a_selection_by_objects_is_checked_without_fastapi():
+    """The stdio server runs in the Python of its client, with ``mcp`` and without FastAPI: the rule of a selection
+    by objects was imported from a module of REST routes, and the call ended on ``No module named 'fastapi'``."""
+    code = ("import sys\n"
+            "sys.modules['fastapi'] = None  # as where FastAPI is not installed\n"
+            "from filtermate_api.mcp.server import RasterSelection\n"
+            "RasterSelection(segments=['POLYGON((0 0,1 0,1 1,0 0))'])\n"
+            "try:\n    RasterSelection(segments=['POINT(0 0)'])\n"
+            "except ValueError as exc:\n    print('refused' if 'POLYGON' in str(exc) else exc)\n")
+    result = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), env=_env(), capture_output=True, text=True,
+                            timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "refused"
+
+
 # --- start-up ---------------------------------------------------------------------------
 
 def run_server(*args, env=None, cwd=None):

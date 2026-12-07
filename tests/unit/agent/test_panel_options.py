@@ -133,7 +133,7 @@ def test_two_layers_of_one_name_are_named_as_such():
 
 def test_the_chat_offers_the_tools_of_the_panels():
     from core.agent.tool_catalog import chat_tools
-    from filtermate_api.accessor import InMemoryAccessor
+    from filtermate_api.accessors import InMemoryAccessor
     from filtermate_api.agent_tools import build_handlers
     names = {"layer_options", "set_layer_options", "export_options", "set_export_options"}
     assert names <= {tool.name for tool in chat_tools()}
@@ -191,7 +191,7 @@ def test_a_change_keeps_only_the_keys_the_turn_changed():
 def _cross_handler(follow_panel=None, follows=True):
     """The cross_filter handler on an accessor that records what the panel is asked to show; ``follows``: what the
     panel answers (True, False, or an exception it raises)."""
-    from filtermate_api.accessor import InMemoryAccessor, LayerSummary
+    from filtermate_api.accessors import InMemoryAccessor, LayerSummary
     from filtermate_api.agent_tools import build_handlers
 
     class Recording(InMemoryAccessor):

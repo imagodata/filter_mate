@@ -27,7 +27,7 @@ def _constant(relative: str, name: str) -> float:
 
 
 def test_the_wait_outlasts_the_slowest_tool_that_adds_a_layer():
-    queue = _constant("filtermate_api/main_thread.py", "_DEFAULT_TIMEOUT_SECONDS")
+    queue = _constant("filtermate_api/accessors/main_thread.py", "_DEFAULT_TIMEOUT_SECONDS")
     conversion = _constant("adapters/public_api/terrain.py", "READ_TIMEOUT_S")
     chains = {
         "add_osm_features": _constant("adapters/public_api/osm_features.py", "REQUEST_TIMEOUT_MS") / 1000 + conversion,

@@ -21,7 +21,7 @@ def test_the_reading_tools_return_less_by_default(name, default):
 
 
 def test_the_agent_reads_short_rows_and_the_accessor_keeps_complete_ones(tmp_path):
-    from filtermate_api.accessor import InMemoryAccessor, LayerDetails
+    from filtermate_api.accessors import InMemoryAccessor, LayerDetails
     from filtermate_api.agent_tools import build_handlers
 
     whole = [{"name": "nom", "type": "String", "alias": "", "filterable": True},

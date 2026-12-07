@@ -37,14 +37,18 @@ def _functions(relative):
     ("adapters/public_api/population.py", "add_population"),
     ("adapters/public_api/osm_features.py", "add_osm_features"),
     ("adapters/public_api/project_control.py", "search_imagery"),
-    ("filtermate_api/qgis_accessor.py", "add_elevation"),
-    ("filtermate_api/qgis_accessor.py", "add_population"),
-    ("filtermate_api/qgis_accessor.py", "add_osm_features"),
-    ("filtermate_api/qgis_accessor.py", "search_imagery"),
-    ("filtermate_api/accessor.py", "add_elevation"),
-    ("filtermate_api/accessor.py", "add_population"),
-    ("filtermate_api/accessor.py", "add_osm_features"),
-    ("filtermate_api/accessor.py", "search_imagery"),
+    ("filtermate_api/accessors/qgis.py", "add_elevation"),
+    ("filtermate_api/accessors/qgis.py", "add_population"),
+    ("filtermate_api/accessors/qgis.py", "add_osm_features"),
+    ("filtermate_api/accessors/qgis.py", "search_imagery"),
+    ("filtermate_api/accessors/protocol.py", "add_elevation"),
+    ("filtermate_api/accessors/protocol.py", "add_population"),
+    ("filtermate_api/accessors/protocol.py", "add_osm_features"),
+    ("filtermate_api/accessors/protocol.py", "search_imagery"),
+    ("filtermate_api/accessors/memory.py", "add_elevation"),
+    ("filtermate_api/accessors/memory.py", "add_population"),
+    ("filtermate_api/accessors/memory.py", "add_osm_features"),
+    ("filtermate_api/accessors/memory.py", "search_imagery"),
 ])
 def test_every_layer_between_the_tool_and_the_work_area_takes_the_area(relative, name):
     function = _functions(relative)[name]
@@ -71,7 +75,7 @@ def test_the_handlers_of_the_chat_hand_the_area_to_the_accessor():
 
 
 def test_the_accessors_agree_on_what_they_take():
-    from filtermate_api.accessor import FilterMateAccessor, InMemoryAccessor
+    from filtermate_api.accessors import FilterMateAccessor, InMemoryAccessor
     for name in ("add_elevation", "add_population", "add_osm_features", "search_imagery"):
         for cls in (FilterMateAccessor, InMemoryAccessor):
             assert "area" in inspect.signature(getattr(cls, name)).parameters, (cls.__name__, name)

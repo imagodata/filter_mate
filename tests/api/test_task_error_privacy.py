@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from filtermate_api import qgis_accessor
+from filtermate_api.accessors import qgis as qgis_accessor
 from fastapi.encoders import jsonable_encoder
 
 

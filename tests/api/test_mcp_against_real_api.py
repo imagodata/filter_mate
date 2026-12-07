@@ -19,7 +19,7 @@ uvicorn = pytest.importorskip("uvicorn")
 
 from mcp import StdioServerParameters  # noqa: E402
 
-from filtermate_api.accessor import Favorite, InMemoryAccessor, LayerSummary  # noqa: E402
+from filtermate_api.accessors import Favorite, InMemoryAccessor, LayerSummary  # noqa: E402
 from filtermate_api.config import APIConfig  # noqa: E402
 from filtermate_api.server import create_app  # noqa: E402
 

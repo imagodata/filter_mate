@@ -14,10 +14,10 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from core.agent.permissions import PROTECTION_UNREADABLE  # noqa: E402
-from filtermate_api import qgis_accessor  # noqa: E402
-from filtermate_api.accessor import InMemoryAccessor, LayerProtected, LayerSummary  # noqa: E402
+from filtermate_api.accessors import qgis as qgis_accessor  # noqa: E402
+from filtermate_api.accessors import InMemoryAccessor, LayerProtected, LayerSummary  # noqa: E402
 from filtermate_api.agent_tools import build_handlers  # noqa: E402
-from filtermate_api.qgis_accessor import QGISFilterMateAccessor  # noqa: E402
+from filtermate_api.accessors.qgis import QGISFilterMateAccessor  # noqa: E402
 from filtermate_api.server import create_app  # noqa: E402
 
 

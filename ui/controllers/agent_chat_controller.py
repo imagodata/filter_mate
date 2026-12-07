@@ -117,10 +117,10 @@ from ...core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, To
 from ...core.agent.transcript import entry as transcript_entry, recap as transcript_recap
 from ...core.agent.session_io import dump as session_dump, parse as session_parse, resumable as session_resumable
 from ...filtermate_api.agent_tools import build_handlers
-from ...filtermate_api.accessor import FilterRejected
+from ...filtermate_api.accessors import FilterRejected
 from ...filtermate_api.config import _default_export_root
-from ...filtermate_api.main_thread import QGISBusy
-from ...filtermate_api.qgis_accessor import QGISFilterMateAccessor
+from ...filtermate_api.accessors.main_thread import QGISBusy
+from ...filtermate_api.accessors.qgis import QGISFilterMateAccessor
 from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
 from . import agent_card_texts as card_texts

@@ -804,7 +804,7 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
 
 `zoom_to`, `select_features` (QGIS expression, parsed by `QgsExpression`, never SQL), `set_layers_visibility`,
 `add_layer`, `remove_layers`, `search_open_data`, in `adapters/public_api/project_control.py`, with the REST routes of
-`routers/project.py`. Open data (`core/agent/open_data.py`, pure): data.gouv.fr and the Opendatasoft hub are built in,
+`filtermate_api/server/routers/project.py`. Open data (`core/agent/open_data.py`, pure): data.gouv.fr and the Opendatasoft hub are built in,
 other portals come from `APP.OPTIONS.AGENT.open_data_domains`; a platform not in the list is refused. In the chat the
 whole thing is behind the "open data" setting: without it `search_open_data` is not offered and `add_layer` takes local
 files only. `add_layer` and `remove_layers` ask the user; a search stays in the thread.

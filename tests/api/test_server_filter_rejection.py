@@ -4,8 +4,8 @@ import pytest
 pytest.importorskip('fastapi')
 
 from fastapi.testclient import TestClient
-from filtermate_api.accessor import FilterRejected, InMemoryAccessor
-from filtermate_api.qgis_accessor import QGISFilterMateAccessor
+from filtermate_api.accessors import FilterRejected, InMemoryAccessor
+from filtermate_api.accessors.qgis import QGISFilterMateAccessor
 from filtermate_api.server import create_app
 
 
@@ -22,7 +22,7 @@ def test_rest_returns_the_actual_filter_rejection():
 
 
 def test_strict_qgis_call_keeps_the_paired_reason(monkeypatch):
-    from filtermate_api import qgis_accessor as module
+    from filtermate_api.accessors import qgis as module
     monkeypatch.setattr(module, 'run_on_main_thread', lambda fn, *args, **kwargs: fn(*args, **kwargs))
     monkeypatch.setattr(module, '_unless_busy', lambda fn, *args, **kwargs: fn(*args, **kwargs))
 
