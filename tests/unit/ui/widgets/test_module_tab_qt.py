@@ -1066,20 +1066,21 @@ def test_failed_project_write_shows_its_error_then_done_still_ends_the_session(l
     assert not entries
 
 
-def test_failed_discard_stays_open_until_the_restored_layout_is_saved(layout_editor, monkeypatch):
+def test_failed_discard_ends_the_session_and_retry_saves_the_restored_layout(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
+    shown = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda *args, **_kw: shown.append(args) or object())
     editor.begin()
     editor.move_row("filtering.buffer", "exporting", 0)
     saved = entries.copy()
     write = project.writeEntry
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
-    assert editor.abandon() is False
-    assert editor.editing and editor.toggle.isChecked()
+    assert editor.abandon() is True and not editor.editing
     assert editor.host_of("filtering.buffer") == "filtering"
-    assert editor.mode_label.text() == editor._save_error and editor._save_error
-    assert entries == saved
+    assert entries == saved and len(shown) == 1
     monkeypatch.setattr(project, "writeEntry", write)
-    assert editor.finish() and not editor.editing
+    assert shown[0][2]() is True  # Retry
     assert json.loads(entries[("FilterMate", "ui_layout")])["rows"] == {}
     dock.launchTaskEvent.assert_not_called()
 

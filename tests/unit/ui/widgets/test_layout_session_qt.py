@@ -20,6 +20,14 @@ def said_warnings(monkeypatch):
     return said
 
 
+def shown_retries(monkeypatch):
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    shown = []
+    monkeypatch.setattr(feedback, "show_warning_with_action",
+                        lambda words, action, callback, *_rest, **_kw: shown.append((words, action, callback)) or object())
+    return shown
+
+
 def move_first_row_down(editor, host="filtering"):
     names = list(editor.positions()[host])
     assert editor.move_row(names[0], host, 1)
@@ -68,16 +76,15 @@ def test_the_question_of_discard_defaults_to_cancel(layout_editor):
     assert not editor.editing and editor.positions()["filtering"] == names
 
 
-def test_a_second_discard_leaves_a_session_whose_layout_cannot_be_saved(layout_editor, monkeypatch):
+def test_one_discard_ends_a_session_whose_layout_cannot_be_saved(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = said_warnings(monkeypatch)
+    shown = shown_retries(monkeypatch)
     assert editor.begin_panel("filtering")
     names = move_first_row_down(editor)
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
-    assert editor.abandon() is False and editor.editing and editor._save_error
-    assert editor.positions()["filtering"] == names
     assert editor.abandon() is True and not editor.editing
-    assert len(said) == 1 and not editor._save_error
+    assert editor.positions()["filtering"] == names  # the start of the session is back on screen
+    assert len(shown) == 1
 
 
 def test_a_refused_entry_is_said_and_keeps_the_session_that_is_open(layout_editor, monkeypatch):
@@ -224,16 +231,15 @@ def test_what_another_tab_changes_is_no_change_of_the_session(layout_editor):
     assert ctrl.modules()[0]["title"] == "Renamed meanwhile" and entries == before
 
 
-def test_a_second_discard_leaves_even_when_nothing_could_be_put_back(layout_editor, monkeypatch):
+def test_one_discard_ends_the_session_even_when_nothing_could_be_put_back(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = said_warnings(monkeypatch)
+    shown = shown_retries(monkeypatch)
     assert editor.begin_panel("module_m1")
     ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
     assert editor.changed()
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
     monkeypatch.setattr(ctrl, "save", Mock(side_effect=RuntimeError("the tabs cannot be written")))
-    assert editor.abandon() is False and editor.editing and editor.changed()
-    assert editor.abandon() is True and not editor.editing and len(said) == 1
+    assert editor.abandon() is True and not editor.editing and len(shown) == 1
 
 
 def test_a_session_ended_while_discard_was_asked_keeps_what_done_kept(layout_editor):
@@ -309,16 +315,12 @@ def test_undo_and_discard_keep_the_placements_this_version_does_not_know(layout_
     assert editor.abandon() and kept()
 
 
-def test_discard_after_an_undo_still_puts_the_session_back(layout_editor, monkeypatch):
-    """Second review: an Undo between two Discards made the second one leave with the changes kept."""
+def test_discard_after_an_undo_puts_the_start_of_the_session_back(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("filtering")
     names = list(editor.positions()["filtering"])
     assert editor.move_row(names[0], "filtering", 1) and editor.move_row(names[0], "filtering", 2)
-    with monkeypatch.context() as patch:
-        patch.setattr(project, "writeEntry", lambda *_: False)
-        assert editor.abandon() is False and editor.editing
-    editor.undo()  # back to the first move: a change again, and the project can be written now
+    editor.undo()
     assert editor.positions()["filtering"] != names
     assert editor.abandon() is True and not editor.editing
     assert editor.positions()["filtering"] == names
@@ -671,14 +673,6 @@ def test_end_session_never_raises(layout_editor, monkeypatch):
     assert not editor._frozen
 
 
-def shown_retries(monkeypatch):
-    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
-    shown = []
-    monkeypatch.setattr(feedback, "show_warning_with_action",
-                        lambda words, action, callback, *_rest, **_kw: shown.append((words, action, callback)) or object())
-    return shown
-
-
 def test_done_ends_the_session_when_the_layout_cannot_be_saved(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
     shown = shown_retries(monkeypatch)
@@ -728,3 +722,39 @@ def test_a_second_way_out_does_not_show_the_retry_twice(layout_editor, monkeypat
     assert editor.begin_panel("filtering")
     editor.finish()
     assert len(shown) == 1
+
+
+def test_discard_is_greyed_while_an_operation_runs_and_done_is_not(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    ctrl._feedback = types.SimpleNamespace(cancel=Mock())
+    try:
+        editor._busy_timer.timeout.emit()
+        assert not editor.abandon_button.isEnabled() and editor.finish_button.isEnabled()
+        assert editor.abandon_button.toolTip() == (
+            "Wait for the current operation to finish, or open a supported project.")
+        assert not editor.can_discard()
+    finally:
+        ctrl._feedback = None
+    editor._busy_timer.timeout.emit()
+    assert editor.abandon_button.isEnabled() and editor.can_discard()
+
+
+def test_a_discard_asked_while_busy_says_why_and_keeps_the_session(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = said_warnings(monkeypatch)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    ctrl._feedback = types.SimpleNamespace(cancel=Mock())
+    try:
+        assert editor.abandon() is False and editor.editing and len(said) == 1
+    finally:
+        ctrl._feedback = None
+
+
+def test_the_busy_check_runs_only_during_a_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    assert editor._busy_timer.isActive()
+    editor.finish()
+    assert not editor._busy_timer.isActive()

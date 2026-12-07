@@ -26,6 +26,10 @@ _KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusRea
                    Qt.FocusReason.ShortcutFocusReason)
 
 
+def _busy_words():
+    return tr("Wait for the current operation to finish, or open a supported project.")
+
+
 def _alive(widget):
     """Whether Qt still has the object behind this name."""
     try:
@@ -241,7 +245,6 @@ class LayoutEditor(QObject):
         self._tool_dialog = None
         self._roomed = None
         self._room_moved = False
-        self._discard_tried = False
         self._restore_failed = False
         self._save_message = None  # the warning with Retry of a layout that could not be saved
         self._filling_tools = False
@@ -261,6 +264,11 @@ class LayoutEditor(QObject):
         self._project_changing = False
         self._updating_modules = False
         self._baseline = None
+        # During a session, Discard follows whether an operation runs: greyed with the reason, never refused
+        # in silence (no signal says when an operation ends, hence a light check).
+        self._busy_timer = QTimer(self)
+        self._busy_timer.setInterval(500)
+        self._busy_timer.timeout.connect(self._refresh_discard)
         self._sync_timer = QTimer(self)
         self._sync_timer.setSingleShot(True)
         self._sync_timer.timeout.connect(self.sync)
@@ -548,7 +556,6 @@ class LayoutEditor(QObject):
         before = self._snapshot()
         self._state = panel_layout.clean(state)
         self._last_modules = self._modules_data()
-        self._discard_tried = False
         if self.editing and self._section_drag_before is None:
             self.history.record(before, self._snapshot())
         self._write()
@@ -903,7 +910,7 @@ class LayoutEditor(QObject):
         """
         if not self._busy() and layout_store.writable(self.project):
             return True
-        words = tr("Wait for the current operation to finish, or open a supported project.")
+        words = _busy_words()
         self.toggle.setChecked(self.editing)
         self.toggle.setToolTip(words)
         from ...infrastructure.feedback import show_warning
@@ -1264,6 +1271,15 @@ class LayoutEditor(QObject):
         self._pin_bar()
         self._make_room(page)
 
+    def can_discard(self):
+        """Whether Discard can put the start of the session back now (no operation, a project it can write)."""
+        return not self._busy() and layout_store.writable(self.project)
+
+    def _refresh_discard(self):
+        able = self.can_discard()
+        self.abandon_button.setEnabled(able)
+        self.abandon_button.setToolTip("" if able else _busy_words())
+
     def _end_session(self, reason):
         """End the session whatever happens, the dock thawed; never raises (audit of 2026-12-07).
 
@@ -1275,9 +1291,9 @@ class LayoutEditor(QObject):
         self.editing = False
         self.editing_host = None
         steps = (
+            self._busy_timer.stop,
             self._edited_hosts.clear,
             lambda: setattr(self, "_restore_failed", False),
-            lambda: setattr(self, "_discard_tried", False),
             self._park_edit_ui,
             self._exploring_drag.clear_handles,
             lambda: self.toggle.setChecked(False),
@@ -1316,6 +1332,8 @@ class LayoutEditor(QObject):
             self._end_session("done")
             return
         self.editing = True
+        self._busy_timer.start()
+        self._refresh_discard()
         if not self.is_editing("exploring"):
             self._exploring_drag.clear_handles()
         self.toggle.setChecked(self.editing)
@@ -1508,7 +1526,6 @@ class LayoutEditor(QObject):
     def _restore_snapshot(self, snapshot):
         self.restoring = True
         self._restore_failed = False
-        self._discard_tried = False  # an Undo since a Discard that could not be saved: Discard restores again
         try:
             self._thaw()
             self._place(self.owners())
@@ -1576,16 +1593,19 @@ class LayoutEditor(QObject):
         return [module for module in snapshot["modules"] if module["id"] in targets]
 
     def abandon(self, confirm=False):
-        """End the session and put back what it began with; False when the session stays open.
+        """Discard: put back what the session began with and end it; False only when it stays open.
 
-        Nothing is restored, hence nothing written in the project, when nothing changed. ``confirm`` asks
-        first when something did (the button, the menu): one click lost the whole session.
+        It stays open when the user answers Cancel, or when an operation runs (or the project cannot be
+        written): that refusal is said. A restored layout that cannot be saved ends the session anyway, the
+        start of the session on screen, with Retry on the message bar (audit of 2026-12-07).
         """
         self._stop_drag()
         if not self.editing:
             return True
-        if self.changed() and not self._discard_tried:
-            if not self._may_edit():
+        if self.changed():
+            if not self.can_discard():
+                from ...infrastructure.feedback import show_warning
+                show_warning(_busy_words())
                 return False
             baseline = self._baseline
             if confirm and not self._confirm_discard():
@@ -1595,19 +1615,11 @@ class LayoutEditor(QObject):
                 # stays kept, and the tabs of the project that left are not written into the one that came.
                 return not self.editing
             self._restore_snapshot(baseline)
-            if self._save_error:  # shown on the bar of the session: Done, or Discard again, tries once more
-                self._discard_tried = True
-                self.toggle.setChecked(True)
-                self._buttons()
-                return False
-        elif self._save_error:
-            # Asked again with nothing left to put back: the session ends, else nothing could leave it.
-            words = self._save_error
-            if not self._write() or self._restore_failed:
-                from ...infrastructure.feedback import show_warning
-                show_warning(words)
-            self._save_error = ""
-        self._set_editing(False)
+            if self._save_error or self._restore_failed:
+                self._say_not_saved()
+        elif self._save_error and not self._write():
+            self._say_not_saved()
+        self._end_session("discard")
         return True
 
     def _discard_clicked(self, *_args):
