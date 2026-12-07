@@ -43,6 +43,8 @@ def _load():
             package = types.ModuleType(_PKG + name)
             package.__path__ = [str(path)]
             sys.modules[_PKG + name] = package
+        # imported by the dialog when it is built, after the stubs are gone: load it while they stand
+        importlib.import_module(f"{_PKG}.adapters.agent.cloud_account")
         return (app, importlib.import_module(f"{_PKG}.ui.widgets.agent_panel"),
                 importlib.import_module(f"{_PKG}.adapters.agent.settings"))
     finally:
@@ -66,10 +68,10 @@ def _dialog(tools=TOOLS, **kwargs):
     return dialog
 
 
-def test_five_tabs_in_this_order_and_the_names_of_before_lead_to_their_new_tab():
+def test_six_tabs_in_this_order_and_the_names_of_before_lead_to_their_new_tab():
     dialog = _dialog()
     assert [dialog.tabs.tabText(index) for index in range(dialog.tabs.count())] == [
-        "Provider", "Sources", "Permissions", "Memory && history", "Integrations"]
+        "Provider", "Cloud account", "Sources", "Permissions", "Memory && history", "Integrations"]
     for old, new in (("autonomy", "permissions"), ("tools", "permissions"), ("other_applications", "integrations")):
         dialog.select_tab(old)
         assert dialog.tabs.currentWidget() is dialog._tab_pages[new]

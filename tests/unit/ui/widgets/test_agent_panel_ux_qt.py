@@ -643,7 +643,7 @@ def test_the_menu_has_three_groups_settings_in_the_middle():
         if action.isSeparator():
             groups.append(current)
             current = []
-        else:
+        elif action.isVisible():  # "Cloud account…" is there for the FilterMate Cloud provider only
             current.append(action.text())
     groups.append(current)
     assert groups == [["Sources", "Model", "Area: …"], ["Save project and layers…", "Settings…"], ["Help"]]
