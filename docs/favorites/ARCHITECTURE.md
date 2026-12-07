@@ -181,6 +181,3 @@ Reading order if you need the audit context:
 3. `~/.claude/.../memory/project_favorites_consolidation_2026_04_28.md` — R1+D1+P2 livrés
 4. `~/.claude/.../memory/project_f4_step3_spatial_handler_design_2026_04_28.md` — design memo F4 step 3
 5. `~/.claude/.../memory/project_favorites_deep_audit_2026_04_29.md` — **the full 4-vague consolidated picture; start here**
-
-The Serena memories under `.serena/memories/` mirror the same content
-for editor LSP integration.
