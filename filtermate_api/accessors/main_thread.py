@@ -37,7 +37,7 @@ import logging
 import threading
 from typing import Any, Callable, Optional
 
-logger = logging.getLogger("filtermate_api.main_thread")
+logger = logging.getLogger("filtermate_api.accessors.main_thread")
 
 _DEFAULT_TIMEOUT_SECONDS = 30.0
 
@@ -131,7 +131,7 @@ def run_on_main_thread(
     if not _HAS_QT:
         if not _HEADLESS_WARNED:
             logger.warning(
-                "filtermate_api.main_thread: QGIS/Qt not importable — "
+                "filtermate_api.accessors.main_thread: QGIS/Qt not importable — "
                 "running callable inline. Production deployments must "
                 "run inside QGIS so the dispatcher can enforce main-thread."
             )

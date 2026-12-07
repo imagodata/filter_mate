@@ -428,7 +428,7 @@ def check_tools(project, work):
     from filter_mate.core.agent.tool_catalog import chat_tools
     from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.filtermate_api.agent_tools import build_handlers
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
     class PublicApi:
         @staticmethod

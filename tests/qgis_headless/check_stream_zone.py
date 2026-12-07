@@ -361,7 +361,7 @@ def check_tools_on_stream(introspection, port):
     found = introspection.field_values("Parcelles", "nom", search="p10")
     check("field_values with a search", all("p10" in v for v in found["values"]) and found["values"]
           and set(found["values"]) == {f"p{n}" for n in truth if "p10" in f"p{n}"}, found)
-    from filter_mate.filtermate_api.accessor import FieldValues, FilterPreview, LayerStatistics
+    from filter_mate.filtermate_api.accessors import FieldValues, FilterPreview, LayerStatistics
     try:
         built = LayerStatistics(**stats)
         built_values = FieldValues(**values)

@@ -7,7 +7,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..accessor import IdentifyResult, MapContext
+from ..accessors import IdentifyResult, MapContext
 
 router = APIRouter(prefix="/map", tags=["map"])
 

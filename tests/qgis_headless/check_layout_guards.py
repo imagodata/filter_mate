@@ -128,8 +128,8 @@ def main():
     from filter_mate.adapters.modules import store
     from filter_mate.adapters.public_api import operations
     from filter_mate.core.agent.tool_executor import ToolFailure
-    from filter_mate.filtermate_api.main_thread import QGISBusy
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.main_thread import QGISBusy
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
     def rules():
         """What the business rules give the two buttons now, run outside any session."""

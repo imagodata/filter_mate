@@ -26,10 +26,10 @@ from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import __version__
-from .accessor import PROTECTED_HEADER, FilterMateAccessor, FilterRejected, InMemoryAccessor, LayerProtected
+from .accessors import PROTECTED_HEADER, FilterMateAccessor, FilterRejected, InMemoryAccessor, LayerProtected
 from .auth import APIKeyMiddleware
 from .config import _LOOPBACK_HOSTS, APIConfig
-from .main_thread import QGISBusy
+from .accessors.main_thread import QGISBusy
 from .routers import export as export_router
 from .routers import favorites as favorites_router
 from .routers import filters as filters_router

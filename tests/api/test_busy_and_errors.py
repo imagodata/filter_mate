@@ -15,9 +15,9 @@ pytest.importorskip("fastapi")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from filtermate_api.accessor import InMemoryAccessor, LayerSummary, OperationResult  # noqa: E402
+from filtermate_api.accessors import InMemoryAccessor, LayerSummary, OperationResult  # noqa: E402
 from filtermate_api.config import APIConfig  # noqa: E402
-from filtermate_api.main_thread import QGISBusy  # noqa: E402
+from filtermate_api.accessors.main_thread import QGISBusy  # noqa: E402
 from filtermate_api.server import create_app  # noqa: E402
 
 _LAYERS = [LayerSummary(layer_id="L1", name="communes", provider_type="ogr", geometry_type="Polygon"),

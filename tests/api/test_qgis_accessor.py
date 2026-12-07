@@ -18,7 +18,7 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from filtermate_api.accessor import HistoryStep, LayerSummary  # noqa: E402
+from filtermate_api.accessors import HistoryStep, LayerSummary  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -36,7 +36,7 @@ class _DefaultVectorLayer:
     can be exercised under the test mocks."""
 
 
-from filtermate_api.qgis_accessor import QGISFilterMateAccessor  # noqa: E402
+from filtermate_api.accessors.qgis import QGISFilterMateAccessor  # noqa: E402
 
 
 def _install_qgis_stubs(project, vector_layer_cls):
@@ -89,7 +89,7 @@ def _qgis_isolation(monkeypatch):
         "qgis": sys.modules.get("qgis"),
         "qgis.core": sys.modules.get("qgis.core"),
     }
-    from filtermate_api import qgis_accessor
+    from filtermate_api.accessors import qgis as qgis_accessor
     original_module = qgis_accessor._plugin_module
 
     def plugin_module(name):
@@ -235,7 +235,7 @@ class TestListLayers:
 
     def test_without_the_count_module_featurecount_is_read(self, public_api, plugin, project_with_layers,
                                                              monkeypatch):
-        from filtermate_api import qgis_accessor
+        from filtermate_api.accessors import qgis as qgis_accessor
         wrapped = qgis_accessor._plugin_module
 
         def plugin_module(name):
@@ -405,7 +405,7 @@ class TestFavorites:
         # P1-API-HARDEN (audit 2026-04-29): a missing FavoritesService is
         # "store not ready" — distinct from "no favorites configured".
         # The router translates this to 503 + Retry-After.
-        from filtermate_api.accessor import FavoritesUnavailable
+        from filtermate_api.accessors import FavoritesUnavailable
 
         del plugin.app.favorites_manager
         accessor = QGISFilterMateAccessor(public_api=public_api, plugin=plugin)
@@ -416,7 +416,7 @@ class TestFavorites:
         # Audit 2026-10: every favorite (vector ones too) is replayed by
         # operations.apply_favorite, like the dock menu, the Python API and
         # Processing: remote layers, signature / id / name resolution.
-        import filtermate_api.qgis_accessor as qgis_accessor
+        import filtermate_api.accessors.qgis as qgis_accessor
         operations = MagicMock()
         operations.busy_reason.return_value = ""
         operations.apply_favorite.return_value = types.SimpleNamespace(
@@ -455,7 +455,7 @@ class TestServicesOnThePluginApp:
     """The real plugin carries no favorites_manager / history_manager: its app does."""
 
     def test_plugin_without_app_has_no_favorites_store(self, public_api):
-        from filtermate_api.accessor import FavoritesUnavailable
+        from filtermate_api.accessors import FavoritesUnavailable
         accessor = QGISFilterMateAccessor(public_api=public_api, plugin=types.SimpleNamespace(app=None))
         with pytest.raises(FavoritesUnavailable):
             accessor.list_favorites()
@@ -474,7 +474,7 @@ class TestServicesOnThePluginApp:
 class TestSaveFavorite:
     @pytest.fixture
     def saving(self, public_api, monkeypatch):
-        import filtermate_api.qgis_accessor as module
+        import filtermate_api.accessors.qgis as module
         service = MagicMock()
         service.get_favorite_by_name.return_value = None
         entry = types.SimpleNamespace(id="kept-id", name="Kept", description="whole state",
@@ -499,7 +499,7 @@ class TestSaveFavorite:
         controller.create_favorite_from_current.assert_called_once_with("Kept", "whole state")
 
     def test_a_duplicate_never_calls_the_controller(self, saving):
-        from filtermate_api.accessor import FavoriteNameTakenError
+        from filtermate_api.accessors import FavoriteNameTakenError
         accessor, service, controller, spy = saving
         service.get_favorite_by_name.side_effect = spy.guard(object())
         with pytest.raises(FavoriteNameTakenError):
@@ -507,7 +507,7 @@ class TestSaveFavorite:
         controller.create_favorite_from_current.assert_not_called()
 
     def test_no_active_filter_is_distinct_from_a_persistence_failure(self, saving):
-        from filtermate_api.accessor import FavoriteSaveError, NoActiveFilterError
+        from filtermate_api.accessors import FavoriteSaveError, NoActiveFilterError
         accessor, service, controller, spy = saving
         controller.create_favorite_from_current.return_value = None
         with pytest.raises(NoActiveFilterError):
@@ -518,7 +518,7 @@ class TestSaveFavorite:
         assert not isinstance(caught.value, NoActiveFilterError)
 
     def test_a_missing_controller_is_unavailable(self, saving, monkeypatch):
-        from filtermate_api.accessor import FavoritesUnavailable
+        from filtermate_api.accessors import FavoritesUnavailable
         accessor, service, controller, spy = saving
         monkeypatch.setattr(accessor, "_favorites_controller", lambda: None)
         with pytest.raises(FavoritesUnavailable):
@@ -551,7 +551,7 @@ class _MainThreadSpy:
 class TestEverythingOnTheMainThread:
     @pytest.fixture
     def spy(self, monkeypatch):
-        import filtermate_api.qgis_accessor as qgis_accessor
+        import filtermate_api.accessors.qgis as qgis_accessor
         spy = _MainThreadSpy()
         monkeypatch.setattr(qgis_accessor, "run_on_main_thread", spy)
         return spy
@@ -589,8 +589,8 @@ class TestEverythingOnTheMainThread:
 class TestBusyIsNeverAnsweredAsEmpty:
     @pytest.fixture
     def busy(self, monkeypatch):
-        import filtermate_api.qgis_accessor as qgis_accessor
-        from filtermate_api.main_thread import QGISBusy
+        import filtermate_api.accessors.qgis as qgis_accessor
+        from filtermate_api.accessors.main_thread import QGISBusy
 
         def _busy(*_args, **_kwargs):
             raise QGISBusy("main thread busy")
@@ -631,7 +631,7 @@ def _report(done=None, failed=None, skipped=None, error="", details=None):
 class TestOperationsThroughTheAccessor:
     @pytest.fixture
     def operations(self, monkeypatch):
-        import filtermate_api.qgis_accessor as qgis_accessor
+        import filtermate_api.accessors.qgis as qgis_accessor
         module = _operations()
         monkeypatch.setattr(qgis_accessor, "_plugin_module", lambda name: module)
         return module
@@ -654,7 +654,7 @@ class TestOperationsThroughTheAccessor:
 
     def test_unexpected_errors_never_reach_the_client(self, accessor, operations, project_with_layers):
         # Review 2026-10: paths of the cache, SQL, module names stay in the QGIS log.
-        from filtermate_api.qgis_accessor import INTERNAL_ERROR
+        from filtermate_api.accessors.qgis import INTERNAL_ERROR
         operations.resolve_layer.return_value = project_with_layers[1]
         operations.cross_filter.return_value = _report(
             done={"L2": "roads"}, failed={"mnt": "/home/u/cache/x.vrt: denied", "lhd": "outside the area"},
@@ -671,7 +671,7 @@ class TestOperationsThroughTheAccessor:
             "a raster source needs a pixel selection"
 
     def test_missing_module_name_stays_in_the_log(self, accessor, monkeypatch):
-        import filtermate_api.qgis_accessor as qgis_accessor
+        import filtermate_api.accessors.qgis as qgis_accessor
 
         def missing(name):
             raise ImportError("No module named 'filter_mate.adapters.public_api.operations'")
@@ -692,7 +692,7 @@ class TestOperationsThroughTheAccessor:
         assert result.skipped == {"ghost": "layer not found"}
 
     def test_busy_report_raises_qgis_busy(self, accessor, operations, project_with_layers):
-        from filtermate_api.main_thread import QGISBusy
+        from filtermate_api.accessors.main_thread import QGISBusy
         operations.resolve_layer.return_value = project_with_layers[1]
         operations.cross_filter.return_value = _report(error="a FilterMate filter is still running",
                                                        details={"busy": True})
@@ -700,14 +700,14 @@ class TestOperationsThroughTheAccessor:
             accessor.cross_filter("communes", ["roads"], ["Intersect"])
 
     def test_apply_filter_refused_while_filtermate_is_busy(self, accessor, operations, public_api):
-        from filtermate_api.main_thread import QGISBusy
+        from filtermate_api.accessors.main_thread import QGISBusy
         operations.busy_reason.return_value = "a FilterMate filter is still running"
         with pytest.raises(QGISBusy):
             accessor.apply_filter("communes", "x = 1", "rest_api")
         public_api.apply_filter.assert_not_called()
 
     def test_undo_refused_while_filtermate_is_busy(self, accessor, operations, plugin):
-        from filtermate_api.main_thread import QGISBusy
+        from filtermate_api.accessors.main_thread import QGISBusy
         operations.busy_reason.return_value = "a FilterMate filter is still running"
         with pytest.raises(QGISBusy):
             accessor.undo_filter()
@@ -717,7 +717,7 @@ class TestOperationsThroughTheAccessor:
                                                                                public_api, plugin):
         # Audit 2026-12-06 (E3): the dock holds its Filter, Undo and Redo while FILTERING is edited; REST, MCP and
         # the agent wait as well, told why.
-        from filtermate_api.main_thread import QGISBusy
+        from filtermate_api.accessors.main_thread import QGISBusy
         reason = "the user is rearranging the FILTERING panel of FilterMate"
         operations.editing_reason.side_effect = lambda panel: reason if panel == "filtering" else ""
         with pytest.raises(QGISBusy, match="rearranging"):
@@ -745,7 +745,7 @@ class TestGeometryTypeNames:
 
     def test_pyqt6_enum_and_pyqt5_int(self):
         import enum
-        from filtermate_api.qgis_accessor import _geometry_type_name
+        from filtermate_api.accessors.qgis import _geometry_type_name
 
         class GeometryType(enum.Enum):
             Point = 0
@@ -786,7 +786,7 @@ class TestPanelOptions:
     """The options of FilterMate's panels: read and set through the panel module, never without the panel."""
 
     def test_they_need_the_panel(self, public_api):
-        from filtermate_api.accessor import FilterRejected
+        from filtermate_api.accessors import FilterRejected
         accessor = QGISFilterMateAccessor(public_api=public_api, plugin=types.SimpleNamespace(
             app=types.SimpleNamespace(dockwidget=None)))
         for call in (lambda: accessor.layer_options("communes"), lambda: accessor.export_options(),
@@ -797,9 +797,9 @@ class TestPanelOptions:
 
     def test_a_panel_the_user_rearranges_is_busy_not_a_wrong_request(self, public_api, monkeypatch):
         """A client tries again after 503; after 400 it takes its request for a wrong one."""
-        from filtermate_api import qgis_accessor
-        from filtermate_api.accessor import FilterRejected
-        from filtermate_api.main_thread import QGISBusy
+        from filtermate_api.accessors import qgis as qgis_accessor
+        from filtermate_api.accessors import FilterRejected
+        from filtermate_api.accessors.main_thread import QGISBusy
 
         class Rearranging(ValueError):
             busy = True

@@ -20,7 +20,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..filter_combine import combined, current_filter
-from ..accessor import (
+from ..accessors import (
     CrossFilterResult,
     FilteredLayer,
     FilterMateAccessor,
@@ -30,7 +30,7 @@ from ..accessor import (
     HistoryStep,
     OperationResult,
 )
-from ..main_thread import QGISBusy
+from ..accessors.main_thread import QGISBusy
 
 try:
     from ...core.agent.sql_guard import filter_problem

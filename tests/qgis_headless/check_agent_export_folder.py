@@ -20,7 +20,7 @@ sys.modules['filter_mate'] = package
 from filter_mate.filtermate_api.config import EXPORT_FOLDER_KEY, configured_export_root, _default_export_root
 from filter_mate.filtermate_api.export_root import ExportRootError, prepare_export_root, resolve_export_folder
 from filter_mate.filtermate_api.agent_tools import build_handlers
-from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
 from filter_mate.core.agent.tool_executor import ToolFailure
 from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
 from filter_mate.ui.widgets.agent_panel import AgentPanel

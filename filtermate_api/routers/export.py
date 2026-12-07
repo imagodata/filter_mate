@@ -14,7 +14,7 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from ..accessor import FilterMateAccessor, OperationResult
+from ..accessors import FilterMateAccessor, OperationResult
 from ..export_root import ExportRootError, prepare_export_root, resolve_export_folder
 from .filters import LayerName
 

@@ -1,7 +1,7 @@
 """GET /layers — list layers visible to the FilterMate session.
 
 Issue #30. Read-only endpoint, returns the projection from
-:class:`filtermate_api.accessor.LayerSummary`.
+:class:`filtermate_api.accessors.LayerSummary`.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..accessor import (
+from ..accessors import (
     EditResult, FeatureSample, FieldValues, FilterMateAccessor, LabelsResult, LayerDetails, LayerStatistics, LayerSummary,
     StyleResult,
 )

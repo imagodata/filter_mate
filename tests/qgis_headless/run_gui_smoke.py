@@ -8829,7 +8829,7 @@ def _atl_file_ids(source, zone_wkt):
 def _atl_tool():
     if 'tool' not in ATL:
         from qgis.utils import plugins
-        accessor = _atl_mod('filtermate_api.qgis_accessor').QGISFilterMateAccessor(plugins[PACKAGE].get_public_api(),
+        accessor = _atl_mod('filtermate_api.accessors.qgis').QGISFilterMateAccessor(plugins[PACKAGE].get_public_api(),
                                                                                   plugins[PACKAGE])
         executor = _atl_mod('core.agent.tool_executor').ToolExecutor(
             _atl_mod('core.agent.tool_catalog').chat_tools(),

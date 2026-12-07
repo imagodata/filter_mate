@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[3]
 def _accessor():
     name = "fm_stream_answer_accessor"
     if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, ROOT / "filtermate_api" / "accessor.py")
+        spec = importlib.util.spec_from_file_location(name, ROOT / "filtermate_api" / "accessors" / "results.py")
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         spec.loader.exec_module(module)

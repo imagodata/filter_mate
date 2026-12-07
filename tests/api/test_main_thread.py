@@ -1,4 +1,4 @@
-"""Tests for ``filtermate_api.main_thread.run_on_main_thread`` — P0-B.
+"""Tests for ``filtermate_api.accessors.main_thread.run_on_main_thread`` — P0-B.
 
 The helper has two paths:
 
@@ -21,8 +21,8 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from filtermate_api import main_thread  # noqa: E402
-from filtermate_api.main_thread import run_on_main_thread  # noqa: E402
+from filtermate_api.accessors import main_thread  # noqa: E402
+from filtermate_api.accessors.main_thread import run_on_main_thread  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ class TestHeadlessInline:
             run_on_main_thread(_explode)
 
     def test_one_time_headless_warning(self, caplog):
-        with caplog.at_level("WARNING", logger="filtermate_api.main_thread"):
+        with caplog.at_level("WARNING", logger="filtermate_api.accessors.main_thread"):
             run_on_main_thread(lambda: None)
             run_on_main_thread(lambda: None)
             run_on_main_thread(lambda: None)
@@ -84,7 +84,7 @@ class TestAccessorRoutesThroughDispatcher:
 
     def _make_accessor(self):
         # Lazy import — avoids picking up Qt mocks before conftest runs.
-        from filtermate_api.qgis_accessor import QGISFilterMateAccessor
+        from filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
         public_api = MagicMock()
         public_api.apply_filter.return_value = True
@@ -94,11 +94,11 @@ class TestAccessorRoutesThroughDispatcher:
     def test_apply_filter_dispatches_via_main_thread_helper(self):
         accessor, public_api = self._make_accessor()
 
-        from filtermate_api.qgis_accessor import _unless_busy
+        from filtermate_api.accessors.qgis import _unless_busy
         with patch(
-            "filtermate_api.qgis_accessor.run_on_main_thread",
+            "filtermate_api.accessors.qgis.run_on_main_thread",
             wraps=run_on_main_thread,
-        ) as spy, patch("filtermate_api.qgis_accessor._unless_busy", wraps=_unless_busy) as guard:
+        ) as spy, patch("filtermate_api.accessors.qgis._unless_busy", wraps=_unless_busy) as guard:
             ok = accessor.apply_filter("Layer", "expr", "test")
 
         assert ok is True
@@ -130,7 +130,7 @@ class TestAccessorRoutesThroughDispatcher:
         assert "returned False" in (accessor._last_error or "")
 
     def test_reapply_previous_filters_inline_skips_missing_layer(self):
-        from filtermate_api.qgis_accessor import QGISFilterMateAccessor
+        from filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
         # Project with one resolvable layer and one missing layer.
         layer = MagicMock()
@@ -152,8 +152,8 @@ class TestAccessorRoutesThroughDispatcher:
         layer.setSubsetString.assert_called_once_with("field='value'")
 
     def test_reapply_previous_filters_inline_reports_partial_failure(self):
-        from filtermate_api.qgis_accessor import QGISFilterMateAccessor
-        from filtermate_api.accessor import FilterRejected
+        from filtermate_api.accessors.qgis import QGISFilterMateAccessor
+        from filtermate_api.accessors import FilterRejected
 
         bad = MagicMock()
         bad.setSubsetString.side_effect = RuntimeError("locked")
@@ -172,7 +172,7 @@ class TestAccessorRoutesThroughDispatcher:
         good.setSubsetString.assert_called_once_with('succeed-here')
 
     def test_reapply_previous_filters_inline_empty_list_returns_clear(self):
-        from filtermate_api.qgis_accessor import QGISFilterMateAccessor
+        from filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
         project = MagicMock()
         result = QGISFilterMateAccessor._reapply_previous_filters_inline(

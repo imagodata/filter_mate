@@ -447,8 +447,8 @@ def check_style(project, gpkg, work):
         _introspection.MAX_STAT_FEATURES = kept_cap
     # While FilterMate filters, a style or a layout from the agent (or REST, or MCP) waits: refused, nothing changed.
     from filter_mate.adapters.public_api import operations as _operations
-    from filter_mate.filtermate_api.main_thread import QGISBusy
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.main_thread import QGISBusy
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     renderer_before = gpkg.renderer().type()
     _operations._RUNNING.append("a filter")
     try:
@@ -1329,7 +1329,7 @@ def main(introspection):
     json.dumps(context)
 
     # --- the chat tools, on the real accessor
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.core.agent.messages import ToolCallPart
     from filter_mate.core.agent.tool_catalog import chat_tools
