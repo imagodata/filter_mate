@@ -25,10 +25,8 @@ from filtermate_api.accessors import (  # noqa: E402
     InMemoryAccessor,
 )
 from filtermate_api.config import APIConfig  # noqa: E402
-from filtermate_api.server import (  # noqa: E402
-    BodySizeLimitMiddleware,
-    create_app,
-)
+from filtermate_api.server import create_app  # noqa: E402
+from filtermate_api.server.middleware import BodySizeLimitMiddleware  # noqa: E402
 
 
 # ---------------------------------------------------------------------------

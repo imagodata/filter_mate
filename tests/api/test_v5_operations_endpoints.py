@@ -8,7 +8,7 @@ import pytest
 
 from filtermate_api.accessors import InMemoryAccessor, LayerSummary
 from filtermate_api.config import APIConfig
-from filtermate_api.routers.export import resolve_export_folder
+from filtermate_api.server.routers.export import resolve_export_folder
 from filtermate_api.server import create_app
 
 from fastapi.testclient import TestClient

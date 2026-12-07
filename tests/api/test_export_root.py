@@ -103,7 +103,7 @@ class TestConfigJsonOfThePlugin:
 class TestPrepareRoot:
     @staticmethod
     def _prepare(root):
-        from filtermate_api.routers.export import prepare_export_root
+        from filtermate_api.server.routers.export import prepare_export_root
         return prepare_export_root(root)
 
     @posix_only
@@ -114,7 +114,7 @@ class TestPrepareRoot:
 
     @posix_only
     def test_link_is_refused(self, tmp_path):
-        from filtermate_api.routers.export import ExportRootError
+        from filtermate_api.server.routers.export import ExportRootError
         target = tmp_path / "elsewhere"
         target.mkdir()
         (tmp_path / "exports").symlink_to(target)
@@ -123,13 +123,13 @@ class TestPrepareRoot:
 
     @posix_only
     def test_dangling_link_is_refused(self, tmp_path):
-        from filtermate_api.routers.export import ExportRootError
+        from filtermate_api.server.routers.export import ExportRootError
         (tmp_path / "exports").symlink_to(tmp_path / "missing")
         with pytest.raises(ExportRootError):
             self._prepare(tmp_path / "exports")
 
     def test_file_is_refused(self, tmp_path):
-        from filtermate_api.routers.export import ExportRootError
+        from filtermate_api.server.routers.export import ExportRootError
         (tmp_path / "exports").write_text("x")
         with pytest.raises(ExportRootError):
             self._prepare(tmp_path / "exports")
@@ -144,7 +144,7 @@ class TestPrepareRoot:
 
     def test_windows_junction_is_refused(self, tmp_path, monkeypatch):
         from filtermate_api import export_root as export_module
-        from filtermate_api.routers.export import ExportRootError
+        from filtermate_api.server.routers.export import ExportRootError
         (tmp_path / "exports").mkdir()
         real_lstat = os.lstat
 
@@ -158,7 +158,7 @@ class TestPrepareRoot:
 
     @posix_only
     def test_folder_of_another_user_is_refused(self, tmp_path, monkeypatch):
-        from filtermate_api.routers.export import ExportRootError
+        from filtermate_api.server.routers.export import ExportRootError
         (tmp_path / "exports").mkdir()
         monkeypatch.setattr(os, "getuid", lambda: os.stat(tmp_path).st_uid + 1)
         with pytest.raises(ExportRootError, match="another user"):

@@ -126,7 +126,7 @@ class RasterSelection(BaseModel):
     @model_validator(mode="after")
     def _check_segments(self) -> "RasterSelection":
         if self.segments or self.dock_objects:
-            from ..routers.filters import check_segments_selection
+            from ..server.routers.filters import check_segments_selection
             check_segments_selection(self.segments, self.minimum, self.maximum, self.classes, self.expression,
                                      self.derivative, self.dock_objects)
         return self

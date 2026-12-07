@@ -19,8 +19,8 @@ except ImportError:  # Python 3.8 (QGIS 3.22): pydantic 2 depends on typing_exte
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..filter_combine import combined, current_filter
-from ..accessors import (
+from ...filter_combine import combined, current_filter
+from ...accessors import (
     CrossFilterResult,
     FilteredLayer,
     FilterMateAccessor,
@@ -30,10 +30,10 @@ from ..accessors import (
     HistoryStep,
     OperationResult,
 )
-from ..accessors.main_thread import QGISBusy
+from ...accessors.main_thread import QGISBusy
 
 try:
-    from ...core.agent.sql_guard import filter_problem
+    from ....core.agent.sql_guard import filter_problem
 except ImportError:
     # The API package loaded on its own: importing the plugin's ``core`` package would import QGIS. The guard has no
     # dependency, so its file is loaded alone.
@@ -41,7 +41,7 @@ except ImportError:
     from pathlib import Path
 
     _spec = importlib.util.spec_from_file_location(
-        "filtermate_sql_guard", Path(__file__).resolve().parents[2] / "core" / "agent" / "sql_guard.py")
+        "filtermate_sql_guard", Path(__file__).resolve().parents[3] / "core" / "agent" / "sql_guard.py")
     _guard = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(_guard)
     filter_problem = _guard.filter_problem

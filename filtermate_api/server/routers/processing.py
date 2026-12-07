@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..accessors import AlgorithmDescription, AlgorithmList, AlgorithmRun
+from ...accessors import AlgorithmDescription, AlgorithmList, AlgorithmRun
 
 router = APIRouter(prefix="/processing", tags=["processing"])
 

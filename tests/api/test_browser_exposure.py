@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from filtermate_api.accessors import InMemoryAccessor, LayerSummary  # noqa: E402
 from filtermate_api.config import APIConfig  # noqa: E402
-from filtermate_api.routers.export import resolve_export_folder  # noqa: E402
+from filtermate_api.server.routers.export import resolve_export_folder  # noqa: E402
 from filtermate_api.server import create_app  # noqa: E402
 
 LOOPBACK = "http://127.0.0.1:8000"
@@ -91,7 +91,7 @@ class TestLoopbackHostCheck:
         ("[::1", ""), ("", ""),
     ])
     def test_host_name_parsing(self, header, expected):
-        from filtermate_api.server import _host_name
+        from filtermate_api.server.middleware import _host_name
         assert _host_name(header) == expected
 
 
