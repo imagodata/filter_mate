@@ -11657,6 +11657,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <translation>Erneut versuchen</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>Die eigenen Bedienfelder konnten nicht wie zuvor wiederhergestellt werden.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>Das bearbeitete Bedienfeld wurde entfernt: Seine Bearbeitung ist beendet.</translation>

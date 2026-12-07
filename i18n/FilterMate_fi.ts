@@ -11657,6 +11657,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Yritä uudelleen</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>Omia paneeleja ei voitu palauttaa ennalleen.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>Muokattava paneeli poistettiin: sen muokkaus päättyi.</translation>

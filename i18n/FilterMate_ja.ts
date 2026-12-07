@@ -11657,6 +11657,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>再試行</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>カスタムパネルを元の状態に戻せませんでした。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>編集中のパネルが削除されました。編集は終了しました。</translation>

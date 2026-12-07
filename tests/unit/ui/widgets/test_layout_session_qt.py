@@ -24,7 +24,8 @@ def shown_retries(monkeypatch):
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
     shown = []
     monkeypatch.setattr(feedback, "show_warning_with_action",
-                        lambda words, action, callback, *_rest, **_kw: shown.append((words, action, callback)) or object())
+                        lambda words, action, callback, *_rest, **_kw: shown.append((words, action, callback))
+                        or QtWidgets.QWidget())
     return shown
 
 
@@ -239,7 +240,10 @@ def test_one_discard_ends_the_session_even_when_nothing_could_be_put_back(layout
     assert editor.changed()
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
     monkeypatch.setattr(ctrl, "save", Mock(side_effect=RuntimeError("the tabs cannot be written")))
-    assert editor.abandon() is True and not editor.editing and len(shown) == 1
+    said = said_warnings(monkeypatch)
+    assert editor.abandon() is True and not editor.editing
+    # The tabs were not put back: said apart, without a Retry that would only write the layout (final review).
+    assert said == ["The custom panels could not be put back as they were."] and shown == []
 
 
 def test_a_session_ended_while_discard_was_asked_keeps_what_done_kept(layout_editor):
@@ -868,3 +872,122 @@ def test_removing_the_edited_panel_ends_the_session_and_says_so(layout_editor, m
     ctrl.save([module for module in ctrl.modules() if module["id"] != "m1"])
     assert not editor.editing
     assert said == ["The panel being edited was removed: its editing has ended."]
+
+
+# --- Final review of the branch (2026-12-07)
+
+def test_escape_in_a_text_field_of_another_panel_keeps_the_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    field = QtWidgets.QLineEdit(dock.EXPORTING)
+    assert editor.begin_panel("filtering")
+    dock.show()
+    field.setEnabled(True)
+    field.show()
+    field.setFocus()
+    QtWidgets.QApplication.processEvents()
+    try:
+        QTest.keyClick(field, QtCore.Qt.Key.Key_Escape)
+        assert editor.is_editing("filtering")
+    finally:
+        dock.hide()
+
+
+def test_a_retry_closed_by_the_user_is_shown_again_on_the_next_failure(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown = shown_retries(monkeypatch)
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    editor.finish()
+    editor._save_message.deleteLater()  # the cross of the message bar
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    editor.finish()
+    assert len(shown) == 2
+
+
+def test_a_project_change_drops_the_retry_of_the_project_that_left(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown = shown_retries(monkeypatch)
+    write = project.writeEntry
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    editor.finish()
+    assert editor._save_message is not None
+    editor.before_project_change()
+    editor.project_reloaded()
+    assert editor._save_message is None and not editor._save_error
+    monkeypatch.setattr(project, "writeEntry", write)
+
+
+def test_unloading_stops_the_busy_check_and_drops_the_retry(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown_retries(monkeypatch)
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    editor.finish()
+    assert editor.begin_panel("filtering")
+    editor.teardown()
+    assert not editor._busy_timer.isActive() and editor._save_message is None
+
+
+def test_the_busy_check_does_nothing_once_the_session_is_over(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    editor.finish()
+    asked = Mock(return_value=True)
+    monkeypatch.setattr(editor, "can_discard", asked)
+    editor._refresh_discard()
+    assert not asked.called
+
+
+def test_the_pencil_brings_the_edited_panel_into_view(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    opened = Mock(return_value=True)
+    monkeypatch.setattr(dock._fm_sections, "open_section", opened)
+    editor.pencil_clicked()
+    assert editor.editing and opened.call_args == call("filtering")
+
+
+def test_a_discard_that_could_not_put_the_tabs_back_says_so_without_retry(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown = shown_retries(monkeypatch)
+    said = said_warnings(monkeypatch)
+    assert editor.begin_panel("module_m1")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    monkeypatch.setattr(ctrl, "save", Mock(side_effect=RuntimeError("the tabs cannot be written")))
+    assert editor.abandon() is True and not editor.editing
+    assert shown == [] and said == ["The custom panels could not be put back as they were."]
+
+
+def test_done_ends_the_session_even_when_writing_raises(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown = shown_retries(monkeypatch)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    editor._save_error = "not saved"
+    store = importlib.import_module(PKG + ".ui.controllers.layout_editor").layout_store
+    monkeypatch.setattr(store, "write", Mock(side_effect=RuntimeError("broken")))
+    assert editor.finish() is True and not editor.editing and len(shown) == 1
+
+
+def test_discard_ends_the_session_even_when_restoring_raises(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said_warnings(monkeypatch)
+    shown_retries(monkeypatch)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    monkeypatch.setattr(editor, "_apply", Mock(side_effect=RuntimeError("broken")))
+    assert editor.abandon() is True and not editor.editing
+
+
+def test_deleting_the_edited_panel_from_its_menu_ends_the_session_without_a_warning(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = said_warnings(monkeypatch)
+    assert editor.begin_panel("module_m1")
+    ctrl.delete("m1")
+    assert not editor.editing and said == []

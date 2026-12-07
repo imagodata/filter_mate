@@ -496,6 +496,10 @@ class ModulesController(QObject):
 
     def delete(self, module_id):
         module = next(item for item in self.modules() if item["id"] == module_id)
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if (not module.get("applied") and editor is not None and editor.editing
+                and editor.editing_host == model.section_key(module_id)):
+            editor.finish()  # its own deletion, asked by the user: no warning that the panel went
         if module.get("applied"):
             from ...adapters.modules import runner
             editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -509,9 +513,7 @@ class ModulesController(QObject):
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:
                     raise model.ModuleError(refusal)
-                if not editor.finish():  # the bar of the session says why
-                    raise model.ModuleError(getattr(editor, "_save_error", "")
-                                            or _tr("Unfilter this panel before deleting it."))
+                editor.finish()  # always ends; a layout not saved is said with Retry
                 module = next(item for item in self.modules() if item["id"] == module_id)
             result = runner.unfilter(module)
             if result.error:

@@ -11650,6 +11650,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Zkusit znovu</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>Vlastní panely se nepodařilo vrátit do původního stavu.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>Upravovaný panel byl odstraněn: jeho úpravy skončily.</translation>

@@ -8,9 +8,9 @@ from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QContextMenuEvent, QCursor, QDrag, QPalette
 from qgis.PyQt.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QGroupBox, QHBoxLayout, QLabel,
-    QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
-    QWidgetAction,
+    QAbstractItemView, QAbstractSpinBox, QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QGroupBox,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton,
+    QScrollArea, QSplitter, QTextEdit, QVBoxLayout, QWidget, QWidgetAction,
 )
 
 from ...adapters.modules import layout_store
@@ -28,6 +28,11 @@ _KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusRea
 
 def _busy_words():
     return tr("Wait for the current operation to finish, or open a supported project.")
+
+
+def _typing(widget):
+    """Whether ``widget`` is a field the user types in (Escape there is not a way out of the session)."""
+    return isinstance(widget, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit))
 
 
 def _alive(widget):
@@ -694,6 +699,7 @@ class LayoutEditor(QObject):
         self._generation += 1
         self._stop_drag()
         self._sync_timer.stop()
+        self._busy_timer.stop()
         self._thaw()
         self._rules_due = False  # the project that comes sets the buttons itself
         self._exploring_drag.clear_handles()
@@ -729,6 +735,7 @@ class LayoutEditor(QObject):
         self.history = panel_layout.History()
         self._baseline = None
         self._save_error = ""
+        self._drop_save_message()  # Retry would write this project's layout into the one that came
         self._selected = None
         self._apply(panels=True)
         self._end_session("project")
@@ -885,7 +892,12 @@ class LayoutEditor(QObject):
             self.toggle.setChecked(self.editing)
 
     def show_exit(self):
-        """Flash the bar of the session for a moment and put the keyboard on Done."""
+        """Bring the edited panel into view, flash the bar of the session and put the keyboard on Done.
+
+        Another section opened in the same stack hid the page, and the bar with it.
+        """
+        if self.editing_host is not None:
+            self._quietly(lambda: self.dock._fm_sections.open_section(self.editing_host))
         self._quietly(lambda: self.finish_button.setFocus(Qt.FocusReason.OtherFocusReason))
         if self.toolbar.property("fm_flash") is True:
             return
@@ -1316,6 +1328,8 @@ class LayoutEditor(QObject):
         return not self._busy() and layout_store.writable(self.project)
 
     def _refresh_discard(self):
+        if self.closed or not self.editing:
+            return
         able = self.can_discard()
         self.abandon_button.setEnabled(able)
         self.abandon_button.setToolTip("" if able else _busy_words())
@@ -1535,15 +1549,20 @@ class LayoutEditor(QObject):
         A layout that cannot be saved no longer holds the session: it stays on screen, and a warning offers
         Retry; it is also written again before the project is saved.
         """
-        self._stop_drag()
-        if self._save_error and not self._write():
+        try:
+            self._stop_drag()
+            if self._save_error and not self._write():
+                self._say_not_saved()
+        except Exception:  # noqa: BLE001 - the session ends whatever the write did
+            logger.exception("The panel layout could not be written at the end of the session")
             self._say_not_saved()
-        self._end_session("done")
+        finally:
+            self._end_session("done")
         return True
 
     def _say_not_saved(self):
-        if self._save_message is not None:
-            return  # already on the message bar
+        if self._save_message is not None and _alive(self._save_message):
+            return  # already on the message bar; closed by its cross, it is shown again
         from ...infrastructure import feedback
         self._save_message = feedback.show_warning_with_action(
             tr("The panel layout could not be saved in this project."), tr("Retry"), self.retry_save)
@@ -1594,8 +1613,7 @@ class LayoutEditor(QObject):
         self._apply(panels=True)
         if self._tool_dialog is not None:
             self._fill_tools()
-        if self._write() and self._restore_failed:  # said on the bar of the session, as a layout not saved
-            self._save_error = tr("The panel layout could not be saved in this project.")
+        self._write()
         self._buttons()
 
     def changed(self):
@@ -1657,8 +1675,15 @@ class LayoutEditor(QObject):
                 # The session ended, or its project went, while the question was asked: what Done kept
                 # stays kept, and the tabs of the project that left are not written into the one that came.
                 return not self.editing
-            self._restore_snapshot(baseline)
-            if self._save_error or self._restore_failed:
+            try:
+                self._restore_snapshot(baseline)
+            except Exception:  # noqa: BLE001 - the session ends whatever the restore did
+                logger.exception("The start of the session could not be put back")
+                self._restore_failed = True
+            if self._restore_failed:  # Retry would write the layout again, not the tabs
+                from ...infrastructure.feedback import show_warning
+                show_warning(tr("The custom panels could not be put back as they were."))
+            if self._save_error:
                 self._say_not_saved()
         elif self._save_error and not self._write():
             self._say_not_saved()
@@ -2091,8 +2116,10 @@ class LayoutEditor(QObject):
             elif kind == QEvent.Type.Hide and self.editing:
                 # Hidden for good, as Done; floating or docking the dock hides and shows it in one go.
                 QTimer.singleShot(0, self._end_if_hidden)
-            elif (kind == QEvent.Type.KeyPress and self.editing and event.key() == Qt.Key.Key_Escape):
-                # A key no widget took (a chip of a rail, the pencil): Escape ends the session from anywhere.
+            elif (kind == QEvent.Type.KeyPress and self.editing and event.key() == Qt.Key.Key_Escape
+                  and not _typing(QApplication.focusWidget())):
+                # A key no widget took (a chip of a rail, the pencil): Escape ends the session from anywhere,
+                # except from a text field, which lets it through without using it (final review).
                 self.finish()
                 return True
             return False
@@ -2354,6 +2381,8 @@ class LayoutEditor(QObject):
         self._stop_drag()
         self._sync_timer.stop()
         self._follow_timer.stop()
+        self._busy_timer.stop()
+        self._drop_save_message()  # its Retry could no longer write anything
         self._exploring_drag.clear_handles()
         if self._tool_dialog is not None:
             self._tool_dialog.close()

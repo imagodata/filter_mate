@@ -534,21 +534,6 @@ def test_a_session_of_every_panel_is_not_ended_to_delete_a_panel_that_filters(la
     assert editor.editing_host == "filtering"
 
 
-def test_a_session_that_cannot_end_keeps_the_panel_that_filters(layout_editor, monkeypatch):
-    editor, ctrl, state, project, dock, entries = layout_editor
-    runner = importlib.import_module(PKG + ".adapters.modules.runner")
-    monkeypatch.setattr(runner, "unfilter", lambda *args, **more: pytest.fail("unfiltered during a session"))
-    state.data[0]["applied"] = {"L": dict(print="x", conditions=[])}
-    ctrl.reload()
-    editor = dock._fm_layout_editor
-    assert editor.begin_panel("module_m1")
-    monkeypatch.setattr(runner, "unfilter_refusal", lambda module, project=None: "")
-    editor.finish = lambda: False
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
-        ctrl.delete("m1")
-    assert ctrl.modules()
-
-
 def _chip_menu(dock, key):
     section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
     holder = types.SimpleNamespace(_dock=dock, groups=lambda: [], _present=lambda: (), _home={},
