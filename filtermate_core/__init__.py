@@ -7,7 +7,6 @@ What lives here
     filter/        expression combination, sanitisation, quoting, server dialects
     optimization/  query analysis and combined-query optimisation
     services/      host-free application services
-    strategies/    progressive and multi-step filtering
     ports/         the interfaces a host implements for the core
     geometry/      IGeometry on shapely and the union semantics of the
                    spatial filter, for hosts other than QGIS (optional deps)

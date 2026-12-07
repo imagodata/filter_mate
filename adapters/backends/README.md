@@ -237,25 +237,6 @@ class SpatialiteBackend(BackendServicePort):
 
 ## Guide d'utilisation
 
-### Sélection automatique
-
-**Auto Backend Selector** (recommandé) :
-
-```python
-from core.optimization.auto_backend_selector import AutoBackendSelector
-
-selector = AutoBackendSelector()
-recommendation = selector.recommend_backend(
-    layer,
-    spatial_filter=True,
-    complex_expression=False
-)
-
-print(f"Backend: {recommendation.backend}")  # 'postgresql'
-print(f"Raison: {recommendation.reason}")    # 'Large dataset with spatial filter'
-print(f"Confiance: {recommendation.confidence}")  # 0.95
-```
-
 ### Sélection manuelle
 
 ```python
@@ -329,24 +310,7 @@ except Exception as e:
     iface.messageBar().pushCritical("FilterMate", f"Erreur: {e}")
 ```
 
-### Pattern 3 : Optimisation multi-étapes
-
-```python
-from core.optimization.multi_step_filter import MultiStepFilterOptimizer
-
-optimizer = MultiStepFilterOptimizer()
-steps = optimizer.decompose_filter(
-    layer,
-    complex_expression,
-    backend='spatialite'
-)
-
-for step in steps:
-    logger.info(f"Étape {step.order}: {step.type} - {step.expression}")
-    logger.info(f"  Reduction estimée: {step.estimated_reduction_pct}%")
-```
-
-### Pattern 4 : Cache Exploring
+### Pattern 3 : Cache Exploring
 
 ```python
 from infrastructure.cache.exploring_cache import ExploringFeaturesCache
@@ -380,17 +344,14 @@ Temps d'exécution moyen (filtres spatiaux) :
 
 ### Optimisations v4.1
 
-1. **Auto Backend Selector** : Choix intelligent (-40% temps moyen)
-2. **Multi-Step Filter** : Décomposition spatiale → attributaire (-60% filtres complexes)
-3. **Exploring Cache** : TTL 300s, hit rate ~65% (-80% requêtes répétées)
-4. **Async Evaluation** : Background tasks >10k entités (UI non-bloquante)
+1. **Exploring Cache** : TTL 300s, hit rate ~65% (-80% requêtes répétées)
+2. **Async Evaluation** : Background tasks >10k entités (UI non-bloquante)
 
 ### Conseils
 
 ✅ **PostgreSQL** : Toujours avec indexes spatiaux + VACUUM ANALYZE  
 ✅ **Spatialite** : Créer R-tree sur géométries (`CreateSpatialIndex`)  
 ✅ **Cache** : Ajuster TTL selon taux de modification données  
-✅ **Multi-Step** : Activer pour filtres avec >3 conditions
 
 ---
 

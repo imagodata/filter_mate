@@ -15,13 +15,6 @@ Exported Symbols:
     - CombinedQueryOptimizer: Main optimizer class
     - get_combined_query_optimizer: Singleton factory function
     - optimize_combined_filter: Convenience function
-    - AutoBackendSelector: Automatic backend selection (v4.1 Phase 2)
-    - BackendRecommendation: Backend recommendation dataclass (v4.1 Phase 2)
-    - BackendType: Enum of backend types (v4.1 Phase 2)
-    - get_auto_backend_selector: Singleton factory for AutoBackendSelector (v4.1 Phase 2)
-    - MultiStepFilterOptimizer: Complex filter decomposition (v4.1 Phase 2)
-    - FilterStep: Single filter step dataclass (v4.1 Phase 2)
-    - get_multi_step_optimizer: Singleton factory for MultiStepFilterOptimizer (v4.1 Phase 2)
 
 Architecture:
     core/optimization/ → Application layer (query optimization logic)
@@ -32,14 +25,12 @@ Performance Benefits:
     - PostgreSQL MV reuse: 10-50× faster
     - Spatialite/OGR FID optimization: 2-5× faster
     - Expression caching: Avoid redundant parsing
-    - Auto backend selection: Choose optimal backend automatically (v4.1)
-    - Multi-step filtering: 2-8× faster for complex filters (v4.1)
 
 Migration History:
     - v3.0: Created core/optimization/ package (EPIC-1)
     - v3.0: Migrated from modules/tasks/combined_query_optimizer.py
-    - v4.1.0-beta.2: Added AutoBackendSelector (Phase 2)
-    - v4.1.0-beta.2: Added MultiStepFilterOptimizer (Phase 2)
+    - v4.1.0-beta.2: Added AutoBackendSelector and MultiStepFilterOptimizer (Phase 2)
+    - 2026-12-07: removed both, which nothing called
 """
 
 from .combined_query_optimizer import (  # noqa: F401
@@ -55,19 +46,6 @@ from .combined_query_optimizer import (  # noqa: F401
     optimize_combined_filter,
     detect_backend_type,
     optimize_for_backend
-)
-
-from .auto_backend_selector import (  # noqa: F401
-    AutoBackendSelector,
-    BackendRecommendation,
-    BackendType,
-    get_auto_backend_selector
-)
-
-from .multi_step_filter import (  # noqa: F401
-    MultiStepFilterOptimizer,
-    FilterStep,
-    get_multi_step_optimizer
 )
 
 # Auto Optimizer (unified in core.services.auto_optimizer)
@@ -98,15 +76,6 @@ __all__ = [
     'optimize_combined_filter',
     'detect_backend_type',
     'optimize_for_backend',
-    # Auto Backend Selector (v4.1 Phase 2)
-    'AutoBackendSelector',
-    'BackendRecommendation',
-    'BackendType',
-    'get_auto_backend_selector',
-    # Multi-Step Filter Optimizer (v4.1 Phase 2)
-    'MultiStepFilterOptimizer',
-    'FilterStep',
-    'get_multi_step_optimizer',
     # Auto Optimizer (v4.1.0 migrated from before_migration)
     'AUTO_OPTIMIZER_AVAILABLE',
     'AutoOptimizer',

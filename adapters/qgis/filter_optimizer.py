@@ -3,8 +3,7 @@
 QGIS implementation of multi-step filter optimization.
 
 This module provides the concrete implementation of IFilterOptimizer
-for QGIS environments, adapting the legacy MultiStepFilterOptimizer
-to the hexagonal architecture.
+for QGIS environments.
 
 Part of FilterMate Hexagonal Architecture v3.0
 """
