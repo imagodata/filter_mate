@@ -9465,7 +9465,7 @@ def s_modules_manual():
     check('manual tabs: a copy gets independent IDs without its sources filter ownership', copied is not None
           and copied.widgets()[0]['id'] == 'm2.w1' and copied.widgets()[0]['low'] == 2
           and not store.read_modules()[1]['applied'])
-    copied.configure.setChecked(True)
+    controller.menu_command('m2', 'configure')
     pump(150)
     for row in copied.widgets():
         button = copied.findChild(QPushButton, 'pushButton_checkable_module_' + row['id'].replace('.', '_'))

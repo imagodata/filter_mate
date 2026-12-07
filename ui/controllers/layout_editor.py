@@ -1353,6 +1353,9 @@ class LayoutEditor(QObject):
         for step in (self._refresh_handles, self._configure_tabs, self._set_rails_editing, self._buttons,
                      self._update_context_bars, self._place_edit_ui, self.dock.select_tabTools_index):
             self._quietly(step)
+        if reason == "panel_removed":
+            from ...infrastructure.feedback import show_warning
+            show_warning(tr("The panel being edited was removed: its editing has ended."))
 
     @staticmethod
     def _quietly(step):

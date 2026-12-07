@@ -845,3 +845,26 @@ def test_the_bar_follows_exploring_into_a_panel_that_scrolls(exploring_editor):
     assert editor.toolbar.parentWidget() is area.viewport()  # pinned at the top of what scrolls
     assert editor.finish() and not editor.editing
     area.takeWidget()
+
+
+def test_a_custom_panel_has_no_edit_button_of_its_own(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    tab = ctrl.tab("m1")
+    assert tab.findChild(QtWidgets.QPushButton, "pushButton_module_configure") is None
+
+
+def test_filter_asked_on_a_panel_being_edited_says_why(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = said_warnings(monkeypatch)
+    assert editor.begin_panel("module_m1")
+    assert ctrl.run("m1", "filter") is None and len(said) == 1
+    assert said[0] == "This panel is being edited: click Done first."
+
+
+def test_removing_the_edited_panel_ends_the_session_and_says_so(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = said_warnings(monkeypatch)
+    assert editor.begin_panel("module_m1")
+    ctrl.save([module for module in ctrl.modules() if module["id"] != "m1"])
+    assert not editor.editing
+    assert said == ["The panel being edited was removed: its editing has ended."]
