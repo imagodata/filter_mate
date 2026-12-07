@@ -669,3 +669,62 @@ def test_end_session_never_raises(layout_editor, monkeypatch):
     editor._end_session("dock")
     assert not editor.editing and not editor.toolbar.isVisible()
     assert not editor._frozen
+
+
+def shown_retries(monkeypatch):
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    shown = []
+    monkeypatch.setattr(feedback, "show_warning_with_action",
+                        lambda words, action, callback, *_rest, **_kw: shown.append((words, action, callback)) or object())
+    return shown
+
+
+def test_done_ends_the_session_when_the_layout_cannot_be_saved(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown = shown_retries(monkeypatch)
+    assert editor.begin_panel("filtering")
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    names = move_first_row_down(editor)
+    assert editor.finish() is True and not editor.editing
+    assert editor.positions()["filtering"][1] == names[0]  # what was done stays on screen
+    assert len(shown) == 1 and shown[0][1] == "Retry"
+    assert shown[0][0] == "The panel layout could not be saved in this project."
+
+
+def test_retry_writes_the_layout_and_clears_the_error(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown = shown_retries(monkeypatch)
+    assert editor.begin_panel("filtering")
+    write = project.writeEntry
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    move_first_row_down(editor)
+    editor.finish()
+    monkeypatch.setattr(project, "writeEntry", write)
+    shown[0][2]()
+    assert not editor._save_error and editor._save_message is None
+
+
+def test_the_layout_is_written_again_before_the_project_is_saved(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown_retries(monkeypatch)
+    assert editor.begin_panel("filtering")
+    write = project.writeEntry
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    move_first_row_down(editor)
+    editor.finish()
+    assert editor._save_error
+    monkeypatch.setattr(project, "writeEntry", write)
+    editor._before_project_write()
+    assert not editor._save_error
+
+
+def test_a_second_way_out_does_not_show_the_retry_twice(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    shown = shown_retries(monkeypatch)
+    monkeypatch.setattr(project, "writeEntry", lambda *_: False)
+    assert editor.begin_panel("filtering")
+    move_first_row_down(editor)
+    editor.finish()
+    assert editor.begin_panel("filtering")
+    editor.finish()
+    assert len(shown) == 1

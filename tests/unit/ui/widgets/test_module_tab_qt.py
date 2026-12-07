@@ -1052,15 +1052,17 @@ def test_a_single_section_drag_is_one_layout_undo_even_with_metadata_changes(lay
     assert editor._snapshot() == before
 
 
-def test_failed_project_write_keeps_editing_open_with_a_visible_error(layout_editor, monkeypatch):
+def test_failed_project_write_shows_its_error_then_done_still_ends_the_session(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
+    shown = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda *args, **_kw: shown.append(args) or object())
     editor.begin()
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
     editor.move_row("filtering.buffer", "exporting", 0)
     assert editor._save_error and editor.mode_label.text() == editor._save_error
-    editor.toggle.click()
-    assert editor.editing and editor.toggle.isChecked()
-    assert not editor.finish()
+    assert editor.finish() is True and not editor.editing  # the layout stays on screen, Retry offered
+    assert editor.host_of("filtering.buffer") == "exporting" and len(shown) == 1
     assert not entries
 
 

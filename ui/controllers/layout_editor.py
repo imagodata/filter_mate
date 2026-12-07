@@ -243,6 +243,7 @@ class LayoutEditor(QObject):
         self._room_moved = False
         self._discard_tried = False
         self._restore_failed = False
+        self._save_message = None  # the warning with Retry of a layout that could not be saved
         self._filling_tools = False
         self._lines = {}
         self._watched = set()
@@ -284,6 +285,10 @@ class LayoutEditor(QObject):
         self._early_project_connected = early_signal is not None
         if self._early_project_connected:
             early_signal.connect(self._project_clearing)
+        # A layout that could not be saved is written again before the project is: it leaves with the file.
+        self._write_signal = getattr(self.project, "writeProject", None)
+        if self._write_signal is not None:
+            self._write_signal.connect(self._before_project_write)
         self._collect()
         if not self._version:
             self._state = self.capture()
@@ -556,6 +561,7 @@ class LayoutEditor(QObject):
             layout_store.write(self._state, self.project)
             self._version = layout_store.read(self.project)[1]
             self._save_error = ""
+            self._drop_save_message()
             return True
         except panel_layout.LayoutError as exc:
             self._save_error = tr("The panel layout could not be saved in this project.")
@@ -1463,13 +1469,41 @@ class LayoutEditor(QObject):
         self._pin_bar()  # the words wrap: the bar may need another height
 
     def finish(self):
+        """Done: end the session and keep what it did; always True (audit of 2026-12-07).
+
+        A layout that cannot be saved no longer holds the session: it stays on screen, and a warning offers
+        Retry; it is also written again before the project is saved.
+        """
         self._stop_drag()
         if self._save_error and not self._write():
-            self.toggle.setChecked(True)
-            self._buttons()
-            return False
-        self._set_editing(False)
+            self._say_not_saved()
+        self._end_session("done")
         return True
+
+    def _say_not_saved(self):
+        if self._save_message is not None:
+            return  # already on the message bar
+        from ...infrastructure import feedback
+        self._save_message = feedback.show_warning_with_action(
+            tr("The panel layout could not be saved in this project."), tr("Retry"), self.retry_save)
+
+    def retry_save(self):
+        """Write the layout again (Retry, the project being saved); True once it is written."""
+        return bool(self._write())
+
+    def _drop_save_message(self):
+        item, self._save_message = self._save_message, None
+        if item is None:
+            return
+        try:
+            from qgis.utils import iface
+            iface.messageBar().popWidget(item)
+        except Exception:  # noqa: BLE001 - closed by the user, or no QGIS window
+            pass
+
+    def _before_project_write(self, *_args):
+        if self._save_error and not self.closed:
+            self.retry_save()
 
     def _restore_snapshot(self, snapshot):
         self.restoring = True
@@ -2244,6 +2278,12 @@ class LayoutEditor(QObject):
             except (RuntimeError, TypeError):
                 pass
             self._early_project_connected = False
+        if self._write_signal is not None:
+            try:
+                self._write_signal.disconnect(self._before_project_write)
+            except (RuntimeError, TypeError):
+                pass
+            self._write_signal = None
         self._generation += 1
         self._stop_drag()
         self._sync_timer.stop()
