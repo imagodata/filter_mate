@@ -23,6 +23,8 @@ from qgis.core import (
 )
 from qgis.PyQt.QtGui import QTransform
 
+from ....core.domain.filter_options import BBOX, predicate
+
 logger = logging.getLogger(__name__)
 
 
@@ -402,20 +404,45 @@ _ENGINE_METHOD_FOR_TARGET_METHOD = {
 }
 
 
-def prepared_engine(geometry: QgsGeometry):
-    """Prepared GEOS engine of the source geometry."""
-    engine = QgsGeometry.createGeometryEngine(geometry.constGet())
-    engine.prepareGeometry()
-    return engine
+# BBOX: the box of the target meets the box of the source. No engine method tests it.
+BOX_METHOD = predicate(BBOX).geometry_method
 
 
-def target_matches(engine, target_geometry: QgsGeometry, methods: Sequence[str]) -> bool:
-    """True when ``target.<method>(source)`` holds for at least one method (ORed)."""
+class PreparedSource:
+    """A source geometry tested against many targets: the geometry and its prepared GEOS engine.
+
+    The engine keeps a pointer to its geometry, kept alive here; BBOX is asked
+    to the geometry, the other predicates to the engine.
+    """
+
+    __slots__ = ('geometry', 'engine')
+
+    def __init__(self, geometry: QgsGeometry) -> None:
+        self.geometry = geometry
+        self.engine = QgsGeometry.createGeometryEngine(geometry.constGet())
+        self.engine.prepareGeometry()
+
+
+def prepared_engine(geometry: QgsGeometry) -> PreparedSource:
+    """The source geometry with its prepared GEOS engine."""
+    return PreparedSource(geometry)
+
+
+def target_matches(source: PreparedSource, target_geometry: QgsGeometry, methods: Sequence[str]) -> bool:
+    """True when ``target.<method>(source)`` holds for at least one method (ORed).
+
+    BBOX compares the box of the target with the box of ``source``: it is meant
+    for ONE source element (see SourceParts), the box of a union also covers
+    what lies between its elements.
+    """
     abstract = target_geometry.constGet()
     for method in methods:
-        name = _ENGINE_METHOD_FOR_TARGET_METHOD.get(method, 'intersects')
         try:
-            if getattr(engine, name)(abstract):
+            if method == BOX_METHOD:
+                matched = target_geometry.boundingBoxIntersects(source.geometry)
+            else:
+                matched = getattr(source.engine, _ENGINE_METHOD_FOR_TARGET_METHOD.get(method, 'intersects'))(abstract)
+            if matched:
                 return True
         except Exception as exc:  # invalid target geometry
             logger.debug(f"[FM5] predicate {method} failed on a target geometry: {exc}")
@@ -427,19 +454,17 @@ class SourceParts:
 
     def __init__(self, parts: Sequence[QgsGeometry]) -> None:
         from qgis.core import QgsSpatialIndex
-        self._engines = []
-        self._parts = []  # an engine keeps a pointer to its geometry: kept alive with it
+        self._sources: List[PreparedSource] = []
         self._index = QgsSpatialIndex()
         for part in parts:
             if part is None or part.isEmpty():
                 continue
-            self._index.addFeature(len(self._engines), part.boundingBox())
-            self._parts.append(part)
-            self._engines.append(prepared_engine(part))
+            self._index.addFeature(len(self._sources), part.boundingBox())
+            self._sources.append(prepared_engine(part))
 
     def matches(self, target_geometry: QgsGeometry, methods: Sequence[str]) -> bool:
         """True when one source feature whose box meets the target's satisfies one of ``methods``."""
         for number in self._index.intersects(target_geometry.boundingBox()):
-            if target_matches(self._engines[number], target_geometry, methods):
+            if target_matches(self._sources[number], target_geometry, methods):
                 return True
         return False

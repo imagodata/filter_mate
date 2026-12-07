@@ -174,12 +174,16 @@ def _request(*predicates, operator=None, buffer=0.0):
                                      buffer_value=buffer, other_layers_combine_operator=operator)
 
 
-def _kept(job):
+def _kept_ids(job):
     expression = job._expression
     if expression == '1 = 0':
         return []
     inside = expression[expression.index('(') + 1:expression.rindex(')')]
-    return sorted(ZONES[int(v)][0] for v in inside.split(','))
+    return [int(v) for v in inside.split(',')]
+
+
+def _kept(job):
+    return sorted(ZONES[fid][0] for fid in _kept_ids(job))
 
 
 def _run(job, source_geometry, request):
@@ -356,6 +360,52 @@ class TestPredicatesPerSourceFeature:
         """A negative buffer erasing each building, not their union: Contain keeps nothing (no silent union test)."""
         block = [(710, 410, 720, 420), (720, 410, 730, 420), (710, 420, 720, 430), (720, 420, 730, 430)]
         assert _task_kept(('Contain',), buffer=-6.0, buildings=block) == []
+
+
+# BBOX: two source squares far apart, and targets around the first one.
+BOX_SOURCE = [(0, 0, 1, 1), (10, 0, 11, 1)]
+BOX_TARGETS = {
+    1: ('triangle', 'POLYGON((0.8 2,2 2,2 0.8,0.8 2))'),  # its box meets the box of the first square, its shape does not
+    2: ('touching_square', 'POLYGON((1 0,2 0,2 1,1 1,1 0))'),  # shares a side of the first square
+    3: ('between', 'POLYGON((5 0,6 0,6 1,5 1,5 0))'),  # between the squares: in the box of their union only
+    # In the corner of the box of the first square buffered by 2, outside the rounded buffer itself (2.26 away).
+    4: ('near_square', 'POLYGON((2.6 -1.9,2.9 -1.9,2.9 -1.6,2.6 -1.6,2.6 -1.9))'),
+}
+
+
+def _box_kept(predicates, buffer=0.0, squares=BOX_SOURCE):
+    """Vector source (the squares) -> the targets around them, through the task as the API runs it."""
+    source = source_jobs.VectorSourceJob(FakeSourceLayer(), [FakeFeature(i, _box(*b)) for i, b in enumerate(squares)])
+    features = {fid: fk.FakeGeometry.fromWkt(wkt) for fid, (_, wkt) in BOX_TARGETS.items()}
+    job = appliers.VectorTargetJob(FakeVectorLayer('/data/around.gpkg|layername=around', name='around', features=features), None)
+    task = task_module.CrossFilterTask('t', _request(*predicates, buffer=buffer), source, [job])
+    task.isCanceled = lambda: False
+    assert task.run(), task.error
+    assert job.outcome.success, job.outcome.message
+    return {BOX_TARGETS[fid][0] for fid in _kept_ids(job)}
+
+
+class TestBoxPredicate:
+    """BBOX: the box of the target meets the box of ONE source element, as ``&&`` does row by row in PostGIS."""
+
+    def test_bbox_keeps_a_target_whose_box_meets_one_element(self, engine):
+        assert _box_kept(('BBOX',)) == {'triangle', 'touching_square'}
+        assert _box_kept(('Intersect',)) == {'touching_square'}
+
+    def test_bbox_never_uses_the_box_of_the_union(self, engine):
+        assert 'between' not in _box_kept(('BBOX',))
+
+    def test_bbox_or_another_predicate_keeps_a_target_when_either_holds(self, engine):
+        assert _box_kept(('BBOX', 'Disjoint')) == {'triangle', 'touching_square', 'between', 'near_square'}
+
+    def test_bbox_uses_the_box_of_the_buffered_element(self, engine):
+        assert 'near_square' in _box_kept(('BBOX',), buffer=2.0)
+        assert 'near_square' not in _box_kept(('BBOX',))
+        assert 'near_square' not in _box_kept(('Intersect',), buffer=2.0)
+
+    def test_bbox_with_one_source_element(self, engine):
+        """One element: no parts, the box is the one of the source geometry itself."""
+        assert _box_kept(('BBOX',), squares=BOX_SOURCE[:1]) == {'triangle', 'touching_square'}
 
 
 class _KeyField:

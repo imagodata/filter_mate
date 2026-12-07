@@ -270,6 +270,9 @@ class FakeGeometry:
         x0, x1, y0, y1 = self._g.GetEnvelope()
         return FakeRectangle(x0, y0, x1, y1)
 
+    def boundingBoxIntersects(self, other):
+        return self.boundingBox().intersects(other.boundingBox())
+
     def isGeosValid(self):
         return self._g.IsValid()
 
