@@ -11838,6 +11838,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Tyhjä paneeli</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>Kopio: {title}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Luo paneeli</translation>

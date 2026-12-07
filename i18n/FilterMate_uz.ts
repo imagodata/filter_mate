@@ -11838,6 +11838,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Bo'sh panel</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>Nusxa: {title}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Panel yaratish</translation>

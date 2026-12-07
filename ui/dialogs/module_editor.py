@@ -71,36 +71,37 @@ class _Editor(QDialog):
             super().keyPressEvent(event)
 
 
+ROWS, GROUPS = "__rows__", "__groups__"  # the two empty models of a panel; any other is the panel to copy
+
+
 class ModuleEditor(_Editor):
+    """Create a panel: its title, what it starts with and its icon.
+
+    Where it goes is not asked: its chip is dragged along the rails. With ``allow_empty`` the panel is
+    created with no widget, for the session that opens on it; without, its first widget is asked here.
+    """
+
     def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False):
         super().__init__(_tr("Create panel"), parent)
         self.setObjectName("dialog_module_editor")
+        self._allow_empty = allow_empty
         self.title = QLineEdit(self)
         self.title.setMaxLength(model.MAX_TITLE)
         self.title.setObjectName("lineEdit_module_title")
         self.source = QComboBox(self)
-        self.source.addItem(_tr("Create panel"), "")
-        if allow_empty:
-            self.source.addItem(_tr("Empty panel"), "__empty__")
+        self.source.setObjectName("comboBox_module_source")
+        for value, word, reference in ((ROWS, "Rows", "FILTERING"), (GROUPS, "Groups", "EXPLORING")):
+            self.source.addItem(QCoreApplication.translate("SetupWizard", word) + " · " + reference, value)
         for module in modules:
-            self.source.addItem(module["title"], module["id"])
-        self.icon = QComboBox(self)
-        for name in model.ICONS:
-            self.icon.addItem(name, name)
-        _select(self.icon, model.DEFAULT_ICON)
-        self.place = QComboBox(self)
-        for text, value in (("Top", "top"), ("Bottom", "bottom")):
-            self.place.addItem(_tr(text), value)
-        _select(self.place, "bottom")
-        self.presentation = QComboBox(self)
-        self.presentation.setObjectName("comboBox_module_layout")
-        for value, word, reference in (("rows", "Rows", "FILTERING"), ("groups", "Groups", "EXPLORING")):
-            self.presentation.addItem(QCoreApplication.translate("SetupWizard", word) + " · " + reference, value)
+            self.source.addItem(_tr("Copy of {title}").format(title=module["title"]), module["id"])
+        self.source.setMinimumContentsLength(12)
+        self.source.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        from ..widgets.icon_grid import IconGrid
+        self.icon = IconGrid(icons, self)
+        self.icon.setAccessibleName(_tr("Icon"))
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
         self.form.addRow(_tr("Icon"), self.icon)
-        self.form.addRow(_tr("Position"), self.place)
-        self.form.addRow(QCoreApplication.translate("SetupWizard", "Layout"), self.presentation)
         self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project)
         self.fields_area = QScrollArea(self)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
@@ -111,44 +112,53 @@ class ModuleEditor(_Editor):
         self.column.insertWidget(1, self.fields_area, 1)
         self.widget_editor.validity_changed.connect(self._validate)
         self._modules = {module["id"]: module for module in modules}
+        self._named = ""  # the title this dialog wrote itself, from the panel to copy
+        self._pictured = ""  # and the icon
         self.source.currentIndexChanged.connect(self._source_changed)
-        _select(self.source, source_id or ("__empty__" if allow_empty else ""))
+        _select(self.source, source_id or ROWS)
         self.title.textChanged.connect(self._validate)
-        self._validate()
-        self.resize(500, 500)
-        # Use the same icon files as the row buttons, including their theme variants.
-        if icons is not None:
-            from qgis.PyQt.QtWidgets import QPushButton
-            sample = QPushButton(self)
-            sample.hide()
-            for index, name in enumerate(model.ICONS):
-                icons.set_button_icon(sample, name)
-                self.icon.setItemIcon(index, sample.icon())
-            sample.deleteLater()
+        self._source_changed()
+        self.resize(460, 300 if allow_empty else 520)
 
     def _source_changed(self):
         module = self._modules.get(self.source.currentData())
         if module is not None:
-            self.title.setText(module["title"])
-            _select(self.icon, module["icon"])
-            _select(self.place, module["place"])
-            _select(self.presentation, module.get("layout", "rows"))
-        show_fields = self.source.currentData() != "__empty__" and (module is None or not module["rows"])
+            # The title of the copy is proposed, never written over one the user typed.
+            if self.title.text() in ("", self._named):
+                self._named = module["title"]
+                self.title.setText(module["title"])
+            # Its icon as well: one picked by hand is not the default nor the one of the copy before.
+            if self.icon.currentData() in (model.DEFAULT_ICON, self._pictured) and self.icon.select(module["icon"]):
+                self._pictured = self.icon.currentData()
+        else:
+            # No longer a copy: what the copy proposed goes with it, what the user typed or picked stays.
+            if self._named and self.title.text() == self._named:
+                self.title.clear()
+            if self._pictured and self.icon.currentData() == self._pictured:
+                self.icon.select(model.DEFAULT_ICON)
+            self._named = self._pictured = ""
+        # The first widget is asked here only where no session can open on an empty panel.
+        show_fields = not self._allow_empty and (module is None or not module["rows"])
         self.widget_editor.setVisible(show_fields)
         self.fields_area.setVisible(show_fields)
         self._validate()
 
     def _validate(self):
         source = self._modules.get(self.source.currentData())
-        ready = self.source.currentData() == "__empty__" or bool(source and source["rows"]) or self.widget_editor.is_valid()
+        ready = self._allow_empty or bool(source and source["rows"]) or self.widget_editor.is_valid()
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(bool(self.title.text().strip()) and ready)
 
     def description(self):
-        source = self._modules.get(self.source.currentData())
-        empty = self.source.currentData() == "__empty__"
-        return dict(title=self.title.text().strip(), source_id="" if empty else self.source.currentData(),
-                    icon=self.icon.currentData(), place=self.place.currentData(), layout=self.presentation.currentData(),
-                    widget=None if empty or source and source["rows"] else self.widget_editor.description())
+        chosen = self.source.currentData()
+        source = self._modules.get(chosen)
+        asked = not self._allow_empty and not (source and source["rows"])
+        icon = self.icon.currentData()
+        if source is not None and self.icon.shown_name(source["icon"]) == icon:
+            icon = source["icon"]  # the copy keeps the name its panel has, where a pair shows one cell
+        return dict(title=self.title.text().strip(), source_id=chosen if source is not None else "",
+                    icon=icon, place=source["place"] if source is not None else "bottom",
+                    layout=None if source is not None else "groups" if chosen == GROUPS else "rows",
+                    widget=self.widget_editor.description() if asked else None)
 
 
 class WidgetEditor(_Editor):
@@ -158,6 +168,9 @@ class WidgetEditor(_Editor):
         super().__init__(_tr("Edit widget") if row else _tr("Add widget"), parent, embedded)
         self.setObjectName("dialog_module_widget_editor")
         self._row = row or ({"kind": kind} if kind else {})  # ``kind``: the one a new widget starts with
+        # A new widget with no kind asked: the field is chosen first, and says which widget suits it.
+        self._kind_chosen = bool(self._row.get("kind"))
+        self._proposing = False
         self._project = QgsProject.instance() if project is None else project
         self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
                         if isinstance(layer, QgsVectorLayer) and layer.isValid()}
@@ -178,8 +191,8 @@ class WidgetEditor(_Editor):
         for value, text in (("count", "Count"), ("sum", "Sum"), ("mean", "Mean"), ("min", "Minimum"), ("max", "Maximum")):
             self.aggregate.addItem(_tr(text), value)
         _select(self.aggregate, self._row.get("aggregate", "count"))
-        for label, control in (("Widget", self.kind), ("Layer", self.layer), ("Title", self.title),
-                               ("Field", self.field), ("Aggregate", self.aggregate)):
+        for label, control in (("Layer", self.layer), ("Field", self.field), ("Widget", self.kind),
+                               ("Aggregate", self.aggregate), ("Title", self.title)):
             self.form.addRow(_tr(label), control)
         self.spatial = QWidget(self)
         spatial_form = QFormLayout(self.spatial)
@@ -214,10 +227,11 @@ class WidgetEditor(_Editor):
         self.buffer.setValue(self._row.get("buffer", 0))
         spatial_form.addRow(_tr("Buffer (m)"), self.buffer)
         self.column.insertWidget(1, self.spatial)
-        self.kind.currentIndexChanged.connect(self._kind_changed)
+        self.kind.currentIndexChanged.connect(self._kind_picked)
+        self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
         self.aggregate.currentIndexChanged.connect(self._kind_changed)
         self.layer.currentIndexChanged.connect(self._layer_changed)
-        self.field.currentIndexChanged.connect(self._validate)
+        self.field.currentIndexChanged.connect(self._field_changed)
         self.targets.itemChanged.connect(self._validate)
         self.predicates.itemChanged.connect(self._validate)
         self._targets_menu = CheckableMenu(self.targets, self._validate, columns=(0, 1))
@@ -242,6 +256,33 @@ class WidgetEditor(_Editor):
         if label is not None:
             label.setVisible(visible)
 
+    def _propose_kind(self):
+        """The widget that suits the field: a range for a number, a list of values otherwise.
+
+        Only while no widget was chosen, by the user or by what opened the editor: a choice is kept.
+        """
+        layer = self._layers.get(self.layer.currentData())
+        name = self.field.currentData()
+        if self._kind_chosen or layer is None or not name:
+            return
+        field = next((item for item in layer.fields() if item.name() == name), None)
+        wanted = "range" if field is not None and field.isNumeric() else "values"
+        if kinds.get(wanted) is not None and self.kind.currentData() != wanted:
+            self._proposing = True
+            try:
+                _select(self.kind, wanted)
+            finally:
+                self._proposing = False
+
+    def _field_changed(self, *_args):
+        self._propose_kind()
+        self._validate()
+
+    def _kind_picked(self, *_args):
+        if not self._proposing:
+            self._kind_chosen = True  # by the user: the fields follow the widget from now on
+        self._kind_changed()
+
     def _kind_changed(self):
         kind = self.kind.currentData()
         self._visible(self.aggregate, kind == "stat")
@@ -252,12 +293,16 @@ class WidgetEditor(_Editor):
         self.field.blockSignals(True)
         self.field.clear()
         if layer is not None:
-            numeric = kind == "range" or (kind == "stat" and self.aggregate.currentData() != "count")
+            # Every field while the widget follows the field; those the widget can read once it is chosen.
+            numeric = self._kind_chosen and (
+                kind == "range" or (kind == "stat" and self.aggregate.currentData() != "count"))
             for field in layer.fields():
                 if not numeric or field.isNumeric():
                     self.field.addItem(field.name(), field.name())
         _select(self.field, previous)
         self.field.blockSignals(False)
+        if not self._proposing:
+            self._propose_kind()  # the first field of a layer is selected without a signal
         self._validate()
 
     def _layer_changed(self):

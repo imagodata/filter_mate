@@ -11838,6 +11838,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <translation>Plafó buit</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>Còpia de {title}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Crea un plafó</translation>

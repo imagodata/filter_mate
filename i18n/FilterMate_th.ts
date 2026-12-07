@@ -11838,6 +11838,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>แผงว่าง</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>สำเนาของ {title}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>สร้างแผง</translation>

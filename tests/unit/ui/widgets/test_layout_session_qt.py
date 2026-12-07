@@ -575,6 +575,73 @@ def test_escape_on_a_handle_of_exploring_ends_a_session_of_the_whole_dock(explor
     assert not editor.editing
 
 
+def shown_rail(dock, choices):
+    names = choices.LAYOUT_BUTTONS["vector"].values()
+    column = dock.verticalLayout_exploring_content
+    widgets = [column.itemAt(index).widget() for index in range(column.count())]
+    return [widget for widget in widgets if widget is not None and widget.objectName() in names
+            and widget.isVisibleTo(dock.frame_exploring)]
+
+
+def test_alt_arrows_move_a_handle_of_exploring_by_one_place(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    dock.show()
+    assert editor.begin_panel("exploring")
+    before = shown_rail(dock, choices)
+    assert len(before) >= 3
+    first, second = before[0], before[1]
+    alt = QtCore.Qt.KeyboardModifier.AltModifier
+    first.setFocus()
+    QTest.keyClick(first, QtCore.Qt.Key.Key_Down, alt)
+    assert shown_rail(dock, choices)[:2] == [second, first] and editor.changed()
+    assert len(editor.history.undo_stack) == 1
+    QTest.keyClick(first, QtCore.Qt.Key.Key_Up, alt)
+    assert shown_rail(dock, choices) == before and not editor.changed()
+    QTest.keyClick(first, QtCore.Qt.Key.Key_Up, alt)  # already first: nothing moves, nothing is recorded
+    assert shown_rail(dock, choices) == before and len(editor.history.undo_stack) == 2
+    last = before[-1]
+    QTest.keyClick(last, QtCore.Qt.Key.Key_Down, alt)  # already last
+    assert shown_rail(dock, choices) == before
+    QTest.keyClick(last, QtCore.Qt.Key.Key_Up, alt)
+    assert shown_rail(dock, choices)[-2:] == [last, before[-2]]
+
+
+def test_the_arrows_alone_or_with_another_modifier_move_nothing(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    dock.show()
+    assert editor.begin_panel("exploring")
+    before = shown_rail(dock, choices)
+    held = QtCore.Qt.KeyboardModifier
+    for modifiers in (held.NoModifier, held.AltModifier | held.ShiftModifier, held.ControlModifier):
+        QTest.keyClick(before[0], QtCore.Qt.Key.Key_Down, modifiers)
+    assert shown_rail(dock, choices) == before and not editor.changed()
+
+
+def test_alt_arrows_do_nothing_on_the_rail_outside_a_session_of_exploring(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    dock.show()
+    before = shown_rail(dock, choices)
+    assert not editor._exploring_drag.step(before[0], 1)  # no handle without a session
+    assert editor.begin_panel("filtering")
+    QTest.keyClick(before[0], QtCore.Qt.Key.Key_Down, QtCore.Qt.KeyboardModifier.AltModifier)
+    assert shown_rail(dock, choices) == before
+    assert not editor._exploring_drag.step(before[0], 1)
+
+
+def test_the_handle_moved_by_the_keyboard_keeps_it(exploring_editor):
+    editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
+    dock.show()
+    QtWidgets.QApplication.setActiveWindow(dock)
+    assert editor.begin_panel("exploring")
+    first = shown_rail(dock, choices)[0]
+    first.setFocus()
+    assert editor._exploring_drag.step(first, 1)
+    QtWidgets.QApplication.processEvents()
+    assert first in editor._exploring_drag._handles
+    if QtWidgets.QApplication.focusWidget() is not None:  # offscreen platforms may give no focus at all
+        assert QtWidgets.QApplication.focusWidget() is first
+
+
 def test_a_button_moved_and_moved_back_is_no_change(exploring_editor):
     editor, ctrl, state, project, dock, entries, choices, policy = exploring_editor
     assert editor.begin_panel("exploring")

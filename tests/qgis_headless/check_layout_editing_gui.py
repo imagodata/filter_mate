@@ -84,7 +84,15 @@ def widget_ux(dock, editor, controller):
     source = isolated.mapLayersByName("Source")[0]
     form = WidgetEditor(parent=dock, project=isolated)
     form.layer.setCurrentIndex(form.layer.findData(source.id()))
-    check("numeric widgets offer numeric fields only", form.field.count() == 1 and form.field.currentData() == "depth")
+    check("every field is offered until a widget is picked, and the field proposes it",
+          form.field.count() == 2 and form.field.currentData() == "label" and form.kind.currentData() == "values",
+          f"{form.field.count()} {form.field.currentData()} {form.kind.currentData()}")
+    form.field.setCurrentIndex(form.field.findData("depth"))
+    check("a numeric field proposes a numeric range", form.kind.currentData() == "range", form.kind.currentData())
+    form.kind.setCurrentIndex(form.kind.findData("values"))
+    form.kind.setCurrentIndex(form.kind.findData("range"))
+    check("numeric widgets offer numeric fields only", form.field.count() == 1 and form.field.currentData() == "depth",
+          f"{form.field.count()} {form.field.currentData()}")
     form.kind.setCurrentIndex(form.kind.findData("cross"))
     form.display.setCurrentIndex(0)
     check("display expression offers quoted source fields", form.display.count() == 2

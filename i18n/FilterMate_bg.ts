@@ -11838,6 +11838,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Празен панел</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="95"/>
+        <source>Copy of {title}</source>
+        <translation>Копие на {title}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Създай панел</translation>

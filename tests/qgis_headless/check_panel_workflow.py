@@ -9,7 +9,9 @@ edits the panel the keyboard is in and leaves the keyboard there; the bar of tha
 leads to every panel, with the history of the session kept; the creation dialog holds nothing back, and the
 panel it creates opens empty, in its session, with what to do in its middle and no words about rows; its
 first widget brings them; the bar of a custom panel holds its commands, and deleting the panel ends the
-session.
+session. The creation dialog asks a title, a model and an icon picked in a grid of pictures; the editor of a
+widget asks the layer, its field, then proposes the widget that suits the field; the icon of a panel changes
+from the bar of its session.
 """
 import faulthandler
 import json
@@ -22,7 +24,9 @@ import traceback
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMenu, QPushButton, QWidget
+from qgis.PyQt.QtWidgets import (
+    QApplication, QDialog, QDialogButtonBox, QFormLayout, QListWidget, QMenu, QPushButton, QWidget,
+)
 from qgis.utils import iface
 import qgis.utils
 
@@ -224,13 +228,30 @@ def main():
     settle()
     dialog = next(item for item in dock.findChildren(QDialog) if item.objectName() == "dialog_module_editor"
                   and item.isVisible())
-    dialog.title.setText("Besoin")
     save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
+    asked = [dialog.form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in range(dialog.form.rowCount())]
+    check("the dialog asks a title, a model and an icon, nothing else",
+          asked == [dialog.title, dialog.source, dialog.icon] and all(widget.isVisible() for widget in asked)
+          and not dialog.fields_area.isVisible() and not save.isEnabled(), [name_of(widget) for widget in asked])
+    grid = dialog.icon
+    check("the icons are pictures in a grid, one selected", grid.count() > 20 and grid.currentItem() is not None
+          and all(not grid.item(n).icon().isNull() and grid.item(n).toolTip() for n in range(grid.count()))
+          and grid.visualItemRect(grid.item(1)).left() > grid.visualItemRect(grid.item(0)).left(),
+          (grid.count(), grid.size()))
+    check("the dialog fits what it asks", dialog.height() <= 380 and grid.width() >= 6 * 32,
+          (dialog.size(), grid.size()))
+    QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=grid.visualItemRect(grid.item(3)).center())
+    picked = grid.currentData()
+    check("a click picks an icon", picked == grid.item(3).data(Qt.ItemDataRole.UserRole), picked)
+    dialog.title.setText("Besoin")
     require("a title is enough to create a panel", save.isEnabled())
     save.click()
     settle(400)
     require("the panel exists and is the one edited", len(modules.modules()) == 1
             and editor.is_editing("module_m1") and sections.is_open("module_m1"), editor.editing_host)
+    check("it has the icon picked, and stands in the bottom rail", modules.modules()[0]["icon"] == picked
+          and modules.modules()[0]["place"] == "bottom" and "module_m1" in sections.bottom_rail.sections(),
+          modules.modules()[0]["icon"])
     tab = modules.tab("m1")
     check("the empty panel says what to do and offers Add widget", tab.empty.isVisible() and tab.add_widget.isVisible()
           and tab.add_widget.isEnabled())
@@ -254,8 +275,27 @@ def main():
                           if item.objectName() == "dialog_module_widget_editor" and item.isVisible()), None)
     require("a starter opens the editor of a widget", widget_dialog is not None)
     check("on the kind it names", widget_dialog.kind.currentData() == "range", widget_dialog.kind.currentData())
+    widget_dialog.close()
+    settle()
+
+    # --- the plain editor of a widget: the layer, its field, then the widget the field proposes
+    QTest.mouseClick(tab.add_widget, Qt.MouseButton.LeftButton)
+    settle()
+    widget_dialog = next((item for item in dock.findChildren(QDialog)
+                          if item.objectName() == "dialog_module_widget_editor" and item.isVisible()), None)
+    require("Add widget opens the editor of a widget", widget_dialog is not None)
+    form = widget_dialog.form
+    first = [form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in range(3)]
+    check("it asks the layer, its field, then the widget", first == [widget_dialog.layer, widget_dialog.field,
+                                                                     widget_dialog.kind], [name_of(w) for w in first])
     widget_dialog.layer.setCurrentIndex(widget_dialog.layer.findData(source.id()))
+    names = [widget_dialog.field.itemData(n) for n in range(widget_dialog.field.count())]
+    check("every field of the layer is offered", "fid" in names and "name" in names, names)
+    widget_dialog.field.setCurrentIndex(widget_dialog.field.findData("name"))
+    check("a text field proposes a list of values", widget_dialog.kind.currentData() == "values",
+          widget_dialog.kind.currentData())
     widget_dialog.field.setCurrentIndex(widget_dialog.field.findData("fid"))
+    check("a number proposes a range", widget_dialog.kind.currentData() == "range", widget_dialog.kind.currentData())
     widget_dialog.title.setText("Identifiant")
     save = widget_dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
     require("the widget can be saved", save.isEnabled())
@@ -276,6 +316,20 @@ def main():
     wanted = {"action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
               "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
               "action_layout_panel_delete", "action_layout_every_panel"}
+    pictures = menu.findChild(QMenu, "menu_layout_panel_icon")
+    icons_grid = pictures.findChild(QListWidget, "listWidget_module_icons") if pictures is not None else None
+    require("the menu has the icons of the panel as pictures", icons_grid is not None and icons_grid.count() > 20
+            and icons_grid.currentData() == picked)
+    other = next(icons_grid.item(n).data(Qt.ItemDataRole.UserRole) for n in range(icons_grid.count())
+                 if icons_grid.item(n).data(Qt.ItemDataRole.UserRole) != picked)
+    icons_grid.chosen.emit(other)
+    close_menus()
+    check("an icon picked there is the icon of the panel, in its session", modules.modules()[0]["icon"] == other
+          and editor.is_editing("module_m1") and not sections.bottom_rail._chips["module_m1"].icon().isNull(),
+          modules.modules()[0]["icon"])
+    menu = editor.show_panel_menu()
+    settle()
+    found = menu_actions(menu)
     check("it holds the commands of the panel", set(found) == wanted
           and all(action.text() for action in found.values()), sorted(set(found) ^ wanted))
     found["action_layout_panel_layout_groups"].trigger()

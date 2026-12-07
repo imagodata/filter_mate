@@ -10,11 +10,12 @@ from qgis.PyQt.QtGui import QContextMenuEvent, QCursor, QDrag
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QGroupBox, QHBoxLayout, QLabel,
     QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
+    QWidgetAction,
 )
 
 from ...adapters.modules import layout_store
 from ...core.modules import panel_layout
-from ..layout.exploring_layout import GROUPS, ExploringDrag, arrange_groups
+from ..layout.exploring_layout import GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
 from ..layout.section_registry import REGISTRY
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
 from ..widgets.module_rows_drag import ROW_MIME, RowDrag
@@ -23,13 +24,6 @@ from ..widgets.checkable_menu import CheckableMenu
 # The focus came by the keyboard: Tab, Shift+Tab, a shortcut.
 _KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
                    Qt.FocusReason.ShortcutFocusReason)
-
-
-def _alt_alone(modifiers):
-    """Alt, and no other key the user holds: the arrows carry the keypad flag on macOS and on a numeric pad."""
-    held = Qt.KeyboardModifier
-    return bool(modifiers & held.AltModifier) and not bool(
-        modifiers & (held.ShiftModifier | held.ControlModifier | held.MetaModifier))
 
 
 def _alive(widget):
@@ -1059,6 +1053,38 @@ class LayoutEditor(QObject):
                                lambda mode=value: modules.menu_command(module_id, "layout_" + mode))
                 action.setCheckable(True)
                 action.setChecked(value == shown)
+            pictures = menu.addMenu(QCoreApplication.translate("Modules", "Icon"))
+            pictures.setObjectName("menu_layout_panel_icon")
+            from ..widgets.icon_grid import IconGrid, shown_icons
+            grid = IconGrid(getattr(self.dock, "_icon_manager", None), pictures,
+                            rows=-(-len(shown_icons()) // 8), columns=8)
+            grid.select(section.icon)
+
+            generation = modules._generation
+
+            def set_icon(name):
+                menu.close()
+                page = modules.tab(module_id)  # looked up when asked, as Add widget
+                if page is None or generation != modules._generation or grid.shown_name(section.icon) == name:
+                    return  # the panel went, or its icon is this one already (its pair shows the same cell)
+                try:
+                    modules.set_icon(module_id, name)
+                except ValueError as exc:  # a ModuleError: said where the panel says its errors
+                    page.set_status(str(exc), error=True)
+
+            grid.chosen.connect(set_icon)
+            # A widget of a menu gets no key unless it holds the keyboard: the arrows and Enter pick an icon.
+
+            def to_grid():
+                try:
+                    grid.setFocus()
+                except RuntimeError:  # the menu closed meanwhile
+                    pass
+
+            pictures.aboutToShow.connect(lambda: QTimer.singleShot(0, to_grid))
+            holder = QWidgetAction(pictures)
+            holder.setDefaultWidget(grid)
+            pictures.addAction(holder)
             menu.addSeparator()
             delete = entry(menu, "delete", menu_label("delete", section.stack),
                            lambda: modules.menu_command(module_id, "delete"))
