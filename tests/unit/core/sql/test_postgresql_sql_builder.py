@@ -9,7 +9,15 @@ source CRSs: there the core's CRS defaults answer as the QGIS CRS database.
 Without a database connection (the core's default, and the fixture's
 unreachable host) there is no pre-computed buffer table: a dynamic buffer is
 inlined, or the builder answers None in filter chaining (OGR fallback).
+
+2026-12-07: the nine cases of a filter chain MV with several predicates were
+recorded again in QGIS 3.44 and 4.3, which agree with each other and with the
+core. The plugin wrote the first predicate alone there (the others were
+dropped); it writes them all, ORed as the other strategies do. Each new answer
+begins with the one recorded on 2026-10-27, and the 109 other cases answered
+in both versions what the file holds.
 """
+import itertools
 import json
 import logging
 from pathlib import Path
@@ -93,6 +101,15 @@ def test_the_fixture_covers_the_strategies():
     assert any('filter_chain_mv_name' in s for s in sources)  # filter chain MV
     assert {c['layer_srid'] for c in _CASES} == {2154, 4326, 3857}
     assert any(c['expected'] is None for c in _CASES)          # OGR fallback answers
+
+
+def test_a_filter_chain_mv_tests_every_predicate():
+    """Several predicates against a filter chain MV: each one as it is written alone, ORed."""
+    several = [c for c in _CASES if 'filter_chain_mv_name' in c['source'] and len(c['predicates']) > 1]
+    assert len(several) == 9
+    for case in several:
+        alone = [_build(dict(case, predicates={name: True})) for name in case['predicates']]
+        assert case['expected'] in {f"({' OR '.join(order)})" for order in itertools.permutations(alone)}
 
 
 @pytest.mark.parametrize('case', _CASES, ids=[f'case{i}' for i in range(len(_CASES))])

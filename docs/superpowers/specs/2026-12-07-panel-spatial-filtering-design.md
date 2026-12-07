@@ -252,8 +252,12 @@ actuel). REST et MCP exposent les mêmes capacités que l'agent.
 `filtermate_core/domain/filter_options.py` définit une fois prédicats (libellés, alias, forme SQL par dialecte,
 code QGIS, fonction d'expression, méthode `QgsGeometry`), opérateurs de combinaison et types de tampon ; toutes les
 listes du plugin le lisent. BBOX : la boîte de la cible intersecte la boîte d'**au moins un** élément source (après
-tampon), élément par élément, jamais celle de leur union ; `&&` en PostGIS, `MbrIntersects` en Spatialite,
-rectangle par élément en OGR, `boundingBoxIntersects` dans le moteur cross ; ajouté en dernier (index 8).
+tampon), élément par élément, jamais celle de leur union ; `&&` en PostGIS ; SpatiaLite et GeoPackage passent la
+main au moteur OGR, qui compare les boîtes entité par entité ; `boundingBoxIntersects` dans le moteur cross ;
+ajouté en dernier (index 8). Un fichier lu par OGR (GeoPackage, Shapefile…) est alors lu en entier par une
+expression sur ses bornes : son filtre par rectangle teste la forme des entités, pas leur boîte (vu au banc le
+07/12, revue finale). Sur un service web, seules les entités que le service renvoie pour le rectangle de la
+source sont comparées.
 
 **Entrée du moteur natif sans le dock (PR 2).** Aujourd'hui FILTERING donne à `FilterEngineTask` un dict au format
 de `PROJECT_LAYERS` (`infos` / `filtering` / `task`), construit depuis les widgets du dock et la couche courante

@@ -1111,6 +1111,16 @@ class TestPredicatesAgainstSourceUnion:
         assert expr.startswith('("b"."geom" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "filtermate_temp"."fm_temp_chain_x" AS __chain')
         assert 'ST_Intersects("b"."geom", __chain."geom")' in expr
 
+    def test_chain_mv_expression_tests_every_predicate(self, builder):
+        """The first predicate alone was written: next to Intersect, BBOX (sorted last) was dropped."""
+        def written(predicates):
+            return builder._build_optimized_mv_expression(
+                geom_expr='"b"."geom"', predicates=predicates, mv_name='"filtermate_temp"."fm_temp_chain_x"')
+
+        intersects, box = written({"intersects": "ST_Intersects"}), written({"BBOX": "BBOX"})
+        assert 'ST_Intersects("b"."geom", __chain."geom")' in intersects and '"b"."geom" && __chain."geom"' in box
+        assert written({"BBOX": "BBOX", "intersects": "ST_Intersects"}) == f"({intersects} OR {box})"
+
 
 # ===========================================================================
 # Tests -- source and target SRIDs (2026-10-17)

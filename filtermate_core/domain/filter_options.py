@@ -9,6 +9,7 @@ are those of the Processing enum and never move, BBOX comes after them.
 BBOX keeps a target whose bounding box meets the bounding box of at least one source element (after its
 buffer), never the box of their union.
 """
+import math
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple, Union
 
@@ -108,6 +109,34 @@ def sql_predicate_call(sql_name: str, target: str, source: str, dialect: str) ->
     if sql_name == BBOX:
         return f"({target} && {source})" if dialect == "postgresql" else f"MbrIntersects({target}, {source})"
     return f"{sql_name}({target}, {source})"
+
+
+# Providers of QGIS whose rectangle filter compares the bounding box of a feature (seen in QGIS 3.44 and 4.3).
+# OGR (GeoPackage, Shapefile, GeoJSON, FlatGeobuf, SQLite) gives a rectangle the features whose SHAPE meets it:
+# GDAL tests the geometry itself. A provider not named here is not trusted to compare boxes.
+BOX_READING_PROVIDERS = frozenset(("memory", "postgres", "spatialite"))
+
+
+def reads_rectangles_by_box(provider_key: Optional[str]) -> bool:
+    """True when a rectangle filter of this provider keeps every feature whose bounding box meets it.
+
+    BBOX needs them all; elsewhere the features are read with :func:`box_expression`.
+    """
+    return str(provider_key or "").lower() in BOX_READING_PROVIDERS
+
+
+def box_expression(xmin: float, ymin: float, xmax: float, ymax: float) -> Optional[str]:
+    """The QGIS expression keeping the features whose bounding box meets a rectangle, in the CRS of their layer.
+
+    The bounds are compared: ``intersects_bbox(a, b)`` tests the shape of ``a`` against the box of ``b``, and no
+    function of the expression engine tests two boxes. None for a rectangle without finite bounds.
+    """
+    bounds = [float(value) for value in (xmin, ymin, xmax, ymax)]
+    if not all(math.isfinite(value) for value in bounds):
+        return None
+    xmin, ymin, xmax, ymax = (repr(value) for value in bounds)
+    return (f"x_min($geometry) <= {xmax} AND x_max($geometry) >= {xmin} "
+            f"AND y_min($geometry) <= {ymax} AND y_max($geometry) >= {ymin}")
 
 
 def buffer_type_index(label: str) -> int:

@@ -1150,12 +1150,9 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         self.log_info(f"   MV: {mv_name}")
         self.log_info(f"   Target geom: {geom_expr}")
 
-        # Get primary predicate (usually intersects)
-        sorted_predicates = self._sort_predicates(predicates)
-        if sorted_predicates:
-            predicate_func = sorted_predicates[0][1]
-        else:
-            predicate_func = "ST_Intersects"
+        # 2026-12-07: every predicate asked, ORed as on the other paths. The first alone was written: next to
+        # Intersect, BBOX (sorted last) was dropped, and so was any second predicate.
+        predicate_funcs = [func for _, func in self._sort_predicates(predicates)] or ["ST_Intersects"]
 
         # Build EXISTS against the MV
         # The MV contains pre-filtered source features that satisfy all spatial constraints
@@ -1166,10 +1163,14 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         # 2026-10-17: same union semantics as the other paths (disjoint →
         # NOT EXISTS, non-distributive predicates against the union); the
         # buffer, if any (usually already baked into the MV), applies there.
-        exists_expr = self._predicate_against_sources(
-            predicate_func, geom_expr, '__chain."geom"', f"{mv_name} AS __chain", [],
-            buffer_value, None,
-        )
+        expressions = [
+            self._predicate_against_sources(
+                predicate_func, geom_expr, '__chain."geom"', f"{mv_name} AS __chain", [],
+                buffer_value, None,
+            )
+            for predicate_func in predicate_funcs
+        ]
+        exists_expr = expressions[0] if len(expressions) == 1 else f"({' OR '.join(expressions)})"
 
         self.log_info(f"✅ Optimized MV expression: {exists_expr[:150]}...")
         return exists_expr

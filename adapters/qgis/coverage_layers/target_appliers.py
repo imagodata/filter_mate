@@ -46,12 +46,14 @@ from ....core.domain.cross_filter import (
     coverage_ratio_ok,
     quote_identifier,
 )
+from ....core.domain.filter_options import box_expression, reads_rectangles_by_box
 from ....core.domain.filter_state import LayerSnapshot
 from ....core.filter.pk_formatter import is_null_value
 from ....core.domain.layer_kind import LayerKind
 from . import cache
 from .gdal_warp import gdal_warp, polygonal_wkt
 from .geometry_tools import (
+    BOX_METHOD,
     WHOLE_SOURCE_METHODS,
     SourceParts,
     make_valid,
@@ -343,6 +345,8 @@ class VectorTargetJob(TargetJob):
             self._source = self._unfiltered_source(layer)
         else:
             self._source = QgsVectorLayerFeatureSource(layer)
+        # 2026-12-07: whether a rectangle filter of the provider compares boxes (BBOX reads the others by bounds).
+        self._reads_by_box = reads_rectangles_by_box(layer.providerType())
         self._is_polygon = _is_polygon_layer(layer)
         line_type = getattr(getattr(Qgis, 'GeometryType', None), 'Line', 1)
         self._centroid_eligible = self._is_polygon or layer.geometryType() == line_type
@@ -659,11 +663,24 @@ class VectorTargetJob(TargetJob):
         return point
 
     def _compute_local(self, geometry, methods, parts, part_methods, coverage, request, is_canceled):
-        """Keys of the features of a local (or database) target; None when canceled."""
+        """Keys of the features of a local (or database) target; None when canceled.
+
+        The target is read on the rectangle of the source. 2026-12-07: for BBOX that rectangle is a filter only
+        where the provider compares boxes. OGR (GeoPackage, Shapefile, GeoJSON...) gives a rectangle the features
+        whose SHAPE meets it, so a target whose box alone met the box of a source element was never read; there
+        the bounds of the features are compared, which reads the whole file. The other predicates keep the
+        rectangle: what they keep meets the source itself.
+        """
         needs_all = 'disjoint' in methods
         feature_request = QgsFeatureRequest()
         if not needs_all and not geometry.isEmpty():
-            feature_request.setFilterRect(geometry.boundingBox())
+            window = geometry.boundingBox()
+            if BOX_METHOD in request.methods and not self._reads_by_box:
+                bounds = box_expression(window.xMinimum(), window.yMinimum(), window.xMaximum(), window.yMaximum())
+                if bounds:
+                    feature_request.setFilterExpression(bounds)
+            else:
+                feature_request.setFilterRect(window)
         if self._raw_pk:
             feature_request.setNoAttributes()
         else:

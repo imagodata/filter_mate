@@ -12,6 +12,7 @@ prepared union. These tests pin that semantics for every predicate.
 """
 import importlib.util
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -141,6 +142,7 @@ class _Request:
     def __init__(self):
         self.rect = None
         self.crs = None
+        self.expression = None
 
     def setNoAttributes(self):
         return self
@@ -152,6 +154,38 @@ class _Request:
     def setFilterRect(self, rect):
         self.rect = rect
         return self
+
+    def setFilterExpression(self, expression):
+        self.expression = expression
+        return self
+
+
+BOUNDS = re.compile(r"^x_min\(\$geometry\) <= (\S+) AND x_max\(\$geometry\) >= (\S+) "
+                    r"AND y_min\(\$geometry\) <= (\S+) AND y_max\(\$geometry\) >= (\S+)$")
+
+
+def _read(features, request, provider):
+    """What a provider gives for a request, for the features known by their box (:class:`_BoxGeom`).
+
+    OGR tests the SHAPE of a feature against a rectangle (GDAL, seen in QGIS 3.44 on GeoPackage, Shapefile,
+    GeoJSON, FlatGeobuf and SQLite), the memory, PostgreSQL and SpatiaLite providers its box; a filter on the
+    bounds is evaluated as QGIS evaluates it, in the CRS of the layer.
+    """
+    window = getattr(request, "rect", None)
+    expression = getattr(request, "expression", None)
+    kept = []
+    for feature in features:
+        geometry = feature.geometry()
+        if isinstance(geometry, _BoxGeom):
+            if isinstance(window, _Rect) and not window.intersects(
+                    geometry.shape() if provider == "ogr" else geometry.boundingBox()):
+                continue
+            if expression:
+                xmax, xmin, ymax, ymin = (float(value) for value in BOUNDS.match(expression).groups())
+                if not _Rect(xmin, ymin, xmax, ymax).intersects(geometry.boundingBox()):
+                    continue
+        kept.append(feature)
+    return kept
 
 
 CLONES = {}
@@ -171,8 +205,10 @@ class _Layer:
             name, features, wkb_type, layer_id = original._name, original.all_features, original._type, original._id
             subset, all_features, storage = "", original.all_features, original.storage
             self.is_clone = True
+            self.provider, self.crs_id = original.provider, original.crs_id
         else:
             self.is_clone = False
+            self.provider, self.crs_id = "ogr", "EPSG:2154"
         self._name = name
         self.features = list(features)
         self.all_features = list(all_features if all_features is not None else features)
@@ -197,13 +233,13 @@ class _Layer:
 
     def getFeatures(self, request=None):
         self.requests.append(request)
-        return iter(self.features)
+        return iter(_read(self.features, request, self.provider))
 
     def wkbType(self):
         return self._type
 
     def crs(self):
-        return "EPSG:2154"
+        return self.crs_id
 
     def fields(self):
         return types.SimpleNamespace(indexOf=lambda name: -1)
@@ -218,7 +254,7 @@ class _Layer:
         return self._id
 
     def providerType(self):
-        return "ogr"
+        return self.provider
 
     def dataProvider(self):
         return types.SimpleNamespace(storageType=lambda: self.storage)
@@ -294,7 +330,24 @@ def qgis(monkeypatch):
         displayString=lambda t: "GeometryCollection" if t == COLLECTION else "MultiLineString",
         GeometryType=types.SimpleNamespace(PolygonGeometry="polygon", LineGeometry="line", PointGeometry="point"),
     )
+
+    class _Transform:
+        """QgsCoordinateTransform: the window ten times as large in the CRS of the target, or a failure."""
+
+        def __init__(self, *crs):
+            state.transforms.append(crs)
+
+        def setBallparkTransformsAreAppropriate(self, appropriate):
+            pass
+
+        def transformBoundingBox(self, rect):
+            if state.transform_fails:
+                raise ValueError("no transformation")
+            return _Rect(*(value * 10 for value in rect.box))
+
+    state.transforms, state.transform_fails = [], False
     core = types.SimpleNamespace(
+        QgsCoordinateTransform=_Transform,
         QgsFeatureRequest=_Request,
         QgsGeometry=_QgsGeometry,
         QgsVectorLayer=_Layer,
@@ -692,6 +745,18 @@ class _Rect:
         a, b = self.box, other.box
         self.box = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 
+    def xMinimum(self):
+        return self.box[0]
+
+    def yMinimum(self):
+        return self.box[1]
+
+    def xMaximum(self):
+        return self.box[2]
+
+    def yMaximum(self):
+        return self.box[3]
+
     def __eq__(self, other):
         return isinstance(other, _Rect) and self.box == other.box
 
@@ -726,6 +791,10 @@ class _BoxGeom(_Geom):
     def boundingBox(self):
         return _Rect(*self._box)
 
+    def shape(self):
+        """The box of what the shape covers near the source, where it does not fill its own box."""
+        return _Rect(*SHAPES.get(self.name, self._box))
+
     def buffer(self, distance, segments, cap, join, miter):
         x0, y0, x1, y1 = self._box
         if x1 + distance < x0 - distance or y1 + distance < y0 - distance:
@@ -745,12 +814,15 @@ AROUND = {
     3: ("between", 5, 0, 6, 1),                   # in the box of the union only
     4: ("near_square", 2.6, -1.9, 2.9, -1.6),     # in the box of square_a buffered by 2
 }
+# The triangle lies in the far corner of its box: (1.4, 1.4) is its point nearest to square_a.
+SHAPES = {"triangle": (1.4, 1.4, 2, 2)}
 
 
-def _apply_boxes(qgis, predicates, **extra):
-    squares = _Layer("squares", [_Feature(i, _BoxGeom(*square)) for i, square in enumerate(SQUARES)], layer_id="squares")
-    builder, queue = _builder(qgis, rivers=squares)
+def _apply_boxes(qgis, predicates, squares=SQUARES, provider="ogr", crs="EPSG:2154", **extra):
+    source = _Layer("squares", [_Feature(i, _BoxGeom(*square)) for i, square in enumerate(squares)], layer_id="squares")
+    builder, queue = _builder(qgis, rivers=source)
     target = _Layer("around", [_Feature(fid, _BoxGeom(*box)) for fid, box in AROUND.items()])
+    target.provider, target.crs_id = provider, crs
     payload = dict({"predicates": predicates}, **extra)
     assert builder.apply_filter(target, json.dumps(payload)) is True, builder.last_error
     return queue.call_args.args[1], target
@@ -759,11 +831,50 @@ def _apply_boxes(qgis, predicates, **extra):
 def test_bbox_keeps_the_targets_whose_box_meets_the_box_of_one_element(qgis):
     subset, target = _apply_boxes(qgis, ["BBOX"])
     assert subset == "fid IN (1, 2)"
-    # No union of the source and no exact predicate: one request, on the window of the boxes, in the source CRS.
+    # No union of the source and no exact predicate: one request, in the source CRS.
     assert qgis.unions == [] and qgis.engines == []
     qgis.processing.run.assert_not_called()
     (request,) = target.requests
-    assert request.crs == "EPSG:2154" and request.rect == _Rect(0, 0, 11, 1)
+    assert request.crs == "EPSG:2154"
+
+
+def test_bbox_reads_a_file_by_the_bounds_of_its_features(qgis):
+    """OGR gives a rectangle the features whose SHAPE meets it: the triangle, whose box alone meets the box of
+    square_a, was lost on a GeoPackage or a Shapefile (2026-12-07, final review)."""
+    subset, target = _apply_boxes(qgis, ["BBOX"], squares=SQUARES[:1])
+    assert subset == "fid IN (1, 2)"
+    (request,) = target.requests
+    assert request.rect is None
+    assert request.expression == ("x_min($geometry) <= 1.0 AND x_max($geometry) >= 0.0 "
+                                  "AND y_min($geometry) <= 1.0 AND y_max($geometry) >= 0.0")
+
+
+@pytest.mark.parametrize("provider", ["memory", "postgres", "spatialite"])
+def test_bbox_reads_a_provider_that_compares_boxes_by_rectangle(qgis, provider):
+    """Their rectangle filter uses the index and compares boxes: no need to read the whole layer."""
+    subset, target = _apply_boxes(qgis, ["BBOX"], squares=SQUARES[:1], provider=provider)
+    assert subset == "fid IN (1, 2)"
+    (request,) = target.requests
+    assert request.rect == _Rect(0, 0, 1, 1) and request.expression is None
+
+
+def test_bbox_compares_the_bounds_in_the_crs_of_the_target(qgis):
+    """A filter expression is evaluated in the CRS of the layer, before the features are brought to the source's."""
+    subset, target = _apply_boxes(qgis, ["BBOX"], squares=SQUARES[:1], crs="EPSG:4326")
+    assert qgis.transforms == [("EPSG:2154", "EPSG:4326", "ctx")]
+    (request,) = target.requests
+    assert request.crs == "EPSG:2154" and request.rect is None
+    assert request.expression == ("x_min($geometry) <= 10.0 AND x_max($geometry) >= 0.0 "
+                                  "AND y_min($geometry) <= 10.0 AND y_max($geometry) >= 0.0")
+    assert subset == "fid IN (1, 2)"
+
+
+def test_bbox_reads_every_feature_when_the_window_cannot_be_brought_to_the_target(qgis):
+    qgis.transform_fails = True
+    subset, target = _apply_boxes(qgis, ["BBOX"], squares=SQUARES[:1], crs="EPSG:4326")
+    (request,) = target.requests
+    assert request.rect is None and request.expression is None
+    assert subset == "fid IN (1, 2)"
 
 
 def test_bbox_uses_the_box_of_each_buffered_element(qgis):

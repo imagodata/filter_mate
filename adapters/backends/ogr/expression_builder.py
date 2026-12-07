@@ -302,10 +302,10 @@ except ImportError:
     QgsProcessingFeedback = object  # Fallback for type hints
 
 try:
-    from ....filtermate_core.domain.filter_options import BBOX, PREDICATES
+    from ....filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
     from ....filtermate_core.domain.layer_facts import provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.filter_options import BBOX, PREDICATES
+    from filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
     from filtermate_core.domain.layer_facts import provider_key_of
 
 # BBOX as apply_filter() names the predicates (lower case, no "st_"): the box of the target meets
@@ -1316,6 +1316,25 @@ class OGRExpressionBuilder(GeometricFilterPort):
         cache[key] = boxes
         return boxes
 
+    def _bounds_filter(self, layer, source_layer, window) -> Optional[str]:
+        """The expression keeping the features of ``layer`` whose box meets ``window``, given in the source CRS.
+
+        QGIS evaluates a filter expression in the CRS of the layer, before the features are brought to the
+        destination CRS of the request: the window is brought there first, as QGIS brings a filter rectangle.
+        None when it cannot be: every feature is then read (their boxes are tested afterwards in any case).
+        """
+        from qgis.core import QgsCoordinateTransform
+
+        try:
+            if layer.crs() != source_layer.crs():
+                transform = QgsCoordinateTransform(source_layer.crs(), layer.crs(), self._transform_context())
+                transform.setBallparkTransformsAreAppropriate(True)
+                window = transform.transformBoundingBox(window)
+        except Exception as error:  # QgsCsException: no rectangle of the target is known to cover the window
+            self.log_debug(f"BBOX: the window of the source cannot be brought to the CRS of the target: {error}")
+            return None
+        return box_expression(window.xMinimum(), window.yMinimum(), window.xMaximum(), window.yMaximum())
+
     def _select_by_boxes(self, layer, source_layer, buffer_value=None, buffer_expression=None,
                          use_centroids: bool = False) -> Optional[list]:
         """Ids of the ``layer`` features whose bounding box meets the box of ONE source feature (BBOX).
@@ -1324,6 +1343,11 @@ class OGRExpressionBuilder(GeometricFilterPort):
         in the source CRS, on the window they cover together; the box of a target is then tested against
         each source box it may meet. With ``use_centroids`` the target is its point on surface, as for
         the other predicates. Returns None (``last_error`` set) when cancelled or without boxes to read.
+
+        2026-12-07: the window is a rectangle filter only where the provider compares boxes. OGR (GeoPackage,
+        Shapefile, GeoJSON...) gives a rectangle the features whose SHAPE meets it, so a target whose box alone
+        met a source box was never read; there the bounds of the features are compared (:meth:`_bounds_filter`),
+        which reads the whole file (1.5 s for 400,000 features of a GeoPackage, QGIS 3.44).
         """
         from qgis.core import QgsFeatureRequest, QgsRectangle, QgsSpatialIndex
 
@@ -1339,7 +1363,12 @@ class OGRExpressionBuilder(GeometricFilterPort):
             window.combineExtentWith(box)
         request = QgsFeatureRequest().setNoAttributes()
         request.setDestinationCrs(source_layer.crs(), self._transform_context())
-        request.setFilterRect(window)
+        if reads_rectangles_by_box(provider_key_of(layer)):
+            request.setFilterRect(window)
+        else:
+            bounds = self._bounds_filter(layer, source_layer, window)
+            if bounds:
+                request.setFilterExpression(bounds)
         selected = []
         for position, feature in enumerate(layer.getFeatures(request)):
             if position % 1000 == 0 and self._feedback is not None and self._feedback.isCanceled():

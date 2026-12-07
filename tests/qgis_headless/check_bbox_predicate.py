@@ -17,8 +17,12 @@ never the box of their union. The source is two squares of 100 m, 900 m apart; a
     near_square      in the corner of the box of the west square buffered by 200 m, 226 m from the square itself
 
 Each store (GeoPackage, SpatiaLite, PostGIS when given) holds the source and the targets. The dock filters them
-through the native engine (both squares chosen in EXPLORING, the predicates ticked, Filter, Unfilter); the public
+through the native engine (the squares chosen in EXPLORING, the predicates ticked, Filter, Unfilter); the public
 API (``operations.cross_filter``) then filters the same layers through the cross engine.
+
+The last case chooses the west square alone: the rectangle the target is read on is then the box of that square,
+which the triangle does not enter. A GeoPackage or a Shapefile gives a rectangle the features whose SHAPE meets it
+(GDAL), so a target read that way lost the triangle; with both squares the rectangle was wide enough to hide it.
 
 Prints one PASS / FAIL / SKIP line per check; QGIS exits with 1 when one failed.
 """
@@ -62,16 +66,22 @@ TARGETS = {
     'between': [(5, 0), (6, 0), (6, 1), (5, 1)],
     'near_square': [(2.6, -1.9), (2.9, -1.9), (2.9, -1.6), (2.6, -1.6)],
 }
-SELECTION = "\"name\" IN ('west', 'east')"
-# What is checked, the predicates ticked, the buffer, the targets kept.
+BOTH, WEST = ('west', 'east'), ('west',)
+# What is checked, the predicates ticked, the buffer, the targets kept, the squares chosen.
 CASES = (
-    ('BBOX keeps the boxes that meet', ['BBOX'], 0.0, {'triangle', 'touching_square'}),
-    ('BBOX with a buffer', ['BBOX'], BUFFER, {'triangle', 'touching_square', 'near_square'}),
-    ('BBOX or Disjoint keeps a target when either holds', ['BBOX', 'Disjoint'], 0.0, set(TARGETS)),
-    ('Intersect keeps what it kept', ['Intersect'], 0.0, {'touching_square'}),
+    ('BBOX keeps the boxes that meet', ['BBOX'], 0.0, {'triangle', 'touching_square'}, BOTH),
+    ('BBOX with a buffer', ['BBOX'], BUFFER, {'triangle', 'touching_square', 'near_square'}, BOTH),
+    ('BBOX or Disjoint keeps a target when either holds', ['BBOX', 'Disjoint'], 0.0, set(TARGETS), BOTH),
+    ('Intersect keeps what it kept', ['Intersect'], 0.0, {'touching_square'}, BOTH),
     ('Intersect with the same buffer leaves the corner of the box out', ['Intersect'], BUFFER,
-     {'triangle', 'touching_square'}),
+     {'triangle', 'touching_square'}, BOTH),
+    ('BBOX of one element keeps a target whose shape stays out of its box', ['BBOX'], 0.0,
+     {'triangle', 'touching_square'}, WEST),
 )
+
+
+def selection(chosen):
+    return '"name" IN ({})'.format(', '.join(f"'{name}'" for name in chosen))
 
 
 def _show_exception(type_, value, tb, msg=None, messagebar=False, level=None):
@@ -303,11 +313,11 @@ def dock_steps(label, source, target):
         return settled(3.0, lambda: dock().current_layer is not None and dock().current_layer.name() == source)
 
     steps = [pick]
-    for title, predicates, buffer, wanted in CASES:
-        def select(predicates=predicates, buffer=buffer):
+    for number, (title, predicates, buffer, wanted, chosen) in enumerate(CASES):
+        def select(predicates=predicates, buffer=buffer, chosen=chosen):
             d = dock()
             d.mGroupBox_exploring_custom_selection.setChecked(True)
-            d.mFieldExpressionWidget_exploring_custom_selection.setExpression(SELECTION)
+            d.mFieldExpressionWidget_exploring_custom_selection.setExpression(selection(chosen))
             set_targets([target])
             if not d.pushButton_checkable_filtering_geometric_predicates.isChecked():
                 d.pushButton_checkable_filtering_geometric_predicates.setChecked(True)
@@ -324,7 +334,7 @@ def dock_steps(label, source, target):
                         'has_buffer_value': filtering.get('has_buffer_value'),
                         'buffer shown': d.mQgsDoubleSpinBox_filtering_buffer_value.value()}
                 STATE['waiting'] = seen
-                return (seen['source features'] == len(SOURCES) and seen['targets'] == [layer(target).id()]
+                return (seen['source features'] == len(chosen) and seen['targets'] == [layer(target).id()]
                         and seen['predicates'] == sorted(predicates)
                         and bool(seen['has_buffer_value']) == bool(buffer)
                         and (not buffer or abs(seen['buffer shown'] - buffer) < 1e-6))
@@ -356,7 +366,7 @@ def dock_steps(label, source, target):
                   and names(layer(source)) == set(SOURCES), (layer(target).subsetString()[:200],
                                                              layer(source).subsetString()[:200]))
         for step in (select, run, verify, unfilter, unfiltered):
-            step.__name__ = f"{step.__name__}_{source}_{'_'.join(predicates)}_{int(buffer)}"
+            step.__name__ = f"{step.__name__}_{source}_{number}_{'_'.join(predicates)}_{int(buffer)}"
         steps += [select, run, verify, unfilter, unfiltered]
     return steps
 
@@ -367,16 +377,18 @@ def cross_step(label, source, target):
     def cross():
         operations = importlib.import_module(f'{PACKAGE}.adapters.public_api.operations')
         vector, around = layer(source), layer(target)
-        for title, predicates, buffer, wanted in CASES:
+        for title, predicates, buffer, wanted, chosen in CASES:
             operations.clear_filters([around])
+            vector.selectByExpression(selection(chosen))
             report = operations.cross_filter(vector, [around], predicates=tuple(predicates), buffer=buffer,
-                                             selected_only=False)
+                                             selected_only=True)
             kept = names(around)
             check(f'{label}, cross filter: {title}', not report.error and kept == wanted,
                   (sorted(kept), report.error, around.subsetString()[:200]))
             if predicates == ['BBOX'] and not buffer:
                 check(f'{label}, cross filter: BBOX never the box of the union',
                       bool(around.subsetString()) and 'between' not in kept, sorted(kept))
+        vector.removeSelection()
         operations.clear_filters([around])
         check(f'{label}, cross filter: clear_filters gives every target back', names(around) == set(TARGETS),
               around.subsetString()[:200])

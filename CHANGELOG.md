@@ -29,9 +29,12 @@ All notable changes to FilterMate will be documented in this file.
 - **BBOX** is a spatial predicate everywhere: the FILTERING tab (ninth choice of the list), custom panels, the
   Python API, Processing (index 8; the eight others keep theirs), REST, MCP and the agent. It keeps a target whose
   bounding box meets the bounding box of one source element, after its buffer, never the box of all of them
-  together: the index operator `&&` in PostGIS, a selection by rectangles in GeoPackage, SpatiaLite and files. It
-  combines with the other predicates (a target is kept when one of them holds). Every list of predicates, combine
-  operators and buffer types reads one catalog (`filtermate_core/domain/filter_options.py`).
+  together: the index operator `&&` in PostGIS, a comparison of the boxes feature by feature elsewhere. A
+  GeoPackage, a Shapefile or another file is then read whole (GDAL gives a rectangle the features whose shape
+  meets it, not those whose box does): 1.5 s for 400,000 features. On a web service, only the features the
+  service returns for the rectangle of the source are compared. It combines with the other predicates (a target
+  is kept when one of them holds). Every list of predicates, combine operators and buffer types reads one catalog
+  (`filtermate_core/domain/filter_options.py`).
 
 ## [5.1.5] - 2026-12-07
 
