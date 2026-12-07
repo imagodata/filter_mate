@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""The skills of the sessions that develop FilterMate (.claude/skills/<name>/SKILL.md): a header Claude Code reads."""
+"""The skills of the sessions that develop FilterMate (.claude/skills/<name>/SKILL.md): a header Claude Code reads.
+
+Since 2026-12-07 ``.claude/`` is kept on the developer's machine and out of the repository (#795): a clone, an
+archive and the release workflow have no skill to check, and these tests are skipped there.
+"""
 import re
 from pathlib import Path
 
@@ -7,6 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = sorted((ROOT / ".claude" / "skills").glob("*/SKILL.md"))
+pytestmark = pytest.mark.skipif(not SKILLS, reason="no development skill in this checkout (.claude/ is not versioned)")
 
 
 def test_there_are_development_skills():
