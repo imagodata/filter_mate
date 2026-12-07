@@ -50,11 +50,11 @@ and FILTERING; opening FILTERING opens EXPLORING and folds AGENT. The splitter s
 ### `core/`
 
 - `domain/`: dataclasses and enums. `filter_expression.py`, `layer_info.py`, `filter_state.py`, `favorites_manager.py`; v5 additions `layer_kind.py` (`LayerKind`), `cross_filter.py` (`CrossFilterRequest`, predicate table), `raster_filter_criteria.py`, `point_cloud_filter_criteria.py`, `api_requests.py` (`OperationReport`).
-- `ports/`: abstract interfaces (`backend_port.py`, `cache_port.py`, `filter_executor_port.py`, `repository_port.py`, `public_api_port.py`, `qfieldcloud_port.py`, `point_cloud_port.py`) and the `BackendServices` facade (`backend_services.py`).
-- `services/`: application services. `task_orchestrator.py`, `task_run_orchestrator.py`, `filter_application_service.py`, `history_service.py`, `favorites_service.py`, `cross_filter_service.py` (v5), `point_cloud_filter_service.py`, `app_initializer.py`.
+- `ports/`: abstract interfaces (`backend_port.py`, `cache_port.py`, `filter_executor_port.py`, `repository_port.py`, `public_api_port.py`, `qfieldcloud_port.py`) and the `BackendServices` facade (`backend_services.py`).
+- `services/`: application services. `task_orchestrator.py`, `task_run_orchestrator.py`, `filter_application_service.py`, `history_service.py`, `favorites_service.py`, `cross_filter_service.py` (v5), `app_initializer.py`.
 - `tasks/`: `filter_task.py` (`FilterEngineTask`, a `QgsTask`) and the handlers it delegates to (`filtering_orchestrator.py`, `finished_handler.py`, `export_handler.py`, `subset_management_handler.py`, ...), with sub-packages `dispatchers/`, `executors/`, `builders/`, `collectors/`, `connectors/`, `cache/`. `layer_management_task.py` and `expression_evaluation_task.py` are separate tasks.
 - `filter/`: `filter_orchestrator.py` (per-layer backend choice and fallback), `expression_builder.py`, `expression_combiner.py`, `filter_chain.py`.
-- `geometry/`, `optimization/`, `strategies/`, `export/`: buffer and CRS helpers, backend auto-selection and query analysis, multi-step filtering, layer exporters.
+- `geometry/`, `optimization/`, `export/`: buffer and CRS helpers, query analysis and combined-query optimisation, layer exporters.
 - `agent/`: the conversation of AGENT without QGIS, Qt nor network (provider adapters in `providers/`, `session.py` with its 16-turn limit, `tool_catalog.json`, `tool_executor.py`, `sql_guard.py` the allowlist of filters, `project_summary.py` the map context, `open_data.py` and `sources.py`, `mcp_server.py` the built-in MCP server, `mcp_client.py` the remote connectors). Details in [AGENT_MODE.md](AGENT_MODE.md).
 
 Modules that need neither QGIS, Qt nor GDAL moved to `filtermate_core/` in 5.1; their former paths under `core/` and `infrastructure/` are compatibility shims. `tests/test_filtermate_core_is_host_free.py` keeps the core free of `qgis`, `PyQt`, `osgeo` and of the plugin's other packages.
