@@ -28,7 +28,7 @@ else:
 
 if TYPE_CHECKING:
     from filter_mate_dockwidget import FilterMateDockWidget
-    from ...core.services.filter_service import FilterService
+    from ...filtermate_core.services.filter_service import FilterService
     from ...adapters.qgis.signals.signal_manager import SignalManager
 
 

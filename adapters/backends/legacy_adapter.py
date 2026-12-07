@@ -35,7 +35,7 @@ _OGR_FALLBACK_SENTINEL = "__USE_OGR_FALLBACK__"
 
 # v4.1.0: Import GeometricFilterPort from new location
 try:
-    from ...core.ports.geometric_filter_port import GeometricFilterPort
+    from ...filtermate_core.ports.geometric_filter_port import GeometricFilterPort
     GEOMETRIC_FILTER_PORT_AVAILABLE = True
 except ImportError:
     GEOMETRIC_FILTER_PORT_AVAILABLE = False
@@ -225,7 +225,10 @@ class BaseLegacyAdapter(GeometricFilterBackend):
 
     def _get_provider_type_enum(self):
         """Get ProviderType enum for this backend."""
-        from ...core.domain.filter_expression import ProviderType
+        try:
+            from ...filtermate_core.domain.filter_expression import ProviderType
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.filter_expression import ProviderType
         mapping = {
             'postgresql': ProviderType.POSTGRESQL,
             'spatialite': ProviderType.SPATIALITE,
@@ -312,7 +315,7 @@ class BaseLegacyAdapter(GeometricFilterBackend):
         """Check if backend supports the given layer."""
         if self._use_new_backend and self._new_backend:
             try:
-                from ...core.domain.layer_info import LayerInfo
+                from ...filtermate_core.domain.layer_info import LayerInfo
                 layer_info = LayerInfo.from_qgis_layer(layer)
                 return self._new_backend.supports_layer(layer_info)
             except Exception:  # nosec B110 - best-effort check via new backend, falls back to legacy backend below

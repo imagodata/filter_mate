@@ -27,7 +27,10 @@ from ...core.agent.open_data import (
 )
 from ...core.agent.sql_guard import expression_problem, quoted_identifiers
 from ...core.agent.style_presets import scale_words
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from ..agent.bounded_http import STOPPED, TOO_LARGE, TOO_LONG, HttpFailure, fetch
 from ..agent import data_store
 from ..qgis.feature_count import exact_feature_count
@@ -1072,7 +1075,10 @@ def _zone_cut(layer, zone) -> str:
     '' when there is no zone or it cannot be written there (the layer is then filtered over the whole service)."""
     if zone is None:
         return ''
-    from ...core.domain.source_capability import extent_expression
+    try:
+        from ...filtermate_core.domain.source_capability import extent_expression
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import extent_expression
     try:
         rect = zone.rect_in(layer.crs())
     except ValueError:
@@ -1166,7 +1172,10 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     """
     from qgis.core import QgsProject
     from ...core.agent import work_area as rules
-    from ...core.domain.source_capability import split_extent_subset
+    try:
+        from ...filtermate_core.domain.source_capability import split_extent_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import split_extent_subset
     from ..qgis import service_area, stream_copy as copies
     limits = copies.copy_limits()
     found: Dict[str, Any] = {'area': zone.words}
@@ -1241,7 +1250,10 @@ def _copy_area(layer, rect, zone) -> Tuple[str, str]:
 def _cut_layer_to_rect(layer, rect) -> bool:
     """The layer, on its service, cut to ``rect`` (the CRS of the layer) by a filter the server applies; its own filter
     stays. False when the server did not take it."""
-    from ...core.domain.source_capability import extent_expression, split_extent_subset
+    try:
+        from ...filtermate_core.domain.source_capability import extent_expression, split_extent_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import extent_expression, split_extent_subset
     from ...infrastructure.database.sql_utils import safe_set_subset_string
     box = extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())
     if box is None:

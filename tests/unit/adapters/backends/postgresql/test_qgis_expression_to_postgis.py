@@ -29,7 +29,7 @@ def _package(name, path):
 @pytest.fixture(scope="module")
 def to_postgis():
     # core.filter as a bare package: its __init__ pulls QGIS-only modules,
-    # the converter only needs core/filter/sql_quotes.py.
+    # the converter only needs filtermate_core/filter/sql_quotes.py.
     for name, path in ((_PKG, _ROOT), (f"{_PKG}.core", _ROOT / "core"),
                        (f"{_PKG}.core.filter", _ROOT / "core" / "filter"),
                        (f"{_PKG}.adapters", _ROOT / "adapters"),

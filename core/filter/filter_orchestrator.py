@@ -28,7 +28,10 @@ from qgis.core import (
 )
 
 from ..ports import get_backend_services
-from ..domain.exceptions import BackendError
+try:
+    from ...filtermate_core.domain.exceptions import BackendError
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.exceptions import BackendError
 try:
     from ...filtermate_core.filter.expression_sanitizer import (
         _is_standalone_display_expression, contains_well_formed_exists)
@@ -648,7 +651,7 @@ class FilterOrchestrator:
 
         The key must be ``fid``, ``$id`` (the feature-id list of a memory /
         delimited text layer), one of the layer's primary-key fields or the
-        stable key the OGR backend lists (core.domain.stable_key, e.g.
+        stable key the OGR backend lists (filtermate_core.domain.stable_key, e.g.
         ``"cleabs"`` / ``"gml_id"`` on a web service, a unique ``"id"``), so a
         user filter such as ``"nature" IN ('Route', 'Chemin')`` stays an
         attribute filter.

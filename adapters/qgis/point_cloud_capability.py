@@ -13,7 +13,7 @@ The flag and the version are re-read on every call (the flag can change
 live); only the class resolution is cached, see :func:`reset_capability_cache`.
 Since FilterMate 5 it also knows about ``QgsRasterLayer`` (flag
 ``APP.OPTIONS.RASTER.enabled``) and classifies any layer into a
-:class:`~core.domain.layer_kind.LayerKind`; the module keeps its historical
+:class:`~filtermate_core.domain.layer_kind.LayerKind`; the module keeps its historical
 name because every caller already imports it. It also says which rasters and
 point clouds the dock lists as targets of a vector source (options
 ``APP.OPTIONS.CROSS_FILTER.vector_source_raster_targets`` /
@@ -115,7 +115,7 @@ def _resolve_point_cloud_class() -> Optional[type]:
 def _supports_point_cloud_filtering(qgis_version_int: int, feature_enabled: bool, has_point_cloud_type: bool) -> bool:
     """Delegate the decision to the domain rule; no domain module means no support."""
     try:
-        from ...core.domain.point_cloud_support import supports_point_cloud_filtering
+        from ...filtermate_core.domain.point_cloud_support import supports_point_cloud_filtering
     except Exception as exc:
         logger.debug(f"point_cloud_support unavailable, point cloud filtering disabled: {exc}")
         return False
@@ -151,7 +151,7 @@ def _resolve_raster_class() -> Optional[type]:
 
 def _supports_raster_filtering(qgis_version_int: int, feature_enabled: bool, has_raster_type: bool) -> bool:
     try:
-        from ...core.domain.raster_support import supports_raster_filtering
+        from ...filtermate_core.domain.raster_support import supports_raster_filtering
     except Exception as exc:
         logger.debug(f"raster_support unavailable, raster filtering disabled: {exc}")
         return False
@@ -282,7 +282,10 @@ def get_layer_kind(layer: Any) -> Any:
     Raster and point cloud layers are only recognized when their feature flag
     is on; otherwise they are OTHER, which callers treat as "not handled".
     """
-    from ...core.domain.layer_kind import LayerKind
+    try:
+        from ...filtermate_core.domain.layer_kind import LayerKind
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.layer_kind import LayerKind
     if layer is None:
         return LayerKind.OTHER
     if any(base.__name__ == 'QgsVectorTileLayer' for base in type(layer).__mro__): return LayerKind.VECTOR_TILE
@@ -305,7 +308,10 @@ def layer_kind_by_class(layer: Any) -> Any:
     Rendered services are RASTER too; target admission checks their capability.
     Vector tiles are VECTOR_TILE, as in :func:`get_layer_kind` (targets only).
     """
-    from ...core.domain.layer_kind import LayerKind
+    try:
+        from ...filtermate_core.domain.layer_kind import LayerKind
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.layer_kind import LayerKind
     if layer is not None and any(base.__name__ == 'QgsVectorTileLayer' for base in type(layer).__mro__):
         return LayerKind.VECTOR_TILE
     try:

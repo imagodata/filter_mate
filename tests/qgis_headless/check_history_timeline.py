@@ -176,7 +176,7 @@ def main():
     from filter_mate.adapters.agent.turn_checkpoint import HISTORY_KEY
     from filter_mate.adapters.agent.turn_effects import _style
     from filter_mate.adapters.public_api.operations import _api_service
-    from filter_mate.core.domain.filter_state import CrossOperation, LayerSnapshot
+    from filter_mate.filtermate_core.domain.filter_state import CrossOperation, LayerSnapshot
     from filter_mate.core.domain.history_timeline import KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR
     from filter_mate.core.services.cross_filter_service import get_cross_filter_service
     from filter_mate.core.services.history_service import HistoryEntry, HistoryService

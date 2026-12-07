@@ -25,8 +25,12 @@ from typing import Dict, List, Optional, Tuple, Any
 from enum import Enum
 from dataclasses import dataclass, field
 
-from ..domain.filter_expression import ProviderType
-from ..domain.layer_info import LayerInfo, GeometryType
+try:
+    from ...filtermate_core.domain.filter_expression import ProviderType
+    from ...filtermate_core.domain.layer_info import LayerInfo, GeometryType
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_expression import ProviderType
+    from filtermate_core.domain.layer_info import LayerInfo, GeometryType
 
 try:
     from ...filtermate_core.domain.layer_facts import provider_key_of

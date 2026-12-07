@@ -263,13 +263,13 @@ BOX = "intersects_bbox($geometry, geom_from_wkt('POLYGON((10 20, 30 20, 30 40.5,
 @pytest.fixture
 def extent(remote, monkeypatch):
     """A WFS, which takes a filter by extent, and a source whose rectangle is 10 20, 30 40.5."""
-    import core.domain.source_capability as capability  # the executor asks it under the package of the plugin
+    import filtermate_core.domain.source_capability as capability  # the executor asks it under the package of the plugin
     for name in ("core", "core.domain"):
         if f"{_PKG}.{name}" not in sys.modules:
             package = types.ModuleType(f"{_PKG}.{name}")
             package.__path__ = []
             monkeypatch.setitem(sys.modules, package.__name__, package)
-    monkeypatch.setitem(sys.modules, f"{_PKG}.core.domain.source_capability", capability)
+    monkeypatch.setitem(sys.modules, f"{_PKG}.filtermate_core.domain.source_capability", capability)
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.source_capability_probe"], "capability_for_layer",
                         lambda layer: capability.classify("WFS", "url='https://example.org/wfs' typename='a:b'"))
     box = SimpleNamespace(xMinimum=lambda: 10.0, yMinimum=lambda: 20.0, xMaximum=lambda: 30.0, yMaximum=lambda: 40.5)
@@ -335,7 +335,7 @@ def test_disjoint_is_not_cut_by_extent(extent):
 
 @pytest.mark.parametrize("provider", ["oapif", "arcgisfeatureserver"])
 def test_a_service_that_takes_no_filter_by_extent_is_refused_as_before(extent, monkeypatch, provider):
-    from core.domain.source_capability import classify
+    from filtermate_core.domain.source_capability import classify
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.source_capability_probe"], "capability_for_layer",
                         lambda layer: classify(provider, "url='https://example.org/x'"))
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.remote_materializer"], "unfiltered_snapshot",
@@ -378,7 +378,7 @@ def test_a_qgis_that_cannot_check_a_service_still_refuses_what_an_extent_cannot_
 
 @pytest.mark.parametrize("provider", ["oapif", "arcgisfeatureserver"])
 def test_a_qgis_that_cannot_check_a_service_refuses_those_that_take_no_filter_by_extent(extent, monkeypatch, provider):
-    from core.domain.source_capability import classify
+    from filtermate_core.domain.source_capability import classify
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.source_capability_probe"], "capability_for_layer",
                         lambda layer: classify(provider, "url='https://example.org/x'"))
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.remote_materializer"], "unfiltered_snapshot",
@@ -433,7 +433,7 @@ def test_a_long_list_stays_a_list_where_an_extent_cannot_say_it(extent):
 
 @pytest.mark.parametrize("provider", ["arcgisfeatureserver"])
 def test_a_service_that_takes_no_filter_by_extent_keeps_its_list(extent, monkeypatch, provider):
-    from core.domain.source_capability import classify
+    from filtermate_core.domain.source_capability import classify
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.source_capability_probe"], "capability_for_layer",
                         lambda layer: classify(provider, "url='https://example.org/x'"))
     applied, queued, _builder = _apply(extent, _keys(60), None, None)

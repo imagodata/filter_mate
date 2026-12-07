@@ -560,7 +560,10 @@ class LayerService(QObject):
 
             # Try to validate as QGIS expression
             # HEXAGONAL MIGRATION v4.1: Use adapter instead of QgsExpression
-            from ..ports.qgis_port import get_qgis_factory
+            try:
+                from ...filtermate_core.ports.qgis_port import get_qgis_factory
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.ports.qgis_port import get_qgis_factory
 
             factory = get_qgis_factory()
             expr = factory.create_expression(expression)
@@ -739,9 +742,9 @@ class LayerService(QObject):
         if key in providers:
             return providers[key]
         try:
-            from ..domain.source_capability import classify
+            from ...filtermate_core.domain.source_capability import classify
         except ImportError:
-            from core.domain.source_capability import classify
+            from filtermate_core.domain.source_capability import classify
         if classify(key, '').is_remote_service:
             return (provider_type, '🌐')  # OGC API Features, ArcGIS... (2026-10-17)
         return (provider_type, '📄')

@@ -541,7 +541,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
         geometry only.
         """
         from ...adapters.qgis.source_capability_probe import capability_for_layer
-        from ...core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+        try:
+            from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
         from ...infrastructure.utils import should_skip_expression_for_filtering
         dw = self._dockwidget
         request = QgsFeatureRequest()
@@ -604,7 +607,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
         - a multiple selection must be keyed by the stable key, or by a name
           trusted as unique on a service when the provider declares no key
-          (core.domain.stable_key; an older project's registered "id"), or
+          (filtermate_core.domain.stable_key; an older project's registered "id"), or
           by feature ids when the service has a stable key (the list is then
           built from the read features); a list keyed by another field (a
           key stored by an older project) could keep other features; no
@@ -617,8 +620,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
         by launchTaskEvent before the read and after it (``read``).
         """
         from ...adapters.qgis.source_capability_probe import capability_for_layer, stable_key_for_layer
-        from ...core.domain.stable_key import NAMED, key_candidates
-        from ...core.filter.pk_formatter import is_null_value
+        try:
+            from ...filtermate_core.domain.stable_key import NAMED, key_candidates
+            from ...filtermate_core.filter.pk_formatter import is_null_value
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.stable_key import NAMED, key_candidates
+            from filtermate_core.filter.pk_formatter import is_null_value
         dw = self._dockwidget
         layer = dw.current_layer
         mode = dw.current_exploring_groupbox
@@ -699,7 +706,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
         """Return cached selection data or schedule its cancellable read."""
         from ...adapters.qgis.async_query import _watcher, read_now, submit_query
         from ...adapters.qgis.source_capability_probe import stable_key_for_layer
-        from ...core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+        try:
+            from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
         dw = self._dockwidget
         layer = dw.current_layer
         if self._current_layer is not layer:
@@ -1709,7 +1719,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                             request = QgsFeatureRequest().setFilterFids(fids)
                         elif pk_name and pk_values:
                             # QGIS expression literals (backslashes escaped), one shared formatter
-                            from ...core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+                            from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
                             in_list = ", ".join(format_key_literal(v, bool(pk_is_numeric), QGIS_EXPRESSION)
                                                 for v in pk_values)
                             qgs_expr = QgsExpression(f'"{pk_name}" IN ({in_list})')
@@ -2131,7 +2141,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                         try:
                             pk_value = reloaded.attribute(pk_name)
                             # Quote string values (2026-10-17: quotes doubled by the key formatter)
-                            from ...core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+                            from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
                             literal = format_key_literal(pk_value, not isinstance(pk_value, str), QGIS_EXPRESSION)
                             expression = f'"{pk_name}" = {literal}'
                             logger.info(f"SINGLE_SELECTION: Using PK expression: {expression}")  # nosec B608
@@ -2375,7 +2385,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     # UUID FIX v4.0: Convert pk_value to string explicitly for non-numeric types
                     # Note: filter_task.py handles qualified names for PostgreSQL subsetString separately
                     # 2026-10-17: the shared key formatter (QGIS expression literal, never a raw text value)
-                    from ...core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+                    try:
+                        from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+                    except ImportError:  # loaded outside the plugin package (unit tests)
+                        from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
                     expression = f'"{pk_name}" = {format_key_literal(pk_value, pk_is_numeric is True, QGIS_EXPRESSION)}'
                     logger.debug(f"Generated expression for {provider_type}: {expression}")
 
@@ -2443,7 +2456,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 pk_is_numeric = layer_props["infos"].get("primary_key_is_numeric", True)
                 provider_type = layer_props["infos"].get("layer_provider_type", "")
                 # 2026-10-17: a key that is no field of the layer is the QGIS feature id
-                # (core.domain.stable_key: 'fid' of a Shapefile / web layer without a unique key)
+                # (filtermate_core.domain.stable_key: 'fid' of a Shapefile / web layer without a unique key)
                 try:
                     if pk_name and self._dockwidget.current_layer.fields().indexOf(pk_name) < 0:
                         pk_name = None
@@ -2490,17 +2503,23 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                 continue
 
                             # Format value based on numeric type (2026-10-17: the shared key formatter)
-                            from ...core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+                            try:
+                                from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+                            except ImportError:  # loaded outside the plugin package (unit tests)
+                                from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
                             pk_values_list.append(format_key_literal(pk_value, bool(pk_is_numeric), QGIS_EXPRESSION))
                         except (KeyError, IndexError, AttributeError) as e:
                             logger.debug(f"Could not extract pk_value from feature: {e}")
                             continue
 
                     if pk_values_list:
-                        # 2026-10-17: the key-list bounds of the source (core.domain.source_capability):
+                        # 2026-10-17: the key-list bounds of the source (filtermate_core.domain.source_capability):
                         # a web service gets at most key_list_limit keys (the expression becomes its
                         # subset), Oracle IN lists hold at most 1000 literals.
-                        from ...core.domain.source_capability import classify_layer
+                        try:
+                            from ...filtermate_core.domain.source_capability import classify_layer
+                        except ImportError:  # loaded outside the plugin package (unit tests)
+                            from filtermate_core.domain.source_capability import classify_layer
                         capability = classify_layer(self._dockwidget.current_layer)
                         limit = capability.key_list_limit if capability.is_remote_service else None
                         if limit and len(pk_values_list) > limit:

@@ -28,7 +28,10 @@ from qgis.core import (
 from ...infrastructure.database.sql_utils import safe_set_subset_string
 from ...infrastructure.signal_utils import SignalBlocker
 from ..ports import get_backend_services
-from ..ports.qgis_port import MessageLevel, get_feedback_adapter
+try:
+    from ...filtermate_core.ports.qgis_port import MessageLevel, get_feedback_adapter
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import MessageLevel, get_feedback_adapter
 
 try:
     from ...filtermate_core.domain.layer_facts import provider_key_of

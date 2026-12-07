@@ -47,7 +47,7 @@ def _is_coverage_layer(layer) -> bool:
 
 if TYPE_CHECKING:
     from filter_mate_dockwidget import FilterMateDockWidget
-    from ...core.services.filter_service import FilterService
+    from ...filtermate_core.services.filter_service import FilterService
     from ...adapters.qgis.signals.signal_manager import SignalManager
 
 
@@ -166,7 +166,7 @@ class ExportResult:
 def _forbidden_web_map(layer) -> bool:
     """A web map whose terms forbid keeping its tiles (OpenStreetMap, Google, Bing): not offered for export."""
     try:
-        from ...core.domain.stream_copy import forbidden_by
+        from ...filtermate_core.domain.stream_copy import forbidden_by
         return layer is not None and layer.providerType().lower() == 'wms' and bool(forbidden_by(layer.source()))
     except Exception:
         return False

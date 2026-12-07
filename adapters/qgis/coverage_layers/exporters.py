@@ -192,7 +192,10 @@ class WebMapExportJob(RasterExportJob):
         if threading.current_thread() is threading.main_thread():
             return _off_main_thread(lambda: self.run(feedback))
         from osgeo import gdal
-        from ....core.domain.stream_copy import MAX_PIXELS
+        try:
+            from ....filtermate_core.domain.stream_copy import MAX_PIXELS
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.stream_copy import MAX_PIXELS
         from .raster_materialization import materialize_web_map
         from .target_appliers import _ProviderLayer
         path, plan = self.path, self.plan

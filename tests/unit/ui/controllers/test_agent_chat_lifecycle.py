@@ -1043,7 +1043,7 @@ def test_stop_leaves_the_calls_of_other_applications(ctrl_module, controller, st
 
 
 def test_the_summary_does_not_count_a_web_service(ctrl_module, controller, monkeypatch):
-    kinds = sys.modules[f"{_PKG}.core.domain.layer_kind"].LayerKind
+    kinds = importlib.import_module("filtermate_core.domain.layer_kind").LayerKind
 
     class Layer:
         def __init__(self, layer_id, remote, subset=""):
@@ -2047,7 +2047,7 @@ def test_the_setup_reads_each_switch_as_the_plugin_does(ctrl_module, monkeypatch
     (section_enabled), AGENT (agent_enabled), the others (_get_option_bool)."""
     from core.agent import setup_wizard as wizard
     from ui.layout.dock_chrome import section_enabled
-    for name in (".core.optimization", ".core.optimization.config_provider"):
+    for name in (".core.optimization", ".filtermate_core.optimization.config_provider"):
         _module(monkeypatch, name, get_optimization_thresholds=MagicMock())
     _module(monkeypatch, ".config")
     config = _load(monkeypatch, "config.config", "config/config.py")

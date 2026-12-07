@@ -547,7 +547,7 @@ def persist(project, project_path: str, *, write_project: bool = True) -> str:
                     enriched_source=_durable(derived.enriched_source, copied)), layer)
             layer.setCustomProperty(PERSISTENT_PROPERTY, True)
             # A local copy must open as a durable local layer even without FilterMate installed.
-            from ...core.domain.stream_copy import PROPERTY, LocalCopy
+            from ...filtermate_core.domain.stream_copy import PROPERTY, LocalCopy
             record = LocalCopy.from_json(layer.customProperty(PROPERTY))
             if record is not None:
                 layer.setCustomProperty(PROPERTY, record.with_path(copied.get(record.path, record.path)).to_json())

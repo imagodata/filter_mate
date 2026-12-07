@@ -258,7 +258,7 @@ def inside(x1, y1, x2, y2):
 def check_dialect(fields):
     """The validated server dialect reads one function call, the filter by extent, and nothing near it."""
     from filter_mate.adapters.qgis.server_filter_translation import translate
-    from filter_mate.core.filter.server_dialect import TranslationStatus
+    from filter_mate.filtermate_core.filter.server_dialect import TranslationStatus
     box = "intersects_bbox($geometry, geom_from_wkt('POLYGON((10 20, 30 20, 30 40.5, 10 40.5, 10 20))'))"
     result = translate(box, "wfs", fields)
     check("dialect: the filter by extent is read, and proved to be an OGC filter (BBOX)",
@@ -376,7 +376,7 @@ def check_wfs(operations):
     large = QgsGeometry.fromWkt("POLYGON((95 95, 705 95, 505 405, 95 405, 95 95))")  # a trapeze: 61 x 31 in its box
     from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
     from filter_mate.adapters.qgis.server_subset_job import transfer_mode_for_layer
-    from filter_mate.core.filter.server_transfer_policy import REFUSE
+    from filter_mate.filtermate_core.filter.server_transfer_policy import REFUSE
     # What this QGIS can do (the versions of the CI differ): set the filter of a WFS at all (from 3.24), and check
     # what a service answers, without which no feature is read (from 3.26, and from 3.36 under Python 3.12).
     exact = supports_reply_validation()

@@ -69,11 +69,11 @@ def run():
 
         def select_capture():
             jobs = importlib.import_module('fm_capture_smoke.adapters.qgis.coverage_layers.source_jobs')
-            domain = importlib.import_module('fm_capture_smoke.core.domain.raster_filter_criteria')
+            domain = importlib.import_module('fm_capture_smoke.filtermate_core.domain.raster_filter_criteria')
             from qgis.core import QgsCoordinateTransformContext, QgsGeometry
             targets = importlib.import_module('fm_capture_smoke.adapters.qgis.coverage_layers.target_appliers')
-            cross = importlib.import_module('fm_capture_smoke.core.domain.cross_filter')
-            kinds = importlib.import_module('fm_capture_smoke.core.domain.layer_kind')
+            cross = importlib.import_module('fm_capture_smoke.filtermate_core.domain.cross_filter')
+            kinds = importlib.import_module('fm_capture_smoke.filtermate_core.domain.layer_kind')
             layer = QgsRasterLayer(result, 'capture', 'gdal')
             selection = domain.RasterSelection(minimum=40, maximum=44)
             source = jobs.RasterSourceJob(layer, selection, filter_source=False)
@@ -192,10 +192,10 @@ def public_wcs():
         dataset = None
         # Source geometry and target clipping use the actual captured WCS values.
         jobs = importlib.import_module('fm_capture_smoke.adapters.qgis.coverage_layers.source_jobs')
-        domain = importlib.import_module('fm_capture_smoke.core.domain.raster_filter_criteria')
+        domain = importlib.import_module('fm_capture_smoke.filtermate_core.domain.raster_filter_criteria')
         targets = importlib.import_module('fm_capture_smoke.adapters.qgis.coverage_layers.target_appliers')
-        cross = importlib.import_module('fm_capture_smoke.core.domain.cross_filter')
-        kinds = importlib.import_module('fm_capture_smoke.core.domain.layer_kind')
+        cross = importlib.import_module('fm_capture_smoke.filtermate_core.domain.cross_filter')
+        kinds = importlib.import_module('fm_capture_smoke.filtermate_core.domain.layer_kind')
         from qgis.core import QgsCoordinateTransformContext, QgsGeometry
         local = QgsRasterLayer(captured, layer.name(), 'gdal')
         source = jobs.RasterSourceJob(layer, domain.RasterSelection(

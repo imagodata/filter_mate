@@ -299,7 +299,7 @@ def s_raster_mode():
     check('raster mode active', ctrl.active_layer is not None and ctrl.active_layer.name() == 'mnt')
     check('raster mode: vector groups hidden', not d.mGroupBox_exploring_single_selection.isVisible())
     check('raster mode: raster panel visible', ctrl._raster_panel.isVisible())
-    from filter_mate.core.domain.raster_filter_criteria import RasterSelection
+    from filter_mate.filtermate_core.domain.raster_filter_criteria import RasterSelection
     ctrl._raster_panel.set_selection(RasterSelection(band=1, minimum=1240.0, maximum=1270.0))
     set_targets(['parcelle', 'batiment'])
     set_predicates(['Intersect'])

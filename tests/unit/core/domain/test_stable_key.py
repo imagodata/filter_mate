@@ -13,7 +13,7 @@ On a local layer a field named like a key is kept only when its values are
 proven unique and never NULL; otherwise the QGIS feature id (``$id``, never a
 field name: a WFS may expose a real, unreliable ``fid``).
 
-Module tested: core.domain.stable_key, adapters.qgis.source_capability_probe
+Module tested: filtermate_core.domain.stable_key, adapters.qgis.source_capability_probe
 (key_field_is_unique, stable_key_for_layer), core.tasks.layer_management_task
 (search_primary_key_from_layer and the stored-key migration, extracted with ast).
 """
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from core.domain.stable_key import (
+from filtermate_core.domain.stable_key import (
     DECLARED, FEATURE_ID, FEATURE_ID_KEY, NAMED, NONE, choose_key, is_feature_id_key, looks_like_key_name,
 )
 from filtermate_core.domain import layer_facts

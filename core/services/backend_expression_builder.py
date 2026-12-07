@@ -573,7 +573,10 @@ class BackendExpressionBuilder:
     def _distant_centroids(self, layer) -> bool:
         """Whether the target ``layer`` is tested by its centroids: chosen layer by layer
         (FilterMate 5), the global flag for tasks without the per-layer list."""
-        from ..domain.centroid_targets import distant_centroids_for
+        try:
+            from ...filtermate_core.domain.centroid_targets import distant_centroids_for
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.centroid_targets import distant_centroids_for
         try:
             layer_id = layer.id() if layer is not None else None
         except (RuntimeError, AttributeError):

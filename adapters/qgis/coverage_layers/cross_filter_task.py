@@ -12,7 +12,10 @@ from typing import Callable, List, Optional, Tuple
 
 from qgis.core import QgsFeedback, QgsProject, QgsTask
 
-from ....core.domain.filter_state import LayerSnapshot
+try:
+    from ....filtermate_core.domain.filter_state import LayerSnapshot
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import LayerSnapshot
 
 logger = logging.getLogger(__name__)
 

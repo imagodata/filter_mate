@@ -211,9 +211,9 @@ def is_layer_source_available(
 
     # For remote providers (web services, remote files), trust QGIS validity
     try:
-        from ...core.domain.source_capability import classify_layer
+        from ...filtermate_core.domain.source_capability import classify_layer
     except ImportError:
-        from core.domain.source_capability import classify_layer
+        from filtermate_core.domain.source_capability import classify_layer
     if classify_layer(layer).is_remote:
         return True
 

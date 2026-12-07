@@ -3,7 +3,7 @@
 ``intersects_bbox`` is "no such function", and the copy read no feature, silently."""
 import pytest
 
-from core.domain.source_capability import extent_expression, split_extent_subset
+from filtermate_core.domain.source_capability import extent_expression, split_extent_subset
 
 pytestmark = pytest.mark.unit
 

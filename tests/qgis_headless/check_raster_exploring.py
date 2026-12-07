@@ -153,7 +153,7 @@ def check_disjoint_picks(layer):
 def check_pipette_checked_bands(layer):
     """A real controller click must compare exactly the bands checked in the UI."""
     controllers = importlib.import_module(PACKAGE + ".ui.controllers.coverage_mode_controller")
-    kinds = importlib.import_module(PACKAGE + ".core.domain.layer_kind")
+    kinds = importlib.import_module(PACKAGE + ".filtermate_core.domain.layer_kind")
     panel = panel_for(layer)
     controller = controllers.CoverageModeController(None)
     controller._active_layer, controller._raster_panel = layer, panel
@@ -251,7 +251,7 @@ def check_reset(layer):
 def check_band_display(layer):
     """Drive the real controls, asynchronous statistics, map renderers and project save hook."""
     controllers = importlib.import_module(PACKAGE + ".ui.controllers.coverage_mode_controller")
-    kinds = importlib.import_module(PACKAGE + ".core.domain.layer_kind")
+    kinds = importlib.import_module(PACKAGE + ".filtermate_core.domain.layer_kind")
     controller = controllers.CoverageModeController(None)
     panel = panel_for(layer)
     controller._active_layer, controller._raster_panel = layer, panel

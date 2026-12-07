@@ -53,7 +53,7 @@ def _load(name, path, stubs):
                 sys.modules[key] = value
 
 
-_port = types.ModuleType(f"{ROOT}.core.ports.geometric_filter_port")
+_port = types.ModuleType(f"{ROOT}.filtermate_core.ports.geometric_filter_port")
 _port.GeometricFilterPort = _FakePort
 _sql_utils = types.ModuleType(f"{ROOT}.infrastructure.database.sql_utils")
 _sql_utils.safe_set_subset_string = MagicMock(return_value=True)
@@ -64,7 +64,7 @@ ogr_builder = _load(
         ROOT: _package(ROOT),
         f"{ROOT}.core": _package(f"{ROOT}.core"),
         f"{ROOT}.core.ports": _package(f"{ROOT}.core.ports"),
-        f"{ROOT}.core.ports.geometric_filter_port": _port,
+        f"{ROOT}.filtermate_core.ports.geometric_filter_port": _port,
         f"{ROOT}.infrastructure": _package(f"{ROOT}.infrastructure"),
         f"{ROOT}.infrastructure.database": _package(f"{ROOT}.infrastructure.database"),
         f"{ROOT}.infrastructure.database.sql_utils": _sql_utils,

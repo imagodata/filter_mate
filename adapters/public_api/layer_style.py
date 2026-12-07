@@ -14,7 +14,10 @@ import re
 from typing import Any, Dict, List, Optional
 
 from ...core.agent.sql_guard import expression_problem, processing_expression_problem
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from . import measures
 from .operations import layer_kind, resolve_layer
 

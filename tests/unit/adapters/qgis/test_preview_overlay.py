@@ -24,7 +24,7 @@ def _load():
 
 
 overlay = _load()
-_criteria = importlib.import_module(f"{_PKG}.core.domain.raster_filter_criteria")
+_criteria = importlib.import_module(f"{_PKG}.filtermate_core.domain.raster_filter_criteria")
 RasterSelection, RasterSelectionMode = _criteria.RasterSelection, _criteria.RasterSelectionMode
 
 

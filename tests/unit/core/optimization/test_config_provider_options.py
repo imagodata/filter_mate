@@ -19,7 +19,7 @@ _ROOT = Path(__file__).resolve().parents[4]
 
 def _load():
     spec = importlib.util.spec_from_file_location(
-        "fmtest_config_provider", _ROOT / "core" / "optimization" / "config_provider.py"
+        "fmtest_config_provider", _ROOT / "filtermate_core" / "optimization" / "config_provider.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

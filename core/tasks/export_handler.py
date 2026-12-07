@@ -317,7 +317,10 @@ class ExportHandler:
         # 2026-10-17: read from the configuration the task really carries
         # (task_parameters['task']['config_data']); task_parameters['config']
         # was never set, so the setting had no effect.
-        from ..optimization.config_provider import get_app_option_value
+        try:
+            from ...filtermate_core.optimization.config_provider import get_app_option_value
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.optimization.config_provider import get_app_option_value
         streaming_enabled = get_app_option_value(task_parameters, 'STREAMING_EXPORT', 'enabled', True)
         feature_threshold = get_app_option_value(task_parameters, 'STREAMING_EXPORT', 'feature_threshold', 10000)
         chunk_size = get_app_option_value(task_parameters, 'STREAMING_EXPORT', 'chunk_size', 5000)

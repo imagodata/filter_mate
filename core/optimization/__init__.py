@@ -33,20 +33,36 @@ Migration History:
     - 2026-12-07: removed both, which nothing called
 """
 
-from .combined_query_optimizer import (  # noqa: F401
-    OptimizationType,
-    MaterializedViewInfo,
-    FidListInfo,
-    ExistsClauseInfo,
-    SpatialPredicateInfo,
-    SourceMVInfo,
-    OptimizationResult,
-    CombinedQueryOptimizer,
-    get_combined_query_optimizer,
-    optimize_combined_filter,
-    detect_backend_type,
-    optimize_for_backend
-)
+try:
+    from ...filtermate_core.optimization.combined_query_optimizer import (  # noqa: F401
+        OptimizationType,
+        MaterializedViewInfo,
+        FidListInfo,
+        ExistsClauseInfo,
+        SpatialPredicateInfo,
+        SourceMVInfo,
+        OptimizationResult,
+        CombinedQueryOptimizer,
+        get_combined_query_optimizer,
+        optimize_combined_filter,
+        detect_backend_type,
+        optimize_for_backend
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.optimization.combined_query_optimizer import (  # noqa: F401
+        OptimizationType,
+        MaterializedViewInfo,
+        FidListInfo,
+        ExistsClauseInfo,
+        SpatialPredicateInfo,
+        SourceMVInfo,
+        OptimizationResult,
+        CombinedQueryOptimizer,
+        get_combined_query_optimizer,
+        optimize_combined_filter,
+        detect_backend_type,
+        optimize_for_backend
+    )
 
 # Auto Optimizer (unified in core.services.auto_optimizer)
 from ..services.auto_optimizer import (  # noqa: F401

@@ -19,11 +19,18 @@ from qgis.PyQt.QtWidgets import (
 from qgis.PyQt.QtGui import QCursor
 from qgis.core import QgsProject
 
-from ...core.domain.exceptions import (
-    FavoritePersistenceError,
-    FavoritesError,
-    FavoritesNotInitialized,
-)
+try:
+    from ...filtermate_core.domain.exceptions import (
+        FavoritePersistenceError,
+        FavoritesError,
+        FavoritesNotInitialized,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.exceptions import (
+        FavoritePersistenceError,
+        FavoritesError,
+        FavoritesNotInitialized,
+    )
 from ...core.domain.global_favorite_copy import project_copy_of_global
 from .base_controller import BaseController
 from .favorites_spatial_helpers import (

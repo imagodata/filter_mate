@@ -59,7 +59,7 @@ def main():
         from filter_mate.adapters.qgis.coverage_layers import cache, raster_materialization
         from filter_mate.adapters.qgis.coverage_layers.cross_filter_task import CrossFilterTask
         from filter_mate.adapters.qgis.coverage_layers.snapshots import registry
-        from filter_mate.core.domain.raster_filter_criteria import RasterSelection
+        from filter_mate.filtermate_core.domain.raster_filter_criteria import RasterSelection
 
         gdal.UseExceptions()
         gdal.SetConfigOption('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR')

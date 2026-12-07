@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from core.domain.filter_options import (
+from filtermate_core.domain.filter_options import (
     BUFFER_TYPES,
     COMBINE_OPERATORS,
     PREDICATE_LABELS,
@@ -101,7 +101,7 @@ def test_the_widget_tool_of_the_agent_takes_every_predicate_of_the_catalog():
 
 
 def test_only_some_providers_read_a_rectangle_by_the_box_of_the_features():
-    from core.domain.filter_options import reads_rectangles_by_box
+    from filtermate_core.domain.filter_options import reads_rectangles_by_box
     assert all(reads_rectangles_by_box(key) for key in ("memory", "postgres", "spatialite", "Memory"))
     # OGR (GeoPackage, Shapefile, GeoJSON...) gives a rectangle the features whose SHAPE meets it (GDAL); what a
     # provider not named here does is not known, so it is not read by rectangle either.
@@ -109,12 +109,12 @@ def test_only_some_providers_read_a_rectangle_by_the_box_of_the_features():
 
 
 def test_the_box_of_a_feature_is_compared_through_its_bounds():
-    from core.domain.filter_options import box_expression
+    from filtermate_core.domain.filter_options import box_expression
     assert box_expression(0.0, -1.5, 11.0, 1.0) == (
         "x_min($geometry) <= 11.0 AND x_max($geometry) >= 0.0 AND y_min($geometry) <= 1.0 AND y_max($geometry) >= -1.5")
 
 
 @pytest.mark.parametrize("bounds", [(float("nan"), 0, 1, 1), (0, 0, float("inf"), 1), (0, float("-inf"), 1, 1)])
 def test_a_rectangle_without_finite_bounds_has_no_expression(bounds):
-    from core.domain.filter_options import box_expression
+    from filtermate_core.domain.filter_options import box_expression
     assert box_expression(*bounds) is None

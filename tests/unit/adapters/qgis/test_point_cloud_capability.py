@@ -3,7 +3,7 @@
 
 ``adapters/qgis/point_cloud_capability.py`` is loaded by path under a private
 synthetic package so its relative imports (``...config.config``,
-``...core.domain.point_cloud_support``) resolve to stubs. ``qgis.core`` is
+``...filtermate_core.domain.point_cloud_support``) resolve to stubs. ``qgis.core`` is
 swapped per test for a ``SimpleNamespace`` holding DISTINCT classes, which
 is what makes ``isinstance`` meaningful; the conftest's MagicMock module is
 also exercised because that is the environment every other unit test runs in.
@@ -87,10 +87,12 @@ def _install_package() -> None:
     config_mod.__dict__.update(_real_option_readers())
     sys.modules[f"{_PKG}.config.config"] = config_mod
 
-    support_mod = types.ModuleType(f"{_PKG}.core.domain.point_cloud_support")
+    # The packages of the core import the real support: loaded before the stand-in takes its name.
+    importlib.import_module(f"{_PKG}.filtermate_core.domain")
+    support_mod = types.ModuleType(f"{_PKG}.filtermate_core.domain.point_cloud_support")
     support_mod.POINT_CLOUD_MIN_QGIS_VERSION_INT = _MIN_VERSION
     support_mod.supports_point_cloud_filtering = _supports_point_cloud_filtering
-    sys.modules[f"{_PKG}.core.domain.point_cloud_support"] = support_mod
+    sys.modules[f"{_PKG}.filtermate_core.domain.point_cloud_support"] = support_mod
 
     for sub, relpath in (
         ("adapters.qgis.point_cloud_capability", ("adapters", "qgis", "point_cloud_capability.py")),
@@ -301,7 +303,7 @@ class TestFilterableLayerTypes:
 
     def test_domain_rule_missing_disables_support(self, env, monkeypatch):
         env.set_flag(True)
-        monkeypatch.setitem(sys.modules, f"{_PKG}.core.domain.point_cloud_support", None)
+        monkeypatch.setitem(sys.modules, f"{_PKG}.filtermate_core.domain.point_cloud_support", None)
         assert cap.get_point_cloud_layer_type() is None
         assert cap.get_filterable_layer_types() == (_FakeVectorLayer,)
 
@@ -613,7 +615,7 @@ class TestStreamRasterTargets:
     def test_stale_target_selection_is_guarded_before_job_creation(self, rasters, monkeypatch,
                                                                  provider, source, allowed):
         service_module = importlib.import_module(f"{_PKG}.core.services.cross_filter_service")
-        cross = importlib.import_module(f"{_PKG}.core.domain.cross_filter")
+        cross = importlib.import_module(f"{_PKG}.filtermate_core.domain.cross_filter")
         kind = cap.layer_kind_by_class(_FakeRasterLayer())
         layer = _FakeRasterLayer(provider, source)
         layer.name = lambda: "raster"

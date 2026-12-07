@@ -26,8 +26,12 @@ from qgis.PyQt.QtCore import QObject, QPointF, QRectF, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPen
 
 from ...core.domain.compare_states import BeforeMap, BeforeState, LayerState, MapState, before_layer_order
-from ...core.domain.filter_state import LayerSnapshot
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.filter_state import LayerSnapshot
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.layer_kind import LayerKind
 from .coverage_layers.snapshots import DerivedSourceRegistry, registry, restore_snapshot, take_snapshot
 
 logger = logging.getLogger("FilterMate.compare")

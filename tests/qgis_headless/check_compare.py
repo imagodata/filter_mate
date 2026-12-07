@@ -559,8 +559,8 @@ def check_reading(project, zones):
                                                                      registry, take_snapshot)
     from filter_mate.adapters.qgis.coverage_layers.vector_tile_filters import style_xml
     from filter_mate.core.domain.compare_states import BeforeState
-    from filter_mate.core.domain.filter_state import LayerSnapshot
-    from filter_mate.core.domain.layer_kind import LayerKind
+    from filter_mate.filtermate_core.domain.filter_state import LayerSnapshot
+    from filter_mate.filtermate_core.domain.layer_kind import LayerKind
 
     tiles = QgsVectorTileLayer("type=xyz&url=file:///nowhere/{z}/{x}/{y}.pbf&zmin=0&zmax=14", "tiles")
     project.addMapLayer(tiles)

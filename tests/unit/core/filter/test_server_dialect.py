@@ -1,7 +1,7 @@
 """Dialect rules use a small, explicit tree, with no QGIS imports."""
 import pytest
 
-from core.filter.server_dialect import (
+from filtermate_core.filter.server_dialect import (
     Node, TranslationStatus, translate_node,
 )
 

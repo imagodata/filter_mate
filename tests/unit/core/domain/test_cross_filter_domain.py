@@ -2,8 +2,8 @@
 """FilterMate 5 pure domain: layer kinds, cross filter rules, filter states, raster selection."""
 import pytest
 
-from core.domain.layer_kind import LayerKind, kind_label
-from core.domain.cross_filter import (
+from filtermate_core.domain.layer_kind import LayerKind, kind_label
+from filtermate_core.domain.cross_filter import (
     CoverageSide,
     CrossFilterRequest,
     TargetSpec,
@@ -14,15 +14,15 @@ from core.domain.cross_filter import (
     predicate_methods,
     selection_subset,
 )
-from core.domain.filter_state import CrossOperation, CrossOperationHistory, LayerSnapshot
-from core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
-from core.domain.raster_support import (
+from filtermate_core.domain.filter_state import CrossOperation, CrossOperationHistory, LayerSnapshot
+from filtermate_core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
+from filtermate_core.domain.raster_support import (
     RASTER_GEOMETRY_TYPE,
     build_raster_layer_properties,
     ensure_raster_layer_properties,
     supports_raster_filtering,
 )
-from core.domain.point_cloud_support import CLASS_PRESETS, LIDAR_HD_CLASS_NAMES, asprs_class_label
+from filtermate_core.domain.point_cloud_support import CLASS_PRESETS, LIDAR_HD_CLASS_NAMES, asprs_class_label
 
 pytestmark = pytest.mark.unit
 

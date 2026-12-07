@@ -19,9 +19,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from core.domain.filter_expression import FilterExpression, ProviderType
-from core.domain.layer_info import LayerInfo
-from core.services.filter_service import FilterService
+from filtermate_core.domain.filter_expression import FilterExpression, ProviderType
+from filtermate_core.domain.layer_info import LayerInfo
+from filtermate_core.services.filter_service import FilterService
 from infrastructure.cache.query_cache import QueryExpressionCache
 
 

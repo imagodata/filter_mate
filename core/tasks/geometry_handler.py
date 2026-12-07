@@ -78,7 +78,10 @@ class GeometryHandler:
         Returns:
             dict: Optimization thresholds
         """
-        from ..optimization.config_provider import get_optimization_thresholds
+        try:
+            from ...filtermate_core.optimization.config_provider import get_optimization_thresholds
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.optimization.config_provider import get_optimization_thresholds
         return get_optimization_thresholds(task_parameters)
 
     def get_simplification_config(self, task_parameters: Optional[Dict] = None) -> Dict:
@@ -90,7 +93,10 @@ class GeometryHandler:
         Returns:
             dict: Simplification configuration
         """
-        from ..optimization.config_provider import get_simplification_config
+        try:
+            from ...filtermate_core.optimization.config_provider import get_simplification_config
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.optimization.config_provider import get_simplification_config
         return get_simplification_config(task_parameters)
 
     # =========================================================================
@@ -167,7 +173,10 @@ class GeometryHandler:
         Returns:
             float: Simplification tolerance
         """
-        from ..services.buffer_service import BufferService, BufferConfig, BufferEndCapStyle
+        try:
+            from ...filtermate_core.services.buffer_service import BufferService, BufferConfig, BufferEndCapStyle
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.services.buffer_service import BufferService, BufferConfig, BufferEndCapStyle
         config = BufferConfig(
             distance=buffer_value or 0,
             segments=buffer_segments,

@@ -23,7 +23,10 @@ from qgis.core import (
 )
 from qgis.PyQt.QtGui import QTransform
 
-from ....core.domain.filter_options import BBOX, predicate
+try:
+    from ....filtermate_core.domain.filter_options import BBOX, predicate
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import BBOX, predicate
 
 logger = logging.getLogger(__name__)
 

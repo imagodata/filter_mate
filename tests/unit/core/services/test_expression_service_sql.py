@@ -16,8 +16,8 @@ the attribute expression of a PostgreSQL / SpatiaLite source layer):
 """
 import pytest
 
-from core.domain.filter_expression import ProviderType
-from core.services.expression_service import ExpressionService
+from filtermate_core.domain.filter_expression import ProviderType
+from filtermate_core.services.expression_service import ExpressionService
 
 
 def _pg(expression, geometry_column="geom"):

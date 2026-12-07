@@ -79,11 +79,11 @@ def _executor():
 
 
 def _builder():
-    port = types.ModuleType(f"{ROOT}.core.ports.geometric_filter_port")
+    port = types.ModuleType(f"{ROOT}.filtermate_core.ports.geometric_filter_port")
     port.GeometricFilterPort = _Port
     return _load("adapters/backends/ogr/expression_builder.py", "_fm_test_worker_expression_builder", {
         f"{ROOT}.core.ports": _package(f"{ROOT}.core.ports"),
-        f"{ROOT}.core.ports.geometric_filter_port": port,
+        f"{ROOT}.filtermate_core.ports.geometric_filter_port": port,
         f"{ROOT}.infrastructure.database.sql_utils": _sql_utils(),
     })
 

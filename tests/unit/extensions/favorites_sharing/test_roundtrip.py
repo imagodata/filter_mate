@@ -30,22 +30,14 @@ def _load_favorites_module():
         os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     )))
 
-    # favorites_manager.py uses relative imports (from .schema_constants).
-    # Register a stand-in parent package so those imports resolve when the
-    # module is loaded outside the real plugin namespace.
+    # favorites_manager.py imports its siblings relatively: a stand-in parent
+    # package makes them resolve outside the plugin namespace. What it takes
+    # from the core comes from the top-level ``filtermate_core``.
     pkg_name = "_fm_favorites_for_tests_pkg"
     if pkg_name not in _sys.modules:
         pkg = types.ModuleType(pkg_name)
         pkg.__path__ = [os.path.join(plugin_root, "core", "domain")]
         _sys.modules[pkg_name] = pkg
-
-    sc_full = f"{pkg_name}.schema_constants"
-    if sc_full not in _sys.modules:
-        sc_path = os.path.join(plugin_root, "core", "domain", "schema_constants.py")
-        sc_spec = importlib.util.spec_from_file_location(sc_full, sc_path)
-        sc_module = importlib.util.module_from_spec(sc_spec)
-        _sys.modules[sc_full] = sc_module
-        sc_spec.loader.exec_module(sc_module)
 
     fm_full = f"{pkg_name}.favorites_manager"
     path = os.path.join(plugin_root, "core", "domain", "favorites_manager.py")

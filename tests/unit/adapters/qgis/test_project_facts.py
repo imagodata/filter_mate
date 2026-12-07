@@ -80,7 +80,7 @@ def facts_module(monkeypatch):
         package.__path__ = [str(path)]
         monkeypatch.setitem(sys.modules, _PKG + name, package)
     capability = types.ModuleType(_PKG + ".adapters.qgis.point_cloud_capability")
-    kinds = importlib.import_module(_PKG + ".core.domain.layer_kind").LayerKind  # the one the module compares with
+    kinds = importlib.import_module(_PKG + ".filtermate_core.domain.layer_kind").LayerKind  # the one the module compares with
     capability.layer_kind_by_class = lambda layer: getattr(kinds, layer.kind)
     capability.is_non_analysis_raster = lambda layer: layer.picture
     monkeypatch.setitem(sys.modules, capability.__name__, capability)

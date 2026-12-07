@@ -30,9 +30,9 @@ footprint = fk.load("point_cloud_footprint")
 pdal_cli = fk.load("pdal_cli")
 snapshots = fk.load("snapshots")
 cache = fk.load("cache")
-domain = fk.load("core.domain.cross_filter")
-LayerKind = fk.load("core.domain.layer_kind").LayerKind
-LayerSnapshot = fk.load("core.domain.filter_state").LayerSnapshot
+domain = fk.load("filtermate_core.domain.cross_filter")
+LayerKind = fk.load("filtermate_core.domain.layer_kind").LayerKind
+LayerSnapshot = fk.load("filtermate_core.domain.filter_state").LayerSnapshot
 
 EXTENT = (0, 0, 100, 100)
 

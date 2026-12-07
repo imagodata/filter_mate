@@ -9,7 +9,7 @@ evaluate what is not translated; the layer is never modified.
 import logging
 
 try:
-    from ...core.filter.server_dialect import TranslationStatus, Unsupported
+    from ...filtermate_core.filter.server_dialect import TranslationStatus, Unsupported
     from ...filtermate_core.filter.native_dialect import (
         BOOL, GEOMETRY_MIN_QGIS, GEOPACKAGE, HYBRID_MAX_KEYS, INT, OGR_SQL, OTHER, POSTGIS, POSTGRESQL, REAL, SQLITE, TEXT,
         NativeGeometry, NativeTranslation, hybrid_sql, key_reference, referenced_variables, translate_native,
@@ -17,7 +17,7 @@ try:
     )
     from ...filtermate_core.filter.pk_formatter import is_null_value
 except ImportError:  # plugin root on sys.path in pure unit tests
-    from core.filter.server_dialect import TranslationStatus, Unsupported
+    from filtermate_core.filter.server_dialect import TranslationStatus, Unsupported
     from filtermate_core.filter.native_dialect import (
         BOOL, GEOMETRY_MIN_QGIS, GEOPACKAGE, HYBRID_MAX_KEYS, INT, OGR_SQL, OTHER, POSTGIS, POSTGRESQL, REAL, SQLITE, TEXT,
         NativeGeometry, NativeTranslation, hybrid_sql, key_reference, referenced_variables, translate_native,

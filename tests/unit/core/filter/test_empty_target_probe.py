@@ -28,7 +28,7 @@ def _package(name):
 def _load():
     ports = types.ModuleType(f"{ROOT}.core.ports")
     ports.get_backend_services = MagicMock()
-    exceptions = types.ModuleType(f"{ROOT}.core.domain.exceptions")
+    exceptions = types.ModuleType(f"{ROOT}.filtermate_core.domain.exceptions")
     exceptions.BackendError = type("BackendError", (Exception,), {})
     constants = types.ModuleType(f"{ROOT}.infrastructure.constants")
     constants.PROVIDER_POSTGRES = "postgresql"
@@ -42,7 +42,7 @@ def _load():
         f"{ROOT}.core.filter": _package(f"{ROOT}.core.filter"),
         f"{ROOT}.core.ports": ports,
         f"{ROOT}.core.domain": _package(f"{ROOT}.core.domain"),
-        f"{ROOT}.core.domain.exceptions": exceptions,
+        f"{ROOT}.filtermate_core.domain.exceptions": exceptions,
         f"{ROOT}.infrastructure": _package(f"{ROOT}.infrastructure"),
         f"{ROOT}.infrastructure.constants": constants,
     }

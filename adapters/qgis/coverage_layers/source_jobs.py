@@ -19,9 +19,14 @@ from typing import Iterable, List, Optional
 from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCoordinateTransformContext, QgsCsException,
                        QgsGeometry, QgsRectangle)
 
-from ....core.domain.filter_state import LayerSnapshot
-from ....core.domain.layer_kind import LayerKind
-from ....core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
+try:
+    from ....filtermate_core.domain.filter_state import LayerSnapshot
+    from ....filtermate_core.domain.layer_kind import LayerKind
+    from ....filtermate_core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.layer_kind import LayerKind
+    from filtermate_core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
 from ...public_api.measures import needs_metric_crs
 from .geometry_tools import WHOLE_SOURCE_METHODS, buffer_geometry, make_valid, transform_geometry, union_report
 from .snapshots import registry, swap_source, take_snapshot
@@ -244,7 +249,10 @@ class RasterSourceJob(SourceJob):
         self._nodata_provider = None
         self._nodata_bands: List[int] = []
         self._band_count = layer.bandCount()
-        from ....core.domain.source_capability import classify
+        try:
+            from ....filtermate_core.domain.source_capability import classify
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify
         from .raster_materialization import is_wcs, raster_reads_remotely
         capability = classify(self.before.base_provider, self.before.base_source, is_raster=True)
         self._rendered = not capability.has_raw_values
@@ -424,7 +432,10 @@ class RasterSourceJob(SourceJob):
         The geometry checks and the simplification of a heavy cutline are done
         here: :meth:`apply` only switches the layer to the VRT.
         """
-        from ....core.domain.cross_filter import CrossFilterRequest, TargetSpec
+        try:
+            from ....filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
         job = getattr(self, '_clip_job', None)
         if job is None or self._clip_prepared or self.raw_geometry.isEmpty() or is_canceled():
             return

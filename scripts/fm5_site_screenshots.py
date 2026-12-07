@@ -543,7 +543,7 @@ def s_raster_source():
 def s_raster_select():
     d, ctrl = dock(), coverage()
     check('raster panel visible', ctrl._raster_panel.isVisible() and not d.mGroupBox_exploring_single_selection.isVisible())
-    from filter_mate.core.domain.raster_filter_criteria import RasterSelection
+    from filter_mate.filtermate_core.domain.raster_filter_criteria import RasterSelection
     low, high = DS['raster_range']
     ctrl._raster_panel.set_selection(RasterSelection(band=1, minimum=float(low), maximum=float(high)))
     targets = [DS['vector']] + ([DS['other_vector']] if DS['other_vector'] else [])

@@ -56,7 +56,10 @@ BEFORE_RUN = "before_run"
 
 def _restore_history_subset(layer, expression, errors=None):
     """Replay provider-accepted native syntax exactly, without QGIS parsing."""
-    from ..core.domain.source_capability import classify_layer
+    try:
+        from ..filtermate_core.domain.source_capability import classify_layer
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import classify_layer
     capability = classify_layer(layer)
     try:
         if capability.requires_server_translation:
@@ -577,7 +580,10 @@ class UndoRedoHandler:
         logger.info(f"Undo source layer to: {previous_state.description}")
 
         # Refresh
-        from ..core.domain.source_capability import classify_layer
+        try:
+            from ..filtermate_core.domain.source_capability import classify_layer
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
         if classify_layer(source_layer).requires_server_translation:
             self._refresh_affected_layers(source_layer, [])
         else:
@@ -621,7 +627,10 @@ class UndoRedoHandler:
         logger.info(f"Redo layer {layer.name()} to: {next_state.description}")
 
         # Refresh
-        from ..core.domain.source_capability import classify_layer
+        try:
+            from ..filtermate_core.domain.source_capability import classify_layer
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
         if classify_layer(layer).requires_server_translation:
             self._refresh_affected_layers(layer, [])
         else:
@@ -666,7 +675,10 @@ class UndoRedoHandler:
         remote_layers: List
     ) -> None:
         """Refresh all affected layers and canvas."""
-        from ..core.domain.source_capability import classify_layer
+        try:
+            from ..filtermate_core.domain.source_capability import classify_layer
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
         if not classify_layer(source_layer).requires_server_translation:
             source_layer.updateExtents()
         source_layer.triggerRepaint()

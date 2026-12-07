@@ -147,7 +147,7 @@ class ExpressionBuilder:
         """Whether this target is tested by its centroids: chosen layer by layer (FilterMate 5),
         the global flag for tasks without the per-layer list.
 
-        Same rule as ``core.domain.centroid_targets.distant_centroids_for`` (not imported: this
+        Same rule as ``filtermate_core.domain.centroid_targets.distant_centroids_for`` (not imported: this
         module is also loaded on its own).
         """
         layer = layer_props.get('layer')
@@ -546,7 +546,10 @@ class ExpressionBuilder:
         self.task_parameters.get('param_source_schema')
 
         # Import filter chaining utilities
-        from .expression_combiner import detect_filter_chain_scenario, extract_exists_clauses, is_exists_conjunction
+        try:
+            from ...filtermate_core.filter.expression_combiner import detect_filter_chain_scenario, extract_exists_clauses, is_exists_conjunction
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_combiner import detect_filter_chain_scenario, extract_exists_clauses, is_exists_conjunction
 
         # Detect the filter chaining scenario
         scenario, context = detect_filter_chain_scenario(
@@ -853,7 +856,10 @@ class ExpressionBuilder:
         clauses = extract_exists_clauses(subset)
         if len(clauses) != 1 or str(clauses[0].get('alias', '')).lower() != '__source':
             return False
-        from .expression_combiner import normalize_expression
+        try:
+            from ...filtermate_core.filter.expression_combiner import normalize_expression
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_combiner import normalize_expression
         return normalize_expression(subset) == normalize_expression(clauses[0]['sql'])
 
     def _parse_complex_where_clause(self, where_clause: str) -> dict:
@@ -1701,7 +1707,10 @@ def build_feature_id_expression(
     # 2026-10-17: one literal formatter for every provider (repr() wrote
     # "L'Isle-Jourdain", an identifier in SQL; a numeric key list joined the
     # values as they came).
-    from .pk_formatter import format_key_literal
+    try:
+        from ...filtermate_core.filter.pk_formatter import format_key_literal
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.filter.pk_formatter import format_key_literal
     literals = [format_key_literal(fid, is_numeric, dialect) for fid in features_ids]
 
     # CRITICAL FIX v2.8.10: Use unquoted 'fid' for OGR/GeoPackage compatibility
@@ -1740,7 +1749,10 @@ def build_combined_filter_expression(
     Returns:
         str: Combined filter expression
     """
-    from .expression_combiner import combine_without_old_subset
+    try:
+        from ...filtermate_core.filter.expression_combiner import combine_without_old_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.filter.expression_combiner import combine_without_old_subset
 
     # 2026-11-12: no old subset: NOT ( new ) under AND NOT
     if not old_subset or not combine_operator:
@@ -1754,7 +1766,10 @@ def build_combined_filter_expression(
 
     # 2026-10-17: always ( old ) OP ( new ). An old subset containing WHERE
     # (subquery, value) used to be re-joined unparenthesized.
-    from .expression_combiner import wrap_combination
+    try:
+        from ...filtermate_core.filter.expression_combiner import wrap_combination
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.filter.expression_combiner import wrap_combination
     return wrap_combination(old_subset, combine_operator, new_expression)
 
 

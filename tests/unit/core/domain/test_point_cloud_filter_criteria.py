@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Tests for core.domain.point_cloud_filter_criteria.
+Tests for filtermate_core.domain.point_cloud_filter_criteria.
 
 PURE PYTHON tests -- no QGIS dependency. Output formats of
 ``to_subset_string`` are checked character by character because the
@@ -13,8 +13,8 @@ import json
 import pytest
 
 import core.domain as domain_pkg
-import core.domain.point_cloud_filter_criteria as criteria_module
-from core.domain.point_cloud_filter_criteria import (
+import filtermate_core.domain.point_cloud_filter_criteria as criteria_module
+from filtermate_core.domain.point_cloud_filter_criteria import (
     AttributeRange,
     PointCloudAttributeSummary,
     PointCloudFilterCriteria,

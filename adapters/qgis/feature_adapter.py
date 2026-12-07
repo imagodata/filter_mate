@@ -13,7 +13,10 @@ from typing import List, Any, Optional
 
 from qgis.core import QgsFeature, QgsFeatureRequest
 
-from ...core.ports.qgis_port import IFeature, IFeatureRequest, IGeometry
+try:
+    from ...filtermate_core.ports.qgis_port import IFeature, IFeatureRequest, IGeometry
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import IFeature, IFeatureRequest, IGeometry
 from .geometry_adapter import QGISGeometryAdapter
 
 

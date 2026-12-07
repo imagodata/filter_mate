@@ -64,7 +64,10 @@ WKT_PRECISION = 9
 
 
 def _kind_of(layer: Any):
-    from ...core.domain.layer_kind import LayerKind
+    try:
+        from ...filtermate_core.domain.layer_kind import LayerKind
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.layer_kind import LayerKind
     try:
         from ...adapters.qgis.point_cloud_capability import get_layer_kind
         return get_layer_kind(layer)
@@ -540,7 +543,10 @@ class CoverageModeController(BaseController):
 
     def _vector_chain_takes(self, layer: Any, kind: Any) -> bool:
         """True when the dock's vector chain will make ``layer`` the current layer (a listed vector layer)."""
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         if kind is not LayerKind.VECTOR:
             return False
         try:
@@ -549,7 +555,10 @@ class CoverageModeController(BaseController):
             return False
 
     def activate(self, layer: Any, kind: Any) -> None:
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         dw = self.dockwidget
         # Activated again for the layer it shows (F5, a late layer change signal):
         # the input and the live preview stay as they are.
@@ -878,7 +887,10 @@ class CoverageModeController(BaseController):
 
     def _show_kind_badge(self, layer: Any, kind: Any) -> None:
         """Show "Raster · gdal" / "Point cloud · copc" in the backend badge."""
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         badge = getattr(self.dockwidget, 'backend_indicator_label', None)
         if badge is None:
             return
@@ -912,7 +924,10 @@ class CoverageModeController(BaseController):
             logger.debug(f"[FM5] page size policies not set: {exc}")
 
     def _apply_layout(self, kind: Any, keep_preview: bool = False) -> None:
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         dw = self.dockwidget
         for widget in self._saved_visibility:
             self._call(widget, 'setVisible', False)
@@ -970,7 +985,10 @@ class CoverageModeController(BaseController):
             pass  # deleted (plugin closing)
 
     def _current_panel(self):
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         if self._kind is LayerKind.RASTER:
             return self._raster_panel
         if self._kind is LayerKind.POINT_CLOUD:
@@ -978,7 +996,10 @@ class CoverageModeController(BaseController):
         return None
 
     def _restore_panel_state(self, layer: Any) -> None:
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         state = self._panel_states.get(layer.id())
         panel = self._current_panel()
         if state and panel is not None:
@@ -1026,7 +1047,10 @@ class CoverageModeController(BaseController):
 
     def _restore_tool(self, state: Any) -> None:
         """R3: the pipette / detector or the class pipette that was on the map when the layer was left comes back."""
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         if not isinstance(state, dict):
             return
         if self._kind is LayerKind.RASTER and state.get('pipette_on'):
@@ -1262,7 +1286,10 @@ class CoverageModeController(BaseController):
     @staticmethod
     def _raster_capability(layer):
         from ...adapters.qgis.source_capability_probe import capability_for_layer
-        from ...core.domain.source_capability import classify
+        try:
+            from ...filtermate_core.domain.source_capability import classify
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify
         try:
             from ...adapters.qgis.coverage_layers.snapshots import registry
             snapshot = registry().get(layer.id())
@@ -1968,7 +1995,10 @@ class CoverageModeController(BaseController):
         self._stats_watched.clear()
 
     def _on_point_cloud_statistics(self, layer_id: str) -> None:
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         layer = self._active_layer
         try:
             if layer is None or self._kind is not LayerKind.POINT_CLOUD or layer.id() != layer_id or self._pc_panel is None:
@@ -1992,7 +2022,10 @@ class CoverageModeController(BaseController):
         layer, panel = self._active_layer, self._pc_panel
         if layer is None or panel is None:
             return
-        from ...core.domain.cross_filter import combine_subset
+        try:
+            from ...filtermate_core.domain.cross_filter import combine_subset
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.cross_filter import combine_subset
         if self._preview_base_subset is None:
             self._preview_base_subset = layer.subsetString()
         expression = self._point_cloud_expression(include_hag=False)
@@ -2007,7 +2040,10 @@ class CoverageModeController(BaseController):
         A button left checked would bring the preview back at the next input
         change, on top of a filter just applied or an undo.
         """
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         self._hide_derivative_preview()  # its grids stay cached: the same layer comes back without a read
         if self._expression_timer is not None:
             self._expression_timer.stop()
@@ -2050,7 +2086,10 @@ class CoverageModeController(BaseController):
         Returns:
             True when handled (the vector handler must stop).
         """
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         layer = self._active_layer
         if layer is None:
             return False
@@ -2273,7 +2312,10 @@ class CoverageModeController(BaseController):
         The raster shown comes from its panel (when it really shows that raster), the others from the
         panel state kept when they were left.
         """
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         from ..widgets.coverage_panels.raster_exploring_panel import ENGINE_SAM, OBJECT_TARGETS, PICK_SEGMENT
         panel = self._raster_panel
         try:
@@ -2570,7 +2612,10 @@ class CoverageModeController(BaseController):
 
         As the value pipette, the click writes a condition on the chosen attribute instead.
         """
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         layer, panel, iface = self._active_layer, self._pc_panel, self._iface()
         if layer is None or panel is None or iface is None or self._kind is not LayerKind.POINT_CLOUD:
             return
@@ -2750,7 +2795,10 @@ class CoverageModeController(BaseController):
 
     def _refresh_point_cloud_objects(self) -> None:
         """Read what the clicked objects select (them, or the similar ones), hand it to the panel and outline it."""
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         layer, panel = self._active_layer, self._pc_panel
         if layer is None or panel is None or self._kind is not LayerKind.POINT_CLOUD or not hasattr(panel, 'object_items'):
             return
@@ -2886,7 +2934,10 @@ class CoverageModeController(BaseController):
 
     def _show_point_cloud_objects(self) -> None:
         """Outline the objects of the detector while CLASSES is the active group (what the panel holds, no read)."""
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         layer, panel = self._active_layer, self._pc_panel
         if layer is None or panel is None or self._kind is not LayerKind.POINT_CLOUD:
             return  # a late signal of the point cloud panel: never the outline of a raster
@@ -2912,7 +2963,10 @@ class CoverageModeController(BaseController):
             logger.warning(f"[FM5] point cloud objects not drawn: {exc}", exc_info=True)
 
     def _on_pixel_picked(self, point: Any, extend: bool) -> None:
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         layer = self._active_layer
         if layer is None or self._raster_panel is None or self._kind is not LayerKind.RASTER:
             return
@@ -3021,7 +3075,10 @@ class CoverageModeController(BaseController):
 
     def _target_specs(self, layer_ids, exclude_id: str = ''):
         from qgis.core import QgsProject
-        from ...core.domain.cross_filter import TargetSpec
+        try:
+            from ...filtermate_core.domain.cross_filter import TargetSpec
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.cross_filter import TargetSpec
         get_centroids = getattr(self.dockwidget, 'get_centroid_target_ids', None)
         centroid_ids = set(get_centroids() or ()) if get_centroids is not None else set()
         specs = []
@@ -3035,7 +3092,10 @@ class CoverageModeController(BaseController):
         return specs
 
     def _build_request(self, source: Any, kind: Any, settings: dict, targets) -> Any:
-        from ...core.domain.cross_filter import CrossFilterRequest
+        try:
+            from ...filtermate_core.domain.cross_filter import CrossFilterRequest
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.cross_filter import CrossFilterRequest
         return CrossFilterRequest(
             source_layer_id=source.id(), source_kind=kind, targets=tuple(targets),
             predicates=settings['predicates'], buffer_value=settings['buffer_value'],
@@ -3132,9 +3192,14 @@ class CoverageModeController(BaseController):
             return []
 
     def _run_filter(self, layer: Any, hag_tried: bool = False) -> None:
-        from ...core.domain.layer_kind import LayerKind
-        from ...core.domain.cross_filter import combine_subset, selection_subset
-        from ...core.domain.filter_state import CrossOperation
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+            from ...filtermate_core.domain.cross_filter import combine_subset, selection_subset
+            from ...filtermate_core.domain.filter_state import CrossOperation
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
+            from filtermate_core.domain.cross_filter import combine_subset, selection_subset
+            from filtermate_core.domain.filter_state import CrossOperation
         from ...adapters.qgis.coverage_layers.snapshots import registry, take_snapshot
         show_info, show_warning = _feedback()
         settings = self._filtering_settings()
@@ -3237,8 +3302,12 @@ class CoverageModeController(BaseController):
         """
         import os
         from qgis.core import QgsProject
-        from ...core.domain.cross_filter import combine_subset
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.cross_filter import combine_subset
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.cross_filter import combine_subset
+            from filtermate_core.domain.layer_kind import LayerKind
         from ...adapters.qgis.coverage_layers.snapshots import take_snapshot
         if not expression:
             return []
@@ -3343,7 +3412,10 @@ class CoverageModeController(BaseController):
 
     @staticmethod
     def _rollback_source(source_job: Any, layer: Any) -> None:
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         if layer is None or getattr(source_job, 'kind', None) is not LayerKind.POINT_CLOUD:
             return
         try:
@@ -3400,7 +3472,10 @@ class CoverageModeController(BaseController):
             len(names), ', '.join(names)[:300])
 
     def _refresh_counts(self, layer: Any) -> None:
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         if layer is None or not _same_layer(layer, self._active_layer):
             return  # a task of another layer ended: the panel shows the current one
         try:
@@ -3449,7 +3524,10 @@ class CoverageModeController(BaseController):
         """
         from qgis.core import QgsApplication
         from ...adapters.qgis.coverage_layers import exporters
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         show_info, show_warning = _feedback()
         if folder is None:
             folder = self._ask_folder()
@@ -3602,7 +3680,10 @@ class CoverageModeController(BaseController):
         if not features:
             show_warning(self.tr("Raster / point cloud targets skipped: no source feature selected in EXPLORING"))
             return False
-        from ...core.domain.layer_kind import LayerKind
+        try:
+            from ...filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         from ...adapters.qgis.coverage_layers.source_jobs import VectorSourceJob
         from ...adapters.qgis.coverage_layers.snapshots import registry
         settings = self._filtering_settings()
@@ -3785,7 +3866,10 @@ class CoverageModeController(BaseController):
             if message:
                 show_info(message)
             if task.after is not None:
-                from ...core.domain.filter_state import CrossOperation
+                try:
+                    from ...filtermate_core.domain.filter_state import CrossOperation
+                except ImportError:  # loaded outside the plugin package (unit tests)
+                    from filtermate_core.domain.filter_state import CrossOperation
                 self.service.history.push(CrossOperation(layer.id(), ((task.before, task.after),), 'height above ground'))
             if not _same_layer(self._active_layer, layer):
                 # Another layer was picked meanwhile: the panels and the kind are its own,

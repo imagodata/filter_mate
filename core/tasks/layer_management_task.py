@@ -145,7 +145,7 @@ BatchMetadataLoader = None
 # optional: without them the task behaves exactly as before (vector only).
 try:
     from ...adapters.qgis.point_cloud_capability import get_filterable_layer_types, is_point_cloud_layer
-    from ..domain.point_cloud_support import build_point_cloud_layer_properties, ensure_point_cloud_layer_properties
+    from ...filtermate_core.domain.point_cloud_support import build_point_cloud_layer_properties, ensure_point_cloud_layer_properties
 except ImportError:
     def get_filterable_layer_types():
         """Vector layers only when the point cloud capability is unavailable."""
@@ -167,7 +167,7 @@ except ImportError:
 # point cloud block above: absent modules mean "no raster layer registered".
 try:
     from ...adapters.qgis.point_cloud_capability import is_raster_layer
-    from ..domain.raster_support import build_raster_layer_properties, ensure_raster_layer_properties
+    from ...filtermate_core.domain.raster_support import build_raster_layer_properties, ensure_raster_layer_properties
 except ImportError:
     def is_raster_layer(layer):
         """No raster support without the capability module."""
@@ -1522,7 +1522,7 @@ class LayersManagementEngineTask(QgsTask):
     def _migrate_unreliable_primary_key(self, layer_variables, layer):
         """Choose again a stored key PROVEN not to be a key (2026-10-17).
 
-        Layers registered before core.domain.stable_key may hold "the first
+        Layers registered before filtermate_core.domain.stable_key may hold "the first
         integer field" ('population') or "the first field" as their key, and
         their properties are read back from the project database. A stored key
         is replaced only when:
@@ -1549,8 +1549,12 @@ class LayersManagementEngineTask(QgsTask):
             declared = [fields[index].name() for index in layer.primaryKeyAttributes()]
         except (RuntimeError, AttributeError, IndexError):
             return
-        from ..domain.source_capability import classify_layer
-        from ..domain.stable_key import FEATURE_ID_KEY, looks_like_key_name
+        try:
+            from ...filtermate_core.domain.source_capability import classify_layer
+            from ...filtermate_core.domain.stable_key import FEATURE_ID_KEY, looks_like_key_name
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
+            from filtermate_core.domain.stable_key import FEATURE_ID_KEY, looks_like_key_name
         if stored in declared or stored == FEATURE_ID_KEY:
             return
         capability = classify_layer(layer)
@@ -1586,8 +1590,12 @@ class LayersManagementEngineTask(QgsTask):
             from ...adapters.qgis.source_capability_probe import stable_key_for_layer
             return stable_key_for_layer(layer)
         except ImportError:
-            from ..domain.source_capability import classify_layer
-            from ..domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key
+            try:
+                from ...filtermate_core.domain.source_capability import classify_layer
+                from ...filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.source_capability import classify_layer
+                from filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key
             capability = classify_layer(layer)
             fields = layer.fields()
             declared = [fields[index].name() for index in layer.primaryKeyAttributes()]
@@ -1605,7 +1613,7 @@ class LayersManagementEngineTask(QgsTask):
         1. Layer's declared primary key attributes (always trusted)
         2. PostgreSQL without a declared key: unchanged (exact names, uuid
            patterns, numeric id patterns, then 'ctid')
-        3. Other layers (2026-10-17): core.domain.stable_key, shared with the
+        3. Other layers (2026-10-17): filtermate_core.domain.stable_key, shared with the
            OGR backend. On a local layer a field named like a key (id, *_id,
            id_*, uuid*, objectid, gid, ogc_fid, cleabs, gml_id, fid...) is kept
            only when its values are proven unique and never NULL (one read of
@@ -1669,11 +1677,14 @@ class LayersManagementEngineTask(QgsTask):
         if is_postgresql:
             return self._search_postgresql_key_without_declared_key(layer)
 
-        # No declared primary key (core.domain.stable_key)
+        # No declared primary key (filtermate_core.domain.stable_key)
         logger.debug(f"Layer '{name_of(layer)}': No declared PRIMARY KEY, searching for suitable ID field")
         if self.isCanceled():
             return False
-        from ..domain.stable_key import FEATURE_ID_KEY, NONE
+        try:
+            from ...filtermate_core.domain.stable_key import FEATURE_ID_KEY, NONE
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.stable_key import FEATURE_ID_KEY, NONE
         choice = self._stable_key_choice(layer)
         if choice.is_field:
             fields = layer.fields()

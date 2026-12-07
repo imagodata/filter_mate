@@ -18,7 +18,7 @@ materialization = fk.load('raster_materialization')
 cache = fk.load('cache')
 source_jobs = fk.load('source_jobs')
 appliers = fk.load('target_appliers')
-selection_domain = fk.load('core.domain.raster_filter_criteria')
+selection_domain = fk.load('filtermate_core.domain.raster_filter_criteria')
 
 
 class Rect(fk.FakeRectangle):
@@ -326,8 +326,8 @@ def test_remote_target_warps_capture_and_records_pristine_service(monkeypatch, e
     monkeypatch.setattr(materialization, 'materialize_raster', materialize)
     calls = []
     monkeypatch.setattr(appliers, 'gdal_warp', lambda dest, src, **opts: calls.append((dest, src, opts)))
-    cross = fk.load('core.domain.cross_filter')
-    kinds = fk.load('core.domain.layer_kind')
+    cross = fk.load('filtermate_core.domain.cross_filter')
+    kinds = fk.load('filtermate_core.domain.layer_kind')
     geometry = fk.FakeGeometry.fromRect(Rect(0, 0, 50, 100))
     request = cross.CrossFilterRequest('source', kinds.LayerKind.RASTER)
     worker(job.compute, geometry, source.crs(), None, request, lambda: False)

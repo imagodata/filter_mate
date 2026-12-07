@@ -88,7 +88,10 @@ def _export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[
     from ...adapters.public_api.operations import _NO_STYLE_FORMATS, _package_stem, layer_kind, resolve_layer
     from ...adapters.qgis.coverage_layers.exporters import output_path
     from ...core.domain.api_requests import VECTOR_EXPORT_FORMATS
-    from ...core.domain.layer_kind import LayerKind
+    try:
+        from ...filtermate_core.domain.layer_kind import LayerKind
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.layer_kind import LayerKind
 
     def arg(name):
         return default_of(arguments, schema, name)

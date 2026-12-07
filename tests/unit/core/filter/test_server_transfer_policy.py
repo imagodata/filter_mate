@@ -1,7 +1,7 @@
 """How a server attribute filter reaches its provider, per QGIS version (no QGIS imports)."""
 import pytest
 
-from core.filter.server_transfer_policy import (
+from filtermate_core.filter.server_transfer_policy import (
     ASYNC, MAX_TIMEOUT_SECONDS, PRELOADED_PROVIDER_MIN, REFUSE, SYNC, WFS_SETTER_SAFE_MIN, server_filter_timeout_ms,
     transfer_mode,
 )

@@ -495,7 +495,10 @@ class FilterMatePublicAPI(QObject, IFilterMatePublicAPI, metaclass=_common_metac
         provider, source = layer.providerType(), layer.source()
         if not isinstance(provider, str) or not isinstance(source, str):
             return False
-        from ...core.domain.source_capability import classify
+        try:
+            from ...filtermate_core.domain.source_capability import classify
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify
         return classify(provider, source).requires_server_translation
 
     def _safe_set_subset(self, layer, expression: str) -> bool:

@@ -92,7 +92,10 @@ def get_buffer_aware_tolerance(
         Tolerance value for simplification
     """
     try:
-        from .buffer_service import BufferService, BufferConfig, BufferEndCapStyle
+        try:
+            from ...filtermate_core.services.buffer_service import BufferService, BufferConfig, BufferEndCapStyle
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.services.buffer_service import BufferService, BufferConfig, BufferEndCapStyle
         config = BufferConfig(
             distance=buffer_value or 0,
             segments=buffer_segments,

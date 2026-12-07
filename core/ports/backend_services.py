@@ -325,7 +325,7 @@ class BackendServices:
             SpatialiteTempTableManager or None
         """
         try:
-            from ...adapters.backends.spatialite.temp_table_manager import (
+            from ...filtermate_core.sql.spatialite.temp_table_manager import (
                 create_temp_table_manager
             )
             return create_temp_table_manager(

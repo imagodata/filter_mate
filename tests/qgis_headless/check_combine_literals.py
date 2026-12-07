@@ -144,8 +144,8 @@ def subset_scenarios(label, layer, has_boolean):
 
 def combine_scenarios(label, layer, provider_type):
     """combine_with_old_subset (+ duplicate IN optimizer) then setSubsetString."""
-    from filter_mate.core.filter.expression_combiner import combine_with_old_subset
-    from filter_mate.core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+    from filter_mate.filtermate_core.filter.expression_combiner import combine_with_old_subset
+    from filter_mate.filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
     cases = [
         ('"id" = 12', '"id" = 1', 'OR', 2),
         ('"id" = 12', '"id" = 1', 'AND', 0),
@@ -163,8 +163,8 @@ def combine_scenarios(label, layer, provider_type):
 
 def structure_scenarios(label, layer, table, sqlite):
     """Subset shapes FilterMate writes: R-tree prefilter, JSON key list, correlated EXISTS, CASE / BETWEEN."""
-    from filter_mate.core.filter.expression_combiner import combine_with_old_subset
-    from filter_mate.core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+    from filter_mate.filtermate_core.filter.expression_combiner import combine_with_old_subset
+    from filter_mate.filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
     provider_type = 'ogr' if sqlite else 'postgresql'
     if sqlite:
         # GDAL names the outer GeoPackage table "m": no correlation by table name
@@ -210,8 +210,8 @@ def field_only_scenarios(label, layer, provider):
 
 def conversion_scenarios(label, layer, provider):
     """ExpressionService.to_sql (attribute expression of a SQL source layer) then setSubsetString."""
-    from filter_mate.core.domain.filter_expression import ProviderType
-    from filter_mate.core.services.expression_service import ExpressionService
+    from filter_mate.filtermate_core.domain.filter_expression import ProviderType
+    from filter_mate.filtermate_core.services.expression_service import ExpressionService
     target = ProviderType.POSTGRESQL if provider == 'postgresql' else ProviderType.SPATIALITE
     cases = [
         ("\"nom\" ILIKE '%l''ariège%'", 1),
@@ -287,8 +287,8 @@ def target_scenarios(label, layer, backend_name, source=None):
 def postgres_source_scenarios(layer):
     """The source flow: subset combined upstream, then the direct PostgreSQL filter action."""
     from filter_mate.adapters.backends.postgresql.filter_actions import execute_filter_action_postgresql_direct
-    from filter_mate.core.filter.expression_combiner import combine_with_old_subset
-    from filter_mate.core.tasks.builders.subset_string_builder import SubsetStringBuilder
+    from filter_mate.filtermate_core.filter.expression_combiner import combine_with_old_subset
+    from filter_mate.filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
     from filter_mate.infrastructure.database.sql_utils import safe_set_subset_string
     old, new = "\"nom\" = 'Route'", '"id" > 10'
     for operator, expected in (('OR', 3), ('AND', 0), (None, 2)):

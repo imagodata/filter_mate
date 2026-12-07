@@ -20,7 +20,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from core.filter.sql_quotes import has_comparison_operator
+from filtermate_core.filter.sql_quotes import has_comparison_operator
 
 _ROOT = Path(__file__).resolve().parents[4]
 _PKG = "fmtest_attr_exec_pkg"

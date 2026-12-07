@@ -18,38 +18,72 @@ Ports:
 - CachePort: Interface for caching services
 - IFilterMatePublicAPI: Interface for inter-plugin communication
 """
-from .backend_port import (  # noqa: F401
-    BackendPort,
-    BackendInfo,
-    BackendCapability,
-)
-from .repository_port import (  # noqa: F401
-    RepositoryPort,
-    LayerRepositoryPort,
-    FavoritesRepositoryPort,
-    ConfigRepositoryPort,
-    HistoryRepositoryPort,
-)
-from .cache_port import (  # noqa: F401
-    CachePort,
-    CacheStats,
-    CacheEntry,
-    ResultCachePort,
-    GeometryCachePort,
-)
-from .filter_executor_port import (  # noqa: F401
-    FilterExecutorPort,
-    FilterExecutionResult,
-    FilterStatus,
-    BackendRegistryPort,
-    CancellationCallback,
-    ProgressCallback,
-)
+try:
+    from ...filtermate_core.ports.backend_port import (  # noqa: F401
+        BackendPort,
+        BackendInfo,
+        BackendCapability,
+    )
+    from ...filtermate_core.ports.repository_port import (  # noqa: F401
+        RepositoryPort,
+        LayerRepositoryPort,
+        FavoritesRepositoryPort,
+        ConfigRepositoryPort,
+        HistoryRepositoryPort,
+    )
+    from ...filtermate_core.ports.cache_port import (  # noqa: F401
+        CachePort,
+        CacheStats,
+        CacheEntry,
+        ResultCachePort,
+        GeometryCachePort,
+    )
+    from ...filtermate_core.ports.filter_executor_port import (  # noqa: F401
+        FilterExecutorPort,
+        FilterExecutionResult,
+        FilterStatus,
+        BackendRegistryPort,
+        CancellationCallback,
+        ProgressCallback,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.backend_port import (  # noqa: F401
+        BackendPort,
+        BackendInfo,
+        BackendCapability,
+    )
+    from filtermate_core.ports.repository_port import (  # noqa: F401
+        RepositoryPort,
+        LayerRepositoryPort,
+        FavoritesRepositoryPort,
+        ConfigRepositoryPort,
+        HistoryRepositoryPort,
+    )
+    from filtermate_core.ports.cache_port import (  # noqa: F401
+        CachePort,
+        CacheStats,
+        CacheEntry,
+        ResultCachePort,
+        GeometryCachePort,
+    )
+    from filtermate_core.ports.filter_executor_port import (  # noqa: F401
+        FilterExecutorPort,
+        FilterExecutionResult,
+        FilterStatus,
+        BackendRegistryPort,
+        CancellationCallback,
+        ProgressCallback,
+    )
 
 # Geometric Filter Port (v4.1.0 - legacy API compatibility)
-from .geometric_filter_port import (  # noqa: F401
-    GeometricFilterPort,
-)
+try:
+    from ...filtermate_core.ports.geometric_filter_port import (  # noqa: F401
+        GeometricFilterPort,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.geometric_filter_port import (  # noqa: F401
+        GeometricFilterPort,
+    )
 
 # Backend Services Facade (EPIC-1 Phase E13)
 from .backend_services import (  # noqa: F401
@@ -60,12 +94,20 @@ from .backend_services import (  # noqa: F401
 )
 
 # Materialized View Port (v4.2 - unified MV/temp table interface)
-from .materialized_view_port import (  # noqa: F401
-    MaterializedViewPort,
-    ViewType,
-    ViewInfo,
-    ViewConfig,
-)
+try:
+    from ...filtermate_core.ports.materialized_view_port import (  # noqa: F401
+        MaterializedViewPort,
+        ViewType,
+        ViewInfo,
+        ViewConfig,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.materialized_view_port import (  # noqa: F401
+        MaterializedViewPort,
+        ViewType,
+        ViewInfo,
+        ViewConfig,
+    )
 
 # Public API Port (v4.7.0 - Sprint 1 Narractive Integration)
 from .public_api_port import (  # noqa: F401

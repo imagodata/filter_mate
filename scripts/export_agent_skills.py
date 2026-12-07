@@ -20,6 +20,8 @@ OUTPUT = ROOT / "skills" / "export"
 def _module():
     """Import the plain-Python agent package without core/__init__.py, which requires QGIS."""
     sys.path.insert(0, str(ROOT / 'core'))
+    if str(ROOT) not in sys.path:
+        sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
     return importlib.import_module('agent.skills')
 
 

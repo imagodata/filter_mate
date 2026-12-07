@@ -1311,7 +1311,7 @@ class QGISFilterMateAccessor:
                 continue
             try:
                 provider = getattr(layer, 'providerType', lambda: None)()
-                capability = _plugin_module('core.domain.source_capability').classify_layer(layer) if isinstance(provider, str) else None
+                capability = _plugin_module('filtermate_core.domain.source_capability').classify_layer(layer) if isinstance(provider, str) else None
                 if capability is not None and capability.requires_server_translation:
                     restored = _plugin_module('adapters.undo_redo_handler')._restore_history_subset(layer, prev_subset or '', failures)
                 else:  # QGIS-free accessor doubles / older in-memory clients

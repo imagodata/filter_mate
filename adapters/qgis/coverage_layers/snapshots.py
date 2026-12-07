@@ -35,8 +35,12 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from qgis.core import QgsDataProvider, QgsMapLayer, QgsProject, QgsProviderRegistry
 
-from ....core.domain.filter_state import LayerSnapshot
-from ....core.domain.layer_kind import LayerKind
+try:
+    from ....filtermate_core.domain.filter_state import LayerSnapshot
+    from ....filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.layer_kind import LayerKind
 from . import cache
 
 logger = logging.getLogger(__name__)

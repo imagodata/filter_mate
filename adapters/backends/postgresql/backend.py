@@ -21,13 +21,22 @@ import logging
 import time
 from typing import Optional, List, Dict, Any, Tuple
 
-from ....core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
-from ....core.domain.filter_expression import FilterExpression, ProviderType
-from ....core.domain.filter_result import FilterResult
-from ....core.domain.layer_info import LayerInfo
+try:
+    from ....filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
+    from ....filtermate_core.domain.filter_expression import FilterExpression, ProviderType
+    from ....filtermate_core.domain.filter_result import FilterResult
+    from ....filtermate_core.domain.layer_info import LayerInfo
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
+    from filtermate_core.domain.filter_expression import FilterExpression, ProviderType
+    from filtermate_core.domain.filter_result import FilterResult
+    from filtermate_core.domain.layer_info import LayerInfo
 
 from .mv_manager import MaterializedViewManager, MVConfig, create_mv_manager
-from .optimizer import QueryOptimizer, create_optimizer
+try:
+    from ....filtermate_core.sql.postgresql.optimizer import QueryOptimizer, create_optimizer
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.sql.postgresql.optimizer import QueryOptimizer, create_optimizer
 from .cleanup import create_cleanup_service
 
 try:
@@ -468,7 +477,7 @@ class PostgreSQLBackend(BackendPort):
         """
         Format FID list for SQL IN clause.
 
-        2026-10-17: the literals come from core.filter.pk_formatter (the type
+        2026-10-17: the literals come from filtermate_core.filter.pk_formatter (the type
         of ``pk_field`` in ``layer`` first, then every value). They end up in
         a CREATE MATERIALIZED VIEW run through psycopg2: a key such as
         ``L'Isle-Jourdain`` used to end the literal (second-order injection).
@@ -484,9 +493,9 @@ class PostgreSQLBackend(BackendPort):
         if not fids:
             return ""
         try:
-            from ....core.filter.pk_formatter import format_pk_values_for_sql
+            from ....filtermate_core.filter.pk_formatter import format_pk_values_for_sql
         except ImportError:
-            from core.filter.pk_formatter import format_pk_values_for_sql
+            from filtermate_core.filter.pk_formatter import format_pk_values_for_sql
         clean_pk = pk_field.split('.')[-1].strip('"') if pk_field else None
         return format_pk_values_for_sql(list(fids), layer=layer, pk_field=clean_pk)
 
@@ -743,7 +752,10 @@ class PostgreSQLBackend(BackendPort):
         ``cursor.execute``. ``pk_column`` is shape-checked before being
         embedded in identifier quotes.
         """
-        from .sql_safety import validate_identifier, validate_where_clause
+        try:
+            from ....filtermate_core.sql.postgresql.sql_safety import validate_identifier, validate_where_clause
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.sql.postgresql.sql_safety import validate_identifier, validate_where_clause
 
         validate_where_clause(expression.sql)
 
@@ -786,7 +798,10 @@ class PostgreSQLBackend(BackendPort):
         ``cursor.execute``. ``pk_column`` is shape-checked before being
         embedded in identifier quotes.
         """
-        from .sql_safety import validate_identifier, validate_where_clause
+        try:
+            from ....filtermate_core.sql.postgresql.sql_safety import validate_identifier, validate_where_clause
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.sql.postgresql.sql_safety import validate_identifier, validate_where_clause
 
         validate_where_clause(expression.sql)
 

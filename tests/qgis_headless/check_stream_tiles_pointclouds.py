@@ -54,9 +54,9 @@ def module(name):
 filters = module('adapters.qgis.coverage_layers.vector_tile_filters')
 snapshots = module('adapters.qgis.coverage_layers.snapshots')
 pdal = module('adapters.qgis.coverage_layers.pdal_cli')
-LayerKind = module('core.domain.layer_kind').LayerKind
-CrossFilterRequest = module('core.domain.cross_filter').CrossFilterRequest
-TargetSpec = module('core.domain.cross_filter').TargetSpec
+LayerKind = module('filtermate_core.domain.layer_kind').LayerKind
+CrossFilterRequest = module('filtermate_core.domain.cross_filter').CrossFilterRequest
+TargetSpec = module('filtermate_core.domain.cross_filter').TargetSpec
 CrossFilterService = module('core.services.cross_filter_service').CrossFilterService
 FixedGeometrySourceJob = module('adapters.qgis.coverage_layers.source_jobs').FixedGeometrySourceJob
 cache = module('adapters.qgis.coverage_layers.cache')

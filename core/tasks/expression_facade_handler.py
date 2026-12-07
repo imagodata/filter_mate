@@ -106,7 +106,7 @@ class ExpressionFacadeHandler:
     def sanitize_subset_string(self, subset_string):
         """Remove non-boolean display expressions and fix type casting issues.
 
-        v4.7 E6-S2: Pure delegation to core.services.expression_service.
+        v4.7 E6-S2: Pure delegation to filtermate_core.services.expression_service.
 
         Args:
             subset_string: The original subset string.
@@ -114,13 +114,16 @@ class ExpressionFacadeHandler:
         Returns:
             str: Sanitized subset string with non-boolean expressions removed.
         """
-        from ..services.expression_service import sanitize_subset_string
+        try:
+            from ...filtermate_core.services.expression_service import sanitize_subset_string
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.services.expression_service import sanitize_subset_string
         return sanitize_subset_string(subset_string, logger=logger)
 
     def extract_spatial_clauses_for_exists(self, filter_expr, source_table=None):
         """Extract spatial clauses for EXISTS subqueries.
 
-        Delegates to core.filter.expression_sanitizer.
+        Delegates to filtermate_core.filter.expression_sanitizer.
 
         Args:
             filter_expr: Filter expression to analyze.
@@ -129,7 +132,10 @@ class ExpressionFacadeHandler:
         Returns:
             Extracted spatial clauses.
         """
-        from ..filter.expression_sanitizer import extract_spatial_clauses_for_exists
+        try:
+            from ...filtermate_core.filter.expression_sanitizer import extract_spatial_clauses_for_exists
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_sanitizer import extract_spatial_clauses_for_exists
         return extract_spatial_clauses_for_exists(filter_expr, source_table)
 
     # =========================================================================
@@ -189,7 +195,10 @@ class ExpressionFacadeHandler:
         executor = self.task._get_attribute_executor()
 
         # FIX 2026-01-18: AttributeFilterExecutor.process_qgis_expression only accepts expression
-        from ..filter.server_dialect import ServerFilterError
+        try:
+            from ...filtermate_core.filter.server_dialect import ServerFilterError
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.server_dialect import ServerFilterError
         try:
             result = executor.process_qgis_expression(expression=expression)
         except ServerFilterError as exc:
@@ -366,7 +375,7 @@ class ExpressionFacadeHandler:
     def optimize_duplicate_in_clauses(self, expression):
         """Optimize duplicate IN clauses in expression.
 
-        Delegates to core.filter.expression_sanitizer.
+        Delegates to filtermate_core.filter.expression_sanitizer.
 
         Args:
             expression: SQL expression to optimize.
@@ -374,7 +383,10 @@ class ExpressionFacadeHandler:
         Returns:
             str: Optimized expression.
         """
-        from ..filter.expression_sanitizer import optimize_duplicate_in_clauses
+        try:
+            from ...filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
         return optimize_duplicate_in_clauses(expression)
 
     # =========================================================================
@@ -526,8 +538,12 @@ class ExpressionFacadeHandler:
         if not expression:
             return expression
         geom_col = getattr(self.task, 'param_source_geom', None) or 'geometry'
-        from ..services.expression_service import ExpressionService
-        from ..domain.filter_expression import ProviderType
+        try:
+            from ...filtermate_core.services.expression_service import ExpressionService
+            from ...filtermate_core.domain.filter_expression import ProviderType
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.services.expression_service import ExpressionService
+            from filtermate_core.domain.filter_expression import ProviderType
         return ExpressionService().to_sql(expression, ProviderType.POSTGRESQL, geom_col)
 
     def qgis_expression_to_spatialite(self, expression: str) -> str:
@@ -545,8 +561,12 @@ class ExpressionFacadeHandler:
         if not expression:
             return expression
         geom_col = getattr(self.task, 'param_source_geom', None) or 'geometry'
-        from ..services.expression_service import ExpressionService
-        from ..domain.filter_expression import ProviderType
+        try:
+            from ...filtermate_core.services.expression_service import ExpressionService
+            from ...filtermate_core.domain.filter_expression import ProviderType
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.services.expression_service import ExpressionService
+            from filtermate_core.domain.filter_expression import ProviderType
         return ExpressionService().to_sql(expression, ProviderType.SPATIALITE, geom_col)
 
     # =========================================================================
@@ -621,7 +641,7 @@ class ExpressionFacadeHandler:
     def combine_with_old_filter(self, expression, layer):
         """Combine expression with layer's existing filter.
 
-        Delegates to core.filter.expression_combiner.combine_with_old_filter().
+        Delegates to filtermate_core.filter.expression_combiner.combine_with_old_filter().
 
         Args:
             expression: New filter expression.
@@ -630,7 +650,10 @@ class ExpressionFacadeHandler:
         Returns:
             str: Combined filter expression.
         """
-        from ..filter.expression_combiner import combine_with_old_filter
+        try:
+            from ...filtermate_core.filter.expression_combiner import combine_with_old_filter
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_combiner import combine_with_old_filter
 
         old_subset = layer.subsetString() if layer.subsetString() != '' else None
 
@@ -648,7 +671,7 @@ class ExpressionFacadeHandler:
     def has_expensive_spatial_expression(self, sql_string: str) -> bool:
         """Detect if a SQL expression contains expensive spatial predicates.
 
-        Delegates to core.optimization.query_analyzer.
+        Delegates to filtermate_core.optimization.query_analyzer.
 
         Args:
             sql_string: SQL expression to analyze.
@@ -656,13 +679,16 @@ class ExpressionFacadeHandler:
         Returns:
             bool: True if expression contains expensive spatial predicates.
         """
-        from ..optimization.query_analyzer import has_expensive_spatial_expression
+        try:
+            from ...filtermate_core.optimization.query_analyzer import has_expensive_spatial_expression
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.optimization.query_analyzer import has_expensive_spatial_expression
         return has_expensive_spatial_expression(sql_string)
 
     def is_complex_filter(self, subset: str, provider_type: str) -> bool:
         """Check if a filter expression is complex (requires longer refresh delay).
 
-        Delegates to core.optimization.query_analyzer.
+        Delegates to filtermate_core.optimization.query_analyzer.
 
         Args:
             subset: Filter expression to check.
@@ -671,5 +697,8 @@ class ExpressionFacadeHandler:
         Returns:
             bool: True if filter is considered complex.
         """
-        from ..optimization.query_analyzer import is_complex_filter
+        try:
+            from ...filtermate_core.optimization.query_analyzer import is_complex_filter
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.optimization.query_analyzer import is_complex_filter
         return is_complex_filter(subset, provider_type)

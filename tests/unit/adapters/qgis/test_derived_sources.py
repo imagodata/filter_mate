@@ -39,8 +39,8 @@ def _load():
     sys.modules[sql_utils.__name__] = sql_utils
     modules = [importlib.import_module(f"{_PKG}.{name}") for name in (
         "adapters.qgis.coverage_layers.snapshots", "adapters.qgis.coverage_layers.cache",
-        "core.services.cross_filter_service", "core.domain.filter_state", "core.domain.layer_kind",
-        "core.domain.cross_filter")]
+        "core.services.cross_filter_service", "filtermate_core.domain.filter_state", "filtermate_core.domain.layer_kind",
+        "filtermate_core.domain.cross_filter")]
     return modules
 
 

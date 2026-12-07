@@ -33,7 +33,7 @@ def _load():
         package.__package__ = _PKG + name
         sys.modules[_PKG + name] = package
     return (importlib.import_module(f"{_PKG}.ui.widgets.selection_strip"),
-            importlib.import_module(f"{_PKG}.core.domain.raster_filter_criteria"))
+            importlib.import_module(f"{_PKG}.filtermate_core.domain.raster_filter_criteria"))
 
 
 strip, criteria = _load()

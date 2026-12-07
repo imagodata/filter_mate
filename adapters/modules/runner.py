@@ -4,8 +4,12 @@ from dataclasses import dataclass, field
 from qgis.core import QgsFeedback, QgsProject
 
 from ...core.agent.widgets import recomposed
-from ...core.domain.filter_state import CrossOperation
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.filter_state import CrossOperation
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import CrossOperation
+    from filtermate_core.domain.layer_kind import LayerKind
 from ...core.modules import model
 from ...core.modules.apply_plan import plan, settings
 from ...core.modules.cross import fingerprint

@@ -19,7 +19,7 @@ _SAFETY_PATH = os.path.normpath(
     os.path.join(
         os.path.dirname(__file__),
         "..", "..", "..", "..", "..",
-        "adapters", "backends", "postgresql", "sql_safety.py",
+        "filtermate_core", "sql", "postgresql", "sql_safety.py",
     )
 )
 _spec = importlib.util.spec_from_file_location("filter_mate_sql_safety", _SAFETY_PATH)

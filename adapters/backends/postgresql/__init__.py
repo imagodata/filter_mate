@@ -13,7 +13,10 @@ Part of Phase 4 Backend Refactoring (ARCH-035 through ARCH-039).
 """
 from .backend import PostgreSQLBackend, create_postgresql_backend  # noqa: F401
 from .mv_manager import MaterializedViewManager, MVConfig, MVInfo, create_mv_manager  # noqa: F401
-from .optimizer import QueryOptimizer, QueryAnalysis, OptimizationResult, create_optimizer  # noqa: F401
+try:
+    from ....filtermate_core.sql.postgresql.optimizer import QueryOptimizer, QueryAnalysis, OptimizationResult, create_optimizer  # noqa: F401
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.sql.postgresql.optimizer import QueryOptimizer, QueryAnalysis, OptimizationResult, create_optimizer  # noqa: F401
 from .cleanup import PostgreSQLCleanupService, create_cleanup_service  # noqa: F401
 from .filter_executor import (  # noqa: F401
     # EPIC-1 Phase E4-S9: Source geometry preparation
@@ -45,14 +48,24 @@ from .filter_actions import (  # noqa: F401
 from .expression_builder import PostgreSQLExpressionBuilder  # noqa: F401
 
 # v4.2.10: Filter Chain Optimizer (MV-based optimization)
-from .filter_chain_optimizer import (  # noqa: F401
-    FilterChainOptimizer,
-    FilterChainContext,
-    OptimizationStrategy,
-    OptimizedChain,
-    create_filter_chain_optimizer,
-    optimize_filter_chain,
-)
+try:
+    from ....filtermate_core.sql.postgresql.filter_chain_optimizer import (  # noqa: F401
+        FilterChainOptimizer,
+        FilterChainContext,
+        OptimizationStrategy,
+        OptimizedChain,
+        create_filter_chain_optimizer,
+        optimize_filter_chain,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.sql.postgresql.filter_chain_optimizer import (  # noqa: F401
+        FilterChainOptimizer,
+        FilterChainContext,
+        OptimizationStrategy,
+        OptimizedChain,
+        create_filter_chain_optimizer,
+        optimize_filter_chain,
+    )
 
 # v4.1.1: Backward compatibility alias (legacy name from modules/)
 # This alias allows code that imports PostgreSQLGeometricFilter to work

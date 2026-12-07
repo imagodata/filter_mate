@@ -52,7 +52,7 @@ MISFILED = {'@default'} | set(RECEIVERS) | {name for receivers in FILE_RECEIVERS
 OBSOLETE = ('obsolete', 'vanished')
 TWO_ARGS = object()
 # Contexts left untranslated on purpose: the FILTERING predicate labels ("Intersect", "Are within"...)
-# are matched as English text by core/domain/cross_filter.py; translating them breaks the predicates.
+# are matched as English text by filtermate_core/domain/cross_filter.py; translating them breaks the predicates.
 EXCLUDED_CONTEXTS = {'ComboboxPopulationManager'}
 # Imported names worth resolving: the helpers are named tr, _tr, translate, _translate...
 HELPER_NAME = re.compile(r'(^|_)(tr|translate)$')

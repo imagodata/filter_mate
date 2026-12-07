@@ -11,7 +11,10 @@ import math
 from typing import Any, Dict, List, Optional, Set
 
 from ...core.agent.sql_guard import expression_problem, filter_problem, quoted_identifiers
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from ..qgis.feature_count import exact_feature_count, features_to_read, note_trial
 from .operations import _RUNNING, layer_kind, resolve_layer, running
 
@@ -103,7 +106,10 @@ def _service_zone(layer):
         ValueError: No area to take, or one the layer cannot be asked in.
     """
     from qgis.core import QgsRectangle
-    from ...core.domain.source_capability import split_extent_subset
+    try:
+        from ...filtermate_core.domain.source_capability import split_extent_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import split_extent_subset
     from .work_area import resolve
     _rest, clip, _clean = split_extent_subset(layer.subsetString())
     if clip is not None:

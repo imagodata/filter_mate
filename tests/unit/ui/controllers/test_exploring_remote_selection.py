@@ -127,14 +127,14 @@ def _fake_modules(monkeypatch, service=True, key_field=True, limit=500, in_list_
     probe.stable_key_for_layer = lambda layer, scan=True: SimpleNamespace(
         name='gml_id' if key_field else '$id', is_field=key_field, origin=key_origin if key_field else 'none')
     probe.counts_cheaply = lambda layer: False
-    formatter = types.ModuleType('filter_mate.core.filter.pk_formatter')
+    formatter = types.ModuleType('filter_mate.filtermate_core.filter.pk_formatter')
     formatter.QGIS_EXPRESSION = 'qgis'
     formatter.format_key_literal = lambda value, numeric, dialect: str(value) if numeric else "'{}'".format(value)
     formatter.is_null_value = lambda value: value is None
     utils = types.ModuleType('filter_mate.infrastructure.utils')
     utils.should_skip_expression_for_filtering = lambda expression: (
         not expression or not any(op in expression for op in ('=', '>', '<', ' IN ')), '')
-    stable_key = types.ModuleType('filter_mate.core.domain.stable_key')
+    stable_key = types.ModuleType('filter_mate.filtermate_core.domain.stable_key')
     stable_key.NAMED = 'named'
     stable_key.key_candidates = lambda names, local=True: [name for name in names
                                                            if name.lower() in ('gml_id', 'id', 'cleabs')]

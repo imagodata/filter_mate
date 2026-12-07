@@ -1,6 +1,6 @@
 """Defense-in-depth SQL safety guards for the PostgreSQL backend.
 
-The upstream expression sanitizer (``core.filter.expression_sanitizer``) is the
+The upstream expression sanitizer (``filtermate_core.filter.expression_sanitizer``) is the
 first line: it normalises QGIS-flavoured expressions into PG-friendly SQL and
 strips display-only function calls. It is intentionally best-effort string
 surgery, not a parser — and the audit on 2026-04-29 (S3) confirmed at least one

@@ -162,6 +162,37 @@ for _mod_name, _mock_obj in _qgis_mocks.items():
 
 
 # ---------------------------------------------------------------------------
+# The core under the package the test files share
+# ---------------------------------------------------------------------------
+# Many test files build a ``filter_mate`` package by hand and load a module of the plugin in it, with stand-ins
+# for what that module imports. A stand-in left at ``filter_mate.filtermate_core.x`` is, for every module loaded
+# after that file, the module ``x`` of the core: the modules of the core import each other by these names (a fake
+# GeometricFilterPort left there took the methods of both SQL builders, 52 tests, 2026-12-07). A file removes its
+# stand-ins of the core once its module is loaded; what is left when every file is imported is recorded here and
+# read by tests/test_filtermate_core_imports.py.
+_PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_SHARED_CORE = "filter_mate.filtermate_core"
+
+
+def _stand_ins_of_the_core():
+    """The ``filter_mate.filtermate_core.*`` entries of ``sys.modules`` that are not the core's own modules."""
+    left = []
+    for name, module in list(sys.modules.items()):
+        if name != _SHARED_CORE and not name.startswith(_SHARED_CORE + "."):
+            continue
+        base = os.path.join(_PLUGIN_ROOT, *name.split(".")[1:])
+        origin = getattr(module, "__file__", None)
+        own = {os.path.realpath(base + ".py"), os.path.realpath(os.path.join(base, "__init__.py"))}
+        if not isinstance(origin, str) or os.path.realpath(origin) not in own:
+            left.append(name)
+    return sorted(left)
+
+
+def pytest_collection_finish(session):
+    session.config._filtermate_core_stand_ins = _stand_ins_of_the_core()
+
+
+# ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
 

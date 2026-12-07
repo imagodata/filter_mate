@@ -12,7 +12,10 @@ from qgis.core import QgsMessageLog, Qgis, QgsProject
 from qgis.utils import iface
 from qgis.PyQt.QtCore import QCoreApplication, QThread, QTimer
 
-from ...core.ports.qgis_port import get_qgis_factory
+try:
+    from ...filtermate_core.ports.qgis_port import get_qgis_factory
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import get_qgis_factory
 from ...infrastructure.signal_utils import SignalBlocker
 
 try:
@@ -206,7 +209,7 @@ def _say_cut_by_extent(layer: Any, subset: str) -> None:
         from ...adapters.qgis.remote_materializer import mark_partial_result
         mark_partial_result(layer, False, subset)  # the server answers every feature of the extent
         from ...adapters.qgis.remote_materializer import mark_extent_result
-        from ...core.domain.source_capability import extent_subset_in
+        from ...filtermate_core.domain.source_capability import extent_subset_in
         mark_extent_result(layer, extent_subset_in(subset))
         message = f"{layer.name()}: {_remote_message('by_extent_refused')}"
         logger.warning(f"  ↪ {message}")
