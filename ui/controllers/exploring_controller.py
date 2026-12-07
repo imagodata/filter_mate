@@ -2141,16 +2141,16 @@ class ExploringController(BaseController, LayerSelectionMixin):
                         try:
                             pk_value = reloaded.attribute(pk_name)
                             # Quote string values (2026-10-17: quotes doubled by the key formatter)
-                            from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-                            literal = format_key_literal(pk_value, not isinstance(pk_value, str), QGIS_EXPRESSION)
-                            expression = f'"{pk_name}" = {literal}'
+                            from ...adapters.native_filter.choice import key_expression
+                            expression = key_expression(pk_name, [pk_value], not isinstance(pk_value, str), single=True)
                             logger.info(f"SINGLE_SELECTION: Using PK expression: {expression}")  # nosec B608
                             return [reloaded], expression
                         except Exception as e:
                             logger.warning(f"Could not get PK value: {e}")
 
                     # Fallback to $id
-                    expression = f'$id = {fid}'
+                    from ...adapters.native_filter.choice import key_expression
+                    expression = key_expression(None, [fid], True, single=True)
                     logger.info(f"SINGLE_SELECTION: Using $id fallback: {expression}")  # nosec B608
                     return [reloaded], expression
             except Exception as e:
@@ -2294,9 +2294,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
             expression = custom_expression.strip()
             # Reload all features matching the custom expression
             try:
-                layer = self._dockwidget.current_layer
-                request = _with_layer_context(QgsFeatureRequest().setFilterExpression(expression), layer)
-                features = list(layer.getFeatures(request))
+                from ...adapters.native_filter.choice import features_matching
+                features = features_matching(self._dockwidget.current_layer, expression)
                 logger.debug(f"Custom expression matched {len(features)} features")
             except Exception as e:
                 logger.warning(f"Error evaluating custom expression '{expression}': {e}")
@@ -2310,7 +2309,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 if pk_name is None:
                     # FALLBACK: Use $id when no primary key available
                     feature_id = input.id()
-                    expression = f'$id = {feature_id}'
+                    from ...adapters.native_filter.choice import key_expression
+                    expression = key_expression(None, [feature_id], True, single=True)
                     logger.debug(f"No primary_key_name, using $id fallback: {expression}")
 
                     # Reload feature from layer by ID for geometry
@@ -2385,11 +2385,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     # UUID FIX v4.0: Convert pk_value to string explicitly for non-numeric types
                     # Note: filter_task.py handles qualified names for PostgreSQL subsetString separately
                     # 2026-10-17: the shared key formatter (QGIS expression literal, never a raw text value)
-                    try:
-                        from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-                    except ImportError:  # loaded outside the plugin package (unit tests)
-                        from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-                    expression = f'"{pk_name}" = {format_key_literal(pk_value, pk_is_numeric is True, QGIS_EXPRESSION)}'
+                    from ...adapters.native_filter.choice import key_expression
+                    expression = key_expression(pk_name, [pk_value], pk_is_numeric is True, single=True)
                     logger.debug(f"Generated expression for {provider_type}: {expression}")
 
                     # CRITICAL: Also reload feature to ensure geometry is available for zoom
@@ -2409,7 +2406,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     feature_id = input.id()
 
                     # Use $id as universal fallback - works for all providers
-                    expression = f'$id = {feature_id}'
+                    from ...adapters.native_filter.choice import key_expression
+                    expression = key_expression(None, [feature_id], True, single=True)
                     logger.debug(f"pk_value not found, using universal $id fallback: {expression}")
 
                     # For OGR layers, also try "fid" field as alternative
@@ -2480,7 +2478,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                 feature_ids.append(str(feat.id()))
 
                         if feature_ids:
-                            expression = f'$id IN ({", ".join(feature_ids)})'
+                            from ...adapters.native_filter.choice import key_expression
+                            expression = key_expression(None, feature_ids, True)
                             logger.debug(f"Generated $id fallback expression: {expression}")
                     except Exception as e:
                         logger.warning(f"Could not generate fallback expression for list: {e}")
@@ -2501,13 +2500,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                 pk_value = feat.attribute(pk_name)
                             else:
                                 continue
-
-                            # Format value based on numeric type (2026-10-17: the shared key formatter)
-                            try:
-                                from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-                            except ImportError:  # loaded outside the plugin package (unit tests)
-                                from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-                            pk_values_list.append(format_key_literal(pk_value, bool(pk_is_numeric), QGIS_EXPRESSION))
+                            pk_values_list.append(pk_value)
                         except (KeyError, IndexError, AttributeError) as e:
                             logger.debug(f"Could not extract pk_value from feature: {e}")
                             continue
@@ -2531,10 +2524,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                 "narrow the selection or use an attribute filter."
                             ).format(len(pk_values_list), limit))
                             return features, None
-                        chunk = capability.in_list_max or len(pk_values_list)
-                        lists = [f'"{pk_name}" IN ({", ".join(pk_values_list[i:i + chunk])})'
-                                 for i in range(0, len(pk_values_list), chunk)]
-                        expression = lists[0] if len(lists) == 1 else "(" + " OR ".join(lists) + ")"
+                        # The values formatted by the shared key formatter (2026-10-17), the lists bounded
+                        from ...adapters.native_filter.choice import key_expression
+                        expression = key_expression(pk_name, pk_values_list, bool(pk_is_numeric),
+                                                    in_list_max=capability.in_list_max)
                         logger.debug(f"Generated IN expression for {len(pk_values_list)} features")
                     else:
                         logger.warning("Could not build expression from list - no valid pk_values")
@@ -2543,9 +2536,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 # Reload all matching features from layer
                 if expression:
                     try:
-                        layer = self._dockwidget.current_layer
-                        request = _with_layer_context(QgsFeatureRequest().setFilterExpression(expression), layer)
-                        features = list(layer.getFeatures(request))
+                        from ...adapters.native_filter.choice import features_matching
+                        features = features_matching(self._dockwidget.current_layer, expression)
                         logger.debug(f"Reloaded {len(features)} features from expression")
                     except Exception as e:
                         logger.warning(f"Could not reload features from expression: {e}")

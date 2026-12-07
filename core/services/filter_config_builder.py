@@ -33,7 +33,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence
 
 if TYPE_CHECKING:
     from qgis.core import QgsProject, QgsVectorLayer
@@ -485,6 +485,9 @@ class LayerFilterConfig:
     """Configuration for layer filter building."""
     auto_fill_missing: bool = True
     log_diagnostics: bool = True
+    # The keys auto-filled are written back to PROJECT_LAYERS (FILTERING); off for a filter built without the
+    # dock, which writes nothing there (adapters/native_filter).
+    update_project_layers: bool = True
 
 
 @dataclass
@@ -522,9 +525,15 @@ class LayerFilterBuilder:
 
     def build_layers_to_filter(
         self,
-        source_layer: 'QgsVectorLayer'
+        source_layer: 'QgsVectorLayer',
+        layer_ids: Optional[Sequence[str]] = None
     ) -> List[Dict[str, Any]]:
-        """Build list of layers to filter with validation."""
+        """Build list of layers to filter with validation.
+
+        Args:
+            source_layer: The source layer of the filter.
+            layer_ids: The targets; None reads those FILTERING keeps for the source in PROJECT_LAYERS.
+        """
         layers_to_filter = []
 
         if id_of(source_layer) not in self._project_layers:
@@ -533,9 +542,12 @@ class LayerFilterBuilder:
             )
             return layers_to_filter
 
-        raw_layers_list = self._project_layers[id_of(source_layer)]["filtering"].get(
-            "layers_to_filter", []
-        )
+        if layer_ids is None:
+            raw_layers_list = self._project_layers[id_of(source_layer)]["filtering"].get(
+                "layers_to_filter", []
+            )
+        else:
+            raw_layers_list = list(layer_ids)
 
         if self._config.log_diagnostics:
             self._log_diagnostics(source_layer, raw_layers_list)
@@ -616,11 +628,12 @@ class LayerFilterBuilder:
                     error=f"Missing required keys: {still_missing}"
                 )
 
-            update_info = {
-                k: v for k, v in layer_info.items()
-                if k not in ['_effective_provider_type', '_postgresql_fallback', '_forced_backend']
-            }
-            self._project_layers[layer_id]["infos"].update(update_info)
+            if self._config.update_project_layers:
+                update_info = {
+                    k: v for k, v in layer_info.items()
+                    if k not in ['_effective_provider_type', '_postgresql_fallback', '_forced_backend']
+                }
+                self._project_layers[layer_id]["infos"].update(update_info)
 
         return LayerValidationResult(
             layer_id=layer_id,

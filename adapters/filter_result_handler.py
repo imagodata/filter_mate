@@ -149,6 +149,9 @@ class FilterResultHandler:
                 (for restoration after completion)
 
         Notes:
+            - The parts that hold for any filter (canvas, count, zoom, expression cache) are also those of
+              handle_entry_completion; the others are FILTERING's (history, buttons, messages, backend indicator,
+              PROJECT_LAYERS sync, current layer, widgets).
             - Applies subset filters to all affected layers
             - Updates layer variables in Spatialite database
             - Refreshes dockwidget UI state
@@ -257,6 +260,36 @@ class FilterResultHandler:
             perf_mark_end(f"task_{task_name}", f"{source_layer.name()}, {layer_count} layer(s)")
         except (RuntimeError, AttributeError):
             perf_mark_end(f"task_{task_name}")
+
+    def handle_entry_completion(self, source_layer: QgsVectorLayer, task_parameters: Dict[str, Any]) -> Optional[int]:
+        """Complete a native filter launched without the dock (FilterMateApp.run_native_filter).
+
+        Only the parts of handle_task_completion that hold for any filter: the canvas refreshed, the zoom of
+        FILTERING (auto_zoom_on_filter, is_tracking), the expression cache of the layers changed. Never FILTERING's
+        history, buttons, messages, backend indicator, PROJECT_LAYERS sync, current layer or widgets: the caller
+        reports its own outcome.
+
+        Args:
+            source_layer: The source layer of the filter.
+            task_parameters: The task's own parameters (``_subset_change_token`` for the zoom).
+
+        Returns:
+            The features the source shows now, None when not known (a web service).
+        """
+        if self._refresh_layers_and_canvas:
+            perf_mark_start("post_filter_canvas")
+            self._refresh_layers_and_canvas(source_layer)
+            perf_mark_end("post_filter_canvas")
+        feature_count = _feature_count_or_none(source_layer)
+        perf_mark_start("post_filter_zoom")
+        self._handle_auto_zoom(source_layer, task_parameters)
+        perf_mark_end("post_filter_zoom")
+        self._invalidate_expression_cache(source_layer, task_parameters)
+        try:
+            perf_mark_end("task_native_filter", source_layer.name())
+        except (RuntimeError, AttributeError):
+            perf_mark_end("task_native_filter")
+        return feature_count
 
     def handle_task_terminated(self, current_layer_id_before_filter: Optional[str] = None) -> None:
         """
