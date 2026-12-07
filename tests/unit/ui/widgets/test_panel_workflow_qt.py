@@ -500,6 +500,7 @@ def test_a_panel_that_filters_is_deleted_from_its_session_which_ends_first(layou
         return types.SimpleNamespace(error="")
 
     monkeypatch.setattr(runner, "unfilter", unfilter)
+    monkeypatch.setattr(runner, "unfilter_refusal", lambda module, project=None: "")
     state.data[0]["applied"] = {"L": dict(print="x", conditions=[])}
     ctrl.reload()
     editor = dock._fm_layout_editor
@@ -540,6 +541,7 @@ def test_a_session_that_cannot_end_keeps_the_panel_that_filters(layout_editor, m
     ctrl.reload()
     editor = dock._fm_layout_editor
     assert editor.begin_panel("module_m1")
+    monkeypatch.setattr(runner, "unfilter_refusal", lambda module, project=None: "")
     editor.finish = lambda: False
     with pytest.raises(model.ModuleError, match="Unfilter this panel"):
         ctrl.delete("m1")
@@ -550,7 +552,8 @@ def _chip_menu(dock, key):
     section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
     holder = types.SimpleNamespace(_dock=dock, groups=lambda: [], _present=lambda: (), _home={},
                                    can_detach=lambda _key: False, detach=None, detach_all=None, group=None,
-                                   attach=None, attach_all=None)
+                                   attach=None, attach_all=None,
+                                   _panel_command_possible=section_panels.SectionPanels._panel_command_possible)
     menu = section_panels.SectionPanels.build_menu(holder, key, dock)
     return [action.objectName() for action in menu.actions() if not action.isSeparator()]
 
@@ -578,7 +581,43 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
     monkeypatch.setattr(feedback, "show_warning", lambda *args, **more: None)
     assert not editor.begin_panel("module_m1")
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + properties
+    # No copy there: it would be edited in a session that cannot be had.
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + [
+        name for name in properties if name != "action_section_duplicate"]
+
+
+def test_the_chip_greys_what_cannot_succeed_during_a_session_of_every_panel(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
+    possible = section_panels.SectionPanels._panel_command_possible
+    assert editor.begin()
+    assert possible("delete", "module_m1", ctrl, editor) and possible("duplicate", "module_m1", ctrl, editor)
+    editor.finish()
+    state.data[0]["applied"] = {"L": dict(print="x", conditions=[])}
+    ctrl.reload()
+    editor = dock._fm_layout_editor
+    assert possible("delete", "module_m1", ctrl, editor)  # no session: its filter goes with it
+    assert editor.begin()
+    assert not possible("delete", "module_m1", ctrl, editor)  # unfiltering waits for the end of the session
+    assert possible("rename", "module_m1", ctrl, editor)
+    editor.finish()
+    for number in range(model.MAX_MODULES - 1):
+        ctrl.create("Other %d" % number, source_id="m1")
+    assert not possible("duplicate", "module_m1", ctrl, editor)
+
+
+def test_a_deletion_refused_does_not_end_the_session(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "unfilter_refusal", lambda module, project=None: "FilterMate is busy.")
+    monkeypatch.setattr(runner, "unfilter", lambda *args, **more: pytest.fail("tried all the same"))
+    state.data[0]["applied"] = {"L": dict(print="x", conditions=[])}
+    ctrl.reload()
+    editor = dock._fm_layout_editor
+    assert editor.begin_panel("module_m1")
+    with pytest.raises(model.ModuleError, match="busy"):
+        ctrl.delete("m1")
+    assert editor.is_editing("module_m1") and ctrl.modules()
 
 
 def test_a_panel_whose_widgets_are_shown_elsewhere_is_not_offered_its_first_ones(layout_editor):

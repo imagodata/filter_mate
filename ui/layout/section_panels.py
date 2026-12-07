@@ -2363,6 +2363,18 @@ class SectionPanels:
         """A right click on the chip of a section, in a rail of the dock."""
         self._popup(key, self._dock, place)
 
+    @staticmethod
+    def _panel_command_possible(command: str, key: str, modules: Any, editor: Any) -> bool:
+        """Whether a command of the chip of a custom panel can succeed now (it is shown greyed otherwise)."""
+        from ...core.modules import model
+        panels = modules.modules()
+        if command == "duplicate":
+            return len(panels) < model.MAX_MODULES
+        if command == "delete" and editor is not None and editor.editing:
+            # A panel that filters is unfiltered first, which waits for the end of the session.
+            return not any(panel["id"] == key[len("module_"):] and panel.get("applied") for panel in panels)
+        return True
+
     def build_menu(self, key: str, parent: Any) -> Any:
         """The menu of the section ``key`` (on its chip, on the title of its panel): separate, group, merge. None
         when it would be empty."""
@@ -2390,8 +2402,10 @@ class SectionPanels:
             from ..controllers.modules_controller import menu_label
             commands = ["move"]
             if modules is not None and not (editor is not None and editor.offers_panel_menu(key)):
-                # The bar of its session cannot offer them now: they stay here, as before that bar.
-                commands += ["rename", "duplicate", "delete"]
+                # The bar of its session cannot offer them now: they stay here, as before that bar. A copy
+                # is edited in its own session, so not where none can be had.
+                copies = editor is None or editor.editing
+                commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
                 entries += [(command, key) for command in commands[1:]]
             for command in commands:
                 texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
@@ -2425,7 +2439,7 @@ class SectionPanels:
             action = menu.addAction(texts[command](name))
             action.setObjectName(f"action_section_{command}" + (f"_{name}" if command == "group" else ""))
             if parts[command] == 3:
-                action.setEnabled(modules is not None)
+                action.setEnabled(modules is not None and self._panel_command_possible(command, name, modules, editor))
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
         return menu

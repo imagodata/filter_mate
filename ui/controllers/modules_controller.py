@@ -497,16 +497,23 @@ class ModulesController(QObject):
     def delete(self, module_id):
         module = next(item for item in self.modules() if item["id"] == module_id)
         if module.get("applied"):
+            from ...adapters.modules import runner
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None and editor.editing:
                 # Nothing filters or unfilters during a session. The session of this panel alone ends with
                 # its panel, as by Done: it ends first, so that the filter of the panel can go with it. A
                 # session of every panel is not ended for one of them.
-                if editor.editing_host != model.section_key(module_id) or not editor.finish():
+                if editor.editing_host != model.section_key(module_id):
                     raise model.ModuleError(_tr("Unfilter this panel before deleting it."))
+                # Asked before the session ends: a deletion refused must not have ended it.
+                refusal = runner.unfilter_refusal(module, self._project)
+                if refusal:
+                    raise model.ModuleError(refusal)
+                if not editor.finish():  # the bar of the session says why
+                    raise model.ModuleError(getattr(editor, "_save_error", "")
+                                            or _tr("Unfilter this panel before deleting it."))
                 module = next(item for item in self.modules() if item["id"] == module_id)
-            from ...adapters.modules.runner import unfilter
-            result = unfilter(module)
+            result = runner.unfilter(module)
             if result.error:
                 raise model.ModuleError(result.error)
         self.save(model.without_module(self.modules(), module_id))
