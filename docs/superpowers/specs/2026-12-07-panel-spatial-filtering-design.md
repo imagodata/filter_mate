@@ -1,227 +1,309 @@
-# La liste spatiale des panneaux custom devient un FILTERING — note de conception
+# Panneaux composites : des filtres enregistrés, assemblés des briques natives — note de conception
 
-Date : 2026-12-07 · Taille : projet (trois PR) · Chantier B + C de l'audit « mode édition et widgets perso »
-(ordre décidé par Simon : A — fusionné, #794 —, puis B + C, puis D).
+Date : 2026-12-07 · Taille : programme (sept PR, un plan par PR) · Chantier B + C de l'audit « mode édition et
+widgets perso » (ordre décidé par Simon : A — fusionné, #794 —, puis B + C, puis D).
+
+Cette note remplace la première version du même jour (« la liste spatiale devient un FILTERING »). Les maquettes
+validées par Simon le 2026-12-07 sont gardées dans `.superpowers/brainstorm/` du worktree (hors git) ; ce document
+en reprend tout le contenu.
 
 ## Intention
 
-Dans un panneau custom, la liste spatiale (widget `cross`, `ui/widgets/cross_row.py`) sert à choisir des éléments
-d'une couche source pour filtrer d'autres couches. Simon veut qu'elle se comporte et s'affiche comme le FILTERING
-natif : l'élément choisi filtre aussi la couche source, les options (combinaison, prédicats, tampon) sont là comme
-dans FILTERING, le résultat est zoomé, Undo et Unfilter valent pour la source et les cibles, et il n'y a plus de
-bouton « Configure » sous la liste. Les widgets custom doivent aussi s'afficher comme les natifs, avec le nom du
-widget en option.
+Simon filtre souvent avec les mêmes réglages : une couche source, une façon de choisir des éléments, des couches à
+filtrer, des prédicats, un tampon. Aujourd'hui il reparamètre FILTERING à chaque fois, parce qu'une couche ne garde
+qu'un seul jeu de réglages. Il veut des **filtres spécifiques, rejoués sans tout reparamétrer, pour lui et pour
+d'autres** qui ouvrent le même projet.
 
-Consigne de Simon : **pas de duplication de logique**. Aujourd'hui le widget custom passe par un autre moteur
-(`operations.cross_filter`, prédicats évalués en Python) que FILTERING (SQL par backend, `FilterEngineTask`), alors
-que l'architecture prévoit vecteur → vecteur sur le moteur natif et réserve le moteur cross aux rasters et nuages
-de points (docstring de `core/services/cross_filter_service.py`). Les deux dupliquent prédicats, tampon,
-combinaison, filtre de la source et historique ; les libellés des prédicats sont recopiés dans une dizaine de
-fichiers (inventaire du 2026-12-07 : `core/domain/api_requests.py:28`, `ui/controllers/filtering_controller.py:1315`,
-`ui/managers/combobox_population_manager.py:83-92`, `core/tasks/filter_task.py:430`,
-`core/tasks/initialization_handler.py:353`, `adapters/backends/ogr/filter_executor.py:1597`,
-`adapters/backends/ogr/expression_builder.py:406`, `filtermate_api/routers/filters.py:246`,
-`core/agent/panel_options.py:17-18`, `adapters/public_api/panel_options.py:176`).
+Un panneau custom devient pour cela un **assemblage enregistré des briques natives** : la sélection de la couche
+source et les réglages de FILTERING (le filtre paramétré), le choix des éléments d'EXPLORING (son modèle de
+groupbox). FILTERING, EXPLORING et EXPORTING restent tels qu'ils sont.
+
+Consigne de Simon : **pas de duplication de logique**. Aujourd'hui la liste spatiale d'un panneau passe par un autre
+moteur (`operations.cross_filter`, prédicats évalués en Python) que FILTERING (SQL par backend, `FilterEngineTask`),
+alors que l'architecture prévoit vecteur → vecteur sur le moteur natif (docstring de
+`core/services/cross_filter_service.py`). Les libellés des prédicats sont recopiés dans une dizaine de fichiers.
 
 ## Ce que Simon a décidé
 
-- **Approche « mini-FILTERING »** dans la liste spatiale (et non une copie de la section native ni un panneau
-  qui pilote les widgets du dock).
-- **Options en direct**, comme FILTERING : celui qui utilise le panneau change prédicats, tampon et combinaison à
-  la volée ; le panneau garde les dernières valeurs.
+Au fil du 2026-12-07 :
+
+- **Un panneau = un mix d'EXPLORING, de la sélection de la couche source et de FILTERING**, enregistré sous un
+  nom. « Je veux garder FILTERING. »
+- **Approche retenue** : le panneau a ses propres contrôles, identiques aux natifs, branchés sur le même moteur ;
+  FILTERING n'est jamais touché par un panneau.
 - **La source est toujours filtrée** par les éléments choisis.
-- **Portée de la refactorisation : converger sur ce que B touche** (choix « A » du 2026-12-07) : un seul catalogue
-  d'options, un seul modèle d'options, une seule construction des paramètres du moteur natif ; vecteur → vecteur du
-  panneau sur le moteur natif. L'unification complète des deux moteurs (une seule évaluation des prédicats, une
-  seule combinaison, un seul historique pour tout le plugin) n'est pas dans ce chantier.
-- **BBOX partout** : FILTERING, panneaux custom, API publique, REST, MCP et agent. Aujourd'hui BBOX n'existe que
-  dans l'enum `PredicateType` (`filtering_controller.py:46`), sans libellé ni exécution.
-- Affichage (C) : option **« Afficher le nom »** par widget, désactivée par défaut dans un panneau en lignes,
-  toujours active dans un panneau en groupes ; hauteurs et contrôles des natifs.
+- **Relancer remplace** le résultat précédent du panneau ; **Undo / Redo / Unfilter sont ceux du panneau**
+  (instantanés), pas la pile de FILTERING.
+- **Pas de duplication** : converger sur ce que le chantier touche (catalogue d'options unique, un modèle
+  d'options, une construction des paramètres du moteur natif). L'unification complète des deux moteurs n'est pas
+  dans ce chantier.
+- **BBOX partout** (FILTERING, panneaux, API, REST, MCP, agent).
+- **Deux filtres spatiaux ou plus dans un même panneau** (exemple : une liste MRO et une liste POP).
+- **Créer depuis FILTERING**, puis **modifier en édition** : ajouter d'autres widgets, régler, ordonner.
+- **Disposition** : un panneau se place en haut ou en bas ; le bouton + est revu.
+- **Widgets revus**, dont un histogramme qui filtre, comme le curseur à histogramme que l'agent crée déjà.
+- **L'agent configure lui-même** un panneau et ses widgets.
+- **Maquettes validées** : le + sur chaque rail (choix A) ; le panneau à l'usage ; le panneau en édition ; la
+  liste des widgets ; l'agent.
+- Affichage : option **« Afficher le nom »** par widget, désactivée par défaut dans un panneau en lignes, toujours
+  active dans un panneau en groupes ; hauteurs et contrôles des natifs.
 
 ## Objectifs
 
-1. Une liste spatiale de panneau custom fait ce que fait FILTERING avec la même sélection et les mêmes options :
-   mêmes couches filtrées, mêmes entités, même filtre sur la source, même zoom.
-2. Chaque option (prédicat, type de tampon, opérateur de combinaison) a une seule définition — libellé, ordre,
-   traduction, correspondance SQL / code QGIS / méthode `QgsGeometry` — que tous les appelants lisent.
-3. BBOX est proposé et exécuté partout où un prédicat l'est.
-4. Plus de bouton « Configure » sous la liste ; les options sont visibles comme dans FILTERING.
-5. Un widget custom s'affiche comme une ligne native (bouton-clé + contrôle, mêmes hauteurs), avec son nom en
-   option.
+1. Un filtre spatial enregistré dans un panneau donne le résultat de FILTERING avec le même choix et les mêmes
+   réglages : mêmes couches, mêmes entités, même filtre sur la source, même zoom.
+2. Celui qui utilise le panneau ne règle que ce que l'auteur a laissé visible ; il sait quand même ce que fait le
+   filtre.
+3. Un panneau se crée d'un geste depuis les réglages courants de FILTERING, et se modifie entièrement en mode
+   édition, sans fenêtre par widget.
+4. Chaque option (prédicat, type de tampon, opérateur) n'a qu'une définition ; BBOX est exécuté partout.
+5. Un widget de panneau s'affiche comme une ligne native ou un groupe d'EXPLORING.
+6. L'agent peut créer et régler tout ce que le mode édition règle.
 
 ## Non-objectifs
 
-- Unifier l'évaluation des prédicats, la combinaison ou l'historique entre le moteur natif et le moteur cross au-delà
-  de ce que B touche (les quatre implémentations de la combinaison restent, sauf celles que B remplace).
-- Les nouveaux types de widgets (histogramme raster, classes de nuage de points, expression, dates, texte, booléen,
-  vue courante, pipette) : chantier D.
-- Covers / CoveredBy côté cross (natif seulement aujourd'hui) : pas demandé.
-- Déplacer les widgets du fichier `.ui` de FILTERING dans un composant construit en code.
+- Une étape Export dans un panneau ; d'autres façons de choisir (sélection QGIS, vue courante, pipette) ; widgets
+  dates, texte, oui/non, raster, nuage de points ; échange de panneaux entre projets : chantier D.
+- Cibles raster ou nuage de points dans un filtre spatial de panneau (vecteur seulement, comme aujourd'hui).
+- Unifier l'évaluation des prédicats, la combinaison ou l'historique entre moteur natif et moteur cross au-delà de
+  ce que le chantier touche.
+- Déplacer les widgets du `.ui` de FILTERING dans un composant construit en code ; « ouvrir un panneau dans
+  FILTERING ».
 
 ## Anti-objectifs
 
-- **Un filtre lancé depuis un panneau qui change l'état de FILTERING** : ses widgets, ses options, l'entrée
-  `PROJECT_LAYERS[couche]["filtering"]` de la couche source, la couche courante du dock.
+- **Un panneau qui change l'état de FILTERING** : ses widgets, la couche courante du dock, l'entrée
+  `PROJECT_LAYERS[couche]["filtering"]` ou `["exploring"]`.
 - **Une régression du FILTERING natif** : résultats, performances, backends, messages.
-- **Une deuxième implémentation** d'une option ou d'une étape que B touche.
-- Un panneau qui filtre sans que Undo / Unfilter du panneau puisse le défaire.
+- **Une deuxième implémentation** d'une option ou d'une étape que le chantier touche.
+- Un filtre de panneau que son Undo / Unfilter ne peut pas défaire en entier.
+- Un utilisateur qui ne peut plus rechoisir parce que la liste ne montre que ce qu'il a déjà choisi.
 
 ## Approches considérées
 
-1. **Retenue (choix de Simon) : mini-FILTERING dans la liste, sur le moteur natif pour vecteur → vecteur.** Le widget
-   reprend la colonne de boutons-clés et les contrôles de FILTERING ; ses options forment le même modèle que
-   celles du dock ; le moteur natif reçoit ce modèle par une entrée qui ne lit pas le dock.
-2. Étendre le moteur cross (BBOX, type de tampon, segments, filtre de la source, zoom) : rapide, mais ajoute une
-   deuxième implémentation de chaque option — contraire à la consigne.
-3. Copier la section FILTERING du `.ui` dans le panneau : widgets uniques liés à leurs contrôleurs, la duplication la
-   plus coûteuse et la plus fragile. Écartée.
+1. **Retenue : le panneau a ses contrôles, identiques aux natifs, et ses réglages enregistrés.** Mêmes classes de
+   contrôle, remplies par le catalogue, même moteur. Plusieurs panneaux coexistent ; FILTERING intact.
+2. Le panneau charge ses réglages dans FILTERING et lance : très peu de code, mais chaque usage change la couche
+   courante et les réglages de FILTERING, et rien ne se règle dans le panneau.
+3. Déplacer les vraies lignes de FILTERING dans le panneau (la disposition sait le faire, `ui/layout/widget_rows.py`) :
+   un seul exemplaire de chaque ligne, donc un seul panneau, et FILTERING se vide. Écartée.
 
 ## Conception
 
-### 1. Un catalogue d'options (PR 1)
+### 1. Le modèle
 
-Un module pur Python de `filtermate_core` (à côté de `filtermate_core/domain/cross_filter.py`, qui contient déjà
-`PREDICATE_METHODS`) définit une fois :
+Un panneau (`core/modules/model.py`) garde son titre (24 caractères), son icône, sa place (`top` / `bottom`), sa
+disposition (`rows` / `groups`) et jusqu'à 12 widgets ; il y a jusqu'à 8 panneaux, enregistrés dans le projet
+(`FilterMate/modules`). S'y ajoute une option de panneau : **appliquer automatiquement** (faux par défaut).
 
-- **Prédicats** : clé stable, libellé affiché (traduit), ordre, et pour chacun la forme SQL (PostGIS, Spatialite),
-  le code QGIS (`selectbylocation`), la méthode `QgsGeometry` et le côté de couverture raster / nuage
-  (`coverage_side_for_predicates`). Les libellés existants restent les clés acceptées par l'API (« Intersect »,
-  « Contain », « Disjoint », « Equal », « Touch », « Overlap », « Are within », « Cross ») ; s'y ajoute **« BBOX »**.
-- **Types de tampon** : Round / Flat / Square, avec leur entier (`buffer_processor`) et leur `Qgis.EndCapStyle`.
-- **Opérateurs de combinaison** : AND / AND NOT / OR, avec leur index de combo et leur forme SQL.
+Les types de widgets, tels que l'utilisateur les voit :
 
-Toutes les listes recensées plus haut lisent ce catalogue (remplissage des combos du dock, éditeur de widget,
-`api_requests.PREDICATES` et `normalize_predicates`, tables du moteur natif et du backend OGR, REST, outils de
-l'agent). Un test vérifie qu'aucun de ces fichiers ne garde sa propre liste.
+| Nom affiché | Rôle | Type interne | Affichages |
+|---|---|---|---|
+| **Filtre spatial** | filtre | nouveau type (remplace `cross`) | choix simple, multiple ou par expression |
+| **Catégories** | filtre | `values` | liste à cocher · barres cliquables |
+| **Plage** | filtre | `range` | curseurs · histogramme à brosser |
+| **Statistique** | affiche | `stat` | — |
+| **Graphique** | affiche | `chart` | barres, histogramme (ne filtre pas) |
 
-### 2. BBOX partout (PR 1)
+### 2. Le filtre spatial
 
-- Sens : la boîte englobante de l'entité cible intersecte la boîte englobante d'**au moins un** élément source
-  (après tampon), **élément par élément, jamais celle de leur union** (appel du concepteur : avec Paris et Lyon,
-  la boîte de l'union couvrirait toute la région entre les deux). Un backend qui fusionne la source
-  (`unaryUnion`, `ST_Union`) ne le fait pas pour BBOX ; la parité entre backends et moteurs est vérifiée au banc.
-- Natif : PostGIS `&&` ; Spatialite `MbrIntersects` (avec l'index spatial comme les autres prédicats) ; OGR et chemin
-  QGIS : un filtre par rectangle (`QgsFeatureRequest.setFilterRect`) ou une expression équivalente, au choix du
-  constructeur, `selectbylocation` n'ayant pas de code BBOX.
-- Cross : `QgsGeometry.boundingBoxIntersects` ; raster et nuage de points : même côté de couverture qu'Intersect,
-  sur le rectangle.
-- Combo des prédicats de FILTERING, éditeur et liste spatiale des panneaux, API publique, REST, MCP et outils de
-  l'agent l'acceptent ; nouvelles chaînes dans les 34 catalogues.
+Il enregistre, pour **une couche source** :
 
-### 3. Un modèle d'options et une entrée du moteur natif sans le dock (PR 2)
+- **le choix** : un mode — `single_selection`, `multiple_selection` ou `custom_selection`, les trois groupbox
+  d'EXPLORING — avec son expression d'affichage ou de sélection, et les éléments choisis (leurs clés, 200 au plus
+  comme aujourd'hui) ;
+- **le filtre paramétré** : les réglages de FILTERING, sous **la forme que le projet garde déjà par couche**
+  (`FILTERING_KEYS` de `core/agent/panel_options.py` : `layers_to_filter`, `geometric_predicates`,
+  `source_layer_combine_operator`, `other_layers_combine_operator`, `buffer_value`, `buffer_type`,
+  `buffer_segments` et leurs `has_*`), validés par le même contrôle (`check_layer_changes`) ;
+- **ce qui est visible** : la liste des options que l'auteur laisse réglables à l'usage.
 
-- Attention (contrôle du constructeur) : `FilteringConfig` / `build_filtering_config` ne sont **pas** sur le chemin
-  réel de FILTERING. Ce chemin passe par `sync_ui_to_project_layers` et donne à `FilterEngineTask` un dict au format
-  de `PROJECT_LAYERS` (`infos` / `filtering` / `task`). Le modèle d'options doit donc décrire tout ce que ce dict
-  porte pour un filtre (dont `has_buffer_value`, le tampon par expression, `has_combine_operator`) : soit
-  `FilteringConfig` complété, soit un autre modèle unique, au choix du constructeur — mais un seul, et le dict est
-  construit depuis lui, pour le dock comme pour le panneau.
-- Le dock produit ce modèle à partir de ses widgets ; la liste spatiale le produit à partir des siens et de ses
-  valeurs enregistrées.
-- **Une seule construction des paramètres de `FilterEngineTask`** à partir de (couche source, entités choisies,
-  modèle, couches cibles). FILTERING l'emploie après avoir lu ses widgets ; le panneau l'emploie directement. Elle
-  n'écrit pas `PROJECT_LAYERS[source]["filtering"]` et ne lit ni la couche courante ni les widgets du dock
-  (anti-objectif 1). Aujourd'hui ce chemin passe par `get_task_parameters` (`filter_mate_app.py:2514`, couche
-  courante obligatoire) et `sync_ui_to_project_layers` : c'est ce couplage que la PR 2 retire.
+Règles :
+
+- **Visible ou fixée, option par option** : couche source, choix, couches à filtrer, combinaison, prédicats,
+  tampon. Une option visible se règle à l'usage et sa dernière valeur est gardée dans le panneau, sans session
+  d'édition. Une option fixée garde la valeur de l'auteur et n'apparaît que dans le **résumé** (une ligne 🔒 :
+  « filtre Bâtiments, PBO · Intersect · AND », détail en infobulle). Par défaut à la création : le choix visible,
+  le reste fixé.
+- **Les `has_*` se déduisent des valeurs** (appel du concepteur) : tampon 0 = pas de tampon ; aucun prédicat coché
+  = Intersect ; combinaison « — » = remplacer le filtre d'avant ; aucune couche à filtrer = ne filtrer que la
+  source. Il n'y a donc pas de case à cocher en plus de la valeur.
+- **Couche source visible** (appel du concepteur) : en changer vide le choix, prend pour l'affichage l'expression
+  que le projet garde pour cette couche dans EXPLORING, et retire la couche des cibles.
+- **Choix vide = filtre ignoré** ; le bouton-clé du widget l'active ou le désactive (champ `on`), comme une ligne de
+  FILTERING.
+- **Compatibilité** (appel du concepteur) : le filtre spatial est un **nouveau type**. Un widget `cross` existant
+  est converti à la lecture (cibles, prédicats, tampon, expression d'affichage, éléments choisis → mode multiple)
+  et écrit sous le nouveau type à l'enregistrement suivant du panneau. Une version plus ancienne du plugin garde un
+  type inconnu tel quel (`model.py` : « preserve unknown row kinds verbatim »), elle ne le détruit pas.
+
+### 3. Lancer un panneau
+
+**Filtrer** applique tout le panneau, en un passage :
+
+1. On part de l'état que chaque couche touchée avait **avant le panneau** (instantané pris à la première
+   application).
+2. Les widgets actifs s'appliquent **dans leur ordre** :
+   - un filtre spatial au choix non vide filtre **sa couche source** sur les éléments choisis (opérateur
+     « source »), puis **ses cibles** par ses prédicats et son tampon (opérateur « autres couches ») ; chaque couche
+     se combine à l'état où le passage l'a laissée jusque-là ;
+   - Catégories et Plage ajoutent leur condition à leur couche, comme aujourd'hui (`runner.apply`,
+     `widgets.recomposed`).
+3. Le passage entier est **un seul pas** d'Undo, tout-ou-rien (une étape qui échoue défait les précédentes), et se
+   termine par le zoom de FILTERING (`auto_zoom_to_filtered`, réglage
+   `APP.OPTIONS.EXPLORATION.auto_zoom_on_filter`) sur la source du dernier filtre spatial appliqué.
+
+- **Relancer remplace** : un nouveau Filtrer repart de l'état d'avant le panneau, pas de son propre résultat.
+  **Unfilter** remet chaque couche dans cet état (un filtre FILTERING antérieur reste). **Undo / Redo** sont ceux du
+  panneau (`adapters/modules/runner.py`, une `CrossOperation` par passage) ; rien n'entre dans `HistoryService`.
+- **Cascade** : un filtre spatial dont les cibles contiennent la couche source d'un autre, placé avant lui, réduit
+  ce que cet autre propose (le POP choisi ne laisse que ses MRO). 
+- **Ce que propose un choix** (appel du concepteur, anti-objectif 5) : les éléments de sa couche source **dans l'état
+  d'avant son propre filtre** — état d'avant le panneau, plus l'effet des widgets placés avant lui — et non la
+  couche telle que le panneau l'a laissée. On peut donc toujours rechoisir. Un élément choisi qui n'est plus
+  proposé est décoché.
+- **Quand la cascade se met à jour** (appel du concepteur) : quand le filtre en amont est appliqué. Avec « appliquer
+  automatiquement », c'est à chaque changement de choix.
+- **Appliquer automatiquement** : tout changement d'un choix ou d'une option visible relance Filtrer ; jamais deux
+  passages à la fois, le dernier changement gagne.
+- **Moteur** : le moteur natif, par l'entrée de la section 9 ; un filtre spatial = une tâche native, les tâches d'un
+  passage en série. `modules_controller.run` devient asynchrone ; le panneau dit qu'il travaille, comme FILTERING.
+
+### 4. À l'usage
+
+```
+[◉] POP        [ POP Lyon-Est            ▾ ]     choix simple
+    🔒 filtre MRO, Bâtiments, PBO · Intersect
+[◉] MRO        [ ☑ MRO-012, MRO-015      ▾ ]     choix multiple, réduit au POP choisi
+      Tampon   [ 50 m ]                          option laissée visible
+    🔒 filtre Bâtiments, PBO, Routes · Intersect · AND
+[▥] Surface m² [ ▁▃▇█▆▃▂▁  120 – 450 ]           Plage, affichage histogramme
+[Σ] Bâtiments  1 204 filtrés
+[Filtrer] [Undo] [Redo] [Unfilter]               barre d'actions du panneau, existante
+```
+
+- **Panneau en lignes** (comme FILTERING) : chaque widget est une ligne native — bouton-clé à gauche, contrôle à
+  droite — ; les options visibles d'un filtre spatial sont des lignes en retrait sous son choix, puis son résumé.
+  Le nom du widget ne s'affiche que si **« Afficher le nom »** est coché pour lui (`show_title`, faux par défaut).
+- **Panneau en groupes** (comme EXPLORING) : chaque widget est un groupe repliable, titré, toujours nommé.
+- Contrôles : les classes de FILTERING et d'EXPLORING (`QgsFeaturePickerWidget`, la liste à cocher d'éléments,
+  `QgsFieldExpressionWidget`, `QgsCheckableComboBox` des prédicats, combos d'opérateurs, `QgsDoubleSpinBox` du
+  tampon, combo du type, `QgsSpinBox` des segments), remplies par le catalogue ; hauteurs, marges et espacements des
+  constantes natives (`ui/layout/mockup_layout.py`).
+- Aucun bouton « Configure », aucun menu par widget à l'usage.
+
+### 5. En édition
+
+La session d'édition est celle de #794 (crayon, Ctrl+Shift+E, Done, Discard). Dans la session :
+
+- chaque widget montre **toutes** ses options, réglables en place, avec une bascule **👁 visible / 🔒 fixée** par
+  option ; son en-tête porte la poignée ⠿ (l'ordre des widgets est l'ordre d'application), **⋯** (nom, « Afficher
+  le nom », icône) et ✕ ;
+- le formulaire d'un widget (couche, champ, agrégat, affichage) est en place, dans le panneau : il n'y a plus de
+  fenêtre par widget ni de bouton « Configure » (`WidgetEditor` sait déjà s'afficher embarqué) ;
+- **« + Ajouter un widget »** reste en bas du panneau tant qu'on édite, avec les cinq types ; le widget arrive en
+  place avec la couche courante du dock par défaut ;
+- **⋯ du panneau** (barre de session, « Panel options ») : nom, icône, lignes ou groupes, en haut ou en bas,
+  appliquer automatiquement.
+
+### 6. Créer un panneau : le bouton +
+
+- **Un + à la fin de chaque rail** (haut et bas) ; le panneau naît sur le rail du + cliqué.
+- Le + ouvre un **menu**, plus de fenêtre à remplir d'abord :
+  - **Depuis FILTERING** : copie la couche courante, son choix d'EXPLORING (mode, expression, éléments) et ses
+    réglages de FILTERING dans un filtre spatial ; indisponible, avec la raison, quand la couche courante n'est pas
+    vectorielle ;
+  - **Panneau vide** ;
+  - **Copie de ▸** un panneau existant.
+- Le panneau est créé tout de suite, nommé d'après sa couche source (ou « Panneau N »), en lignes, et s'ouvre en
+  édition ; nom, icône, disposition et place se règlent dans la session.
+- Déplacer un panneau en haut ou en bas existe (glisser sa puce sur l'autre rail, menu de la puce) et s'ajoute aux
+  options du panneau.
+- Le + reste grisé avec sa raison à 8 panneaux, pendant une opération, ou sur un projet d'un format plus récent.
+
+### 7. Catégories et Plage
+
+- **Catégories** (`values`) reçoit un affichage : liste à cocher (actuel) ou **barres cliquables** (un clic coche ou
+  décoche la catégorie ; la barre montre le nombre d'entités).
+- **Plage** (`range`) reçoit un affichage : curseurs (actuel) ou **histogramme à brosser** (on tire une plage sur
+  l'histogramme du champ).
+- Les deux affichages d'un widget sont deux vues de la même valeur ; l'affichage est une option du widget, réglée en
+  édition. Le tableau de bord de l'agent, qui partage ces types, accepte l'option.
+- **Graphique** reste une vue qui ne filtre pas.
+
+### 8. L'agent
+
+L'agent a déjà `create_module`, `set_module`, `remove_module`, `create_widget`, `remove_widget`
+(`adapters/agent/modules_tools.py`). Il reçoit de quoi faire tout ce que l'édition fait :
+
+- créer un filtre spatial (mêmes réglages, même validation `check_layer_changes`) et dire quelles options sont
+  visibles ;
+- **régler un widget existant**, **l'ordre** des widgets, les **options du panneau** (disposition, place,
+  automatique) ;
+- **lancer** un panneau (filtrer, unfilter, undo, redo).
+
+Ce qu'il change reste annulé avec son tour, et il n'intervient pas pendant une session d'édition (comportement
+actuel). REST et MCP exposent les mêmes capacités que l'agent.
+
+### 9. Le socle sans duplication
+
+**Catalogue d'options et BBOX (PR 1, en cours — plan `2026-12-07-filter-options-catalog-bbox.md`).** Un module
+`filtermate_core/domain/filter_options.py` définit une fois prédicats (libellés, alias, forme SQL par dialecte,
+code QGIS, fonction d'expression, méthode `QgsGeometry`), opérateurs de combinaison et types de tampon ; toutes les
+listes du plugin le lisent. BBOX : la boîte de la cible intersecte la boîte d'**au moins un** élément source (après
+tampon), élément par élément, jamais celle de leur union ; `&&` en PostGIS, `MbrIntersects` en Spatialite,
+rectangle par élément en OGR, `boundingBoxIntersects` dans le moteur cross ; ajouté en dernier (index 8).
+
+**Entrée du moteur natif sans le dock (PR 2).** Aujourd'hui FILTERING donne à `FilterEngineTask` un dict au format
+de `PROJECT_LAYERS` (`infos` / `filtering` / `task`), construit depuis les widgets du dock et la couche courante
+(`get_task_parameters`, `sync_ui_to_project_layers`).
+
+- **Une seule construction** de ce dict à partir de : couche source, éléments choisis (ou expression), réglages
+  `filtering` (la forme de la section 2), filtre précédent à combiner. FILTERING l'emploie après avoir lu ses
+  widgets ; un panneau l'emploie directement. Elle n'écrit pas `PROJECT_LAYERS` et ne lit ni la couche courante ni
+  les widgets du dock.
+- **La lecture d'un choix** (mode + expression + éléments → entités et expression de sélection) est partagée de
+  même entre EXPLORING et le panneau.
 - Le lancement garde les gardes de `manage_task('filter')` (déchargement, opération d'API en cours, couches
-  dépendantes, registre des backends) : une demande explicite y entre au lieu d'être reconstruite depuis le dock.
-- La fin de tâche (`adapters/filter_result_handler.py`) sépare ce qui vaut pour tout filtre (historique, zoom) de ce
-  qui ne vaut que pour le dock (rafraîchir FILTERING, sa couche courante, ses boutons).
-- La PR 2 ne change aucun comportement de FILTERING : bancs headless et tests de FILTERING identiques avant/après.
-
-### 4. La liste spatiale en mini-FILTERING (PR 3)
-
-À quoi elle ressemble, en usage (panneau en lignes) :
-
-```
-[◉] Communes      [ Paris, Lyon ▾ ]                 ← choix ; filtre aussi la source
-[◉] Couches       Bâtiments, Routes ▾
-[◎] Combinaison   source AND ▾   autres AND ▾
-[◎] Prédicats     Intersect, BBOX ▾
-[◎] Tampon        50 m   Round ▾   5 segments
-                  [Filtrer] [Undo] [Redo] [Unfilter]     (barre d'actions du panneau, existante)
-```
-
-- **Boutons-clés et contrôles de FILTERING** : mêmes icônes, même ordre (source, couches, combinaison, prédicats,
-  tampon — `NATIVE_KEYS["filtering"]`), mêmes classes de contrôle (`QgsCheckableComboBox` des prédicats, combos
-  d'opérateurs, `QgsDoubleSpinBox` du tampon, combo du type, `QgsSpinBox` des segments), remplis par le catalogue.
-  Un bouton-clé replié masque sa ligne et neutralise l'option, comme dans FILTERING (prédicats décochés =
-  Intersect, tampon décoché = 0, etc. — la règle de FILTERING, lue dans son code, pas réécrite).
-- **Options en direct** : un changement d'option est enregistré dans le widget (le JSON du panneau dans le projet)
-  sans session d'édition ; il ne relance pas le filtre (Filtrer le fait, comme dans FILTERING).
-- **Plus de bouton « Configure »** : l'éditeur embarqué (`WidgetEditor(embedded=True)`) disparaît de la liste.
-  L'identité du widget — couche source, expression d'affichage — se règle en mode édition (session du panneau),
-  comme le reste de la disposition.
-- **La source est toujours filtrée** par les éléments choisis, combinée à son filtre précédent par l'opérateur
-  « source », comme FILTERING.
-- **Zoom** : sur les entités filtrées de la source, par la même fonction (`auto_zoom_to_filtered`) et le même
-  réglage (`APP.OPTIONS.EXPLORATION.auto_zoom_on_filter`) que FILTERING.
-- **Cibles** : vecteur seulement, comme aujourd'hui (`make_cross`, éditeur limité aux `QgsVectorLayer`). Les cibles
-  raster et nuage de points dans un panneau ne font pas partie de B (appel du concepteur ; candidat pour D). Le
-  panneau passe donc entièrement par le moteur natif.
-- **Couches cibles en direct**, comme dans FILTERING (appel du concepteur, d'après « comme filtering avec les
-  options ») : l'utilisateur du panneau les choisit à la volée ; le bouton-clé « Couches » replié veut dire « ne
-  filtrer que la source », comme FILTERING. `clean_cross` accepte donc 0 à 50 cibles ; un panneau existant garde
-  ses cibles. La couche source et l'expression d'affichage restent l'identité du widget (mode édition).
-- **Plusieurs listes spatiales dans un panneau** (appel du concepteur) : elles s'exécutent en série, dans l'ordre des
-  lignes, une tâche native après l'autre ; un Filtrer reste **un seul pas** d'Undo et reste tout-ou-rien (une tâche
-  qui échoue défait celles du même Filtrer, comme `runner.apply` aujourd'hui). Deux listes qui visent la même
-  cible gardent la règle actuelle du runner. `modules_controller.run` devient asynchrone en conséquence (le
-  panneau dit qu'il travaille, comme FILTERING).
-- **Undo / Redo / Unfilter** du panneau défont son **exécution entière** (source et cibles) par l'historique du
-  panneau, le mécanisme existant : instantané de chaque couche avant et après, une `CrossOperation` par Filtrer
-  (`adapters/modules/runner.py`, `_record`). Le filtre d'un panneau **n'entre pas** dans la pile de FILTERING
-  (`HistoryService`, une seule pile pour toutes les couches) : la fin de tâche partagée n'y inscrit rien pour un
-  filtre de panneau. Décision de Simon du 2026-12-07, après le contrôle du constructeur (une entrée de panneau dans
-  la pile générale effaçait le Redo de FILTERING et permettait un Undo partiel).
-- **Relancer remplace** (décision de Simon du 2026-12-07, comportement actuel) : un nouveau Filtrer remplace le
-  résultat précédent du panneau, combiné — par les opérateurs du widget — au filtre que la couche avait **avant le
-  panneau**, pas à son propre résultat ; le moteur natif reçoit ce filtre d'avant comme filtre précédent. Unfilter
-  remet chaque couche dans son état d'avant le panneau (un filtre FILTERING antérieur reste).
-- **Lignes de champ du même panneau** (`range`, `values`) : elles se combinent avec le résultat spatial comme
-  aujourd'hui (`runner.apply`, `widgets.recomposed`, empreinte de `apply_plan`) ; les tests existants le fixent.
-- **Agent, REST, MCP** : les options nouvelles d'un widget `cross` (combinaison, type de tampon, segments) passent
-  dans le schéma du type (`core/modules/kinds.py`, `core/modules/cross.py`) ; un panneau ancien sans ces champs
-  prend les valeurs par défaut de FILTERING (format `model.VERSION` inchangé si les champs sont optionnels).
-
-### 5. Affichage comme les natifs (PR 3)
-
-- **Panneau en lignes** (`layout: "rows"`) : chaque widget est une ligne native — bouton-clé à gauche (colonne des
-  clés), contrôle à droite — sans cadre de groupe ni en-tête, sauf si **« Afficher le nom »** est coché pour ce
-  widget (nouveau booléen `show_title`, faux par défaut) : le nom (`title`, à défaut champ ou couche) s'affiche
-  alors au-dessus du contrôle.
-- **Panneau en groupes** (`layout: "groups"`) : groupe repliable avec son titre, toujours affiché (comme les groupes
-  d'EXPLORING) ; l'option n'est pas proposée.
-- Hauteurs, marges et espacements : les constantes natives (`ui/layout/mockup_layout.py` : `BAND`, `ROW_GAP`,
-  `FIELD_GAP`, `GROUP_GAP`…), pas de tailles propres aux panneaux custom.
-- L'option se règle dans l'éditeur du widget (mode édition).
+  dépendantes, registre des backends).
+- La fin de tâche (`adapters/filter_result_handler.py`) sépare ce qui vaut pour tout filtre (zoom) de ce qui ne
+  vaut que pour le dock (historique de FILTERING, rafraîchir ses widgets).
+- Aucun changement visible : bancs et tests de FILTERING identiques avant et après.
 
 ## Livraison
 
-Trois PR, chacune fusionnée quand elle est verte (tests, bancs LTR et latest, archive validée) :
+Sept PR, chacune avec son plan, fusionnée quand elle est verte (tests, bancs LTR et latest, archive validée) :
 
-1. Catalogue d'options + BBOX partout.
-2. Entrée du moteur natif sans le dock (aucun changement visible).
-3. Liste spatiale en mini-FILTERING + affichage comme les natifs.
+1. Catalogue d'options + BBOX partout (en cours).
+2. Entrée du moteur natif sans le dock.
+3. Le filtre spatial : type, conversion de `cross`, choix (simple, multiple, expression), options visibles ou
+   fixées et résumé, lancement (ordre, cascade, remplacer, historique du panneau, zoom).
+4. L'édition en place (plus de Configure ni de fenêtre par widget, bascules, « Ajouter un widget », options du
+   panneau) et l'affichage natif (lignes, groupes, « Afficher le nom », hauteurs).
+5. Le + en menu sur chaque rail, « Depuis FILTERING », appliquer automatiquement.
+6. Catégories en barres cliquables, Plage en histogramme à brosser.
+7. L'agent, REST et MCP.
 
 ## Vérification attendue
 
-- Tests unitaires : le catalogue (chaque appelant le lit ; BBOX dans chaque table) ; la construction des paramètres
-  (mêmes paramètres depuis le dock et depuis un modèle équivalent) ; le widget (options en direct enregistrées,
-  plus de Configure, `show_title`).
-- **Parité** au banc headless (`tests/qgis_headless/`) : pour une même sélection et les mêmes options, FILTERING et
-  la liste spatiale filtrent les mêmes entités sur la source et les cibles, en GeoPackage/OGR et Spatialite ;
-  PostGIS par le banc Docker existant (`pg-e2e`) si disponible.
-- BBOX exécuté sur chaque backend au banc.
-- Undo / Redo / Unfilter d'un panneau avec cibles vecteur et raster.
-- FILTERING inchangé : bancs existants identiques avant et après la PR 2.
+- Tests unitaires par PR (catalogue ; construction des paramètres identique depuis le dock et depuis des réglages
+  équivalents ; modèle et conversion du filtre spatial ; ordre, cascade, remplacer ; bascules ; menu du +).
+- **Parité** au banc headless : pour un même choix et les mêmes réglages, FILTERING et un filtre spatial de panneau
+  filtrent les mêmes entités sur la source et les cibles (GeoPackage/OGR, Spatialite ; PostGIS par le banc Docker
+  existant s'il tourne).
+- Banc d'un panneau à deux filtres en cascade : rechoisir reste possible après Filtrer ; Undo, Redo et Unfilter
+  remettent toutes les couches.
+- **FILTERING inchangé** : un Filtrer de panneau ne modifie ni les widgets ni `PROJECT_LAYERS` de FILTERING ; bancs
+  de FILTERING identiques avant et après la PR 2.
+- Un projet avec un panneau `cross` de la 5.1.5 s'ouvre converti ; rouvert dans la 5.1.5, le nouveau type est gardé
+  tel quel.
 - Nouvelles chaînes dans les 34 catalogues ; `publish_qgis.py --validate-only`.
 
 ## Laissé au constructeur
 
-- Nom et emplacement exacts du catalogue et de l'entrée du moteur ; forme de la demande explicite passée à
-  `manage_task`.
-- Forme SQL / expression de BBOX par backend, tant que le sens ci-dessus est tenu.
-- Comment le panneau mémorise les deux parties d'une exécution pour Undo.
-- Libellé affiché de BBOX (« BBOX » ou « Bounding box ») et sa traduction.
+- Les noms internes (type du filtre spatial, champs enregistrés, outils de l'agent) et l'emplacement des modules.
+- Comment un choix lit sa couche dans l'état d'avant son filtre (copie de la couche avec ce filtre, ou expression).
+- La forme SQL / expression de BBOX par backend, tant que le sens est tenu.
+- Le dessin exact des bascules, du résumé, des barres cliquables et de la brosse de l'histogramme.
+- Le découpage en tâches de chaque PR.
