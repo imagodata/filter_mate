@@ -78,7 +78,7 @@ def _filled():
 
 
 def _texts(menu):
-    return [action.text() for action in menu.actions() if not action.isSeparator()]
+    return [action.text() for action in menu.actions() if not action.isSeparator() and action.isVisible()]
 
 
 def test_the_menu_has_the_work_area_after_the_model_and_two_levels():

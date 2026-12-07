@@ -29,7 +29,9 @@ def dock_menus(monkeypatch):
     for name, module in (('QtCore', QtCore), ('QtGui', QtGui), ('QtWidgets', QtWidgets)):
         monkeypatch.setitem(sys.modules, 'qgis.PyQt.' + name, module)
     for suffix, path in (('', ROOT), ('.ui', ROOT / 'ui'), ('.ui.widgets', ROOT / 'ui/widgets'),
-                         ('.ui.styles', ROOT / 'ui/styles')):
+                         ('.ui.styles', ROOT / 'ui/styles'),
+                         # a bare package: its __init__ pulls every controller, and their Qt base classes with it
+                         ('.ui.controllers', ROOT / 'ui/controllers')):
         package = types.ModuleType(PREFIX + suffix)
         package.__path__ = [str(path)]
         monkeypatch.setitem(sys.modules, PREFIX + suffix, package)
@@ -56,7 +58,9 @@ def dock_menus(monkeypatch):
     chosen = []
     controller = types.SimpleNamespace(_pc_panel=None, _on_point_cloud_object_target=chosen.append)
     dock = types.SimpleNamespace(tr=lambda text: text, _controller=controller, _pc_zone_shape='rectangle',
-                                 _tools={'object': button, 'zone': button}, set_pc_zone_shape=chosen.append)
+                                 _tools={'object': button, 'zone': button}, set_pc_zone_shape=chosen.append,
+                                 dockwidget=types.SimpleNamespace(),  # no layout editor: no "configure" entry
+                                 _append_reset_action=lambda _menu: None)  # the Reset entry has its own test
     for name in METHODS:
         setattr(dock, name, types.MethodType(namespace[name], dock))
     dock._on_pc_object_context_menu.__func__.__globals__['PC_OBJECT_BUTTON'] = 'object'
