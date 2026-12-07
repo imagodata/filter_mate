@@ -25,13 +25,18 @@ Checked by `tests/unit/api/test_api_layout.py`:
   client, where only `mcp` is installed: `mcp/` and what it imports (`layer_listing.py`, `raster_selection.py`,
   `accessors` for the header of a refusal) are plain Python. A rule the routes share with another surface goes in a
   module of the root, not in `server/`.
-* **No module needs QGIS or Qt to be imported**: the package loads under the tests. `accessors/main_thread.py`
-  tries Qt at its top and goes without; `accessors/qgis.py` imports QGIS inside the functions that run there.
+* **No module imports QGIS or Qt at its top**: `accessors/main_thread.py` tries Qt there and goes without;
+  `accessors/qgis.py` imports QGIS inside the functions that run there. It does not make every module importable
+  without QGIS: `agent_tools.py` and `accessors/qgis.py` take rules from the `core` package of the plugin, which
+  imports `qgis.core` (the tests give it a stand-in).
 * **A moved module leaves no alias at its former path**: the imports follow.
 
 And by convention:
 
-* A surface never touches QGIS: it calls a `FilterMateAccessor`. Only `accessors/qgis.py` reaches for the plugin,
-  through `_plugin_module`, and every call runs on the Qt main thread.
-* Only relative imports inside the package: it is `filter_mate.filtermate_api` in QGIS and `filtermate_api` under
+* A surface never touches QGIS: it calls a `FilterMateAccessor`. Only `accessors/qgis.py` reaches for the running
+  plugin (its dock, its layers, its tasks), through `_plugin_module`, and every call runs on the Qt main thread.
+  Other modules take rules from the plugin (`core.agent`, `core.domain`, `adapters.agent.settings`): by a relative
+  import first, then by name, the plugin root being on the path when the package is loaded on its own.
+* Imports inside the package are relative: it is `filter_mate.filtermate_api` in QGIS and `filtermate_api` under
   uvicorn. A module one package deeper has one more dot to the plugin (`...core`), and `_plugin_module` counts them.
+  `mcp/__main__.py` alone names the package: run as a script, it puts the plugin root on the path first.
