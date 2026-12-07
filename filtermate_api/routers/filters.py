@@ -33,6 +33,11 @@ from ..accessor import (
 from ..main_thread import QGISBusy
 
 try:
+    from ...filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
+except ImportError:  # the API package loaded on its own, with the plugin root on the path
+    from filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
+
+try:
     from ...core.agent.sql_guard import filter_problem
 except ImportError:
     # The API package loaded on its own: importing the plugin's ``core`` package would import QGIS. The guard has no
@@ -243,8 +248,9 @@ def redo_filter(request: Request) -> HistoryStepResponse:
 
 # --- FilterMate 5: cross filter -----------------------------------------------
 
-_PREDICATES = ("Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within", "Cross")
-_OPERATORS = ("AND", "OR", "AND NOT")
+# The predicates and the operators of a relation: those of the catalog of the filter options.
+_PREDICATES = PREDICATE_LABELS
+_OPERATORS = COMBINE_OPERATORS
 
 
 def check_segments_selection(segments, minimum, maximum, classes, expression, derivative, dock_objects=False) -> None:

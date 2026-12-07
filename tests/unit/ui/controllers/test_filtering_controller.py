@@ -494,11 +494,16 @@ class TestPredicateBufferManagement:
         assert controller._buffer_type == BufferType.NONE
 
     def test_get_available_predicates(self, controller):
+        """The labels of the catalog, in its order: the eight of the Processing enum, then BBOX."""
         predicates = controller.get_available_predicates()
-        assert isinstance(predicates, list)
-        assert len(predicates) > 0
-        # The controller returns display names (strings) for UI combobox
-        assert "Intersect" in predicates or PredicateType.INTERSECTS in predicates
+        assert predicates == ["Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within",
+                              "Cross", "BBOX"]
+
+    def test_the_lists_of_the_panel_are_those_of_the_catalog(self, controller):
+        from filtermate_core.domain import filter_options
+        assert controller.get_available_predicates() == list(filter_options.PREDICATE_LABELS)
+        assert controller.get_available_buffer_types() == list(filter_options.BUFFER_TYPES)
+        assert controller.get_available_combine_operators() == list(filter_options.COMBINE_OPERATORS)
 
 
 # ===========================================================================

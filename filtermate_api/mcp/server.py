@@ -26,6 +26,10 @@ except ImportError:  # mcp 1.x
     from mcp.server.fastmcp.exceptions import ResourceError, ToolError
 from mcp.types import ToolAnnotations
 
+try:
+    from ...filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
+except ImportError:  # the API package loaded on its own, with the plugin root on the path
+    from filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
 from ..layer_listing import DEFAULT_LIMIT, MAX_LIMIT, select_layers, short_filter
 from .rest_client import FilterMateAPIError, FilterMateClient, quote_segment
 from .settings import ConfigError, parse_settings
@@ -63,13 +67,14 @@ Filters change the layers of the open QGIS project in place (visible to the user
 clear_filters; undo_filter / redo_filter only cover the vector history of the dock. Nothing here edits the data \
 itself. If a tool reports that QGIS is busy, nothing was changed: wait a few seconds and retry."""
 
-Predicate = Literal["Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within", "Cross"]
-Operator = Literal["AND", "OR", "AND NOT"]
+# The predicates and the operators of a filter: those of the catalog of the filter options, in its order.
+Predicate = Literal[PREDICATE_LABELS]
+Operator = Literal[COMBINE_OPERATORS]
 LayerList = Annotated[List[str], Field(min_length=1, max_length=1000)]
 
 _PREDICATES_DOC = (
     "Each tested as `target <predicate> source`, a target kept when any holds: Contain = the target contains the "
-    "source, Are within = it lies inside, Disjoint = outside"
+    "source, Are within = it lies inside, Disjoint = outside, BBOX = the bounding boxes meet"
 )
 _OPERATOR_DOC = (
     "With each target's filter: AND narrows, OR widens, AND NOT removes this selection (from the whole layer when "
@@ -491,7 +496,8 @@ def build_server(client: FilterMateClient) -> Any:
     async def cross_filter(
         source_layer: Annotated[str, Field(min_length=1, max_length=1000, description="Layer id or name")],
         target_layers: Annotated[LayerList, Field(description="Layers of any kind, not the source")],
-        predicates: Annotated[List[Predicate], Field(max_length=8, description=_PREDICATES_DOC)] = ["Intersect"],  # noqa: B006
+        predicates: Annotated[List[Predicate], Field(
+            max_length=len(PREDICATE_LABELS), description=_PREDICATES_DOC)] = ["Intersect"],  # noqa: B006
         buffer: Annotated[float, Field(ge=-1e7, le=1e7, description=(
             "Around the source, in metres; negative shrinks"))] = 0.0,
         coverage_min: Annotated[float, Field(ge=0, le=100, description=(
@@ -523,7 +529,8 @@ def build_server(client: FilterMateClient) -> Any:
             "WKT; an extent as a rectangle POLYGON"))],
         crs: Annotated[str, Field(min_length=1, max_length=64, description="EPSG:2154; x/longitude first")],
         target_layers: Annotated[LayerList, Field(description="Layers of any kind")],
-        predicates: Annotated[List[Predicate], Field(max_length=8, description=_PREDICATES_DOC)] = ["Intersect"],  # noqa: B006
+        predicates: Annotated[List[Predicate], Field(
+            max_length=len(PREDICATE_LABELS), description=_PREDICATES_DOC)] = ["Intersect"],  # noqa: B006
         buffer: Annotated[float, Field(ge=-1e7, le=1e7, description="In metres")] = 0.0,
         coverage_min: Annotated[float, Field(ge=0, le=100, description=(
             "Polygon targets: minimum % inside"))] = 0.0,

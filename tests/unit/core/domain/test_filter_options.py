@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
 """One catalog of the filter options: predicates (with BBOX), combine operators, buffer types."""
+import json
+import re
+from pathlib import Path
+
 import pytest
 
 from core.domain.filter_options import (
@@ -12,6 +16,14 @@ from core.domain.filter_options import (
 )
 
 pytestmark = pytest.mark.unit
+
+ROOT = Path(__file__).resolve().parents[4]
+CATALOG = "filtermate_core/domain/filter_options.py"
+# A list of labels written by hand: a row of quoted labels, or one of them as an item of a list.
+HAND_LISTS = (
+    re.compile(r"""[\(\[]\s*["']Intersect["']\s*,\s*["']Contain"""),
+    re.compile(r"""["']Are within["']\s*[,\)\]]"""),
+)
 
 
 def test_the_listed_labels_keep_their_indexes_and_end_with_bbox():
@@ -42,3 +54,47 @@ def test_a_predicate_call_is_written_per_dialect():
 def test_operators_and_buffer_types():
     assert COMBINE_OPERATORS == ("AND", "AND NOT", "OR")
     assert [buffer_type_index(label) for label in BUFFER_TYPES] == [0, 1, 2]
+
+
+def test_no_module_keeps_its_own_list_of_predicates():
+    offenders = []
+    for folder in ("ui", "adapters", "core", "filtermate_api", "filtermate_core"):
+        for path in sorted((ROOT / folder).rglob("*.py")):
+            name = path.relative_to(ROOT).as_posix()
+            if name == CATALOG:
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if any(pattern.search(line) for pattern in HAND_LISTS):
+                    offenders.append(f"{name}:{number}")
+    assert offenders == []
+
+
+def _predicate_arguments(node):
+    """Every ``predicates`` argument of the tools of the agent."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "predicates" and isinstance(value, dict) and "items" in value:
+                yield value
+            else:
+                yield from _predicate_arguments(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _predicate_arguments(item)
+
+
+def test_the_tools_of_the_agent_offer_the_catalog_predicates():
+    catalog = json.loads((ROOT / "core" / "agent" / "tool_catalog.json").read_text(encoding="utf-8"))
+    arguments = list(_predicate_arguments(catalog))
+    assert len(arguments) == 2  # cross_filter and geometry_filter
+    for argument in arguments:
+        assert argument["items"]["enum"] == list(PREDICATE_LABELS)
+        assert argument["maxItems"] == len(PREDICATE_LABELS)
+        assert "BBOX = the bounding boxes meet" in argument["description"]
+
+
+def test_the_widget_tool_of_the_agent_takes_every_predicate_of_the_catalog():
+    from core.agent.tool_catalog import CHAT_ONLY, CREATE_WIDGET
+    schema = next(tool for tool in CHAT_ONLY if tool.name == CREATE_WIDGET).input_schema
+    predicates = schema["properties"]["predicates"]
+    assert predicates["items"]["enum"] == list(PREDICATE_LABELS)
+    assert predicates["maxItems"] == len(PREDICATE_LABELS)

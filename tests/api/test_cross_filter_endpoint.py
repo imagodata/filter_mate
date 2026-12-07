@@ -115,6 +115,16 @@ class TestCrossFilter:
             "raster_selection": {"band": 1, "mode": "range", "maximum": 15, "derivative": "slope_percent"}})
         assert response.status_code == 200
 
+    def test_bbox_is_a_predicate_of_the_catalog(self, client_factory, mixed_layers):
+        from filtermate_core.domain.filter_options import PREDICATE_LABELS
+        client = client_factory(layers=mixed_layers + [LayerSummary("V2", "cables", "ogr")])
+        for predicates in (["BBOX"], list(PREDICATE_LABELS)):
+            response = client.post("/filters/cross", json={
+                "source_layer": "batiment", "target_layers": ["cables"], "predicates": predicates})
+            assert response.status_code == 200 and response.json()["filtered"] == ["cables"], predicates
+        described = client.get("/openapi.json").json()["components"]["schemas"]["CrossFilterRequestBody"]
+        assert described["properties"]["predicates"]["description"] == "Any of " + ", ".join(PREDICATE_LABELS)
+
     def test_point_cloud_source_with_criteria(self, client_factory, mixed_layers):
         response = client_factory(layers=mixed_layers).post("/filters/cross", json={
             "source_layer": "lhd", "target_layers": ["batiment", "lhd"], "predicates": ["Disjoint"],

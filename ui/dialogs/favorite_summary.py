@@ -20,20 +20,14 @@ try:  # QLocale is only used for the short date; absent or mocked in unit tests
 except Exception:  # pragma: no cover - qgis not importable at all
     QDate = QLocale = None
 
-# Predicate keys FilterMate stores (core/domain/api_requests.py PREDICATES,
-# ui/controllers/filtering_controller.py). "Within" is accepted as an alias of
-# "Are within" for favorites written by hand or by older versions.
-PREDICATE_LABELS: Dict[str, str] = {
-    "Intersect": "Intersect",
-    "Contain": "Contain",
-    "Disjoint": "Disjoint",
-    "Equal": "Equal",
-    "Touch": "Touch",
-    "Overlap": "Overlap",
-    "Are within": "Within",
-    "Within": "Within",
-    "Cross": "Cross",
-}
+try:
+    from ...core.domain.filter_options import PREDICATE_LABELS as _STORED_KEYS
+except ImportError:  # imported as the top-level ``ui`` package (unit tests)
+    from core.domain.filter_options import PREDICATE_LABELS as _STORED_KEYS
+
+# The predicate keys FilterMate stores are the labels of the catalog, read as they are. One is shown under a
+# shorter name (Within), a key also accepted for favorites written by hand or by older versions.
+PREDICATE_LABELS: Dict[str, str] = {**{key: key for key in _STORED_KEYS}, "Are within": "Within", "Within": "Within"}
 
 _SEP = " · "
 

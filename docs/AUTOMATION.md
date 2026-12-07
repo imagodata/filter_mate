@@ -46,8 +46,8 @@ Shared rules:
 | `filtermate:batch_filter` | one expression on several vector layers (4.8) | `INPUT_LAYERS`, `EXPRESSION` | counts |
 
 Target parameters, shared by the four cross filters: `TARGETS` (any kind), `PREDICATES` (indexes of `Intersect`,
-`Contain`, `Disjoint`, `Equal`, `Touch`, `Overlap`, `Are within`, `Cross`; rasters and point clouds keep the inside, or
-the outside with `Disjoint`), `BUFFER` (source units), `COVERAGE` (minimum share of a polygon target inside the source,
+`Contain`, `Disjoint`, `Equal`, `Touch`, `Overlap`, `Are within`, `Cross`, `BBOX`: the bounding box of the target
+meets the box of one source element; rasters and point clouds keep the inside, or the outside with `Disjoint`), `BUFFER` (source units), `COVERAGE` (minimum share of a polygon target inside the source,
 %), `OPERATOR` (0 replace, 1 AND, 2 OR, 3 AND NOT with the previous filter of each target).
 
 `OUTPUT` lists the target layers handled (not the source, even when its criteria filter it), so a filter chains into

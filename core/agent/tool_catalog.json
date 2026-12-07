@@ -532,8 +532,8 @@
        {
         "enum": [
          "AND",
-         "OR",
-         "AND NOT"
+         "AND NOT",
+         "OR"
         ],
         "type": "string"
        },
@@ -607,7 +607,7 @@
       "default": [
        "Intersect"
       ],
-      "description": "Each tested as `target <predicate> source`, a target kept when any holds: Contain = the target contains the source, Are within = it lies inside, Disjoint = outside",
+      "description": "Each tested as `target <predicate> source`, a target kept when any holds: Contain = the target contains the source, Are within = it lies inside, Disjoint = outside, BBOX = the bounding boxes meet",
       "items": {
        "enum": [
         "Intersect",
@@ -617,11 +617,12 @@
         "Touch",
         "Overlap",
         "Are within",
-        "Cross"
+        "Cross",
+        "BBOX"
        ],
        "type": "string"
       },
-      "maxItems": 8,
+      "maxItems": 9,
       "type": "array"
      },
      "buffer": {
@@ -643,8 +644,8 @@
        {
         "enum": [
          "AND",
-         "OR",
-         "AND NOT"
+         "AND NOT",
+         "OR"
         ],
         "type": "string"
        },
@@ -894,7 +895,7 @@
       "default": [
        "Intersect"
       ],
-      "description": "Each tested as `target <predicate> source`, a target kept when any holds: Contain = the target contains the source, Are within = it lies inside, Disjoint = outside",
+      "description": "Each tested as `target <predicate> source`, a target kept when any holds: Contain = the target contains the source, Are within = it lies inside, Disjoint = outside, BBOX = the bounding boxes meet",
       "items": {
        "enum": [
         "Intersect",
@@ -904,11 +905,12 @@
         "Touch",
         "Overlap",
         "Are within",
-        "Cross"
+        "Cross",
+        "BBOX"
        ],
        "type": "string"
       },
-      "maxItems": 8,
+      "maxItems": 9,
       "type": "array"
      },
      "buffer": {
@@ -930,8 +932,8 @@
        {
         "enum": [
          "AND",
-         "OR",
-         "AND NOT"
+         "AND NOT",
+         "OR"
         ],
         "type": "string"
        },
@@ -1052,8 +1054,8 @@
        {
         "enum": [
          "AND",
-         "OR",
-         "AND NOT"
+         "AND NOT",
+         "OR"
         ],
         "type": "string"
        },

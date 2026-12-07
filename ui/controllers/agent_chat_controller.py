@@ -31,6 +31,7 @@ from ...adapters.agent.plugin_settings import settings_handlers
 from ...adapters.agent.bounded_http import CHAT as CHAT_WAITS, HttpFailure, abort_active, fetch, on_abort, owned_by
 from ...adapters.agent.mcp_connection import McpConnection
 from ...adapters.agent.turn_checkpoint import TurnCheckpoint
+from ...core.domain.filter_options import COMBINE_OPERATORS
 from ...core.domain.history_timeline import KIND_AGENT, card_target, changes_map
 from ...core.agent.chat_setup import (
     BASEMAP_TOOL, COPY_TOOL, ELEVATION_TOOL, IMAGERY_TOOL, OPEN_DATA_TOOL, OSM_TOOL, PLACE_TOOL, POPULATION_TOOL,
@@ -5181,7 +5182,7 @@ class AgentChatController(QObject):
                      "apply_filter": ("layer_name",), "point_cloud_filter": ("layers",), "clear_filters": ("layers",)}
     # The shortest cut of a title among the questions (confirm_many, confirm_each): a longer title loses its end.
     _TITLE_SHOWN = 160
-    _OPERATORS = ("AND", "OR", "AND NOT")
+    _OPERATORS = COMBINE_OPERATORS
 
     def _call_detail(self, call: ToolCallPart) -> str:
         """What a call does beyond its title, on one line, for the question that asks the user about it: what is
