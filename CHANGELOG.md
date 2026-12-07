@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
+  `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
+  that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.
+- `filtermate_api` is reorganised, with no change of behaviour. The accessors are in `filtermate_api/accessors/`
+  (`protocol`, `results`, `errors`, `memory`, `qgis`, `main_thread`) and the REST surface in
+  `filtermate_api/server/` (`factory`, `middleware`, `auth`, `routers/`). **A script that starts the REST API
+  from the Python console changes one import**: `from filter_mate.filtermate_api.accessors.qgis import
+  QGISFilterMateAccessor` (formerly `filtermate_api.qgis_accessor`). `filtermate_api.server` (`create_app`,
+  `app`), `filtermate_api.config` and `filtermate_api/mcp/__main__.py` are where they were. No alias is left at the
+  former paths (`filtermate_api.accessor`, `.qgis_accessor`, `.main_thread`, `.auth`, `.routers`).
+
 - A session of panel editing always ends (audit of 2026-12-07). Done, Escape from anywhere in the dock (a chip of a
   rail and the pencil included), closing or hiding the dock, a change of project and the removal of the edited panel
   end it, the dock thawed even when a widget of the session went with its panel. A layout that cannot be saved in
