@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, Union
 from urllib.parse import urlsplit
 
-from .accessor import (
+from .accessors import (
     FavoriteNameTakenError,
     FavoriteSaveError,
     FavoritesUnavailable,
@@ -28,7 +28,7 @@ from .export_root import (
 )
 from .filter_combine import combined
 from .layer_listing import select_layers, short_filter
-from .main_thread import QGISBusy
+from .accessors.main_thread import QGISBusy
 
 try:
     from ..core.agent.field_rows import field_row

@@ -29,63 +29,65 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from .accessor import (
-    ContourResult,
-    CrossFilterResult,
-    ElevationResult,
-    LocalCopyResult,
-    OsmResult,
-    PopulationResult,
-    Favorite,
+from .errors import (
     FavoriteNameTakenError,
     FavoriteSaveError,
     FavoritesUnavailable,
-    NoActiveFilterError,
-    AlgorithmDescription,
-    ProjectCrs,
-    LayerTreeChange,
-    FieldAdded,
-    JoinAdded,
-    LayerRename,
-    MapThemes,
-    Bookmarks,
-    LayoutExport,
-    LayoutResult,
-    EditResult,
-    LabelsResult,
-    StyleResult,
-    AlgorithmList,
-    AlgorithmRun,
     FilterRejected,
     LayerProtected,
+    NoActiveFilterError,
+)
+from .results import (
+    AddedServiceLayer,
+    AlgorithmDescription,
+    AlgorithmList,
+    AlgorithmRun,
+    Bookmarks,
+    ContourResult,
+    CrossFilterResult,
+    EditResult,
+    ElevationResult,
+    Favorite,
     FeatureSample,
+    FieldAdded,
     FieldValues,
-    IdentifyResult,
-    LayerStatistics,
     FilteredLayer,
     FilterPreview,
     FilterStatus,
     HistoryStep,
+    IdentifyResult,
+    JoinAdded,
+    LabelsResult,
     LayerDetails,
+    LayerRename,
+    LayerStatistics,
     LayerSummary,
-    AddedServiceLayer,
+    LayerTreeChange,
+    LayoutExport,
+    LayoutResult,
+    LocalCopyResult,
     MapContext,
+    MapThemes,
     OpenDataResult,
-    PlacesResult,
     OperationResult,
+    OsmResult,
+    PlacesResult,
+    PopulationResult,
+    ProjectCrs,
     SegmentResult,
-    SimilarResult,
     SelectionResult,
+    SimilarResult,
+    StyleResult,
     ViewState,
 )
 from .main_thread import QGISBusy, run_on_main_thread
 
 try:
-    from ..core.agent.permissions import PROTECTION_UNREADABLE, PermissionPolicy, changes_layers
+    from ...core.agent.permissions import PROTECTION_UNREADABLE, PermissionPolicy, changes_layers
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.permissions import PROTECTION_UNREADABLE, PermissionPolicy, changes_layers
 
-logger = logging.getLogger("filtermate_api.qgis_accessor")
+logger = logging.getLogger("filtermate_api.accessors.qgis")
 
 
 def _plugin_module(name: str):
@@ -95,11 +97,11 @@ def _plugin_module(name: str):
     import); launched by uvicorn it is the top-level ``filtermate_api``.
     """
     import importlib
-    from .plugin_package import plugin_package_names
-    for candidate in (f"..{name}", *[f"{package}.{name}" for package in plugin_package_names()], name):
+    from ..plugin_package import plugin_package_names
+    for candidate in (f"...{name}", *[f"{package}.{name}" for package in plugin_package_names()], name):
         try:
-            if candidate.startswith(".."):
-                if not __package__ or "." not in __package__:
+            if candidate.startswith("..."):
+                if not __package__ or __package__.count(".") < 2:  # no package above filtermate_api
                     continue
                 return importlib.import_module(candidate, __package__)
             return importlib.import_module(candidate)

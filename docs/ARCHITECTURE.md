@@ -83,7 +83,7 @@ Modules that need neither QGIS, Qt nor GDAL moved to `filtermate_core/` in 5.1; 
 ### `processing/` and `filtermate_api/`
 
 - `processing/provider.py`: `FilterMateProcessingProvider` (id `filtermate`). `algorithms/` has the algorithm classes, `models/` the four shipped `.model3` files.
-- `filtermate_api/`: `server.py` (FastAPI app), `routers/` (`filters.py`, `layers.py`, `export.py`, `favorites.py`), `auth.py` (API key), `main_thread.py` (runs QGIS calls on the Qt main thread), `qgis_accessor.py` (bridge to the running plugin), `run_api.py` and `__main__.py` (standalone start). Dependencies are in `requirements-api.txt`.
+- `filtermate_api/`: `accessors/` (the seam to QGIS: `protocol.py`, `results.py`, `errors.py`, `memory.py` for the tests, `qgis.py` the bridge to the running plugin, `main_thread.py` which runs QGIS calls on the Qt main thread), `server/` (the REST surface: `factory.py` with `create_app`, `middleware.py`, `auth.py` for the API key, `routers/`), `agent_tools.py` (the tools of the chat), `mcp/` (the stdio MCP server), `run_api.py` and `__main__.py` (standalone start). The layout and its rules are in [filtermate_api/README.md](../filtermate_api/README.md). Dependencies are in `requirements-api.txt`.
 
 ### `config/`, `resources/`, `i18n/`
 

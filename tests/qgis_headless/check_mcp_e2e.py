@@ -143,7 +143,7 @@ def start_rest_api():
     """The recipe of docs/AUTOMATION.md: create_app on a QGISFilterMateAccessor, uvicorn in a thread."""
     import uvicorn
     from filter_mate.filtermate_api.config import APIConfig
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.filtermate_api.server import create_app
 
     with socket.socket() as sock:
@@ -167,7 +167,7 @@ def start_rest_api():
 # --- worker thread: the MCP client ---------------------------------------------------------------
 
 def on_main(function):
-    from filter_mate.filtermate_api.main_thread import run_on_main_thread
+    from filter_mate.filtermate_api.accessors.main_thread import run_on_main_thread
     return run_on_main_thread(function)
 
 

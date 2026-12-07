@@ -241,7 +241,7 @@ def vector_to_raster():
 
 def pixels_kept_measure(dem, result):
     """2026-11-30 (audit P11): the pixels a raster target keeps reach the model, in pixels, apart from features."""
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     answer = QGISFilterMateAccessor._cross_result(result)
     measure = answer.measures.get('dem') or {}
     size = int(round((info['m']['dem_extent'][2] - info['m']['dem_extent'][0]) / info['m']['pixel']))
@@ -352,7 +352,7 @@ def point_clouds():
 def points_kept_measure(cloud, known):
     """2026-11-30 (audit P11): the points a point cloud target keeps reach the model, in points, apart from features."""
     from filter_mate.adapters.public_api import operations
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     m = info['m']
     xmin, ymin, xmax, ymax = m['dem_extent']
     east = QgsGeometry.fromWkt(f"POLYGON(({m['east_x']} {ymin},{xmax} {ymin},{xmax} {ymax},{m['east_x']} {ymax},"

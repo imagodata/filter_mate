@@ -20,12 +20,12 @@ from fastapi.testclient import TestClient  # noqa: E402
 from core.agent.messages import ToolCallPart  # noqa: E402
 from core.agent.tool_catalog import chat_tools  # noqa: E402
 from core.agent.tool_executor import ToolExecutor  # noqa: E402
-from filtermate_api.accessor import (  # noqa: E402
+from filtermate_api.accessors import (  # noqa: E402
     FilterRejected, InMemoryAccessor, LayerSummary, SegmentResult, SimilarResult,
 )
 from filtermate_api.agent_tools import build_handlers  # noqa: E402
-from filtermate_api.main_thread import QGISBusy  # noqa: E402
-from filtermate_api.qgis_accessor import QGISFilterMateAccessor  # noqa: E402
+from filtermate_api.accessors.main_thread import QGISBusy  # noqa: E402
+from filtermate_api.accessors.qgis import QGISFilterMateAccessor  # noqa: E402
 from filtermate_api.server import create_app  # noqa: E402
 
 ROOF = "POLYGON((0 0,10 0,10 10,0 10,0 0))"
@@ -72,7 +72,7 @@ def qgis_core(monkeypatch):
 @pytest.fixture
 def plugin_modules(monkeypatch):
     """The modules of the plugin the accessor imports, by name; a test fills them."""
-    import filtermate_api.qgis_accessor as qgis_accessor
+    import filtermate_api.accessors.qgis as qgis_accessor
     operations = MagicMock()
     operations.busy_reason.return_value = ""
     operations.editing_reason.return_value = ""
@@ -141,7 +141,7 @@ class TestTheObjectsOfTheDock:
 
 class TestSegmentObjectsThroughTheAccessor:
     def test_delegates_on_the_main_thread_and_types_the_answer(self, plugin_modules, monkeypatch):
-        import filtermate_api.qgis_accessor as qgis_accessor
+        import filtermate_api.accessors.qgis as qgis_accessor
         dispatched = []
         monkeypatch.setattr(qgis_accessor, "run_on_main_thread", lambda fn, *a, **k: dispatched.append(fn) or fn(*a, **k))
         module = plugin_modules["adapters.public_api.drawn_objects"]
@@ -304,7 +304,7 @@ class TestSimilarObjects:
         assert not failed and answer["objects"] == 3 and "appearance" not in answer
 
     def test_the_accessor_reads_the_dock_on_the_main_thread(self, plugin_modules, monkeypatch):
-        import filtermate_api.qgis_accessor as qgis_accessor
+        import filtermate_api.accessors.qgis as qgis_accessor
         dispatched = []
         monkeypatch.setattr(qgis_accessor, "run_on_main_thread", lambda fn, *a, **k: dispatched.append(fn) or fn(*a, **k))
         module = plugin_modules["adapters.public_api.drawn_objects"]

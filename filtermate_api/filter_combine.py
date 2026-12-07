@@ -63,8 +63,8 @@ def _combined(previous: Optional[str], new: str, operator: Optional[str]) -> Tup
 
 def current_filter(accessor, layer_name: str) -> str:
     """The subset string the layer shows now: read on the layer, else what FilterMate applied."""
-    from .accessor import FilterRejected
-    from .main_thread import QGISBusy
+    from .accessors import FilterRejected
+    from .accessors.main_thread import QGISBusy
     try:
         details = accessor.describe_layer(layer_name)
     except (FilterRejected, QGISBusy):

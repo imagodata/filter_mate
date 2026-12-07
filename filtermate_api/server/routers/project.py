@@ -7,14 +7,14 @@ from typing import Any, Dict, List, Literal, Optional, Union
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..accessor import (
+from ...accessors import (
     ContourResult, ElevationResult, LocalCopyResult, OsmResult, PopulationResult,
     AddedServiceLayer, Bookmarks, FieldAdded, FilterRejected, JoinAdded, LayerRename, LayerSummary, LayerTreeChange,
     MapThemes, OpenDataResult, OperationResult, PlacesResult, ProjectCrs, SegmentResult, SelectionResult,
     SimilarResult, ViewState,
 )
-from ..export_root import ExportRootError, resolve_exported_file
-from ..source_gate import open_data_refusal
+from ...export_root import ExportRootError, resolve_exported_file
+from ...source_gate import open_data_refusal
 from .filters import LayerName
 
 router = APIRouter(tags=["project"])

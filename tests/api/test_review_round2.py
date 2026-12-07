@@ -24,7 +24,7 @@ pytest.importorskip("fastapi")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from filtermate_api.accessor import Favorite, InMemoryAccessor, LayerSummary  # noqa: E402
+from filtermate_api.accessors import Favorite, InMemoryAccessor, LayerSummary  # noqa: E402
 from filtermate_api.config import APIConfig, APIConfigError  # noqa: E402
 from filtermate_api.server import create_app  # noqa: E402
 
@@ -130,7 +130,7 @@ class TestHostHeader:
         ("[::1]:8000", "::1"), ("LOCALHOST:65535", "localhost"),
     ])
     def test_only_a_numeric_port_follows_the_host(self, header, expected):
-        from filtermate_api.server import _host_name
+        from filtermate_api.server.middleware import _host_name
         assert _host_name(header) == expected
 
     @pytest.mark.parametrize("host", ["[::1]evil", "127.0.0.1:abc"])

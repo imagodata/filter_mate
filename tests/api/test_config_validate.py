@@ -12,7 +12,7 @@ pytest.importorskip("fastapi")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from filtermate_api.accessor import InMemoryAccessor  # noqa: E402
+from filtermate_api.accessors import InMemoryAccessor  # noqa: E402
 from filtermate_api.config import APIConfig, APIConfigError  # noqa: E402
 from filtermate_api.server import create_app  # noqa: E402
 

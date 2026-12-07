@@ -436,7 +436,7 @@ def s14_raster_selection_replay():
 
 # --- 15. REST API accessor ------------------------------------------------------
 def s15_rest_api_accessor():
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     import types
     accessor = QGISFilterMateAccessor(public_api=types.SimpleNamespace(get_active_filters=lambda: {}), plugin=None)
     kinds = {layer.name: layer.layer_kind for layer in accessor.list_layers()}
@@ -725,7 +725,7 @@ def s20_public_api():
 
 def s21_rest_accessor_v5():
     import types
-    from filter_mate.filtermate_api.qgis_accessor import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     accessor = QGISFilterMateAccessor(public_api=types.SimpleNamespace(get_active_filters=lambda: {}), plugin=None)
     cur_mnt, cur_par, cur_lhd = _layers('mnt', 'parcelle', 'lhd')
     result = accessor.cross_filter('mnt', ['parcelle', 'ghost'], ['Intersect'], coverage_min=50.0,

@@ -11,12 +11,12 @@ import pytest
 from core.agent.messages import ToolCallPart
 from core.agent.tool_catalog import CHAT_ONLY, SETTINGS_TOOLS, SKILL_TOOLS, chat_tools, load_catalog
 from core.agent.tool_executor import ToolExecutor
-from filtermate_api.accessor import (
+from filtermate_api.accessors import (
     CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
     InMemoryAccessor, LayerDetails, LayerSummary, MapContext, OperationResult, PlacesResult,
 )
 from filtermate_api.agent_tools import build_handlers
-from filtermate_api.main_thread import QGISBusy
+from filtermate_api.accessors.main_thread import QGISBusy
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -811,7 +811,7 @@ class TestHandlers:
             assert not result.is_error and seen[-1]["share_values"] is shared  # QGIS is told, which hides the range
 
     def test_the_note_on_a_range_left_out_reaches_the_model(self, tmp_path):
-        from filtermate_api.accessor import StyleResult
+        from filtermate_api.accessors import StyleResult
         accessor = Accessor()
         accessor.set_layer_style = lambda layer, mode, **options: StyleResult(
             layer_name=layer, mode=mode, band=1, note="minimum and maximum are not told")

@@ -12,7 +12,7 @@ from typing import Dict, List
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from ..accessor import (
+from ...accessors import (
     Favorite,
     FavoriteNameTakenError,
     FavoriteSaveError,
