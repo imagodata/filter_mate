@@ -13,6 +13,12 @@ All notable changes to FilterMate will be documented in this file.
   Discard instead of leaving in silence (Ctrl+Shift+E still toggles). The bar follows its page into a panel that
   scrolls, EXPLORING included. Custom panels lose their own edit button and say why Filter waits while they are
   edited.
+- **BBOX** is a spatial predicate everywhere: the FILTERING tab (ninth choice of the list), custom panels, the
+  Python API, Processing (index 8; the eight others keep theirs), REST, MCP and the agent. It keeps a target whose
+  bounding box meets the bounding box of one source element, after its buffer, never the box of all of them
+  together: the index operator `&&` in PostGIS, a selection by rectangles in GeoPackage, SpatiaLite and files. It
+  combines with the other predicates (a target is kept when one of them holds). Every list of predicates, combine
+  operators and buffer types reads one catalog (`filtermate_core/domain/filter_options.py`).
 
 ## [5.1.5] - 2026-12-07
 

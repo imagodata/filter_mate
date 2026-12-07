@@ -457,9 +457,10 @@ class FilterChainOptimizer:
                 filter_geom_ref = f"ST_Buffer({filter_geom_ref}, {filter_buffer}, 'quad_segs=5')"
 
             # Build EXISTS subquery
+            filter_test = sql_predicate_call(predicate, src_geom, filter_geom_ref, 'postgresql')
             exists_clause = f'''EXISTS (
                 SELECT 1 FROM "{filter_schema}"."{filter_table}" f
-                WHERE {sql_predicate_call(predicate, src_geom, filter_geom_ref, 'postgresql')}'''  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata
+                WHERE {filter_test}'''  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata
 
             if filter_condition:
                 exists_clause += f' AND ({filter_condition})'
