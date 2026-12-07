@@ -201,6 +201,18 @@ class TestTaskButtonPressedDuringTask:
         app._unfreeze_canvas_after_task(token, watchdog_task="reset")
         app.dockwidget.pushButton_action_filter.setDown.assert_not_called()
 
+    @pytest.mark.parametrize("next_task", ["native_filter", "unfilter"])
+    def test_superseding_task_releases_the_previous_button(self, next_task):
+        """A filter canceled by a newer task thaws with a stale token: its button is released when superseded."""
+        app, _ = _app_with_cursor()
+        app.dockwidget = MagicMock()
+        first = app._freeze_canvas_for_task("filter")
+        second = app._freeze_canvas_for_task(next_task)
+        app._unfreeze_canvas_after_task(first)  # the canceled filter: stale, a no-op
+        assert app.dockwidget.pushButton_action_filter.setDown.call_args_list[-1].args == (False,)
+        app._unfreeze_canvas_after_task(second)
+        assert app.dockwidget.pushButton_action_filter.setDown.call_args_list[-1].args == (False,)
+
     def test_missing_dockwidget_is_harmless(self):
         app, qapp = _app_with_cursor()
         app.dockwidget = None

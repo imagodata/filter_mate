@@ -6,6 +6,7 @@ FILTERING's Filter, never through the dock's current layer, its combo protection
 composite panels, section 9). The methods are extracted with ast, like the other app tests.
 """
 import ast
+import importlib.util
 import sys
 import types
 from pathlib import Path
@@ -63,7 +64,16 @@ class _Task:
         return self.canceled
 
 
-_STATE = {"api": False, "server": False}
+_STATE = {"api": False, "server": False, "matching": []}
+
+
+def _real_parameters():
+    """adapters/native_filter/parameters.py (standard library only), loaded from its file."""
+    spec = importlib.util.spec_from_file_location(_PKG + "_parameters", _APP.parent / "adapters" / "native_filter"
+                                                  / "parameters.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _extract():
@@ -73,12 +83,13 @@ def _extract():
     assert len(methods) == len(_METHODS)
     tasks = types.ModuleType(_PKG + ".core.tasks")
     tasks.FilterEngineTask = _Task
-    for name in ("", ".core", ".core.filter"):
+    for name in ("", ".core", ".filtermate_core", ".filtermate_core.filter"):
         package = types.ModuleType(_PKG + name)
         package.__path__ = []
         sys.modules.setdefault(_PKG + name, package)
     sys.modules[_PKG + ".core.tasks"] = tasks
-    state = types.ModuleType(_PKG + '.core.filter.server_filter_state')
+    # Where the plugin imports it from since #802 (the alias under core/filter is gone)
+    state = types.ModuleType(_PKG + '.filtermate_core.filter.server_filter_state')
     state.server_filter_pending = lambda: _STATE["server"]
     sys.modules[state.__name__] = state
     manager = MagicMock()
@@ -86,7 +97,9 @@ def _extract():
                  "iface": MagicMock(), "QCoreApplication": MagicMock(), "perf_mark_start": lambda name: None,
                  "show_warning": MagicMock(), "_api_operation_running": lambda: _STATE["api"],
                  "QgsApplication": types.SimpleNamespace(taskManager=lambda: manager), "QgsProject": _Project,
-                 "sip": types.SimpleNamespace(isdeleted=lambda obj: getattr(obj, "deleted", False) is True)}
+                 "sip": types.SimpleNamespace(isdeleted=lambda obj: getattr(obj, "deleted", False) is True),
+                 "features_matching": lambda layer, expression: list(_STATE["matching"]),
+                 "with_features": _real_parameters().with_features}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_APP), "exec"), namespace)
     namespace["manager"] = manager
     return namespace
@@ -101,7 +114,7 @@ def _layer(layer_id, editable=False):
 
 @pytest.fixture
 def app():
-    _STATE.update(api=False, server=False)
+    _STATE.update(api=False, server=False, matching=[])
     namespace = _extract()
     dock = types.SimpleNamespace(_combo_protection_gen=4, _filtering_in_progress=False)
     instance = types.SimpleNamespace(
@@ -150,6 +163,44 @@ def test_entry_in_edit_mode_canceled_launches_nothing(app):
     launched, task = _run(app)
     assert launched is False and task is None
     assert app._handle_edit_mode_before_task.call_args.args[0] == [_Project.layers["roads"]]
+
+
+class _Feature:
+    def __init__(self, fid):
+        self.fid = fid
+
+    def id(self):
+        return self.fid
+
+
+def _edited_source_parameters():
+    parameters = _parameters()
+    parameters["task"].update(features=[_Feature(1), _Feature(2)], feature_fids=[1, 2], expression='"code" IN (1, 2)')
+    return parameters
+
+
+def test_entry_reads_its_choice_again_after_the_edit_dialog(app):
+    """Save or Discard of the edit dialog changes the source: the choice is read again by its expression."""
+    _Project.layers["zones"] = _layer("zones", editable=True)
+    _STATE["matching"] = [_Feature(7)]
+    launched = app.run_native_filter(_edited_source_parameters())
+    task = app.appTasks["native_filter"]
+    assert launched is True
+    assert [feature.id() for feature in task.task_parameters["task"]["features"]] == [7]
+    assert task.task_parameters["task"]["feature_fids"] == [7]
+
+
+def test_entry_edited_source_that_keeps_nothing_launches_nothing(app):
+    _Project.layers["zones"] = _layer("zones", editable=True)
+    launched = app.run_native_filter(_edited_source_parameters())
+    assert launched is False and "native_filter" not in app.appTasks
+    app.manager.addTask.assert_not_called()
+
+
+def test_entry_source_not_edited_keeps_its_features(app):
+    _STATE["matching"] = [_Feature(7)]
+    app.run_native_filter(_edited_source_parameters())
+    assert app.appTasks["native_filter"].task_parameters["task"]["feature_fids"] == [1, 2]
 
 
 def test_entry_launch_leaves_the_dock_alone(app):
@@ -201,6 +252,17 @@ def test_entry_source_removed_meanwhile(app):
     task.taskCompleted.emit()
     assert [outcome["status"] for outcome in outcomes] == ["ignored"]
     app._filter_result_handler.handle_entry_completion.assert_not_called()
+
+
+@pytest.mark.parametrize("signal", ["taskTerminated", "taskCompleted"])
+def test_entry_source_removed_cancels_as_ignored(app, signal):
+    """QGIS cancels a task whose dependent layer is removed: the caller learns its source is gone, not a cancel."""
+    outcomes = []
+    _, task = _run(app, outcomes)
+    _Project.layers = {}
+    task.cancel()
+    getattr(task, signal).emit()
+    assert [outcome["status"] for outcome in outcomes] == ["ignored"]
 
 
 def test_entry_completion_failing_reports_failed(app):

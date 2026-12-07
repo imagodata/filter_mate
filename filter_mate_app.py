@@ -91,7 +91,8 @@ logger = get_app_logger()
 # Provides access to new architecture while maintaining backward compatibility
 HEXAGONAL_AVAILABLE = False
 # The one construction of the parameters of a native filter task (standard library only: never in the way)
-from .adapters.native_filter.parameters import build_filter_task_parameters  # noqa: E402
+from .adapters.native_filter.parameters import build_filter_task_parameters, with_features  # noqa: E402
+from .adapters.native_filter.choice import features_matching  # noqa: E402
 
 try:
     logger.debug("Loading hexagonal services...")
@@ -1475,7 +1476,10 @@ class FilterMateApp:
                 "FilterMate", QCoreApplication.translate(
                     "FilterMateApp", "A FilterMate API operation is running. Wait for it to finish."))
             return False
-        from .core.filter.server_filter_state import server_filter_pending
+        try:
+            from .filtermate_core.filter.server_filter_state import server_filter_pending
+        except ImportError:
+            from filtermate_core.filter.server_filter_state import server_filter_pending
         if server_filter_pending():
             show_warning(QCoreApplication.translate('FilterMateApp', 'A server filter is being prepared. Wait for it to finish before starting another operation.'))
             return False
@@ -1488,6 +1492,14 @@ class FilterMateApp:
         edit_layers = self._edit_mode_layers(source_layer, target_ids)
         if edit_layers and not self._handle_edit_mode_before_task(edit_layers, 'filter'):
             return False
+        expression = task_parameters["task"].get("expression")
+        if expression and any(layer is source_layer for layer in edit_layers):
+            # Save or Discard of the edit dialog changed the source: the features read before are stale
+            features = features_matching(source_layer, expression)
+            if not features:
+                logger.info("run_native_filter: the choice keeps nothing once the edits are saved or discarded")
+                return False
+            task_parameters = dict(task_parameters, task=with_features(task_parameters["task"], features))
         targets = [layer for layer in (QgsProject.instance().mapLayer(layer_id) for layer_id in target_ids)
                    if layer is not None]
         if self._backend_registry is not None:
@@ -1524,11 +1536,11 @@ class FilterMateApp:
             canceled = task.isCanceled()
         except RuntimeError:  # task deleted meanwhile
             canceled = True
-        layer = None if canceled else self._layer_in_project(source_layer)
-        if canceled or generation != getattr(self, '_native_filter_gen', None) \
-                or getattr(self, '_removing_all_layers', False):
+        layer = self._layer_in_project(source_layer)
+        if getattr(self, '_removing_all_layers', False) or (
+                layer is not None and (canceled or generation != getattr(self, '_native_filter_gen', None))):
             outcome["status"] = "canceled"
-        elif layer is None:
+        elif layer is None:  # QGIS cancels a task whose dependent layer is removed
             logger.info("Native filter: source layer removed meanwhile, results ignored")
             outcome["status"] = "ignored"
         else:
@@ -1548,8 +1560,12 @@ class FilterMateApp:
             canceled = task.isCanceled()
         except RuntimeError:
             canceled = True
+        status = "canceled" if canceled else "failed"
+        if canceled and not getattr(self, '_removing_all_layers', False) \
+                and QgsProject.instance().mapLayer(source_id) is None:
+            status = "ignored"  # QGIS canceled it: its source (a dependent layer) was removed
         self._report_native_filter(on_finished, {
-            "status": "canceled" if canceled else "failed", "source_layer_id": source_id, "feature_count": None,
+            "status": status, "source_layer_id": source_id, "feature_count": None,
             "refused": list(task_parameters.get('_apply_failures') or []), "task_parameters": task_parameters})
 
     @staticmethod
@@ -1882,6 +1898,10 @@ class FilterMateApp:
                 self._busy_cursor_token = token
             except Exception as exc:
                 logger.debug(f"Busy cursor skipped for {task_name}: {exc}")
+            # The superseded task thaws with a stale token (a no-op): its button is released here.
+            previous_task = getattr(self, '_busy_task_name', None)
+            if previous_task is not None and previous_task != task_name:
+                self._set_task_button_down(previous_task, False)
             self._set_task_button_down(task_name, True)
             app_ref = weakref.ref(self)  # the timer must not keep the app alive after unload
             QTimer.singleShot(

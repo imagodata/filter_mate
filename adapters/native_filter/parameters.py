@@ -104,6 +104,12 @@ def task_section(
     return section
 
 
+def with_features(section: Mapping, features: Sequence) -> Dict[str, Any]:
+    """A copy of a ``task`` section with other source features (the choice read again)."""
+    features = _deduplicated(features)
+    return dict(section, features=features, feature_fids=_feature_ids(features))
+
+
 def build_filter_task_parameters(
     layer_entry: Mapping,
     task: Dict[str, Any],
