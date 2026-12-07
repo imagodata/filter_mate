@@ -39,6 +39,8 @@ def _load():
             package = types.ModuleType(_PKG + name)
             package.__path__ = [str(path)]
             sys.modules[_PKG + name] = package
+        # imported by the dialog when it is built, after the stubs are gone: load it while they stand
+        importlib.import_module(f"{_PKG}.adapters.agent.cloud_account")
         return (app, importlib.import_module(f"{_PKG}.ui.widgets.agent_panel"),
                 importlib.import_module(f"{_PKG}.adapters.agent.settings"),
                 importlib.import_module(f"{_PKG}.core.agent.memory"))

@@ -4,6 +4,20 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+## [5.1.5] - 2026-12-07
+
+- Custom panels: create project panels from the rail's **+** (a title, FILTERING-style rows, EXPLORING-style groups or a copy, an icon picked as a picture) with range, values, spatial-list, statistic and chart widgets. They share the dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and work with AGENT turned off; the agent can create and fill them too.
+- Panel editing: the layout button and Ctrl+Shift+E edit the panel in use. Rows, rail buttons and EXPLORING tools move by drag handles, context menus or Alt+Up/Down; the order of the EXPLORING tools is kept per layer kind and per project, and commands of More tools can be pinned. Discard asks before losing changes; scripts, Processing, REST, MCP and the agent wait while a panel is edited.
+- EXPLORING: five tools plus More by default; one control for rectangle selection and selection sync, and Multiple stays active when the selection shrinks.
+- Unfilter chooses its layers when the target is not obvious: none filtered greys it, one is cleared at once, several open a bubble (last agent request, all, or ticked layers). The agent asks which layers before a vague unfilter.
+- Code cards: scripts and models the agent writes are shown in a card with **Install in the toolbox**, **Save as…** and **Copy**; every run of a script the agent wrote is asked, in every mode.
+- Agent: contextual suggestions with *Other ideas* and *Guide me step by step*; every change of settings, enabling a source included, is asked with its values; the map zooms on the place of the first layer added; data tools take `area`; a service filter is validated over the work area.
+- Dictation: system dictation, or a local Whisper downloaded only on consent and run in a separate process.
+- FilterMate Cloud (optional): an account tab with browser sign-in (cancellable), plan, usage and private library; an expired session says so, and a request the service may have charged is not sent twice. A compact profile for Claude Haiku.
+- Fixes: a layer removed while it is saved no longer stops the other layers of the batch; agent tools called before being offered run at once.
+
+Detailed entries:
+
 - The optional FilterMate Cloud account tab opens registration and sign-in in the browser, keeps the personal
   session in QGIS authentication storage and links to profile and billing management. The account shows the
   current plan, remaining usage, recent calls and the private library of favorites and recipes.
@@ -185,6 +199,36 @@ All notable changes to FilterMate will be documented in this file.
   - AGENT keeps its first place in the top rail after a change of project or of layout: it joins the rail after
     the saved order is read, and was sent to the end with the tabs of a project.
   `tests/qgis_headless/check_layout_session.py` holds it in QGIS LTR and latest.
+- Unfilter chooses its layers when the target is not obvious. With FILTERING open and its target filtered,
+  nothing changes. Otherwise no filtered layer greys the button ("No active filter"), one is cleared at once, and
+  several open a bubble on the button: the last agent request, all filtered layers, one box per layer and *Unfilter
+  the selection*. A right click always opens the bubble. Filters written by hand in QGIS are listed with the others,
+  derived rasters, point clouds and vector tiles count, and Unfilter stays visible when FILTERING is disabled.
+  The agent lists the filtered layers and asks which ones before a vague unfilter; "all" or named layers act at once.
+- Agent code cards. `show_code` checks a script or a Processing model without running it, then the chat shows it in a
+  card: coloured code folded beyond 20 lines, **Install in the toolbox** (asked first, default No; a file of the same
+  name asks before being replaced), **Save as…** (refused inside the QGIS profile, asks before overwriting) and
+  **Copy**. Once installed, the card shows its toolbox group and name and the agent learns it at the next request.
+  Code blocks of an answer get Copy and Save as…, never Install. Every `run_algorithm` of a script the agent wrote,
+  or of a model holding one, is asked each time in every mode (Act and Auto included), and refused in Answer; the REST
+  route `POST /processing/run` refuses it. A check that fails counts as an agent script.
+- Agent: when several layers are added for a place, the map zooms on that place after the first one (when the view
+  does not already show it), so the next ones are seen arriving. Only a place that was named or chosen in the panel,
+  never the project or the view; nothing moves when `zoom_to` is off or asked.
+- Agent suggestions follow the map, recent requests and their outcomes, project notes, memory and enabled sources;
+  ideas already shown are left out. The card adds *Other ideas* and *Guide me step by step*: a guided request explains
+  the goal, offers choices and does only the first step. Suggestions of an earlier conversation and clicks on removed
+  layers are refused.
+- Agent configuration: when a task needs a disabled source, the agent proposes to enable it through a confirmation
+  card; every change of settings, appearance included and in Auto, is asked with its actual values. Keys and provider
+  consent stay manual. The Sources tab selects or deselects a category or a service type from its context menu.
+- Microphone: system dictation, or a local Whisper whose engine and multilingual model are downloaded only after
+  consent, run in a separate Python process and can be cancelled. The text goes into the editable draft.
+- EXPLORING: one control for the native rectangle selection and the vector selection sync; the other shapes stay in
+  More tools. Multiple stays active when a synchronised selection shrinks to one feature.
+- FilterMate Cloud: a browser sign-in can be cancelled from the Account tab, leaving the existing account in place.
+- Saving layers: a layer removed while it is being saved no longer stops the other layers of the batch with a critical
+  error; a cancelled task publishes no partial result.
 
 ## [5.1.4] - 2026-11-30
 
