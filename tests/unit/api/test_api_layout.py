@@ -34,6 +34,11 @@ def _name(path):
     return path.relative_to(API).as_posix()
 
 
+def test_the_package_is_read():
+    """A wrong path would leave every test below without a case, hence green."""
+    assert len(MODULES) > 20 and API / "accessors" / "qgis.py" in MODULES
+
+
 @pytest.mark.parametrize("path", [path for path in MODULES if _name(path) != "run_api.py"
                                   and not _name(path).startswith("server/")], ids=_name)
 def test_fastapi_stays_in_the_rest_surface(path):
@@ -41,8 +46,8 @@ def test_fastapi_stays_in_the_rest_surface(path):
     assert not found, "%s imports %s: only server/ and run_api.py may" % (_name(path), ", ".join(found))
 
 
-def _relative_targets(path):
-    """Where each relative import of ``path`` leads, as parts from the root of the package."""
+def _targets(path):
+    """Where each import of ``path`` inside the package leads, as parts from the root of the package."""
     package = list(path.relative_to(API).parts[:-1])
     for node in ast.walk(_tree(path)):
         if isinstance(node, ast.ImportFrom) and node.level:
@@ -52,12 +57,18 @@ def _relative_targets(path):
             module = (node.module or "").split(".") if node.module else []
             for alias in node.names:
                 yield base + module + [alias.name]
+        elif isinstance(node, (ast.ImportFrom, ast.Import)):  # by its full name, as mcp/__main__.py does
+            names = [alias.name for alias in node.names]
+            dotted = [node.module + "." + name for name in names] if isinstance(node, ast.ImportFrom) else names
+            for parts in (name.split(".") for name in dotted):
+                if "filtermate_api" in parts[:-1]:
+                    yield parts[parts.index("filtermate_api") + 1:]
 
 
 @pytest.mark.parametrize("path", [path for path in MODULES if not _name(path).startswith("server/")], ids=_name)
 def test_only_the_rest_surface_imports_server(path):
     """``server/`` holds FastAPI: a module that imports from it needs FastAPI too."""
-    found = sorted({".".join(target) for target in _relative_targets(path) if target[0] == "server"})
+    found = sorted({".".join(target) for target in _targets(path) if target[0] == "server"})
     assert not found, "%s imports %s" % (_name(path), ", ".join(found))
 
 
@@ -77,11 +88,22 @@ def test_every_relative_import_leads_to_a_module(path):
     assert not missing, "%s: %s" % (_name(path), ", ".join(missing))
 
 
+def _only_for_types(node):
+    """``if TYPE_CHECKING:``, which never runs."""
+    test = node.test if isinstance(node, ast.If) else None
+    return getattr(test, "id", getattr(test, "attr", None)) == "TYPE_CHECKING"
+
+
 @pytest.mark.parametrize("path", MODULES, ids=_name)
-def test_no_module_needs_qgis_to_be_imported(path):
-    """At the top of a module, QGIS and Qt are only tried (``accessors/main_thread.py``): the tests load the package."""
-    plain = [node for node in _tree(path).body if not isinstance(node, (ast.Try, ast.FunctionDef, ast.AsyncFunctionDef,
-                                                                       ast.ClassDef))]
+def test_no_module_imports_qgis_at_its_top(path):
+    """At the top of a module, QGIS and Qt are only tried (``accessors/main_thread.py``).
+
+    It does not make every module importable without QGIS: ``agent_tools.py`` and ``accessors/qgis.py`` take
+    rules from the ``core`` package of the plugin, which imports ``qgis.core`` (the tests give it a stand-in).
+    """
+    plain = [node for node in _tree(path).body
+             if not isinstance(node, (ast.Try, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+             and not _only_for_types(node)]
     found = sorted({root for root, _ in _imports(plain) if root in HOST})
     assert not found, "%s imports %s at its top" % (_name(path), ", ".join(found))
 
@@ -89,5 +111,9 @@ def test_no_module_needs_qgis_to_be_imported(path):
 @pytest.mark.parametrize("former", ["accessor.py", "qgis_accessor.py", "main_thread.py", "auth.py", "server.py",
                                     "routers"])
 def test_no_alias_at_the_former_paths(former):
-    """Decided on 2026-12-07: a moved module leaves nothing behind, the imports follow."""
-    assert not (API / former).exists()
+    """Decided on 2026-12-07: a moved module leaves nothing behind, the imports follow.
+
+    A folder of ``__pycache__`` alone is not an alias: git leaves it where ``routers/`` was.
+    """
+    left = API / former
+    assert not left.is_file() and not sorted(left.rglob("*.py"))
