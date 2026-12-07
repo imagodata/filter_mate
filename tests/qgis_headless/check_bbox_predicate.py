@@ -309,8 +309,22 @@ def dock_steps(label, source, target):
 
     def pick():
         layer(target).setSubsetString('')
-        dock().comboBox_filtering_current_layer.setLayer(layer(source))
-        return settled(3.0, lambda: dock().current_layer is not None and dock().current_layer.name() == source)
+        combo = dock().comboBox_filtering_current_layer
+        combo.setLayer(layer(source))
+        asked = {'at': time.time()}
+
+        def picked():
+            # Just after the dock opens it may put back the layer it opened on (seen on 2026-12-07: the first pick
+            # of the run undone, every step after it waited for its timeout): pick again, as a user would.
+            current = dock().current_layer
+            if current is not None and current.name() == source:
+                return True
+            if time.time() - asked['at'] > 3.0:
+                combo.setLayer(layer(target))
+                combo.setLayer(layer(source))
+                asked['at'] = time.time()
+            return False
+        return settled(3.0, picked)
 
     steps = [pick]
     for number, (title, predicates, buffer, wanted, chosen) in enumerate(CASES):
