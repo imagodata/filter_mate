@@ -12,10 +12,10 @@ import math
 from dataclasses import dataclass
 from typing import Any, Callable, Collection, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
+from ..domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS
+
 EXPRESSIONS = ("single_selection_expression", "multiple_selection_expression", "custom_selection_expression")
 GROUPBOXES = ("single_selection", "multiple_selection", "custom_selection")
-COMBINE_OPERATORS = ("AND", "AND NOT", "OR")
-BUFFER_TYPES = ("Round", "Flat", "Square")
 STYLE_FORMATS = ("QML", "SLD")
 MAX_BUFFER = 1_000_000  # the bounds of the buffer spin box of the panel, in metres
 MAX_SEGMENTS = 100

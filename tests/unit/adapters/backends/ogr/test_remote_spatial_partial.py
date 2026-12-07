@@ -486,3 +486,79 @@ def test_a_layer_cut_by_extent_is_marked_so(extent):
     extent.cut_by_extent.clear()
     _apply(extent, _keys(10), None, None)
     assert extent.cut_by_extent == []  # an exact list is no cut by extent
+
+
+# ---------------------------------------------------------------------------
+# BBOX (2026-12-07): the box of a target read from the service meets the box of ONE source element.
+# It was refused as an invalid geometry (no such test of the union).
+# ---------------------------------------------------------------------------
+
+class _Box:
+    def __init__(self, *box):
+        self.box = box
+
+    def intersects(self, other):
+        a, b = self.box, other.box
+        return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+class _Read:
+    """A feature read from the service, known by its box."""
+
+    def __init__(self, *box):
+        self._box = _Box(*box)
+
+    def hasGeometry(self):
+        return True
+
+    def geometry(self):
+        return self
+
+    def isNull(self):
+        return False
+
+    def isEmpty(self):
+        return False
+
+    def isGeosValid(self):
+        return True
+
+    def constGet(self):
+        return self
+
+    def boundingBox(self):
+        return self._box
+
+
+def test_bbox_keeps_what_meets_the_box_of_one_source_element(remote, monkeypatch):
+    seen = {}
+
+    def materialize(target, rect, server, matches, limits, feedback):
+        seen["matches"] = matches
+        return Outcome(keys=(7,), complete=True, fetched=3, reason="")
+
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.remote_materializer"], "materialize", materialize)
+    queued = []
+    builder = _Builder(queued)
+    asked = []
+    builder._source_boxes = lambda source, buffer_value, buffer_expression: (
+        asked.append((buffer_value, buffer_expression)) or [_Box(0, 0, 1, 1), _Box(10, 0, 11, 1)])
+    crs = object()
+    layer = SimpleNamespace(crs=lambda: crs, subsetString=lambda: "", id=lambda: "target", name=lambda: "communes",
+                            source=lambda: "typename='a:b' url='https://example.org/wfs'")
+    assert executor.apply_remote_spatial_filter(
+        builder, layer, SimpleNamespace(crs=lambda: crs), ["bbox"], 2.0, None, False, None, None) is True
+    assert queued == ['"id" IN (7)']
+    assert asked == [(2.0, None)]  # the boxes of the buffered elements
+    assert seen["matches"](_Read(0.8, 0.8, 2, 2)) is True      # meets the box of the first element
+    assert seen["matches"](_Read(5, 0, 6, 1)) is False         # between the elements: the box of their union only
+
+
+def test_the_legacy_selection_refuses_bbox_instead_of_running_an_intersect(remote, monkeypatch):
+    """select-by-location has no test of the boxes: the legacy entry point used to fall back to code 0."""
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.source_capability_probe"], "capability_for_layer",
+                        lambda layer: None)
+    context = SimpleNamespace(current_predicates={"BBOX": "BBOX", "ST_Intersects": "ST_Intersects"},
+                              ogr_source_geom=object())
+    with pytest.raises(ValueError, match="BBOX"):
+        executor.execute_ogr_spatial_selection(object(), object(), "", context)

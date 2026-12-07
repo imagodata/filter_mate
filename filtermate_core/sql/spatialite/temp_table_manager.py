@@ -659,13 +659,15 @@ class SpatialiteTempTableManager(MaterializedViewPort):
             Name of created temp table
         """
         source_filter = f"AND {source_where}" if source_where else ""
+        from ...domain.filter_options import sql_predicate_call
+        test = sql_predicate_call(predicate, f't."{target_geom}"', f's."{source_geom}"', 'spatialite')
 
         query = f"""
             SELECT DISTINCT t."{target_pk}", t."{target_geom}"
             FROM "{target_table}" t
             WHERE EXISTS (
                 SELECT 1 FROM "{source_table}" s
-                WHERE {predicate}(t."{target_geom}", s."{source_geom}")
+                WHERE {test}
                 {source_filter}
             )
         """  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata

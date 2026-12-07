@@ -1597,6 +1597,16 @@ def test_widget_edit_retains_bounds_and_order_when_only_its_title_changes(host, 
     assert saved["low"] == 3 and saved["high"] == 8 and saved["on"] is False
 
 
+def test_widget_editor_offers_the_predicates_of_the_catalog(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    monkeypatch.setattr(editor_module, "QgsVectorLayer", object)
+    editor = editor_module.WidgetEditor(project=types.SimpleNamespace(mapLayers=lambda: {}))
+    names = [editor.predicates.item(n).data(QtCore.Qt.ItemDataRole.UserRole) for n in range(editor.predicates.count())]
+    assert names == ["Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within", "Cross", "BBOX"]
+    assert [editor.predicates.item(n).text() for n in range(editor.predicates.count())] == names
+    editor.close()
+
+
 def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices(monkeypatch):
     editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
 

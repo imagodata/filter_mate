@@ -425,7 +425,7 @@ CHAT_ONLY = (
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "centroid_targets": {"type": "array", "maxItems": 50,
                                  "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
-            "predicates": {"type": "array", "minItems": 1, "maxItems": 8,
+            "predicates": {"type": "array", "minItems": 1, "maxItems": len(PREDICATES),
                            "items": {"type": "string", "enum": list(PREDICATES)}},
             "buffer": {"type": "number", "minimum": 0, "maximum": 1000000},
             "position": {"type": "integer", "minimum": 0, "maximum": 11},

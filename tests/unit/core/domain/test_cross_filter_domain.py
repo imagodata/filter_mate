@@ -430,3 +430,12 @@ class TestHistoryTrimming:
         assert history.oldest(holds).description == "2"
         assert history.drop_oldest(holds).operation.description == "2"
         assert history.drop_oldest(holds) is None and history.can_undo("a")
+
+
+def test_bbox_is_tested_by_bounding_boxes():
+    assert predicate_methods(["BBOX"]) == ["boundingBoxIntersects"]
+
+
+def test_bbox_keeps_the_inside_of_a_coverage_and_with_disjoint_all_of_it():
+    assert coverage_side_for_predicates(["BBOX"]) is CoverageSide.INSIDE
+    assert coverage_side_for_predicates(["BBOX", "Disjoint"]) is CoverageSide.ALL

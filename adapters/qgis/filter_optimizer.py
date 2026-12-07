@@ -627,7 +627,8 @@ class SpatialiteQueryBuilder:
             where_clauses.append(bbox_filter.strip())
 
         # Exact spatial predicate
-        spatial_filter = f'{spatial_predicate}("{geom_column}", {geom_expr})'
+        from ...core.domain.filter_options import sql_predicate_call
+        spatial_filter = sql_predicate_call(spatial_predicate, f'"{geom_column}"', geom_expr, 'spatialite')
         where_clauses.append(spatial_filter)
 
         where_clause = " AND ".join(where_clauses)

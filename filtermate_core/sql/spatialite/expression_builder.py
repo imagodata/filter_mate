@@ -40,6 +40,7 @@ import time
 from typing import Dict, Optional, Any, Tuple
 from urllib.request import pathname2url
 
+from ...domain.filter_options import BBOX, sql_predicate_call
 from ...domain.layer_facts import name_of, provider_key_of, source_of
 from ...domain.wkt_bounds import wkt_bounds
 from ...ports.geometric_filter_port import GeometricFilterPort
@@ -338,6 +339,13 @@ class SpatialiteSqlBuilder(GeometricFilterPort):
             self.log_warning("   → Falling back to OGR backend for native QGIS expression evaluation")
             return USE_OGR_FALLBACK
 
+        # BBOX tests the box of ONE source element. The source is inlined here as one dissolved
+        # WKT, whose box is the box of the union (and of what lies between its elements): the OGR
+        # backend reads the source element by element.
+        if any(enabled and str(name).upper() == BBOX for name, enabled in predicates.items()):
+            self.log_info("BBOX is tested element by element - handing the layer to the OGR backend (exact)")
+            return USE_OGR_FALLBACK
+
         # Extract layer properties
         geom_field = self._detect_geometry_column(layer_props)
         layer = layer_props.get("layer")
@@ -474,7 +482,7 @@ class SpatialiteSqlBuilder(GeometricFilterPort):
             # Build expression. 2026-11-12: "= 1": SpatiaLite answers -1 for a
             # NULL geometry, true in SQLite (the features without geometry were
             # kept, or not when the R-tree prefilter dropped them first).
-            expr = f"{predicate_func}({geom_expr}, {source_geom_sql}) = 1"
+            expr = f"{sql_predicate_call(predicate_func, geom_expr, source_geom_sql, 'spatialite')} = 1"
             predicate_expressions.append(expr)
 
         # Combine predicates

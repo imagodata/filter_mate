@@ -324,14 +324,14 @@ def build_postgis_predicates(
         # CRITICAL FIX: Use subquery with EXISTS to avoid "missing FROM-clause"
         # setSubsetString cannot reference other tables directly, need subquery
         # DDL: identifiers from QGIS layer metadata (trusted), used in setSubsetString
+        from ....core.domain.filter_options import sql_predicate_call
         postgis_sub_expression_array.append(
             'EXISTS (SELECT 1 FROM "{source_schema}"."{source_table}" '  # nosec B608
-            'AS __source WHERE {predicate}({distant_geom},{source_geom}))'.format(
+            'AS __source WHERE {test})'.format(
                 source_schema=source_schema,
                 source_table=source_table,
-                predicate=postgis_predicate,
-                distant_geom=current_geom_expr,
-                source_geom='__source."{}"'.format(source_geom)
+                test=sql_predicate_call(
+                    postgis_predicate, current_geom_expr, '__source."{}"'.format(source_geom), 'postgresql'),
             )
         )
 

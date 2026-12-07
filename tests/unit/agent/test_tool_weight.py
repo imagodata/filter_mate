@@ -4,6 +4,8 @@
 The weight of a tool is ``json.dumps({"name", "description", "input_schema"})`` of the form the providers send
 (``core/agent/tool_schema.for_model``). cross_filter and set_layer_style keep a larger bound: without any description
 their schemas alone weigh 1,687 and 1,464 characters (two nested objects of settings, eighteen arguments).
+cross_filter weighs 3,526 since 2026-12-07: BBOX, its ninth predicate, and its words (39 characters); its bound
+is set just above.
 
 load_skill has its own bound since 2026-11-29: its description is the list of the skills, a name and a few words
 each, and its schema names them again. Twenty-two skills with every tool offered: 2,890 on main that day (2,000
@@ -25,7 +27,7 @@ pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[3]
 MAX_TOOL = 2000
-LARGER = {"cross_filter": 3500, "set_layer_style": 3200, "load_skill": 2650}
+LARGER = {"cross_filter": 3530, "set_layer_style": 3200, "load_skill": 2650}
 
 
 def weight_of(tool) -> int:

@@ -57,6 +57,7 @@ from enum import Enum, auto
 
 from ..log import get_logger
 from ..constants import DEFAULT_TEMP_SCHEMA
+from ..domain.filter_options import sql_predicate_call
 
 logger = get_logger(__name__)
 
@@ -705,7 +706,7 @@ class CombinedQueryOptimizer:
     WHERE EXISTS (
         SELECT 1
         FROM "{mv_schema}"."{src_mv_name}" AS __src
-        WHERE {spatial_predicate}(mv."geom", __src.geom_buffered)
+        WHERE {sql_predicate_call(spatial_predicate, 'mv."geom"', '__src.geom_buffered', 'postgresql')}
     )
 )'''  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata
             logger.info(f"🔧 v2.9.0: Will create source MV '{mv_schema}.{src_mv_name}' for {fid_count} FIDs with pre-computed buffer")
@@ -722,7 +723,7 @@ class CombinedQueryOptimizer:
             FROM "{source_schema}"."{source_table}"
             WHERE "{fid_column}" IN ({fid_list_str})
         ) AS __src
-        WHERE {spatial_predicate}(mv."geom", __src.geom_buffered)
+        WHERE {sql_predicate_call(spatial_predicate, 'mv."geom"', '__src.geom_buffered', 'postgresql')}
     )
 )'''  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata
 

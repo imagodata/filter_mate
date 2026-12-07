@@ -21,11 +21,12 @@ from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 from .cross_filter import COMBINE_OPERATORS, PREDICATE_METHODS
+from .filter_options import PREDICATE_LABELS
 from .point_cloud_filter_criteria import AttributeRange, PointCloudFilterCriteria
 from .raster_filter_criteria import RasterDerivative, RasterSelection, RasterSelectionMode
 
-# Predicate labels of the FILTERING tab, in the order of the Processing enum.
-PREDICATES: Tuple[str, ...] = ("Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within", "Cross")
+# Predicate labels of the FILTERING tab, in the order of the Processing enum (BBOX last): the catalog's.
+PREDICATES: Tuple[str, ...] = PREDICATE_LABELS
 
 # Combine operators in the order of the Processing enum (None = replace).
 OPERATORS: Tuple[Optional[str], ...] = (None, "AND", "OR", "AND NOT")

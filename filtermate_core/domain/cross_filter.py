@@ -20,6 +20,7 @@ from enum import Enum
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from .layer_kind import LayerKind
+from .filter_options import COMBINE_OPERATORS as _COMBINE_OPERATORS, PREDICATES as _CATALOG
 
 # UI labels of comboBox_filtering_geometric_predicates (filtering_controller.py)
 # mapped to the QgsGeometry / QgsGeometryEngine method that tests
@@ -29,27 +30,13 @@ from .layer_kind import LayerKind
 # one selected feature of a vector source (Disjoint: disjoint from all); a
 # raster or point cloud source is a single geometry, the selected area.
 PREDICATE_METHODS = {
-    "Intersect": "intersects",
-    "Contain": "contains",
-    "Disjoint": "disjoint",
-    "Equal": "equals",
-    "Touch": "touches",
-    "Overlap": "overlaps",
-    "Are within": "within",
-    "Cross": "crosses",
-    # Lower-case aliases accepted by the vector engine.
-    "intersects": "intersects",
-    "contains": "contains",
-    "disjoint": "disjoint",
-    "equals": "equals",
-    "touches": "touches",
-    "overlaps": "overlaps",
-    "within": "within",
-    "crosses": "crosses",
+    name: item.geometry_method
+    for item in _CATALOG if item.listed
+    for name in (item.label, *item.aliases)
 }
 
 DEFAULT_PREDICATE_METHOD = "intersects"
-COMBINE_OPERATORS = ("AND", "AND NOT", "OR")
+COMBINE_OPERATORS = _COMBINE_OPERATORS
 
 
 class CoverageSide(Enum):

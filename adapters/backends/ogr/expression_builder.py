@@ -302,9 +302,15 @@ except ImportError:
     QgsProcessingFeedback = object  # Fallback for type hints
 
 try:
+    from ....filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
     from ....filtermate_core.domain.layer_facts import provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
     from filtermate_core.domain.layer_facts import provider_key_of
+
+# BBOX as apply_filter() names the predicates (lower case, no "st_"): the box of the target meets
+# the box of ONE source element, after its buffer.
+BOX_NAME = BBOX.lower()
 
 
 class CancellableFeedback(QgsProcessingFeedback if _HAS_PROCESSING_FEEDBACK else object):
@@ -402,23 +408,16 @@ class OGRExpressionBuilder(GeometricFilterPort):
         builder.apply_filter(layer, expr)
     """
 
-    # QGIS predicate codes for selectbylocation
+    # QGIS predicate codes for selectbylocation, from the catalog (core/domain/filter_options.py).
+    # 2026-10-16: Covers / CoveredBy were missing and fell back to code 0 (Intersects).
+    # select-by-location has no covers predicate: on its per-feature fallback only, Contains /
+    # Within APPROXIMATE them (a boundary contact counts for Covers, not for Contains). The
+    # union path (_select_against_union) tests them exactly. BBOX has no code: it is selected by
+    # the rectangle of each source element (_select_by_boxes).
     PREDICATE_CODES = {
-        'intersects': 0,
-        'contains': 1,
-        'disjoint': 2,
-        'equals': 3,
-        'touches': 4,
-        'overlaps': 5,
-        'within': 6,
-        'crosses': 7,
-        # 2026-10-16: were missing, so Covers / CoveredBy fell back to code 0
-        # (Intersects). select-by-location has no covers predicate: on its
-        # per-feature fallback only, Contains / Within APPROXIMATE them (a
-        # boundary contact counts for Covers, not for Contains). The union
-        # path (_select_against_union) tests them exactly.
-        'covers': 1,
-        'coveredby': 6,
+        name.lower(): item.qgis_code
+        for item in PREDICATES if item.qgis_code is not None
+        for name in (item.aliases or (item.label,))
     }
 
     def __init__(self, task_params: Dict[str, Any]):
@@ -643,10 +642,21 @@ class OGRExpressionBuilder(GeometricFilterPort):
             self.log_info(f"  - Source: {source_layer.name()} ({source_layer.featureCount()} features)")
 
             target = self._unfiltered_target(layer, old_subset, combine_operator)
-            source_union = self._source_geometry(source_layer, buffer_value, buffer_expression)
+            # BBOX: by the rectangle of each source element, never against their union.
+            box_ids = None
+            if BOX_NAME in names:
+                names = [name for name in names if name != BOX_NAME]
+                box_ids = self._select_by_boxes(target, source_layer, buffer_value, buffer_expression, use_centroids)
+                if box_ids is None:
+                    return False
+            source_union = self._source_geometry(source_layer, buffer_value, buffer_expression) if names else None
             complement = False
-            if source_union is not None:
-                if names == ['disjoint']:
+            if not names:
+                selected_ids = box_ids  # BBOX alone: no union, no exact predicate
+            elif source_union is not None:
+                # Disjoint alone is written as the complement of what intersects; with BBOX the
+                # disjoint targets are listed, BBOX keeping targets the union meets.
+                if names == ['disjoint'] and box_ids is None:
                     complement = True
                     selected_ids = self._select_against_union(target, source_union, source_layer.crs(), ['intersects'],
                                                               use_centroids)
@@ -682,6 +692,8 @@ class OGRExpressionBuilder(GeometricFilterPort):
                 selected_ids = self._select_feature_by_feature(target, source_layer, names)
                 if selected_ids is None:
                     return False
+            if names and box_ids is not None:
+                selected_ids = list(dict.fromkeys([*selected_ids, *box_ids]))
             self.log_info(f"  - {'Intersecting' if complement else 'Selected'}: {len(selected_ids)} features")
 
             refusal = self._key_list_refusal(layer, len(selected_ids))
@@ -1266,6 +1278,113 @@ class OGRExpressionBuilder(GeometricFilterPort):
         self.log_info(f"  - Source dissolved: {len(geometries)} features → 1 (union semantics)")
         cache[key] = union
         return union
+
+    def _source_boxes(self, layer: 'QgsVectorLayer', buffer_value=None, buffer_expression=None) -> Optional[list]:
+        """The bounding box of each source feature after its buffer, in the CRS of ``layer`` (BBOX).
+
+        Each feature is buffered on its own, with the settings of :meth:`_source_geometry`; a feature the
+        buffer erases has no box. Computed once per task, source and buffer. None (``last_error`` set) when
+        the buffer expression cannot be applied.
+        """
+        from qgis.core import QgsFeatureRequest
+
+        params = self.task_params if isinstance(self.task_params, dict) else {}
+        segments = int(params.get('buffer_segments', 5) or 5)
+        cap = str(params.get('buffer_endcap_style', 'round')).lower()
+        dynamic = bool(buffer_expression and str(buffer_expression).strip())
+        distance = 0.0 if dynamic else float(buffer_value or 0.0)
+        cache = self._task_cache('ogr_source_boxes')
+        key = (layer.id(), distance, str(buffer_expression or '').strip(), segments, cap)
+        if key in cache:
+            return cache[key]
+        source = layer
+        if dynamic:
+            source = self._apply_buffer_expression_to_layer(layer, buffer_expression)
+            if source is None:
+                self.last_error = f"Failed to apply dynamic buffer expression: {str(buffer_expression)[:80]}"
+                self.log_error(self.last_error)
+                return None
+        boxes = []
+        for feature in source.getFeatures(QgsFeatureRequest().setNoAttributes()):
+            if not feature.hasGeometry():
+                continue
+            geometry = feature.geometry()
+            if distance and not geometry.isEmpty():
+                geometry = self._buffer_geometry(geometry, distance, segments, cap)
+            if geometry is not None and not geometry.isEmpty():
+                boxes.append(geometry.boundingBox())
+        cache[key] = boxes
+        return boxes
+
+    def _bounds_filter(self, layer, source_layer, window) -> Optional[str]:
+        """The expression keeping the features of ``layer`` whose box meets ``window``, given in the source CRS.
+
+        QGIS evaluates a filter expression in the CRS of the layer, before the features are brought to the
+        destination CRS of the request: the window is brought there first, as QGIS brings a filter rectangle.
+        None when it cannot be: every feature is then read (their boxes are tested afterwards in any case).
+        """
+        from qgis.core import QgsCoordinateTransform
+
+        try:
+            if layer.crs() != source_layer.crs():
+                transform = QgsCoordinateTransform(source_layer.crs(), layer.crs(), self._transform_context())
+                transform.setBallparkTransformsAreAppropriate(True)
+                window = transform.transformBoundingBox(window)
+        except Exception as error:  # QgsCsException: no rectangle of the target is known to cover the window
+            self.log_debug(f"BBOX: the window of the source cannot be brought to the CRS of the target: {error}")
+            return None
+        return box_expression(window.xMinimum(), window.yMinimum(), window.xMaximum(), window.yMaximum())
+
+    def _select_by_boxes(self, layer, source_layer, buffer_value=None, buffer_expression=None,
+                         use_centroids: bool = False) -> Optional[list]:
+        """Ids of the ``layer`` features whose bounding box meets the box of ONE source feature (BBOX).
+
+        The boxes of the source features (:meth:`_source_boxes`) are indexed and the target is read once,
+        in the source CRS, on the window they cover together; the box of a target is then tested against
+        each source box it may meet. With ``use_centroids`` the target is its point on surface, as for
+        the other predicates. Returns None (``last_error`` set) when cancelled or without boxes to read.
+
+        2026-12-07: the window is a rectangle filter only where the provider compares boxes. OGR (GeoPackage,
+        Shapefile, GeoJSON...) gives a rectangle the features whose SHAPE meets it, so a target whose box alone
+        met a source box was never read; there the bounds of the features are compared (:meth:`_bounds_filter`),
+        which reads the whole file (1.5 s for 400,000 features of a GeoPackage, QGIS 3.44).
+        """
+        from qgis.core import QgsFeatureRequest, QgsRectangle, QgsSpatialIndex
+
+        boxes = self._source_boxes(source_layer, buffer_value, buffer_expression)
+        if boxes is None:
+            return None
+        if not boxes:
+            return []  # no source feature left (an erosion ate them all): no box to meet
+        index = QgsSpatialIndex()
+        window = QgsRectangle(boxes[0])
+        for number, box in enumerate(boxes):
+            index.addFeature(number, box)
+            window.combineExtentWith(box)
+        request = QgsFeatureRequest().setNoAttributes()
+        request.setDestinationCrs(source_layer.crs(), self._transform_context())
+        if reads_rectangles_by_box(provider_key_of(layer)):
+            request.setFilterRect(window)
+        else:
+            bounds = self._bounds_filter(layer, source_layer, window)
+            if bounds:
+                request.setFilterExpression(bounds)
+        selected = []
+        for position, feature in enumerate(layer.getFeatures(request)):
+            if position % 1000 == 0 and self._feedback is not None and self._feedback.isCanceled():
+                self.last_error = "OGR selection cancelled"
+                return None
+            if not feature.hasGeometry():
+                continue
+            geometry = feature.geometry()
+            if use_centroids:
+                geometry = geometry.pointOnSurface()
+                if geometry.isNull():
+                    continue
+            box = geometry.boundingBox()
+            if any(boxes[number].intersects(box) for number in index.intersects(box)):
+                selected.append(feature.id())
+        return selected
 
     @staticmethod
     def _highest_dimension(geometry):

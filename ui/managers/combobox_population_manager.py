@@ -24,12 +24,21 @@ from typing import TYPE_CHECKING
 
 from qgis.PyQt.QtCore import QCoreApplication
 
+from ...core.domain.filter_options import BUFFER_TYPES, PREDICATE_LABELS
 from ...infrastructure.signal_utils import SignalBlocker
 
 if TYPE_CHECKING:
     from filter_mate_dockwidget import FilterMateDockWidget
 
 logger = logging.getLogger(__name__)
+
+
+def _catalog_labels(labels) -> list:
+    """The labels of the catalog of the filter options, as a combo shows them when the controller gives no list.
+
+    Their context has no translation on purpose: a label is the key the filter and saved favorites are read by.
+    """
+    return [QCoreApplication.translate("ComboboxPopulationManager", label) for label in labels]
 
 
 def _is_coverage_layer(layer) -> bool:
@@ -79,17 +88,7 @@ class ComboboxPopulationManager:
                 dw._controller_integration.delegate_filtering_get_available_predicates()
                 if dw._controller_integration else None
             )
-            _tr = QCoreApplication.translate
-            dw.predicates = predicates or [
-                _tr("ComboboxPopulationManager", "Intersect"),
-                _tr("ComboboxPopulationManager", "Contain"),
-                _tr("ComboboxPopulationManager", "Disjoint"),
-                _tr("ComboboxPopulationManager", "Equal"),
-                _tr("ComboboxPopulationManager", "Touch"),
-                _tr("ComboboxPopulationManager", "Overlap"),
-                _tr("ComboboxPopulationManager", "Are within"),
-                _tr("ComboboxPopulationManager", "Cross"),
-            ]
+            dw.predicates = predicates or _catalog_labels(PREDICATE_LABELS)
             logger.info(
                 f"filtering_populate_predicates: predicates={dw.predicates}"
             )
@@ -130,17 +129,7 @@ class ComboboxPopulationManager:
             try:
                 w = dw.comboBox_filtering_geometric_predicates
                 w.clear()
-                _tr = QCoreApplication.translate
-                w.addItems([
-                    _tr("ComboboxPopulationManager", "Intersect"),
-                    _tr("ComboboxPopulationManager", "Contain"),
-                    _tr("ComboboxPopulationManager", "Disjoint"),
-                    _tr("ComboboxPopulationManager", "Equal"),
-                    _tr("ComboboxPopulationManager", "Touch"),
-                    _tr("ComboboxPopulationManager", "Overlap"),
-                    _tr("ComboboxPopulationManager", "Are within"),
-                    _tr("ComboboxPopulationManager", "Cross"),
-                ])
+                w.addItems(_catalog_labels(PREDICATE_LABELS))
                 logger.info(f"Fallback succeeded, widget count: {w.count()}")
             except Exception as e2:
                 logger.error(f"Fallback also failed: {e2}", exc_info=True)
@@ -154,12 +143,7 @@ class ComboboxPopulationManager:
         )
         w = dw.widgets["FILTERING"]["BUFFER_TYPE"]["WIDGET"]
         w.clear()
-        _tr = QCoreApplication.translate
-        w.addItems(buffer_types or [
-            _tr("ComboboxPopulationManager", "Round"),
-            _tr("ComboboxPopulationManager", "Flat"),
-            _tr("ComboboxPopulationManager", "Square"),
-        ])
+        w.addItems(buffer_types or _catalog_labels(BUFFER_TYPES))
         if not w.currentText():
             w.setCurrentIndex(0)
 

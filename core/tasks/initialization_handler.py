@@ -22,6 +22,10 @@ import os
 from qgis.core import QgsGeometry
 
 from ...infrastructure.logging import setup_logger
+try:
+    from ...filtermate_core.domain.filter_options import BBOX, native_processing_codes
+except ImportError:  # the core imported as a top-level package (tests, standalone)
+    from filtermate_core.domain.filter_options import BBOX, native_processing_codes
 from ...config.config import ENV_VARS
 
 # Setup logger
@@ -349,19 +353,9 @@ class InitializationHandler:
             "FilterMate", QgisLevel.Info
         )
 
-        # Mapping SQL function -> QGIS predicate code (for OGR/processing)
-        sql_to_qgis_code = {
-            'ST_Intersects': 0,
-            'ST_Contains': 1,
-            'ST_Disjoint': 2,
-            'ST_Equals': 3,
-            'ST_Touches': 4,
-            'ST_Overlaps': 5,
-            'ST_Within': 6,
-            'ST_Crosses': 7,
-            'ST_Covers': 1,     # maps to Contains
-            'ST_CoveredBy': 6,  # maps to Within
-        }
+        # Native name -> code of native:selectbylocation (OGR / Processing); BBOX has none: the
+        # OGR backend selects it by the rectangle of each source element.
+        sql_to_qgis_code = native_processing_codes()
 
         current_predicates = {}
         numeric_predicates = {}
@@ -377,7 +371,7 @@ class InitializationHandler:
                 if qgis_code is not None:
                     numeric_predicates[qgis_code] = func_name
                     logger.debug(f"   Mapped: {key} -> {func_name} -> QGIS code {qgis_code}")
-                else:
+                elif func_name != BBOX:
                     logger.warning(f"   No QGIS code for: {key} -> {func_name}")
             else:
                 logger.warning(f"   Unknown predicate key: {key}")

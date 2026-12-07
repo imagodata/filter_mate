@@ -80,9 +80,16 @@ def test_legacy_values():
 
 
 def test_real_predicate_keys_have_labels():
-    for key in ("Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap",
-                "Are within", "Cross"):
+    from filtermate_core.domain.filter_options import PREDICATE_LABELS
+    assert "BBOX" in PREDICATE_LABELS
+    for key in PREDICATE_LABELS:
         assert key in fs.PREDICATE_LABELS
+
+
+def test_a_favorite_with_bbox_reads_as_the_panel_names_it():
+    fav = _full()
+    fav.spatial_config = {"geometric_predicates": ["BBOX", "Are within"]}
+    assert dict(fs.summary_rows(fav, tr))["Spatial"] == "BBOX, Within"
 
 
 def test_use_text():

@@ -17,6 +17,8 @@ pytest.importorskip("mcp")
 
 from mcp import StdioServerParameters  # noqa: E402
 
+from filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS  # noqa: E402
+
 from .mcp_session import McpSession, _env, is_error, text_of, wire  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -89,9 +91,9 @@ def test_input_schemas_follow_the_rest_models(mcp):
     assert set(cross["required"]) == {"source_layer", "target_layers"}
     assert set(cross["properties"]) == {
         "source_layer", "target_layers", "predicates", "buffer", "coverage_min", "operator", "selected_only",
-        "raster_selection", "point_cloud_criteria", "filter_source"}
+        "raster_selection", "point_cloud_criteria", "filter_source", "centroid_targets"}
     dumped = json.dumps(cross)
-    for predicate in ("Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within", "Cross"):
+    for predicate in PREDICATE_LABELS:
         assert predicate in dumped
     for derivative in ("slope_degrees", "slope_percent", "aspect", "hillshade", "roughness"):
         assert derivative in dumped
@@ -100,6 +102,22 @@ def test_input_schemas_follow_the_rest_models(mcp):
     export = tools["export_layers"]["inputSchema"]["properties"]
     assert "COPC" in json.dumps(export["point_cloud_format"]) and "FlatGeobuf" in json.dumps(export["vector_format"])
     assert tools["apply_favorite"]["inputSchema"]["required"] == ["favorite_id"]
+
+
+def test_rest_and_mcp_accept_bbox(mcp, fake_api):
+    """The predicates of both tools are the labels of the catalog, BBOX after the eight of the Processing enum."""
+    tools = {tool["name"]: tool for tool in map(wire, mcp.run(mcp.session.list_tools()).tools)}
+    for name in ("cross_filter", "geometry_filter"):
+        predicates = tools[name]["inputSchema"]["properties"]["predicates"]
+        assert predicates["items"]["enum"] == list(PREDICATE_LABELS), name
+        assert predicates["items"]["enum"][8] == "BBOX" and predicates["maxItems"] == len(PREDICATE_LABELS), name
+        assert "BBOX = the bounding boxes meet" in predicates["description"], name
+        assert tools[name]["inputSchema"]["properties"]["operator"]["anyOf"][0]["enum"] == list(COMBINE_OPERATORS)
+    fake_api.respond("POST", "/filters/cross", {"filtered": ["parcelle"], "failed": {}, "skipped": {}})
+    result = mcp.call("cross_filter", {"source_layer": "communes", "target_layers": ["parcelle"],
+                                       "predicates": list(PREDICATE_LABELS)})
+    assert not is_error(result)
+    assert last(fake_api)["body"]["predicates"] == list(PREDICATE_LABELS)
 
 
 # --- tools: method, path, body, key --------------------------------------------------
@@ -164,7 +182,7 @@ def test_cross_filter_vector_defaults(mcp, fake_api):
     assert (request["method"], request["path"]) == ("POST", "/filters/cross")
     assert request["body"] == {
         "source_layer": "communes", "target_layers": ["parcelle"], "predicates": ["Intersect"], "buffer": 0.0,
-        "coverage_min": 0.0, "selected_only": True, "filter_source": False}
+        "coverage_min": 0.0, "selected_only": True, "filter_source": False, "centroid_targets": []}
 
 
 def test_cross_filter_raster_and_point_cloud_sources(mcp, fake_api):

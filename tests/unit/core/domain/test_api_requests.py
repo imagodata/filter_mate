@@ -51,9 +51,9 @@ class TestOperatorsAndPredicates:
         assert normalize_predicates("Disjoint") == ("Disjoint",)
         assert normalize_predicates(["intersects", "within", "Intersect"]) == ("Intersect", "Are within")
         assert normalize_predicates([2, 0]) == ("Disjoint", "Intersect")
-        assert len(PREDICATES) == 8
+        assert len(PREDICATES) == 9 and PREDICATES[-1] == "BBOX"
 
-    @pytest.mark.parametrize("value", [["Near"], [8], ["touch me"]])
+    @pytest.mark.parametrize("value", [["Near"], [9], ["touch me"]])
     def test_predicates_reject(self, value):
         with pytest.raises(ValueError):
             normalize_predicates(value)
@@ -266,3 +266,8 @@ class TestRasterSegments:
     def test_round_trip_with_the_saved_selection(self):
         selection = raster_selection_from_values(segments=[self.SQUARE])
         assert raster_selection_from_dict({"segments": list(selection.to_dict()["segments"])}) == selection
+
+
+def test_bbox_is_a_predicate_of_the_api():
+    assert normalize_predicates(["bbox", 8, "BBOX"]) == ("BBOX",)
+    assert normalize_predicates([0, 6]) == ("Intersect", "Are within")

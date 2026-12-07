@@ -11,6 +11,7 @@ from enum import Enum
 import logging
 
 from qgis.PyQt.QtCore import QTimer
+from ...core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS, PREDICATE_LABELS
 from .base_controller import BaseController
 from .mixins.layer_selection_mixin import LayerSelectionMixin
 
@@ -1307,34 +1308,35 @@ class FilteringController(BaseController, LayerSelectionMixin):
         """
         Get list of available geometric predicates for UI population.
 
-        v3.1 STORY-2.4: Centralized predicate list.
+        The labels of the catalog (``filtermate_core.domain.filter_options``), in its order: the eight of the
+        Processing enum, then BBOX.
 
         Returns:
             List of predicate display names for combobox
         """
-        return ["Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are within", "Cross"]
+        return list(PREDICATE_LABELS)
 
     def get_available_buffer_types(self) -> List[str]:
         """
         Get list of available buffer end cap types for UI population.
 
-        v3.1 STORY-2.4: Centralized buffer type list.
+        The end cap styles of the catalog (``filtermate_core.domain.filter_options``).
 
         Returns:
             List of buffer type display names for combobox
         """
-        return ["Round", "Flat", "Square"]
+        return list(BUFFER_TYPES)
 
     def get_available_combine_operators(self) -> List[str]:
         """
         Get list of available combine operators for UI population.
 
-        v3.1 STORY-2.4: Centralized operator list.
+        The operators of the catalog (``filtermate_core.domain.filter_options``).
 
         Returns:
             List of operator display names for combobox
         """
-        return ["AND", "AND NOT", "OR"]
+        return list(COMBINE_OPERATORS)
 
     # === Multi-Step Filter Detection ===
 

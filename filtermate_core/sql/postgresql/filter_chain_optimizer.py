@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from ..identifiers import sanitize_sql_identifier
+from ...domain.filter_options import sql_predicate_call
 from ...constants import DEFAULT_TEMP_SCHEMA
 
 logger = logging.getLogger('FilterMate.Backend.PostgreSQL.FilterChainOptimizer')
@@ -319,9 +320,10 @@ class FilterChainOptimizer:
             source_geom = f"ST_Buffer({source_geom}, {context.buffer_value}, 'quad_segs=5')"
 
         # Build optimized EXISTS
+        test = sql_predicate_call(predicate, f'"{distant_table}"."{distant_geom_column}"', source_geom, 'postgresql')
         expression = f'''EXISTS (
     SELECT 1 FROM "{self.MV_SCHEMA}"."{mv_name}" AS __source
-    WHERE {predicate}("{distant_table}"."{distant_geom_column}", {source_geom})
+    WHERE {test}
 )'''  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata
 
         return expression
@@ -455,9 +457,10 @@ class FilterChainOptimizer:
                 filter_geom_ref = f"ST_Buffer({filter_geom_ref}, {filter_buffer}, 'quad_segs=5')"
 
             # Build EXISTS subquery
+            filter_test = sql_predicate_call(predicate, src_geom, filter_geom_ref, 'postgresql')
             exists_clause = f'''EXISTS (
                 SELECT 1 FROM "{filter_schema}"."{filter_table}" f
-                WHERE {predicate}({src_geom}, {filter_geom_ref})'''  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata
+                WHERE {filter_test}'''  # nosec B608 - identifiers quoted, values are numeric ids or SQL fragments FilterMate built from QGIS layer metadata
 
             if filter_condition:
                 exists_clause += f' AND ({filter_condition})'
@@ -502,7 +505,8 @@ WITH DATA
                 src_geom = f"ST_Buffer({src_geom}, {filter_buffer}, 'quad_segs=5')"
 
             # Build EXISTS
-            exists_sql = f'''EXISTS (SELECT 1 FROM "{filter_schema}"."{filter_table}" AS __source WHERE {predicate}("{distant_table}"."{distant_geom_column}", {src_geom})'''  # nosec B608
+            test = sql_predicate_call(predicate, f'"{distant_table}"."{distant_geom_column}"', src_geom, 'postgresql')
+            exists_sql = f'''EXISTS (SELECT 1 FROM "{filter_schema}"."{filter_table}" AS __source WHERE {test}'''  # nosec B608
 
             if filter_condition:
                 exists_sql += f' AND ({filter_condition})'

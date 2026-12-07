@@ -263,3 +263,11 @@ def test_a_cross_filter_with_centroid_targets_does_not_show_different_settings_i
     answer = handler(dict(CROSS, centroid_targets=["Batiments"]))
     assert answer["filtered"] == ["Batiments"] and "shown_in_panel" not in answer
     assert accessor.followed == []
+
+
+def test_the_operators_and_buffer_types_are_those_of_the_catalog():
+    from core.agent import panel_options
+    from core.domain import filter_options
+    assert panel_options.COMBINE_OPERATORS is filter_options.COMBINE_OPERATORS
+    assert panel_options.BUFFER_TYPES is filter_options.BUFFER_TYPES
+    assert PREDICATES is filter_options.PREDICATE_LABELS and PREDICATES[8] == "BBOX"

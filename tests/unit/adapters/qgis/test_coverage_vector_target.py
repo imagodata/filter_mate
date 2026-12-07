@@ -2,6 +2,7 @@
 """FilterMate 5 vector targets: the features a previous subset hides, memory layers, per-feature predicates."""
 import importlib.util
 import pathlib
+import re
 import sys
 import types
 from unittest.mock import MagicMock
@@ -140,14 +141,63 @@ class FakeVectorLayer:
         raise AssertionError(f"the fake cannot read {subset!r}")
 
 
+class FakeRequest:
+    """QgsFeatureRequest: the rectangle or the expression a read is restricted by."""
+
+    def __init__(self):
+        self.rect = self.expression = None
+
+    def setFilterRect(self, rect):
+        self.rect = rect
+        return self
+
+    def setFilterExpression(self, expression):
+        self.expression = expression
+        return self
+
+    def setNoAttributes(self):
+        return self
+
+    def setSubsetOfAttributes(self, *args):
+        return self
+
+
+BOUNDS = re.compile(r"^x_min\(\$geometry\) <= (\S+) AND x_max\(\$geometry\) >= (\S+) "
+                    r"AND y_min\(\$geometry\) <= (\S+) AND y_max\(\$geometry\) >= (\S+)$")
+
+
 class FakeFeatureSource:
-    """QgsVectorLayerFeatureSource: the features visible when it is created."""
+    """QgsVectorLayerFeatureSource: the features visible when it is created, read as their provider reads them.
+
+    OGR gives a rectangle the features whose SHAPE meets it (GDAL: seen in QGIS 3.44 on GeoPackage, Shapefile,
+    GeoJSON, FlatGeobuf and SQLite); the other providers of these tests compare boxes. A filter on the bounds is
+    evaluated as QGIS evaluates it.
+    """
+
+    REQUESTS = []
 
     def __init__(self, layer):
         self._features = layer.visible()
+        self._provider = layer.providerType()
+
+    def _given(self, geometry, request):
+        window = getattr(request, 'rect', None)
+        if isinstance(window, fk.FakeRectangle):
+            if self._provider == 'ogr':
+                if not geometry._g.Intersects(fk.FakeGeometry.fromRect(window)._g):
+                    return False
+            elif not geometry.boundingBox().intersects(window):
+                return False
+        expression = getattr(request, 'expression', None)
+        if expression:
+            xmax, xmin, ymax, ymin = (float(value) for value in BOUNDS.match(expression).groups())
+            return geometry.boundingBox().intersects(fk.FakeRectangle(xmin, ymin, xmax, ymax))
+        return True
 
     def getFeatures(self, request=None):
-        return [FakeFeature(fid, fk.FakeGeometry(g)) for fid, g in sorted(self._features.items())]
+        FakeFeatureSource.REQUESTS.append(request)
+        features = [FakeFeature(fid, fk.FakeGeometry(g)) for fid, g in sorted(self._features.items())]
+        return [feature for feature in features if self._given(feature.geometry(), request)]
 
 
 @pytest.fixture
@@ -155,6 +205,8 @@ def engine(monkeypatch):
     fk.install(monkeypatch, appliers, geometry_tools, source_jobs, task_module)
     monkeypatch.setattr(appliers, 'QgsVectorLayer', FakeVectorLayer)
     monkeypatch.setattr(appliers, 'QgsVectorLayerFeatureSource', FakeFeatureSource)
+    monkeypatch.setattr(appliers, 'QgsFeatureRequest', FakeRequest)
+    FakeFeatureSource.REQUESTS.clear()
     monkeypatch.setattr(appliers, 'Qgis', types.SimpleNamespace(
         GeometryType=types.SimpleNamespace(Point=0, Line=1, Polygon=2)))
     FakeVectorLayer.DATA.clear()
@@ -174,12 +226,16 @@ def _request(*predicates, operator=None, buffer=0.0):
                                      buffer_value=buffer, other_layers_combine_operator=operator)
 
 
-def _kept(job):
+def _kept_ids(job):
     expression = job._expression
     if expression == '1 = 0':
         return []
     inside = expression[expression.index('(') + 1:expression.rindex(')')]
-    return sorted(ZONES[int(v)][0] for v in inside.split(','))
+    return [int(v) for v in inside.split(',')]
+
+
+def _kept(job):
+    return sorted(ZONES[fid][0] for fid in _kept_ids(job))
 
 
 def _run(job, source_geometry, request):
@@ -356,6 +412,77 @@ class TestPredicatesPerSourceFeature:
         """A negative buffer erasing each building, not their union: Contain keeps nothing (no silent union test)."""
         block = [(710, 410, 720, 420), (720, 410, 730, 420), (710, 420, 720, 430), (720, 420, 730, 430)]
         assert _task_kept(('Contain',), buffer=-6.0, buildings=block) == []
+
+
+# BBOX: two source squares far apart, and targets around the first one.
+BOX_SOURCE = [(0, 0, 1, 1), (10, 0, 11, 1)]
+BOX_TARGETS = {
+    1: ('triangle', 'POLYGON((0.8 2,2 2,2 0.8,0.8 2))'),  # its box meets the box of the first square, its shape does not
+    2: ('touching_square', 'POLYGON((1 0,2 0,2 1,1 1,1 0))'),  # shares a side of the first square
+    3: ('between', 'POLYGON((5 0,6 0,6 1,5 1,5 0))'),  # between the squares: in the box of their union only
+    # In the corner of the box of the first square buffered by 2, outside the rounded buffer itself (2.26 away).
+    4: ('near_square', 'POLYGON((2.6 -1.9,2.9 -1.9,2.9 -1.6,2.6 -1.6,2.6 -1.9))'),
+}
+
+
+def _box_kept(predicates, buffer=0.0, squares=BOX_SOURCE, provider='ogr'):
+    """Vector source (the squares) -> the targets around them, through the task as the API runs it."""
+    source = source_jobs.VectorSourceJob(FakeSourceLayer(), [FakeFeature(i, _box(*b)) for i, b in enumerate(squares)])
+    features = {fid: fk.FakeGeometry.fromWkt(wkt) for fid, (_, wkt) in BOX_TARGETS.items()}
+    job = appliers.VectorTargetJob(FakeVectorLayer('/data/around.gpkg|layername=around', name='around',
+                                                   provider=provider, features=features), None)
+    task = task_module.CrossFilterTask('t', _request(*predicates, buffer=buffer), source, [job])
+    task.isCanceled = lambda: False
+    assert task.run(), task.error
+    assert job.outcome.success, job.outcome.message
+    return {BOX_TARGETS[fid][0] for fid in _kept_ids(job)}
+
+
+class TestBoxPredicate:
+    """BBOX: the box of the target meets the box of ONE source element, as ``&&`` does row by row in PostGIS."""
+
+    def test_bbox_keeps_a_target_whose_box_meets_one_element(self, engine):
+        assert _box_kept(('BBOX',)) == {'triangle', 'touching_square'}
+        assert _box_kept(('Intersect',)) == {'touching_square'}
+
+    def test_bbox_never_uses_the_box_of_the_union(self, engine):
+        assert 'between' not in _box_kept(('BBOX',))
+
+    def test_bbox_or_another_predicate_keeps_a_target_when_either_holds(self, engine):
+        assert _box_kept(('BBOX', 'Disjoint')) == {'triangle', 'touching_square', 'between', 'near_square'}
+
+    def test_bbox_uses_the_box_of_the_buffered_element(self, engine):
+        assert 'near_square' in _box_kept(('BBOX',), buffer=2.0)
+        assert 'near_square' not in _box_kept(('BBOX',))
+        assert 'near_square' not in _box_kept(('Intersect',), buffer=2.0)
+
+    def test_bbox_with_one_source_element(self, engine):
+        """One element: no parts, the box is the one of the source geometry itself.
+
+        The target is then read on the box of that element, which the triangle does not enter: a GeoPackage or a
+        Shapefile, read by rectangle, lost it (2026-12-07, final review).
+        """
+        assert _box_kept(('BBOX',), squares=BOX_SOURCE[:1]) == {'triangle', 'touching_square'}
+
+    def test_bbox_reads_a_file_by_the_bounds_of_its_features(self, engine):
+        _box_kept(('BBOX',), squares=BOX_SOURCE[:1])
+        request = FakeFeatureSource.REQUESTS[-1]
+        assert request.rect is None
+        assert request.expression == ("x_min($geometry) <= 1.0 AND x_max($geometry) >= 0.0 "
+                                      "AND y_min($geometry) <= 1.0 AND y_max($geometry) >= 0.0")
+
+    @pytest.mark.parametrize('provider', ['memory', 'postgres', 'spatialite'])
+    def test_bbox_reads_a_provider_that_compares_boxes_by_rectangle(self, engine, provider):
+        kept = _box_kept(('BBOX',), squares=BOX_SOURCE[:1], provider=provider)
+        assert kept == {'triangle', 'touching_square'}
+        request = FakeFeatureSource.REQUESTS[-1]
+        assert request.rect == fk.FakeRectangle(0, 0, 1, 1) and request.expression is None
+
+    def test_another_predicate_still_reads_a_file_by_rectangle(self, engine):
+        """What Intersect keeps meets the source itself, so the rectangle (and the index of the file) is enough."""
+        assert _box_kept(('Intersect',), squares=BOX_SOURCE[:1]) == {'touching_square'}
+        request = FakeFeatureSource.REQUESTS[-1]
+        assert request.rect == fk.FakeRectangle(0, 0, 1, 1) and request.expression is None
 
 
 class _KeyField:
