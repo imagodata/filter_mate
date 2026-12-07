@@ -19,12 +19,22 @@ import pytest
 _APP = Path(__file__).resolve().parents[2] / "filter_mate_app.py"
 
 
+def _parameters():
+    """adapters/native_filter/parameters.py (standard library only), loaded from its file."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("fm_task_config_parameters", _APP.parent / "adapters" / "native_filter" / "parameters.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _get_task_parameters():
     tree = ast.parse(_APP.read_text(encoding="utf-8"))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
     method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "get_task_parameters")
     namespace = {"logger": logging.getLogger("test"), "is_layer_source_available": lambda layer: True,
-                 "_get_option_value": lambda value, default: default}
+                 "_get_option_value": lambda value, default: default,
+                 "build_filter_task_parameters": _parameters().build_filter_task_parameters}
     exec(compile(ast.Module(body=[method], type_ignores=[]), str(_APP), "exec"), namespace)
     return namespace["get_task_parameters"]
 

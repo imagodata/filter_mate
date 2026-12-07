@@ -514,3 +514,45 @@ class TestForcedBackendOverride:
         )
         assert params.provider_type == PROVIDER_OGR
         assert params.forced_backend is False
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-07: the targets of a filter built without the dock (native entry, design of the composite panels)
+# ---------------------------------------------------------------------------
+
+
+class TestLayersToFilterWithoutWriting:
+    def _builder(self, monkeypatch, project_layers, **config):
+        monkeypatch.setattr(_FCB, "is_layer_source_available", lambda layer: True)
+        project = MagicMock()
+        project.mapLayer.side_effect = lambda layer_id: _make_layer(layer_id=layer_id)
+        return _FCB.LayerFilterBuilder(project_layers, project, _FCB.LayerFilterConfig(log_diagnostics=False, **config))
+
+    @staticmethod
+    def _project_layers():
+        target_infos = {"layer_name": "t", "layer_id": "t", "layer_provider_type": PROVIDER_OGR,
+                        "layer_geometry_field": "geom", "layer_schema": ""}  # no primary_key_name
+        return {"s": {"infos": {}, "filtering": {"layers_to_filter": ["t"]}},
+                "t": {"infos": target_infos, "filtering": {}},
+                "t2": {"infos": dict(target_infos, layer_name="t2", layer_id="t2", primary_key_name="fid"),
+                       "filtering": {}}}
+
+    def test_targets_auto_filled_in_a_copy_only(self, monkeypatch):
+        project_layers = self._project_layers()
+        builder = self._builder(monkeypatch, project_layers, update_project_layers=False)
+        monkeypatch.setattr(builder, "_detect_primary_key", lambda layer: "fid")
+        [info] = builder.build_layers_to_filter(_make_layer(layer_id="s"))
+        assert info["primary_key_name"] == "fid"
+        assert "primary_key_name" not in project_layers["t"]["infos"]
+
+    def test_targets_auto_filled_back_by_default(self, monkeypatch):
+        project_layers = self._project_layers()
+        builder = self._builder(monkeypatch, project_layers)
+        monkeypatch.setattr(builder, "_detect_primary_key", lambda layer: "fid")
+        builder.build_layers_to_filter(_make_layer(layer_id="s"))
+        assert project_layers["t"]["infos"]["primary_key_name"] == "fid"
+
+    def test_targets_from_given_ids(self, monkeypatch):
+        builder = self._builder(monkeypatch, self._project_layers())
+        layers = builder.build_layers_to_filter(_make_layer(layer_id="s"), layer_ids=["t2"])
+        assert [info["layer_id"] for info in layers] == ["t2"]

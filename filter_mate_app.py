@@ -90,6 +90,9 @@ logger = get_app_logger()
 # v3.0: Hexagonal architecture services bridge
 # Provides access to new architecture while maintaining backward compatibility
 HEXAGONAL_AVAILABLE = False
+# The one construction of the parameters of a native filter task (standard library only: never in the way)
+from .adapters.native_filter.parameters import build_filter_task_parameters  # noqa: E402
+
 try:
     logger.debug("Loading hexagonal services...")
     from .adapters.app_bridge import (
@@ -2586,26 +2589,24 @@ class FilterMateApp:
                 task_parameters["task"] = self._build_common_task_params(
                     features, expression, layers_to_filter, include_history
                 )
-                # 2026-10-17: the user's settings (APP.OPTIONS: parallel
-                # filtering, thresholds, simplification...) for the task;
-                # nothing passed them, every reader used its defaults.
-                task_parameters["task"]["config_data"] = self.CONFIG_DATA
 
-                # v4.7: Delegate skip_source_filter logic
+                # v4.7: Delegate skip_source_filter logic (it reads the task section above)
                 skip_source_filter = builder.determine_skip_source_filter(
                     task_name, task_parameters, expression
                 ) if builder else False
 
-                task_parameters["task"]["skip_source_filter"] = skip_source_filter
+                # 2026-12-07: the one construction, shared with a filter built without the dock
+                # (adapters/native_filter). 2026-10-17: the user's settings (APP.OPTIONS: parallel
+                # filtering, thresholds, simplification...) ride in the task section; forced_backends
+                # also at the root, where factory.py and filter_task.py read them.
+                task_parameters = build_filter_task_parameters(
+                    task_parameters, task_parameters["task"], config_data=self.CONFIG_DATA,
+                    skip_source_filter=skip_source_filter,
+                    forced_backends=getattr(self.dockwidget, 'forced_backends', None) if self.dockwidget else None)
 
                 # Initialize filter history for 'filter' operation
                 if task_name == 'filter':
                     self._initialize_filter_history(current_layer, layers_to_filter, task_parameters)
-
-                # CRITICAL: Add forced_backends at root level for factory.py and filter_task.py access
-                # They expect task_parameters.get('forced_backends', {}) at root level
-                if self.dockwidget and hasattr(self.dockwidget, 'forced_backends'):
-                    task_parameters["forced_backends"] = self.dockwidget.forced_backends
 
                 return task_parameters
 
