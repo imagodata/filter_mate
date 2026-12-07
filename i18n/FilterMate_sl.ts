@@ -11651,6 +11651,21 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <source>Output folder</source>
         <translation>Izhodna mapa</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>Poskusi znova</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>Panelov po meri ni bilo mogoče vrniti v prejšnje stanje.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>Ploščo, ki ste jo urejali, ste odstranili: njeno urejanje je končano.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11936,6 +11951,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>Odstrani filter</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>To ploščo urejate: najprej kliknite »Končano«.</translation>
     </message>
 </context>
 <context>

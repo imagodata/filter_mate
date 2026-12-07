@@ -63,6 +63,28 @@ def show_warning(message: str, title: str = "FilterMate"):
         pass
 
 
+def show_warning_with_action(message, action_text, callback, title="FilterMate", iface=None):
+    """A warning of the message bar with one button that calls ``callback``; the item shown, or None.
+
+    No timeout: what it offers (Retry...) stays until it is used or closed. ``iface`` defaults to QGIS's.
+    """
+    try:
+        if iface is None:
+            from qgis.utils import iface  # noqa: F811
+        if not iface:
+            return None
+        from qgis.PyQt.QtWidgets import QPushButton
+        bar = iface.messageBar()
+        item = bar.createMessage(title, message)
+        button = QPushButton(action_text)
+        button.clicked.connect(lambda *_args: callback())
+        item.layout().addWidget(button)
+        bar.pushWidget(item, Qgis.MessageLevel.Warning, 0)
+        return item
+    except Exception:  # nosec B110 - QGIS messageBar/iface may be unavailable (headless, teardown); safe to ignore
+        return None
+
+
 def show_error(message: str, title: str = "FilterMate"):
     """Show an error message in the QGIS message bar."""
     try:

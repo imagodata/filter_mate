@@ -11651,6 +11651,21 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <source>Output folder</source>
         <translation>Ausgabeordner</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>Die eigenen Bedienfelder konnten nicht wie zuvor wiederhergestellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>Das bearbeitete Bedienfeld wurde entfernt: Seine Bearbeitung ist beendet.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11936,6 +11951,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>Filter aufheben</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>Dieses Bedienfeld wird bearbeitet: Klicken Sie zuerst auf „Fertig“.</translation>
     </message>
 </context>
 <context>

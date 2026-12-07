@@ -51,21 +51,13 @@ class ModuleTab(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(ROW_GAP)
-        self._edit_header = QWidget(self)
-        header = QHBoxLayout(self._edit_header)
-        header.setContentsMargins(0, 0, 0, 0)
+        # No edit button of its own (audit of 2026-12-07): a custom panel is edited as the native ones, from the
+        # pencil of the title bar, Ctrl+Shift+E or the menu of its chip.
+        self._local_editing = False  # without the layout editor of the dock (a panel alone, in tests)
         self._title = QLabel(self)
         self._title.setTextFormat(Qt.TextFormat.PlainText)
         self._title.setWordWrap(True)
         self._title.hide()  # The section rail/header already names the tab, just as it names FILTERING.
-        header.addStretch(1)
-        self.configure = QPushButton(_tr("Configure"), self)
-        self.configure.setObjectName("pushButton_module_configure")
-        self.configure.setCheckable(True)
-        self.configure.toggled.connect(self._configure_toggled)
-        self.configure.clicked.connect(self._edit_requested)
-        header.addWidget(self.configure)
-        layout.addWidget(self._edit_header)
         # QToolBox and detached section panels already provide the same scroll host as FILTERING.
         body = QWidget(self)
         body.setObjectName("widget_module_body")
@@ -183,15 +175,7 @@ class ModuleTab(QWidget):
 
     def _configure(self, *_args):
         editor = getattr(self, "_layout_editor", None)
-        editing = editor.is_editing(self.host_id()) if editor is not None else self.configure.isChecked()
-        self.configure.setVisible(not editing or editor is None)
-        self._edit_header.setVisible(not editing or editor is None)
-        if editor is not None:
-            self.configure.setText(QCoreApplication.translate("LayoutEditor", "Edit layout"))
-            self.configure.setAccessibleName(QCoreApplication.translate("LayoutEditor", "Edit panel layout"))
-            self.configure.blockSignals(True)
-            self.configure.setChecked(editing)
-            self.configure.blockSignals(False)
+        editing = self._editing()
         for view in self._views.values():
             tools = view[3].findChild(QWidget, "widget_module_row_tools")
             if tools is not None:
@@ -214,14 +198,14 @@ class ModuleTab(QWidget):
             self._stretch_body()
         self._aligner.reset()
 
-    def _configure_toggled(self, _checked):
-        if getattr(self, "_layout_editor", None) is None:
-            self._configure()
-
-    def _edit_requested(self, checked):
+    def _editing(self):
         editor = getattr(self, "_layout_editor", None)
-        if editor is not None:
-            editor.begin_panel(self.host_id()) if checked else editor.finish()
+        return editor.is_editing(self.host_id()) if editor is not None else self._local_editing
+
+    def set_editing(self, editing):
+        """Show the tools of the rows without the layout editor of the dock (a panel alone)."""
+        self._local_editing = bool(editing)
+        self._configure()
 
     def _style_rows(self, editing=False):
         grouped = self._module.get("layout", "rows") == "groups"
@@ -295,7 +279,6 @@ class ModuleTab(QWidget):
         self._status.setVisible(bool(text))
 
     def set_busy(self, busy):
-        self.configure.setEnabled(not busy)
         self.add_widget.setEnabled(not busy)
         self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
@@ -395,7 +378,7 @@ class ModuleTab(QWidget):
             if command == "edit":
                 action.setEnabled(kinds.get(row.get("kind")) is not None)
             buttons.addWidget(action)
-        tools.setVisible(self.configure.isChecked())
+        tools.setVisible(self._editing())
         heading.addWidget(tools)
         column.addLayout(heading)
         control = row_controls.build(row, holder)

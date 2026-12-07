@@ -11651,6 +11651,21 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <source>Output folder</source>
         <translation>출력 폴더</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>사용자 지정 패널을 원래대로 되돌릴 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>편집 중인 패널이 제거되었습니다. 편집이 종료되었습니다.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11936,6 +11951,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>필터 해제</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>이 패널은 편집 중입니다. 먼저 '완료'을(를) 클릭하세요.</translation>
     </message>
 </context>
 <context>

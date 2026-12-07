@@ -193,16 +193,18 @@ def main():
     check("the agent cannot change the custom tabs during the session", "rearranging" in said, said)
     check("no tab was made", store.read_modules() == tabs, len(store.read_modules()))
     check("the session is still open", editor.is_editing("filtering"))
-    # A session nobody sees holds nothing outside the dock: hidden during it, the dock kept every filter of a
-    # script, of REST or of the agent waiting, with nothing on screen to end it (review of this change).
+    # A session nobody sees holds nothing outside the dock: hiding the dock ends it, as Done does (spec of the
+    # reliable exit, 2026-12-07), so no filter of a script, of REST or of the agent waits on a hidden dock.
     dock.hide()
     QTest.qWait(200)
     hidden = operations.editing_reason("filtering")
-    check("the session of a hidden dock holds no operation", hidden == "" and editor.is_editing("filtering"), hidden)
+    check("hiding the dock ends the session: it holds no operation", hidden == "" and not editor.editing,
+          (hidden, editor.editing))
     dock.show()
     QTest.qWait(300)
-    check("shown again, it holds them again", "FILTERING" in operations.editing_reason("filtering")
-          and editor.is_editing("filtering"), operations.editing_reason("filtering"))
+    check("shown again, nothing is held and no session came back", operations.editing_reason("filtering") == ""
+          and not editor.editing, operations.editing_reason("filtering"))
+    require("editing of FILTERING starts again", editor.begin_panel("filtering") and editor.is_editing("filtering"))
 
     # --- E4: things change before Done, the way business code disables them unseen
     source.setSubsetString("")

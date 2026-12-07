@@ -296,7 +296,7 @@ def test_custom_rows_follow_the_same_fill_and_fit_setting_as_filtering(tab):
         _APP.processEvents()
     spread = tab.control('m1.w2').mapTo(tab, QtCore.QPoint()).y()
     assert spread > compact + 20
-    assert tab._title.isHidden() and not tab.configure.isHidden()
+    assert tab._title.isHidden()
 
 
 def test_one_widget_keeps_its_title_and_fields_together_in_a_tall_section(tab):
@@ -308,7 +308,7 @@ def test_one_widget_keeps_its_title_and_fields_together_in_a_tall_section(tab):
         _APP.processEvents()
     holder = tab.control('m1.w2').parentWidget()
     assert holder.height() == holder.sizeHint().height()
-    tab.configure.click()
+    tab.set_editing(True)
     for _ in range(8):
         _APP.processEvents()
     assert holder.height() == holder.sizeHint().height()
@@ -682,13 +682,15 @@ def test_widget_editing_is_required_for_rows_but_not_for_panel_drags(layout_edit
     assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
 
 
-def test_pencil_toggles_a_session_of_the_panel_in_use(layout_editor):
+def test_pencil_opens_a_session_of_the_panel_in_use_and_done_ends_it(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     editor.toggle.click()
     host = editor.editing_host
     assert editor.toggle.isChecked() and host is not None and host == editor.panel_to_edit()
     assert [key for key in ("exploring", "filtering", "exporting", "module_m1") if editor.is_editing(key)] == [host]
-    editor.toggle.click()
+    editor.toggle.click()  # shows the way out, does not leave
+    assert editor.toggle.isChecked() and editor.editing
+    editor.finish_button.click()
     assert not editor.toggle.isChecked() and not editor.editing
 
 
@@ -828,14 +830,12 @@ def test_creation_from_outside_a_session_edits_the_new_empty_panel(layout_editor
     assert editor.editing_host == "module_m2" and not ctrl.tab("m2").widgets()
 
 
-def test_local_configure_button_enters_and_exits_only_its_panel(layout_editor):
+def test_configure_of_the_chip_menu_enters_only_its_panel(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
-    panel = ctrl.tab("m1")
-    panel.configure.click()
+    ctrl.menu_command("m1", "configure")
     assert editor.is_editing("module_m1") and not editor.is_editing("filtering")
-    assert panel.configure.isChecked()
-    panel.configure.click()
-    assert not editor.editing and not panel.configure.isChecked()
+    editor.finish()
+    assert not editor.editing
 
 
 def test_native_buffer_moves_with_its_original_button_type_segments_and_signals(layout_editor):
@@ -1052,32 +1052,35 @@ def test_a_single_section_drag_is_one_layout_undo_even_with_metadata_changes(lay
     assert editor._snapshot() == before
 
 
-def test_failed_project_write_keeps_editing_open_with_a_visible_error(layout_editor, monkeypatch):
+def test_failed_project_write_shows_its_error_then_done_still_ends_the_session(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
+    shown = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda *args, **_kw: shown.append(args) or object())
     editor.begin()
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
     editor.move_row("filtering.buffer", "exporting", 0)
     assert editor._save_error and editor.mode_label.text() == editor._save_error
-    editor.toggle.click()
-    assert editor.editing and editor.toggle.isChecked()
-    assert not editor.finish()
+    assert editor.finish() is True and not editor.editing  # the layout stays on screen, Retry offered
+    assert editor.host_of("filtering.buffer") == "exporting" and len(shown) == 1
     assert not entries
 
 
-def test_failed_discard_stays_open_until_the_restored_layout_is_saved(layout_editor, monkeypatch):
+def test_failed_discard_ends_the_session_and_retry_saves_the_restored_layout(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
+    shown = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda *args, **_kw: shown.append(args) or object())
     editor.begin()
     editor.move_row("filtering.buffer", "exporting", 0)
     saved = entries.copy()
     write = project.writeEntry
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
-    assert editor.abandon() is False
-    assert editor.editing and editor.toggle.isChecked()
+    assert editor.abandon() is True and not editor.editing
     assert editor.host_of("filtering.buffer") == "filtering"
-    assert editor.mode_label.text() == editor._save_error and editor._save_error
-    assert entries == saved
+    assert entries == saved and len(shown) == 1
     monkeypatch.setattr(project, "writeEntry", write)
-    assert editor.finish() and not editor.editing
+    assert shown[0][2]() is True  # Retry
     assert json.loads(entries[("FilterMate", "ui_layout")])["rows"] == {}
     dock.launchTaskEvent.assert_not_called()
 
@@ -1461,7 +1464,7 @@ def test_custom_buttons_copy_the_live_panel_profile_even_when_detached(tab):
     dock.widget_filtering_keys = QtWidgets.QWidget(dock)
     dock.widget_filtering_keys.setFixedWidth(52)
     tab._icons.dockwidget = dock
-    tab.configure.setChecked(True)
+    tab.set_editing(True)
     tab.refresh_look()
     for view in tab._views.values():
         assert view[0].minimumSize() == reference.minimumSize()
@@ -1539,7 +1542,7 @@ def test_configure_reorders_and_removes_rows_without_losing_filter_ownership(hos
     module["applied"] = {"L": dict(print="old", conditions=['"n" >= 3'])}
     ctrl.save([module])
     tab = ctrl.tab("m1")
-    tab.configure.click()
+    tab.set_editing(True)
     tab.findChild(QtWidgets.QPushButton, "toolButton_module_row_up_m1_w2").click()
     assert [row["id"] for row in state.data[0]["rows"]] == ["m1.w2", "m1.w1"]
     tab.findChild(QtWidgets.QPushButton, "toolButton_module_row_remove_m1_w2").click()

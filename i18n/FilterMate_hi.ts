@@ -11651,6 +11651,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Output folder</source>
         <translation>आउटपुट फ़ोल्डर</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>पुनः प्रयास करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>कस्टम पैनल पहले जैसे वापस नहीं लाए जा सके।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>संपादित किया जा रहा पैनल हटा दिया गया: उसका संपादन समाप्त हो गया।</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11936,6 +11951,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>फ़िल्टर हटाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>यह पैनल संपादित किया जा रहा है: पहले “पूर्ण” पर क्लिक करें।</translation>
     </message>
 </context>
 <context>

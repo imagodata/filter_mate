@@ -1,6 +1,7 @@
 """Creating and editing a panel: the pencil, the menu of the bar of the session, an empty panel."""
 import importlib
 import types
+from unittest.mock import Mock
 
 import pytest
 
@@ -24,7 +25,7 @@ def test_the_pencil_edits_the_panel_the_keyboard_is_in(layout_editor, monkeypatc
     editor.toggle.click()
     assert editor.editing_host == "exporting" and editor.is_editing("exporting")
     assert not editor.is_editing("filtering") and not editor.is_editing("module_m1")
-    editor.toggle.click()
+    editor.finish_button.click()
     assert not editor.editing
 
 
@@ -533,21 +534,6 @@ def test_a_session_of_every_panel_is_not_ended_to_delete_a_panel_that_filters(la
     assert editor.editing_host == "filtering"
 
 
-def test_a_session_that_cannot_end_keeps_the_panel_that_filters(layout_editor, monkeypatch):
-    editor, ctrl, state, project, dock, entries = layout_editor
-    runner = importlib.import_module(PKG + ".adapters.modules.runner")
-    monkeypatch.setattr(runner, "unfilter", lambda *args, **more: pytest.fail("unfiltered during a session"))
-    state.data[0]["applied"] = {"L": dict(print="x", conditions=[])}
-    ctrl.reload()
-    editor = dock._fm_layout_editor
-    assert editor.begin_panel("module_m1")
-    monkeypatch.setattr(runner, "unfilter_refusal", lambda module, project=None: "")
-    editor.finish = lambda: False
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
-        ctrl.delete("m1")
-    assert ctrl.modules()
-
-
 def _chip_menu(dock, key):
     section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
     holder = types.SimpleNamespace(_dock=dock, groups=lambda: [], _present=lambda: (), _home={},
@@ -723,3 +709,21 @@ def test_the_icon_of_the_pair_already_shown_changes_nothing(layout_editor):
     assert grid.currentData() == "map_black.png"
     grid.chosen.emit("map_black.png")
     assert ctrl.modules()[0]["icon"] == "map_white.png" and not editor.changed()
+
+
+def test_discard_of_the_chip_is_greyed_while_an_operation_runs(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
+    holder = types.SimpleNamespace(_dock=dock, groups=lambda: [], _present=lambda: (), _home={},
+                                   can_detach=lambda _key: False, detach=None, detach_all=None, group=None,
+                                   attach=None, attach_all=None,
+                                   _panel_command_possible=section_panels.SectionPanels._panel_command_possible)
+    assert editor.begin_panel("module_m1")
+    ctrl._feedback = types.SimpleNamespace(cancel=Mock())
+    try:
+        menu = section_panels.SectionPanels.build_menu(holder, "module_m1", dock)
+        actions = {action.objectName(): action for action in menu.actions()}
+        assert not actions["action_section_edit_discard"].isEnabled()
+        assert actions["action_section_edit_done"].isEnabled()
+    finally:
+        ctrl._feedback = None

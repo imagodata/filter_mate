@@ -34,7 +34,8 @@ from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, QTimer, Qt
 from qgis.PyQt.QtGui import QCursor, QMouseEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QListWidget, QMessageBox, QPushButton, QWidget
+from qgis.PyQt.QtWidgets import (QAbstractButton, QApplication, QDialogButtonBox, QListWidget, QMessageBox,
+                                 QPushButton, QWidget)
 from qgis.utils import iface
 import qgis.utils
 
@@ -427,7 +428,8 @@ def main():
     settle()
     QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
     settle()
-    check("and ends it", not editor.editing and not editor.toggle.isChecked())
+    check("a second click shows the way out and does not leave", editor.editing and editor.toggle.isChecked())
+    check("Done ends it", editor.finish() and not editor.editing and not editor.toggle.isChecked())
     require("the session of EXPLORING starts again", editor.begin_panel("exploring"))
     page_floor = dock.frame_exploring.minimumHeight()
     editor.finish()
@@ -543,6 +545,94 @@ def main():
     settle()
     check("EXPLORING has its own height again after that session too",
           dock.frame_exploring.minimumHeight() == explore_floor, dock.frame_exploring.minimumHeight())
+
+    # --- the session always ends (audit of 2026-12-07)
+    editor_module = sys.modules[type(editor).__module__]
+    store = editor_module.layout_store
+    real_write = store.write
+
+    def refused(*_args, **_kwargs):
+        raise editor_module.panel_layout.LayoutError("the bench refuses the write")
+
+    def retries():
+        return [button for item in iface.messageBar().items() for button in item.findChildren(QPushButton)
+                if button.text() == "Retry"]
+
+    sections.open_section(host)
+    settle()
+    require("editing of FILTERING starts for the save checks", editor.begin_panel(host))
+    order = list(editor.positions()[host])
+    store.write = refused
+    try:
+        editor.move_row(order[0], host, 1)
+        settle()
+        check("a layout that cannot be saved is said on the bar", bool(editor._save_error))
+        check("Done ends the session all the same", editor.finish() and not editor.editing)
+        settle()
+        check("a warning offers Retry", len(retries()) == 1, len(retries()))
+        check("what was done stays on screen", list(editor.positions()[host])[1] == order[0])
+    finally:
+        store.write = real_write
+    saved_path = str(WORK / "saved-after-retry.qgz")
+    check("the project is saved", QgsProject.instance().write(saved_path))
+    check("the layout was written again before it", not editor._save_error, editor._save_error)
+    reread = QgsProject()
+    reread.read(saved_path)
+    rows = json.loads(reread.readEntry("FilterMate", "ui_layout")[0] or "{}").get("rows", {}).get(host, [])
+    check("and the saved file holds it", rows[1:2] == [order[0]], rows)
+    settle()
+    check("the warning with Retry is gone once written", not retries(), len(retries()))
+
+    filter_before = filter_button.isEnabled()
+    require("a session for Discard", editor.begin_panel(host))
+    editor.move_row(list(editor.positions()[host])[0], host, 1)
+    dock._plugin_busy = True
+    try:
+        editor._refresh_discard()
+        check("Discard is greyed while an operation runs, and says why", not editor.abandon_button.isEnabled()
+              and bool(editor.abandon_button.toolTip()), editor.abandon_button.toolTip())
+        check("Done is not", editor.finish_button.isEnabled())
+    finally:
+        dock._plugin_busy = False
+    editor._refresh_discard()
+    check("Discard comes back once the operation ends", editor.abandon_button.isEnabled())
+    editor._confirm_discard = lambda: True
+    check("one Discard ends the session", editor.abandon(confirm=True) and not editor.editing)
+    del editor._confirm_discard
+
+    require("a session for Escape on a chip", editor.begin_panel(host))
+    chip = next(button for button in sections.top_rail.findChildren(QAbstractButton) if button.isVisible())
+    QTest.keyClick(chip, Qt.Key.Key_Escape)
+    settle()
+    check("Escape on a chip of a rail ends the session", not editor.editing, name_of(chip))
+
+    require("a session before the dock floats", editor.begin_panel(host))
+    dock.setFloating(True)
+    settle(400)
+    check("floating the dock keeps the session", editor.is_editing(host))
+    dock.setFloating(False)
+    settle(400)
+    check("docking it again keeps it too", editor.is_editing(host))
+    dock.hide()
+    settle(400)
+    check("hiding the dock ends the session", not editor.editing)
+    dock.show()
+    settle(400)
+    check("shown again, nothing is held", not editor._frozen and filter_button.isEnabled() == filter_before,
+          (len(editor._frozen), filter_button.isEnabled(), filter_before))
+
+    require("a session of EXPLORING", editor.begin_panel("exploring"))
+    if panels.detach("exploring"):
+        settle(400)
+        exploring_panel = panels.panel("exploring")
+        check("the bar of EXPLORING went into its panel, Done in view", not sip.isdeleted(editor.toolbar)
+              and exploring_panel is not None and exploring_panel.isAncestorOf(editor.toolbar)
+              and not editor.finish_button.visibleRegion().isEmpty(), name_of(editor.toolbar.parentWidget()))
+        check("Done ends the session of EXPLORING out of the dock", editor.finish() and not editor.editing)
+        exploring_panel.close()
+        settle(600)
+    else:
+        check("EXPLORING leaves the dock during its session", False)
 
     # --- closing the dock ends the session, as Done
     sections.open_section(host)

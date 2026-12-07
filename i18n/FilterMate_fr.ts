@@ -11447,6 +11447,21 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <source>Output folder</source>
         <translation>Dossier de sortie</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1685"/>
+        <source>The custom panels could not be put back as they were.</source>
+        <translation>Les panneaux personnalisés n'ont pas pu être remis comme ils étaient.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>Le panneau en cours de modification a été supprimé : sa modification est terminée.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11732,6 +11747,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>Défiltrer</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>Ce panneau est en cours de modification : cliquez d'abord sur « Terminer ».</translation>
     </message>
 </context>
 <context>

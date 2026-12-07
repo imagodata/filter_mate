@@ -496,6 +496,10 @@ class ModulesController(QObject):
 
     def delete(self, module_id):
         module = next(item for item in self.modules() if item["id"] == module_id)
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if (not module.get("applied") and editor is not None and editor.editing
+                and editor.editing_host == model.section_key(module_id)):
+            editor.finish()  # its own deletion, asked by the user: no warning that the panel went
         if module.get("applied"):
             from ...adapters.modules import runner
             editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -509,9 +513,7 @@ class ModulesController(QObject):
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:
                     raise model.ModuleError(refusal)
-                if not editor.finish():  # the bar of the session says why
-                    raise model.ModuleError(getattr(editor, "_save_error", "")
-                                            or _tr("Unfilter this panel before deleting it."))
+                editor.finish()  # always ends; a layout not saved is said with Retry
                 module = next(item for item in self.modules() if item["id"] == module_id)
             result = runner.unfilter(module)
             if result.error:
@@ -542,6 +544,8 @@ class ModulesController(QObject):
 
     def run(self, module_id, command, confirmed=False):
         if self._panel_editing(model.section_key(module_id)):
+            from ...infrastructure.feedback import show_warning
+            show_warning(_tr("This panel is being edited: click Done first."))
             return None
         if self._closed or self._feedback is not None or command not in ("filter", "unfilter", "undo", "redo"):
             return None
@@ -670,10 +674,11 @@ class ModulesController(QObject):
             return
         if command == "configure":
             editor = getattr(self._dock, "_fm_layout_editor", None)
-            if editor is not None:
-                editor.begin_panel(tab.host_id())
-            self._dock._fm_sections.open_section(tab.host_id())
-            tab.configure.setChecked(True)
+            if editor is None:
+                tab.set_editing(True)
+                self._dock._fm_sections.open_section(tab.host_id())
+            elif editor.begin_panel(tab.host_id()):  # it opens the section; a refusal is said there
+                self._dock._fm_sections.open_section(tab.host_id())
             return
         if command == "duplicate":
             self.edit_module(module_id)
