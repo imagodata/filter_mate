@@ -2,7 +2,7 @@
 
 **🧭 Explore, 🔍 filter and 📦 export vector 🗺️, raster 🏔️ and LiDAR point cloud ☁️ layers in QGIS, from one panel.**
 
-[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.1.4-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
+[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.1.5-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
 [![QGIS 3.22 → 4.x](https://img.shields.io/badge/QGIS-3.22%20%E2%86%92%204.x%20%C2%B7%20Qt5%20%2F%20Qt6-589632)](https://plugins.qgis.org/plugins/filter_mate)
 [![Tests](https://github.com/imagodata/filter_mate/actions/workflows/test.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/test.yml)
 [![QGIS headless](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml)
@@ -43,55 +43,33 @@ exports from a typed or dictated request, with the model you choose.
 
 ---
 
-## ✨ New in 5.1.4
+## ✨ New in 5.1.5
 
-- **Four modes: Answer, Propose, Act and Auto.** Answer reads without changing the project; Propose asks before each
-  change; Act brings in data from the sources you ticked without asking, and still asks before writing files,
-  removing layers, deleting features or running code; Auto also runs those alone and asks only for code, FilterMate
-  settings and connectors. Auto is never a default: pick it from the mode menu. Protected layers and tools set to
-  *Never* are refused in every mode. 5.1.3 settings are migrated on first start.
-- **Permission cards in plain words.** Each card says what this call does, not what its tool can do, and answers from
-  the keyboard (focus on **No**, Y/N). **Yes, and…** offers *Allow for this conversation*, *Allow the rest of this
-  request* and *Never ask again*. A call that would fail for sure is refused before any question.
-- **The agent looks at the map, then proposes.** Click the activity mark at rest: the agent reads the map and offers
-  two to four actions. After a request that changed the map, up to three buttons suggest a better CRS, a layer order,
-  labels or distinct colours. Nothing changes until you click.
-- **Layers arrive placed and styled.** Points over lines over polygons over rasters, basemaps at the bottom, with a
-  readable style; the agent knows the order and the style of each layer when it answers.
-- **Web layers sized to the work area.** Every tool that takes an area uses the place you name, else the work area,
-  automatic (the project's data, else the map view) or set from **⋯ → Area**. A WFS layer is counted first: up to 10,000 features it is copied, above that it
-  stays on its service, cut to the area, and values, previews and statistics read that area. No duplicate layers of the
-  same service. OpenStreetMap is the default for buildings, roads and water when it is ticked beside the IGN. The
-  French cadastre comes as vectors (Parcellaire Express, or the Etalab file of a whole commune).
-- **Agent data in QGIS's temporary folder.** Layers the agent downloads or makes are files in a project folder of
-  QGIS's temporary folder instead of RAM: the dock filters them like any file and QGIS marks them as temporary.
-  **⋯ → Save project and layers…** keeps them beside the project; closing the project empties the folder.
-- **Menus, settings and History redone.** Under the input: the mode in words, the reasoning effort, **History**,
-  **New** and **⋯**. Settings in five tabs (Provider, Sources, Permissions, Memory & history, Integrations). History is a
-  page of the AGENT section, with a Recipes tab. A first-use card switches on OpenStreetMap data, OpenStreetMap tiles
-  and the Photon place search in one click. `/ideas`, `/styles`, `/layout`, `/themes` and `/brainstorm` in the input.
-- **A clearer conversation.** One look for suggestions, change cards, questions, settings, memory and chart cards,
-  with buttons readable in the dark theme. The line after a request reads *Took 14 s · 12,740 tokens*. The accent follows
-  QGIS's theme or the system's by default, or FilterMate's or your own color (**Settings → Provider**), adjusted to stay
-  readable. The activity mark moves smoothly between states, and the menus of the dock open as bubbles; the reasoning-effort chip
-  shows its level.
-- **Lighter requests.** FilterMate offers the tools and skills a request needs from its words, the project and the
-  mode before the model asks for them, and the skill list is shorter: fewer round trips and smaller requests. A slow
-  local Ollama model is given up to 180 s.
-- **Fixes.** Two QGIS crashes of 5.1.3: a few seconds after the dock opened (QGIS 3.22, 3.28 and builds with QtWebKit),
-  and after a layer on its local copy was moved in the Layers panel. Agent sliders and boxes keep the filter already on
-  their layer. `$area` and `$length` in Processing runs are measured in metres. A cross filter whose source holds
-  invalid polygons works. Undo and Redo also restore favorites and selections, and an agent filter can be undone from
-  the action bar once AGENT is folded. FILTERING shows the cross filter the agent made.
-- **Safer and steadier (audit of 2026-11-30).** A **No** on a permission card stays a No, whatever is allowed
-  afterwards. An algorithm that runs outside QGIS (GDAL, GRASS, SAGA, a script) is given numbers, flags and simple
-  names only, never a text a command line would read. The extent of a place is read in degrees on a map in Lambert 93
-  or Web Mercator. The agent panel no longer freezes on a long conversation. A Processing run measured in metres can be
-  stopped. Undo from the dock takes the right turn of the agent and says what it did.
-- **Also new.** A large local copy asked from the chat is made in pieces instead of refused; a recipe can be run from
-  the chat; a cross filter toward a raster or a point cloud says what it keeps, in pixels or points.
+- **Custom panels.** Create project panels from the **+** of the rail, without an AI provider: give a title, start
+  with FILTERING-style rows, EXPLORING-style groups or a copy of a panel, and pick an icon. Add range, values,
+  spatial-list, statistic and chart widgets. Panels share the dock's Filter, Undo, Redo, Unfilter and Compare
+  buttons, travel with the project and can be detached; the agent can create and fill them too.
+- **Panel editing by drag.** The layout button of the title bar, or **Ctrl+Shift+E**, edits the panel in use and
+  leaves the others live. Rows, rail buttons and EXPLORING tools move by their drag handles, their context menus or
+  **Alt+Up / Alt+Down**; the order of the EXPLORING tools is kept per layer kind and per project, and commands of
+  More tools can be pinned to the rail. **Discard** asks before losing changes. Scripts, Processing, REST, MCP and the
+  agent wait while a panel is edited.
+- **A lighter EXPLORING.** Five tools plus More by default for vector, raster and point cloud layers, and one control
+  for rectangle selection and selection sync. Multiple stays active when the selection shrinks.
+- **An Unfilter that asks.** When the target is not obvious, Unfilter clears the only filtered layer, or opens a
+  bubble to pick the last agent request, all filtered layers or some of them. The agent asks which layers before a
+  vague unfilter.
+- **Code cards.** Scripts and Processing models the agent writes are checked without running, then shown in a card
+  with **Install in the toolbox**, **Save as…** and **Copy**. Every run of a script the agent wrote is asked, in every
+  mode.
+- **A more helpful agent.** Suggestions follow the map, recent requests, notes and sources, with *Other ideas* and
+  *Guide me step by step*. Every change of settings, enabling a source included, is asked with its values. The map
+  zooms on the place of the first layer added, and data tools take the area you name.
+- **Dictation without a cloud.** System dictation, or a local Whisper downloaded only on consent.
+- **FilterMate Cloud (optional).** An account tab with browser sign-in, plan, usage and a private library of
+  favorites and recipes. The plugin stays free and open source and works without it.
 
-See [the 5.1.4 release notes](CHANGELOG.md#514---2026-11-30) and [the agent documentation](docs/AGENT_MODE.md) for details.
+See [the 5.1.5 release notes](CHANGELOG.md#515---2026-12-07) and [the agent documentation](docs/AGENT_MODE.md) for details.
 
 ## ⚙️ How it works
 
