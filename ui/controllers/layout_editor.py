@@ -6,7 +6,7 @@ import logging
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QContextMenuEvent, QCursor, QDrag
+from qgis.PyQt.QtGui import QContextMenuEvent, QCursor, QDrag, QPalette
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QGroupBox, QHBoxLayout, QLabel,
     QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
@@ -321,7 +321,7 @@ class LayoutEditor(QObject):
         self.toggle.setToolTip(tr("Edit panel layout"))
         # By Tab, not by a click: the panel the keyboard is in is the one the click edits.
         self.toggle.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.toggle.clicked.connect(self.toggle_editing)
+        self.toggle.clicked.connect(self.pencil_clicked)
         if bar is not None:
             bar.hold(self.toggle)
         else:
@@ -870,6 +870,38 @@ class LayoutEditor(QObject):
                 or getattr(self.dock, "_filtering_in_progress", False) is True
                 or getattr(self.dock, "_plugin_busy", False) is True)
 
+    def pencil_clicked(self, *_args):
+        """The pencil of the title bar opens the session of the panel in use; during one it shows the way out.
+
+        It ended the session in silence, as Done, while Done and Discard were on the bar (audit of 2026-12-07).
+        Ctrl+Shift+E keeps the toggle (``toggle_editing``) for the keyboard.
+        """
+        if self.editing:
+            self.toggle.setChecked(True)
+            self.show_exit()
+        else:
+            self.begin_panel(self.panel_to_edit())
+            self.toggle.setChecked(self.editing)
+
+    def show_exit(self):
+        """Flash the bar of the session for a moment and put the keyboard on Done."""
+        self._quietly(lambda: self.finish_button.setFocus(Qt.FocusReason.OtherFocusReason))
+        if self.toolbar.property("fm_flash") is True:
+            return
+        previous = self.toolbar.styleSheet()
+        colour = self.toolbar.palette().color(QPalette.ColorRole.Highlight).name()
+        self.toolbar.setProperty("fm_flash", True)
+        self.toolbar.setStyleSheet(previous + " QWidget#widget_layout_edit_bar { border: 2px solid %s;"
+                                              " border-radius: 4px; }" % colour)
+
+        def back():
+            try:
+                self.toolbar.setStyleSheet(previous)
+                self.toolbar.setProperty("fm_flash", False)
+            except RuntimeError:  # the dock went meanwhile
+                pass
+        QTimer.singleShot(600, back)
+
     def toggle_editing(self):
         """The pencil and its shortcut: the panel in use, where the whole dock held back every action.
 
@@ -912,7 +944,6 @@ class LayoutEditor(QObject):
             return True
         words = _busy_words()
         self.toggle.setChecked(self.editing)
-        self.toggle.setToolTip(words)
         from ...infrastructure.feedback import show_warning
         show_warning(words)
         return False
@@ -1271,6 +1302,10 @@ class LayoutEditor(QObject):
         self._pin_bar()
         self._make_room(page)
 
+    def _end_if_hidden(self):
+        if self.editing and not self.closed and not self.dock.isVisible():
+            self.finish()
+
     def can_discard(self):
         """Whether Discard can put the start of the session back now (no operation, a project it can write)."""
         return not self._busy() and layout_store.writable(self.project)
@@ -1337,7 +1372,7 @@ class LayoutEditor(QObject):
         if not self.is_editing("exploring"):
             self._exploring_drag.clear_handles()
         self.toggle.setChecked(self.editing)
-        self.toggle.setToolTip(tr("Finish editing layout") if self.editing else tr("Edit panel layout"))
+        self.toggle.setToolTip(tr("Edit panel layout"))  # it never ends the session: Done and Discard do
         self.exploring_button.setVisible(self.is_editing("exploring"))
         self.panel_button.setVisible(self.editing and self.editing_host is not None)
         self.toolbar.setVisible(self.editing)
@@ -2045,6 +2080,13 @@ class LayoutEditor(QObject):
         if watched is self.dock:
             if kind == QEvent.Type.Close and self.editing:
                 self.finish()  # as Done: a session nobody sees would keep the actions held back
+            elif kind == QEvent.Type.Hide and self.editing:
+                # Hidden for good, as Done; floating or docking the dock hides and shows it in one go.
+                QTimer.singleShot(0, self._end_if_hidden)
+            elif (kind == QEvent.Type.KeyPress and self.editing and event.key() == Qt.Key.Key_Escape):
+                # A key no widget took (a chip of a rail, the pencil): Escape ends the session from anywhere.
+                self.finish()
+                return True
             return False
         if watched is self._pinned_page and kind == QEvent.Type.ParentChange:
             self._unpin_bar()

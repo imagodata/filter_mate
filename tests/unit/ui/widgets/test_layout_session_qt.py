@@ -758,3 +758,77 @@ def test_the_busy_check_runs_only_during_a_session(layout_editor):
     assert editor._busy_timer.isActive()
     editor.finish()
     assert not editor._busy_timer.isActive()
+
+
+def test_escape_on_a_chip_of_a_rail_ends_the_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    chip = dock._fm_sections.top_rail.findChildren(QtWidgets.QAbstractButton)[0]
+    QTest.keyClick(chip, QtCore.Qt.Key.Key_Escape)
+    assert not editor.editing
+
+
+def test_escape_on_the_pencil_ends_the_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    QTest.keyClick(editor.toggle, QtCore.Qt.Key.Key_Escape)
+    assert not editor.editing
+
+
+def test_escape_in_an_open_combo_box_closes_it_and_keeps_the_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    combo = QtWidgets.QComboBox(dock.EXPORTING)
+    combo.addItems(["a", "b"])
+    assert editor.begin_panel("exporting")
+    dock.show()
+    combo.setEnabled(True)
+    combo.showPopup()
+    QTest.keyClick(combo.view(), QtCore.Qt.Key.Key_Escape)
+    assert editor.is_editing("exporting")
+    dock.hide()
+
+
+def test_hiding_the_dock_ends_the_session_as_done(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    names = move_first_row_down(editor)
+    QtWidgets.QApplication.sendEvent(dock, QtGui.QHideEvent())
+    QtWidgets.QApplication.processEvents()
+    assert not editor.editing and editor.positions()["filtering"][1] == names[0]
+
+
+def test_a_dock_hidden_then_shown_at_once_keeps_its_session(layout_editor):
+    """Floating or docking the dock hides and shows it in one go: the session goes on."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dock.show()
+    assert editor.begin_panel("filtering")
+    QtWidgets.QApplication.sendEvent(dock, QtGui.QHideEvent())
+    QtWidgets.QApplication.processEvents()
+    assert editor.is_editing("filtering")
+    dock.hide()
+
+
+def test_the_pencil_in_a_session_shows_the_way_out_and_does_not_leave(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    editor.toggle.click()
+    assert editor.editing and editor.toggle.isChecked()
+    assert editor.toolbar.property("fm_flash") is True
+
+
+def test_the_shortcut_still_ends_the_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    editor.toggle_editing()
+    assert not editor.editing
+
+
+def test_a_refused_entry_leaves_the_tooltip_of_the_pencil_alone(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said_warnings(monkeypatch)
+    ctrl._feedback = types.SimpleNamespace(cancel=Mock())
+    try:
+        editor.toggle.click()
+    finally:
+        ctrl._feedback = None
+    assert not editor.editing and editor.toggle.toolTip() == "Edit panel layout"

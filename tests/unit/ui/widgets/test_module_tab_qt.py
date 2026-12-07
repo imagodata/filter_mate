@@ -682,13 +682,15 @@ def test_widget_editing_is_required_for_rows_but_not_for_panel_drags(layout_edit
     assert dock.mQgsDoubleSpinBox_filtering_buffer_value.isEnabled()
 
 
-def test_pencil_toggles_a_session_of_the_panel_in_use(layout_editor):
+def test_pencil_opens_a_session_of_the_panel_in_use_and_done_ends_it(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     editor.toggle.click()
     host = editor.editing_host
     assert editor.toggle.isChecked() and host is not None and host == editor.panel_to_edit()
     assert [key for key in ("exploring", "filtering", "exporting", "module_m1") if editor.is_editing(key)] == [host]
-    editor.toggle.click()
+    editor.toggle.click()  # shows the way out, does not leave
+    assert editor.toggle.isChecked() and editor.editing
+    editor.finish_button.click()
     assert not editor.toggle.isChecked() and not editor.editing
 
 

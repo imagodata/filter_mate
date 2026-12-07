@@ -25,7 +25,7 @@ def test_the_pencil_edits_the_panel_the_keyboard_is_in(layout_editor, monkeypatc
     editor.toggle.click()
     assert editor.editing_host == "exporting" and editor.is_editing("exporting")
     assert not editor.is_editing("filtering") and not editor.is_editing("module_m1")
-    editor.toggle.click()
+    editor.finish_button.click()
     assert not editor.editing
 
 
