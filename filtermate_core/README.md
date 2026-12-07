@@ -9,12 +9,11 @@ It is the part of the plugin another GIS (or a plain Python program) can embed.
 |---|---|
 | `domain/` | value objects and criteria: filter expressions and results, layer descriptions, raster and point-cloud criteria, centroid targets; `datasource_uri` reads the table and geometry column of a QGIS URI as `QgsDataSourceUri` does; `wkt_bounds` boxes a linear WKT as `QgsGeometry.boundingBox()` does (or answers None) |
 | `filter/` | expression combination (`expression_combiner`), sanitisation, SQL quoting, server dialects, transfer policy |
-| `optimization/` | query analysis, combined-query optimiser, performance advisor, backend selection |
-| `services/` | host-free application services: filter, expression, buffer, source-subset buffer, point cloud |
-| `strategies/` | progressive and multi-step filtering |
-| `ports/` | the interfaces a host implements for the core: backend, filter executor, repository, cache, materialized views, point clouds, geometric filter backends, host layer and geometry (`qgis_port`, kept under its historical name) |
+| `optimization/` | query analysis, combined-query optimiser, performance advisor |
+| `services/` | host-free application services: filter, expression, buffer, source-subset buffer |
+| `ports/` | the interfaces a host implements for the core: backend, filter executor, repository, cache, materialized views, geometric filter backends, host layer and geometry (`qgis_port`, kept under its historical name) |
 | `geometry/` | `IGeometry` on shapely (`ShapelyGeometry`, reprojection with pyproj) and the spatial filter's semantics: `source_union` + `matches` (see below) |
-| `sql/postgresql/` | **the PostGIS SQL of the spatial filters** (`PostgreSQLSqlBuilder`, see below), the filter-chain optimiser, QGIS expression → PostGIS (`qgis_expression`), object names (`naming`), SQL safety checks, optimiser, materialized-view reference tracking, driver availability |
+| `sql/postgresql/` | **the PostGIS SQL of the spatial filters** (`PostgreSQLSqlBuilder`, see below), the filter-chain optimiser, QGIS expression → PostGIS (`qgis_expression`), object names (`naming`), SQL safety checks, optimiser, materialized-view reference tracking |
 | `sql/identifiers.py` | `sanitize_sql_identifier` |
 | `sql/spatialite/` | **the SpatiaLite / GeoPackage SQL of the spatial filters** (`SpatialiteSqlBuilder`, GeoPackage R-tree prefilter read with `sqlite3`), QGIS expression → SpatiaLite (`qgis_expression`), index and temp-table managers, cache, Spatialite connection |
 | `tasks/builders/` | subset-string builder shared with the host's task layer |

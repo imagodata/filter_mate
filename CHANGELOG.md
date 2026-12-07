@@ -16,6 +16,12 @@ All notable changes to FilterMate will be documented in this file.
   former paths (`filtermate_api.accessor`, `.qgis_accessor`, `.main_thread`, `.auth`, `.routers`); the middlewares
   are imported from `filtermate_api.server.middleware`, and two loggers follow their module
   (`filtermate_api.accessors.qgis`, `filtermate_api.accessors.main_thread`).
+- `filtermate_core` loses six modules nothing called (about 2,900 lines, with their aliases in `core/`): the two
+  `MultiStepFilterOptimizer` (`strategies/multi_step_filter`, `optimization/multi_step_filter`),
+  `strategies/progressive_filter`, `optimization/auto_backend_selector`, `services/point_cloud_filter_service` and
+  `ports/point_cloud_port`. No filter went through them: point clouds are still filtered through the public API,
+  and the backend is still chosen by `core/services/backend_service`. A script that imported one of them from
+  `core.strategies`, `core.optimization` or `core.ports` no longer finds it.
 
 - A session of panel editing always ends (audit of 2026-12-07). Done, Escape from anywhere in the dock (a chip of a
   rail and the pencil included), closing or hiding the dock, a change of project and the removal of the edited panel
