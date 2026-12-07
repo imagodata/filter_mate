@@ -11651,6 +11651,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <source>Output folder</source>
         <translation>የውጤት አቃፊ</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>እንደገና ሞክር</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>እየተስተካከለ የነበረው ፓነል ተወግዷል፤ ማስተካከያው ተጠናቋል።</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11936,6 +11946,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>ማጣሪያውን አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>ይህ ፓነል እየተስተካከለ ነው፤ መጀመሪያ «ተጠናቋል»ን ይጫኑ።</translation>
     </message>
 </context>
 <context>

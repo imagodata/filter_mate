@@ -11651,6 +11651,16 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <source>Output folder</source>
         <translation>Uitvoermap</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>Het paneel dat werd bewerkt, is verwijderd: het bewerken is beëindigd.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11936,6 +11946,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>Filter opheffen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>Dit paneel wordt bewerkt: klik eerst op ‘Gereed’.</translation>
     </message>
 </context>
 <context>

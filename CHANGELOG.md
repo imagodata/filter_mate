@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A session of panel editing always ends (audit of 2026-12-07). Done, Escape from anywhere in the dock (a chip of a
+  rail and the pencil included), closing or hiding the dock, a change of project and the removal of the edited panel
+  end it, the dock thawed even when a widget of the session went with its panel. A layout that cannot be saved in
+  the project no longer holds the session: it stays on screen, a warning offers **Retry**, and it is written again
+  before the project is saved. Discard is greyed, with the reason, while an operation runs, and one Discard always
+  ends the session. The pencil opens the session of the panel in use; during one it shows the bar of Done and
+  Discard instead of leaving in silence (Ctrl+Shift+E still toggles). The bar follows its page into a panel that
+  scrolls, EXPLORING included. Custom panels lose their own edit button and say why Filter waits while they are
+  edited.
+
 ## [5.1.5] - 2026-12-07
 
 - Custom panels: create project panels from the rail's **+** (a title, FILTERING-style rows, EXPLORING-style groups or a copy, an icon picked as a picture) with range, values, spatial-list, statistic and chart widgets. They share the dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and work with AGENT turned off; the agent can create and fill them too.

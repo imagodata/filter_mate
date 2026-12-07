@@ -11644,6 +11644,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Output folder</source>
         <translation>Výstupní složka</translation>
     </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>Retry</source>
+        <translation>Zkusit znovu</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/layout_editor.py" line="1"/>
+        <source>The panel being edited was removed: its editing has ended.</source>
+        <translation>Upravovaný panel byl odstraněn: jeho úpravy skončily.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -11929,6 +11939,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Unfilter</source>
         <translation>Odstranit filtr</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/modules_controller.py" line="1"/>
+        <source>This panel is being edited: click Done first.</source>
+        <translation>Tento panel se upravuje: nejprve klikněte na „Hotovo“.</translation>
     </message>
 </context>
 <context>
