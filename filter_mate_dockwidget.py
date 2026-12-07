@@ -5162,12 +5162,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         # This bypasses the guards that can prevent features from being returned
         features = []
         try:
-            from qgis.core import QgsFeatureRequest
-            from .adapters.backends.source_refusal import with_layer_context
+            from .adapters.native_filter.choice import features_matching
             # 2026-11-12: the global, project and layer variables, as the filter task reads them (a request
             # has no context of its own: "id" > @seuil selected nothing). Read here, on the main thread.
-            request = with_layer_context(QgsFeatureRequest().setFilterExpression(expression), self.current_layer)
-            features = list(self.current_layer.getFeatures(request))
+            features = features_matching(self.current_layer, expression)
             logger.info(f"exploring_custom_selection: Loaded {len(features)} features matching expression '{expression[:50]}...'")
         except Exception as e:
             logger.error(f"exploring_custom_selection: Error loading features: {e}")
