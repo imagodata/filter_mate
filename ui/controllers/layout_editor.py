@@ -1560,7 +1560,7 @@ class LayoutEditor(QObject):
             from qgis.utils import iface
             iface.messageBar().popWidget(item)
         except Exception:  # noqa: BLE001 - closed by the user, or no QGIS window
-            pass
+            logger.debug("The warning of the layout save was already gone")
 
     def _before_project_write(self, *_args):
         if self._save_error and not self.closed:
