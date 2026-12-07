@@ -351,7 +351,9 @@ def menu_entries(key: str, groups: Iterable[Sequence[str]],
         entries.append(("attach_all", ""))
     section = REGISTRY.get(key)
     if section is not None and section.custom:
-        entries += [("configure", key), ("duplicate", key), ("rename", key), ("move", key), ("delete", key)]
+        # Where the chip stands, as the other entries. What changes the panel itself (its name, its icon, its
+        # widgets, a copy, its deletion) is in one place: the bar of the session that edits it.
+        entries.append(("move", key))
     return entries
 
 
@@ -2361,6 +2363,18 @@ class SectionPanels:
         """A right click on the chip of a section, in a rail of the dock."""
         self._popup(key, self._dock, place)
 
+    @staticmethod
+    def _panel_command_possible(command: str, key: str, modules: Any, editor: Any) -> bool:
+        """Whether a command of the chip of a custom panel can succeed now (it is shown greyed otherwise)."""
+        from ...core.modules import model
+        panels = modules.modules()
+        if command == "duplicate":
+            return len(panels) < model.MAX_MODULES
+        if command == "delete" and editor is not None and editor.editing:
+            # A panel that filters is unfiltered first, which waits for the end of the session.
+            return not any(panel["id"] == key[len("module_"):] and panel.get("applied") for panel in panels)
+        return True
+
     def build_menu(self, key: str, parent: Any) -> Any:
         """The menu of the section ``key`` (on its chip, on the title of its panel): separate, group, merge. None
         when it would be empty."""
@@ -2386,7 +2400,14 @@ class SectionPanels:
         modules = getattr(self._dock, "_fm_modules", None)
         if section is not None and section.custom:
             from ..controllers.modules_controller import menu_label
-            for command in ("configure", "duplicate", "rename", "move", "delete"):
+            commands = ["move"]
+            if modules is not None and not (editor is not None and editor.offers_panel_menu(key)):
+                # The bar of its session cannot offer them now: they stay here, as before that bar. A copy
+                # is edited in its own session, so not where none can be had.
+                copies = editor is None or editor.editing
+                commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
+                entries += [(command, key) for command in commands[1:]]
+            for command in commands:
                 texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
                 runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
         from qgis.PyQt.QtCore import QCoreApplication
@@ -2403,19 +2424,6 @@ class SectionPanels:
                 action.setObjectName("action_section_edit_layout")
                 action.triggered.connect(lambda _checked=False: editor.begin_panel(key))
             menu.addSeparator()
-        if section is not None and section.custom and modules is not None:
-            presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
-            current = next((module.get("layout", "rows") for module in modules.modules()
-                            if module["id"] == key[len("module_"):]), "rows")
-            for value, word, reference in (("rows", "Rows", "FILTERING"), ("groups", "Groups", "EXPLORING")):
-                label = QCoreApplication.translate("SetupWizard", word) + " · " + reference
-                action = presentation.addAction(label)
-                action.setObjectName("action_section_layout_" + value)
-                action.setCheckable(True)
-                action.setChecked(value == current)
-                action.triggered.connect(lambda _checked=False, mode=value:
-                                         modules.menu_command(key[len("module_"):], "layout_" + mode))
-            menu.addSeparator()
         if editor is not None and key == "exploring":
             from ..controllers.exploring_tool_choice import menu_title
             tools_action = menu.addAction(menu_title())
@@ -2423,15 +2431,15 @@ class SectionPanels:
             tools_action.triggered.connect(lambda _checked=False: editor.show_exploring_tools())
             menu.addSeparator()
         parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2,
-                 "configure": 3, "duplicate": 3, "rename": 3, "move": 3, "delete": 3}
+                 "move": 3, "rename": 3, "duplicate": 3, "delete": 3}
         before = None
         for command, name in entries:
             if before is not None and parts[command] != before:
                 menu.addSeparator()
             action = menu.addAction(texts[command](name))
             action.setObjectName(f"action_section_{command}" + (f"_{name}" if command == "group" else ""))
-            if command in ("configure", "duplicate", "rename", "move", "delete"):
-                action.setEnabled(modules is not None)
+            if parts[command] == 3:
+                action.setEnabled(modules is not None and self._panel_command_possible(command, name, modules, editor))
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
         return menu

@@ -22,7 +22,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         raise WidgetError("Unknown row kind.")
     tab = next((item for item in modules if item["id"] == module_id), None)
     if tab is None:
-        raise WidgetError("No such custom tab.")
+        raise WidgetError("No such custom panel.")
     target = _layer(layer, project)
     field = args.get("field") or ""
     index = target.fields().lookupField(field) if field else -1
@@ -35,7 +35,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         if any(row.get("layer_id") == target.id() and row.get("field") == field
                and kinds.get(row.get("kind")) is not None and kinds.get(row["kind"]).role == kinds.FIELD
                for row in tab["rows"]):
-            raise WidgetError(f"A row of this tab already filters {field!r} of this layer.")
+            raise WidgetError(f"A row of this panel already filters {field!r} of this layer.")
     if kind in ("range", "stat") and (kind == "range" or args.get("aggregate") not in (None, "", "count")):
         if definition is None or not definition.isNumeric():
             raise WidgetError("This row needs a numeric field.")

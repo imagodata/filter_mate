@@ -650,10 +650,12 @@ def test_a_panel_that_went_away_does_not_stop_the_others_from_being_turned_off()
     assert not holder._panels[2].visible and not holder._panels[2].action.enabled
 
 
-def test_the_menu_of_a_custom_tab_ends_with_rename_move_delete():
+def test_the_menu_of_a_custom_panel_moves_it_and_leaves_its_properties_to_the_session():
     panels.REGISTRY.add(panels.Section("module_m1", "Zones", "filter_multi.png", "bottom", custom=True))
     try:
-        assert [command for command, _name in panels.menu_entries("module_m1", ())][-3:] == ["rename", "move", "delete"]
-        assert "rename" not in [command for command, _name in panels.menu_entries("filtering", ())]
+        commands = [command for command, _name in panels.menu_entries("module_m1", ())]
+        assert commands[-1] == "move"
+        assert not {"configure", "duplicate", "rename", "delete"} & set(commands)
+        assert "move" not in [command for command, _name in panels.menu_entries("filtering", ())]
     finally:
         panels.REGISTRY.remove("module_m1")

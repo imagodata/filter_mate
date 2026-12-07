@@ -308,6 +308,17 @@ def main():
     check("the words about rows come with the first row", editor.inspector.isVisible())
     check("the body of the panel is back to its edges", tab._body_layout.contentsMargins().top() == 0)
 
+    # --- the menu of its chip places it and leads to its session; what changes the panel is in the bar
+    chip_menu = dock._fm_panels.build_menu("module_m1", dock)
+    names = [action.objectName() for action in chip_menu.actions() if action.objectName()]
+    check("in its session, the menu of the chip ends the session and moves the chip",
+          names[:2] == ["action_section_edit_done", "action_section_edit_discard"] and "action_section_move" in names,
+          names)
+    check("the menu of the chip no longer renames, copies, configures or deletes the panel",
+          not [name for name in names if name.rsplit("_", 1)[-1] in ("rename", "duplicate", "configure", "delete")]
+          and not menu_actions(chip_menu).get("action_section_layout_rows"), names)
+    chip_menu.deleteLater()
+
     # --- the bar of a custom panel holds its commands; deleting the panel ends the session
     menu = editor.show_panel_menu()
     settle()

@@ -169,16 +169,24 @@ def apply(module, project=None, feedback=None):
     return report
 
 
+def unfilter_refusal(module, project=None):
+    """Why the filter of ``module`` cannot be removed now; empty when it can be tried."""
+    project = project if project is not None else QgsProject.instance()
+    if _ACTIVE or operations.busy_reason():
+        return "FilterMate is busy."
+    layers = [project.mapLayer(key) for key in module.get("applied", {}) if project.mapLayer(key) is not None]
+    if any(layer.isEditable() for layer in layers):
+        return "Save or discard layer edits before removing this filter."
+    return ""
+
+
 def unfilter(module, project=None):
     project = project if project is not None else QgsProject.instance()
     report = RunReport(applied=model._copy(module.get("applied", {})), settings=settings(dict(module, rows=[])))
-    if _ACTIVE or operations.busy_reason():
-        report.error = "FilterMate is busy."
+    report.error = unfilter_refusal(module, project)
+    if report.error:
         return report
     layers = {key: project.mapLayer(key) for key in module.get("applied", {}) if project.mapLayer(key) is not None}
-    if any(layer.isEditable() for layer in layers.values()):
-        report.error = "Save or discard layer edits before removing this filter."
-        return report
     before = {key: _snapshot(layer) for key, layer in layers.items()}
     try:
         for key, layer in layers.items():
