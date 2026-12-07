@@ -13,9 +13,9 @@ fk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fk)
 tasks = fk.load('cross_filter_task')
 snapshots = fk.load('snapshots')
-state = fk.load('core.domain.filter_state')
-domain = fk.load('core.domain.cross_filter')
-Kind = fk.load('core.domain.layer_kind').LayerKind
+state = fk.load('filtermate_core.domain.filter_state')
+domain = fk.load('filtermate_core.domain.cross_filter')
+Kind = fk.load('filtermate_core.domain.layer_kind').LayerKind
 
 
 class Layer:

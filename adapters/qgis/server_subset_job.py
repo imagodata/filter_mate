@@ -22,10 +22,16 @@ from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from qgis.PyQt.QtXml import QDomDocument
 
 from .server_filter_translation import ServerFilterError, _tr, prepare_server_subset
-from ...core.filter.server_filter_state import ACTIVE_SERVER_FILTERS
-from ...core.filter.server_transfer_policy import (  # noqa: F401
-    ASYNC, PRELOADED_PROVIDER_MIN, SYNC, server_filter_timeout_ms, transfer_mode,
-)
+try:
+    from ...filtermate_core.filter.server_filter_state import ACTIVE_SERVER_FILTERS
+    from ...filtermate_core.filter.server_transfer_policy import (  # noqa: F401
+        ASYNC, PRELOADED_PROVIDER_MIN, SYNC, server_filter_timeout_ms, transfer_mode,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.filter.server_filter_state import ACTIVE_SERVER_FILTERS
+    from filtermate_core.filter.server_transfer_policy import (  # noqa: F401
+        ASYNC, PRELOADED_PROVIDER_MIN, SYNC, server_filter_timeout_ms, transfer_mode,
+    )
 from .source_capability_probe import capability_for_layer
 
 _ACTIVE = ACTIVE_SERVER_FILTERS
@@ -72,7 +78,10 @@ def transfer_mode_for_layer(layer):
 def configured_timeout_ms(layer):
     """How long a server filter of ``layer`` may take: ``APP.OPTIONS.SERVER_FILTER`` (server_transfer_policy)."""
     from ...config.config import ENV_VARS
-    from ...core.optimization.config_provider import get_app_options
+    try:
+        from ...filtermate_core.optimization.config_provider import get_app_options
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.optimization.config_provider import get_app_options
     return server_filter_timeout_ms(layer.providerType(), get_app_options(ENV_VARS).get('SERVER_FILTER'))
 
 

@@ -367,9 +367,14 @@ def _apply_raster(dock, panel, values: Dict[str, Any]) -> None:
 
 
 def _apply_point_cloud(dock, panel, values: Dict[str, Any]) -> None:
-    from ...core.domain.point_cloud_attributes import (
-        JOIN_AND, OP_BETWEEN, OP_GREATER_OR_EQUAL, OP_LESS_OR_EQUAL,
-    )
+    try:
+        from ...filtermate_core.domain.point_cloud_attributes import (
+            JOIN_AND, OP_BETWEEN, OP_GREATER_OR_EQUAL, OP_LESS_OR_EQUAL,
+        )
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.point_cloud_attributes import (
+            JOIN_AND, OP_BETWEEN, OP_GREATER_OR_EQUAL, OP_LESS_OR_EQUAL,
+        )
     if "classes" in values:
         # The objects detected in CLASSES stand for their classes: the panel drops them when a class is ticked.
         wanted = dict(classes_enabled=True, classes=list(values["classes"]), ranges_enabled=False,

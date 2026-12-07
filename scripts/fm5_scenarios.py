@@ -42,9 +42,9 @@ from filter_mate.adapters.qgis.coverage_layers.snapshots import registry  # noqa
 from filter_mate.adapters.qgis.coverage_layers.source_jobs import (  # noqa: E402
     PointCloudSourceJob, RasterSourceJob, VectorSourceJob)
 from filter_mate.adapters.qgis.coverage_layers.target_appliers import PointCloudTargetJob  # noqa: E402
-from filter_mate.core.domain.cross_filter import CrossFilterRequest, TargetSpec  # noqa: E402
-from filter_mate.core.domain.layer_kind import LayerKind  # noqa: E402
-from filter_mate.core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode  # noqa: E402
+from filter_mate.filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec  # noqa: E402
+from filter_mate.filtermate_core.domain.layer_kind import LayerKind  # noqa: E402
+from filter_mate.filtermate_core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode  # noqa: E402
 from filter_mate.core.services.cross_filter_service import CrossFilterService  # noqa: E402
 
 DATA, GPKG, TILE = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -340,7 +340,7 @@ def s11_favorites():
 def s12_refilter_and_operators():
     from filter_mate.adapters.qgis.coverage_layers.raster_adapter import (
         apply_selection_preview, band_range, clear_selection_preview, pixel_is_transparent)
-    from filter_mate.core.domain.filter_state import LayerSnapshot  # noqa: F401
+    from filter_mate.filtermate_core.domain.filter_state import LayerSnapshot  # noqa: F401
     cur_bat = project.mapLayersByName('batiment')[0]
     cur_mnt = project.mapLayersByName('mnt')[0]
     # (a) raster source filtered twice: the second selection reads the original pixels

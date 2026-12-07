@@ -22,6 +22,14 @@ All notable changes to FilterMate will be documented in this file.
   `ports/point_cloud_port`. No filter went through them: point clouds are still filtered through the public API,
   and the backend is still chosen by `core/services/backend_service`. A script that imported one of them from
   `core.strategies`, `core.optimization` or `core.ports` no longer finds it.
+- The modules that moved to `filtermate_core` in 5.1 no longer have an alias at their former paths: the 51
+  compatibility modules under `core/` (`domain`, `filter`, `optimization`, `ports`, `services`,
+  `tasks/builders`) and `adapters/backends/` (`postgresql`, `spatialite`) are gone, and the plugin imports the
+  core by its name. **A script that imported one of them changes its import**:
+  `filter_mate.core.domain.layer_kind` becomes `filter_mate.filtermate_core.domain.layer_kind`, and
+  `filter_mate.adapters.backends.postgresql.sql_safety` becomes
+  `filter_mate.filtermate_core.sql.postgresql.sql_safety`. The names the packages re-export
+  (`from filter_mate.core.domain import FilterExpression`) are where they were.
 
 - A session of panel editing always ends (audit of 2026-12-07). Done, Escape from anywhere in the dock (a chip of a
   rail and the pencil included), closing or hiding the dock, a change of project and the removal of the edited panel

@@ -36,7 +36,7 @@ QGIS_PROVIDER_MEMORY = 'memory'           # layer.providerType() for memory laye
 
 # Remote/distant providers that should be treated as available if layer is valid.
 # Lower case: compare with ``providerType().lower()`` (QGIS names them 'WFS', 'OAPIF').
-# 2026-10-17: a copy of core.domain.source_capability.REMOTE_SERVICE_PROVIDERS
+# 2026-10-17: a copy of filtermate_core.domain.source_capability.REMOTE_SERVICE_PROVIDERS
 # (not imported: this module is loaded before core; a unit test keeps them equal).
 # Prefer classify(), which also knows GDAL services and remote files by their source.
 REMOTE_PROVIDERS = {

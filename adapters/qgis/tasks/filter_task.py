@@ -25,11 +25,11 @@ from typing import TYPE_CHECKING, Optional, List, Dict, Callable
 from .base_task import BaseFilterMateTask, TaskResult, TaskStatus
 
 if TYPE_CHECKING:
-    from ....core.domain.filter_expression import FilterExpression
-    from ....core.domain.filter_result import FilterResult
-    from ....core.domain.layer_info import LayerInfo
-    from ....core.services.filter_service import FilterService
-    from ....core.ports.backend_port import BackendPort
+    from ....filtermate_core.domain.filter_expression import FilterExpression
+    from ....filtermate_core.domain.filter_result import FilterResult
+    from ....filtermate_core.domain.layer_info import LayerInfo
+    from ....filtermate_core.services.filter_service import FilterService
+    from ....filtermate_core.ports.backend_port import BackendPort
 
 logger = logging.getLogger('FilterMate.Tasks.Filter')
 
@@ -94,7 +94,10 @@ class FilterTask(BaseFilterMateTask):
 
     def _execute(self) -> TaskResult:
         """Execute filter operation."""
-        from ....core.domain.filter_result import FilterResult
+        try:
+            from ....filtermate_core.domain.filter_result import FilterResult
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.filter_result import FilterResult
 
         total = len(self._target_layers)
         successful = 0

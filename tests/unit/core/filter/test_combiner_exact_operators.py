@@ -17,27 +17,14 @@ The 4.9.2 fixes (R-tree subset kept verbatim, combination unchecked =
 replace) are covered by test_expression_combiner.py.
 """
 
-import importlib.util
 import sqlite3
 from pathlib import Path
 
 import pytest
 
 from core.filter.expression_builder import build_combined_filter_expression
-from core.filter.expression_combiner import combine_with_old_filter, combine_with_old_subset
-
-
-def _load_subset_string_builder():
-    path = Path(__file__).resolve().parents[4] / "core" / "tasks" / "builders" / "subset_string_builder.py"
-    # Named inside the plain ``core`` package so its relative imports of
-    # core.filter resolve, without importing core.tasks (QGIS-only).
-    spec = importlib.util.spec_from_file_location("core.tasks.builders._ssb_by_path", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.SubsetStringBuilder
-
-
-SubsetStringBuilder = _load_subset_string_builder()
+from filtermate_core.filter.expression_combiner import combine_with_old_filter, combine_with_old_subset
+from filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
 
 RTREE_OLD_SUBSET = (
     'ROWID IN (SELECT id FROM "rtree_troncon_de_route_geometrie" '
@@ -189,6 +176,6 @@ def test_a_trailing_comment_does_not_swallow_the_closing_parenthesis(table, comb
 
 
 def test_the_cross_filter_combiner_survives_a_trailing_comment(table):
-    from core.domain.cross_filter import combine_subset
+    from filtermate_core.domain.cross_filter import combine_subset
     combined = combine_subset("", '"a" = 1 -- the note of a user', "AND NOT")
     assert _fids(table, combined) == _fids(table, "1 = 1") - _fids(table, '"a" = 1')

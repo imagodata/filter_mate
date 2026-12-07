@@ -13,8 +13,12 @@ from typing import Dict, List, Optional
 
 from qgis.core import QgsProject
 
-from ....core.domain.filter_state import LayerSnapshot
-from ....core.domain.layer_kind import LayerKind
+try:
+    from ....filtermate_core.domain.filter_state import LayerSnapshot
+    from ....filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.layer_kind import LayerKind
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +93,10 @@ def apply(entries: List[Dict], service=None, project: Optional[QgsProject] = Non
             are (``failed``: "canceled"), never reset to their original source.
     """
     kind_of = kind_of or _kind
-    from ....core.domain.cross_filter import CrossFilterRequest, TargetSpec
+    try:
+        from ....filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.cross_filter import CrossFilterRequest, TargetSpec
     from ....core.services.cross_filter_service import get_cross_filter_service
     from .snapshots import base_snapshot, registry, restore_snapshot, take_snapshot
     from .source_jobs import FixedGeometrySourceJob
@@ -119,7 +126,10 @@ def apply(entries: List[Dict], service=None, project: Optional[QgsProject] = Non
             continue
         if kind is LayerKind.VECTOR_TILE:
             from .vector_tile_filters import apply_filter, tr
-            from ....core.domain.filter_state import CrossOperation
+            try:
+                from ....filtermate_core.domain.filter_state import CrossOperation
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.filter_state import CrossOperation
             try:
                 before = take_snapshot(layer, kind)
                 after = apply_filter(layer, stored.tile_filter)

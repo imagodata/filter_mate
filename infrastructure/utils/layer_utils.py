@@ -70,11 +70,11 @@ PROVIDER_MEMORY = 'memory'
 
 
 def _source_capability(layer):
-    """core.domain.source_capability of ``layer`` (web services, remote files, databases)."""
+    """filtermate_core.domain.source_capability of ``layer`` (web services, remote files, databases)."""
     try:
-        from ...core.domain.source_capability import classify_layer
+        from ...filtermate_core.domain.source_capability import classify_layer
     except ImportError:
-        from core.domain.source_capability import classify_layer
+        from filtermate_core.domain.source_capability import classify_layer
     return classify_layer(layer)
 
 
@@ -360,7 +360,7 @@ def _is_non_boolean_display_expression(expression: str) -> bool:
     # Function-form detected — defer to the sanitizer's depth-0 operator scan
     # (it knows to preserve valid filters like `COALESCE(...) = 'x'`).
     try:
-        from ...core.filter.expression_sanitizer import _is_standalone_display_expression
+        from ...filtermate_core.filter.expression_sanitizer import _is_standalone_display_expression
         return _is_standalone_display_expression(stripped)
     except ImportError:
         return True  # conservative: treat it as non-boolean

@@ -108,7 +108,7 @@ DEV_CHANNEL_TEASER = """
 The `refactor/quick-wins-2026-02-10` branch now includes:
 
 **New files (15+):**
-- `core/domain/raster_filter_criteria.py` — Frozen dataclass for raster filter predicates
+- `filtermate_core/domain/raster_filter_criteria.py` — Frozen dataclass for raster filter predicates
 - `core/tasks/raster_sampling_task.py` — Thread-safe raster sampling worker
 - `infrastructure/raster/` — sampling, histogram, band_utils modules
 - `ui/controllers/raster_exploring_controller.py` — 1300-line raster panel controller

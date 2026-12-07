@@ -7,14 +7,14 @@ One formatter of key literals for every path (2026-10-17).
 values as they came, and a text key made of digits (``'01001'``) was read
 as a number because the first ten values were tested before the field type.
 
-Module tested: core.filter.pk_formatter (and its callers)
+Module tested: filtermate_core.filter.pk_formatter (and its callers)
 """
 from unittest.mock import MagicMock
 
 import pytest
 
 from core.filter.expression_builder import build_feature_id_expression
-from core.filter.pk_formatter import (
+from filtermate_core.filter.pk_formatter import (
     format_key_literal,
     format_pk_values_for_sql,
     is_pk_numeric,
@@ -148,7 +148,7 @@ class _NullVariant:
 
 class TestNullAndQgisDialect:
     def test_null_qvariant_is_null(self):
-        from core.filter.pk_formatter import is_null_value
+        from filtermate_core.filter.pk_formatter import is_null_value
         assert is_null_value(None) and is_null_value(_NullVariant())
         assert not is_null_value(0) and not is_null_value('') and not is_null_value('NULL')
         assert format_key_literal(_NullVariant(), True) == 'NULL'
@@ -159,7 +159,7 @@ class TestNullAndQgisDialect:
         assert format_pk_values_for_sql([10, _NullVariant()]) == '10, NULL'
 
     def test_qgis_expression_literal_escapes_backslashes(self):
-        from core.filter.pk_formatter import QGIS_EXPRESSION, qgis_string_literal
+        from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, qgis_string_literal
         backslash = "\\"
         assert qgis_string_literal("b" + backslash + "c") == "'b" + backslash * 2 + "c'"
         assert qgis_string_literal("L'Isle") == "'L''Isle'"

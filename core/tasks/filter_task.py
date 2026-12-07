@@ -128,7 +128,10 @@ from .executors.spatial_filter_executor import SpatialFilterExecutor
 from .cache.geometry_cache import GeometryCache
 from .cache.expression_cache import ExpressionCache
 from .connectors.backend_connector import BackendConnector
-from .builders.subset_string_builder import SubsetStringBuilder
+try:
+    from ...filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
 from .collectors.feature_collector import FeatureCollector
 from .dispatchers.action_dispatcher import (
     create_dispatcher_for_task, create_action_context_from_task
@@ -428,7 +431,7 @@ class FilterEngineTask(QgsTask):
         self.outputs = {}
         self.message = None
         # Every spelling of a spatial predicate (label of the UI, lower-case alias) and its name in
-        # the native engine: the catalog (core/domain/filter_options.py).
+        # the native engine: the catalog (filtermate_core/domain/filter_options.py).
         self.predicates = native_predicate_names()
         # Use QgsProject.instance() directly - always available in QGIS
         self.PROJECT = QgsProject.instance()
@@ -1070,8 +1073,11 @@ class FilterEngineTask(QgsTask):
         )
 
     def _get_contextual_performance_warning(self, elapsed_time: float, severity: str = 'warning') -> str:
-        """Generate contextual performance warning. Delegated to core.optimization.performance_advisor."""
-        from ..optimization.performance_advisor import get_contextual_performance_warning
+        """Generate contextual performance warning. Delegated to filtermate_core.optimization.performance_advisor."""
+        try:
+            from ...filtermate_core.optimization.performance_advisor import get_contextual_performance_warning
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.optimization.performance_advisor import get_contextual_performance_warning
         return get_contextual_performance_warning(
             elapsed_time=elapsed_time, provider_type=self.param_source_provider_type,
             postgresql_available=POSTGRESQL_AVAILABLE, severity=severity
@@ -2602,9 +2608,12 @@ class FilterEngineTask(QgsTask):
         """
         Extract WHERE clause from a SQL SELECT statement.
 
-        Delegated to core.tasks.builders.subset_string_builder.SubsetStringBuilder.extract_where_clause().
+        Delegated to filtermate_core.tasks.builders.subset_string_builder.SubsetStringBuilder.extract_where_clause().
         """
-        from .builders.subset_string_builder import SubsetStringBuilder
+        try:
+            from ...filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
 
         # extract_where_clause is a static method that returns (sql_before_where, where_clause)
         _, where_clause = SubsetStringBuilder.extract_where_clause(sql_select)
@@ -3242,7 +3251,10 @@ class FilterEngineTask(QgsTask):
             is_selecting = (self.task_parameters.get("exploring") or {}).get("is_selecting", False)
         if not is_selecting:
             return
-        from ..domain.source_capability import classify_layer
+        try:
+            from ...filtermate_core.domain.source_capability import classify_layer
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
         if classify_layer(self.source_layer).requires_server_translation:
             # Server provider replacement can renumber cache/positional FIDs.
             # Reapplying them would select different features.

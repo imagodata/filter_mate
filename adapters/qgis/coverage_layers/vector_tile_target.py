@@ -2,9 +2,14 @@
 """Spatial display filtering of vector tiles, prepared without reading tiles."""
 import time
 
-from ....core.domain.cross_filter import CoverageSide, predicate_methods
-from ....core.domain.layer_kind import LayerKind
-from ....core.filter.pk_formatter import qgis_string_literal
+try:
+    from ....filtermate_core.domain.cross_filter import CoverageSide, predicate_methods
+    from ....filtermate_core.domain.layer_kind import LayerKind
+    from ....filtermate_core.filter.pk_formatter import qgis_string_literal
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import CoverageSide, predicate_methods
+    from filtermate_core.domain.layer_kind import LayerKind
+    from filtermate_core.filter.pk_formatter import qgis_string_literal
 from .target_appliers import TargetJob, translate
 from .vector_tile_filters import apply_filter, bounded_wkt, style_xml
 

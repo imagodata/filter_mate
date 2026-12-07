@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from qgis.core import QgsVectorLayer
     from filter_mate_dockwidget import FilterMateDockWidget
     from ...adapters.qgis.signals.signal_manager import SignalManager
-    from ...core.services.filter_service import FilterService
+    from ...filtermate_core.services.filter_service import FilterService
 
 logger = logging.getLogger(__name__)
 

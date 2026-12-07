@@ -534,7 +534,10 @@ class QgsCheckableComboBoxLayer(QComboBox):
             kind = target_kind(data.get('layer_geometry_type') if isinstance(data, dict) else None)
             item.setData(self._target_hint(kind), TARGET_HINT_ROLE)
             tooltip = f"{text}\n{self._target_tooltip(kind)}"
-            from ...core.domain.centroid_targets import centroid_eligible
+            try:
+                from ...filtermate_core.domain.centroid_targets import centroid_eligible
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.centroid_targets import centroid_eligible
             if centroid_eligible(data.get('layer_geometry_type') if isinstance(data, dict) else None):
                 item.setData(False, CENTROID_ROLE)
                 tooltip += "\n" + self.tr('Click the square on the right to test this layer by its centroids')
@@ -1389,9 +1392,9 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         if provider == 'postgres':
             return False
         try:
-            from ...core.domain.source_capability import classify
+            from ...filtermate_core.domain.source_capability import classify
         except ImportError:
-            from core.domain.source_capability import classify
+            from filtermate_core.domain.source_capability import classify
         return not classify(provider, source).is_remote
 
     CANVAS_DEFER_FALLBACK_MS = 15000
@@ -1971,7 +1974,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         """``identifier_field`` when it is a field of the layer, else None (rows keyed by feature id).
 
         2026-10-17: a layer without a unique key field is keyed by its QGIS
-        feature id, recorded as 'fid' (core.domain.stable_key); a Shapefile or a
+        feature id, recorded as 'fid' (filtermate_core.domain.stable_key); a Shapefile or a
         web layer has no field of that name.
         """
         if not identifier_field:

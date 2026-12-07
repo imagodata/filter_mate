@@ -94,8 +94,8 @@ def packages(monkeypatch):
 
 @pytest.fixture
 def checkpoint_module(monkeypatch, packages):
-    filter_state = importlib.import_module(f"{_PKG}.core.domain.filter_state")
-    layer_kind = importlib.import_module(f"{_PKG}.core.domain.layer_kind")
+    filter_state = importlib.import_module("filtermate_core.domain.filter_state")
+    layer_kind = importlib.import_module("filtermate_core.domain.layer_kind")
     service = types.SimpleNamespace(history=filter_state.CrossOperationHistory())
     _module(monkeypatch, ".adapters.public_api.operations", _api_service=lambda: service, busy_reason=lambda: "",
             layer_kind=lambda layer: layer_kind.LayerKind.VECTOR)
@@ -357,7 +357,7 @@ def test_back_to_a_step_undoes_the_later_steps_and_their_settings_in_one_operati
     """What the later steps did beside the filters and the settings they changed go back together, in an operation
     whose effects run the other way: undone, it applies them again."""
     import json
-    filter_state = importlib.import_module(f"{_PKG}.core.domain.filter_state")
+    filter_state = importlib.import_module("filtermate_core.domain.filter_state")
     holder, history = checkpoint_module._test_holder, checkpoint_module._test_service.history
     holder.project = Project([])
     _module(monkeypatch, ".adapters.agent.plugin_settings", current_values=lambda paths: {"APP.B": 20})
@@ -395,7 +395,7 @@ def _turn(checkpoint_module, layers, changes, effects, refuse=()):
     """A turn in the history, over a project of ``layers``; the layers of ``refuse`` keep their filter (QGIS refuses
     the subset of a layer being edited). Returns ``(project, calls of apply_effects, layers asked to restore, the
     stand-in of apply_effects)``; the stand-in keeps in ``closed`` the layers its pass of the edits may close."""
-    filter_state = importlib.import_module(f"{_PKG}.core.domain.filter_state")
+    filter_state = importlib.import_module("filtermate_core.domain.filter_state")
     holder, service = checkpoint_module._test_holder, checkpoint_module._test_service
     project = holder.project = Project(layers)
     service.history.push(filter_state.CrossOperation(
@@ -507,7 +507,7 @@ def test_a_redo_a_layer_refuses_never_removes_the_layers_the_turn_removed(monkey
 
 
 def test_back_to_a_step_a_layer_refuses_never_removes_the_layers_of_the_later_steps(monkeypatch, checkpoint_module):
-    filter_state = importlib.import_module(f"{_PKG}.core.domain.filter_state")
+    filter_state = importlib.import_module("filtermate_core.domain.filter_state")
     holder, service = checkpoint_module._test_holder, checkpoint_module._test_service
     edited, made = Layer("edited", subset="after"), Layer("made")
     project = holder.project = Project([edited, made])

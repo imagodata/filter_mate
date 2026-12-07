@@ -53,7 +53,7 @@ from filter_mate.adapters.qgis import server_subset_job as job_module  # noqa: E
 from filter_mate.adapters.qgis.server_filter_translation import (  # noqa: E402
     ServerFilterError, last_server_filter_error, prepare_server_subset, restore_server_subset,
 )
-from filter_mate.core.filter.server_transfer_policy import ASYNC, REFUSE, SYNC  # noqa: E402
+from filter_mate.filtermate_core.filter.server_transfer_policy import ASYNC, REFUSE, SYNC  # noqa: E402
 from filter_mate.infrastructure.database.sql_utils import safe_set_subset_string  # noqa: E402
 from stream_vector_fixture import VectorService  # noqa: E402
 

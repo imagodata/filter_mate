@@ -10,11 +10,11 @@ Tests verify:
     - SignalStateChangeError special attributes
     - Broad vs. fine-grained catch semantics
 
-Module tested: core.domain.exceptions
+Module tested: filtermate_core.domain.exceptions
 """
 import pytest
 
-from core.domain.exceptions import (
+from filtermate_core.domain.exceptions import (
     FilterMateError,
     # Filter errors
     FilterError,
@@ -360,7 +360,7 @@ class TestModuleExports:
     """Verify that __all__ includes all expected exception classes."""
 
     def test_all_exceptions_exported(self):
-        from core.domain import exceptions
+        from filtermate_core.domain import exceptions
         expected = [
             'FilterMateError',
             'FilterError', 'FilterExpressionError', 'FilterTimeoutError', 'FilterCancelledError',

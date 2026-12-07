@@ -30,12 +30,20 @@ from qgis.core import (
     QgsRectangle,
 )
 
-from ....core.domain.raster_filter_criteria import (
-    DERIVATIVE_BOUNDS,
-    RasterDerivative,
-    RasterSelection,
-    RasterSelectionMode,
-)
+try:
+    from ....filtermate_core.domain.raster_filter_criteria import (
+        DERIVATIVE_BOUNDS,
+        RasterDerivative,
+        RasterSelection,
+        RasterSelectionMode,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.raster_filter_criteria import (
+        DERIVATIVE_BOUNDS,
+        RasterDerivative,
+        RasterSelection,
+        RasterSelectionMode,
+    )
 from .terrain import derive, ground_cell_size
 
 logger = logging.getLogger(__name__)

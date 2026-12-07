@@ -226,7 +226,10 @@ def strip_filter(expression, added):
 
 
 def snapshot(layer, reg):
-    from ....core.domain.filter_state import LayerSnapshot
+    try:
+        from ....filtermate_core.domain.filter_state import LayerSnapshot
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.filter_state import LayerSnapshot
     supported(layer)
     known = reg.get(layer.id())
     if known is None:
@@ -257,7 +260,10 @@ def apply_filter(layer, expression, operator=None):
     downloading tiles. Spatial jobs call it only after their worker finishes.
     """
     from qgis.core import QgsExpression
-    from ....core.domain.layer_kind import LayerKind
+    try:
+        from ....filtermate_core.domain.layer_kind import LayerKind
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.layer_kind import LayerKind
     from .snapshots import registry, take_snapshot
     supported(layer)
     parsed = QgsExpression(expression)
@@ -336,7 +342,10 @@ def _install_attribute_menu(widget, project):
             return
         layer, mode = choice
         from .snapshots import registry, take_snapshot
-        from ....core.domain.layer_kind import LayerKind
+        try:
+            from ....filtermate_core.domain.layer_kind import LayerKind
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_kind import LayerKind
         try:
             from ....core.services.cross_filter_service import get_cross_filter_service
             service = get_cross_filter_service()
@@ -355,7 +364,10 @@ def _install_attribute_menu(widget, project):
             if not ok:
                 return
             after = apply_filter(layer, expression)
-            from ....core.domain.filter_state import CrossOperation
+            try:
+                from ....filtermate_core.domain.filter_state import CrossOperation
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.filter_state import CrossOperation
             service.history.push(CrossOperation(layer.id(), ((before, after),), tr('Vector tile attribute filter')))
             registry().record(after, layer)
         except ValueError as exc:

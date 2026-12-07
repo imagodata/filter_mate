@@ -24,7 +24,7 @@ def _load(name, relative):
     return module
 
 
-buffer_builder = _load("fm_test_source_subset_buffer_builder", "core/services/source_subset_buffer_builder.py")
+buffer_builder = _load("fm_test_source_subset_buffer_builder", "filtermate_core/services/source_subset_buffer_builder.py")
 
 
 def _load_mockup():

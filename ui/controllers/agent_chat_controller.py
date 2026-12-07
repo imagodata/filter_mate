@@ -31,7 +31,10 @@ from ...adapters.agent.plugin_settings import settings_handlers
 from ...adapters.agent.bounded_http import CHAT as CHAT_WAITS, HttpFailure, abort_active, fetch, on_abort, owned_by
 from ...adapters.agent.mcp_connection import McpConnection
 from ...adapters.agent.turn_checkpoint import TurnCheckpoint
-from ...core.domain.filter_options import COMBINE_OPERATORS
+try:
+    from ...filtermate_core.domain.filter_options import COMBINE_OPERATORS
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import COMBINE_OPERATORS
 from ...core.domain.history_timeline import KIND_AGENT, card_target, changes_map
 from ...core.agent.chat_setup import (
     BASEMAP_TOOL, COPY_TOOL, ELEVATION_TOOL, IMAGERY_TOOL, OPEN_DATA_TOOL, OSM_TOOL, PLACE_TOOL, POPULATION_TOOL,
@@ -111,7 +114,10 @@ from ...core.agent.tool_catalog import (
 from ...core.agent.widgets import (
     WidgetError, summary as widget_summary, without,
 )
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from ...adapters.agent import agent_widgets
 from ...core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json, connector_gate
 from ...core.agent.transcript import entry as transcript_entry, recap as transcript_recap

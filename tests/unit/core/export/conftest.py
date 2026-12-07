@@ -123,8 +123,8 @@ def _setup():
     # (pure) config_provider
     _ensure_package(f'{ROOT}.core.optimization', parent=f'{ROOT}.core')
     _load_file_as(
-        f'{ROOT}.core.optimization.config_provider',
-        os.path.join(project_root, 'core', 'optimization', 'config_provider.py'),
+        f'{ROOT}.filtermate_core.optimization.config_provider',
+        os.path.join(project_root, 'filtermate_core', 'optimization', 'config_provider.py'),
         f'{ROOT}.core.optimization',
     )
 

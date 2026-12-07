@@ -24,7 +24,7 @@ def _load():
         package.__path__ = [str(path)]
         sys.modules[_PKG + name] = package
     terrain = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.terrain")
-    criteria = importlib.import_module(f"{_PKG}.core.domain.raster_filter_criteria")
+    criteria = importlib.import_module(f"{_PKG}.filtermate_core.domain.raster_filter_criteria")
     return terrain, criteria.RasterDerivative
 
 

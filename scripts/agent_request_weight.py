@@ -39,6 +39,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "core"))  # core/__init__.py imports QGIS; core/agent itself does not
 sys.path.insert(0, str(ROOT / "scripts"))  # the simulated project and the scripted model of agent_eval.py
+if str(ROOT) not in sys.path:
+    sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
 
 from agent.messages import ROLE_USER, Message, TextPart  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402

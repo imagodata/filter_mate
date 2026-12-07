@@ -34,13 +34,38 @@ Checked by `tests/test_filtermate_core_is_host_free.py`:
 A function that receives a host object (a layer, a field) treats it as
 duck-typed and documents the methods it calls.
 
-## Compatibility with the former paths
+## Importing the core from the plugin
 
-Each module that moved here left an aliasing shim at its former path
-(`core/filter/expression_combiner.py`, `adapters/backends/postgresql/sql_safety.py`, ...).
-The shim makes `sys.modules[old name]` the moved module, so both spellings
-name the same classes and `mock.patch` targets keep working. New code imports
-`filtermate_core` directly; the shims go away once no caller is left.
+The modules that moved here have no alias at their former paths
+(`core/filter/expression_combiner.py`, `adapters/backends/postgresql/sql_safety.py`, ...)
+since 2026-12-07: in QGIS, one name for each class and for each `mock.patch`
+target. A module of the plugin imports the core by a relative import, then by
+its top-level name:
+
+```python
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
+```
+
+In QGIS the first line gives the core of the plugin
+(`filter_mate.filtermate_core` in a folder named `filter_mate`); the second
+serves a module imported from the repository root, or by a test that builds a
+package of its own. Where the import already sat in a `try` that does without
+the core, or under `TYPE_CHECKING`, it is the relative line alone.
+
+A unit test can therefore meet two copies of the core, `filtermate_core.*` and
+`<package>.filtermate_core.*`:
+
+- it patches the copy the module under test imported
+  (`filtermate_core.domain.layer_kind` when its package is a bare stand-in);
+- a stand-in it registers under `<package>.filtermate_core.*` is removed from
+  `sys.modules` once the module under test is loaded: the modules of the core
+  import each other by these names, and `filter_mate` is a package many test
+  files share.
+
+`tests/test_filtermate_core_imports.py` holds the form of these imports.
 
 ## Standalone use
 

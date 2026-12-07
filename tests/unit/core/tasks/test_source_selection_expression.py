@@ -30,7 +30,7 @@ def executor_module(monkeypatch):
     ports = types.ModuleType(f"{package}.core.ports")
     ports.__path__ = []
     monkeypatch.setitem(sys.modules, ports.__name__, ports)
-    qgis_port = types.ModuleType(f"{package}.core.ports.qgis_port")
+    qgis_port = types.ModuleType(f"{package}.filtermate_core.ports.qgis_port")
     qgis_port.get_qgis_factory = MagicMock()
     monkeypatch.setitem(sys.modules, qgis_port.__name__, qgis_port)
     return importlib.import_module(f"{package}.core.services.source_layer_filter_executor")

@@ -324,7 +324,10 @@ def build_postgis_predicates(
         # CRITICAL FIX: Use subquery with EXISTS to avoid "missing FROM-clause"
         # setSubsetString cannot reference other tables directly, need subquery
         # DDL: identifiers from QGIS layer metadata (trusted), used in setSubsetString
-        from ....core.domain.filter_options import sql_predicate_call
+        try:
+            from ....filtermate_core.domain.filter_options import sql_predicate_call
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.filter_options import sql_predicate_call
         postgis_sub_expression_array.append(
             'EXISTS (SELECT 1 FROM "{source_schema}"."{source_table}" '  # nosec B608
             'AS __source WHERE {test})'.format(
@@ -376,7 +379,10 @@ def apply_postgresql_type_casting(expression: str, layer=None) -> str:
     # '"x" = 1' is not rewritten), and ``=`` is no longer cast for a column
     # the layer declares non-numeric: ``"insee_dep"::numeric = 75`` failed on
     # the whole table as soon as one value was not a number ('2A').
-    from ....core.filter.sql_quotes import mask_quoted, unmask_quoted
+    try:
+        from ....filtermate_core.filter.sql_quotes import mask_quoted, unmask_quoted
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.filter.sql_quotes import mask_quoted, unmask_quoted
 
     #
     # 2026-11-12: a column the layer declares numeric is no longer cast (not
@@ -512,7 +518,7 @@ def apply_combine_operator(
     """
     Apply SQL set operator to combine with existing subset.
 
-    CONSOLIDATED v4.1: Delegates to core.filter.expression_combiner.apply_combine_operator
+    CONSOLIDATED v4.1: Delegates to filtermate_core.filter.expression_combiner.apply_combine_operator
 
     Wraps the subquery in an IN clause and optionally combines with
     existing subset using UNION, INTERSECT, or EXCEPT.
@@ -526,7 +532,10 @@ def apply_combine_operator(
     Returns:
         str: Complete IN expression with optional combine operator
     """
-    from ....core.filter.expression_combiner import apply_combine_operator as core_apply
+    try:
+        from ....filtermate_core.filter.expression_combiner import apply_combine_operator as core_apply
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.filter.expression_combiner import apply_combine_operator as core_apply
     return core_apply(
         primary_key_name=primary_key_name,
         param_expression=param_expression,
@@ -817,7 +826,7 @@ def format_pk_values_for_sql(
     """
     Format primary key values for SQL IN clause.
 
-    CONSOLIDATED v4.1: Delegates to core.filter.pk_formatter for DRY compliance.
+    CONSOLIDATED v4.1: Delegates to filtermate_core.filter.pk_formatter for DRY compliance.
     Wrapper maintained for backward compatibility.
 
     Args:
@@ -830,7 +839,10 @@ def format_pk_values_for_sql(
         str: Comma-separated values formatted for SQL IN clause
     """
     # Delegate to the canonical implementation
-    from ....core.filter.pk_formatter import format_pk_values_for_sql as core_format
+    try:
+        from ....filtermate_core.filter.pk_formatter import format_pk_values_for_sql as core_format
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.filter.pk_formatter import format_pk_values_for_sql as core_format
     return core_format(
         values=values,
         is_numeric=is_numeric,

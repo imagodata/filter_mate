@@ -22,8 +22,12 @@ from typing import Any, Callable, List, Optional
 
 from qgis.core import QgsTask
 
-from ...core.domain.materialization import MaterializationLimits
-from ...core.domain.source_capability import extent_expression, split_extent_subset
+try:
+    from ...filtermate_core.domain.materialization import MaterializationLimits
+    from ...filtermate_core.domain.source_capability import extent_expression, split_extent_subset
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.materialization import MaterializationLimits
+    from filtermate_core.domain.source_capability import extent_expression, split_extent_subset
 
 logger = logging.getLogger(__name__)
 

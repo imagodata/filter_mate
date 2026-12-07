@@ -8,7 +8,7 @@ config.json still carries from an older version. The user's ``value`` is
 always preserved.
 
 The functions are imported via a lightweight stand-alone path that does
-not require pulling in ``filter_mate.core.optimization.config_provider``
+not require pulling in ``filter_mate.filtermate_core.optimization.config_provider``
 (which transitively imports the QGIS PyQt wrappers).
 """
 import ast
@@ -46,7 +46,7 @@ def config_helpers():
         if name not in sys.modules:
             sys.modules[name] = MagicMock()
 
-    # config.py imports core.optimization.config_provider RELATIVELY (the plugin folder
+    # config.py imports filtermate_core.optimization.config_provider RELATIVELY (the plugin folder
     # name is not 'filter_mate' once installed from a zip): load it as a module of a
     # throw-away package, with a stub for that provider.
     package = "_test_fm_pkg"
@@ -56,7 +56,7 @@ def config_helpers():
         stub = types.ModuleType(name)
         stub.__path__ = [str(path)]
         sys.modules[name] = stub
-    provider = types.ModuleType(f"{package}.core.optimization.config_provider")
+    provider = types.ModuleType(f"{package}.filtermate_core.optimization.config_provider")
     provider.get_optimization_thresholds = MagicMock()
     sys.modules[provider.__name__] = provider
 

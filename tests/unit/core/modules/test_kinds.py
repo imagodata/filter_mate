@@ -100,12 +100,13 @@ def test_standalone_agent_imports_the_same_kinds_without_loading_qgis(tmp_path):
     root = Path(__file__).resolve().parents[4]
     script = '''import sys
 sys.path.insert(0, sys.argv[1])
+sys.path.append(sys.argv[2])  # filtermate_core, which core/domain imports by its top-level name here
 from agent import widgets, tool_catalog
 from modules import kinds
 assert widgets.KINDS == kinds.names(dashboard=True)
 assert next(t for t in tool_catalog.chat_tools() if t.name == "create_widget").input_schema["properties"]["kind"]["enum"] == list(kinds.names())
 assert not {"qgis", "PyQt5", "PyQt6"}.intersection(sys.modules)
 '''
-    result = subprocess.run([sys.executable, "-c", script, str(root / "core")], cwd=tmp_path,
+    result = subprocess.run([sys.executable, "-c", script, str(root / "core"), str(root)], cwd=tmp_path,
                             capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr

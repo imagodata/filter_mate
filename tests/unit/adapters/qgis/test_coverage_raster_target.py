@@ -29,10 +29,10 @@ geometry_tools = fk.load("geometry_tools")
 source_jobs = fk.load("source_jobs")
 snapshots = fk.load("snapshots")
 cache = fk.load("cache")
-domain = fk.load("core.domain.cross_filter")
-LayerKind = fk.load("core.domain.layer_kind").LayerKind
-LayerSnapshot = fk.load("core.domain.filter_state").LayerSnapshot
-RasterSelection = fk.load("core.domain.raster_filter_criteria").RasterSelection
+domain = fk.load("filtermate_core.domain.cross_filter")
+LayerKind = fk.load("filtermate_core.domain.layer_kind").LayerKind
+LayerSnapshot = fk.load("filtermate_core.domain.filter_state").LayerSnapshot
+RasterSelection = fk.load("filtermate_core.domain.raster_filter_criteria").RasterSelection
 
 
 class FakeRasterLayer:

@@ -17,7 +17,10 @@ from dataclasses import dataclass
 from typing import Any, List, Optional, Tuple
 
 from ...core.agent import work_area as rules
-from ...core.domain.source_capability import split_extent_subset
+try:
+    from ...filtermate_core.domain.source_capability import split_extent_subset
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.source_capability import split_extent_subset
 
 
 @dataclass

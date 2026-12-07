@@ -239,7 +239,7 @@ def choose(zone, targets):
 def wfs_filters():
     """Whether this QGIS sets the filter of a WFS at all (from 3.24: its setter crashes before)."""
     transfer = importlib.import_module(f'{PACKAGE}.adapters.qgis.server_subset_job')
-    policy = importlib.import_module(f'{PACKAGE}.core.filter.server_transfer_policy')
+    policy = importlib.import_module(f'{PACKAGE}.filtermate_core.filter.server_transfer_policy')
     mode = transfer.transfer_mode_for_layer(layer('keyed'))
     # Prepared and checked off the main thread before it is set (from 3.32): a filter the service refuses is seen.
     STATE['prepared'] = mode == policy.ASYNC

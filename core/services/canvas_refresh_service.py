@@ -18,7 +18,10 @@ Created: January 2026 (EPIC-1 Phase 14.8)
 
 import logging
 from qgis.utils import iface
-from ..ports.qgis_port import get_qgis_factory
+try:
+    from ...filtermate_core.ports.qgis_port import get_qgis_factory
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import get_qgis_factory
 from ...infrastructure.signal_utils import SignalBlocker
 
 logger = logging.getLogger('FilterMate.Core.Services.CanvasRefreshService')
@@ -39,7 +42,7 @@ def is_complex_filter(subset: str, provider_type: str) -> bool:
     """
     Check if a filter expression is complex (requires longer refresh delay).
 
-    CONSOLIDATED v4.1: Delegates to core.optimization.query_analyzer for DRY compliance.
+    CONSOLIDATED v4.1: Delegates to filtermate_core.optimization.query_analyzer for DRY compliance.
 
     Args:
         subset: Filter expression
@@ -49,7 +52,10 @@ def is_complex_filter(subset: str, provider_type: str) -> bool:
         bool: True if filter is complex
     """
     # Delegate to the canonical, more detailed implementation
-    from ..optimization.query_analyzer import is_complex_filter as core_is_complex
+    try:
+        from ...filtermate_core.optimization.query_analyzer import is_complex_filter as core_is_complex
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.optimization.query_analyzer import is_complex_filter as core_is_complex
     return core_is_complex(subset, provider_type)
 
 

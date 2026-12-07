@@ -26,7 +26,7 @@ fk.load("adapters.qgis.python_dependencies")  # model_state() asks it; loaded he
 segmentation = fk.load("segmentation")
 geometry_tools = fk.load("geometry_tools")
 raster_adapter = fk.load("raster_adapter")
-criteria = fk.load("core.domain.raster_filter_criteria")
+criteria = fk.load("filtermate_core.domain.raster_filter_criteria")
 RasterSelection = criteria.RasterSelection
 
 

@@ -1078,7 +1078,10 @@ class FavoritesManagerDialog(QDialog if HAS_QGIS else object):
         fav = self._find_favorite(fav_id)
         if fav is None or fav_id in self._global_ids:
             return
-        from ...core.domain.exceptions import FavoritePersistenceError
+        try:
+            from ...filtermate_core.domain.exceptions import FavoritePersistenceError
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.exceptions import FavoritePersistenceError
         try:
             new_id = self._favorites_service.copy_to_global(fav_id)
         except FavoritePersistenceError as e:
@@ -1103,7 +1106,10 @@ class FavoritesManagerDialog(QDialog if HAS_QGIS else object):
             return
         if fav_id not in self._global_ids:
             return
-        from ...core.domain.exceptions import FavoritePersistenceError
+        try:
+            from ...filtermate_core.domain.exceptions import FavoritePersistenceError
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.exceptions import FavoritePersistenceError
         from ...core.domain.global_favorite_copy import project_copy_of_global
         existing = project_copy_of_global(fav, self._favorites_service.get_all_favorites())
         if existing is not None:
@@ -1163,8 +1169,11 @@ class FavoritesManagerDialog(QDialog if HAS_QGIS else object):
 
         # F16 phase 4 lazy import: keeps this module importable in
         # tests that lack the 3-level package nesting needed by a
-        # top-level ``from ...core.domain.exceptions`` statement.
-        from ...core.domain.exceptions import FavoritePersistenceError
+        # top-level ``from ...filtermate_core.domain.exceptions`` statement.
+        try:
+            from ...filtermate_core.domain.exceptions import FavoritePersistenceError
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.exceptions import FavoritePersistenceError
         # FIX 2026-04-22: suppress re-entrant external refresh triggered by
         # the manager's own favorites_changed emission.
         self._suppress_external_refresh = True
@@ -1236,7 +1245,10 @@ class FavoritesManagerDialog(QDialog if HAS_QGIS else object):
         is_global = deleted_id in self._global_ids
         is_orphan = deleted_id in self._orphan_ids
         # F16 phase 4 lazy import — see _on_save for rationale.
-        from ...core.domain.exceptions import FavoritePersistenceError
+        try:
+            from ...filtermate_core.domain.exceptions import FavoritePersistenceError
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.exceptions import FavoritePersistenceError
         # FIX 2026-04-22: suppress re-entrant external refresh from manager's
         # own favorites_changed emission during delete + save.
         self._suppress_external_refresh = True

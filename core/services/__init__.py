@@ -13,30 +13,53 @@ Services:
 All services are pure Python with no QGIS dependencies,
 enabling true unit testing and clear separation of concerns.
 """
-from .expression_service import (  # noqa: F401
-    ExpressionService,
-    ValidationResult,
-    ParsedExpression,
-)
-from .filter_service import (  # noqa: F401
-    FilterService,
-    FilterRequest,
-    FilterResponse,
-)
+try:
+    from ...filtermate_core.services.expression_service import (  # noqa: F401
+        ExpressionService,
+        ValidationResult,
+        ParsedExpression,
+    )
+    from ...filtermate_core.services.filter_service import (  # noqa: F401
+        FilterService,
+        FilterRequest,
+        FilterResponse,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.services.expression_service import (  # noqa: F401
+        ExpressionService,
+        ValidationResult,
+        ParsedExpression,
+    )
+    from filtermate_core.services.filter_service import (  # noqa: F401
+        FilterService,
+        FilterRequest,
+        FilterResponse,
+    )
 from .history_service import (  # noqa: F401
     HistoryService,
     HistoryEntry,
     HistoryState,
 )
-from .buffer_service import (  # noqa: F401
-    BufferService,
-    BufferConfig,
-    BufferEndCapStyle,
-    BufferJoinStyle,
-    SimplificationConfig,
-    SimplificationResult,
-    create_buffer_service,
-)
+try:
+    from ...filtermate_core.services.buffer_service import (  # noqa: F401
+        BufferService,
+        BufferConfig,
+        BufferEndCapStyle,
+        BufferJoinStyle,
+        SimplificationConfig,
+        SimplificationResult,
+        create_buffer_service,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.services.buffer_service import (  # noqa: F401
+        BufferService,
+        BufferConfig,
+        BufferEndCapStyle,
+        BufferJoinStyle,
+        SimplificationConfig,
+        SimplificationResult,
+        create_buffer_service,
+    )
 
 # Note: BackendService is NOT exported here because:
 # 1. It has QGIS dependencies (QObject, pyqtSignal) - not pure Python
@@ -61,7 +84,7 @@ from .buffer_service import (  # noqa: F401
 
 # EPIC-1 Phase 14.5: SourceSubsetBufferBuilder service
 # NOT exported here - has QGIS dependencies (QgsExpression)
-# Import directly: from core.services.source_subset_buffer_builder import build_source_subset_buffer_config
+# Import directly: from filtermate_core.services.source_subset_buffer_builder import build_source_subset_buffer_config
 
 # EPIC-1 Phase 14.6: SourceLayerFilterExecutor service
 # NOT exported here - has QGIS dependencies (QgsExpression, QgsFeature)

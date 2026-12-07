@@ -877,7 +877,10 @@ class HistoryController(QObject):
             return None
         from ...adapters.agent.turn_checkpoint import TurnCheckpoint
         from ...adapters.public_api.operations import layer_kind
-        from ...core.domain.filter_state import LayerSnapshot
+        try:
+            from ...filtermate_core.domain.filter_state import LayerSnapshot
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.filter_state import LayerSnapshot
         items = self.panel.items
         project = QgsProject.instance()
         targets = {}

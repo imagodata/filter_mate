@@ -68,7 +68,7 @@ def has_expensive_spatial_expression(sql_string: str) -> bool:
     """
     Check if SQL contains complex spatial predicates that are expensive to re-execute.
 
-    DELEGATION: This function delegates to core.optimization.query_analyzer.
+    DELEGATION: This function delegates to filtermate_core.optimization.query_analyzer.
 
     Args:
         sql_string: SQL expression to check
@@ -76,7 +76,10 @@ def has_expensive_spatial_expression(sql_string: str) -> bool:
     Returns:
         bool: True if expression contains expensive spatial operations
     """
-    from ....core.optimization.query_analyzer import has_expensive_spatial_expression as canonical_check
+    try:
+        from ....filtermate_core.optimization.query_analyzer import has_expensive_spatial_expression as canonical_check
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.optimization.query_analyzer import has_expensive_spatial_expression as canonical_check
     return canonical_check(sql_string)
 
 

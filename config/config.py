@@ -5,8 +5,11 @@ import sys
 import json
 
 # Re-export get_optimization_thresholds for backward compatibility
-# Function was moved to core.optimization.config_provider in EPIC-1 Phase E7.5
-from ..core.optimization.config_provider import get_optimization_thresholds  # noqa: F401
+# Function was moved to filtermate_core.optimization.config_provider in EPIC-1 Phase E7.5
+try:
+    from ..filtermate_core.optimization.config_provider import get_optimization_thresholds  # noqa: F401
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.optimization.config_provider import get_optimization_thresholds  # noqa: F401
 from ..core.domain.project_folder import project_folder
 
 ENV_VARS = {}

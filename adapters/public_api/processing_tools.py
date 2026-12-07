@@ -22,7 +22,10 @@ from ...core.agent.processing_policy import (
     forced_values, matches, outside_value_problem, refusal, runs_outside,
 )
 from ...core.agent.sql_guard import processing_expression_problem
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from . import map_coherence, measures
 from .operations import _RUNNING, busy_reason, layer_kind, resolve_layer
 

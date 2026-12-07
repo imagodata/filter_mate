@@ -3,7 +3,7 @@
 QGIS Geometry Adapter - Concrete Implementation of IGeometry
 
 Wraps QgsGeometry to implement the abstract IGeometry interface
-from core.ports.qgis_port, enabling hexagonal architecture.
+from filtermate_core.ports.qgis_port, enabling hexagonal architecture.
 
 Author: FilterMate Team
 Version: 4.1.0 (January 2026)
@@ -12,12 +12,20 @@ License: GNU GPL v2+
 
 from qgis.core import QgsGeometry, QgsWkbTypes, QgsCoordinateReferenceSystem
 
-from ...core.ports.qgis_port import (
-    IGeometry,
-    GeometryType,
-    BoundingBox,
-    CoordinateReferenceSystem
-)
+try:
+    from ...filtermate_core.ports.qgis_port import (
+        IGeometry,
+        GeometryType,
+        BoundingBox,
+        CoordinateReferenceSystem
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import (
+        IGeometry,
+        GeometryType,
+        BoundingBox,
+        CoordinateReferenceSystem
+    )
 
 
 class QGISGeometryAdapter(IGeometry):

@@ -15,7 +15,10 @@ import math
 import re
 from typing import Any, Callable, Dict, List, Set
 
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from .fields_joins import _type
 from .operations import busy_reason, layer_kind, resolve_layer
 

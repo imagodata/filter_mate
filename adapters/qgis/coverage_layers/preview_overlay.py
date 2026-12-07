@@ -16,7 +16,10 @@ from qgis.gui import QgsMapCanvasItem
 from qgis.PyQt.QtCore import QRectF
 from qgis.PyQt.QtGui import QImage
 
-from ....core.domain.raster_filter_criteria import RasterDerivative, RasterSelection
+try:
+    from ....filtermate_core.domain.raster_filter_criteria import RasterDerivative, RasterSelection
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.raster_filter_criteria import RasterDerivative, RasterSelection
 from .raster_adapter import (_grid_for, crs_kind, derived_array, expression_mask, raster_reference, read_band_array,
                              referenced_bands, selection_mask, selection_virtual_layer)
 

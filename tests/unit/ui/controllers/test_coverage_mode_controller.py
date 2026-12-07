@@ -113,13 +113,13 @@ def ctrl_module(monkeypatch):
     base.BaseController = FakeBaseController
     monkeypatch.setitem(sys.modules, base.__name__, base)
     _load_real('ui.cursors', 'ui/cursors.py')
-    layer_kind = _load_real("core.domain.layer_kind", "core/domain/layer_kind.py")
-    _load_real("core.domain.cross_filter", "core/domain/cross_filter.py")
-    source_capability = _load_real("core.domain.source_capability", "core/domain/source_capability.py")
+    # The core has no place under this package: the controller falls back on the top-level one.
+    layer_kind = importlib.import_module("filtermate_core.domain.layer_kind")
+    source_capability = importlib.import_module("filtermate_core.domain.source_capability")
     probe = types.ModuleType(f"{_PKG}.adapters.qgis.source_capability_probe")
     probe.capability_for_layer = lambda layer: source_capability.classify_layer(layer, is_raster=True)
     monkeypatch.setitem(sys.modules, probe.__name__, probe)
-    filter_state = _load_real("core.domain.filter_state", "core/domain/filter_state.py")
+    filter_state = importlib.import_module("filtermate_core.domain.filter_state")
     capability = types.ModuleType(f"{_PKG}.adapters.qgis.point_cloud_capability")
     kinds = {"vector": layer_kind.LayerKind.VECTOR, "raster": layer_kind.LayerKind.RASTER,
              "pc": layer_kind.LayerKind.POINT_CLOUD}
@@ -707,7 +707,7 @@ class TestFailuresCacheAndTeardown:
 
     def _outcomes(self, ctrl_module, *states):
         """CrossFilterOutcome per ``(layer_id, success, emptied)``."""
-        cross = sys.modules[f"{_PKG}.core.domain.cross_filter"]
+        cross = importlib.import_module("filtermate_core.domain.cross_filter")
         kind = ctrl_module._test_layer_kind.LayerKind.VECTOR
         return [cross.CrossFilterOutcome(layer_id, kind, success, "boom" if not success else "", emptied=emptied)
                 for layer_id, success, emptied in states]
@@ -883,7 +883,7 @@ class TestPointCloudStatisticsRefresh:
         ctrl = ctrl_module.CoverageModeController(_dock())
         ctrl._pc_panel = MagicMock()
         ctrl._active_layer = layer
-        ctrl._kind = sys.modules[f"{_PKG}.core.domain.layer_kind"].LayerKind.POINT_CLOUD
+        ctrl._kind = importlib.import_module("filtermate_core.domain.layer_kind").LayerKind.POINT_CLOUD
         refreshed = []
         monkeypatch.setattr(ctrl, "_populate_point_cloud", lambda lyr, keep_kept=False: refreshed.append((lyr.id(), keep_kept)))
         return ctrl, refreshed

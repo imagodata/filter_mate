@@ -11,7 +11,7 @@ Each job follows the QgsTask threading rules:
 * ``apply`` runs on the main thread again (``setSubsetString`` /
   ``setDataSource``) and returns the ``after`` snapshot for the history.
 
-Target semantics (see ``core.domain.cross_filter``):
+Target semantics (see ``filtermate_core.domain.cross_filter``):
 
 * vector: features for which ``target.<predicate>(source)`` holds, optional
   minimum coverage for polygons, combined with the previous subset;
@@ -38,18 +38,32 @@ from qgis.core import (
     Qgis,
 )
 
-from ....core.domain.cross_filter import (
-    CoverageSide,
-    CrossFilterOutcome,
-    build_in_expression,
-    combine_subset,
-    coverage_ratio_ok,
-    quote_identifier,
-)
-from ....core.domain.filter_options import box_expression, reads_rectangles_by_box
-from ....core.domain.filter_state import LayerSnapshot
-from ....core.filter.pk_formatter import is_null_value
-from ....core.domain.layer_kind import LayerKind
+try:
+    from ....filtermate_core.domain.cross_filter import (
+        CoverageSide,
+        CrossFilterOutcome,
+        build_in_expression,
+        combine_subset,
+        coverage_ratio_ok,
+        quote_identifier,
+    )
+    from ....filtermate_core.domain.filter_options import box_expression, reads_rectangles_by_box
+    from ....filtermate_core.domain.filter_state import LayerSnapshot
+    from ....filtermate_core.filter.pk_formatter import is_null_value
+    from ....filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import (
+        CoverageSide,
+        CrossFilterOutcome,
+        build_in_expression,
+        combine_subset,
+        coverage_ratio_ok,
+        quote_identifier,
+    )
+    from filtermate_core.domain.filter_options import box_expression, reads_rectangles_by_box
+    from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.filter.pk_formatter import is_null_value
+    from filtermate_core.domain.layer_kind import LayerKind
 from . import cache
 from .gdal_warp import gdal_warp, polygonal_wkt
 from .geometry_tools import (
@@ -327,7 +341,7 @@ class VectorTargetJob(TargetJob):
     def __init__(self, layer: QgsVectorLayer, operator: Optional[str]) -> None:
         super().__init__(layer, operator)
         self._error = ''
-        # 2026-10-17: the key-list bounds of the source (core.domain.source_capability)
+        # 2026-10-17: the key-list bounds of the source (filtermate_core.domain.source_capability)
         from ..source_capability_probe import capability_for_layer
         self._capability = capability_for_layer(layer)
         # 2026-10-20: a web service is read like the dock reads it (remote_materializer):
@@ -361,7 +375,10 @@ class VectorTargetJob(TargetJob):
         # The cut by extent set in place of the list of keys when the service refuses it (apply).
         self._extent_fallback = ''
         # A layer that only asks the rectangle of the map writes a longer address for the same keys.
-        from ....core.domain.source_capability import asks_by_rectangle
+        try:
+            from ....filtermate_core.domain.source_capability import asks_by_rectangle
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import asks_by_rectangle
         self._by_rectangle = asks_by_rectangle(layer.source())
         self._no_key = ''
         if self._pk is None:
@@ -508,7 +525,7 @@ class VectorTargetJob(TargetJob):
 
     @staticmethod
     def _primary_key(layer: QgsVectorLayer):
-        """``(key, raw)``: the stable key of core.domain.stable_key, or the feature id (raw ``FID`` / ``$id``).
+        """``(key, raw)``: the stable key of filtermate_core.domain.stable_key, or the feature id (raw ``FID`` / ``$id``).
 
         2026-10-17: verdicts already proven only (this runs on the main thread:
         no read of the layer). ``(None, False)`` where feature ids cannot be
@@ -571,10 +588,16 @@ class VectorTargetJob(TargetJob):
         if remote and kept and not complement:
             # 2026-11-15: QGIS writes the keys in the address of each request, and a server stops reading an address
             # at a length of its own (8 KB for most): a longer list gave an empty layer, or was refused. Not sent.
-            from ....core.domain.source_capability import key_list_fits
+            try:
+                from ....filtermate_core.domain.source_capability import key_list_fits
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.source_capability import key_list_fits
             from ..remote_materializer import request_bytes_limit
             from ....config.config import ENV_VARS
-            from ....core.domain.source_capability import key_literals_in
+            try:
+                from ....filtermate_core.domain.source_capability import key_literals_in
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.source_capability import key_literals_in
             # The keys of a previous filter kept by AND / OR go in the same address (the dock counts them too).
             kept_too = key_literals_in(self.before.subset) if self.before.subset and (
                 self.operator or '').upper() in ('AND', 'OR') else []
@@ -645,7 +668,10 @@ class VectorTargetJob(TargetJob):
 
     def _extent_expression(self, geometry, methods) -> Optional[str]:
         """The filter by the extent of ``geometry`` this target takes; None where a cut by extent cannot be made."""
-        from ....core.domain.source_capability import extent_subset
+        try:
+            from ....filtermate_core.domain.source_capability import extent_subset
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import extent_subset
         if self._capability is None or (self.operator or '').upper() == 'AND NOT' or geometry.isEmpty():
             return None
         if 'disjoint' in methods:
@@ -852,7 +878,10 @@ class RasterTargetJob(TargetJob):
         super().__init__(layer, operator)
         self._base_source = self.before.base_source
         self._base_provider = self.before.base_provider
-        from ....core.domain.source_capability import classify
+        try:
+            from ....filtermate_core.domain.source_capability import classify
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify
         from .raster_materialization import is_wcs, raster_reads_remotely
         capability = classify(self._base_provider, self._base_source, is_raster=True)
         self._rendered = not capability.has_raw_values

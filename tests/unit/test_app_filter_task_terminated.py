@@ -82,7 +82,7 @@ def _extract():
         package.__path__ = []
         sys.modules.setdefault(_PKG + name, package)
     sys.modules[_PKG + ".core.tasks"] = tasks
-    state = types.ModuleType(_PKG + '.core.filter.server_filter_state')
+    state = types.ModuleType(_PKG + '.filtermate_core.filter.server_filter_state')
     state.server_filter_pending = lambda: False
     sys.modules[state.__name__] = state
     namespace = {"__package__": _PKG, "__name__": _PKG + ".filter_mate_app", "logger": MagicMock(),

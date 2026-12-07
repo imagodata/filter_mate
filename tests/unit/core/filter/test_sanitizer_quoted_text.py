@@ -13,12 +13,12 @@ other features (or none):
 - ``'Saint  Jean'`` lost one of its two spaces (whitespace phase);
 - ``... AND ( "actif" )`` lost a real boolean condition.
 
-Module tested: core.filter.expression_sanitizer, core.filter.sql_quotes
+Module tested: filtermate_core.filter.expression_sanitizer, filtermate_core.filter.sql_quotes
 """
 import pytest
 
-from core.filter.expression_sanitizer import sanitize_subset_string
-from core.filter.sql_quotes import mask_quoted, map_outside_quotes, qgis_literals_to_sql, unmask_quoted
+from filtermate_core.filter.expression_sanitizer import sanitize_subset_string
+from filtermate_core.filter.sql_quotes import mask_quoted, map_outside_quotes, qgis_literals_to_sql, unmask_quoted
 
 
 class TestSqlQuotes:

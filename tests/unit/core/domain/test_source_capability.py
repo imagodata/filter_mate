@@ -6,14 +6,14 @@ Provider keys and URIs are the ones QGIS 3.44 gives (``providerType()`` of
 ``QgsVectorLayer(uri, 'x', 'WFS')`` is ``'WFS'``, of an OGC API Features
 layer ``'OAPIF'``).
 
-Module tested: core.domain.source_capability, adapters.qgis.source_capability_probe
+Module tested: filtermate_core.domain.source_capability, adapters.qgis.source_capability_probe
 """
 import importlib.util
 from pathlib import Path
 
 import pytest
 
-from core.domain.source_capability import (
+from filtermate_core.domain.source_capability import (
     Locality,
     NetworkCost,
     REMOTE_KEY_LIST_LIMIT,
@@ -169,7 +169,7 @@ class TestExtentSubset:
     """A web service cut by the extent of the source, where its features cannot be listed (2026-11-15)."""
 
     def test_a_wfs_takes_a_filter_by_extent(self):
-        from core.domain.source_capability import extent_subset
+        from filtermate_core.domain.source_capability import extent_subset
         capability = classify("WFS", WFS_URI)
         assert capability.takes_extent_subset
         subset = extent_subset(capability, 1.5, -2, 30, 40.25)
@@ -182,13 +182,13 @@ class TestExtentSubset:
     ])
     def test_no_other_source_does(self, provider, uri):
         """What an OGC API or an ArcGIS service is sent for such an expression was not read: refused as before."""
-        from core.domain.source_capability import extent_subset
+        from filtermate_core.domain.source_capability import extent_subset
         capability = classify(provider, uri)
         assert not capability.takes_extent_subset and extent_subset(capability, 0, 0, 1, 1) is None
 
     def test_coordinates_are_plain_decimals(self):
         """WKT in a filter sent to a server: never an exponent, nine decimals at most, no negative zero."""
-        from core.domain.source_capability import extent_subset
+        from filtermate_core.domain.source_capability import extent_subset
         subset = extent_subset(classify("WFS", WFS_URI), 1e-7, -0.0, 652381.123456789123, 6.862e6)
         assert "POLYGON((0.0000001 0, 652381.123456789 0, 652381.123456789 6862000, 0.0000001 6862000, " \
                "0.0000001 0))" in subset
@@ -198,12 +198,12 @@ class TestExtentSubset:
         (float("nan"), 0, 1, 1), (0, 0, float("inf"), 1), (2, 0, 1, 1), (0, 2, 1, 1), ("a", 0, 1, 1), (None, 0, 1, 1),
     ])
     def test_a_rectangle_that_is_none_gives_no_filter(self, bounds):
-        from core.domain.source_capability import extent_subset
+        from filtermate_core.domain.source_capability import extent_subset
         assert extent_subset(classify("WFS", WFS_URI), *bounds) is None
 
     def test_a_point_is_a_rectangle(self):
         """A source of one point: its extent has no size, the server is still asked what meets it."""
-        from core.domain.source_capability import extent_subset
+        from filtermate_core.domain.source_capability import extent_subset
         written = extent_subset(classify("WFS", WFS_URI), 5, 6, 5, 6)
         assert "POLYGON((4.999999994 5.999999994, 5.000000006 5.999999994" in written
 
@@ -212,7 +212,7 @@ class TestExtentSubset:
     ])
     def test_the_rectangle_is_read_back_from_what_was_written(self, bounds):
         """The validated server dialect reads the bounds of the WKT, and writes the filter again from them."""
-        from core.domain.source_capability import extent_expression, extent_of_wkt
+        from filtermate_core.domain.source_capability import extent_expression, extent_of_wkt
         written = extent_expression(*bounds)
         wkt = written.split("geom_from_wkt('")[1].split("')")[0]
         assert extent_of_wkt(wkt) == tuple(float(value) for value in bounds)
@@ -231,7 +231,7 @@ class TestExtentSubset:
         "POLYGON((" + ", ".join(["0 0"] * 200) + "))",             # too long
     ])
     def test_nothing_else_is_read_as_an_extent(self, wkt):
-        from core.domain.source_capability import extent_of_wkt
+        from filtermate_core.domain.source_capability import extent_of_wkt
         assert extent_of_wkt(wkt) is None
 
 
@@ -244,7 +244,7 @@ class TestKeyListRequest:
     """
 
     def test_the_estimate_is_no_shorter_than_what_qgis_wrote(self):
-        from core.domain.source_capability import key_list_request_bytes
+        from filtermate_core.domain.source_capability import key_list_request_bytes
         for count, alone, by_rectangle in ((10, 2132, 3775), (40, 7742, 12805), (120, 22702, 36885)):
             keys = range(1000, 1000 + count)
             assert alone <= key_list_request_bytes("id", keys) <= alone + 400
@@ -254,25 +254,25 @@ class TestKeyListRequest:
         assert 13648 <= key_list_request_bytes("nom", words, by_rectangle=True) <= 13648 + 400
 
     def test_what_a_real_service_took_fits_and_what_it_refused_does_not(self):
-        from core.domain.source_capability import key_list_fits
+        from filtermate_core.domain.source_capability import key_list_fits
         communes = ["COMMUNE_00000000000{:05d}".format(number) for number in range(100)]
         assert key_list_fits("cleabs", communes[:25])
         assert not key_list_fits("cleabs", communes)
 
     def test_a_layer_that_asks_by_rectangle_takes_fewer_keys(self):
-        from core.domain.source_capability import key_list_fits
+        from filtermate_core.domain.source_capability import key_list_fits
         keys = list(range(1000, 1035))
         assert key_list_fits("id", keys) and not key_list_fits("id", keys, by_rectangle=True)
         assert key_list_fits("id", keys[:20], by_rectangle=True)
 
     def test_the_limit_is_the_one_of_the_settings(self):
-        from core.domain.source_capability import key_list_fits
+        from filtermate_core.domain.source_capability import key_list_fits
         keys = list(range(1000, 1200))
         assert not key_list_fits("id", keys) and key_list_fits("id", keys, 64000)
         assert not key_list_fits("id", keys, 0) and not key_list_fits("id", keys, None) and not key_list_fits("id", keys, "x")
 
     def test_a_key_weighs_what_it_is_once_percent_encoded(self):
-        from core.domain.source_capability import key_list_request_bytes
+        from filtermate_core.domain.source_capability import key_list_request_bytes
         plain = key_list_request_bytes("id", ["abc"])
         assert key_list_request_bytes("id", ["a c"]) == plain + 2  # %20
         assert key_list_request_bytes("id", ["é"]) == key_list_request_bytes("id", ["a"]) + 5  # %C3%A9
@@ -285,7 +285,7 @@ class TestKeyListRequest:
         ("restrictToRequestBBOX='10'", False), ("", False), (None, False),
     ])
     def test_a_layer_says_whether_it_asks_by_rectangle(self, source, expected):
-        from core.domain.source_capability import asks_by_rectangle
+        from filtermate_core.domain.source_capability import asks_by_rectangle
         assert asks_by_rectangle(source) is expected
 
 
@@ -295,7 +295,7 @@ class TestExtentFollowUps:
     @pytest.mark.parametrize("bounds", [(5, 6, 5, 6), (650000, 6860000, 650000, 6861000), (1.5, 43.6, 1.6, 43.6),
                                         (0, 0, 0, 0)])
     def test_an_extent_of_no_area_gets_a_small_one(self, bounds):
-        from core.domain.source_capability import extent_expression, extent_of_wkt
+        from filtermate_core.domain.source_capability import extent_expression, extent_of_wkt
         written = extent_expression(*bounds)
         left, bottom, right, top = extent_of_wkt(written.split("geom_from_wkt('")[1].split("')")[0])
         assert right > left and top > bottom
@@ -303,17 +303,17 @@ class TestExtentFollowUps:
         assert right - left < 1e-2 * max(1.0, abs(bounds[2])) or bounds[2] != bounds[0]
 
     def test_an_extent_with_an_area_is_written_as_it_is(self):
-        from core.domain.source_capability import extent_expression
+        from filtermate_core.domain.source_capability import extent_expression
         assert "POLYGON((1.5 -2, 30 -2, 30 40.25, 1.5 40.25, 1.5 -2))" in extent_expression(1.5, -2, 30, 40.25)
 
     def test_the_filter_by_extent_a_subset_holds(self):
-        from core.domain.source_capability import extent_expression, extent_subset_in
+        from filtermate_core.domain.source_capability import extent_expression, extent_subset_in
         box = extent_expression(1, 2, 3, 4)
         assert extent_subset_in(f'("nature" = 2) AND ({box})') == box
         assert extent_subset_in('"id" IN (1, 2)') == "" and extent_subset_in(None) == ""
 
     def test_the_keys_of_a_previous_filter(self):
-        from core.domain.source_capability import key_literals_in
+        from filtermate_core.domain.source_capability import key_literals_in
         subset = '("id" IN (1, 2, 3)) AND ("nom" IN (\'a\', \'O\'\'Brien\', \'x, y\', \'(z)\'))'
         assert key_literals_in(subset) == ["1", "2", "3", "a", "O'Brien", "x, y", "(z)"]
         assert key_literals_in('"a" = 1') == [] and key_literals_in(None) == []

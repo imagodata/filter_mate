@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Tests for core.domain.point_cloud_support.
+Tests for filtermate_core.domain.point_cloud_support.
 
 PURE PYTHON tests -- no QGIS dependency. They pin the constants, the
 capability predicate and the exact ``PROJECT_LAYERS`` key schema that the
@@ -13,8 +13,8 @@ from unittest.mock import MagicMock
 import pytest
 
 import core.domain as domain_pkg
-import core.domain.point_cloud_support as support_module
-from core.domain.point_cloud_support import (
+import filtermate_core.domain.point_cloud_support as support_module
+from filtermate_core.domain.point_cloud_support import (
     ASPRS_CLASS_NAMES,
     POINT_CLOUD_GEOMETRY_TYPE,
     POINT_CLOUD_MIN_QGIS_VERSION_INT,

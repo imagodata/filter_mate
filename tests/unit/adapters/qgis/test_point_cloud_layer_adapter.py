@@ -61,23 +61,23 @@ def _install_package() -> None:
     root = types.ModuleType(_PKG)
     root.__path__ = [_PROJECT_ROOT]
     sys.modules[_PKG] = root
-    for sub in ("adapters", "adapters.qgis", "core", "core.domain"):
+    for sub in ("adapters", "adapters.qgis", "filtermate_core", "filtermate_core.domain"):
         full = f"{_PKG}.{sub}"
         mod = types.ModuleType(full)
         mod.__path__ = [os.path.join(_PROJECT_ROOT, *sub.split("."))]
         sys.modules[full] = mod
 
-    criteria_mod = types.ModuleType(f"{_PKG}.core.domain.point_cloud_filter_criteria")
+    criteria_mod = types.ModuleType(f"{_PKG}.filtermate_core.domain.point_cloud_filter_criteria")
     criteria_mod.PointCloudAttributeSummary = _AttributeSummary
     criteria_mod.PointCloudLayerSummary = _LayerSummary
     # The attribute registry (real, pure) imports these two from the criteria module.
-    real_path = os.path.join(_PROJECT_ROOT, "core", "domain", "point_cloud_filter_criteria.py")
+    real_path = os.path.join(_PROJECT_ROOT, "filtermate_core", "domain", "point_cloud_filter_criteria.py")
     real_spec = importlib.util.spec_from_file_location(f"{_PKG}_real_criteria", real_path)
     real_criteria = importlib.util.module_from_spec(real_spec)
     real_spec.loader.exec_module(real_criteria)
     criteria_mod.AttributeRange = real_criteria.AttributeRange
     criteria_mod.format_number = real_criteria.format_number
-    sys.modules[f"{_PKG}.core.domain.point_cloud_filter_criteria"] = criteria_mod
+    sys.modules[f"{_PKG}.filtermate_core.domain.point_cloud_filter_criteria"] = criteria_mod
 
     full = f"{_PKG}.adapters.qgis.point_cloud_layer_adapter"
     path = os.path.join(_PROJECT_ROOT, "adapters", "qgis", "point_cloud_layer_adapter.py")

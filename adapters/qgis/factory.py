@@ -2,7 +2,7 @@
 """
 QGIS Factory - Factory for creating QGIS object adapters
 
-Implements IQGISFactory interface from core.ports.qgis_port,
+Implements IQGISFactory interface from filtermate_core.ports.qgis_port,
 providing a central place to create all QGIS-related objects.
 
 Author: FilterMate Team
@@ -19,15 +19,26 @@ from qgis.core import (
     QgsFeatureRequest
 )
 
-from ...core.ports.qgis_port import (
-    IQGISFactory,
-    IGeometry,
-    IExpression,
-    IVectorLayer,
-    IFeature,
-    IFeatureRequest,
-    CoordinateReferenceSystem
-)
+try:
+    from ...filtermate_core.ports.qgis_port import (
+        IQGISFactory,
+        IGeometry,
+        IExpression,
+        IVectorLayer,
+        IFeature,
+        IFeatureRequest,
+        CoordinateReferenceSystem
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.qgis_port import (
+        IQGISFactory,
+        IGeometry,
+        IExpression,
+        IVectorLayer,
+        IFeature,
+        IFeatureRequest,
+        CoordinateReferenceSystem
+    )
 
 from .geometry_adapter import QGISGeometryAdapter
 from .expression_adapter import QGISExpressionAdapter

@@ -38,7 +38,7 @@ def _load():
 
 
 operations, source_jobs = _load()
-LayerKind = importlib.import_module(f"{_PKG}.core.domain.layer_kind").LayerKind
+LayerKind = importlib.import_module(f"{_PKG}.filtermate_core.domain.layer_kind").LayerKind
 config = importlib.import_module(f"{_PKG}.config.config")
 
 

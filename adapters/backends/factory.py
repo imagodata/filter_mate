@@ -14,9 +14,14 @@ Date: January 2026
 import logging
 from typing import Dict, Optional, Tuple, TYPE_CHECKING
 
-from ...core.ports.backend_port import BackendPort
-from ...core.domain.filter_expression import ProviderType
-from ...core.domain.layer_info import LayerInfo
+try:
+    from ...filtermate_core.ports.backend_port import BackendPort
+    from ...filtermate_core.domain.filter_expression import ProviderType
+    from ...filtermate_core.domain.layer_info import LayerInfo
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.backend_port import BackendPort
+    from filtermate_core.domain.filter_expression import ProviderType
+    from filtermate_core.domain.layer_info import LayerInfo
 
 try:
     from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of

@@ -20,11 +20,18 @@ Date: January 2026
 import logging
 from typing import Optional, Any
 
-from ..core.ports.materialized_view_port import (
-    MaterializedViewPort,
-    ViewConfig,
-    ViewType
-)
+try:
+    from ..filtermate_core.ports.materialized_view_port import (
+        MaterializedViewPort,
+        ViewConfig,
+        ViewType
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.materialized_view_port import (
+        MaterializedViewPort,
+        ViewConfig,
+        ViewType
+    )
 
 try:
     from ..filtermate_core.domain.layer_facts import provider_key_of
@@ -129,9 +136,14 @@ def _create_spatialite_manager(
 ) -> MaterializedViewPort:
     """Create Spatialite TempTableManager."""
     try:
-        from .backends.spatialite.temp_table_manager import (
-            SpatialiteTempTableManager
-        )
+        try:
+            from ..filtermate_core.sql.spatialite.temp_table_manager import (
+                SpatialiteTempTableManager
+            )
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.sql.spatialite.temp_table_manager import (
+                SpatialiteTempTableManager
+            )
     except ImportError as e:
         logger.error(f"[Factory] Spatialite temp table manager not available: {e}")
         raise ImportError(

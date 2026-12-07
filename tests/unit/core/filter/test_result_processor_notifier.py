@@ -39,7 +39,7 @@ def _install_stubs() -> None:
         f"{ROOT}.infrastructure.signal_utils",
         f"{ROOT}.core",
         f"{ROOT}.core.ports",
-        f"{ROOT}.core.ports.qgis_port",
+        f"{ROOT}.filtermate_core.ports.qgis_port",
     ]
     for name in stubs:
         sys.modules.setdefault(name, MagicMock())
@@ -66,7 +66,7 @@ _install_stubs()
 # Build an enum-ish stand-in for the real MessageLevel + a mutable feedback
 # adapter slot so the tests can inject and reset between cases.
 _LEVELS = types.SimpleNamespace(INFO="INFO", WARNING="WARNING", CRITICAL="CRITICAL", SUCCESS="SUCCESS")
-sys.modules[f"{ROOT}.core.ports.qgis_port"].MessageLevel = _LEVELS
+sys.modules[f"{ROOT}.filtermate_core.ports.qgis_port"].MessageLevel = _LEVELS
 
 _state = {"adapter": None}
 
@@ -77,7 +77,7 @@ def _get_feedback_adapter():
     return _state["adapter"]
 
 
-sys.modules[f"{ROOT}.core.ports.qgis_port"].get_feedback_adapter = _get_feedback_adapter
+sys.modules[f"{ROOT}.filtermate_core.ports.qgis_port"].get_feedback_adapter = _get_feedback_adapter
 
 
 _processor_path = os.path.normpath(os.path.join(

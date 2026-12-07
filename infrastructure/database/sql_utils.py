@@ -331,9 +331,9 @@ def safe_set_subset_string(layer, subset_expression: str) -> bool:
     # Server predicates must be checked before the legacy sanitizer can
     # remove an unsupported fragment or a display expression.
     try:
-        from ...core.domain.source_capability import classify_layer
+        from ...filtermate_core.domain.source_capability import classify_layer
     except ImportError:
-        from core.domain.source_capability import classify_layer
+        from filtermate_core.domain.source_capability import classify_layer
     capability = classify_layer(layer)
     if capability.requires_server_translation:
         from ...adapters.qgis.server_filter_translation import (
@@ -401,7 +401,7 @@ def safe_set_subset_string(layer, subset_expression: str) -> bool:
             if subset_expression and provider_key_of(layer) == 'postgres':
                 try:
                     from ..database.field_type_detector import get_field_types_from_layer
-                    from ...core.services.expression_service import ExpressionService
+                    from ...filtermate_core.services.expression_service import ExpressionService
 
                     field_types = get_field_types_from_layer(layer)
                     service = ExpressionService()
@@ -698,7 +698,7 @@ def format_pk_values_for_sql(
     Format primary key values for SQL IN clause.
 
     CENTRALIZED v4.3.8: Single implementation for all backends.
-    2026-10-17: the literals are written by core.filter.pk_formatter (one
+    2026-10-17: the literals are written by filtermate_core.filter.pk_formatter (one
     formatter for every path); this wrapper only adds the PostgreSQL
     ``::uuid`` cast of a uuid-typed key.
 
@@ -734,9 +734,9 @@ def format_pk_values_for_sql(
         return ""
 
     try:
-        from ...core.filter.pk_formatter import format_key_literal, is_pk_numeric, key_field, key_values_look_numeric
+        from ...filtermate_core.filter.pk_formatter import format_key_literal, is_pk_numeric, key_field, key_values_look_numeric
     except ImportError:
-        from core.filter.pk_formatter import format_key_literal, is_pk_numeric, key_field, key_values_look_numeric
+        from filtermate_core.filter.pk_formatter import format_key_literal, is_pk_numeric, key_field, key_values_look_numeric
 
     if is_numeric is None:
         field = key_field(layer, pk_field)

@@ -94,7 +94,10 @@ from .infrastructure.utils import (
     get_best_display_field,
     is_layer_source_available
 )
-from .core.domain.exceptions import SignalStateChangeError
+try:
+    from .filtermate_core.domain.exceptions import SignalStateChangeError
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.exceptions import SignalStateChangeError
 from .ui.styles import StyleLoader, QGISThemeWatcher
 from .infrastructure.feedback import show_info, show_warning, show_error, show_success
 
@@ -4643,7 +4646,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                         # 2026-10-17: a key that is no field ('$id', a legacy 'fid') is the
                         # feature id, already asked above; text keys as QGIS expression literals.
                         if pk_name and feature_ids_to_fetch and self.current_layer.fields().indexOf(pk_name) >= 0:
-                            from .core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
+                            from .filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
                             in_list = ",".join(format_key_literal(v, bool(pk_is_numeric), QGIS_EXPRESSION)
                                                for v in feature_ids_to_fetch)
                             request = QgsFeatureRequest(QgsExpression(f'"{pk_name}" IN ({in_list})'))

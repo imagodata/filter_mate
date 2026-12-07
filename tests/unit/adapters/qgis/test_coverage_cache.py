@@ -26,7 +26,7 @@ def _load():
         sys.modules[_PKG + name] = package
     cache_module = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.cache")
     service_module = importlib.import_module(f"{_PKG}.core.services.cross_filter_service")
-    state_module = importlib.import_module(f"{_PKG}.core.domain.filter_state")
+    state_module = importlib.import_module(f"{_PKG}.filtermate_core.domain.filter_state")
     return cache_module, service_module, state_module
 
 

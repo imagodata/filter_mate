@@ -145,12 +145,12 @@ def _ensure_favorites_mocks():
         sys.modules[styles_full] = styles_mod
         styles_spec.loader.exec_module(styles_mod)
 
-    # F16 phase 4: favorites_controller does ``from ...core.domain.exceptions``.
+    # F16 phase 4: favorites_controller does ``from ...filtermate_core.domain.exceptions``.
     # The shim is two-level deep (``_fm_test_ui_shim.controllers.X``), so
     # three dots reaches above the shim root and fails. Add an inner ``ui``
     # layer so the loader can register the controller as
     # ``_fm_test_ui_shim.ui.controllers.favorites_controller`` and the
-    # three-dot import resolves to ``_fm_test_ui_shim.core.domain.exceptions``.
+    # three-dot import resolves to ``_fm_test_ui_shim.filtermate_core.domain.exceptions``.
     inner_ui = f"{shim_root}.ui"
     if inner_ui not in sys.modules:
         ui_mod = types.ModuleType(inner_ui)
@@ -180,14 +180,9 @@ def _ensure_favorites_mocks():
         domain_pkg.__package__ = f"{core_pkg_name}.domain"
         sys.modules[f"{core_pkg_name}.domain"] = domain_pkg
 
-        exc_full = f"{core_pkg_name}.domain.exceptions"
-        exc_spec = importlib.util.spec_from_file_location(
-            exc_full,
-            str(_project_root / "core" / "domain" / "exceptions.py"),
-        )
-        exc_mod = importlib.util.module_from_spec(exc_spec)
-        sys.modules[exc_full] = exc_mod
-        exc_spec.loader.exec_module(exc_mod)
+    # The exceptions the controller raises are those of the core, under the name its three dots lead to.
+    sys.modules.setdefault(f"{shim_root}.filtermate_core.domain.exceptions",
+                           importlib.import_module("filtermate_core.domain.exceptions"))
 
     # The spatial handler asks whether the current layer is read in tasks: these
     # fake layers are local (a web service is covered by test_favorites_spatial_handler).
@@ -207,7 +202,7 @@ def _load_favorites_controller():
     Three relative-import paths must resolve:
       - ``from .base_controller`` -> shim base_controller stub.
       - ``from ..styles.favorites_styles`` -> real styles file.
-      - ``from ...core.domain.exceptions`` -> real exceptions file.
+      - ``from ...filtermate_core.domain.exceptions`` -> real exceptions file.
 
     The third one needs three levels of parents, so we load the
     controller under ``_fm_test_ui_shim.ui.controllers.X`` rather than
@@ -1228,7 +1223,7 @@ class TestApplyFavoriteCatchesNotInitialized:
 
     def test_get_favorite_raising_not_initialized_returns_false(self):
         # Trigger the same exception class the controller imports.
-        from _fm_test_ui_shim.core.domain.exceptions import FavoritesNotInitialized
+        from _fm_test_ui_shim.filtermate_core.domain.exceptions import FavoritesNotInitialized
 
         manager = MagicMock()
         manager.get_favorite.side_effect = FavoritesNotInitialized("manager not ready")
@@ -1248,7 +1243,7 @@ class TestApplyFavoriteCatchesNotInitialized:
         # FavoritesNotInitialized (race: service re-init between calls).
         # The bookkeeping failure is non-critical and must not roll back
         # the user-visible apply success.
-        from _fm_test_ui_shim.core.domain.exceptions import FavoritesNotInitialized
+        from _fm_test_ui_shim.filtermate_core.domain.exceptions import FavoritesNotInitialized
 
         manager = MagicMock()
         favorite = MagicMock()
@@ -1388,7 +1383,7 @@ class TestRemoveFavoriteCatchesNotInitialized:
         return ctrl
 
     def test_get_favorite_raising_not_initialized_returns_false(self):
-        from _fm_test_ui_shim.core.domain.exceptions import FavoritesNotInitialized
+        from _fm_test_ui_shim.filtermate_core.domain.exceptions import FavoritesNotInitialized
 
         manager = MagicMock()
         manager.get_favorite.side_effect = FavoritesNotInitialized("not ready")
@@ -1402,7 +1397,7 @@ class TestRemoveFavoriteCatchesNotInitialized:
 
     def test_remove_favorite_raising_not_initialized_returns_false(self):
         # get_favorite succeeds but the actual remove raises.
-        from _fm_test_ui_shim.core.domain.exceptions import FavoritesNotInitialized
+        from _fm_test_ui_shim.filtermate_core.domain.exceptions import FavoritesNotInitialized
 
         manager = MagicMock()
         favorite = MagicMock()
@@ -1418,7 +1413,7 @@ class TestRemoveFavoriteCatchesNotInitialized:
         ctrl.favorite_removed.emit.assert_not_called()
 
     def test_save_after_remove_failing_not_initialized_logs_only(self):
-        from _fm_test_ui_shim.core.domain.exceptions import FavoritesNotInitialized
+        from _fm_test_ui_shim.filtermate_core.domain.exceptions import FavoritesNotInitialized
 
         manager = MagicMock()
         favorite = MagicMock()

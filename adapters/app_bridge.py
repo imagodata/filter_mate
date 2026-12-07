@@ -33,12 +33,20 @@ import hashlib
 import logging
 from typing import Optional, Dict, Any, TYPE_CHECKING
 
-from ..core.domain.filter_expression import FilterExpression, ProviderType
-from ..core.domain.filter_result import FilterResult
-from ..core.domain.layer_info import LayerInfo, GeometryType
-from ..core.domain.optimization_config import OptimizationConfig
-from ..core.services.filter_service import FilterService, FilterRequest
-from ..core.services.expression_service import ExpressionService
+try:
+    from ..filtermate_core.domain.filter_expression import FilterExpression, ProviderType
+    from ..filtermate_core.domain.filter_result import FilterResult
+    from ..filtermate_core.domain.layer_info import LayerInfo, GeometryType
+    from ..filtermate_core.domain.optimization_config import OptimizationConfig
+    from ..filtermate_core.services.filter_service import FilterService, FilterRequest
+    from ..filtermate_core.services.expression_service import ExpressionService
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_expression import FilterExpression, ProviderType
+    from filtermate_core.domain.filter_result import FilterResult
+    from filtermate_core.domain.layer_info import LayerInfo, GeometryType
+    from filtermate_core.domain.optimization_config import OptimizationConfig
+    from filtermate_core.services.filter_service import FilterService, FilterRequest
+    from filtermate_core.services.expression_service import ExpressionService
 from ..core.services.history_service import HistoryService, HistoryEntry
 from ..core.services.auto_optimizer import AutoOptimizer, get_auto_optimizer
 
@@ -86,7 +94,7 @@ def initialize_services(config: Optional[Dict[str, Any]] = None) -> None:
 
     try:
         # CRITICAL v4.0: Use existing QGIS factory (already initialized in filter_mate.py)
-        from ..core.ports.qgis_port import get_qgis_factory
+        from ..filtermate_core.ports.qgis_port import get_qgis_factory
 
         try:
             qgis_factory = get_qgis_factory()
@@ -94,7 +102,7 @@ def initialize_services(config: Optional[Dict[str, Any]] = None) -> None:
         except RuntimeError:
             # Fallback: initialize factory if not already done
             from .qgis.factory import QGISFactory
-            from ..core.ports.qgis_port import set_qgis_factory
+            from ..filtermate_core.ports.qgis_port import set_qgis_factory
             qgis_factory = QGISFactory()
             set_qgis_factory(qgis_factory)
             logger.warning("QGIS factory was not initialized - fallback initialization done")
@@ -114,7 +122,7 @@ def initialize_services(config: Optional[Dict[str, Any]] = None) -> None:
         # Initialize filter service
         # FilterService expects: backends dict, cache, layer_repository
         # We create a minimal setup for now
-        from ..core.ports.cache_port import NullCache
+        from ..filtermate_core.ports.cache_port import NullCache
         from .repositories.layer_repository import QGISLayerRepository
 
         # Build backends dict from factory
@@ -151,7 +159,7 @@ def cleanup_services() -> None:
 
     try:
         # CRITICAL v4.0: Reset QGIS factory
-        from ..core.ports.qgis_port import set_qgis_factory
+        from ..filtermate_core.ports.qgis_port import set_qgis_factory
         set_qgis_factory(None)
         logger.debug("QGIS factory reset")
 

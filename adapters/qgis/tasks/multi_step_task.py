@@ -26,8 +26,8 @@ from typing import TYPE_CHECKING, Optional, List, Dict, Callable, Any
 from .base_task import BaseFilterMateTask, TaskResult
 
 if TYPE_CHECKING:
-    from ....core.domain.layer_info import LayerInfo
-    from ....core.ports.filter_optimizer import IFilterOptimizer, FilterPlan, FilterStep
+    from ....filtermate_core.domain.layer_info import LayerInfo
+    from ....filtermate_core.ports.filter_optimizer import IFilterOptimizer, FilterPlan, FilterStep
 
 logger = logging.getLogger('FilterMate.Tasks.MultiStep')
 

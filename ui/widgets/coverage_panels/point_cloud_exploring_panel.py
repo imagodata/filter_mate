@@ -34,7 +34,7 @@ Editing the class list by hand drops the objects.
 The panel only reads a ``PointCloudLayerSummary`` (and the DTM layer combo);
 the state handling - criteria and expression building, presets, migration of
 older states, count formatting - is done by pure functions of this module and
-of ``core.domain.point_cloud_attributes``, testable without Qt.
+of ``filtermate_core.domain.point_cloud_attributes``, testable without Qt.
 """
 import math
 from contextlib import contextmanager
@@ -64,18 +64,32 @@ except ImportError:
     QgsCollapsibleGroupBox = None
     QgsMapLayerComboBox = None
 
-from ....core.domain import point_cloud_attributes as pc_attributes
-from ....core.domain.point_cloud_attributes import (
-    JOIN_AND, JOIN_OR, OP_BETWEEN, OP_EQUAL, OP_GREATER_OR_EQUAL, OP_LESS, OP_LESS_OR_EQUAL,
-    OPERATOR_SYMBOLS, OPERATORS, attribute_info, condition_attributes, conditions_criteria,
-    conditions_have_or, parse_condition, parse_conditions,
-)
-from ....core.domain.point_cloud_filter_criteria import (
-    PointCloudFilterCriteria, PointCloudLayerSummary, format_number,
-)
-from ....core.domain.point_cloud_support import (
-    ASPRS_CLASS_NAMES, CLASS_PRESETS, NOISE_CLASSES, asprs_class_label,
-)
+try:
+    from ....filtermate_core.domain import point_cloud_attributes as pc_attributes
+    from ....filtermate_core.domain.point_cloud_attributes import (
+        JOIN_AND, JOIN_OR, OP_BETWEEN, OP_EQUAL, OP_GREATER_OR_EQUAL, OP_LESS, OP_LESS_OR_EQUAL,
+        OPERATOR_SYMBOLS, OPERATORS, attribute_info, condition_attributes, conditions_criteria,
+        conditions_have_or, parse_condition, parse_conditions,
+    )
+    from ....filtermate_core.domain.point_cloud_filter_criteria import (
+        PointCloudFilterCriteria, PointCloudLayerSummary, format_number,
+    )
+    from ....filtermate_core.domain.point_cloud_support import (
+        ASPRS_CLASS_NAMES, CLASS_PRESETS, NOISE_CLASSES, asprs_class_label,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain import point_cloud_attributes as pc_attributes
+    from filtermate_core.domain.point_cloud_attributes import (
+        JOIN_AND, JOIN_OR, OP_BETWEEN, OP_EQUAL, OP_GREATER_OR_EQUAL, OP_LESS, OP_LESS_OR_EQUAL,
+        OPERATOR_SYMBOLS, OPERATORS, attribute_info, condition_attributes, conditions_criteria,
+        conditions_have_or, parse_condition, parse_conditions,
+    )
+    from filtermate_core.domain.point_cloud_filter_criteria import (
+        PointCloudFilterCriteria, PointCloudLayerSummary, format_number,
+    )
+    from filtermate_core.domain.point_cloud_support import (
+        ASPRS_CLASS_NAMES, CLASS_PRESETS, NOISE_CLASSES, asprs_class_label,
+    )
 from .histogram_widget import normalize_range, spin_bounds
 
 try:
@@ -681,7 +695,7 @@ def _dtm_rasters_only(combo: Any) -> None:
         pass
     try:
         from qgis.core import QgsProject
-        from ....core.domain.source_capability import classify
+        from ....filtermate_core.domain.source_capability import classify
         excepted = list(combo.exceptedLayerList())
         # A GDAL provider can wrap rendered tiles or WCS instead of a file.
         # Classify its URI only: this picker must never read remote pixels.
@@ -770,7 +784,7 @@ class PointCloudConditionRow(QWidget):
     NumberOfReturns``). The join combo is hidden on the first row.
 
     The panel gives the attribute choices and their observed bounds; the row
-    edits one parsed condition (see ``core.domain.point_cloud_attributes``).
+    edits one parsed condition (see ``filtermate_core.domain.point_cloud_attributes``).
 
     Signals:
         changed(): The condition was edited.
@@ -1361,7 +1375,7 @@ class PointCloudExploringPanel(QWidget):
     def _catalog(self) -> None:  # pragma: no cover - never called
         """Literal tr() calls of the attribute labels of the registry, for pylupdate.
 
-        The labels come from ``core.domain.point_cloud_attributes`` and are
+        The labels come from ``filtermate_core.domain.point_cloud_attributes`` and are
         translated at run time in this class context (see :meth:`_attribute_label`),
         as the texts of the module helpers given ``self.tr``.
         """

@@ -6,9 +6,9 @@ Focus: 2026-04-23 fix for standalone display expressions (COALESCE, CONCAT,
 field-only) leaking into the layer subsetString and reaching PostgreSQL as
 `WHERE <display_expression>` → "argument of WHERE must be type boolean".
 
-Module tested: core.filter.expression_sanitizer
+Module tested: filtermate_core.filter.expression_sanitizer
 """
-from core.filter.expression_sanitizer import sanitize_subset_string
+from filtermate_core.filter.expression_sanitizer import sanitize_subset_string
 
 
 class TestStandaloneDisplayExpressions:

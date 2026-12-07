@@ -32,10 +32,10 @@ def _load():
         sys.modules[_PKG + name] = package
     operations = types.ModuleType(f"{_PKG}.adapters.public_api.operations")
     operations.busy_reason = lambda: ""
-    operations.layer_kind = lambda layer: sys.modules[f"{_PKG}.core.domain.layer_kind"].LayerKind.VECTOR
+    operations.layer_kind = lambda layer: sys.modules[f"{_PKG}.filtermate_core.domain.layer_kind"].LayerKind.VECTOR
     operations.resolve_layer = lambda reference: _CURRENT.get(reference)
     sys.modules[operations.__name__] = operations
-    importlib.import_module(f"{_PKG}.core.domain.layer_kind")
+    importlib.import_module(f"{_PKG}.filtermate_core.domain.layer_kind")
     return (importlib.import_module(f"{_PKG}.adapters.public_api.feature_edits"),
             importlib.import_module(f"{_PKG}.adapters.public_api.fields_joins"))
 

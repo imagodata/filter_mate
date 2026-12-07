@@ -41,6 +41,8 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "core") not in sys.path:
     sys.path.insert(0, str(ROOT / "core"))  # core/__init__.py imports QGIS; core/agent itself does not
+if str(ROOT) not in sys.path:
+    sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
 
 from agent import recipes as recipe_book  # noqa: E402
 from agent.chat_engine import OUTCOME_DONE, ChatEngine, ChatOutcome  # noqa: E402

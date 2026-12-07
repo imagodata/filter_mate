@@ -199,21 +199,21 @@ def json_key_clause(field_sql: str, values: list, numeric: bool) -> str:
 
 # Import the port interface
 try:
-    from ....core.ports.geometric_filter_port import GeometricFilterPort
+    from ....filtermate_core.ports.geometric_filter_port import GeometricFilterPort
 except ImportError:
-    from core.ports.geometric_filter_port import GeometricFilterPort
+    from filtermate_core.ports.geometric_filter_port import GeometricFilterPort
 
 # 2026-10-17: the one formatter of key literals (quotes doubled, type-driven).
 try:
-    from ....core.filter.pk_formatter import QGIS_EXPRESSION, SQL, format_key_literal, is_null_value, is_pk_numeric
+    from ....filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, SQL, format_key_literal, is_null_value, is_pk_numeric
 except ImportError:
-    from core.filter.pk_formatter import QGIS_EXPRESSION, SQL, format_key_literal, is_null_value, is_pk_numeric
+    from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, SQL, format_key_literal, is_null_value, is_pk_numeric
 
 # 2026-10-17: the stable key shared with the layer registration (never "the first integer field").
 try:
-    from ....core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key
+    from ....filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key
 except ImportError:
-    from core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key
+    from filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key
 
 # 2026-11-12: the filter of a target without one (NOT (new) under AND NOT), and with one
 try:
@@ -251,17 +251,17 @@ def stable_key(layer):
 
 
 def source_capability(layer):
-    """core.domain.source_capability of ``layer`` (web service, remote file, database...)."""
+    """filtermate_core.domain.source_capability of ``layer`` (web service, remote file, database...)."""
     try:
         from ...qgis.source_capability_probe import capability_for_layer
     except ImportError:  # loaded outside the plugin package (unit tests)
-        from core.domain.source_capability import classify_layer as capability_for_layer
+        from filtermate_core.domain.source_capability import classify_layer as capability_for_layer
     capability = capability_for_layer(layer)
     if capability is None:
         try:
-            from ....core.domain.source_capability import classify
+            from ....filtermate_core.domain.source_capability import classify
         except ImportError:  # loaded outside the plugin package (unit tests)
-            from core.domain.source_capability import classify
+            from filtermate_core.domain.source_capability import classify
         capability = classify('', '')
     return capability
 
@@ -408,7 +408,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         builder.apply_filter(layer, expr)
     """
 
-    # QGIS predicate codes for selectbylocation, from the catalog (core/domain/filter_options.py).
+    # QGIS predicate codes for selectbylocation, from the catalog (filtermate_core/domain/filter_options.py).
     # 2026-10-16: Covers / CoveredBy were missing and fell back to code 0 (Intersects).
     # select-by-location has no covers predicate: on its per-feature fallback only, Contains /
     # Within APPROXIMATE them (a boundary contact counts for Covers, not for Contains). The
@@ -1077,7 +1077,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         pk_field = self._get_primary_key(layer)
         feature_id_key = self._is_feature_id_key(layer, pk_field)
 
-        # Numeric or text PK (quoting): the field type, else the values (core.filter.pk_formatter)
+        # Numeric or text PK (quoting): the field type, else the values (filtermate_core.filter.pk_formatter)
         is_numeric_pk = True if feature_id_key else is_pk_numeric(layer, pk_field, sample_values=list(fids))
         dialect = self._dialect(layer)
         literals = [format_key_literal(fid, is_numeric_pk, dialect) for fid in fids]
@@ -1139,7 +1139,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         # FIX v4.0.9 / 2026-10-17: numeric or text key from the field type first
         # (a text code made of digits, '01001', stays quoted), then from ALL the
         # values (a PostgreSQL integer read as text through OGR is numeric).
-        # The literals are written by core.filter.pk_formatter (quotes doubled).
+        # The literals are written by filtermate_core.filter.pk_formatter (quotes doubled).
         is_numeric_pk = is_pk_numeric(layer, pk_field, sample_values=pk_values)
         dialect = self._dialect(layer)
         literals = [format_key_literal(v, is_numeric_pk, dialect) for v in pk_values]
@@ -1743,7 +1743,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
     def _get_primary_key(self, layer) -> str:
         """
-        Get primary key field name (core.domain.stable_key, 2026-10-17).
+        Get primary key field name (filtermate_core.domain.stable_key, 2026-10-17).
 
         Priority order:
         1. Provider-declared primary key

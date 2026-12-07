@@ -93,7 +93,7 @@ PC_OBJECT_BUTTON = 'pushButton_checkable_exploring_point_cloud_object'
 ACTION_NEW_3D_VIEW = ('mActionNew3DMapCanvas', 'mActionNew3DMapView')
 # Vector providers whose feature count is a database query: the card leaves it out (it is
 # read on the main thread at every layer change). Web services and remote files are left
-# out too, by core.domain.source_capability (compared case-insensitively: QGIS names its web
+# out too, by filtermate_core.domain.source_capability (compared case-insensitively: QGIS names its web
 # providers 'WFS' and 'OAPIF').
 UNCOUNTED_PROVIDERS = ('postgres', 'oracle', 'mssql', 'hana', 'virtual')
 
@@ -213,9 +213,9 @@ def feature_count_is_cheap(provider: str, subset: str, source: str = '') -> bool
     if (subset or '').strip() or (provider or '').lower() in UNCOUNTED_PROVIDERS:
         return False
     try:
-        from ...core.domain.source_capability import classify
+        from ...filtermate_core.domain.source_capability import classify
     except ImportError:
-        from core.domain.source_capability import classify
+        from filtermate_core.domain.source_capability import classify
     return classify(provider, source).counts_cheaply
 
 
@@ -668,7 +668,10 @@ class CoverageDockExtras(QObject):
             self._guarded(self._class_pipette_enabled, layer)
         if kind_value == 'raster':
             self._guarded(self._watch_panel)
-            from ...core.domain.source_capability import classify
+            try:
+                from ...filtermate_core.domain.source_capability import classify
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.source_capability import classify
             rendered = not classify(layer.providerType(), layer.source(), is_raster=True).has_raw_values
             from .exploring_tool_choice import SHORTCUTS
             for name in (SHORTCUTS['raster']['zone'], SHORTCUTS['raster']['clear_zone']):
@@ -993,7 +996,10 @@ class CoverageDockExtras(QObject):
         return vector_card_text(geometry, count, self._translator)
 
     def _raster_meta(self, layer: Any) -> str:
-        from ...core.domain.source_capability import classify
+        try:
+            from ...filtermate_core.domain.source_capability import classify
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify
         if not classify(layer.providerType(), layer.source(), is_raster=True).has_raw_values:
             return self.tr("Rendered colors depend on style and scale.")
         from ...adapters.qgis.coverage_layers.raster_adapter import read_raster_summary
@@ -1682,7 +1688,10 @@ class CoverageDockExtras(QObject):
             return
         menu = QMenu(button)
         zone = menu.addAction(self.tr("Zone"))
-        from ...core.domain.source_capability import classify
+        try:
+            from ...filtermate_core.domain.source_capability import classify
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify
         layer = self._controller.active_layer
         raw_values = layer is not None and classify(layer.providerType(), layer.source(), is_raster=True).has_raw_values
         zone.setEnabled(raw_values or self.zone_tool_on())
@@ -1901,7 +1910,7 @@ class CoverageDockExtras(QObject):
                 panel.set_zone_statistics(None, None)
                 return
             base = controller._base_raster(layer)
-            from ...core.domain.source_capability import classify
+            from ...filtermate_core.domain.source_capability import classify
             capability = classify(base.providerType(), base.source(), is_raster=True) if base is not None else None
             if capability is None or capability.is_remote or capability.provider_key == 'postgresraster':
                 return

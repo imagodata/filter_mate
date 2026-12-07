@@ -220,7 +220,10 @@ class ExpressionCache:
         Returns:
             Optimized expression
         """
-        from ....core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+        try:
+            from ....filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
 
         optimized = optimize_duplicate_in_clauses(expression)
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from core.domain.centroid_targets import (
+from filtermate_core.domain.centroid_targets import (
     centroid_eligible,
     distant_centroids_for,
     global_centroid_state,

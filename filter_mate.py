@@ -72,8 +72,9 @@ def _forget_module_aliases(package, tracked=None):
     removes those names after ``unload()`` (``qgis.utils._unloadPluginModules``).
     Left behind were:
 
-    - the aliases of the compatibility shims of the modules moved to
-      ``filtermate_core`` (``filter_mate.core.domain.x`` is the module
+    - an alias, a name that holds a module of another name (until 5.1.5 the
+      compatibility shims of the modules moved to ``filtermate_core`` made
+      ``filter_mate.core.domain.x`` the module
       ``filter_mate.filtermate_core.domain.x``), always dropped here;
     - the packages imported only as parents of a module, and the modules
       loaded through ``importlib``, which QGIS never tracked: dropped when
@@ -197,7 +198,7 @@ class FilterMate:
         # This must happen in __init__ so AppInitializer can use it
         logger.debug("FilterMate.__init__: Initializing QGIS factory")
         try:
-            from .core.ports.qgis_port import set_qgis_factory
+            from .filtermate_core.ports.qgis_port import set_qgis_factory
             from .adapters.qgis.factory import QGISFactory
 
             factory = QGISFactory()
@@ -212,7 +213,7 @@ class FilterMate:
         # importing iface directly. Failures here downgrade to logger-only
         # output — never block the plugin from loading.
         try:
-            from .core.ports.qgis_port import set_feedback_adapter
+            from .filtermate_core.ports.qgis_port import set_feedback_adapter
             from .adapters.qgis.qgis_feedback_adapter import QgisMessageBarFeedback
 
             set_feedback_adapter(QgisMessageBarFeedback())
@@ -459,14 +460,14 @@ class FilterMate:
             # This section kept for backward compatibility verification only
             logger.debug("FilterMate.initGui: Verifying QGIS factory initialization")
             try:
-                from .core.ports.qgis_port import get_qgis_factory
+                from .filtermate_core.ports.qgis_port import get_qgis_factory
                 factory = get_qgis_factory()
                 logger.info("FilterMate: QGIS factory verified in initGui")
             except Exception as verify_error:
                 logger.warning(f"FilterMate: QGIS factory not initialized: {verify_error}")
                 # Try to initialize as fallback
                 try:
-                    from .core.ports.qgis_port import set_qgis_factory
+                    from .filtermate_core.ports.qgis_port import set_qgis_factory
                     from .adapters.qgis.factory import QGISFactory
                     factory = QGISFactory()
                     set_qgis_factory(factory)

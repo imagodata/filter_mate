@@ -464,7 +464,10 @@ class FeatureCollector:
             return ""
 
         # 2026-10-17: the one formatter of key literals (quotes doubled).
-        from ...filter.pk_formatter import format_key_literal
+        try:
+            from ....filtermate_core.filter.pk_formatter import format_key_literal
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.pk_formatter import format_key_literal
         return ", ".join(format_key_literal(id_val, is_numeric) for id_val in ids)
 
     @staticmethod

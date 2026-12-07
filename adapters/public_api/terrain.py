@@ -22,7 +22,10 @@ from ...core.agent.elevation import (
 )
 from ...core.agent.open_data import KIND_ELEVATION, megabytes, resolve_platform
 from ..agent import data_store
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from ..agent.bounded_http import STOPPED as HTTP_STOPPED, HttpFailure, fetch_together, on_abort
 from . import map_coherence
 from .operations import layer_kind, resolve_layer, running

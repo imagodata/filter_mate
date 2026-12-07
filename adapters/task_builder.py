@@ -933,7 +933,10 @@ class TaskParameterBuilder:
             # 2026-11-12: the shared test (words outside quotes). The former list held
             # ' LIKE ' but not ' ILIKE ': a custom selection "nom" ILIKE 'x' never
             # filtered the source layer.
-            from ..core.filter.sql_quotes import has_comparison_operator
+            try:
+                from ..filtermate_core.filter.sql_quotes import has_comparison_operator
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.filter.sql_quotes import has_comparison_operator
             if not has_comparison_operator(expression):
                 # Expression has no comparison operators - it's a simple field name
                 logger.info(

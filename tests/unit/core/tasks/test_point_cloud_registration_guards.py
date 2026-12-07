@@ -182,8 +182,8 @@ def _load_task_module():
         f"{_ROOT}.core": _module(f"{_ROOT}.core"),
         f"{_ROOT}.core.tasks": _module(f"{_ROOT}.core.tasks"),
         f"{_ROOT}.core.domain": _module(f"{_ROOT}.core.domain"),
-        f"{_ROOT}.core.domain.point_cloud_support": _module(
-            f"{_ROOT}.core.domain.point_cloud_support",
+        f"{_ROOT}.filtermate_core.domain.point_cloud_support": _module(
+            f"{_ROOT}.filtermate_core.domain.point_cloud_support",
             build_point_cloud_layer_properties=_build_point_cloud_layer_properties,
             ensure_point_cloud_layer_properties=_ensure_point_cloud_layer_properties,
         ),
@@ -666,7 +666,7 @@ class TestRegistrationGuardsAst:
             if (3, "adapters.qgis.point_cloud_capability") not in imported:
                 continue
             assert imported[(3, "adapters.qgis.point_cloud_capability")] == {"get_filterable_layer_types", "is_point_cloud_layer"}
-            assert imported[(2, "domain.point_cloud_support")] == {"build_point_cloud_layer_properties", "ensure_point_cloud_layer_properties"}
+            assert imported[(3, "filtermate_core.domain.point_cloud_support")] == {"build_point_cloud_layer_properties", "ensure_point_cloud_layer_properties"}
             handler = node.handlers[0]
             assert _is_name(handler.type, "ImportError")
             defined = {stmt.name for stmt in handler.body if isinstance(stmt, ast.FunctionDef)}

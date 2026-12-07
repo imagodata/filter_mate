@@ -6,7 +6,7 @@ prefilter (``("t"."geom" && (SELECT ... AS __source WHERE ...)) AND EXISTS
 (...)``) was judged corrupted and cleared - the queued empty subset was
 applied after the worker's filter, leaving every target unfiltered.
 """
-from core.filter.expression_sanitizer import contains_well_formed_exists
+from filtermate_core.filter.expression_sanitizer import contains_well_formed_exists
 
 EXISTS = (
     'EXISTS (SELECT 1 FROM "ign"."troncon_de_route" AS __source '

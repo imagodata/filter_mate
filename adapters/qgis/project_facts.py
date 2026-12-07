@@ -13,7 +13,10 @@ from typing import Any, Optional
 
 from ...core.agent.example_prompts import Facts
 from ...core.agent.example_places import view_place
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 
 logger = logging.getLogger(__name__)
 

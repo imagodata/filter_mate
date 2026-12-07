@@ -30,12 +30,20 @@ from ....infrastructure.database.sql_utils import sanitize_sql_identifier
 from ....infrastructure.constants import DEFAULT_TEMP_SCHEMA, TABLE_PREFIX_MATERIALIZED
 
 # Import port interface
-from ....core.ports.materialized_view_port import (
-    MaterializedViewPort,
-    ViewType,
-    ViewInfo,
-    ViewConfig
-)
+try:
+    from ....filtermate_core.ports.materialized_view_port import (
+        MaterializedViewPort,
+        ViewType,
+        ViewInfo,
+        ViewConfig
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.materialized_view_port import (
+        MaterializedViewPort,
+        ViewType,
+        ViewInfo,
+        ViewConfig
+    )
 
 logger = logging.getLogger('FilterMate.PostgreSQL.MVManager')
 

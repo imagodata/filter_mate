@@ -20,10 +20,16 @@ import logging
 import time
 from typing import Optional, List, Dict, Any, Tuple
 
-from ....core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
-from ....core.domain.filter_expression import FilterExpression, ProviderType
-from ....core.domain.filter_result import FilterResult
-from ....core.domain.layer_info import LayerInfo
+try:
+    from ....filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
+    from ....filtermate_core.domain.filter_expression import FilterExpression, ProviderType
+    from ....filtermate_core.domain.filter_result import FilterResult
+    from ....filtermate_core.domain.layer_info import LayerInfo
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
+    from filtermate_core.domain.filter_expression import FilterExpression, ProviderType
+    from filtermate_core.domain.filter_result import FilterResult
+    from filtermate_core.domain.layer_info import LayerInfo
 
 logger = logging.getLogger('FilterMate.Backend.OGR')
 

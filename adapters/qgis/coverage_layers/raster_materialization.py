@@ -4,7 +4,10 @@ import math
 import os
 import threading
 
-from ....core.domain.source_capability import classify, Locality
+try:
+    from ....filtermate_core.domain.source_capability import classify, Locality
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.source_capability import classify, Locality
 from . import cache
 
 

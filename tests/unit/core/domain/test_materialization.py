@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from core.domain.materialization import MaterializationLimits, MaterializationOutcome, collect_materialization
+from filtermate_core.domain.materialization import MaterializationLimits, MaterializationOutcome, collect_materialization
 
 pytestmark = pytest.mark.unit
 

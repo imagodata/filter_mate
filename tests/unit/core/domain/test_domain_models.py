@@ -7,23 +7,23 @@ Tests cover all dataclasses, enums, value objects, and entities
 defined in core/domain/.
 
 Modules tested:
-    - core.domain.filter_expression (FilterExpression, ProviderType, SpatialPredicate)
-    - core.domain.filter_result (FilterResult, FilterStatus)
-    - core.domain.layer_info (LayerInfo, GeometryType)
-    - core.domain.optimization_config (OptimizationConfig)
-    - core.domain.raster_filter_criteria (RasterSamplingCriteria, ComparisonOperator, etc.)
+    - filtermate_core.domain.filter_expression (FilterExpression, ProviderType, SpatialPredicate)
+    - filtermate_core.domain.filter_result (FilterResult, FilterStatus)
+    - filtermate_core.domain.layer_info (LayerInfo, GeometryType)
+    - filtermate_core.domain.optimization_config (OptimizationConfig)
+    - filtermate_core.domain.raster_filter_criteria (RasterSamplingCriteria, ComparisonOperator, etc.)
 """
 import pytest
 
-from core.domain.filter_expression import (
+from filtermate_core.domain.filter_expression import (
     FilterExpression,
     ProviderType,
     SpatialPredicate,
 )
-from core.domain.filter_result import FilterResult, FilterStatus
-from core.domain.layer_info import LayerInfo, GeometryType
-from core.domain.optimization_config import OptimizationConfig
-from core.domain.raster_filter_criteria import (
+from filtermate_core.domain.filter_result import FilterResult, FilterStatus
+from filtermate_core.domain.layer_info import LayerInfo, GeometryType
+from filtermate_core.domain.optimization_config import OptimizationConfig
+from filtermate_core.domain.raster_filter_criteria import (
     ComparisonOperator,
     RasterSamplingCriteria,
     RasterSamplingResult,

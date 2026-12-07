@@ -11,7 +11,10 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List
 
-from ...core.domain.layer_kind import LayerKind
+try:
+    from ...filtermate_core.domain.layer_kind import LayerKind
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_kind import LayerKind
 from .operations import layer_kind, resolve_layer
 from ..qgis.feature_ids import read_feature_geometries
 

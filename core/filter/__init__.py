@@ -22,24 +22,44 @@ from .expression_builder import (  # noqa: F401
 )
 
 # Expression sanitizers
-from .expression_sanitizer import (  # noqa: F401
-    sanitize_subset_string,
-    contains_well_formed_exists,
-    optimize_duplicate_in_clauses,
-)
+try:
+    from ...filtermate_core.filter.expression_sanitizer import (  # noqa: F401
+        sanitize_subset_string,
+        contains_well_formed_exists,
+        optimize_duplicate_in_clauses,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.filter.expression_sanitizer import (  # noqa: F401
+        sanitize_subset_string,
+        contains_well_formed_exists,
+        optimize_duplicate_in_clauses,
+    )
 
 # PK formatters
-from .pk_formatter import (  # noqa: F401
-    is_pk_numeric,
-    format_pk_values_for_sql,
-)
+try:
+    from ...filtermate_core.filter.pk_formatter import (  # noqa: F401
+        is_pk_numeric,
+        format_pk_values_for_sql,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.filter.pk_formatter import (  # noqa: F401
+        is_pk_numeric,
+        format_pk_values_for_sql,
+    )
 
 # Expression combiners
-from .expression_combiner import (  # noqa: F401
-    apply_combine_operator,
-    combine_with_old_subset,
-    CombineOperator,
-)
+try:
+    from ...filtermate_core.filter.expression_combiner import (  # noqa: F401
+        apply_combine_operator,
+        combine_with_old_subset,
+        CombineOperator,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.filter.expression_combiner import (  # noqa: F401
+        apply_combine_operator,
+        combine_with_old_subset,
+        CombineOperator,
+    )
 
 # Source filter builders (Phase E5)
 from .source_filter_builder import (  # noqa: F401

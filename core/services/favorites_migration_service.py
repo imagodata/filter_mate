@@ -14,7 +14,10 @@ import logging
 from typing import Optional, Dict, List, Tuple, Any
 from datetime import datetime
 
-from ..domain.schema_constants import GLOBAL_PROJECT_UUID
+try:
+    from ...filtermate_core.domain.schema_constants import GLOBAL_PROJECT_UUID
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.schema_constants import GLOBAL_PROJECT_UUID
 
 logger = logging.getLogger('FilterMate.FavoritesMigration')
 

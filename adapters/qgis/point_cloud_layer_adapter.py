@@ -12,11 +12,18 @@ import math
 import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from ...core.domain import point_cloud_attributes as pc_attributes
-from ...core.domain.point_cloud_filter_criteria import (
-    PointCloudAttributeSummary,
-    PointCloudLayerSummary,
-)
+try:
+    from ...filtermate_core.domain import point_cloud_attributes as pc_attributes
+    from ...filtermate_core.domain.point_cloud_filter_criteria import (
+        PointCloudAttributeSummary,
+        PointCloudLayerSummary,
+    )
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain import point_cloud_attributes as pc_attributes
+    from filtermate_core.domain.point_cloud_filter_criteria import (
+        PointCloudAttributeSummary,
+        PointCloudLayerSummary,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -248,7 +255,10 @@ def attribute_value(attributes: Optional[Dict[str, Any]], name: str) -> Optional
     """Numeric value of ``name`` in identified point attributes (registry spelling or alias), None when absent."""
     if not attributes:
         return None
-    from ...core.domain.point_cloud_attributes import canonical_attribute_name
+    try:
+        from ...filtermate_core.domain.point_cloud_attributes import canonical_attribute_name
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.point_cloud_attributes import canonical_attribute_name
     wanted = canonical_attribute_name(name) or str(name)
     for key, value in attributes.items():
         if key == name or canonical_attribute_name(key) == wanted:

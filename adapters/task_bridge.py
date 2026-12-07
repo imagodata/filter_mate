@@ -41,7 +41,7 @@ from enum import Enum
 
 if TYPE_CHECKING:
     from qgis.core import QgsVectorLayer, QgsGeometry
-    from ..core.domain.filter_expression import ProviderType, FilterExpression
+    from ..filtermate_core.domain.filter_expression import ProviderType, FilterExpression
 
 logger = logging.getLogger('FilterMate.TaskBridge')
 
@@ -367,7 +367,7 @@ class TaskBridge:
 
         try:
             from .app_bridge import layer_info_from_qgis_layer, get_expression_service
-            from ..core.domain.filter_expression import FilterExpression
+            from ..filtermate_core.domain.filter_expression import FilterExpression
 
             layer_info = layer_info_from_qgis_layer(layer)
             backend = self._backend_factory.get_backend(layer_info)
@@ -420,7 +420,10 @@ class TaskBridge:
         provider_type: 'ProviderType'
     ) -> 'FilterExpression':
         """Build spatial filter expression from predicates."""
-        from ..core.domain.filter_expression import FilterExpression, SpatialPredicate
+        try:
+            from ..filtermate_core.domain.filter_expression import FilterExpression, SpatialPredicate
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.filter_expression import FilterExpression, SpatialPredicate
 
         # Convert string predicates to enum
         spatial_predicates = []
@@ -512,8 +515,8 @@ class TaskBridge:
 
         try:
             from .app_bridge import get_filter_service, layer_info_from_qgis_layer
-            from ..core.services.filter_service import MultiStepRequest, FilterStep
-            from ..core.domain.filter_expression import FilterExpression
+            from ..filtermate_core.services.filter_service import MultiStepRequest, FilterStep
+            from ..filtermate_core.domain.filter_expression import FilterExpression
 
             filter_service = get_filter_service()
             source_info = layer_info_from_qgis_layer(source_layer)

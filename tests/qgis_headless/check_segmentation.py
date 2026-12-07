@@ -46,7 +46,7 @@ print(f"QGIS {Qgis.QGIS_VERSION}, Qt {QT_VERSION_STR}", flush=True)
 adapter = importlib.import_module(PACKAGE + ".adapters.qgis.coverage_layers.raster_adapter")
 segmentation = importlib.import_module(PACKAGE + ".adapters.qgis.coverage_layers.segmentation")
 jobs = importlib.import_module(PACKAGE + ".adapters.qgis.coverage_layers.source_jobs")
-criteria = importlib.import_module(PACKAGE + ".core.domain.raster_filter_criteria")
+criteria = importlib.import_module(PACKAGE + ".filtermate_core.domain.raster_filter_criteria")
 panels = importlib.import_module(PACKAGE + ".ui.widgets.coverage_panels.raster_exploring_panel")
 controllers = importlib.import_module(PACKAGE + ".ui.controllers.segmentation_controller")
 
@@ -540,7 +540,7 @@ def test_agent_objects(layer):
     drawn = importlib.import_module(PACKAGE + ".adapters.public_api.drawn_objects")
     effects = importlib.import_module(PACKAGE + ".adapters.agent.turn_effects")
     coverage = importlib.import_module(PACKAGE + ".ui.controllers.coverage_mode_controller")
-    kinds = importlib.import_module(PACKAGE + ".core.domain.layer_kind")
+    kinds = importlib.import_module(PACKAGE + ".filtermate_core.domain.layer_kind")
     project = QgsProject.instance()
     if project.mapLayer(layer.id()) is None:
         project.addMapLayer(layer)

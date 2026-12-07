@@ -26,7 +26,10 @@ ROOT = "filter_mate"
 
 
 def _install_module_stubs():
-    """Register minimal stubs for the imports backend.py performs at module load."""
+    """Register minimal stubs for the imports backend.py performs at module load.
+
+    Returns what the names of the core held before: they are put back once the backend is loaded.
+    """
     if ROOT not in sys.modules:
         pkg = types.ModuleType(ROOT)
         pkg.__path__ = []
@@ -37,55 +40,62 @@ def _install_module_stubs():
     stub_paths = [
         f"{ROOT}.core",
         f"{ROOT}.core.ports",
-        f"{ROOT}.core.ports.backend_port",
+        f"{ROOT}.filtermate_core.ports.backend_port",
         f"{ROOT}.core.domain",
-        f"{ROOT}.core.domain.filter_expression",
-        f"{ROOT}.core.domain.filter_result",
-        f"{ROOT}.core.domain.layer_info",
+        f"{ROOT}.filtermate_core.domain.filter_expression",
+        f"{ROOT}.filtermate_core.domain.filter_result",
+        f"{ROOT}.filtermate_core.domain.layer_info",
         f"{ROOT}.adapters",
         f"{ROOT}.adapters.backends",
         f"{ROOT}.adapters.backends.postgresql",
         f"{ROOT}.adapters.backends.postgresql.mv_manager",
-        f"{ROOT}.adapters.backends.postgresql.optimizer",
+        f"{ROOT}.filtermate_core.sql.postgresql.optimizer",
         f"{ROOT}.adapters.backends.postgresql.cleanup",
     ]
+    core_before = {name: sys.modules.get(name) for name in stub_paths if name.startswith(f"{ROOT}.filtermate_core.")}
     for name in stub_paths:
-        sys.modules.setdefault(name, MagicMock())
+        if name in core_before:
+            sys.modules[name] = MagicMock()  # never the module of the core itself: the names set below would land in it
+        else:
+            sys.modules.setdefault(name, MagicMock())
 
     # Names imported by `from X import Y` must exist as attributes on the stubs.
-    sys.modules[f"{ROOT}.core.ports.backend_port"].BackendPort = object
-    sys.modules[f"{ROOT}.core.ports.backend_port"].BackendInfo = MagicMock
-    sys.modules[f"{ROOT}.core.ports.backend_port"].BackendCapability = MagicMock
-    sys.modules[f"{ROOT}.core.domain.filter_expression"].FilterExpression = MagicMock
-    sys.modules[f"{ROOT}.core.domain.filter_expression"].ProviderType = MagicMock
-    sys.modules[f"{ROOT}.core.domain.filter_result"].FilterResult = MagicMock
-    sys.modules[f"{ROOT}.core.domain.layer_info"].LayerInfo = MagicMock
+    sys.modules[f"{ROOT}.filtermate_core.ports.backend_port"].BackendPort = object
+    sys.modules[f"{ROOT}.filtermate_core.ports.backend_port"].BackendInfo = MagicMock
+    sys.modules[f"{ROOT}.filtermate_core.ports.backend_port"].BackendCapability = MagicMock
+    sys.modules[f"{ROOT}.filtermate_core.domain.filter_expression"].FilterExpression = MagicMock
+    sys.modules[f"{ROOT}.filtermate_core.domain.filter_expression"].ProviderType = MagicMock
+    sys.modules[f"{ROOT}.filtermate_core.domain.filter_result"].FilterResult = MagicMock
+    sys.modules[f"{ROOT}.filtermate_core.domain.layer_info"].LayerInfo = MagicMock
     sys.modules[f"{ROOT}.adapters.backends.postgresql.mv_manager"].MaterializedViewManager = MagicMock
     sys.modules[f"{ROOT}.adapters.backends.postgresql.mv_manager"].MVConfig = MagicMock
     sys.modules[f"{ROOT}.adapters.backends.postgresql.mv_manager"].create_mv_manager = MagicMock()
-    sys.modules[f"{ROOT}.adapters.backends.postgresql.optimizer"].QueryOptimizer = MagicMock
-    sys.modules[f"{ROOT}.adapters.backends.postgresql.optimizer"].create_optimizer = MagicMock()
+    sys.modules[f"{ROOT}.filtermate_core.sql.postgresql.optimizer"].QueryOptimizer = MagicMock
+    sys.modules[f"{ROOT}.filtermate_core.sql.postgresql.optimizer"].create_optimizer = MagicMock()
     sys.modules[f"{ROOT}.adapters.backends.postgresql.cleanup"].create_cleanup_service = MagicMock()
+    return core_before
 
 
-_install_module_stubs()
+_core_before = _install_module_stubs()
 
 
-# Load sql_safety.py for real — it has zero deps and the backend imports it
-# at runtime via `from .sql_safety import ...` to validate WHERE clauses (S2).
-_sql_safety_path = os.path.normpath(os.path.join(
-    os.path.dirname(__file__),
-    "..", "..", "..", "..", "..",
-    "adapters", "backends", "postgresql", "sql_safety.py",
-))
-_sql_safety_spec = importlib.util.spec_from_file_location(
-    f"{ROOT}.adapters.backends.postgresql.sql_safety",
-    _sql_safety_path,
-)
-_sql_safety_mod = importlib.util.module_from_spec(_sql_safety_spec)
-_sql_safety_mod.__package__ = f"{ROOT}.adapters.backends.postgresql"
-sys.modules[_sql_safety_mod.__name__] = _sql_safety_mod
-_sql_safety_spec.loader.exec_module(_sql_safety_mod)
+# sql_safety.py for real — it has zero deps and the backend imports it when it runs to validate
+# WHERE clauses (S2). Under the name the backend asks for first, so that the SqlInjectionAttempt of
+# the tests below is the class the backend raises: the module already loaded under that name, else its file
+# (a second copy would give the modules loaded before and after this file two SqlInjectionAttempt).
+_sql_safety_name = f"{ROOT}.filtermate_core.sql.postgresql.sql_safety"
+_sql_safety_mod = sys.modules.get(_sql_safety_name)
+if not isinstance(_sql_safety_mod, types.ModuleType) or not hasattr(_sql_safety_mod, "validate_where_clause"):
+    _sql_safety_path = os.path.normpath(os.path.join(
+        os.path.dirname(__file__),
+        "..", "..", "..", "..", "..",
+        "filtermate_core", "sql", "postgresql", "sql_safety.py",
+    ))
+    _sql_safety_spec = importlib.util.spec_from_file_location(_sql_safety_name, _sql_safety_path)
+    _sql_safety_mod = importlib.util.module_from_spec(_sql_safety_spec)
+    _sql_safety_mod.__package__ = f"{ROOT}.filtermate_core.sql.postgresql"
+    sys.modules[_sql_safety_name] = _sql_safety_mod
+    _sql_safety_spec.loader.exec_module(_sql_safety_mod)
 
 
 _backend_path = os.path.normpath(os.path.join(
@@ -104,6 +114,15 @@ sys.modules[_mod.__name__] = _mod
 _spec.loader.exec_module(_mod)
 
 PostgreSQLBackend = _mod.PostgreSQLBackend
+
+
+# The stand-ins of the core were for this load. Left in sys.modules they would be, for every module loaded after
+# this file under the same root package, the core itself: its own modules import each other by these names.
+for _name, _module in _core_before.items():
+    if _module is None:
+        sys.modules.pop(_name, None)
+    else:
+        sys.modules[_name] = _module
 
 
 @pytest.fixture

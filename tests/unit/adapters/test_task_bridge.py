@@ -27,7 +27,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from core.domain.filter_expression import ProviderType
+from filtermate_core.domain.filter_expression import ProviderType
 
 
 # ---------------------------------------------------------------------------
@@ -54,10 +54,10 @@ def _ensure_task_bridge_mocks():
         f"{ROOT}.core.domain": types.ModuleType(f"{ROOT}.core.domain"),
     }
     # Inject the real filter_expression module under the namespaced path so
-    # `from ..core.domain.filter_expression import ...` inside task_bridge
+    # `from ..filtermate_core.domain.filter_expression import ...` inside task_bridge
     # resolves correctly.
-    from core.domain import filter_expression as real_filter_expression
-    mocks_to_install[f"{ROOT}.core.domain.filter_expression"] = real_filter_expression
+    from filtermate_core.domain import filter_expression as real_filter_expression
+    mocks_to_install[f"{ROOT}.filtermate_core.domain.filter_expression"] = real_filter_expression
 
     for name, mod in mocks_to_install.items():
         sys.modules.setdefault(name, mod)
@@ -106,12 +106,12 @@ def _isolate_singleton():
 @pytest.fixture(autouse=True)
 def _restore_filter_expression_module():
     """Other tests in the suite (notably tests/unit/adapters/public_api/) install
-    a MagicMock under ``filter_mate.core.domain.filter_expression`` that
+    a MagicMock under ``filter_mate.filtermate_core.domain.filter_expression`` that
     overrides the real module. TaskBridge does in-function imports of
     ``FilterExpression``, so the mock would silently leak in here. Re-bind to
     the real module before each test."""
-    from core.domain import filter_expression as real_filter_expression
-    sys.modules[f"{ROOT}.core.domain.filter_expression"] = real_filter_expression
+    from filtermate_core.domain import filter_expression as real_filter_expression
+    sys.modules[f"{ROOT}.filtermate_core.domain.filter_expression"] = real_filter_expression
     yield
 
 
