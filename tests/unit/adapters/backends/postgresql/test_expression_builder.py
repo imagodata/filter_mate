@@ -92,6 +92,18 @@ def _load_real_cleanup():
         constants_module = importlib.util.module_from_spec(constants_spec)
         sys.modules[constants_name] = constants_module
         constants_spec.loader.exec_module(constants_module)
+    # cleanup imports the temp objects from ``infrastructure.database``, a MagicMock here (no ``__path__``): the
+    # real module under its name, which the import finds in sys.modules (pure Python, it reads the constants).
+    temp_objects_name = "filter_mate.infrastructure.database.temp_objects"
+    if not isinstance(sys.modules.get(temp_objects_name), types.ModuleType):
+        temp_objects_path = os.path.normpath(os.path.join(
+            os.path.dirname(__file__), "..", "..", "..", "..", "..", "infrastructure", "database", "temp_objects.py"
+        ))
+        temp_objects_spec = importlib.util.spec_from_file_location(temp_objects_name, temp_objects_path)
+        temp_objects_module = importlib.util.module_from_spec(temp_objects_spec)
+        temp_objects_module.__package__ = "filter_mate.infrastructure.database"
+        sys.modules[temp_objects_name] = temp_objects_module
+        temp_objects_spec.loader.exec_module(temp_objects_module)
     path = os.path.normpath(os.path.join(
         os.path.dirname(__file__), "..", "..", "..", "..", "..",
         "adapters", "backends", "postgresql", "cleanup.py"
@@ -121,6 +133,12 @@ sys.modules[_mod.__name__] = _mod
 _spec.loader.exec_module(_mod)
 
 PostgreSQLExpressionBuilder = _mod.PostgreSQLExpressionBuilder
+# The combiner the SQL builder imports (``from ...filter.expression_combiner``, beside its own package):
+# ``filtermate_core`` from the repository root, or ``filter_mate.filtermate_core`` when a package of that name
+# with a real path was loaded before this file. Patching the other copy would leave the builder unpatched.
+_COMBINER = importlib.import_module(
+    _mod.PostgreSQLSqlBuilder.__module__.rsplit(".", 3)[0] + ".filter.expression_combiner"
+)
 
 
 # ===========================================================================
@@ -1083,7 +1101,7 @@ class TestPredicatesAgainstSourceUnion:
     def test_chained_disjoint_filter_stays_negated(self, builder, monkeypatch):
         """A source already filtered with disjoint chains NOT EXISTS, not EXISTS."""
         inner = 'EXISTS (SELECT 1 FROM "s"."zone" AS __source WHERE ST_Intersects("src"."geom", __source."geom"))'
-        combiner = sys.modules["filter_mate.filtermate_core.filter.expression_combiner"]
+        combiner = _COMBINER
         monkeypatch.setattr(combiner, "extract_exists_clauses", lambda expr: [{"sql": inner}], raising=False)
         monkeypatch.setattr(
             combiner, "adapt_exists_for_nested_context",
