@@ -71,7 +71,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
             raise WidgetError("A centroid target must belong to this row's targets.")
         options.update(key=key.name, display=display, targets=targets)
     base = dict(id=model.new_row_id(tab), kind=kind, layer_id=target.id(), layer_name=target.name(),
-                field=field, title=title)
+                field=field, title=title, show_title=bool(args.get("show_title", False)))
     return model.with_row(modules, module_id, descriptor.make(base, **options))[
         next(n for n, item in enumerate(modules) if item["id"] == module_id)]["rows"][-1]
 

@@ -2,7 +2,7 @@
 from qgis.core import QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QLineEdit,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QScrollArea, QFrame,
     QHeaderView, QSizePolicy,
 )
@@ -195,6 +195,11 @@ class WidgetEditor(_Editor):
         for label, control in (("Layer", self.layer), ("Field", self.field), ("Widget", self.kind),
                                ("Aggregate", self.aggregate), ("Title", self.title)):
             self.form.addRow(_tr(label), control)
+        # Off for a new widget: its control says enough in a panel of rows; a panel of groups titles each one.
+        self.show_title = QCheckBox(_tr("Show the name above the widget"), self)
+        self.show_title.setObjectName("checkBox_module_show_title")
+        self.show_title.setChecked(bool(self._row.get("show_title", bool(row))))
+        self.form.addRow("", self.show_title)
         self.spatial = QWidget(self)
         spatial_form = QFormLayout(self.spatial)
         spatial_form.setContentsMargins(0, 0, 0, 0)
@@ -212,9 +217,8 @@ class WidgetEditor(_Editor):
         self.targets.setHeaderLabels([_tr("Target layers"), _tr("Representative point")])
         self.targets.setRootIsDecorated(False)
         self.targets.setUniformRowHeights(True)
-        # The list a spatial widget is made for: about eight layers in view, and the height the dialog is given
-        # when it is made taller; the name of a layer takes the width the check of its point leaves.
-        self.targets.setMinimumHeight(int(self.targets.fontMetrics().height() * 1.6 * (TARGET_ROWS + 1)))
+        # The list a spatial widget is made for: about eight layers in view (``_fit_lists``), and the height the
+        # dialog is given when it is made taller; the name of a layer takes the width the check of its point leaves.
         self.targets.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         header = self.targets.header()
         header.setStretchLastSection(False)
@@ -228,15 +232,16 @@ class WidgetEditor(_Editor):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if name in self._row.get("predicates", ["Intersect"])
                                else Qt.CheckState.Unchecked)
-        # Every predicate in view, BBOX the last of them included: none is chosen behind a scroll bar.
-        rows = sum(self.predicates.sizeHintForRow(n) for n in range(self.predicates.count()))
-        self.predicates.setFixedHeight(rows + 2 * self.predicates.frameWidth() + 2)
         spatial_form.addRow(_tr("Spatial predicates"), self.predicates)
         self.buffer = QDoubleSpinBox(self.spatial)
         self.buffer.setRange(0, 1000000)
         self.buffer.setDecimals(2)
         self.buffer.setValue(self._row.get("buffer", 0))
         spatial_form.addRow(_tr("Buffer (m)"), self.buffer)
+        self.filter_source = QCheckBox(_tr("Also filter the source layer on the chosen features"), self.spatial)
+        self.filter_source.setObjectName("checkBox_module_filter_source")
+        self.filter_source.setChecked(bool(self._row.get("filter_source", True)))
+        spatial_form.addRow(self.filter_source)
         self.column.insertWidget(1, self.spatial, 1)
         self.kind.currentIndexChanged.connect(self._kind_picked)
         self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
@@ -261,7 +266,48 @@ class WidgetEditor(_Editor):
             _select(self.layer, found.id())
         self._layer_changed()
         if not embedded:
-            self.resize(max(self.width(), 460), max(self.height(), self.sizeHint().height()))
+            self.resize(460, self.height())
+
+    def showEvent(self, event):  # noqa: N802
+        super().showEvent(event)  # styled first: the rows of the lists have the height they are shown with
+        if self.kind.currentData() == "cross":
+            self._fit_lists()
+
+    def _fit_lists(self):
+        """The heights of the lists of a spatial widget, from their rows as styled.
+
+        Every predicate in view, BBOX the last of them included, and about ``TARGET_ROWS`` target layers. Measured
+        once the dialog is styled: its style sheet sets the height of the rows, the padding and a minimum height
+        that replaces one set before. On a screen too short for both, the target layers give back rows, never
+        below three, so that Save stays in view.
+        """
+        targets, predicates = self.targets, self.predicates
+        targets.ensurePolished()
+        predicates.ensurePolished()
+        row = max(predicates.sizeHintForRow(0), targets.sizeHintForRow(0) if targets.topLevelItemCount() else 0,
+                  targets.fontMetrics().height() + 4)
+        every = row * predicates.count() + 2 * predicates.frameWidth() + 2
+        predicates.setMinimumHeight(every)
+        predicates.setMaximumHeight(every)
+        chrome = 2 * targets.frameWidth() + targets.header().sizeHint().height() + 2
+        room = self._room()
+        rows = TARGET_ROWS
+        targets.setMinimumHeight(rows * row + chrome)
+        while room and rows > 3 and self.window().minimumSizeHint().height() > room:
+            rows -= 1
+            targets.setMinimumHeight(rows * row + chrome)
+        shown = predicates.count()
+        while room and shown > 4 and self.window().minimumSizeHint().height() > room:
+            shown -= 1  # then the predicates, down to four in view and a scroll bar
+            predicates.setMinimumHeight(every - (predicates.count() - shown) * row)
+        if not self._embedded:
+            wanted = max(self.height(), self.sizeHint().height(), self.minimumSizeHint().height())
+            self.resize(self.width(), min(wanted, room) if room else wanted)
+
+    def _room(self):
+        """The height the dialog may take: nine tenths of its screen, 0 where none is known."""
+        screen = self.window().screen() if hasattr(self, "screen") else None
+        return int(screen.availableGeometry().height() * 0.9) if screen is not None else 0
 
     def _visible(self, widget, visible):
         widget.setVisible(visible)
@@ -301,9 +347,8 @@ class WidgetEditor(_Editor):
         self._visible(self.aggregate, kind == "stat")
         self._visible(self.field, kind not in ("cross",) and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "cross")
-        if kind == "cross" and not self._embedded and self.isVisible():
-            # Picked in a dialog laid out for a field: it grows to show the target layers, never shrinks.
-            self.resize(self.width(), max(self.height(), self.sizeHint().height()))
+        if kind == "cross" and self.isVisible():
+            self._fit_lists()  # picked in a dialog laid out for a field: it grows to show the target layers
         layer = self._layers.get(self.layer.currentData())
         previous = self.field.currentData() or self._row.get("field")
         self.field.blockSignals(True)
@@ -385,7 +430,8 @@ class WidgetEditor(_Editor):
 
     def description(self):
         kind = self.kind.currentData()
-        result = dict(kind=kind, layer=self.layer.currentData(), title=self.title.text().strip())
+        result = dict(kind=kind, layer=self.layer.currentData(), title=self.title.text().strip(),
+                      show_title=self.show_title.isChecked())
         if kind != "cross":
             result["field"] = "" if kind == "stat" and self.aggregate.currentData() == "count" else self.field.currentData()
         if kind == "stat":
@@ -399,5 +445,5 @@ class WidgetEditor(_Editor):
                           predicates=[self.predicates.item(n).data(Qt.ItemDataRole.UserRole)
                                       for n in range(self.predicates.count())
                                       if self.predicates.item(n).checkState() == Qt.CheckState.Checked],
-                          buffer=self.buffer.value())
+                          buffer=self.buffer.value(), filter_source=self.filter_source.isChecked())
         return result

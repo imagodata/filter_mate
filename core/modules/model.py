@@ -109,6 +109,8 @@ def _row(value, module_id):
     cleaned["icon"] = value.get("icon") if value.get("icon") in ICONS else kind.icon
     if value.get("collapsed") is True:
         cleaned["collapsed"] = True
+    if isinstance(value.get("show_title"), bool):
+        cleaned["show_title"] = value["show_title"]  # a row stored without it shows its name, as before 08/12/2026
     return _copy(cleaned)
 
 

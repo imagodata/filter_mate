@@ -11793,6 +11793,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>ቋት (ሜ)</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>የምንጭ ንብርብሩንም በተመረጡት ባህሪያት አጣራ</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>የቦታ ግንኙነቶች</translation>
@@ -11911,6 +11916,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>ርዕስ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>ስሙን ከመግብሩ በላይ አሳይ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>

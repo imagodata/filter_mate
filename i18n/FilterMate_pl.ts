@@ -11793,6 +11793,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>Bufor (m)</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>Filtruj także warstwę źródłową do wybranych obiektów</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>Predykaty przestrzenne</translation>
@@ -11911,6 +11916,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>Tytuł</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>Pokaż nazwę nad widżetem</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>

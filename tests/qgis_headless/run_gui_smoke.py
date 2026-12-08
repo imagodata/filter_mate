@@ -9486,6 +9486,7 @@ def s_modules_manual():
     editor.layer.setCurrentIndex(editor.layer.findData(source.id()))
     editor.field.setCurrentIndex(editor.field.findData('name'))
     editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
+    d._fm_layout_editor.finish()  # the editor of a widget opened the session of its panel
     settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '4', seconds=5)
     controller.refresh_status()
     check('manual tabs: a separate dashboard reads the filtered layer', len(dashboard.widgets()) == 2

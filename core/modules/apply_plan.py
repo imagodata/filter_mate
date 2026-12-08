@@ -22,6 +22,11 @@ def plan(module, quote_field, quote_value):
         if kind.role == kinds.CROSS and row.get("chosen"):
             cross.append(row)
             layers.extend(target["layer_id"] for target in row["targets"])
+            if row.get("filter_source", True):
+                # The source keeps the features chosen in the list, as FILTERING keeps the ones picked.
+                keys = ", ".join(quote_value(key) for key in row["chosen"])
+                conditions.setdefault(row["layer_id"], []).append(f"{quote_field(row['key'])} IN ({keys})")
+                layers.append(row["layer_id"])
         elif kind.role == kinds.FIELD and kind.condition is not None:
             condition = kind.condition(row, quote_field, quote_value)
             if condition:
@@ -43,7 +48,8 @@ def settings(module):
     """Fingerprint effective criteria, excluding display metadata and indicator rows."""
     prepared = plan(module, json.dumps, json.dumps)
     spatial = [{key: value for key, value in row.items()
-                if key not in ("id", "title", "icon", "layer_name", "display", "on", "collapsed")}
+                if key not in ("id", "title", "icon", "layer_name", "display", "on", "collapsed",
+                                   "show_title")}
                for row in prepared.cross]
     for row in spatial:
         row["targets"] = [{"layer_id": target["layer_id"], "centroid": target.get("centroid", False)}

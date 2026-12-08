@@ -11793,6 +11793,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>バッファ（m）</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>ソースレイヤーも選択した地物で絞り込む</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>空間述語</translation>
@@ -11911,6 +11916,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>タイトル</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>ウィジェットの上に名前を表示</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>

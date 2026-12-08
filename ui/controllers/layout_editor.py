@@ -431,7 +431,7 @@ class LayoutEditor(QObject):
         from ..styles.editor_style import style_editor
         for dialog in self.dock.findChildren(QDialog):
             if dialog.property("fm_own_style") and dialog.objectName() in (
-                    "dialog_layout_exploring_tools", "dialog_module_editor", "dialog_module_widget_editor", "widget_cross_options"):
+                    "dialog_layout_exploring_tools", "dialog_module_editor", "dialog_module_widget_editor"):
                 style_editor(dialog)
         if self._tool_dialog is not None:
             self._fill_tools()
@@ -707,6 +707,9 @@ class LayoutEditor(QObject):
         self._lines.clear()
         self.editing = False
         self.editing_host = None
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            self._quietly(modules.close_widget_editors)
         self.toggle.setChecked(False)
         self._set_rails_editing()
         self.toolbar.hide()
@@ -1748,6 +1751,10 @@ class LayoutEditor(QObject):
                             snapshot["modules"] = saved
         self.editing_host = host
         self._set_editing(True)
+        # The panel left is no longer edited: the editor of one of its widgets goes, as at the end of a session.
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            self._quietly(modules.close_widget_editors)
 
     def _update_inspector(self):
         row = self.rows.get(self._selected)

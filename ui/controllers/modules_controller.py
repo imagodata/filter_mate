@@ -188,13 +188,18 @@ class ModulesController(QObject):
         return layout_editor is None or layout_editor.is_editing(model.section_key(module_id))
 
     def close_widget_editors(self):
-        """Close the editors of widgets whose panel is no longer edited; the session that ends calls it."""
+        """Close the editors of widgets whose panel is no longer edited.
+
+        Called when the session ends and when it follows a row moved to another panel: a Save there would be
+        refused, and what was typed lost without a word.
+        """
         for editor in list(self._editors):
-            if _edits_widget(editor):
-                try:
+            try:
+                if _edits_widget(editor) and not self._editing(editor.property("fm_module_id") or ""):
                     editor.close()
-                except RuntimeError:  # deleted with the dock
-                    pass
+            except RuntimeError:  # deleted with the dock
+                if editor in self._editors:
+                    self._editors.remove(editor)
 
     def _close_menus(self):
         for editor in list(self._editors):
@@ -428,13 +433,14 @@ class ModulesController(QObject):
         when it cannot. The session that ends closes the editors still open (``close_widget_editors``).
         """
         self._flush_tabs()
+        row = model.find_row(self.modules(), row_id)[1] if row_id else None  # a row gone opens no session
         layout_editor = getattr(self._dock, "_fm_layout_editor", None)
         host = model.section_key(module_id)
         if layout_editor is not None and not layout_editor.is_editing(host) and not layout_editor.begin_panel(host):
             return None
-        row = model.find_row(self.modules(), row_id)[1] if row_id else None
         from ..dialogs.module_editor import WidgetEditor
         editor = WidgetEditor(row, self._dock, kind=kind)
+        editor.setProperty("fm_module_id", module_id)
         return self._edit(editor, lambda description: self.save_widget(module_id, description, row_id), module_id)
 
     def save_widget(self, module_id, description, row_id=""):

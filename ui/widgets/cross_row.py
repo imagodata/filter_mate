@@ -1,11 +1,14 @@
 """A compact, expandable source-entity picker, without changing QGIS selection."""
 from qgis.core import QgsProject
-from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ...adapters.modules.store import layer_of
 from ...core.modules.cross import MAX_CHOSEN
 from .custom_widgets import QgsCheckableComboBoxFeaturesListPickerWidget
+
+
+LIST_ROWS = (3, 8)  # the fewest and the most features the list of a spatial widget shows without scrolling
 
 
 class CrossRow(QWidget):
@@ -30,11 +33,11 @@ class CrossRow(QWidget):
         layout.addWidget(self.summary)
         self.picker = QgsCheckableComboBoxFeaturesListPickerWidget({}, self)
         self.picker.setMinimumHeight(0)
-        self.picker.setMaximumHeight(260)
+        self.picker.setMaximumHeight(260)  # until its list is filled: then ``_fit`` sizes it to its rows
         self.picker.items_le.hide()
         layout.addWidget(self.picker)
         self.picker.hide()
-        # No target left in the project: the panel cannot filter with this list until it is edited again.
+        # Its source or every target gone from the project: the panel cannot filter with this list until it is edited again.
         self.missing = QLabel(QCoreApplication.translate("Modules", "Target layers"), self)
         self.missing.setObjectName("label_cross_missing_targets")
         self.missing.setTextFormat(Qt.TextFormat.PlainText)
@@ -46,6 +49,8 @@ class CrossRow(QWidget):
         self.summary.toggled.connect(self.picker.setVisible)
         self.picker.updatingCheckedItemList.connect(self._changed)
         self.picker.populationFinished.connect(self._restore)
+        self.picker.populationFinished.connect(self._fit)
+        self.picker.filter_le.textChanged.connect(lambda *_args: QTimer.singleShot(0, self._fit))
         self.refill()
         self._check_targets()
 
@@ -55,11 +60,25 @@ class CrossRow(QWidget):
         self.refill()
         self._check_targets()
 
+    def _fit(self):
+        """The height of the list from its rows: three to eight in view, no blank under a short list."""
+        layer = layer_of(self.widget)
+        listing = self.picker.list_widgets.get(layer.id()) if layer is not None else None
+        if listing is None:
+            return
+        shown = sum(1 for n in range(listing.count()) if not listing.item(n).isHidden())
+        row = listing.sizeHintForRow(0) if listing.count() else listing.fontMetrics().height() + 4
+        height = min(max(shown, LIST_ROWS[0]), LIST_ROWS[1]) * row + 2 * listing.frameWidth() + 2
+        listing.setMinimumHeight(0)
+        listing.setMaximumHeight(height)
+        self.picker.setMaximumHeight(self.picker.filter_le.sizeHint().height() + self.picker.layout.spacing() + height)
+
     def is_valid(self):
         return self._valid
 
     def _check_targets(self, *_args):
-        valid = any(layer_of(target, self._project) is not None for target in self.widget.get("targets", ()))
+        valid = layer_of(self.widget, self._project) is not None and any(
+            layer_of(target, self._project) is not None for target in self.widget.get("targets", ()))
         self.missing.setVisible(not valid)
         if valid != self._valid:
             self._valid = valid

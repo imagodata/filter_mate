@@ -62,12 +62,39 @@ def test_a_widget_saved_once_its_panel_is_no_longer_edited_is_refused(layout_edi
     assert saved == []
 
 
-def test_the_target_layers_of_a_spatial_widget_are_shown_in_height(widget_dialogs):
+def test_a_row_moved_to_another_panel_closes_the_editor_of_the_panel_left(layout_editor, widget_dialogs):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.create("Other", source_id="m1")
+    assert editor.begin_panel("module_m1")
+    row_id = editor.positions()["module_m1"][0]
+    dialog = ctrl.edit_widget("m1", ctrl.tab("m1").widgets()[0]["id"])
+    dialog.show()
+    assert editor.move_row(row_id, "module_m2", 0) and editor.is_editing("module_m2")
+    assert not dialog.isVisible()
+
+
+def shown_form(widget_dialogs, monkeypatch, room):
+    monkeypatch.setattr(widget_dialogs.WidgetEditor, "_room", lambda self: room)
     form = widget_dialogs.WidgetEditor(project=widget_dialogs.QgsProject.instance(), kind="cross")
+    form.show()  # measured once shown: the style sheet sets the rows, the padding and a minimum height
+    QtWidgets.QApplication.processEvents()
+    return form
+
+
+def test_the_target_layers_of_a_spatial_widget_are_shown_in_height(widget_dialogs, monkeypatch):
+    form = shown_form(widget_dialogs, monkeypatch, 3000)
     targets, predicates = form.targets, form.predicates
-    row = max(1, targets.fontMetrics().height())
-    assert targets.minimumHeight() >= row * widget_dialogs.TARGET_ROWS
+    assert targets.minimumHeight() >= predicates.sizeHintForRow(0) * widget_dialogs.TARGET_ROWS
     assert targets.maximumHeight() > 10000  # no cap: a taller dialog gives it the height
-    shown = sum(predicates.sizeHintForRow(n) for n in range(predicates.count()))
-    assert predicates.height() >= shown  # every predicate, BBOX included, without a scroll bar
-    form.deleteLater()
+    assert predicates.verticalScrollBar().maximum() == 0  # every predicate, BBOX included, without a scroll bar
+    form.close()
+
+
+def test_on_a_short_screen_the_lists_give_back_rows_before_save_leaves_it(widget_dialogs, monkeypatch):
+    tall = shown_form(widget_dialogs, monkeypatch, 3000)
+    heights = tall.targets.minimumHeight(), tall.predicates.minimumHeight(), tall.minimumSizeHint().height()
+    tall.close()
+    form = shown_form(widget_dialogs, monkeypatch, heights[2] - 150)
+    assert form.targets.minimumHeight() < heights[0] or form.predicates.minimumHeight() < heights[1]
+    assert form.height() <= heights[2] - 150 or form.predicates.minimumHeight() < heights[1]
+    form.close()

@@ -11793,6 +11793,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>缓冲区（米）</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>同时按所选要素过滤源图层</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>空间谓词</translation>
@@ -11911,6 +11916,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>标题</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>在控件上方显示名称</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>
