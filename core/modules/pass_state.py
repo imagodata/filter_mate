@@ -1,5 +1,5 @@
 """The state of a layer before a panel filtered it, and what a pass or Unfilter starts from. Pure: no Qt, no QGIS."""
-from typing import Mapping, Optional, Tuple
+from typing import Mapping, Optional, Sequence, Tuple
 
 from ..agent.widgets import conjuncts, recomposed
 from .cross import fingerprint
@@ -35,3 +35,46 @@ def unfilter_subset(current: str, entry: Mapping, words: Optional[str] = None) -
     """The subset Unfilter writes into a layer filtered by the panel; None when it changed since (left as is)."""
     subset, changed = starting_subset(current, entry, words)
     return None if changed else subset
+
+
+def _own(entry: Mapping) -> Tuple[str, ...]:
+    """The conditions the panel wrote, cut at their ANDs as the filter holds them (an older panel kept them whole)."""
+    return tuple(part for condition in entry.get("conditions", ()) for part in conjuncts(condition))
+
+
+def _holds(text: str, parts: Sequence[str]) -> bool:
+    held = conjuncts(text)
+    return all(held.count(part) >= parts.count(part) for part in parts)
+
+
+def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] = None
+                   ) -> Tuple[str, Tuple[str, ...], bool]:
+    """Where a pass of the panel starts on a layer whose subset is ``current``: ``(text, own, left)``.
+
+    The pass starts from ``text`` without the conditions ``own`` (``recomposed(text, own, ())``) and writes the
+    conditions of its field widgets in their place. ``own`` is empty but on a layer changed since, whose filter keeps
+    the panel's conditions where they stood among what others added. ``left`` is True when the layer changed since
+    and the panel cannot take out all it wrote there: the pass builds on it.
+
+    The filter a spatial pass left (``left`` of the entry) is taken out of a layer that still holds it, condition by
+    condition: what the panel replaced (its ``base``) goes back in its place, what others added since stays.
+
+    Args:
+        current: The subset of the layer.
+        entry: What the panel recorded on the layer (``applied``), None when it holds nothing there.
+        words: The filter in the words the widgets wrote it with, when the provider rewrote it (else ``current``).
+    """
+    words = current if words is None else words
+    if not entry:
+        return words, (), False
+    subset, changed = starting_subset(current, entry, words)
+    if not changed:
+        return subset, (), False
+    own = _own(entry)
+    if entry.get("spatial"):
+        left = entry.get("left")
+        if isinstance(left, str) and left and _holds(current, conjuncts(left)):
+            base = entry["base"] if isinstance(entry.get("base"), str) else ""
+            return recomposed(current, conjuncts(left), conjuncts(base), unique=True), (), False
+        return words, own, True
+    return words, own, not _holds(words, own)

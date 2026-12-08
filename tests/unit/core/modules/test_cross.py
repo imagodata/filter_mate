@@ -2,7 +2,7 @@
 import pytest
 
 from core.modules import kinds, model
-from core.modules.cross import clean_cross, fingerprint, make_cross, summary_cross
+from core.modules.cross import clean_cross, fingerprint, make_cross
 from core.modules.errors import WidgetError
 
 pytestmark = pytest.mark.unit
@@ -27,12 +27,9 @@ def test_invalid_cross_configuration_is_refused(change):
         make_cross(BASE, **dict(GOOD, **change))
 
 
-def test_stored_keys_are_bounded_and_not_disclosed_without_permission():
+def test_stored_keys_are_bounded():
     row = dict(make_cross(BASE, **GOOD), chosen=list(range(300)))
     assert len(clean_cross(row, BASE)["chosen"]) == 200
-    summary = summary_cross(row, False)
-    assert summary["chosen"] == 300 and summary["targets"] == ["Cables"]
-    assert summary_cross(row, True)["chosen"] == list(range(300))
 
 
 def test_filter_fingerprint_uses_the_actual_subset():

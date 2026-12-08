@@ -144,7 +144,8 @@ class CrossFilterService:
 
         A layer changed since the operation (another source filtered it again,
         the user edited its subset) is left alone and listed in
-        :attr:`last_skipped`: undoing must never overwrite newer work.
+        :attr:`last_skipped`: undoing must never overwrite newer work. A layer
+        that could not be put back is listed there too.
         """
         from qgis.core import QgsProject
         from ...adapters.qgis.coverage_layers.snapshots import restore_snapshot, take_snapshot
@@ -167,6 +168,9 @@ class CrossFilterService:
                 if restore_snapshot(layer, snapshot):
                     restored.append(snapshot.layer_id)
             except Exception as exc:
+                # Not put back: left as it is, and said, as a layer changed since
+                self.last_skipped.append(layer.name())
+                self.last_skipped_ids.append(snapshot.layer_id)
                 logger.warning(f"[FM5] '{layer.name()}' not restored: {exc}", exc_info=True)
         return restored
 

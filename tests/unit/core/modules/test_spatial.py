@@ -169,3 +169,20 @@ def test_filtering_settings_list_only_the_targets_given_and_their_centroids():
     assert none["centroid_layers"] == [] and none["use_centroids_distant_layers"] is False
     assert _filtering(ids=["poles"])["centroid_layers"] == []
     assert _filtering(ids=["poles", "cables"])["centroid_layers"] == ["cables"]
+
+
+# Every key of ``filtering`` the native engine reads (FilterEngineTask and its builders): filter_config_builder
+# (combine operators), layer_organizer / filtering_orchestrator / initialization_handler (targets, predicates),
+# source_subset_buffer_builder (buffer, centroids), backend_expression_builder (centroid_layers), cleanup_handler /
+# filter_task / spatialite filter_executor (buffer_type). native_filter_parameters lays the panel's settings over the
+# FILTERING entry of the source: a key missing here would come from FILTERING's state of that layer.
+ENGINE_KEYS = ("has_combine_operator", "source_layer_combine_operator", "other_layers_combine_operator",
+               "has_layers_to_filter", "layers_to_filter", "has_geometric_predicates", "geometric_predicates",
+               "has_buffer_value", "buffer_value", "buffer_value_property", "buffer_value_expression",
+               "has_buffer_type", "buffer_type", "buffer_segments", "use_centroids_source_layer",
+               "use_centroids_distant_layers", "centroid_layers", "has_simplify_tolerance", "simplify_tolerance")
+
+
+def test_filtering_settings_give_every_key_the_engine_reads():
+    assert set(ENGINE_KEYS) <= set(_filtering())
+    assert set(ENGINE_KEYS) <= set(_filtering(ids=[]))

@@ -1,0 +1,304 @@
+"""Filtrer: the widgets of a panel in their order, as one undoable pass.
+
+A field widget writes its condition into the filter of its layer; a spatial filter runs on FILTERING's native engine
+(one task at a time, the next step starts when it is over). The pass starts from the state each layer had before the
+panel, and puts every layer back when a step fails.
+"""
+import logging
+from typing import Callable, Mapping, Optional, Sequence
+
+from ...core.agent.widgets import conjuncts, recomposed
+from ...core.modules import kinds, model
+from ...core.modules.apply_plan import FieldStep, SpatialStep, settings, steps
+from ...core.modules.cross import fingerprint
+from ...core.modules.pass_state import starting_point
+from ...core.modules.spatial import filtering_settings
+try:
+    from ...filtermate_core.domain.source_capability import classify_layer
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.source_capability import classify_layer
+from ..agent import agent_widgets
+from ..native_filter.choice import REFUSED_KEEPS_NOTHING, REFUSED_WEB_SERVICE, read_choice
+from ..native_filter.parameters import native_filter_parameters
+from ..public_api import operations
+from ..qgis.coverage_layers.snapshots import restore_snapshot
+from . import runner
+from .rows import WEB_SERVICE_SOURCE
+from .store import layer_of
+
+logger = logging.getLogger("FilterMate.Modules")
+
+GONE = "Its layer is no longer in the project."
+CHANGED = "Changed since, left as is."
+CANCELED = "Canceled."
+LAYERS_CHANGED = "The project layers changed during filtering."
+# Why a choice cannot filter, in the words the panel and FILTERING already say it with.
+REFUSALS = {REFUSED_WEB_SERVICE: WEB_SERVICE_SOURCE,
+            REFUSED_KEEPS_NOTHING: "The selection of '{0}' keeps no feature: nothing was filtered."}
+
+
+def _prepared(module, project, report):
+    """The panel with the layers of its active widgets found in the project; those gone are named in ``report``.
+
+    A spatial filter keeps the targets still there, and is left out with none.
+    """
+    rows = []
+    for row in module["rows"]:
+        kind = kinds.get(row.get("kind"))
+        if kind is None or kind.role not in (kinds.FIELD, kinds.SPATIAL) or not row.get("on", True):
+            rows.append(row)
+            continue
+        layer = layer_of(row, project)
+        if layer is None:
+            report.skipped[row.get("layer_name") or row.get("layer_id", "")] = GONE
+            continue
+        row = dict(row, layer_id=layer.id())
+        if kind.role == kinds.SPATIAL:
+            targets = []
+            for target in row["targets"]:
+                found = layer_of(target, project)
+                if found is None:
+                    report.skipped[target.get("layer_name") or target["layer_id"]] = GONE
+                else:
+                    targets.append(dict(target, layer_id=found.id()))
+            if not targets:
+                continue
+            row["targets"] = targets
+        rows.append(row)
+    return dict(module, rows=rows)
+
+
+class PanelPass:
+    """One Filtrer of a panel.
+
+    Args:
+        module: The panel (never written: the result is in the report).
+        project: The QgsProject of its layers.
+        launch: ``launch(task_parameters, on_finished) -> bool`` starts a native filter task and calls
+            ``on_finished({"status": ...})`` once it is over (FilterMateApp.run_native_filter).
+        environment: The keyword arguments of native_filter_parameters but source, choice, settings and project
+            (``project_layers``, ``config_data``, ``options``, ``session_id``, ``db_file_path``, ``project_uuid``,
+            ``forced_backends``), read when each spatial step starts.
+        on_done: Called once with the RunReport when the pass is over.
+        order: The ids of the rows in the order the panel shows them (apply_plan.steps).
+    """
+
+    def __init__(self, module: dict, *, project, launch: Callable, environment: Callable[[], Mapping],
+                 on_done: Callable, order: Optional[Sequence[str]] = None):
+        self._module, self._project, self._launch = module, project, launch
+        self._environment, self._on_done, self._order = environment, on_done, order
+        self.stages = {}  # row id -> the subset its source had just before its step
+        self.running = False
+        self._report = None
+        self._steps, self._index = (), 0
+        self._layers, self._before, self._bases = {}, {}, {}
+        # layer id -> (text, own, placed, written): while the layer holds ``written``, its field conditions so far
+        # (``placed``) take the place of ``own`` in ``text`` (pass_state.starting_point)
+        self._slots = {}
+        self._conditions, self._spatial = {}, set()
+        self._waiting = None  # the token of the native task under way
+        self._looping = self._canceled = self._closed = False
+        self._reset = lambda *_args: self._close()
+
+    def start(self) -> bool:
+        """Start the pass (once: a pass is not started again).
+
+        Returns:
+            False when FilterMate is busy (or the pass was started already): nothing was done and ``on_done`` is not
+            called. True otherwise, the pass refused (``on_done`` already called with its error), over or under way.
+        """
+        if self._report is not None or runner._ACTIVE or operations.busy_reason():
+            return False
+        module, project = self._module, self._project
+        report = self._report = runner.RunReport(applied=model._copy(module.get("applied", {})),
+                                                 settings=settings(module))
+        prepared = _prepared(module, project, report)
+        self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order)
+        touched = []
+        for step in self._steps:
+            if isinstance(step, FieldStep):
+                touched.append(step.layer_id)
+            else:
+                touched += [step.row["layer_id"]] + [target["layer_id"] for target in step.row["targets"]]
+        touched += list(module.get("applied", {}))
+        self._layers = {key: project.mapLayer(key) for key in dict.fromkeys(touched)
+                        if project.mapLayer(key) is not None}
+        editing = [layer.name() for layer in self._layers.values() if layer.isEditable()]
+        if editing:
+            report.error = "Save or discard the edits of these layers before filtering: " + ", ".join(editing)
+        elif any(isinstance(step, SpatialStep) and classify_layer(self._layers[step.row["layer_id"]]).is_remote_service
+                 for step in self._steps):
+            report.error = WEB_SERVICE_SOURCE
+        if report.error:
+            self._on_done(report)
+            return True
+        self._before = {key: runner.snapshot(layer) for key, layer in self._layers.items()}
+        self.running = runner._ACTIVE = True
+        project.cleared.connect(self._reset)
+        project.readProject.connect(self._reset)
+        try:
+            self._start_layers()
+        except Exception as exc:
+            self._fail(str(exc))
+            return True
+        self._next()
+        return True
+
+    def cancel(self) -> None:
+        """Stop the pass and put every layer back: at once between steps, once its native task is over during one."""
+        if not self.running:
+            return
+        self._canceled = True
+        if self._waiting is None and not self._looping:
+            self._fail(CANCELED)
+
+    def _start_layers(self):
+        """Write into each layer the filter the pass starts from: the state before the panel."""
+        applied = self._module.get("applied", {})
+        for key, layer in self._layers.items():
+            text, own, left = starting_point(layer.subsetString() or "", applied.get(key),
+                                             agent_widgets.filter_of(layer))
+            if left:
+                self._report.skipped[layer.name()] = CHANGED
+            start = recomposed(text, own, ())
+            self._bases[key] = start
+            self._slots[key] = (text, own, (), start)
+            runner.write(layer, start)
+
+    def _layer(self, key):
+        layer = self._layers[key]
+        if self._project.mapLayer(key) is not layer:
+            raise ValueError(LAYERS_CHANGED)
+        return layer
+
+    def _next(self):
+        """Run the steps from the current one until a native task is under way, or the pass is over."""
+        if self._looping:
+            return  # a task reported at once, inside launch: the loop under way goes on
+        self._looping = True
+        try:
+            while self.running and self._waiting is None and self._index < len(self._steps):
+                if self._canceled:
+                    raise ValueError(CANCELED)
+                step = self._steps[self._index]
+                self._index += 1
+                if isinstance(step, FieldStep):
+                    self._condition(step)
+                else:
+                    self._filter(step.row)
+            if self.running and self._waiting is None:
+                if self._canceled:
+                    raise ValueError(CANCELED)
+                self._succeed()
+        except Exception as exc:
+            if not self.running:
+                raise  # from on_done
+            self._fail(str(exc))
+        finally:
+            self._looping = False
+
+    def _condition(self, step):
+        key = step.layer_id
+        layer, parts = self._layer(key), tuple(conjuncts(step.condition))
+        self._conditions.setdefault(key, []).extend(parts)
+        text, own, placed, written = self._slots[key]
+        current = agent_widgets.filter_of(layer)
+        if current == written:
+            placed += parts
+            expression = recomposed(text, own, placed)
+            self._slots[key] = (text, own, placed, expression)
+        else:  # a spatial step filtered the layer meanwhile
+            expression = recomposed(current, (), parts)
+        runner.write(layer, expression)
+
+    def _filter(self, row):
+        """Launch the native task of a spatial filter; nothing when its choice is empty."""
+        source = self._layer(row["layer_id"])
+        self.stages[row["id"]] = source.subsetString() or ""
+        environment = dict(self._environment(), project=self._project)
+        infos = ((environment.get("project_layers") or {}).get(source.id()) or {}).get("infos") or {}
+        # The chosen values are those of the row's key, which need not be the primary key of the layer.
+        infos = dict(infos, primary_key_name=row["key"], primary_key_is_numeric=row["key_numeric"])
+        choice = read_choice(source, infos, row["mode"], row["expression"], row["chosen"])
+        if choice.empty:
+            return
+        if choice.refusal:
+            raise ValueError(REFUSALS.get(choice.refusal, choice.refusal).format(source.name()))
+        targets = [target["layer_id"] for target in row["targets"]]
+        parameters = native_filter_parameters(source, choice, filtering_settings(row, targets), **environment)
+        token = self._waiting = object()
+        launched = self._launch(parameters, lambda outcome: self._finished(token, row, outcome))
+        if not launched and self._waiting is token:
+            self._waiting = None
+            raise ValueError("FilterMate is busy.")
+
+    def _finished(self, token, row, outcome):
+        """The native task of ``row`` is over: the next step, or the layers put back."""
+        if token is not self._waiting or not self.running:
+            return  # a pass over (canceled, the project changed) or a task replaced
+        self._waiting = None
+        try:
+            status = (outcome or {}).get("status")
+            if self._canceled or status == "canceled":
+                raise ValueError(CANCELED)
+            if status == "ignored":
+                raise ValueError(LAYERS_CHANGED)
+            source = self._layer(row["layer_id"])
+            if status != "completed":
+                raise ValueError(f"The filter was refused by {source.name()}.")
+            targets = [target["layer_id"] for target in row["targets"]]
+            for key in targets:
+                self._layer(key)
+            self._spatial.update(targets)
+            if row.get("filter_source", True):
+                self._spatial.add(source.id())
+            else:  # the source keeps the subset it had before the step
+                stage = self.stages[row["id"]]
+                if (source.subsetString() or "") != stage and not source.setSubsetString(stage):
+                    raise ValueError(f"The filter was refused by {source.name()}.")
+        except Exception as exc:
+            self._fail(str(exc))
+            return
+        self._next()
+
+    def _succeed(self):
+        applied = {}
+        for key in self._layers:
+            layer = self._layer(key)
+            if agent_widgets.filter_of(layer) == self._bases[key]:
+                continue  # the pass left the layer as it was before the panel: the panel holds nothing there
+            held = layer.subsetString() or ""
+            applied[key] = dict(print=fingerprint(held), conditions=list(self._conditions.get(key, ())),
+                                base=self._bases[key])
+            if key in self._spatial:
+                applied[key].update(spatial=True, left=held)  # what the native engine left: taken out if changed
+        runner.record_pass(self._module, self._before, self._layers, applied, self._report)
+        self._end()
+
+    def _close(self):
+        """The project is cleared or another is read: its layers are not put back into the next one."""
+        if self.running:
+            self._closed = True
+            self._fail(CANCELED)
+
+    def _fail(self, error):
+        if not self.running:
+            return
+        self._report.error = error
+        if not self._closed:
+            for key, taken in self._before.items():
+                layer = self._layers[key]
+                if self._project.mapLayer(key) is layer:
+                    try:
+                        restore_snapshot(layer, taken)
+                    except Exception as exc:  # the others are put back all the same
+                        logger.warning(f"Panel pass: '{layer.name()}' not put back: {exc}", exc_info=True)
+        self._end()
+
+    def _end(self):
+        self.running = runner._ACTIVE = False
+        self._waiting = None
+        self._project.cleared.disconnect(self._reset)
+        self._project.readProject.disconnect(self._reset)
+        self._report.stages = dict(self.stages)
+        self._on_done(self._report)
