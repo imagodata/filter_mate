@@ -372,7 +372,7 @@ class ModulesController(QObject):
 
     def _edit(self, editor, apply, module_id=""):
         generation, page = self._generation, self.tab(module_id)
-        host = editor.property("fm_host") or model.section_key(module_id)
+        host = editor.property("fm_host") or ""  # set by edit_widget: only the editor of a widget has one
         self._editors.append(editor)
 
         def accepted():
