@@ -399,6 +399,18 @@ class WidgetEditor(_Editor):
         if not self._embedded:  # still too tall: the spatial form scrolls
             wanted = max(self.height(), self._whole(QWidget.sizeHint), self._whole(QWidget.minimumSizeHint))
             self.resize(self.width(), min(wanted, room) if room else wanted)
+            self._keep_on_screen()
+
+    def _keep_on_screen(self):
+        """Qt placed the dialog at the height it had before it was shown: grown since, it is moved up into its
+        screen."""
+        screen = self.screen() if hasattr(self, "screen") else None
+        if screen is None:
+            return
+        room, frame = screen.availableGeometry(), self.frameGeometry()
+        top = max(room.top(), min(frame.top(), room.bottom() - frame.height() + 1))
+        if top != frame.top():
+            self.move(self.x(), self.y() + top - frame.top())
 
     def _whole(self, hint):
         """The height ``hint`` (QWidget.sizeHint or minimumSizeHint) of the window with its spatial form unscrolled."""

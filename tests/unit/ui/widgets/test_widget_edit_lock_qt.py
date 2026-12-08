@@ -136,6 +136,16 @@ def test_on_a_screen_too_short_for_the_form_it_scrolls_and_save_stays_in_view(wi
     form.close()
 
 
+def test_grown_to_its_room_the_editor_stays_on_its_screen(widget_dialogs, monkeypatch):
+    """Qt places a dialog before it is shown, at the height it had then: grown in showEvent it went past the bottom
+    of its screen (bench of Task 9: Save at 1220 on a screen of 1000)."""
+    screen = QtWidgets.QApplication.primaryScreen().availableGeometry()
+    form = shown_form(widget_dialogs, monkeypatch, screen.height() - 20)
+    assert form.height() > 400
+    assert screen.top() <= form.frameGeometry().top() and form.frameGeometry().bottom() <= screen.bottom()
+    form.close()
+
+
 def test_on_a_tall_screen_the_spatial_form_is_shown_whole(widget_dialogs, monkeypatch):
     form = shown_form(widget_dialogs, monkeypatch, 3000)
     assert form._spatial_area.verticalScrollBar().maximum() == 0
