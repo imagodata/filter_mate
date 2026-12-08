@@ -11828,6 +11828,56 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>Spatial list</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="206"/>
+        <source>Spatial filter</source>
+        <translation>Spatial filter</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="245"/>
+        <source>Choice of features</source>
+        <translation>Choice of features</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="354"/>
+        <source>Selection expression</source>
+        <translation>Selection expression</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="277"/>
+        <source>Combine with the filter of the source layer</source>
+        <translation>Combine with the filter of the source layer</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="279"/>
+        <source>Combine with the filters of the other layers</source>
+        <translation>Combine with the filters of the other layers</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="293"/>
+        <source>Buffer segments</source>
+        <translation>Buffer segments</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="296"/>
+        <source>Buffer distance expression</source>
+        <translation>Buffer distance expression</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="297"/>
+        <source>Use the centroids of the source features</source>
+        <translation>Use the centroids of the source features</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="304"/>
+        <source>Simplify tolerance</source>
+        <translation>Simplify tolerance</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="550"/>
+        <source>A web service layer cannot be the source of a spatial filter: use a local copy of it.</source>
+        <translation>A web service layer cannot be the source of a spatial filter: use a local copy of it.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Numeric range</translation>

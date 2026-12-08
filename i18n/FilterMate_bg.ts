@@ -11833,6 +11833,56 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Пространствен списък</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="206"/>
+        <source>Spatial filter</source>
+        <translation>Пространствен филтър</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="245"/>
+        <source>Choice of features</source>
+        <translation>Избор на обекти</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="354"/>
+        <source>Selection expression</source>
+        <translation>Израз за избор</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="277"/>
+        <source>Combine with the filter of the source layer</source>
+        <translation>Комбиниране с филтъра на изходния слой</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="279"/>
+        <source>Combine with the filters of the other layers</source>
+        <translation>Комбиниране с филтрите на другите слоеве</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="293"/>
+        <source>Buffer segments</source>
+        <translation>Сегменти на буфера</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="296"/>
+        <source>Buffer distance expression</source>
+        <translation>Израз за разстоянието на буфера</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="297"/>
+        <source>Use the centroids of the source features</source>
+        <translation>Използване на центроидите на изходните обекти</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="304"/>
+        <source>Simplify tolerance</source>
+        <translation>Толеранс на опростяване</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="550"/>
+        <source>A web service layer cannot be the source of a spatial filter: use a local copy of it.</source>
+        <translation>Слой от уеб услуга не може да бъде източник на пространствен филтър: използвайте локално копие.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Числов диапазон</translation>

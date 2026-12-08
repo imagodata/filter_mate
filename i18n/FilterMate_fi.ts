@@ -11833,6 +11833,56 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Sijaintiluettelo</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="206"/>
+        <source>Spatial filter</source>
+        <translation>Sijaintisuodatin</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="245"/>
+        <source>Choice of features</source>
+        <translation>Kohteiden valinta</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="354"/>
+        <source>Selection expression</source>
+        <translation>Valintalauseke</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="277"/>
+        <source>Combine with the filter of the source layer</source>
+        <translation>Yhdistä lähdetason suodattimeen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="279"/>
+        <source>Combine with the filters of the other layers</source>
+        <translation>Yhdistä muiden tasojen suodattimiin</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="293"/>
+        <source>Buffer segments</source>
+        <translation>Puskurin segmentit</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="296"/>
+        <source>Buffer distance expression</source>
+        <translation>Puskurin etäisyyden lauseke</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="297"/>
+        <source>Use the centroids of the source features</source>
+        <translation>Käytä lähdekohteiden keskipisteitä</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="304"/>
+        <source>Simplify tolerance</source>
+        <translation>Yksinkertaistuksen toleranssi</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="550"/>
+        <source>A web service layer cannot be the source of a spatial filter: use a local copy of it.</source>
+        <translation>Verkkopalvelun taso ei voi olla sijaintisuodattimen lähde: käytä sen paikallista kopiota.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Lukuväli</translation>

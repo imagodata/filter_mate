@@ -11833,6 +11833,56 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>Ruimtelijke lijst</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="206"/>
+        <source>Spatial filter</source>
+        <translation>Ruimtelijk filter</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="245"/>
+        <source>Choice of features</source>
+        <translation>Keuze van objecten</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="354"/>
+        <source>Selection expression</source>
+        <translation>Selectie-expressie</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="277"/>
+        <source>Combine with the filter of the source layer</source>
+        <translation>Combineren met het filter van de bronlaag</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="279"/>
+        <source>Combine with the filters of the other layers</source>
+        <translation>Combineren met de filters van de andere lagen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="293"/>
+        <source>Buffer segments</source>
+        <translation>Buffersegmenten</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="296"/>
+        <source>Buffer distance expression</source>
+        <translation>Expressie voor de bufferafstand</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="297"/>
+        <source>Use the centroids of the source features</source>
+        <translation>Centroïden van de bronobjecten gebruiken</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="304"/>
+        <source>Simplify tolerance</source>
+        <translation>Vereenvoudigingstolerantie</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="550"/>
+        <source>A web service layer cannot be the source of a spatial filter: use a local copy of it.</source>
+        <translation>Een laag van een webservice kan niet de bron van een ruimtelijk filter zijn: gebruik een lokale kopie ervan.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Numeriek bereik</translation>

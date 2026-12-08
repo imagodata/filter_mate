@@ -11833,6 +11833,56 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>Listahang pang-espasyo</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="206"/>
+        <source>Spatial filter</source>
+        <translation>Spatial na filter</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="245"/>
+        <source>Choice of features</source>
+        <translation>Pagpili ng mga feature</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="354"/>
+        <source>Selection expression</source>
+        <translation>Expression ng pagpili</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="277"/>
+        <source>Combine with the filter of the source layer</source>
+        <translation>Isama sa filter ng source na layer</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="279"/>
+        <source>Combine with the filters of the other layers</source>
+        <translation>Isama sa mga filter ng ibang layer</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="293"/>
+        <source>Buffer segments</source>
+        <translation>Mga segment ng buffer</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="296"/>
+        <source>Buffer distance expression</source>
+        <translation>Expression ng distansya ng buffer</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="297"/>
+        <source>Use the centroids of the source features</source>
+        <translation>Gamitin ang mga centroid ng mga source na feature</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="304"/>
+        <source>Simplify tolerance</source>
+        <translation>Tolerance ng pagpapasimple</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="550"/>
+        <source>A web service layer cannot be the source of a spatial filter: use a local copy of it.</source>
+        <translation>Hindi maaaring maging source ng spatial na filter ang layer ng isang web service: gumamit ng lokal na kopya nito.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Saklaw ng numero</translation>

@@ -192,9 +192,10 @@ def test_an_empty_panel_says_what_to_do_and_offers_the_widgets_that_filter(layou
 def test_the_editor_of_a_new_widget_starts_with_the_kind_it_was_asked(monkeypatch):
     editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     project = types.SimpleNamespace(mapLayers=lambda: {})
-    for kind in ("values", "cross"):
+    for kind in ("values", "spatial", "cross"):  # a spatial list of 5.1.5 starts as a spatial filter
         editor = editor_module.WidgetEditor(project=project, kind=kind)
-        assert editor.kind.currentData() == kind and editor.windowTitle() == "Add widget"
+        assert editor.kind.currentData() == ("spatial" if kind == "cross" else kind)
+        assert editor.windowTitle() == "Add widget"
         editor.deleteLater()
     plain = editor_module.WidgetEditor(project=project)
     assert plain.kind.currentIndex() == 0

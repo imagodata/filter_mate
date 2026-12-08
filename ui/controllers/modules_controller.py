@@ -418,7 +418,7 @@ class ModulesController(QObject):
             return None
         from ..dialogs.module_editor import ModuleEditor
         editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
-                              allow_empty=layout_editor is not None)
+                              allow_empty=layout_editor is not None, exploring=self._exploring_of)
 
         def create(description):
             if layout_editor is not None:
@@ -432,6 +432,11 @@ class ModulesController(QObject):
                 layout_editor.begin_panel(model.section_key(module_id))
 
         return self._edit(editor, create, source_id)
+
+    def _exploring_of(self, layer_id):
+        """The options of EXPLORING the project keeps for a layer (read only: a panel never writes them)."""
+        layers = getattr(self._dock, "PROJECT_LAYERS", None)
+        return dict(((layers or {}).get(layer_id) or {}).get("exploring") or {})
 
     def edit_widget(self, module_id, row_id="", kind=""):
         """The editor of the widget ``row_id``, or of a new one (of ``kind`` when the panel offered one).
@@ -448,7 +453,7 @@ class ModulesController(QObject):
         if layout_editor is not None and not layout_editor.is_editing(host) and not layout_editor.begin_panel(host):
             return None
         from ..dialogs.module_editor import WidgetEditor
-        editor = WidgetEditor(row, self._dock, kind=kind)
+        editor = WidgetEditor(row, self._dock, kind=kind, exploring=self._exploring_of)
         editor.setProperty("fm_host", host)
         return self._edit(editor, lambda description: self.save_widget(module_id, description, row_id), module_id)
 
@@ -466,8 +471,9 @@ class ModulesController(QObject):
                     row.update({key: old[key] for key in ("minimum", "maximum", "integer", "low", "high")})
                 elif row["kind"] == "values":
                     row.update(values=model._copy(old["values"]), chosen=model._copy(old["chosen"]))
-                elif row["kind"] == "cross" and old["key"] == row["key"]:
-                    row["chosen"] = model._copy(old["chosen"])
+                elif row["kind"] == "spatial" and old.get("key") == row["key"]:
+                    # The same source and key: what the user chose, and what the layer selector keeps, stay.
+                    row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
         self.save(model.with_row(modules, module_id, row))
 
     def widget_command(self, generation, tab, command, row_id):

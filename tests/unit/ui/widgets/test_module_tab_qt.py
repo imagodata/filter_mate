@@ -1656,20 +1656,21 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["label", "depth"]
     editor.field.setCurrentIndex(editor.field.findData("depth"))
     assert editor.kind.currentData() == "values"
-    editor.kind.setCurrentIndex(editor.kind.findData("cross"))
+    editor.kind.setCurrentIndex(editor.kind.findData("spatial"))
     assert [editor.display.itemText(n) for n in range(editor.display.count())] == ['"label"', '"depth"']
     editor.display.setCurrentIndex(0)
-    assert editor.description()["display"] == '"label"'
-    editor.display.setEditText('"label" || \' / \' || "depth"')
+    assert editor.description()["expression"] == '"label"'
     target = next(editor.targets.topLevelItem(n) for n in range(editor.targets.topLevelItemCount())
                   if editor.targets.topLevelItem(n).data(0, QtCore.Qt.ItemDataRole.UserRole) == "Cables")
     target.setCheckState(0, QtCore.Qt.CheckState.Checked)
     target.setCheckState(1, QtCore.Qt.CheckState.Checked)
     editor.layer.setCurrentIndex(editor.layer.findData("Chambers"))
+    assert editor.description()["expression"] == ""  # a new source empties the choice: its expression is no more
+    editor.display.setEditText('"label" || \' / \' || "depth"')
     description = editor.description()
     assert description["targets"] == description["centroid_targets"] == ["Cables"]
-    assert description["predicates"] == ["Intersect"]
-    assert description["display"] == '"label" || \' / \' || "depth"'
+    assert description["settings"]["geometric_predicates"] == ["Intersect"]
+    assert description["expression"] == '"label" || \' / \' || "depth"'
     changes = []
     editor.validity_changed.connect(changes.append)
     menu = editor._targets_menu.menu()
@@ -1681,7 +1682,7 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     menu.deleteLater()
     menu = editor._predicates_menu.menu()
     menu.actions()[1].trigger()
-    assert not editor.is_valid() and editor.description()["predicates"] == []
+    assert not editor.is_valid() and editor.description()["settings"]["geometric_predicates"] == []
     menu.actions()[0].trigger()
     assert editor.is_valid()
     menu.deleteLater()

@@ -11833,6 +11833,56 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>รายการเชิงพื้นที่</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="206"/>
+        <source>Spatial filter</source>
+        <translation>ตัวกรองเชิงพื้นที่</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="245"/>
+        <source>Choice of features</source>
+        <translation>การเลือกฟีเจอร์</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="354"/>
+        <source>Selection expression</source>
+        <translation>นิพจน์การเลือก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="277"/>
+        <source>Combine with the filter of the source layer</source>
+        <translation>รวมกับตัวกรองของเลเยอร์ต้นทาง</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="279"/>
+        <source>Combine with the filters of the other layers</source>
+        <translation>รวมกับตัวกรองของเลเยอร์อื่น</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="293"/>
+        <source>Buffer segments</source>
+        <translation>เซกเมนต์ของบัฟเฟอร์</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="296"/>
+        <source>Buffer distance expression</source>
+        <translation>นิพจน์ระยะบัฟเฟอร์</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="297"/>
+        <source>Use the centroids of the source features</source>
+        <translation>ใช้จุดศูนย์กลางของฟีเจอร์ต้นทาง</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="304"/>
+        <source>Simplify tolerance</source>
+        <translation>ค่าเผื่อการทำให้เรียบง่าย</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="550"/>
+        <source>A web service layer cannot be the source of a spatial filter: use a local copy of it.</source>
+        <translation>เลเยอร์ของบริการเว็บไม่สามารถเป็นต้นทางของตัวกรองเชิงพื้นที่ได้ ให้ใช้สำเนาในเครื่องแทน</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>ช่วงตัวเลข</translation>

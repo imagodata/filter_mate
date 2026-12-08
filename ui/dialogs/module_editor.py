@@ -3,18 +3,27 @@ from qgis.core import QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QScrollArea, QFrame,
-    QHeaderView, QSizePolicy,
+    QListWidget, QListWidgetItem, QSpinBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QScrollArea,
+    QFrame, QHeaderView, QSizePolicy,
 )
 
+from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
+from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
+from ...filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS
+from ...filtermate_core.domain.source_capability import classify_layer
 from ...adapters.modules import store
 from ..widgets.checkable_menu import CheckableMenu
 
 
 def _tr(text):
     return QCoreApplication.translate("Modules", text)
+
+
+def _word(context, text):
+    """A word the plugin already translates in another context (FILTERING's, EXPLORING's)."""
+    return QCoreApplication.translate(context, text)
 
 
 def _select(combo, value):
@@ -73,6 +82,10 @@ class _Editor(QDialog):
 
 
 TARGET_ROWS = 8  # the target layers the editor of a spatial widget shows without scrolling
+# The three choice modes, worded as the groupboxes of EXPLORING (the dock's own, already translated).
+MODE_WORDS = ((SINGLE, "SINGLE SELECTION"), (MULTIPLE, "MULTIPLE SELECTION"), (CUSTOM, "CUSTOM SELECTION"))
+# The EXPLORING option that keeps the expression a layer is shown with, by choice mode.
+EXPLORING_EXPRESSIONS = {SINGLE: "single_selection_expression", MULTIPLE: "multiple_selection_expression"}
 ROWS, GROUPS = "__rows__", "__groups__"  # the two empty models of a panel; any other is the panel to copy
 
 
@@ -83,7 +96,8 @@ class ModuleEditor(_Editor):
     created with no widget, for the session that opens on it; without, its first widget is asked here.
     """
 
-    def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False):
+    def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False,
+                 exploring=None):
         super().__init__(_tr("Create panel"), parent)
         self.setObjectName("dialog_module_editor")
         self._allow_empty = allow_empty
@@ -104,7 +118,7 @@ class ModuleEditor(_Editor):
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
         self.form.addRow(_tr("Icon"), self.icon)
-        self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project)
+        self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project, exploring=exploring)
         self.fields_area = QScrollArea(self)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
         self.fields_area.setWidgetResizable(True)
@@ -165,10 +179,23 @@ class ModuleEditor(_Editor):
 class WidgetEditor(_Editor):
     validity_changed = pyqtSignal(bool)
 
-    def __init__(self, row=None, parent=None, project=None, embedded=False, kind=""):
+    def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None):
+        """Args:
+            row: The widget to edit, None for a new one.
+            parent: The parent widget.
+            project: The project whose vector layers are offered.
+            embedded: Shown in place, without its own buttons.
+            kind: The kind a new widget starts with (``cross``, the spatial list of 5.1.5, is a ``spatial`` one).
+            exploring: ``layer_id -> {option: value}``, the EXPLORING options the project keeps for a layer; a spatial
+                filter takes its display expression from them when its source changes.
+        """
         super().__init__(_tr("Edit widget") if row else _tr("Add widget"), parent, embedded)
         self.setObjectName("dialog_module_widget_editor")
+        kind = "spatial" if kind == "cross" else kind
         self._row = row or ({"kind": kind} if kind else {})  # ``kind``: the one a new widget starts with
+        self._exploring = exploring or (lambda layer_id: {})
+        self._loading = True  # the source being set from the widget edited is not a change of source
+        self._refusal_shown = False
         # A new widget with no kind asked: the field is chosen first, and says which widget suits it.
         self._kind_chosen = bool(self._row.get("kind"))
         self._proposing = False
@@ -176,7 +203,7 @@ class WidgetEditor(_Editor):
         self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
                         if isinstance(layer, QgsVectorLayer) and layer.isValid()}
         self.kind = QComboBox(self)
-        for name, title in (("range", "Numeric range"), ("values", "Values"), ("cross", "Spatial list"),
+        for name, title in (("range", "Numeric range"), ("values", "Values"), ("spatial", "Spatial filter"),
                             ("stat", "Statistic"), ("chart", "Chart")):
             if kinds.get(name) is not None:
                 self.kind.addItem(_tr(title), name)
@@ -201,18 +228,31 @@ class WidgetEditor(_Editor):
         self.show_title.setChecked(bool(self._row.get("show_title", bool(row))))
         self.form.addRow("", self.show_title)
         self.spatial = QWidget(self)
-        spatial_form = QFormLayout(self.spatial)
+        spatial_form = self.spatial_form = QFormLayout(self.spatial)
         spatial_form.setContentsMargins(0, 0, 0, 0)
+        settings = dict(DEFAULT_SETTINGS, **(self._row.get("settings") or {}))
+
+        def ask(label, control):
+            spatial_form.addRow(label, control)
+            control.setAccessibleName(label)
+            return control
+
+        self.mode = QComboBox(self.spatial)
+        self.mode.setObjectName("comboBox_module_choice_mode")
+        for value, word in MODE_WORDS:
+            self.mode.addItem(_word("FilterMateDockWidgetBase", word), value)
+        _select(self.mode, self._row.get("mode", MULTIPLE))
+        ask(_tr("Choice of features"), self.mode)
         self.display = QComboBox(self.spatial)
         self.display.setObjectName("comboBox_module_display_expression")
         self.display.setEditable(True)
         self.display.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.display.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.display.setMinimumContentsLength(12)
-        self.display.lineEdit().setMaxLength(1000)
-        self.display.lineEdit().setPlaceholderText(_tr("Display field or expression"))
-        self.display.setEditText(self._row.get("display", ""))
-        spatial_form.addRow(_tr("Display field or expression"), self.display)
+        self.display.lineEdit().setMaxLength(MAX_EXPRESSION)
+        self.display.setEditText(self._row.get("expression", ""))
+        self._display_label = QLabel(self.spatial)  # its words follow the mode (``_mode_words``)
+        spatial_form.addRow(self._display_label, self.display)
         self.targets = QTreeWidget(self.spatial)
         self.targets.setHeaderLabels([_tr("Target layers"), _tr("Representative point")])
         self.targets.setRootIsDecorated(False)
@@ -230,23 +270,49 @@ class WidgetEditor(_Editor):
             item = QListWidgetItem(QCoreApplication.translate("ComboboxPopulationManager", name), self.predicates)
             item.setData(Qt.ItemDataRole.UserRole, name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked if name in self._row.get("predicates", ["Intersect"])
+            item.setCheckState(Qt.CheckState.Checked if name in settings["geometric_predicates"]
                                else Qt.CheckState.Unchecked)
         spatial_form.addRow(_tr("Spatial predicates"), self.predicates)
+        self.source_operator = self._operators(settings["source_layer_combine_operator"])
+        ask(_tr("Combine with the filter of the source layer"), self.source_operator)
+        self.other_operator = self._operators(settings["other_layers_combine_operator"])
+        ask(_tr("Combine with the filters of the other layers"), self.other_operator)
         self.buffer = QDoubleSpinBox(self.spatial)
-        self.buffer.setRange(0, 1000000)
+        self.buffer.setRange(-MAX_BUFFER, MAX_BUFFER)  # a negative buffer shrinks, as in FILTERING
         self.buffer.setDecimals(2)
-        self.buffer.setValue(self._row.get("buffer", 0))
+        self.buffer.setValue(settings["buffer_value"])
         spatial_form.addRow(_tr("Buffer (m)"), self.buffer)
+        self.buffer_type = QComboBox(self.spatial)
+        for name in BUFFER_TYPES:
+            self.buffer_type.addItem(_word("ComboboxPopulationManager", name), name)
+        _select(self.buffer_type, settings["buffer_type"])
+        ask(_word("FilterMateDockWidget", "Buffer type"), self.buffer_type)
+        self.segments = QSpinBox(self.spatial)
+        self.segments.setRange(1, MAX_SEGMENTS)
+        self.segments.setValue(settings["buffer_segments"])
+        spatial_form.addRow(_tr("Buffer segments"), self.segments)
+        self.buffer_expression = QLineEdit(settings["buffer_value_expression"], self.spatial)
+        self.buffer_expression.setMaxLength(MAX_EXPRESSION)
+        spatial_form.addRow(_tr("Buffer distance expression"), self.buffer_expression)
+        self.centroids = QCheckBox(_tr("Use the centroids of the source features"), self.spatial)
+        self.centroids.setChecked(settings["use_centroids_source_layer"])
+        spatial_form.addRow(self.centroids)
+        self.simplify = QDoubleSpinBox(self.spatial)
+        self.simplify.setRange(0, MAX_BUFFER)
+        self.simplify.setDecimals(4)
+        self.simplify.setValue(settings["simplify_tolerance"])
+        spatial_form.addRow(_tr("Simplify tolerance"), self.simplify)
         self.filter_source = QCheckBox(_tr("Also filter the source layer on the chosen features"), self.spatial)
         self.filter_source.setObjectName("checkBox_module_filter_source")
         self.filter_source.setChecked(bool(self._row.get("filter_source", True)))
         spatial_form.addRow(self.filter_source)
+        self._mode_words()
         self.column.insertWidget(1, self.spatial, 1)
         self.kind.currentIndexChanged.connect(self._kind_picked)
         self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
         self.aggregate.currentIndexChanged.connect(self._kind_changed)
-        self.layer.currentIndexChanged.connect(self._layer_changed)
+        self.layer.currentIndexChanged.connect(self._source_picked)
+        self.mode.currentIndexChanged.connect(self._mode_picked)
         self.field.currentIndexChanged.connect(self._field_changed)
         self.targets.itemChanged.connect(self._validate)
         self.predicates.itemChanged.connect(self._validate)
@@ -258,20 +324,37 @@ class WidgetEditor(_Editor):
             control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         for label, control in (("Widget", self.kind), ("Layer", self.layer), ("Title", self.title),
                                ("Field", self.field), ("Aggregate", self.aggregate),
-                               ("Display field or expression", self.display), ("Target layers", self.targets),
-                               ("Spatial predicates", self.predicates)):
+                               ("Target layers", self.targets), ("Spatial predicates", self.predicates)):
             control.setAccessibleName(_tr(label))
         found = store.layer_of(self._row, self._project) if row else None
         if found is not None:
             _select(self.layer, found.id())
         self._layer_changed()
+        self._loading = False
         if not embedded:
             self.resize(460, self.height())
 
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)  # styled first: the rows of the lists have the height they are shown with
-        if self.kind.currentData() == "cross":
+        if self.kind.currentData() == "spatial":
             self._fit_lists()
+
+    def _operators(self, chosen):
+        """The combine operators of the catalog; "" (shown « — ») replaces the filter of before."""
+        combo = QComboBox(self.spatial)
+        combo.addItem("\u2014", "")
+        for name in COMBINE_OPERATORS:
+            combo.addItem(_word("FilterMateDockWidgetBase", name), name)
+        _select(combo, chosen)
+        return combo
+
+    def _mode_words(self):
+        """The words of the expression row follow the mode: a custom choice is a selection expression."""
+        custom = self.mode.currentData() == CUSTOM
+        label = _tr("Selection expression") if custom else _tr("Display field or expression")
+        self._display_label.setText(label)
+        self.display.setAccessibleName(label)
+        self.display.lineEdit().setPlaceholderText(label)
 
     def _fit_lists(self):
         """The heights of the lists of a spatial widget, from their rows as styled.
@@ -341,13 +424,33 @@ class WidgetEditor(_Editor):
         if not self._proposing:
             self._kind_chosen = True  # by the user: the fields follow the widget from now on
         self._kind_changed()
+        if self.kind.currentData() == "spatial" and not self.display.currentText().strip():
+            self.display.setEditText(self._exploring_expression())
+
+    def _mode_picked(self, *_args):
+        self._mode_words()
+        self._validate()
+
+    def _exploring_expression(self):
+        """What EXPLORING shows the source with, in the mode asked: its display expression (a field is quoted).
+
+        A custom choice is its expression: the one of a layer is not taken, the choice starts empty.
+        """
+        option = EXPLORING_EXPRESSIONS.get(self.mode.currentData())
+        layer = self._layers.get(self.layer.currentData())
+        expression = (self._exploring(self.layer.currentData()) or {}).get(option, "") if option else ""
+        if layer is None or not isinstance(expression, str):
+            return ""
+        if any(field.name() == expression for field in layer.fields()):
+            return '"' + expression.replace('"', '""') + '"'
+        return expression
 
     def _kind_changed(self):
         kind = self.kind.currentData()
         self._visible(self.aggregate, kind == "stat")
-        self._visible(self.field, kind not in ("cross",) and (kind != "stat" or self.aggregate.currentData() != "count"))
-        self.spatial.setVisible(kind == "cross")
-        if kind == "cross" and self.isVisible():
+        self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
+        self.spatial.setVisible(kind == "spatial")
+        if kind == "spatial" and self.isVisible():
             self._fit_lists()  # picked in a dialog laid out for a field: it grows to show the target layers
         layer = self._layers.get(self.layer.currentData())
         previous = self.field.currentData() or self._row.get("field")
@@ -365,6 +468,16 @@ class WidgetEditor(_Editor):
         if not self._proposing:
             self._propose_kind()  # the first field of a layer is selected without a signal
         self._validate()
+
+    def _source_picked(self, *_args):
+        """The source of the widget was changed: a spatial filter empties its choice (spec 2).
+
+        The list of targets is made again without the new source, and the display expression is the one EXPLORING
+        keeps for the layer. Not while the editor sets up the layer of the widget it edits.
+        """
+        self._layer_changed()
+        if not self._loading and self.kind.currentData() == "spatial":
+            self.display.setEditText(self._exploring_expression())
 
     def _layer_changed(self):
         expression = self.display.currentText()
@@ -414,9 +527,14 @@ class WidgetEditor(_Editor):
     def _validate(self, *_args):
         kind = self.kind.currentData()
         valid = bool(self.layer.currentData())
-        if kind == "cross":
-            valid = valid and any(self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked
-                                  for n in range(self.targets.topLevelItemCount()))
+        refusal = self._refusal() if kind == "spatial" else ""
+        if refusal or self._refusal_shown:  # the error of a save that failed is not ours to clear
+            self.show_error(refusal)
+            self._refusal_shown = bool(refusal)
+        if kind == "spatial":
+            valid = valid and not refusal and any(
+                self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked
+                for n in range(self.targets.topLevelItemCount()))
             valid = valid and any(self.predicates.item(n).checkState() == Qt.CheckState.Checked
                                   for n in range(self.predicates.count()))
         elif kind != "stat" or self.aggregate.currentData() != "count":
@@ -425,6 +543,13 @@ class WidgetEditor(_Editor):
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(self._valid)
         self.validity_changed.emit(self._valid)
 
+    def _refusal(self):
+        """Why the source cannot be the one of a spatial filter, "" when it can: a web service lists no features."""
+        layer = self._layers.get(self.layer.currentData())
+        if layer is not None and classify_layer(layer).is_remote_service:
+            return _tr("A web service layer cannot be the source of a spatial filter: use a local copy of it.")
+        return ""
+
     def is_valid(self):
         return self._valid
 
@@ -432,18 +557,26 @@ class WidgetEditor(_Editor):
         kind = self.kind.currentData()
         result = dict(kind=kind, layer=self.layer.currentData(), title=self.title.text().strip(),
                       show_title=self.show_title.isChecked())
-        if kind != "cross":
+        if kind != "spatial":
             result["field"] = "" if kind == "stat" and self.aggregate.currentData() == "count" else self.field.currentData()
         if kind == "stat":
             result["aggregate"] = self.aggregate.currentData()
-        if kind == "cross":
+        if kind == "spatial":
             checked = [self.targets.topLevelItem(n) for n in range(self.targets.topLevelItemCount())
                        if self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked]
-            result.update(display=self.display.currentText().strip(), targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked],
-                          centroid_targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked
-                                            if t.checkState(1) == Qt.CheckState.Checked],
-                          predicates=[self.predicates.item(n).data(Qt.ItemDataRole.UserRole)
-                                      for n in range(self.predicates.count())
-                                      if self.predicates.item(n).checkState() == Qt.CheckState.Checked],
-                          buffer=self.buffer.value(), filter_source=self.filter_source.isChecked())
+            result.update(
+                mode=self.mode.currentData(), expression=self.display.currentText().strip(),
+                targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked],
+                centroid_targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked
+                                  if t.checkState(1) == Qt.CheckState.Checked],
+                settings=dict(
+                    geometric_predicates=[self.predicates.item(n).data(Qt.ItemDataRole.UserRole)
+                                          for n in range(self.predicates.count())
+                                          if self.predicates.item(n).checkState() == Qt.CheckState.Checked],
+                    source_layer_combine_operator=self.source_operator.currentData(),
+                    other_layers_combine_operator=self.other_operator.currentData(),
+                    buffer_value=self.buffer.value(), buffer_type=self.buffer_type.currentData(),
+                    buffer_segments=self.segments.value(), buffer_value_expression=self.buffer_expression.text(),
+                    use_centroids_source_layer=self.centroids.isChecked(), simplify_tolerance=self.simplify.value()),
+                filter_source=self.filter_source.isChecked())
         return result
