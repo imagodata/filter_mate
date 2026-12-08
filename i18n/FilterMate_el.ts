@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>Ετοιμάζεται ένα φίλτρο διακομιστή. Περιμένετε να ολοκληρωθεί πριν ξεκινήσετε άλλη λειτουργία.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Εκτελείται ένα φίλτρο. Περιμένετε να ολοκληρωθεί πριν από αναίρεση ή επανάληψη.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Εκτελείται μια λειτουργία του API του FilterMate. Περιμένετε να ολοκληρωθεί.</translation>

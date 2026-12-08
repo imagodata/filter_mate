@@ -40,6 +40,9 @@ BUTTON_NAME = "pushButton_action_compare"
 # Operations of the action bar: the state before changes with them, the comparison ends (without a pin).
 ENDING_BUTTONS = ("pushButton_action_filter", "pushButton_action_undo_filter", "pushButton_action_redo_filter",
                   "pushButton_action_unfilter")
+# The tasks that change the filters: the state before is another one (launchingTask of the dock). The buttons
+# themselves lose every connection at the end of a task (force_reconnect_action_signals, audit of 2026-12-08, H11).
+ENDING_TASKS = ("filter", "unfilter", "undo", "redo", "reset")
 LABEL_LENGTH = 40  # the description of an operation, above the map
 FOLLOW_DELAY_MS = 200  # a pin is compared again once the map is drawn and stays so
 PIN_COLOUR = QColor(230, 120, 20)  # the mark of a pin, on the button and in the history panel
@@ -168,6 +171,7 @@ class CompareController(QObject):
         self.button.installEventFilter(self)
         self._connect(getattr(dockwidget, "undoRedoStateRequested", None), self.refresh)
         self._connect(getattr(dockwidget, "currentLayerChanged", None), self._on_operation)
+        self._connect(getattr(dockwidget, "launchingTask", None), self._on_task)
         for name in ENDING_BUTTONS:
             button = getattr(dockwidget, name, None)
             self._connect(button.clicked if button is not None else None, self._on_operation)
@@ -633,6 +637,10 @@ class CompareController(QObject):
         """Filter, Undo, Redo, Unfilter or another current layer: the state before is another one; a pin stays."""
         if not self._pinned_mode():
             self.stop()
+
+    def _on_task(self, task_name) -> None:
+        if task_name in ENDING_TASKS:
+            self._on_operation()
 
     def stop(self, *_args) -> None:
         given, self._given = self._given, None

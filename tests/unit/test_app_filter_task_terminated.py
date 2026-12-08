@@ -89,6 +89,7 @@ def _extract():
                  "iface": MagicMock(), "QCoreApplication": MagicMock(), "perf_mark_start": lambda name: None,
                  "_api_operation_running": lambda: False,
                  "QgsApplication": MagicMock(), "QgsProject": _Project,
+                 "QTimer": types.SimpleNamespace(singleShot=lambda delay, slot: slot()),
                  "sip": types.SimpleNamespace(isdeleted=lambda obj: getattr(obj, "deleted", False) is True)}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_APP), "exec"), namespace)
     return namespace
@@ -108,7 +109,7 @@ def app():
         appTasks={}, _current_layer_id_before_filter=None, _filter_result_handler=MagicMock(),
         _show_filter_start_message=MagicMock(),
         _cancel_conflicting_tasks=MagicMock(), _freeze_canvas_for_task=MagicMock(return_value=1),
-        _unfreeze_canvas_after_task=MagicMock(),
+        _unfreeze_canvas_after_task=MagicMock(), update_undo_redo_buttons=MagicMock(),
     )
     for name in _METHODS:
         method = namespace[name]

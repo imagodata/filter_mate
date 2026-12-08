@@ -1448,7 +1448,13 @@ class FilterMateApp:
             self.appTasks[task_name].taskTerminated.connect(
                 lambda tok=freeze_token: self._unfreeze_canvas_after_task(tok)
             )
+            # 2026-12-08 (H8): Undo and Redo are greyed while the task runs (update_undo_redo_buttons), and given back
+            # once it has left the task manager, whatever its end
+            for ended in (self.appTasks[task_name].taskCompleted, self.appTasks[task_name].taskTerminated):
+                ended.connect(lambda: QTimer.singleShot(0, self.update_undo_redo_buttons))
         QgsApplication.taskManager().addTask(self.appTasks[task_name])
+        if not is_export:
+            self.update_undo_redo_buttons()
 
     # The key of a native filter launched without the dock in appTasks; its task is a 'filter' task (same
     # description: a Filter click cancels it and back, as a second click on Filter does).
@@ -1962,6 +1968,20 @@ class FilterMateApp:
             logger.warning(f"Canvas thaw failed, will retry: {exc}")
             return
         self._canvas_frozen_token = None
+
+    def forget_filter_history(self):
+        """The project closed: the steps of its vector filters go with it (audit of 2026-12-08, H1)."""
+        if self._undo_redo_handler:
+            self._undo_redo_handler.forget_project()
+        self.update_undo_redo_buttons()
+
+    def _filter_task_running(self) -> bool:
+        """True while a Filter, Unfilter or Reset task is queued or running (audit of 2026-12-08, H8)."""
+        running = {self.tasks_descriptions.get(name) for name in ('filter', 'unfilter', 'reset')} - {None}
+        try:
+            return any(task.description() in running for task in QgsApplication.taskManager().activeTasks())
+        except (RuntimeError, AttributeError):
+            return False
 
     def _cancel_conflicting_tasks(self):
         """Cancel any conflicting filter tasks that are currently running."""
@@ -2862,6 +2882,10 @@ class FilterMateApp:
         show_turn = getattr(self.dockwidget, 'show_agent_turn_state', None)
         if callable(show_turn):
             show_turn(undo_btn, redo_btn)
+        # 2026-12-08 (H8): nothing to take while a filter runs (_handle_undo_redo refuses it)
+        if self._filter_task_running():
+            undo_btn.setEnabled(False)
+            redo_btn.setEnabled(False)
 
     def _handle_undo_redo(self, is_undo: bool):
         """Handle undo/redo operation (delegates to UndoRedoHandler, with legacy fallback)."""
@@ -2871,6 +2895,10 @@ class FilterMateApp:
             from filtermate_core.filter.server_filter_state import server_filter_pending
         if server_filter_pending():
             show_warning(QCoreApplication.translate('FilterMateApp', 'A server filter is being prepared. Wait for it to finish before starting another operation.'))
+            return
+        # 2026-12-08 (H8): an Undo while a filter runs was overwritten by the filter and its step, read before it
+        if self._filter_task_running():
+            show_warning(QCoreApplication.translate('FilterMateApp', 'A filter is running. Wait for it to finish before Undo or Redo.'))
             return
         action_name = "undo" if is_undo else "redo"
         logger.debug(f"_handle_undo_redo: is_undo={is_undo}")

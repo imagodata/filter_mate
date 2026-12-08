@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>Inihahanda ang isang server filter. Hintaying matapos ito bago magsimula ng isa pang operasyon.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>May tumatakbong filter. Hintaying matapos ito bago mag-undo o mag-redo.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Tumatakbo ang isang operasyon ng FilterMate API. Hintaying matapos ito.</translation>

@@ -272,7 +272,7 @@ def test_buttons_follow_the_layers_to_filter_button(env):
         _controller_integration=None, current_layer=layers["mro"],
         PROJECT_LAYERS={"mro": {"filtering": {"layers_to_filter": []}}}, get_layers_to_filter=lambda: ["pop"],
         pushButton_checkable_filtering_layers_to_filter=targets_button)
-    app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=handler)
+    app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=handler, _filter_task_running=lambda: False)
     update = _compiled("filter_mate_app.py", "FilterMateApp", "update_undo_redo_buttons")
 
     targets_button.isChecked.return_value = False
@@ -1046,3 +1046,14 @@ def test_undo_takes_an_unfilter_back(env):
     assert history.peek_undo().description == "Unfilter"
     assert handler.handle_undo(mro, ["pop"], True)
     assert mro.subsetString() == MRO_EXPR and pop.subsetString() == POP_EXPR
+
+
+def test_a_project_closed_forgets_the_warning_and_the_steps(env, told):
+    """H1: the steps of a project closed are not the next one's."""
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+
+    handler.forget_project()
+
+    assert not history.can_undo and not history.can_redo and handler._left_warned is None

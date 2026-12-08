@@ -277,7 +277,7 @@ def test_the_app_turns_undo_on_for_the_turn_after_the_history_of_the_dock(api, t
     dock.refresh_undo_tips = lambda *buttons: None
     dock.current_layer = None
     dock._controller_integration.coverage_controller = None  # a vector current layer
-    app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=MagicMock())
+    app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=MagicMock(), _filter_task_running=lambda: False)
     app._undo_redo_handler.update_button_states.side_effect = (
         lambda current_layer, layers_to_filter, undo_button, redo_button: (undo_button.setEnabled(False),
                                                                            redo_button.setEnabled(False)))
