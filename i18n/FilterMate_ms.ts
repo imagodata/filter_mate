@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>Tapisan pelayan sedang disediakan. Tunggu sehingga selesai sebelum memulakan operasi lain.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Penapis sedang berjalan. Tunggu sehingga selesai sebelum buat asal atau buat semula.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Operasi API FilterMate sedang berjalan. Tunggu sehingga selesai.</translation>

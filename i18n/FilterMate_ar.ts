@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>يجري تجهيز عامل تصفية للخادم. انتظر حتى ينتهي قبل بدء عملية أخرى.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>يجري تطبيق مرشّح. انتظر انتهاءه قبل التراجع أو الإعادة.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>عملية FilterMate API قيد التنفيذ. انتظر حتى تنتهي.</translation>

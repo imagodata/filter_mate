@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>Un filtru de server este în curs de pregătire. Așteptați finalizarea lui înainte de a începe altă operațiune.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Un filtru este în curs. Așteptați să se termine înainte de a anula sau reface.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>O operațiune API FilterMate este în curs. Așteptați finalizarea ei.</translation>

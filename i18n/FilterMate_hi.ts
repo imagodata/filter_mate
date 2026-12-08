@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>सर्वर फ़िल्टर तैयार किया जा रहा है। दूसरा ऑपरेशन शुरू करने से पहले इसके पूरा होने तक प्रतीक्षा करें।</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>एक फ़िल्टर चल रहा है। पूर्ववत या फिर से करने से पहले उसके समाप्त होने की प्रतीक्षा करें।</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>FilterMate API ऑपरेशन चल रहा है। इसके पूरा होने तक प्रतीक्षा करें।</translation>

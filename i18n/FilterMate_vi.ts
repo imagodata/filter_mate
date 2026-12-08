@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>Một bộ lọc máy chủ đang được chuẩn bị. Hãy đợi hoàn tất trước khi bắt đầu thao tác khác.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Một bộ lọc đang chạy. Hãy chờ nó hoàn tất trước khi hoàn tác hoặc làm lại.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Một thao tác API của FilterMate đang chạy. Hãy đợi nó hoàn tất.</translation>

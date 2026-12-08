@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>Egy szerveroldali szűrő előkészítése folyamatban van. Várja meg a befejezését, mielőtt új műveletet indít.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Szűrés folyamatban. Várja meg a végét a visszavonás vagy az újra végrehajtás előtt.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Egy FilterMate API-művelet fut. Várja meg a befejezését.</translation>

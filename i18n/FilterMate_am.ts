@@ -9114,6 +9114,11 @@ What would you like to do?</translation>
         <translation>የአገልጋይ ማጣሪያ እየተዘጋጀ ነው። ሌላ ክንውን ከመጀመርዎ በፊት እስኪጨርስ ይጠብቁ።</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>ማጣሪያ እየሰራ ነው። ከመቀልበስ ወይም ከመድገም በፊት እስኪያልቅ ይጠብቁ።</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>የ FilterMate API ክንውን እየሰራ ነው። እስኪጨርስ ይጠብቁ።</translation>

@@ -8531,6 +8531,8 @@ def s_unundo_filter():
 def s_unundo_unfilter():
     STATE['unundo_filtered'] = layer('zones').subsetString()
     check('unfilter then undo: FILTERING filtered the layer', STATE['unundo_filtered'] != '')
+    # 2026-12-08 (H8): Undo is greyed while a filter runs, and given back once the task has left the task manager
+    check('unfilter then undo: Undo is given back once the filter is done', dock().pushButton_action_undo_filter.isEnabled())
     run_task('unfilter')
     return waits(3.0, tasks_idle)
 

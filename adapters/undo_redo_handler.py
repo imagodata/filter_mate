@@ -850,6 +850,12 @@ class UndoRedoHandler:
         logger.info(f"handle_{operation} - Scheduled 5 delayed combobox verification checks")
         logger.info(f"handle_{operation} - 2000ms protection window enabled")
 
+    def forget_project(self) -> None:
+        """The project closed: its steps are not the next project's (audit of 2026-12-08, H1). Reopened, or a copy of
+        it with the same layer ids, Undo rewrote the filter of a session that was not this one."""
+        self._left_warned = None
+        self._history_manager.clear()
+
     def clear_filter_history(
         self,
         source_layer: 'QgsVectorLayer',
