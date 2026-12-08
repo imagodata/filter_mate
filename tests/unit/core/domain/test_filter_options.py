@@ -100,6 +100,13 @@ def test_the_widget_tool_of_the_agent_takes_every_predicate_of_the_catalog():
     assert predicates["maxItems"] == len(PREDICATE_LABELS)
 
 
+def test_the_agent_makes_no_spatial_widget_until_it_can_set_one():
+    from core.agent.tool_catalog import CHAT_ONLY, CREATE_WIDGET
+    schema = next(tool for tool in CHAT_ONLY if tool.name == CREATE_WIDGET).input_schema
+    kinds = schema["properties"]["kind"]["enum"]
+    assert "spatial" not in kinds and "cross" in kinds
+
+
 def test_only_some_providers_read_a_rectangle_by_the_box_of_the_features():
     from filtermate_core.domain.filter_options import reads_rectangles_by_box
     assert all(reads_rectangles_by_box(key) for key in ("memory", "postgres", "spatialite", "Memory"))
