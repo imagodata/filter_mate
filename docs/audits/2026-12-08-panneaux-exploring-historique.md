@@ -552,15 +552,21 @@ spatiale invalide et les couches candidates. Lot 3 : W1, W2 et W4 faits (#809). 
 n'était dans aucun lot : il a été corrigé dès que ses défauts ont été prouvés. Les autres lots attendent un
 accord (§ 10).
 
-## 10. Décisions à prendre
+## 10. Décisions
 
-1. **Nouveaux widgets** : lesquels du § 8, et maintenant ou après les panneaux composites ?
-2. **Actions carte dans les panneaux** (lot 7) : en parallèle de la PR 3 ?
-3. **Unfilter de FILTERING** (H5, H6) : reculer d'un pas (ce qu'il fait) ou tout retirer (ce qu'annonce son
-   message) ?
-4. **Reset d'EXPLORING** (E12) : doit-il remettre FILTERING à zéro ?
-5. **Lien explicite entre panneaux** : ma recommandation est de ne pas en faire (§ 4.3).
-6. **Ordre des lots 4, 5 et 6** : historique de FILTERING, mode édition, barre d'actions.
+Prises par Simon le 8 décembre au soir :
+
+1. **Nouveaux widgets** : après les panneaux composites (PR 3 à 7), dans le lot 9.
+2. **Actions carte dans les panneaux** (lot 7) : oui, après la PR 3.
+3. **Unfilter de FILTERING** (H5, H6) : il retire tout le filtre, comme l'annonce son message ; Undo reste le
+   pas en arrière.
+4. **Reset d'EXPLORING** (E12) : il ne remet qu'EXPLORING à zéro, pas FILTERING ; l'infobulle le dira.
+5. **Lien explicite entre panneaux** : oui, contre ma recommandation (§ 4.3). Sa forme reste à concevoir avec
+   Simon.
+6. **Ordre des lots** : 4 (historique de FILTERING), puis 5 (mode édition), puis 6 (barre d'actions). Le lot 4
+   est lancé.
+7. **Choix simple d'EXPLORING** : une recherche tapée sans résultat, ou un filtre qui vide la couche, ne vide
+   pas le choix (comportement de #816 gardé).
 
 Réglé entre sessions, à connaître : le correctif du § 2 laisse un panneau reprendre ses conditions de champ
 tant qu'elles sont dans le filtre, même si un autre y a ajouté les siennes, là où la note disait « Unfilter
