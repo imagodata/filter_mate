@@ -13,6 +13,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 from ...core.modules import model
 from ...core.modules.apply_plan import plan, settings
 from ...core.modules.cross import fingerprint
+from ...core.modules.pass_state import starting_subset, unfilter_subset
 from ...core.services.cross_filter_service import CrossFilterService, get_cross_filter_service
 from ..agent import agent_widgets
 from ..public_api import operations
@@ -155,7 +156,8 @@ def apply(module, project=None, feedback=None):
                 continue
             _write(layer, recomposed(current, () if key in cross_targets else old.get("conditions", ()), conditions))
             if conditions or key in cross_targets:
-                applied[key] = dict(print=fingerprint(layer.subsetString() or ""), conditions=list(conditions))
+                applied[key] = dict(print=fingerprint(layer.subsetString() or ""), conditions=list(conditions),
+                                    base=starting_subset(before[key].subset, old or None)[0])
                 if key in cross_targets:
                     applied[key]["spatial"] = True
         _record(module, before, layers, applied, report)
@@ -195,14 +197,15 @@ def unfilter(module, project=None):
     try:
         for key, layer in layers.items():
             state = module["applied"][key]
-            if fingerprint(layer.subsetString() or "") != state["print"]:
+            if "base" not in state and any(
+                    row.get("kind") == "cross" and any(t["layer_id"] == key for t in row["targets"])
+                    for row in module["rows"]):
+                state = dict(state, spatial=True)
+            expression = unfilter_subset(layer.subsetString() or "", state, agent_widgets.filter_of(layer))
+            if expression is None:
                 report.skipped[layer.name()] = "Changed since, left as is."
                 continue
-            spatial = state.get("spatial") or any(
-                row.get("kind") == "cross" and any(t["layer_id"] == key for t in row["targets"])
-                for row in module["rows"])
-            _write(layer, recomposed(agent_widgets.filter_of(layer), state["conditions"], ())
-                   if state["conditions"] and not spatial else "")
+            _write(layer, expression)
         _record(module, before, layers, {}, report)
     except Exception as exc:
         report.error = str(exc)

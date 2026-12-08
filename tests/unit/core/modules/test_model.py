@@ -250,3 +250,13 @@ def test_panel_layout_is_project_data_and_copies_keep_the_presentation():
         model.changed_module(modules, "m1", layout="unknown")
     with pytest.raises(model.ModuleError):
         model.with_module(modules, dict(grouped, layout="unknown"))
+
+
+def test_model_keeps_the_base_of_applied():
+    applied = {"L": {"print": "abc", "conditions": ['"n" > 5'], "base": '"k" = 1'},
+               "S": {"print": "def", "conditions": [], "spatial": True, "base": ""},
+               "O": {"print": "ghi", "conditions": ['"n" > 5']}}
+    modules = [dict(tab(), applied=applied)]
+    assert model.parse(model.dumps(modules)) == (modules, 1)
+    odd = dict(applied, L=dict(applied["L"], base=3))
+    assert "base" not in model.parse(model.dumps([dict(tab(), applied=odd)]))[0][0]["applied"]["L"]
