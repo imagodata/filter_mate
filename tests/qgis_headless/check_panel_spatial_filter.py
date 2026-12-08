@@ -308,8 +308,12 @@ def key_of(name, shape):
     chooses it)."""
     vector = layer(name)
     key = module('adapters.qgis.source_capability_probe').stable_key_for_layer(vector).name
-    feature = next(vector.getFeatures(f"\"name\" = '{shape}'"))
-    return feature[key]
+    whole = vector.clone()  # whatever filters the layer now
+    whole.setSubsetString('')
+    try:
+        return next(whole.getFeatures(f"\"name\" = '{shape}'"))[key]
+    finally:
+        whole.deleteLater()
 
 
 def spatial(source, targets, chosen=(), mode='multiple_selection', expression='name', **settings):
@@ -706,9 +710,8 @@ def store_steps(label, pop, mro, bat):
         info(f'{label}: the target of the running step made editable meanwhile: status {status(panel_id)!r}, '
              f'subsets {subsets(*everything)}, steps of Undo {undo_steps(panel_id) - steps}, '
              f'applied {sorted(stored(panel_id)["applied"])}')
-        check(f'{label}: a target made editable during its own step: every layer back and said, or filtered',
-              (subsets(*everything) == before and status(panel_id))
-              or (names(bat) == touching(['mro_w1'], 'mro', 'bat') and undo_steps(panel_id) == steps + 1),
+        check(f'{label}: a target made editable during its own step: every layer back, and the refusal said',
+              subsets(*everything) == before and 'refused' in status(panel_id) and undo_steps(panel_id) == steps,
               (subsets(*everything), status(panel_id), names(bat)))
         layer(bat).rollBack()
         if stored(panel_id)['applied']:
@@ -834,6 +837,7 @@ def s_single_picker():
     if not combo.view().isVisible():
         combo.showPopup()
         yield lambda: combo.view().isVisible()
+    yield later(1.0)  # a combo ignores a release that comes within a double click of its popup opening
     view = combo.view()
     index = next((view.model().index(n, 0) for n in range(view.model().rowCount())
                   if view.model().index(n, 0).data() == 'mro_w2'), None)
@@ -888,10 +892,19 @@ def s_single_picker():
           and len(names(mro)) == 1, (keyed, saved(), names(mro), status(panel_id)))
     run(panel_id, 'unfilter')
     yield settled(1.0, over)
-    # A clear by the clear button of its line edit.
+    # A clear by the clear button of its line edit (an action of the line edit, drawn by a tool button).
+    yield later(1.0)
     buttons = [button for button in edit.findChildren(QToolButton) if button.isVisible()]
+    info(f'single: before the clear the line edit shows {edit.text()!r} (visible {edit.isVisible()}); its tool '
+         f'buttons {[(button.isVisible(), button.geometry().getRect()) for button in edit.findChildren(QToolButton)]}; '
+         f'its actions {[(action.isVisible(), action.toolTip()) for action in edit.actions()]}')
     if buttons:
         QTest.mouseClick(buttons[-1], Qt.MouseButton.LeftButton)
+    else:  # pressed where the button is drawn, then its action
+        QTest.mousePress(edit, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         QPoint(edit.width() - 10, edit.height() // 2))
+        for action in [action for action in edit.actions() if action.isVisible()][-1:]:
+            action.trigger()
     yield settled(1.0, lambda: saved() == [])
     check('single: a clear is saved', saved() == [], (len(buttons), saved()))
     remove(panel_id)
@@ -1210,8 +1223,9 @@ def s_plan():
 
 
 def s_finish():
-    check('no Python error and no critical message of FilterMate', not STATE['errors'],
-          '; '.join(STATE['errors'][:3]))
+    # The engine says critically the filter a provider refused: the failing step does it on purpose.
+    errors = [error for error in STATE['errors'] if 'refused the filter' not in error]
+    check('no Python error and no critical message of FilterMate', not errors, '; '.join(errors[:3]))
     failed = STATE['results'].count(False)
     print(f"\nchecks {len(STATE['results'])} failed {failed} in {time.time() - STATE['started']:.1f}s "
           f"(QGIS {Qgis.QGIS_VERSION}, stores {', '.join(STATE['stores'])})", flush=True)
