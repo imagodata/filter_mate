@@ -93,10 +93,22 @@ def test_chosen_keys_are_bounded_and_unique():
     assert cleaned["chosen"] == list(range(200))
 
 
-def test_by_layer_is_kept_verbatim():
+def test_by_layer_keeps_its_contents_within_bounds():
     by_layer = {"L2": {"expression": '"name"', "chosen": [1]}}
     assert clean_spatial(_stored(by_layer=by_layer), BASE)["by_layer"] == by_layer
     assert clean_spatial(_stored(by_layer=[1]), BASE)["by_layer"] == {}
+    kept = clean_spatial(_stored(by_layer={"ok": {}, "bad": [1], "also": "x", 3: {}, "x" * 201: {},
+                                           "x" * 200: {"a": 1}}), BASE)["by_layer"]
+    assert kept == {"ok": {}, "x" * 200: {"a": 1}}
+    many = {f"L{n}": {"n": n} for n in range(80)}
+    assert list(clean_spatial(_stored(by_layer=many), BASE)["by_layer"]) == list(many)[:50]
+
+
+def test_display_expressions_are_those_that_select_nothing():
+    for expression in ("", "  ", '"name"', "COALESCE(\"a\", '<NULL>')", "upper(\"a\")", '"a" + "b"'):
+        assert spatial.is_display_expression(expression), expression
+    for expression in ('"name" = \'a\'', '"n" > 3', '"n" IN (1, 2)', '"a" IS NULL'):
+        assert not spatial.is_display_expression(expression), expression
 
 
 def test_the_summary_shares_keys_only_with_permission():
@@ -117,7 +129,7 @@ def test_modes_are_those_of_the_native_choice():
 
 
 def test_settings_fingerprint_ignores_display_only():
-    row = dict(_stored(), chosen=[1])
+    row = dict(_stored(), key="id", chosen=[1])
     tab = dict(model.make_module([], "Zones"), rows=[row])
     reference = settings(tab)
     for change in (dict(title="Other"), dict(show_title=False), dict(collapsed=True), dict(icon="history.png"),
@@ -126,3 +138,34 @@ def test_settings_fingerprint_ignores_display_only():
     other = dict(row, settings=dict(row["settings"], geometric_predicates=["Are within"]))
     assert settings(dict(tab, rows=[other])) != reference
     assert settings(dict(tab, rows=[dict(row, on=False)])) != reference
+
+
+def _filtering(**change):
+    row = make_spatial(BASE, targets=TARGETS, settings=change.pop("settings", None))
+    return spatial.filtering_settings(row, change.pop("ids", ["cables", "poles"]))
+
+
+def test_filtering_settings_deduce_has_keys():
+    plain = _filtering()
+    assert plain["layers_to_filter"] == ["cables", "poles"] and plain["has_layers_to_filter"] is True
+    assert plain["has_geometric_predicates"] is True and plain["geometric_predicates"] == ["Intersect"]
+    assert plain["has_buffer_value"] is False and plain["buffer_value_property"] is False
+    assert plain["has_buffer_type"] is False and plain["has_combine_operator"] is False
+    assert plain["centroid_layers"] == ["cables"] and plain["use_centroids_distant_layers"] is True
+    assert all(plain[key] == spatial.DEFAULT_SETTINGS[key] for key in spatial.SETTING_KEYS)
+    buffered = _filtering(settings=dict(buffer_value=5.0))
+    assert buffered["has_buffer_value"] is True and buffered["has_buffer_type"] is True
+    assert buffered["buffer_value_property"] is False
+    expression = _filtering(settings=dict(buffer_value_expression='"width"'))
+    assert expression["has_buffer_value"] is True and expression["buffer_value_property"] is True
+    assert expression["has_buffer_type"] is True
+    assert _filtering(settings=dict(other_layers_combine_operator="OR"))["has_combine_operator"] is True
+    assert _filtering(settings=dict(source_layer_combine_operator="AND"))["has_combine_operator"] is True
+
+
+def test_filtering_settings_list_only_the_targets_given_and_their_centroids():
+    none = _filtering(ids=[])
+    assert none["layers_to_filter"] == [] and none["has_layers_to_filter"] is False
+    assert none["centroid_layers"] == [] and none["use_centroids_distant_layers"] is False
+    assert _filtering(ids=["poles"])["centroid_layers"] == []
+    assert _filtering(ids=["poles", "cables"])["centroid_layers"] == ["cables"]

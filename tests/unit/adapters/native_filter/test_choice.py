@@ -29,13 +29,6 @@ def choice(monkeypatch):
     monkeypatch.setattr(module, "QgsFeatureRequest", _Request)
     monkeypatch.setattr(module, "_with_layer_context", lambda request, layer: request)
     monkeypatch.setattr(module, "_is_web_service", lambda layer: getattr(layer, "remote", False))
-    # The real test of a display expression; its package (infrastructure.utils) imports beyond the plugin root
-    spec = importlib.util.spec_from_file_location("fm_choice_validation_utils",
-                                                  _ROOT / "infrastructure" / "utils" / "validation_utils.py")
-    validation = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(validation)
-    monkeypatch.setattr(module, "_is_display_expression",
-                        lambda expression: validation.should_skip_expression_for_filtering(expression)[0])
     return module
 
 

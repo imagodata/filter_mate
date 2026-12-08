@@ -41,6 +41,13 @@ def test_a_cross_row_stored_before_filter_source_filters_its_source():
     assert module["rows"][0]["filter_source"] is True
 
 
+def test_key_numeric_follows_the_chosen_keys():
+    assert convert_cross(CROSS, CROSS)["key_numeric"] is False  # [3, "a"]
+    assert convert_cross(dict(CROSS, chosen=[3, 4.5]), CROSS)["key_numeric"] is True
+    assert convert_cross(dict(CROSS, chosen=[]), CROSS)["key_numeric"] is True
+    assert convert_cross(dict(CROSS, chosen=["a"]), CROSS)["key_numeric"] is False
+
+
 def test_a_damaged_cross_row_is_still_dropped():
     (module,), _ = model.parse(stored_module(dict(CROSS, targets=[]), dict(CROSS, id="m1.w2", predicates=["Near"])))
     assert module["rows"] == []
@@ -53,6 +60,7 @@ def test_the_cross_kind_is_a_reader_only():
     assert row["kind"] == "spatial" and row["settings"]["buffer_value"] == 3.0
     assert convert_cross(dict(CROSS, key=""), CROSS) is None
     assert spatial.summary_spatial(row, False)["targets"] == ["Cables"]
+    assert descriptor.summary is spatial.summary_spatial
 
 
 def test_an_unknown_kind_is_still_kept_verbatim():

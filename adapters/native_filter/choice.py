@@ -13,6 +13,11 @@ from typing import Any, List, Mapping, Optional, Sequence
 
 from qgis.core import QgsFeatureRequest
 
+try:
+    from ...core.modules.spatial import is_display_expression  # the rule is pure: a panel compiles its pass with it
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from core.modules.spatial import is_display_expression
+
 logger = logging.getLogger("FilterMate.NativeFilter")
 
 SINGLE, MULTIPLE, CUSTOM = "single_selection", "multiple_selection", "custom_selection"
@@ -62,15 +67,6 @@ def _in_list_max(layer) -> Optional[int]:
         return _capability(layer).in_list_max
     except Exception:  # nosec B110 - an unknown source: one IN list
         return None
-
-
-def _is_display_expression(expression: str) -> bool:
-    """An empty expression, a field or a display function: it selects nothing by itself."""
-    try:
-        from ...infrastructure.utils import should_skip_expression_for_filtering
-    except (ImportError, ValueError):
-        from infrastructure.utils import should_skip_expression_for_filtering
-    return should_skip_expression_for_filtering(expression)[0]
 
 
 def key_expression(pk_name: Optional[str], keys: Sequence, pk_is_numeric: Any, *, single: bool = False,
@@ -153,7 +149,7 @@ def read_choice(layer, infos: Mapping, mode: str, expression: str = "", keys: Se
         return ChoiceReading(refusal=REFUSED_WEB_SERVICE)
     if mode == CUSTOM:
         expression = (expression or "").strip()
-        if _is_display_expression(expression):
+        if is_display_expression(expression):
             return ChoiceReading(expression=expression, empty=True)
         selection = expression
     else:

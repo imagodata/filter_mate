@@ -2,45 +2,40 @@
 import pytest
 
 from core.modules import kinds, model
-from core.modules.apply_plan import plan, settings, status
-# The plan still reads the cross role (task 5 replaces it); no stored row has it any more, so rows are built bare.
-from core.modules.cross import fingerprint, make_cross
+from core.modules.apply_plan import FieldStep, SpatialStep, plan, settings, status, steps
+from core.modules.cross import fingerprint
+from core.modules.spatial import make_spatial
 
 pytestmark = pytest.mark.unit
 
 
+def _spatial(row_id="m1.w1", **change):
+    row = make_spatial(dict(id=row_id, kind="spatial", layer_id="zones", layer_name="Zones", title="Z", field=""),
+                       key="id", targets=[dict(layer_id="cables", layer_name="Cables")])
+    return dict(row, **change)
+
+
+def _range(row_id="m1.w2", **change):
+    row = kinds.get("range").make(dict(id=row_id, kind="range", layer_id="cables", field="n"), minimum=0, maximum=10)
+    return dict(row, low=4, **change)
+
+
 def test_plan_preserves_row_order_and_includes_previously_filtered_layers():
     tab = model.make_module([], "Zones")
-    cross = make_cross(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
-                       targets=[dict(layer_id="cables")])
-    cross["chosen"] = [7]
-    number = kinds.get("range").make(dict(id="m1.w2", kind="range", layer_id="cables", field="n"),
-                                      minimum=0, maximum=10)
-    number["low"] = 4
-    tab.update(rows=[cross, number, dict(number, id="m1.w3", on=False), {"id": "m1.w4", "kind": "future"}],
+    spatial = _spatial(chosen=[7])
+    number = _range()
+    tab.update(rows=[spatial, number, dict(number, id="m1.w3", on=False), {"id": "m1.w4", "kind": "future"}],
                applied={"old": dict(print="abc", conditions=[])})
     result = plan(tab, lambda s: '"' + s + '"', repr)
-    assert result.cross == (cross,)
-    # The source of the spatial list keeps its chosen features (08/12/2026).
-    assert result.conditions == {"zones": ('"id" IN (7)',), "cables": ('"n" >= 4.0',)}
+    assert result.spatial == (spatial,) and result.cross == ()
+    assert result.conditions == {"cables": ('"n" >= 4.0',)}
     assert result.layers == ("cables", "zones", "old")
 
 
-def test_a_spatial_list_told_not_to_leaves_its_source_unfiltered():
-    tab = model.make_module([], "Zones")
-    cross = make_cross(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
-                       targets=[dict(layer_id="cables")], filter_source=False)
-    cross["chosen"] = [7, "a"]
-    assert plan(dict(tab, rows=[cross]), lambda s: '"' + s + '"', repr).conditions == {}
-    assert plan(dict(tab, rows=[dict(cross, filter_source=True)]), lambda s: '"' + s + '"', repr).conditions == {
-        "zones": ("\"id\" IN (7, 'a')",)}
-
-
-def test_a_spatial_list_stored_before_the_option_filters_its_source():
-    stored = dict(id="m1.w1", kind="cross", layer_id="zones", key="id", display="", targets=[dict(layer_id="c")],
-                  predicates=["Intersect"], buffer=0.0, chosen=[1])
-    assert kinds.get("cross").clean(stored, stored)["filter_source"] is True
-    assert kinds.get("cross").clean(dict(stored, filter_source="no"), stored) is None
+def test_a_spatial_filter_told_not_to_leaves_its_source_out_of_the_layers():
+    tab = dict(model.make_module([], "Zones"), rows=[_spatial(chosen=[7], filter_source=False)])
+    assert plan(tab, repr, repr).layers == ("cables",)
+    assert plan(dict(tab, rows=[_spatial(chosen=[7])]), repr, repr).layers == ("cables", "zones")
 
 
 def test_empty_cross_and_wide_open_range_add_nothing():
@@ -74,13 +69,11 @@ def test_criteria_stamp_ignores_titles_indicators_and_inactive_controls():
 
 
 def test_collapsing_a_group_and_switching_panel_style_change_no_effective_filter():
-    row = make_cross(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
-                     targets=[dict(layer_id="cables")])
-    row["chosen"] = [7]
+    row = _spatial(chosen=[7])
     tab = dict(model.make_module([], "Zones"), rows=[row])
     baseline = settings(tab)
     changed = dict(tab, layout="groups", rows=[dict(row, collapsed=True)])
-    assert settings(changed) == baseline and plan(changed, repr, repr).cross[0]["chosen"] == [7]
+    assert settings(changed) == baseline and plan(changed, repr, repr).spatial[0]["chosen"] == [7]
 
 
 def test_showing_the_name_of_a_widget_is_display_only():
@@ -91,3 +84,78 @@ def test_showing_the_name_of_a_widget_is_display_only():
     kept = model.with_row([model.make_module([], "T")], "m1", dict(row, id="m1.w1", show_title=False))
     assert kept[0]["rows"][0]["show_title"] is False
     assert "show_title" not in model.with_row([model.make_module([], "T")], "m1", dict(row, id="m1.w1"))[0]["rows"][0]
+
+
+def _tab(*rows):
+    return dict(model.make_module([], "Zones"), rows=list(rows))
+
+
+def test_steps_follow_the_order_of_the_widgets():
+    number, spatial = _range(), _spatial(chosen=[7])
+    values = kinds.get("values").make(dict(id="m1.w3", kind="values", layer_id="poles", field="t"), values=["a", "b"])
+    values["chosen"] = ["a"]
+    found = steps(_tab(number, spatial, values), '"{}"'.format, repr)
+    assert [type(step) for step in found] == [FieldStep, SpatialStep, FieldStep]
+    assert found[0] == FieldStep("cables", '"n" >= 4.0') and found[1].row == spatial
+    assert found[2].layer_id == "poles" and found[2].condition
+
+
+def test_an_empty_choice_is_no_step():
+    def count(**change):
+        return len(steps(_tab(_spatial(**change)), repr, repr))
+
+    assert count(mode="multiple_selection", chosen=[]) == 0
+    assert count(mode="single_selection", chosen=[]) == 0
+    assert count(mode="multiple_selection", chosen=[1]) == 1
+    assert count(mode="multiple_selection", chosen=[1], key="") == 0
+    assert count(mode="single_selection", chosen=[1], key="") == 0
+    assert count(mode="custom_selection", expression='"name"') == 0
+    assert count(mode="custom_selection", expression="") == 0
+    assert count(mode="custom_selection", expression="  ") == 0
+    assert count(mode="custom_selection", expression="COALESCE(\"a\", 'b')") == 0
+    assert count(mode="custom_selection", expression='"name" = \'a\'') == 1
+    assert count(mode="custom_selection", expression='"name" = \'a\'', key="") == 1
+
+
+def test_settings_and_steps_agree_on_an_empty_choice():
+    empty = _tab(_spatial(mode="custom_selection", expression='"name"'), _spatial(mode="multiple_selection"),
+                 _spatial(chosen=[1], key=""))
+    assert plan(empty, repr, repr).spatial == () and settings(empty) == settings(_tab())
+    kept = _tab(_spatial(mode="custom_selection", expression='"name" = 1'))
+    assert len(plan(kept, repr, repr).spatial) == 1 and settings(kept) != settings(_tab())
+
+
+def test_an_inactive_widget_is_no_step():
+    number = _range()
+    off = _tab(dict(number, on=False), _spatial(chosen=[1], on=False))
+    assert steps(off, repr, repr) == ()
+    assert len(steps(_tab(number), repr, repr)) == 1
+
+
+def test_a_stat_or_an_unknown_row_is_no_step():
+    stat = dict(id="m1.w3", kind="stat", layer_id="L", aggregate="count")
+    assert steps(_tab(stat, {"id": "m1.w4", "kind": "future"}), repr, repr) == ()
+
+
+def test_a_wide_open_range_is_no_step():
+    row = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="L", field="n"), minimum=0, maximum=10)
+    assert steps(_tab(row), repr, repr) == ()
+
+
+def test_steps_run_in_the_order_the_panel_shows_not_the_order_of_storage():
+    a, b, c = _range("m1.w1"), _spatial("m1.w2", chosen=[1]), _range("m1.w3")
+    tab = _tab(a, b, c)
+
+    def ids(found):
+        return [step.layer_id if isinstance(step, FieldStep) else step.row["id"] for step in found]
+
+    assert ids(steps(tab, repr, repr)) == ["cables", "m1.w2", "cables"]
+    shown = steps(tab, repr, repr, order=["m1.w2", "m1.w1", "m1.w3"])
+    assert isinstance(shown[0], SpatialStep) and isinstance(shown[1], FieldStep)
+    # A row the order does not name follows, in storage order; an unknown id in the order is ignored.
+    rest = steps(tab, repr, repr, order=["m1.w3", "ghost"])
+    assert [type(step) for step in rest] == [FieldStep, FieldStep, SpatialStep]
+    assert steps(tab, repr, repr, order=None) == steps(tab, repr, repr)
+    repeated = steps(tab, repr, repr, order=["m1.w3", "m1.w3", "m1.w2"])
+    assert [type(step) for step in repeated] == [FieldStep, SpatialStep, FieldStep]
+    assert repeated[0] == steps(tab, repr, repr)[2] and repeated[1].row["id"] == "m1.w2"

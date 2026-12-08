@@ -1,46 +1,89 @@
-"""Compile an enabled tab to spatial steps and field conditions, without QGIS."""
+"""Compile an enabled tab to the steps of its pass (field conditions and spatial filters), without QGIS."""
 from dataclasses import dataclass
 import json
+from typing import Optional, Sequence, Tuple, Union
 
 from . import kinds
 from .cross import fingerprint
+from .spatial import chooses
+
+
+@dataclass(frozen=True)
+class FieldStep:
+    """A condition of a field widget, written to the subset string of its layer."""
+
+    layer_id: str
+    condition: str
+
+
+@dataclass(frozen=True)
+class SpatialStep:
+    """A spatial filter that chooses source features: the row is run by the native engine."""
+
+    row: dict
+
+
+Step = Union[FieldStep, SpatialStep]
 
 
 @dataclass(frozen=True)
 class Plan:
-    cross: tuple
+    cross: tuple  # always empty: no stored row has the role cross since a 5.1.5 list opens as a spatial filter
     conditions: dict
     layers: tuple
-    spatial: tuple = ()  # the rows of the spatial filter that choose something; Task 4 compiles them
+    spatial: tuple = ()  # the rows of the spatial steps
 
 
-def plan(module, quote_field, quote_value):
-    cross, spatial, conditions, layers = [], [], {}, []
-    for row in module["rows"]:
+def _ordered(rows, order):
+    if order is None:
+        return list(rows)
+    order = list(order)
+    first = {row_id: index for index, row_id in reversed(list(enumerate(order)))}
+    return sorted(rows, key=lambda row: first.get(row.get("id"), len(order)))  # stable: the others keep their order
+
+
+def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = None) -> Tuple[Step, ...]:
+    """The steps of the pass of a panel: its active widgets that filter, in the order they run.
+
+    Args:
+        module: The panel.
+        quote_field: Quotes a field name for the expression of a field condition.
+        quote_value: Quotes a value for the expression of a field condition.
+        order: The ids of the rows in the order the panel shows them. Rows it does not name follow, in the order
+            of the panel; None is the order of the panel.
+
+    Returns:
+        A FieldStep for a field widget with a condition, a SpatialStep for a spatial filter that chooses features
+        (keys chosen with their field, or an expression that selects): an empty choice is no step.
+    """
+    found = []
+    for row in _ordered(module["rows"], order):
         kind = kinds.get(row.get("kind"))
         if kind is None or not row.get("on", True):
             continue
-        if kind.role == kinds.CROSS and row.get("chosen"):
-            cross.append(row)
-            layers.extend(target["layer_id"] for target in row["targets"])
-            if row.get("filter_source", True):
-                # The source keeps the features chosen in the list, as FILTERING keeps the ones picked.
-                keys = ", ".join(quote_value(key) for key in row["chosen"])
-                conditions.setdefault(row["layer_id"], []).append(f"{quote_field(row['key'])} IN ({keys})")
-                layers.append(row["layer_id"])
-        elif kind.role == kinds.SPATIAL and (row.get("chosen") or row.get("expression") or row.get("by_layer")):
-            spatial.append(row)
-            layers.extend(target["layer_id"] for target in row["targets"])
-            if row.get("filter_source", True):
-                layers.append(row["layer_id"])
+        if kind.role == kinds.SPATIAL and chooses(row):
+            found.append(SpatialStep(row))
         elif kind.role == kinds.FIELD and kind.condition is not None:
             condition = kind.condition(row, quote_field, quote_value)
             if condition:
-                conditions.setdefault(row["layer_id"], []).append(condition)
-                layers.append(row["layer_id"])
+                found.append(FieldStep(row["layer_id"], condition))
+    return tuple(found)
+
+
+def plan(module, quote_field, quote_value):
+    spatial, conditions, layers = [], {}, []
+    for step in steps(module, quote_field, quote_value):
+        if isinstance(step, FieldStep):
+            conditions.setdefault(step.layer_id, []).append(step.condition)
+            layers.append(step.layer_id)
+        else:
+            spatial.append(step.row)
+            layers.extend(target["layer_id"] for target in step.row["targets"])
+            if step.row.get("filter_source", True):
+                layers.append(step.row["layer_id"])
     layers.extend(module.get("applied", {}))
-    return Plan(tuple(cross), {key: tuple(value) for key, value in conditions.items()},
-                tuple(dict.fromkeys(layers)), tuple(spatial))
+    return Plan((), {key: tuple(value) for key, value in conditions.items()}, tuple(dict.fromkeys(layers)),
+                tuple(spatial))
 
 
 def status(module, subsets):
