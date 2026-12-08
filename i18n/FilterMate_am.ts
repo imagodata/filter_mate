@@ -17670,6 +17670,31 @@ Folder: {6}</source>
         <translation>ደረጃቸው አሁንም መድገም ይቻላል።</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>ለማንኛውም ለመመለስ እንደገና ይቀልብሱ።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>ለማንኛውም ለመመለስ እንደገና ይድገሙ።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>ማጣሪያቸው እንደገና ውድቅ ከሆነ ለመዝለል እንደገና ይቀልብሱ።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>ማጣሪያቸው እንደገና ውድቅ ከሆነ ለመዝለል እንደገና ይድገሙ።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>ማጣሪያው አሁንም ውድቅ ሆኗል፣ ደረጃው ተትቷል: {0}።</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>አቅራቢው የተቀመጠውን ማጣሪያ ውድቅ አደረገ።</translation>

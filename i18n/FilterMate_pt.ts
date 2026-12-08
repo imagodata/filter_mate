@@ -17670,6 +17670,31 @@ Pasta: {6}</translation>
         <translation>O seu passo fica por refazer.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Anule novamente para as restaurar mesmo assim.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Refaça novamente para as restaurar mesmo assim.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Anule novamente para as ignorar se o filtro voltar a ser recusado.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Refaça novamente para as ignorar se o filtro voltar a ser recusado.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Filtro ainda recusado, passo abandonado: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>O fornecedor rejeitou o filtro guardado.</translation>

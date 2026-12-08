@@ -17670,6 +17670,31 @@ Folder: {6}</source>
         <translation>その手順は引き続きやり直せます。</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>それでも復元するには、もう一度元に戻してください。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>それでも復元するには、もう一度やり直してください。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>フィルターが再び拒否された場合にスキップするには、もう一度元に戻してください。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>フィルターが再び拒否された場合にスキップするには、もう一度やり直してください。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>フィルターは引き続き拒否されたため、手順を破棄しました: {0}。</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>プロバイダーが保存済みのフィルタを拒否しました。</translation>

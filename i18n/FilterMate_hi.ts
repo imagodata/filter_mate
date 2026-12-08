@@ -17670,6 +17670,31 @@ Folder: {6}</source>
         <translation>उनका चरण अब भी फिर से किया जा सकता है।</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>फिर भी उन्हें पुनर्स्थापित करने के लिए दोबारा पूर्ववत करें।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>फिर भी उन्हें पुनर्स्थापित करने के लिए दोबारा फिर से करें।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>यदि उनका फ़िल्टर फिर अस्वीकार हो तो उन्हें छोड़ने के लिए दोबारा पूर्ववत करें।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>यदि उनका फ़िल्टर फिर अस्वीकार हो तो उन्हें छोड़ने के लिए दोबारा फिर से करें।</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>फ़िल्टर अब भी अस्वीकृत, चरण छोड़ दिया गया: {0}।</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>प्रदाता ने सहेजा गया फ़िल्टर अस्वीकार कर दिया।</translation>

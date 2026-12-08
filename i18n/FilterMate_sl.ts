@@ -17670,6 +17670,31 @@ Mapa: {6}</translation>
         <translation>Njihov korak je še mogoče uveljaviti znova.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Znova razveljavite, da jih vseeno obnovite.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Znova uveljavite, da jih vseeno obnovite.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Znova razveljavite, da jih preskočite, če bo njihov filter spet zavrnjen.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Znova uveljavite, da jih preskočite, če bo njihov filter spet zavrnjen.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Filter je še vedno zavrnjen, korak opuščen: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Ponudnik je zavrnil shranjeni filter.</translation>

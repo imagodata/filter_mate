@@ -17670,6 +17670,31 @@ Folder: {6}</source>
         <translation>Тяхната стъпка остава за повторение.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Отменете отново, за да ги възстановите въпреки това.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Повторете отново, за да ги възстановите въпреки това.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Отменете отново, за да ги пропуснете, ако филтърът им бъде отхвърлен пак.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Повторете отново, за да ги пропуснете, ако филтърът им бъде отхвърлен пак.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Филтърът все още е отхвърлен, стъпката е изоставена: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Доставчикът отхвърли запазения филтър.</translation>

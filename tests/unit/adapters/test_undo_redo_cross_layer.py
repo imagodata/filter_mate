@@ -846,3 +846,91 @@ def test_a_layer_gone_from_the_project_moves_with_the_step(env, told):
     assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
 
     assert _stacks(history) == ([], [("mro", "pop", "feed")]) and told == []
+
+
+# Review of 2026-12-08 of L2: a layer left had no way out, and some were wrongly said changed since.
+
+def test_undo_after_an_unfilter_gives_the_layer_its_step_back(env, told):
+    """Unfilter empties the layer without a step; a layer with no filter has nothing to lose: Undo restores it."""
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = ""
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [("pop", POP_EXPR)] and told == []
+
+
+def test_a_second_undo_restores_a_layer_left_anyway(env, told):
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = POP_ALONE + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    assert "Undo again" in told[0]
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [("pop", POP_EXPR)] and len(told) == 1
+    assert history.peek_undo().layer_ids == ("mro", "pop", "feed")
+
+
+def test_a_layer_changed_again_after_the_warning_is_asked_about_again(env, told):
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = POP_ALONE + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    layers["pop"].subsetString.return_value = POP_ALONE + PANEL + " AND (b)"
+
+    assert not handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [] and len(told) == 2
+
+
+def test_a_second_undo_of_a_step_with_targets_restores_the_layer_left(env, told):
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    assert _stacks(history) == ([("pop",)], [("mro", "feed")])
+
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert ("pop", "") in applied and _stacks(history) == ([], [("mro", "feed"), ("pop",)]) and len(told) == 1
+
+
+def test_a_second_redo_restores_a_layer_left_anyway(env, told):
+    handler, history, layers, applied = env
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    layers["pop"].subsetString.return_value = '"code" = 5'
+    assert not handler.handle_redo(layers["mro"], ["pop", "feed"], True)
+    assert "Redo again" in told[0]
+
+    assert handler.handle_redo(layers["mro"], ["pop", "feed"], True)
+
+    assert layers["pop"].subsetString() == POP_EXPR and not history.can_redo
+
+
+def test_a_target_refused_twice_gives_up_its_step(env, told, monkeypatch):
+    """H17 kept the step of a target whose provider refuses the filter: refused for good (a view dropped, a server
+    gone), it blocked the shared stack. The second Undo gives that step up and says so."""
+    handler, history, layers, applied = env
+    module = _load()
+    restore = module._restore_history_subset
+    monkeypatch.setattr(module, "_restore_history_subset",
+                        lambda layer, expression, errors=None: layer.id() != "feed" and restore(layer, expression))
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert _stacks(history) == ([], [("mro", "pop"), ("feed",)])
+    assert len(told) == 2 and "feed" in told[1] and "again" not in told[1]
+
+
+def test_the_step_holds_the_filter_a_timer_sets_after_the_run(env):
+    handler, history, layers, applied = env
+    targets = [{"layer_id": "feed"}]
+    parameters = {"infos": {}, "task": {"layers": targets}, "_deferred_subsets": {"pop": "BIG", "feed": "BIGF"}}
+
+    handler.push_filter_to_history(layers["pop"], parameters, 5, "ogr", 2)
+
+    entry = history.peek_undo()
+    assert entry.expression_for("pop") == "BIG" and entry.expression_for("feed") == "BIGF"

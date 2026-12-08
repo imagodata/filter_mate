@@ -17670,6 +17670,31 @@ Mappa: {6}</translation>
         <translation>A lépésük továbbra is újra végrehajtható.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Vonja vissza újra, hogy mégis visszaállítsa őket.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Hajtsa végre újra, hogy mégis visszaállítsa őket.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Vonja vissza újra, hogy kihagyja őket, ha a szűrőjüket ismét elutasítják.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Hajtsa végre újra, hogy kihagyja őket, ha a szűrőjüket ismét elutasítják.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>A szűrőt továbbra is elutasítják, a lépés feladva: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>A szolgáltató elutasította a mentett szűrőt.</translation>

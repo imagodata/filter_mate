@@ -17670,6 +17670,31 @@ Folder: {6}</source>
         <translation>تبقى خطوتها قابلة للإعادة.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>تراجع مرة أخرى لاستعادتها على أي حال.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>أعد التنفيذ مرة أخرى لاستعادتها على أي حال.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>تراجع مرة أخرى لتخطيها إذا رُفض مرشّحها مجددًا.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>أعد التنفيذ مرة أخرى لتخطيها إذا رُفض مرشّحها مجددًا.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>لا يزال المرشّح مرفوضًا، تم التخلي عن الخطوة: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>رفض المزود عامل التصفية المحفوظ.</translation>

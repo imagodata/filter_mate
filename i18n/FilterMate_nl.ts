@@ -17670,6 +17670,31 @@ Map: {6}</translation>
         <translation>Hun stap kan nog opnieuw worden uitgevoerd.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Maak opnieuw ongedaan om ze toch te herstellen.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Voer opnieuw uit om ze toch te herstellen.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Maak opnieuw ongedaan om ze over te slaan als hun filter weer wordt geweigerd.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Voer opnieuw uit om ze over te slaan als hun filter weer wordt geweigerd.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Filter nog steeds geweigerd, stap opgegeven: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>De provider heeft het opgeslagen filter geweigerd.</translation>

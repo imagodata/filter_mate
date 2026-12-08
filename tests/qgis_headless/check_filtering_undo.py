@@ -111,6 +111,27 @@ def main():
     check("back as the Undo left it, the Redo is taken",
           handler.handle_redo(points, [], False) and points.subsetString() == TARGET
           and told == [], f"points={points.subsetString()!r} told={told}")
+    # Review of 2026-12-08: Unfilter empties the layers without a step; with no filter, nothing is lost: Undo
+    # restores them. Then a layer left: a second Undo on the same step goes ahead.
+    history.clear()
+    zones.setSubsetString("")
+    points.setSubsetString("")
+    filtered(SOURCE, TARGET)
+    filtered(SOURCE + " AND \"id\" > 0", '"id" < 2')
+    zones.setSubsetString("")  # Unfilter
+    points.setSubsetString("")
+    told.clear()
+    check("an Undo after an Unfilter gives the layers the filter of the step before",
+          handler.handle_undo(zones, [points.id()], True) and zones.subsetString() == SOURCE
+          and points.subsetString() == TARGET and told == [], f"zones={zones.subsetString()!r} told={told}")
+    points.setSubsetString(TARGET + PANEL)
+    check("a layer filtered since is left, and the user told a second Undo goes ahead",
+          not handler.handle_undo(zones, [points.id()], True) and points.subsetString() == TARGET + PANEL
+          and zones.subsetString() == "" and len(told) == 1 and "again" in told[0], f"told={told}")
+    check("the second Undo restores it anyway",
+          handler.handle_undo(zones, [points.id()], True) and points.subsetString() == "" and len(told) == 1
+          and not history.can_undo, f"points={points.subsetString()!r} told={told}")
+
     zones.setSubsetString("")
     points.setSubsetString("")
     check("the layers give all their features back",

@@ -17670,6 +17670,31 @@ Papka: {6}</translation>
         <translation>Ularning qadamini hali ham qaytarish mumkin.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Baribir tiklash uchun yana bekor qiling.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Baribir tiklash uchun yana qaytaring.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Filtri yana rad etilsa, o'tkazib yuborish uchun yana bekor qiling.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Filtri yana rad etilsa, o'tkazib yuborish uchun yana qaytaring.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Filtr hamon rad etilmoqda, qadamdan voz kechildi: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Ta'minotchi saqlangan filtrni rad etdi.</translation>

@@ -427,3 +427,15 @@ def test_a_canceled_task_shows_no_warning(finished, monkeypatch):
     display = _warned(finished, monkeypatch, ["Cables: Cut by the extent"], [_named("Cables", "cables")], (),
                       canceled=True)
     display.assert_not_called()
+
+
+def test_the_filter_a_timer_sets_after_the_run_is_given_to_the_history(finished):
+    """Review of 2026-12-08 (L2): the history read a deferred layer before its timer set the filter. The step held the
+    filter it replaced, and Undo then found the layer "changed since" and left it."""
+    _defer(finished)
+    big, other = MagicMock(), MagicMock()
+    big.id.return_value, other.id.return_value = "parcels_id", "roads_id"
+    params = {"task": {}}
+    finished.run(canceled=False, task_action="filter", task_parameters=params,
+                 pending=[(other, '"id" > 3'), (big, "BIG")])
+    assert params["_deferred_subsets"] == {"parcels_id": "BIG"}
