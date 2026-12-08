@@ -933,8 +933,7 @@ class UndoRedoHandler:
             )
             # 2026-11-14: what a layer held before the run is what Undo must give back. The last entry of
             # the history said otherwise for a layer changed outside the dock since (a turn of the agent,
-            # a raster source, the query builder of QGIS): Undo then went past that change. Here the
-            # "Pre-filter state" entry of this run already holds the same reading: kept as a guard.
+            # a raster source, the query builder of QGIS): Undo then went past that change.
             previous_expressions.update(
                 {layer_id: subset for layer_id, subset in before_run.items() if layer_id in previous_expressions})
 
@@ -1075,12 +1074,13 @@ class UndoRedoHandler:
         task_parameters: Dict
     ) -> None:
         """
-        Initialize filter history for source and associated layers.
+        Read what the source and the layers to filter hold before a run.
 
-        Captures the CURRENT state of all layers BEFORE filtering is applied.
-        This ensures that undo will properly restore all layers to their pre-filter state.
-
-        Extracted from FilterMateApp._initialize_filter_history() in Sprint 16.
+        The reading rides in the parameters of the run (``task[BEFORE_RUN]``); push_filter_to_history takes it as the
+        previous filters of the step it records once the run applied something. Nothing is pushed here: the
+        "Initial state" and "Pre-filter state" entries pushed here changed nothing when undone (one Undo in two did
+        nothing), and a push empties Redo, so a run refused, cancelled or failed after its reading lost what had been
+        undone (2026-12-08, H3 and H4 of the audit of that day).
 
         Args:
             current_layer: Source layer
@@ -1094,69 +1094,9 @@ class UndoRedoHandler:
         if isinstance(task_parameters.get("task"), dict):
             task_parameters["task"][BEFORE_RUN] = before_run
 
-        # Initialize per-layer history for source layer if needed
-        history = self._history_manager.get_or_create_history(current_layer.id())
-        if len(history._states) == 0:
-            current_filter = current_layer.subsetString()
-            current_count = _history_count(current_layer)
-            history.push_state(
-                expression=current_filter,
-                feature_count=current_count,
-                description="Initial state (before first filter)",
-                metadata={
-                    "operation": "initial",
-                    "backend": task_parameters["infos"].get("layer_provider_type", "unknown")
-                },
-                # A state, not a filter: undoing it leaves the layer as it is. Its previous filter was "",
-                # so a second Undo removed a filter the dock had never set.
-                previous_expression=current_filter
-            )
-            logger.info(f"FilterMate: Initialized history with current state for source layer {current_layer.id()}")
-
-        # Initialize per-layer history for associated layers
-        remote_layers_info = {}
         for layer_info in layers_to_filter:
             layer_id = layer_info.get("layer_id")
             if layer_id and layer_id in project_layers:
-                assoc_layers = [layer_item for layer_item in project.mapLayers().values() if layer_item.id() == layer_id]
-                if len(assoc_layers) == 1 and hasattr(assoc_layers[0], 'featureCount'):
-                    assoc_layer = assoc_layers[0]
-                    assoc_history = self._history_manager.get_or_create_history(assoc_layer.id())
-                    if len(assoc_history._states) == 0:
-                        assoc_filter = assoc_layer.subsetString()
-                        assoc_count = _history_count(assoc_layer)
-                        assoc_history.push_state(
-                            expression=assoc_filter,
-                            feature_count=assoc_count,
-                            description="Initial state (before first filter)",
-                            metadata={
-                                "operation": "initial",
-                                "backend": layer_info.get("layer_provider_type", "unknown")
-                            },
-                            previous_expression=assoc_filter  # a state, not a filter: see the source above
-                        )
-                        logger.info(f"FilterMate: Initialized history for associated layer {assoc_layer.name()}")
-
-                    # Collect CURRENT state for all remote layers (for global state)
-                    remote_layers_info[assoc_layer.id()] = (assoc_layer.subsetString(), _history_count(assoc_layer))
-                    before_run[assoc_layer.id()] = assoc_layer.subsetString() or ""
-
-        # ALWAYS push global state BEFORE filtering if we have remote layers
-        if remote_layers_info:
-            current_filter = current_layer.subsetString()
-            current_count = _history_count(current_layer)
-            self._history_manager.push_global_state(
-                source_layer_id=current_layer.id(),
-                source_expression=current_filter,
-                source_feature_count=current_count,
-                remote_layers=remote_layers_info,
-                # A state, not a filter: undoing it leaves every layer as it is. Taken from the history, its
-                # previous filters undid, at the second Undo, what was changed outside the dock.
-                previous_expressions=dict(before_run),
-                description=f"Pre-filter state ({len(remote_layers_info) + 1} layers)",
-                metadata={
-                    "operation": "pre_filter",
-                    "backend": task_parameters["infos"].get("layer_provider_type", "unknown")
-                }
-            )
-            logger.info(f"FilterMate: Captured pre-filter global state ({len(remote_layers_info) + 1} layers)")
+                layer = project.mapLayer(layer_id) if project else None
+                if layer is not None and hasattr(layer, 'featureCount'):
+                    before_run[layer_id] = layer.subsetString() or ""

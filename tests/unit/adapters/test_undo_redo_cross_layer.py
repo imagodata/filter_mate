@@ -456,8 +456,10 @@ def test_a_change_made_outside_the_dock_is_never_undone_as_a_step_of_the_dock(en
     assert handler.handle_undo(mro, ["pop"], True, None) is True
     assert pop.subsetString() == "OUTSIDE" and mro.subsetString() == MRO_EXPR
     del applied[:]
-    assert handler.handle_undo(mro, ["pop"], True, None) is True  # the state before the run: nothing changes
-    assert pop.subsetString() == "OUTSIDE" and mro.subsetString() == MRO_EXPR, applied
+    # 2026-12-08: the step before the run (no empty "Pre-filter state" between them, H3) also filtered the feeders,
+    # outside the selection: nothing is undone, POP keeps what the agent set.
+    assert handler.handle_undo(mro, ["pop"], True, None) is False
+    assert pop.subsetString() == "OUTSIDE" and mro.subsetString() == MRO_EXPR and applied == []
 
 
 def test_the_first_filter_of_a_layer_never_takes_away_a_filter_set_outside_the_dock(env):
@@ -968,8 +970,63 @@ def test_a_new_run_forgets_the_warning(env, told):
     handler, history, layers, applied = env
     layers["pop"].subsetString.return_value = POP_EXPR + PANEL
     assert not handler.handle_undo(layers["pop"], [], False)
-    history.get_or_create_history("mro")._states.append({})  # filtered before: no "Initial state" pushed (H3)
     handler.initialize_filter_history(layers["mro"], [], {"infos": {}, "task": {"layers": []}})  # then refused
 
     assert not handler.handle_undo(layers["pop"], [], False)
     assert len(told) == 2
+
+
+# H3 and H4 (audit of 2026-12-08). Reading the layers before a run pushed steps that change nothing: "Initial state"
+# for a layer never filtered, "Pre-filter state" for a run with targets. Two filters made six entries, one Undo in two
+# did nothing, and a run refused, cancelled or failed after its reading emptied Redo (a push empties Redo).
+
+def _single_run(handler, layer, after):
+    parameters = {"infos": {"layer_provider_type": "ogr"}, "task": {"layers": []}}
+    handler.initialize_filter_history(layer, [], parameters)
+    layer.subsetString.return_value = after
+    handler.push_filter_to_history(layer, parameters, 5, "ogr", 1)
+
+
+def test_a_filter_of_a_layer_never_filtered_is_one_step(env):
+    handler, history, layers, applied = env
+    history.clear()
+    _single_run(handler, layers["feed"], "A")
+    _single_run(handler, layers["feed"], "B")
+
+    assert [entry.expression for entry in history.get_undo_stack()] == ["A", "B"]
+
+
+def test_a_filter_with_targets_is_one_step(env, monkeypatch):
+    handler, history, layers, applied = env
+    history.clear()
+    _global_run(handler, layers, monkeypatch, ("M2", "P2"))
+
+    assert _stacks(history) == ([("mro", "pop")], [])
+
+
+def test_each_undo_of_two_filters_changes_the_layer_until_none_is_left(env):
+    handler, history, layers, applied = env
+    history.clear()
+    feed = layers["feed"]
+    feed.subsetString.return_value = ""
+    _single_run(handler, feed, "A")
+    _single_run(handler, feed, "B")
+
+    assert handler.handle_undo(feed, [], False) and feed.subsetString() == "A"
+    assert handler.handle_undo(feed, [], False) and feed.subsetString() == ""
+    assert not history.can_undo
+
+
+def test_a_run_read_and_never_recorded_keeps_redo(env, monkeypatch):
+    """A Filter refused by a guard, cancelled or failed after the layers were read: what was undone stays to redo."""
+    handler, history, layers, applied = env
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True) and history.can_redo
+    targets = [{"layer_id": "pop", "layer_provider_type": "ogr"}]
+    monkeypatch.setattr(handler, "_get_project", lambda: types.SimpleNamespace(mapLayer=layers.get, mapLayers=lambda: layers))
+
+    handler.initialize_filter_history(layers["mro"], targets, {"infos": {"layer_provider_type": "ogr"},
+                                                               "task": {"layers": targets}})
+    handler.initialize_filter_history(layers["feed"], [], {"infos": {"layer_provider_type": "ogr"},
+                                                           "task": {"layers": []}})
+
+    assert history.can_redo and not history.can_undo
