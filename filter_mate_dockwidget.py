@@ -85,7 +85,8 @@ from qgis.utils import iface
 
 import webbrowser
 from .ui.widgets import QgsCheckableComboBoxFeaturesListPickerWidget
-from .ui.widgets.custom_widgets import apply_feature_picker_fetch_limit, clear_feature_picker_feature
+from .ui.widgets.custom_widgets import (
+    apply_feature_picker_fetch_limit, clear_feature_picker_feature, feature_picker_is_empty)
 from .ui.widgets.wheel_guard import guard_input_wheel
 
 # Object safety and layer utilities (migrated to infrastructure)
@@ -5308,17 +5309,25 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         on QgsFeaturePickerWidget. Select/Track demos must be captured manually.
         """
         from qgis.core import QgsFeature
+        emptied = None
         if isinstance(input, QgsFeature):
             try:
                 if input.isValid():
                     self._pending_feature_change_fid = input.id()
                 else:
                     self._pending_feature_change_fid = None
+                    # 2026-12-08: no feature may be the empty row of the list, chosen by hand: kept with the
+                    # layer it was said for. Not during a sync from the map, which sets the picker by
+                    # program, nor while another group is the active one.
+                    if (self.current_exploring_groupbox == 'single_selection'
+                            and not getattr(self, '_syncing_from_qgis', False)):
+                        emptied = self.current_layer
             except RuntimeError:
                 # C++ object already deleted
                 self._pending_feature_change_fid = None
         else:
             self._pending_feature_change_fid = None
+        self._pending_feature_emptied_layer = emptied
         self._feature_picker_debounce_timer.start()
 
     def _execute_debounced_feature_change(self):
@@ -5328,11 +5337,25 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         fresh, valid C++ object.
         """
         fid = getattr(self, '_pending_feature_change_fid', None)
-        self._pending_feature_change_fid = None
+        emptied = getattr(self, '_pending_feature_emptied_layer', None)
+        self._pending_feature_change_fid = self._pending_feature_emptied_layer = None
         # 2026-11-22: the single picker chooses the features only while its group is the active one. With
         # another group active its feature is set by program (the first of the features the map synced,
         # a reload of the widgets), and 300 ms later, out of the sync, it replaced the selection of the map
         # with that one feature, the layer signals blocked: 5 features selected with sync on fell to 1.
+        if fid is None and emptied is not None:
+            # 2026-12-08: the picker on the empty row of its list once the delay is over, on the same layer, was
+            # emptied by hand. Dropped here, the feature saved for a reload stayed the choice, and zoom, identify
+            # and filter went to the feature the user had just let go. A feature the list has still to read (set
+            # by program, announced as no feature at first) is not the empty row.
+            picker = getattr(self, 'mFeaturePickerWidget_exploring_single_selection', None)
+            if (emptied is self.current_layer and self._is_layer_valid() and picker is not None
+                    and feature_picker_is_empty(picker) and self._exploring_ctrl):
+                reading = getattr(self, '_debounced_feature_query', None)
+                if reading is not None:
+                    reading.cancel()  # the feature picked just before, still read on a web service
+                self._exploring_ctrl.single_selection_emptied()
+            return
         if self.current_exploring_groupbox in ('multiple_selection', 'custom_selection'):
             return
         if fid is not None and self._is_layer_valid():
