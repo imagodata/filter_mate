@@ -6,7 +6,7 @@ import types
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, passes and real_qt are fixtures
-    PKG, QtCore, QtWidgets, host, model, passes, real_qt, tab_module,
+    BINDING, PKG, QtCore, QtWidgets, host, model, passes, real_qt, tab_module,
 )
 
 pytestmark = pytest.mark.unit
@@ -110,6 +110,8 @@ class FakeFeaturePicker(QtWidgets.QWidget):
         super().__init__(parent)
         self.layer, self.display, self.fid, self.null = None, None, None, False
         self.edit = QtWidgets.QLineEdit(self)  # where the user types and clicks
+        self.combo = QtWidgets.QComboBox(self)  # whose popup is a window of its own
+        self.combo.addItem("a")
 
     def setAllowNull(self, allowed):  # noqa: N802 - QGIS name
         self.null = allowed
@@ -248,15 +250,17 @@ def make_row(mode="multiple_selection", **more):
     return row
 
 
-@pytest.fixture
-def focus(monkeypatch):
-    """``focus(widget)``: the keyboard focus is in that widget (None: nowhere in the plugin)."""
-    held = []
-    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: held[0] if held else None))
+QTest = importlib.import_module(BINDING + ".QtTest").QTest
 
-    def put(widget):
-        held[:] = [widget] if widget is not None else []
-    return put
+
+def press(widget):
+    """The user clicks at ``widget``."""
+    QTest.mouseClick(widget, QtCore.Qt.MouseButton.LeftButton)
+
+
+def key(widget):
+    """The user types at ``widget``."""
+    QTest.keyClick(widget, QtCore.Qt.Key.Key_A)
 
 
 @pytest.fixture
@@ -313,10 +317,10 @@ def test_each_mode_shows_its_control(world):
     assert custom.control.layer is world.layers["Z"]
 
 
-def test_the_choice_is_emitted_as_the_row_with_the_keys_chosen(world, focus):
+def test_the_choice_is_emitted_as_the_row_with_the_keys_chosen(world):
     single = world.build(make_row("single_selection"))
     sent = collected(single)
-    focus(single.control.edit)
+    press(single.control.edit)
     single.control.pick(7)
     assert sent[-1]["chosen"] == [7] and single.applied["chosen"] == [7] and single.widget["chosen"] == [7]
     multiple = world.build(make_row("multiple_selection"))
@@ -636,10 +640,9 @@ def test_a_prune_after_a_pass_leaves_the_panel_applied_and_a_later_edit_does_not
     assert state.data[0]["applied_settings"] != controller_module.settings(state.data[0])
 
 
-def test_a_picker_that_reports_later_with_nobody_at_it_changes_nothing(world, focus):
+def test_a_picker_that_reports_later_without_the_user_changes_nothing(world):
     control = world.build(make_row("single_selection", chosen=[4]))
     sent = collected(control)
-    focus(None)
     control.control.defer(NullFeature(None))  # its model reloads, whenever its source answers: a null feature
     control.control.defer(FakeFeature(9))  # a late answer of an older request
     control.control.defer(FakeFeature(4))  # and its own feature again
@@ -649,39 +652,70 @@ def test_a_picker_that_reports_later_with_nobody_at_it_changes_nothing(world, fo
     control.control.defer(NullFeature(None))
     settle()
     assert sent == [] and control.widget["chosen"] == [4]
-    elsewhere = QtWidgets.QLineEdit()
-    focus(elsewhere)  # the focus is elsewhere in the plugin: not the picker's
-    control.control.defer(NullFeature(None))
-    settle()
-    assert sent == []
-    elsewhere.deleteLater()
 
 
-def test_the_user_clearing_or_picking_in_the_picker_is_heard_at_any_time(world, focus):
+def test_the_user_acting_at_the_picker_is_heard_by_a_press_or_a_key(world):
     control = world.build(make_row("single_selection", chosen=[4]))
     sent = collected(control)
-    focus(control.control.edit)  # a child of the picker holds the focus
+    press(control.control.edit)  # the mouse
     control.control.pick(7)
     assert sent[-1]["chosen"] == [7] and control.applied["chosen"] == [7]
-    control.control.defer(NullFeature(None))  # a clear, however long after the fill
-    settle()
-    assert sent[-1]["chosen"] == [] and control.applied["chosen"] == []
-    focus(control.control)  # the picker itself
-    control.control.pick(5)
-    assert sent[-1]["chosen"] == [5]
-    assert len(sent) == 3
-
-
-def test_a_late_echo_does_not_revert_a_pick(world, focus):
-    control = world.build(make_row("single_selection", chosen=[4]))
-    sent = collected(control)
-    focus(control.control.edit)
-    control.control.pick(7)  # the user picks B
-    focus(None)  # and goes on elsewhere
-    control.control.defer(FakeFeature(4))  # the picker reports the old A late
+    key(control.control.edit)  # the keyboard, then a clear (the button of the line edit is one of its children)
     control.control.defer(NullFeature(None))
     settle()
+    assert sent[-1]["chosen"] == [] and control.applied["chosen"] == []
+    press(control.control)  # the picker itself
+    control.control.pick(5)
+    assert sent[-1]["chosen"] == [5] and len(sent) == 3
+
+
+def test_a_choice_made_in_a_popup_is_the_users_even_though_the_popup_is_no_child(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    popup = control.control.combo.view()
+    press(popup.viewport())  # the popup of the combo: a window of its own
+    control.control.pick(6)
+    assert sent[-1]["chosen"] == [6]
+    control.control.combo.activated.emit(0)  # a choice made in it, whatever it was sent by
+    control.control.pick(8)
+    assert sent[-1]["chosen"] == [8]
+
+
+def test_a_late_echo_does_not_revert_a_pick_even_with_the_focus_still_in_the_picker(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    control.control.edit.setFocus()  # the focus stays where the user clicked
+    press(control.control.edit)
+    control.control.pick(7)  # the user picks B
+    control.control.defer(FakeFeature(4))  # the picker reports the old A late
+    control.control.defer(NullFeature(None))  # and a null of a slow reload
+    settle()
     assert control.widget["chosen"] == [7] and len(sent) == 1
+    press(control.control.edit)  # a new action is a new choice
+    control.control.pick(4)
+    assert control.widget["chosen"] == [4] and len(sent) == 2
+
+
+def test_a_stage_after_the_user_acted_clears_the_action(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    control.control.edit.setFocus()
+    press(control.control.edit)  # the user clicked, and the pass hands the stage before the picker answers
+    control.set_stage('"id" < 10')
+    control.control.defer(NullFeature(None))  # the reload on the clone
+    settle()
+    assert sent == [] and control.widget["chosen"] == [4]
+
+
+def test_a_widget_the_picker_makes_later_is_watched_too(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    late = QtWidgets.QLineEdit(control.control)  # a child made after the row was built
+    QtWidgets.QApplication.sendPostedEvents(None, 0)
+    settle()
+    key(late)
+    control.control.pick(3)
+    assert sent[-1]["chosen"] == [3]
 
 
 def test_a_row_edited_to_another_layer_does_not_get_the_stage_of_the_first(world):

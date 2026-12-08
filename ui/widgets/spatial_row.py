@@ -7,8 +7,10 @@ import logging
 
 from qgis.core import QgsFeatureRequest, QgsProject
 from qgis.gui import QgsFeaturePickerWidget, QgsFieldExpressionWidget
-from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QApplication, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtWidgets import (
+    QAbstractItemView, QComboBox, QLabel, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+)
 
 from ...adapters.modules.rows import WEB_SERVICE_SOURCE
 from ...adapters.modules.store import layer_of
@@ -120,6 +122,7 @@ class SpatialRow(QWidget):
         self._slot = None
         self._loading, self._valid, self._stage, self._clone = False, True, None, None
         self._clone_source, self._unclonable = None, False
+        self._user_acted = False  # the user pressed, typed or activated at the single picker since the last fill
         self._column = QVBoxLayout(self)
         self._column.setContentsMargins(0, 0, 0, 0)
         self._column.setSpacing(2)
@@ -150,6 +153,7 @@ class SpatialRow(QWidget):
         """Show another description of the widget; the stage of the last pass is kept for the same source only."""
         layer_id = self.widget.get("layer_id")
         mode = self.widget.get("mode")
+        self._user_acted = False
         self.widget, self.applied = dict(row), dict(row)
         if row.get("layer_id") != layer_id:
             self._stage = None
@@ -263,6 +267,7 @@ class SpatialRow(QWidget):
     def _build_control(self):
         """The control of the mode of the widget, in the place of the one of another mode."""
         self._timer.stop()  # an expression typed for the control that goes is not read from the next one
+        self._user_acted = False
         if self._slot is not None:
             self._column.removeWidget(self._slot)
             self._slot.setParent(None)
@@ -279,6 +284,7 @@ class SpatialRow(QWidget):
             self.control.setAllowNull(True)
             apply_feature_picker_fetch_limit(self.control)
             self.control.featureChanged.connect(self._picked)
+            self._watch(self.control)
         elif mode == CUSTOM:
             self.control = QgsFieldExpressionWidget(slot)
             self.control.setObjectName("widget_spatial_expression")
@@ -305,6 +311,7 @@ class SpatialRow(QWidget):
 
     def refill(self):
         """Read the source again: the list, the picker or the expression are filled from the layer."""
+        self._user_acted = False  # what the picker reports from now on answers the program, until the user acts
         self._check_targets()
         layer = self._read_layer()
         mode = self.widget.get("mode")
@@ -335,6 +342,7 @@ class SpatialRow(QWidget):
             self.control.setLayer(None)
 
     def _fill_single(self, layer):
+        self._user_acted = False
         if self.widget.get("expression"):
             self.control.setDisplayExpression(self.widget["expression"])
         self.control.setLayer(layer)
@@ -389,10 +397,12 @@ class SpatialRow(QWidget):
     def _picked(self, feature):
         if self._loading:
             return
-        if not self._user_is_in_picker():
+        if not self._user_acted:
             # The picker reloads its model when it likes (a slow source answers late) and then reports a null, or
-            # the feature it was given again: what it reports with nobody at it is not a choice.
+            # a feature it was given: what it reports without the user's hand on it since the program filled it,
+            # or since the choice it already took, is not a choice.
             return
+        self._user_acted = False
         valid = feature is not None and feature.isValid()
         key, layer = None, self._read_layer()
         if layer is not None and valid:
@@ -404,10 +414,38 @@ class SpatialRow(QWidget):
         self.widget["chosen"] = chosen
         self._emit()
 
-    def _user_is_in_picker(self):
-        """Whether the keyboard focus is in the picker (or its popup): the user is acting on it."""
-        focus = QApplication.focusWidget()
-        return focus is not None and (focus is self.control or self.control.isAncestorOf(focus))
+    def _acted(self, *_args):
+        self._user_acted = True
+
+    def _watch(self, widget):
+        """Know when the user acts on ``widget``: a press or a key at it or at what it holds, its popups included.
+
+        The popup of a combo or of a completer is a window of its own, no child of the picker: it is watched
+        through the combo and the line edit that own it, and ``activated`` (a choice made in a popup) counts too.
+        Widgets the picker makes later are watched as they come (``ChildPolished``).
+        """
+        for each in [widget, *widget.findChildren(QWidget)]:
+            each.installEventFilter(self)
+            if isinstance(each, QComboBox):
+                each.activated.connect(self._acted)
+                self._watch_view(each.view())
+            if isinstance(each, QLineEdit) and each.completer() is not None:
+                each.completer().activated.connect(self._acted)
+                self._watch_view(each.completer().popup())
+
+    def _watch_view(self, view):
+        if view is not None:
+            view.installEventFilter(self)
+            if isinstance(view, QAbstractItemView):
+                view.viewport().installEventFilter(self)
+
+    def eventFilter(self, watched, event):  # noqa: N802 - Qt name
+        kind = event.type()
+        if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.KeyPress):
+            self._user_acted = True
+        elif kind == QEvent.Type.ChildPolished and isinstance(event.child(), QWidget):
+            self._watch(event.child())
+        return False
 
     def _typed(self, *_args):
         if not self._loading:
