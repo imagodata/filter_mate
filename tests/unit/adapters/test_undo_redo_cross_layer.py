@@ -934,3 +934,42 @@ def test_the_step_holds_the_filter_a_timer_sets_after_the_run(env):
 
     entry = history.peek_undo()
     assert entry.expression_for("pop") == "BIG" and entry.expression_for("feed") == "BIGF"
+
+
+def test_a_layer_changed_since_then_refused_on_the_second_click_keeps_its_step(env, told, monkeypatch):
+    """Second review: refused when forced, a layer changed since gave its step up at once, told "still refused"."""
+    handler, history, layers, applied = env
+    module = _load()
+    restore = module._restore_history_subset
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    monkeypatch.setattr(module, "_restore_history_subset",
+                        lambda layer, expression, errors=None: layer.id() != "pop" and restore(layer, expression))
+
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert _stacks(history) == ([("pop",)], [("mro", "feed")]) and "skip them" in told[1]
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)  # refused again: given up now
+    assert "still refused" in told[2]
+
+
+def test_the_warning_holds_while_other_layers_of_the_step_are_undone(env, told):
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    assert handler.handle_undo(layers["feed"], [], False)
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert layers["pop"].subsetString() == "" and len(told) == 1
+
+
+def test_a_new_run_forgets_the_warning(env, told):
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    history.get_or_create_history("mro")._states.append({})  # filtered before: no "Initial state" pushed (H3)
+    handler.initialize_filter_history(layers["mro"], [], {"infos": {}, "task": {"layers": []}})  # then refused
+
+    assert not handler.handle_undo(layers["pop"], [], False)
+    assert len(told) == 2

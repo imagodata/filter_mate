@@ -17650,47 +17650,47 @@ Folder: {6}</source>
         <translation>다시 실행할 수 없음: 레이어가 유효하지 않거나 소스를 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
         <source>Changed since this step, left as is: {0}.</source>
         <translation>이 단계 이후 변경되어 그대로 두었습니다: {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
         <source>Filter not restored: {0}.</source>
         <translation>필터를 복원하지 못했습니다: {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
         <source>Their step stays to undo.</source>
         <translation>해당 단계는 계속 실행 취소할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
         <source>Their step stays to redo.</source>
         <translation>해당 단계는 계속 다시 실행할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
         <source>Undo again to restore them anyway.</source>
         <translation>그래도 복원하려면 다시 실행 취소하십시오.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
         <source>Redo again to restore them anyway.</source>
         <translation>그래도 복원하려면 다시 다시 실행하십시오.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
         <source>Undo again to skip them if their filter is refused again.</source>
         <translation>필터가 다시 거부되면 건너뛰려면 다시 실행 취소하십시오.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
         <source>Redo again to skip them if their filter is refused again.</source>
         <translation>필터가 다시 거부되면 건너뛰려면 다시 다시 실행하십시오.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
         <source>Filter still refused, step given up: {0}.</source>
         <translation>필터가 여전히 거부되어 단계를 포기했습니다: {0}.</translation>
     </message>

@@ -540,66 +540,73 @@ class UndoRedoHandler:
                 self._history_manager.undo_layers(moved)
             else:
                 self._history_manager.redo_layers(moved)
-        self._remember_left(undo, history_entry, left_now)
+        self._remember_left(undo, history_entry, left_now, [layer_id for layer_id, _expression, _left in steps])
         self._tell_left(changed, failed, undo, skipped)
         logger.info(f"{'Undo' if undo else 'Redo'} of {history_entry.entry_id} - restored {len(restored_layers)} layers, "
                     f"left {len(changed) + len(failed)}, given up {len(skipped)}")
         return not changed and not failed
 
-    def _forced(self, undo: bool, entry) -> Dict[str, str]:
-        """The layers the last Undo / Redo left on this very step, with the subset each held then (empty: none)."""
+    def _forced(self, undo: bool, entry) -> Dict[str, tuple]:
+        """The layers the last clicks left on this very step: layer id -> (the subset it held then, "changed" or
+        "failed"). Empty when the warning was about another step, or the other direction."""
         warned = self._left_warned
         if not warned or warned[0] != undo or warned[1] != entry.entry_id:
             return {}
         return dict(warned[2])
 
-    def _remember_left(self, undo: bool, entry, left: Dict[str, str]) -> None:
-        self._left_warned = (undo, entry.entry_id, tuple(sorted(left.items()))) if left else None
+    def _remember_left(self, undo: bool, entry, left: Dict[str, tuple], tried: List[str]) -> None:
+        """Keep the warnings of this step for the layers this click did not try (another layer of the step undone
+        meanwhile keeps the promise of the second click), with those of this click."""
+        kept = {layer_id: warned for layer_id, warned in self._forced(undo, entry).items() if layer_id not in tried}
+        kept.update(left)
+        self._left_warned = (undo, entry.entry_id, tuple(sorted(kept.items()))) if kept else None
 
     @staticmethod
-    def _restore_one(forced: Dict[str, str], layer, expression: str, left: Optional[str], left_now: Dict[str, str]) -> str:
+    def _restore_one(forced: Dict[str, tuple], layer, expression: str, left: Optional[str], left_now: Dict[str, tuple]) -> str:
         """Restore ``layer`` to ``expression`` unless it changed since the step: "restored", "changed", "failed" (both
-        left, recorded in ``left_now``), or "skipped" (refused again on a second click: its step is given up)."""
+        left, recorded in ``left_now``), or "skipped" (its filter refused after a warning that said so: its step is
+        given up). A layer warned about and unchanged since goes ahead: restored though changed, or skipped when its
+        filter was already refused."""
         current = layer.subsetString() or ""
-        go_ahead = forced.get(layer.id()) == current
-        if not go_ahead and _changed_since(layer, left, expression):
+        warned = forced.get(layer.id())
+        unchanged = warned is not None and warned[0] == current
+        if not unchanged and _changed_since(layer, left, expression):
             logger.info(f"Layer {layer.name()} changed since this step: left as is, its step kept")
-            left_now[layer.id()] = current
+            left_now[layer.id()] = (current, "changed")
             return "changed"
         if _restore_history_subset(layer, expression):
             return "restored"
-        if go_ahead:
+        if unchanged and warned[1] == "failed":
             logger.info(f"Layer {layer.name()} refused its filter again: its step is given up")
             return "skipped"
-        left_now[layer.id()] = current
+        left_now[layer.id()] = (current, "failed")
         return "failed"
 
     def _tell_left(self, changed: List[str], failed: List[str], undo: bool, skipped: List[str] = ()) -> None:
         """Name the layers an Undo / Redo left as they are (their step stays, a second click goes ahead), and those
         whose step a second click gave up."""
-        tr = QCoreApplication.translate
         parts = []
         if changed:
-            parts.append(tr("UndoRedoHandler", "Changed since this step, left as is: {0}.").format(", ".join(changed)))
+            parts.append(QCoreApplication.translate("UndoRedoHandler", "Changed since this step, left as is: {0}.").format(", ".join(changed)))
         if failed:
-            parts.append(tr("UndoRedoHandler", "Filter not restored: {0}.").format(", ".join(failed)))
+            parts.append(QCoreApplication.translate("UndoRedoHandler", "Filter not restored: {0}.").format(", ".join(failed)))
         if changed or failed:
             if undo:
-                parts.append(tr("UndoRedoHandler", "Their step stays to undo."))
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Their step stays to undo."))
             else:
-                parts.append(tr("UndoRedoHandler", "Their step stays to redo."))
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Their step stays to redo."))
         if changed:
             if undo:
-                parts.append(tr("UndoRedoHandler", "Undo again to restore them anyway."))
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Undo again to restore them anyway."))
             else:
-                parts.append(tr("UndoRedoHandler", "Redo again to restore them anyway."))
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Redo again to restore them anyway."))
         if failed:
             if undo:
-                parts.append(tr("UndoRedoHandler", "Undo again to skip them if their filter is refused again."))
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Undo again to skip them if their filter is refused again."))
             else:
-                parts.append(tr("UndoRedoHandler", "Redo again to skip them if their filter is refused again."))
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Redo again to skip them if their filter is refused again."))
         if skipped:
-            parts.append(tr("UndoRedoHandler", "Filter still refused, step given up: {0}.").format(", ".join(skipped)))
+            parts.append(QCoreApplication.translate("UndoRedoHandler", "Filter still refused, step given up: {0}.").format(", ".join(skipped)))
         if parts:
             self._show_warning("FilterMate", " ".join(parts))
 
@@ -635,7 +642,7 @@ class UndoRedoHandler:
         left_now = {}
         outcome = self._restore_one(self._forced(True, previous_state), source_layer, previous_expression,
                                     previous_state.expression_for(source_layer.id()), left_now)
-        self._remember_left(True, previous_state, left_now)
+        self._remember_left(True, previous_state, left_now, [source_layer.id()])
         if outcome in ("changed", "failed"):
             self._tell_left([source_layer.name()] if outcome == "changed" else [],
                             [source_layer.name()] if outcome == "failed" else [], True)
@@ -692,7 +699,7 @@ class UndoRedoHandler:
         left_now = {}
         outcome = self._restore_one(self._forced(False, next_state), layer, expression,
                                     next_state.get_previous_filter(layer_id), left_now)
-        self._remember_left(False, next_state, left_now)
+        self._remember_left(False, next_state, left_now, [layer_id])
         if outcome in ("changed", "failed"):
             self._tell_left([layer.name()] if outcome == "changed" else [],
                             [layer.name()] if outcome == "failed" else [], False)
@@ -855,6 +862,7 @@ class UndoRedoHandler:
             source_layer: Source layer whose history to clear
             remote_layer_ids: Optional list of remote layer IDs
         """
+        self._left_warned = None
         # Clear all history (HistoryService has a single global history)
         cleared_count = self._history_manager.clear()
         logger.info(f"Cleared {cleared_count} filter history entries")
@@ -1079,6 +1087,7 @@ class UndoRedoHandler:
             layers_to_filter: List of layers to be filtered
             task_parameters: Task parameters with layer info
         """
+        self._left_warned = None  # a new run: a second click no longer answers the warning given before it
         project_layers = self._get_project_layers()
         project = self._get_project()
         before_run = {current_layer.id(): current_layer.subsetString() or ""}

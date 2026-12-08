@@ -17650,47 +17650,47 @@ Klasör: {6}</translation>
         <translation>Yinelenemez: katman geçersiz veya kaynak bulunamadı.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
         <source>Changed since this step, left as is: {0}.</source>
         <translation>Bu adımdan sonra değiştirildi, olduğu gibi bırakıldı: {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
         <source>Filter not restored: {0}.</source>
         <translation>Filtre geri yüklenmedi: {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
         <source>Their step stays to undo.</source>
         <translation>Adımları geri alınmak üzere duruyor.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
         <source>Their step stays to redo.</source>
         <translation>Adımları yinelenmek üzere duruyor.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
         <source>Undo again to restore them anyway.</source>
         <translation>Yine de geri yüklemek için tekrar geri alın.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
         <source>Redo again to restore them anyway.</source>
         <translation>Yine de geri yüklemek için tekrar yineleyin.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
         <source>Undo again to skip them if their filter is refused again.</source>
         <translation>Filtreleri yine reddedilirse atlamak için tekrar geri alın.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
         <source>Redo again to skip them if their filter is refused again.</source>
         <translation>Filtreleri yine reddedilirse atlamak için tekrar yineleyin.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
         <source>Filter still refused, step given up: {0}.</source>
         <translation>Filtre hâlâ reddediliyor, adımdan vazgeçildi: {0}.</translation>
     </message>

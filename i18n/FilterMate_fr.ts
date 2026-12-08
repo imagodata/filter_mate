@@ -17557,47 +17557,47 @@ Dossier : {6}</translation>
         <translation>Impossible de rétablir : couche invalide ou source introuvable.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
         <source>Changed since this step, left as is: {0}.</source>
         <translation>Modifiées depuis cette étape, laissées telles quelles : {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
         <source>Filter not restored: {0}.</source>
         <translation>Filtre non restauré : {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
         <source>Their step stays to undo.</source>
         <translation>Leur étape reste à annuler.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
         <source>Their step stays to redo.</source>
         <translation>Leur étape reste à rétablir.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
         <source>Undo again to restore them anyway.</source>
         <translation>Annulez de nouveau pour les restaurer quand même.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
         <source>Redo again to restore them anyway.</source>
         <translation>Rétablissez de nouveau pour les restaurer quand même.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
         <source>Undo again to skip them if their filter is refused again.</source>
         <translation>Annulez de nouveau pour les passer si leur filtre est encore refusé.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
         <source>Redo again to skip them if their filter is refused again.</source>
         <translation>Rétablissez de nouveau pour les passer si leur filtre est encore refusé.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
         <source>Filter still refused, step given up: {0}.</source>
         <translation>Filtre toujours refusé, étape abandonnée : {0}.</translation>
     </message>

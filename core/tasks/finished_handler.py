@@ -773,13 +773,14 @@ class FinishedHandler:
 
 
 def _deferred_subsets(pending_subset_requests, deferred) -> dict:
-    """The subset of each layer of ``deferred`` (ids) among the requests (layer, subset)."""
+    """The subset of each layer of ``deferred`` (ids) among the requests (layer, subset): the longest when a layer has
+    several (the one over 1 MB is the one the timer sets, after the others)."""
     subsets = {}
     for layer, expression in pending_subset_requests or []:
         try:
             layer_id = layer.id()
         except (RuntimeError, AttributeError):
             continue
-        if layer_id and layer_id in deferred:
+        if layer_id and layer_id in deferred and len(expression or "") >= len(subsets.get(layer_id, "")):
             subsets[layer_id] = expression or ""
     return subsets

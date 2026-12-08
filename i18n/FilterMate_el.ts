@@ -17650,47 +17650,47 @@ Folder: {6}</source>
         <translation>Δεν είναι δυνατή η επανάληψη: μη έγκυρο επίπεδο ή η πηγή δεν βρέθηκε.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
         <source>Changed since this step, left as is: {0}.</source>
         <translation>Άλλαξαν μετά από αυτό το βήμα, αφέθηκαν ως έχουν: {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
         <source>Filter not restored: {0}.</source>
         <translation>Το φίλτρο δεν επαναφέρθηκε: {0}.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
         <source>Their step stays to undo.</source>
         <translation>Το βήμα τους μένει για αναίρεση.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
         <source>Their step stays to redo.</source>
         <translation>Το βήμα τους μένει για επανάληψη.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
         <source>Undo again to restore them anyway.</source>
         <translation>Αναιρέστε ξανά για να τα επαναφέρετε έτσι κι αλλιώς.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
         <source>Redo again to restore them anyway.</source>
         <translation>Επαναλάβετε ξανά για να τα επαναφέρετε έτσι κι αλλιώς.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
         <source>Undo again to skip them if their filter is refused again.</source>
         <translation>Αναιρέστε ξανά για να τα παραλείψετε αν το φίλτρο τους απορριφθεί ξανά.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
         <source>Redo again to skip them if their filter is refused again.</source>
         <translation>Επαναλάβετε ξανά για να τα παραλείψετε αν το φίλτρο τους απορριφθεί ξανά.</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
         <source>Filter still refused, step given up: {0}.</source>
         <translation>Το φίλτρο εξακολουθεί να απορρίπτεται, το βήμα εγκαταλείφθηκε: {0}.</translation>
     </message>

@@ -17650,47 +17650,47 @@ Folder: {6}</source>
         <translation>ማደስ አይቻልም: ንብርብር ልክ ያልሆነ ወይም ምንጭ አልተገኘም።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
         <source>Changed since this step, left as is: {0}.</source>
         <translation>ከዚህ ደረጃ በኋላ ተቀይረዋል፣ እንዳሉ ቀርተዋል: {0}።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
         <source>Filter not restored: {0}.</source>
         <translation>ማጣሪያው አልተመለሰም: {0}።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
         <source>Their step stays to undo.</source>
         <translation>ደረጃቸው አሁንም መቀልበስ ይቻላል።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
         <source>Their step stays to redo.</source>
         <translation>ደረጃቸው አሁንም መድገም ይቻላል።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="593"/>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
         <source>Undo again to restore them anyway.</source>
         <translation>ለማንኛውም ለመመለስ እንደገና ይቀልብሱ።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="595"/>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
         <source>Redo again to restore them anyway.</source>
         <translation>ለማንኛውም ለመመለስ እንደገና ይድገሙ።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="598"/>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
         <source>Undo again to skip them if their filter is refused again.</source>
         <translation>ማጣሪያቸው እንደገና ውድቅ ከሆነ ለመዝለል እንደገና ይቀልብሱ።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="600"/>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
         <source>Redo again to skip them if their filter is refused again.</source>
         <translation>ማጣሪያቸው እንደገና ውድቅ ከሆነ ለመዝለል እንደገና ይድገሙ።</translation>
     </message>
     <message>
-        <location filename="../../adapters/undo_redo_handler.py" line="602"/>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
         <source>Filter still refused, step given up: {0}.</source>
         <translation>ማጣሪያው አሁንም ውድቅ ሆኗል፣ ደረጃው ተትቷል: {0}።</translation>
     </message>

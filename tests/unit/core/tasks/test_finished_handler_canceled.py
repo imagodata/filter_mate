@@ -439,3 +439,13 @@ def test_the_filter_a_timer_sets_after_the_run_is_given_to_the_history(finished)
     finished.run(canceled=False, task_action="filter", task_parameters=params,
                  pending=[(other, '"id" > 3'), (big, "BIG")])
     assert params["_deferred_subsets"] == {"parcels_id": "BIG"}
+
+
+def test_the_history_gets_the_filter_the_timer_sets_when_a_layer_has_two_requests(finished):
+    _defer(finished)
+    big = MagicMock()
+    big.id.return_value = "parcels_id"
+    params = {"task": {}}
+    finished.run(canceled=False, task_action="filter", task_parameters=params,
+                 pending=[(big, "B" * 2_000_000), (big, '"id" > 3')])
+    assert params["_deferred_subsets"] == {"parcels_id": "B" * 2_000_000}
