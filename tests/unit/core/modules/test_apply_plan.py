@@ -3,15 +3,16 @@ import pytest
 
 from core.modules import kinds, model
 from core.modules.apply_plan import plan, settings, status
-from core.modules.cross import fingerprint
+# The plan still reads the cross role (task 5 replaces it); no stored row has it any more, so rows are built bare.
+from core.modules.cross import fingerprint, make_cross
 
 pytestmark = pytest.mark.unit
 
 
 def test_plan_preserves_row_order_and_includes_previously_filtered_layers():
     tab = model.make_module([], "Zones")
-    cross = kinds.get("cross").make(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
-                                     targets=[dict(layer_id="cables")])
+    cross = make_cross(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
+                       targets=[dict(layer_id="cables")])
     cross["chosen"] = [7]
     number = kinds.get("range").make(dict(id="m1.w2", kind="range", layer_id="cables", field="n"),
                                       minimum=0, maximum=10)
@@ -27,8 +28,8 @@ def test_plan_preserves_row_order_and_includes_previously_filtered_layers():
 
 def test_a_spatial_list_told_not_to_leaves_its_source_unfiltered():
     tab = model.make_module([], "Zones")
-    cross = kinds.get("cross").make(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
-                                     targets=[dict(layer_id="cables")], filter_source=False)
+    cross = make_cross(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
+                       targets=[dict(layer_id="cables")], filter_source=False)
     cross["chosen"] = [7, "a"]
     assert plan(dict(tab, rows=[cross]), lambda s: '"' + s + '"', repr).conditions == {}
     assert plan(dict(tab, rows=[dict(cross, filter_source=True)]), lambda s: '"' + s + '"', repr).conditions == {
@@ -73,8 +74,8 @@ def test_criteria_stamp_ignores_titles_indicators_and_inactive_controls():
 
 
 def test_collapsing_a_group_and_switching_panel_style_change_no_effective_filter():
-    row = kinds.get("cross").make(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
-                                  targets=[dict(layer_id="cables")])
+    row = make_cross(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
+                     targets=[dict(layer_id="cables")])
     row["chosen"] = [7]
     tab = dict(model.make_module([], "Zones"), rows=[row])
     baseline = settings(tab)

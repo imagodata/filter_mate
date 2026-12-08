@@ -9,7 +9,7 @@ if __package__ == "modules":
     from agent.panel_options import MAX_BUFFER
 else:
     from ..agent.panel_options import MAX_BUFFER
-from .cross import MAX_CHOSEN, MAX_TARGETS
+from .cross import MAX_CHOSEN, MAX_TARGETS, clean_cross, make_cross
 from .errors import WidgetError
 
 SPATIAL = "spatial"
@@ -133,3 +133,32 @@ def summary_spatial(row, share_values):
     return dict(mode=row["mode"], expression=row["expression"] if share_values else "",
                 targets=[t["layer_name"] for t in row["targets"]],
                 chosen=list(row["chosen"]) if share_values else len(row["chosen"]))
+
+
+def convert_cross(stored, base):
+    """Read a spatial list stored by 5.1.5 (a ``cross`` row) as the spatial filter it has become.
+
+    Args:
+        stored: The row as the project holds it.
+        base: Its identity: id, layer, title and field.
+
+    Returns:
+        The row of kind ``spatial`` (a choice of several features, the same key, targets and filter_source), or
+        None when the stored row is damaged.
+    """
+    cross = clean_cross(stored, base)
+    if cross is None:
+        return None
+    settings = dict(geometric_predicates=cross["predicates"], buffer_value=cross["buffer"])
+    row = dict(base, kind=SPATIAL, mode=MULTIPLE, expression=cross["display"], key=cross["key"],
+               chosen=cross["chosen"], targets=cross["targets"], settings=settings,
+               filter_source=cross["filter_source"])
+    return clean_spatial(row, dict(base, kind=SPATIAL))
+
+
+def make_converted_cross(entry, **args):
+    """What the agent's ``cross`` rows come out as: a spatial filter choosing several features."""
+    result = convert_cross(make_cross(entry, **args), entry)
+    if result is None:
+        raise WidgetError("A cross list needs a unique key, 1–50 other vector targets, valid predicates and buffer.")
+    return result
