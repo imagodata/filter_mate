@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """A warning of the message bar with one button that acts (the layout that could not be saved: Retry)."""
+import sys
+import types
 from unittest.mock import MagicMock
 
 from infrastructure import feedback
@@ -12,7 +14,16 @@ def fake_iface():
     return iface, item
 
 
-def test_the_warning_holds_one_button_that_calls_back_once():
+def test_the_warning_holds_one_button_that_calls_back_once(monkeypatch):
+    # The button and the level are those this test gives: what other test files leave at qgis.PyQt.QtWidgets
+    # (a module without QPushButton) or at qgis.core (a Qgis without MessageLevel) made the function return None
+    # in the whole suite.
+    widgets = sys.modules.get("qgis.PyQt.QtWidgets")
+    if widgets is None:
+        widgets = types.ModuleType("qgis.PyQt.QtWidgets")
+        monkeypatch.setitem(sys.modules, "qgis.PyQt.QtWidgets", widgets)
+    monkeypatch.setattr(widgets, "QPushButton", MagicMock(), raising=False)
+    monkeypatch.setattr(feedback, "Qgis", MagicMock())
     iface, item = fake_iface()
     calls = []
     shown = feedback.show_warning_with_action("Not saved.", "Retry", lambda: calls.append(1), iface=iface)
