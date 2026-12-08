@@ -17650,6 +17650,51 @@ Thư mục: {6}</translation>
         <translation>Khong the lam lai: lop khong hop le hoac khong tim thay nguon.</translation>
     </message>
     <message>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Đã thay đổi sau bước này, được giữ nguyên: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Không khôi phục được bộ lọc: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Bước của chúng vẫn có thể hoàn tác.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Bước của chúng vẫn có thể làm lại.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Hoàn tác lần nữa để vẫn khôi phục chúng.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Làm lại lần nữa để vẫn khôi phục chúng.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Hoàn tác lần nữa để bỏ qua chúng nếu bộ lọc của chúng lại bị từ chối.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Làm lại lần nữa để bỏ qua chúng nếu bộ lọc của chúng lại bị từ chối.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Bộ lọc vẫn bị từ chối, đã bỏ bước: {0}.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Nhà cung cấp đã từ chối bộ lọc đã lưu.</translation>

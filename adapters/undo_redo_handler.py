@@ -52,6 +52,8 @@ logger = get_logger(__name__)
 
 # Key of ``task_parameters["task"]``: what the source and the targets of a run held before it, by layer id.
 BEFORE_RUN = "before_run"
+# Filters over 1 MB a timer sets after the run, by layer id: written by core/tasks/finished_handler.py
+DEFERRED_SUBSETS = "_deferred_subsets"
 
 
 def _restore_history_subset(layer, expression, errors=None):
@@ -112,6 +114,33 @@ def _entry_in_scope(entry, layer_id: str, layers_to_filter: List[str]) -> bool:
     return layer_id in entry.layer_ids
 
 
+def _same_subset(first: str, second: str) -> bool:
+    """True when two subsets are the same text, spaces aside.
+
+    The history holds what each layer read back after its filter, so a provider that trims or
+    re-spaces the text (PostgreSQL trims it) gives it back the same: the runs of spaces are
+    left out of the comparison all the same, never quotes or case, which may change the filter.
+    """
+    return " ".join((first or "").split()) == " ".join((second or "").split())
+
+
+def _changed_since(layer, left: Optional[str], restored: str) -> bool:
+    """True when ``layer`` holds neither what the step left on it nor what restoring would give it.
+
+    Audit of 2026-12-08 (L2): a panel, the agent, a favorite or the user filtered it since the step;
+    restoring it would drop their filter without a word. ``left``: what the step left on the layer
+    (its expression for Undo, its previous filter for Redo), None when the entry does not know it
+    (nothing to compare, the layer is restored as before). A layer with no filter has none to lose:
+    Unfilter empties the layers without a step, Undo then gives them their step back, as before.
+    """
+    if left is None:
+        return False
+    current = layer.subsetString() or ""
+    if not current.strip():
+        return False
+    return not _same_subset(current, left) and not _same_subset(current, restored)
+
+
 def _panel_layer_id(dockwidget) -> Optional[str]:
     """Id of the dock's current layer (None: no layer, or a deleted one)."""
     try:
@@ -157,6 +186,9 @@ class UndoRedoHandler:
         self._get_iface = get_iface
         self._refresh_layers = refresh_layers_callback
         self._show_warning = show_warning_callback or self._default_warning
+        # (undo, entry id, ((layer id, subset), ...)): the layers the last Undo / Redo left on that step, as they
+        # were then. A second click on the same step, those layers unchanged, goes ahead (_forced).
+        self._left_warned = None
 
     def _default_warning(self, title: str, message: str):
         """Default warning handler using logger."""
@@ -380,40 +412,7 @@ class UndoRedoHandler:
             preview = prev_filter[:40] if prev_filter else '(empty)'
             logger.info(f"  - {layer_id}: '{preview}'")
 
-        # v4.1.4: Get project instance once
-        project = QgsProject.instance()
-
-        # Restore previous filters for all affected layers
-        restored_layers = []
-        source_ok, failed = True, False
-        for layer_id, previous_filter in history_entry.previous_filters:
-
-            # v4.1.4: FIXED - Use QgsProject.mapLayer() to get the layer object
-            # project_layers does NOT contain a "layer" key, only "infos", "exploring", "filtering"
-            layer = project.mapLayer(layer_id)
-
-            if layer:
-                if not _restore_history_subset(layer, previous_filter):
-                    failed = True
-                    source_ok = source_ok and layer_id != source_layer.id()
-                    continue
-                # Update project_layers tracking if layer_id exists there
-                if layer_id in project_layers:
-                    project_layers[layer_id]["infos"]["is_already_subset"] = bool(previous_filter)
-
-                restored_layers.append(layer)
-                expr_preview = previous_filter[:60] if previous_filter else 'no filter'
-                logger.info(f"Restored layer {layer.name()}: {expr_preview}")
-            else:
-                logger.warning(f"Layer {layer_id} not found in QgsProject")
-
-        # Refresh all affected layers
-        self._refresh_affected_layers(source_layer, restored_layers)
-
-        if source_ok:
-            self._history_manager.undo()
-        logger.info(f"Global undo completed - restored {len(restored_layers)} layers")
-        return source_ok and not failed
+        return self._replay_entry(source_layer, project_layers, history_entry, undo=True)
 
     def _perform_filtered_undo(
         self,
@@ -453,39 +452,8 @@ class UndoRedoHandler:
             logger.info("Last history entry involves layers outside the selection, nothing to undo")
             return False
 
-        # Get project instance
-        project = QgsProject.instance()
-
         # Restore previous filters of every layer of the entry
-        restored_layers = []
-        source_ok, failed = True, False
-
-        for layer_id, previous_filter in history_entry.previous_filters:
-            layer = project.mapLayer(layer_id)
-
-            if layer:
-                if not _restore_history_subset(layer, previous_filter):
-                    failed = True
-                    source_ok = source_ok and layer_id != source_layer.id()
-                    continue
-
-                # Update project_layers tracking if layer_id exists there
-                if layer_id in project_layers:
-                    project_layers[layer_id]["infos"]["is_already_subset"] = bool(previous_filter)
-
-                restored_layers.append(layer)
-                expr_preview = previous_filter[:60] if previous_filter else 'no filter'
-                logger.info(f"Restored layer {layer.name()}: {expr_preview}")
-            else:
-                logger.warning(f"Layer {layer_id} not found in QgsProject")
-
-        # Refresh all affected layers
-        self._refresh_affected_layers(source_layer, restored_layers)
-
-        if source_ok:
-            self._history_manager.undo()
-        logger.info(f"Filtered undo completed - restored {len(restored_layers)} layers")
-        return source_ok and not failed
+        return self._replay_entry(source_layer, project_layers, history_entry, undo=True)
 
     def _perform_global_redo(
         self,
@@ -503,44 +471,144 @@ class UndoRedoHandler:
             logger.info("No global redo history available")
             return False
 
-        # v4.1.4: Get project instance once
-        project = QgsProject.instance()
-
         # Apply the filter expression to all affected layers
-        restored_layers = []
-        source_ok, failed = True, False
-        for layer_id in history_entry.layer_ids:
-            # v4.1.4: FIXED - Use QgsProject.mapLayer() to get the layer object
+        return self._replay_entry(source_layer, project_layers, history_entry, undo=False)
+
+    def _replay_entry(
+        self,
+        source_layer: 'QgsVectorLayer',
+        project_layers: Dict,
+        history_entry,
+        undo: bool
+    ) -> bool:
+        """Undo (``undo``) or redo every layer of ``history_entry``, the last entry to undo / the next to redo.
+
+        Audit of 2026-12-08 (L2, H17): a layer changed since the step (_changed_since) is left as it is, a
+        layer whose provider refuses the filter keeps the one it has: both keep their step, only the part of
+        the layers restored moves in the history (HistoryService.undo_layers / redo_layers), and the user is
+        told which layers were left. The entry used to move whole: those layers lost their step, the first
+        ones their newer filter too. A layer no longer in the project moves with the step, as it did.
+        A second click on the same step goes ahead (_forced): the layers left, unchanged since the warning,
+        are restored anyway, or give their step up when their filter is refused again. Without it a layer
+        left for good (a view dropped, a condition never taken back) held every older step of the stack.
+
+        Returns:
+            bool: True when no layer of the step was left
+        """
+        # v4.1.4: Use QgsProject.mapLayer() to get the layer object: project_layers does NOT
+        # contain a "layer" key, only "infos", "exploring", "filtering"
+        project = QgsProject.instance()
+        if undo:
+            # (layer, what to restore, what the step left on it)
+            steps = [(layer_id, previous_filter, history_entry.expression_for(layer_id))
+                     for layer_id, previous_filter in history_entry.previous_filters]
+        else:
+            # The expression this entry applied to the layer: history_entry.expression for the entry's
+            # source (layer_ids[0]), whatever the current layer is, and the metadata for its targets
+            steps = [(layer_id, history_entry.expression_for(layer_id) or '', history_entry.get_previous_filter(layer_id))
+                     for layer_id in history_entry.layer_ids]
+
+        forced, left_now = self._forced(undo, history_entry), {}
+        restored_layers, moved, changed, failed, skipped = [], [], [], [], []
+        for layer_id, expression, left in steps:
             layer = project.mapLayer(layer_id)
+            if not layer:
+                logger.warning(f"Layer {layer_id} not found in QgsProject")
+                moved.append(layer_id)
+                continue
+            outcome = self._restore_one(forced, layer, expression, left, left_now)
+            if outcome != "restored":
+                {"changed": changed, "failed": failed, "skipped": skipped}[outcome].append(layer.name())
+                if outcome == "skipped":
+                    moved.append(layer_id)
+                continue
 
-            if layer:
-                # The expression this entry applied to the layer: history_entry.expression
-                # for the entry's source (layer_ids[0]), whatever the current layer is,
-                # and the metadata for its targets
-                expression = history_entry.expression_for(layer_id) or ''
+            # Update project_layers tracking if layer_id exists there
+            if layer_id in project_layers:
+                project_layers[layer_id]["infos"]["is_already_subset"] = bool(expression)
 
-                if not _restore_history_subset(layer, expression):
-                    failed = True
-                    source_ok = source_ok and layer_id != source_layer.id()
-                    continue
-
-                # Update project_layers tracking if layer_id exists there
-                if layer_id in project_layers:
-                    project_layers[layer_id]["infos"]["is_already_subset"] = bool(expression)
-
-                restored_layers.append(layer)
-                expr_preview = expression[:60] if expression else 'no filter'
-                logger.info(f"Redone layer {layer.name()}: {expr_preview}")
-            else:
-                logger.warning(f"Layer {layer_id} not found in QgsProject for redo")
+            restored_layers.append(layer)
+            moved.append(layer_id)
+            expr_preview = expression[:60] if expression else 'no filter'
+            logger.info(f"{'Restored' if undo else 'Redone'} layer {layer.name()}: {expr_preview}")
 
         # Refresh all affected layers
         self._refresh_affected_layers(source_layer, restored_layers)
 
-        if source_ok:
-            self._history_manager.redo()
-        logger.info(f"Global redo completed - restored {len(restored_layers)} layers")
-        return source_ok and not failed
+        if moved:
+            if undo:
+                self._history_manager.undo_layers(moved)
+            else:
+                self._history_manager.redo_layers(moved)
+        self._remember_left(undo, history_entry, left_now, [layer_id for layer_id, _expression, _left in steps])
+        self._tell_left(changed, failed, undo, skipped)
+        logger.info(f"{'Undo' if undo else 'Redo'} of {history_entry.entry_id} - restored {len(restored_layers)} layers, "
+                    f"left {len(changed) + len(failed)}, given up {len(skipped)}")
+        return not changed and not failed
+
+    def _forced(self, undo: bool, entry) -> Dict[str, tuple]:
+        """The layers the last clicks left on this very step: layer id -> (the subset it held then, "changed" or
+        "failed"). Empty when the warning was about another step, or the other direction."""
+        warned = self._left_warned
+        if not warned or warned[0] != undo or warned[1] != entry.entry_id:
+            return {}
+        return dict(warned[2])
+
+    def _remember_left(self, undo: bool, entry, left: Dict[str, tuple], tried: List[str]) -> None:
+        """Keep the warnings of this step for the layers this click did not try (another layer of the step undone
+        meanwhile keeps the promise of the second click), with those of this click."""
+        kept = {layer_id: warned for layer_id, warned in self._forced(undo, entry).items() if layer_id not in tried}
+        kept.update(left)
+        self._left_warned = (undo, entry.entry_id, tuple(sorted(kept.items()))) if kept else None
+
+    @staticmethod
+    def _restore_one(forced: Dict[str, tuple], layer, expression: str, left: Optional[str], left_now: Dict[str, tuple]) -> str:
+        """Restore ``layer`` to ``expression`` unless it changed since the step: "restored", "changed", "failed" (both
+        left, recorded in ``left_now``), or "skipped" (its filter refused after a warning that said so: its step is
+        given up). A layer warned about and unchanged since goes ahead: restored though changed, or skipped when its
+        filter was already refused."""
+        current = layer.subsetString() or ""
+        warned = forced.get(layer.id())
+        unchanged = warned is not None and warned[0] == current
+        if not unchanged and _changed_since(layer, left, expression):
+            logger.info(f"Layer {layer.name()} changed since this step: left as is, its step kept")
+            left_now[layer.id()] = (current, "changed")
+            return "changed"
+        if _restore_history_subset(layer, expression):
+            return "restored"
+        if unchanged and warned[1] == "failed":
+            logger.info(f"Layer {layer.name()} refused its filter again: its step is given up")
+            return "skipped"
+        left_now[layer.id()] = (current, "failed")
+        return "failed"
+
+    def _tell_left(self, changed: List[str], failed: List[str], undo: bool, skipped: List[str] = ()) -> None:
+        """Name the layers an Undo / Redo left as they are (their step stays, a second click goes ahead), and those
+        whose step a second click gave up."""
+        parts = []
+        if changed:
+            parts.append(QCoreApplication.translate("UndoRedoHandler", "Changed since this step, left as is: {0}.").format(", ".join(changed)))
+        if failed:
+            parts.append(QCoreApplication.translate("UndoRedoHandler", "Filter not restored: {0}.").format(", ".join(failed)))
+        if changed or failed:
+            if undo:
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Their step stays to undo."))
+            else:
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Their step stays to redo."))
+        if changed:
+            if undo:
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Undo again to restore them anyway."))
+            else:
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Redo again to restore them anyway."))
+        if failed:
+            if undo:
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Undo again to skip them if their filter is refused again."))
+            else:
+                parts.append(QCoreApplication.translate("UndoRedoHandler", "Redo again to skip them if their filter is refused again."))
+        if skipped:
+            parts.append(QCoreApplication.translate("UndoRedoHandler", "Filter still refused, step given up: {0}.").format(", ".join(skipped)))
+        if parts:
+            self._show_warning("FilterMate", " ".join(parts))
 
     def _perform_layer_undo(
         self,
@@ -571,10 +639,19 @@ class UndoRedoHandler:
                 previous_expression = expr
                 break
 
-        if not _restore_history_subset(source_layer, previous_expression):
+        left_now = {}
+        outcome = self._restore_one(self._forced(True, previous_state), source_layer, previous_expression,
+                                    previous_state.expression_for(source_layer.id()), left_now)
+        self._remember_left(True, previous_state, left_now, [source_layer.id()])
+        if outcome in ("changed", "failed"):
+            self._tell_left([source_layer.name()] if outcome == "changed" else [],
+                            [source_layer.name()] if outcome == "failed" else [], True)
             return False
         # Popping the whole entry left the other layers filtered, without their step
         self._history_manager.undo_layer(source_layer.id())
+        if outcome == "skipped":
+            self._tell_left([], [], True, [source_layer.name()])
+            return True
 
         project_layers[source_layer.id()]["infos"]["is_already_subset"] = bool(previous_expression)
         logger.info(f"Undo source layer to: {previous_state.description}")
@@ -619,9 +696,18 @@ class UndoRedoHandler:
             return False
         expression = next_state.expression_for(layer_id) or ''
 
-        if not _restore_history_subset(layer, expression):
+        left_now = {}
+        outcome = self._restore_one(self._forced(False, next_state), layer, expression,
+                                    next_state.get_previous_filter(layer_id), left_now)
+        self._remember_left(False, next_state, left_now, [layer_id])
+        if outcome in ("changed", "failed"):
+            self._tell_left([layer.name()] if outcome == "changed" else [],
+                            [layer.name()] if outcome == "failed" else [], False)
             return False
         self._history_manager.redo_layer(layer_id)
+        if outcome == "skipped":
+            self._tell_left([], [], False, [layer.name()])
+            return True
         if layer_id in project_layers:
             project_layers[layer_id]["infos"]["is_already_subset"] = bool(expression)
         logger.info(f"Redo layer {layer.name()} to: {next_state.description}")
@@ -776,6 +862,7 @@ class UndoRedoHandler:
             source_layer: Source layer whose history to clear
             remote_layer_ids: Optional list of remote layer IDs
         """
+        self._left_warned = None
         # Clear all history (HistoryService has a single global history)
         cleared_count = self._history_manager.clear()
         logger.info(f"Cleared {cleared_count} filter history entries")
@@ -812,7 +899,11 @@ class UndoRedoHandler:
             provider_type: Backend provider type
             layer_count: Number of layers affected
         """
-        filter_expression = source_layer.subsetString()
+        self._left_warned = None  # a new step: a second click no longer answers the warning of the old one
+        # Review of 2026-12-08: a filter over 1 MB is set by a timer after the run (task_completion_handler), the
+        # layer still holds the one it replaces: the step held that one, and Undo found the layer changed since.
+        deferred = (task_parameters.get(DEFERRED_SUBSETS) if isinstance(task_parameters, dict) else None) or {}
+        filter_expression = deferred.get(source_layer.id(), source_layer.subsetString())
         # What each layer held before this run, read by initialize_filter_history and carried by the parameters of
         # the run itself: kept on the handler, the reading of a run refused after it was read (a server filter still
         # pending) was taken by the run that ended next.
@@ -939,6 +1030,7 @@ class UndoRedoHandler:
         remote_layers_info = {}
         project = self._get_project()
         project_layers = self._get_project_layers()
+        deferred = task_parameters.get(DEFERRED_SUBSETS) or {}
 
         # v4.1.3: Debug logging
         task_layers = task_parameters.get("task", {}).get("layers", [])
@@ -963,8 +1055,9 @@ class UndoRedoHandler:
                 logger.debug("  - Skipped: mapLayer returned None")
                 continue
 
-            # Get current filter expression and feature count (NO push_state here!)
-            assoc_filter = assoc_layer.subsetString()
+            # Get current filter expression and feature count (NO push_state here!); the one a timer sets after the
+            # run for a filter over 1 MB (push_filter_to_history)
+            assoc_filter = deferred.get(layer_id, assoc_layer.subsetString())
             assoc_count = _history_count(assoc_layer)
 
             logger.info(f"  + Added remote layer {layer_name}: filter='{assoc_filter[:40] if assoc_filter else '(none)'}...'")
@@ -994,6 +1087,7 @@ class UndoRedoHandler:
             layers_to_filter: List of layers to be filtered
             task_parameters: Task parameters with layer info
         """
+        self._left_warned = None  # a new run: a second click no longer answers the warning given before it
         project_layers = self._get_project_layers()
         project = self._get_project()
         before_run = {current_layer.id(): current_layer.subsetString() or ""}
