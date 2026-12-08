@@ -11,10 +11,15 @@ from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
-from ...filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS
-from ...filtermate_core.domain.source_capability import classify_layer
 from ...adapters.modules import store
 from ..widgets.checkable_menu import CheckableMenu
+
+try:
+    from ...filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS
+    from ...filtermate_core.domain.source_capability import classify_layer
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS
+    from filtermate_core.domain.source_capability import classify_layer
 
 
 def _tr(text):

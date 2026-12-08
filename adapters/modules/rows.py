@@ -6,10 +6,15 @@ from ...core.modules import kinds, model
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
-from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
-from ...filtermate_core.domain.source_capability import classify_layer
 from ..agent.agent_widgets import _plain, quote_field, quote_value
 from .store import layer_of
+
+try:
+    from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from ...filtermate_core.domain.source_capability import classify_layer
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from filtermate_core.domain.source_capability import classify_layer
 
 WEB_SERVICE_SOURCE = "A web service layer cannot be the source of a spatial filter: use a local copy of it."
 
