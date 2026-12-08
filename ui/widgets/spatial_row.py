@@ -30,6 +30,7 @@ logger = logging.getLogger("FilterMate.Modules")
 
 LIST_ROWS = (3, 8)  # the fewest and the most features the list of a spatial widget shows without scrolling
 APPLY_DELAY_MS = 400  # the pause after the last key of a typed expression
+SETTLE_MS = 1000  # how long a picker filled by the program may still report its own reload as a change
 SEPARATOR = " · "
 LOCK = "\U0001F512 "
 
@@ -119,6 +120,8 @@ class SpatialRow(QWidget):
         self.control = self.selection = None
         self._slot = None
         self._loading, self._valid, self._stage, self._clone = False, True, None, None
+        self._clone_source, self._unclonable = None, False
+        self._pending = False  # the single picker was just filled by the program: it may still report its reload
         self._column = QVBoxLayout(self)
         self._column.setContentsMargins(0, 0, 0, 0)
         self._column.setSpacing(2)
@@ -126,6 +129,10 @@ class SpatialRow(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(APPLY_DELAY_MS)
         self._timer.timeout.connect(self._commit_expression)
+        self._settle = QTimer(self)
+        self._settle.setSingleShot(True)
+        self._settle.setInterval(SETTLE_MS)
+        self._settle.timeout.connect(self._settled)
         self.summary = _SummaryLabel(self)
         self.summary.setObjectName("label_spatial_summary")
         # The reason the panel cannot filter with this row (its key field, its targets or its source kind).
@@ -189,10 +196,8 @@ class SpatialRow(QWidget):
         if subset == self._stage and (subset is None or self._clone is not None):
             return
         self._stage = subset
-        source = layer_of(self.widget)
+        self._unclonable = False
         old = self._take_clone()
-        if subset is not None and source is not None:
-            self._clone = self._make_clone(source, subset)
         pruned = self._prune() if subset is not None else False
         self.refill()
         self._drop_clone(old)  # after the controls read the new layer: none of them still holds it
@@ -203,13 +208,16 @@ class SpatialRow(QWidget):
         """A copy of ``source`` that holds ``subset``, owned by the row (None when the copy cannot hold it)."""
         clone = source.clone()
         if clone is None:
+            self._unclonable = True
             return None
         if not clone.setSubsetString(subset):
             logger.warning(f"Spatial filter '{self.widget.get('title')}': the layer cannot hold the subset it had "
                            f"before its step; the list reads the layer as it is.")
             clone.deleteLater()
+            self._unclonable = True
             return None
         clone.setParent(self)  # deleted with the row, whatever happens to the stage
+        self._clone_source = source
         return clone
 
     def _take_clone(self):
@@ -222,8 +230,19 @@ class SpatialRow(QWidget):
             clone.deleteLater()
 
     def _read_layer(self):
-        """The layer the controls list: the clone of the stage, else the live source (None when it is gone)."""
-        return self._clone if self._clone is not None else layer_of(self.widget)
+        """The layer the controls list: the clone of the stage, else the live source (None when it is gone).
+
+        The clone goes with the source it copies: a source gone from the project (or replaced by another layer)
+        leaves no clone behind, and one is made again of the source that comes back, while a stage is held.
+        """
+        live = layer_of(self.widget)
+        if live is None or (self._clone is not None and self._clone_source is not live):
+            self._drop_clone(self._take_clone())
+        if live is None:
+            return None
+        if self._stage is not None and self._clone is None and not self._unclonable:
+            self._clone = self._make_clone(live, self._stage)
+        return self._clone if self._clone is not None else live
 
     def _features_of(self, layer, keys):
         """The features of ``layer`` that carry ``keys``."""
@@ -249,6 +268,9 @@ class SpatialRow(QWidget):
 
     def _build_control(self):
         """The control of the mode of the widget, in the place of the one of another mode."""
+        self._timer.stop()  # an expression typed for the control that goes is not read from the next one
+        self._settle.stop()
+        self._pending = False
         if self._slot is not None:
             self._column.removeWidget(self._slot)
             self._slot.setParent(None)
@@ -329,6 +351,13 @@ class SpatialRow(QWidget):
             self.control.setFeature(found[0].id())
         else:
             clear_feature_picker_feature(self.control)
+        # The picker reloads its model later and reports feature changes then, with ``_loading`` long reset: for a
+        # moment, what it reports (a null while it reloads, its own feature again) is not the user's choice.
+        self._pending = True
+        self._settle.start()
+
+    def _settled(self):
+        self._pending = False
 
     def _fill_list(self, layer):
         props = dict(infos=dict(primary_key_name=self.widget["key"],
@@ -375,11 +404,17 @@ class SpatialRow(QWidget):
     def _picked(self, feature):
         if self._loading:
             return
+        valid = feature is not None and feature.isValid()
+        if not valid and self._pending:
+            return  # the model reloading, not the user clearing the choice
         key, layer = None, self._read_layer()
-        if layer is not None and feature is not None and feature.isValid():
+        if layer is not None and valid:
             # The picker's feature may hold the attributes of its display only: read the whole one.
             key = _scalar(layer.getFeature(feature.id()).attribute(self.widget.get("key", "")))
-        self.widget["chosen"] = [] if key is None else [key]
+        chosen = [] if key is None else [key]
+        if chosen == self.widget.get("chosen", [])[:1]:
+            return  # the picker saying again what the program told it
+        self.widget["chosen"] = chosen
         self._emit()
 
     def _typed(self, *_args):

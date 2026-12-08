@@ -794,16 +794,21 @@ class ModulesController(QObject):
         from ...adapters.modules.panel_pass import CHANGED
         if self._pass is not run:
             return
+        handed = False
         try:
             if not (self._closed or generation != self._generation or self.tab(module_id) is not tab):
                 if not report.error:
-                    self._set_stages(module_id, dict(getattr(report, "stages", None) or {}))
+                    self._stages[module_id] = dict(getattr(report, "stages", None) or {})
+                    handed = True
                 try:
                     self._apply_report(module_id, tab, report, built_on=(CHANGED,))
                 except (model.ModuleError, WidgetError) as exc:
                     tab.set_status(str(exc), True)
         finally:
             self._release()
+        if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
+            # The panel is free again: a key the stage no longer proposes is unchecked, and that is saved.
+            self._set_stages(module_id, self._stages.get(module_id))
 
     def _set_stages(self, module_id, stages):
         """Keep what the sources of a panel held before their steps, and hand it to its spatial filters.

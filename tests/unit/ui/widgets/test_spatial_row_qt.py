@@ -1,7 +1,6 @@
 """The spatial filter at use time: its choice by mode, its locked summary, the source it proposes after a pass."""
 import importlib
 import re
-import sys
 import types
 
 import pytest
@@ -125,6 +124,10 @@ class FakeFeaturePicker(QtWidgets.QWidget):
 
     def feature(self):
         return FakeFeature(self.fid)
+
+    def defer(self, feature):
+        """What a real picker does: report a change later, from its model, when the program set it."""
+        QtCore.QTimer.singleShot(0, lambda: self.featureChanged.emit(feature))
 
     def pick(self, fid):
         """What the user does: choose a feature of the list."""
@@ -561,7 +564,8 @@ def test_a_panel_starts_a_spatial_filter_by_its_own_name(world):
     tab.deleteLater()
 
 
-def test_a_pass_hands_each_spatial_filter_the_source_before_its_step(world, passes):
+def test_a_pass_hands_each_spatial_filter_the_source_before_its_step(world, request):
+    passes = request.getfixturevalue("passes")
     ctrl, state = passes.ctrl, passes.state
     world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3)')  # what the pass left on the source
     state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
@@ -574,3 +578,86 @@ def test_a_pass_hands_each_spatial_filter_the_source_before_its_step(world, pass
     assert ctrl._stages["m1"] == {"m1.w3": '"id" < 10'}
     ctrl._set_stages("m1", None)  # what its sources held is no longer what they hold
     assert control.control.layer is world.layers["L"] and "m1" not in ctrl._stages
+
+
+class NullFeature(FakeFeature):
+    def isValid(self):  # noqa: N802 - QGIS name
+        return False
+
+
+def test_a_pass_that_unchecks_a_key_saves_the_row_without_it(world, request):
+    passes = request.getfixturevalue("passes")
+    ctrl, state = passes.ctrl, passes.state
+    world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3, 11)')
+    state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3, 11]))
+    ctrl.reload()
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    applied = {"L": {"print": "p", "conditions": ["n > 1"], "base": ""}}
+    passes.made[0].finish(stages={"m1.w3": '"id" < 10'}, applied=applied)
+    control = ctrl.tab("m1").control("m1.w3")
+    stored = next(row for row in state.data[0]["rows"] if row["id"] == "m1.w3")
+    assert control.widget["chosen"] == [3] and control.control.getCheckedFeatureIds() == [3]
+    assert stored["chosen"] == [3]  # saved: the next pass does not filter on the key shown unchecked
+    assert state.data[0]["applied"] == applied
+    assert "Wait" not in ctrl.tab("m1")._status.text()
+    assert ctrl._feedback is None
+
+
+def test_a_picker_that_reports_later_what_the_program_set_changes_nothing(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    control.control.defer(NullFeature(None))  # its model reloads: a null feature, after refill returned
+    control.control.defer(FakeFeature(4))  # and its own feature again
+    settle()
+    assert sent == [] and control.widget["chosen"] == [4] and control.applied["chosen"] == [4]
+    control.set_stage('"id" < 10')  # the picker reloads on the clone as well
+    control.control.defer(NullFeature(None))
+    settle()
+    assert sent == [] and control.widget["chosen"] == [4]
+
+
+def test_the_user_picking_or_clearing_after_the_picker_settled_is_heard(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    control.control.pick(7)  # a different feature is a choice, whenever it comes
+    assert sent[-1]["chosen"] == [7]
+    control._settled()  # the reload is over
+    control.control.defer(NullFeature(None))
+    settle()
+    assert sent[-1]["chosen"] == [] and control.applied["chosen"] == []
+
+
+def test_a_row_edited_to_another_layer_does_not_get_the_stage_of_the_first(world):
+    row = make_row()
+    tab = tab_module.ModuleTab(panel_of(row), types.SimpleNamespace(set_button_icon=lambda *args: None))
+    tab.set_stages({"m1.w1": '"id" < 10'})
+    tab.set_module(panel_of(dict(row, layer_id="Roads", layer_name="Roads", targets=targets("Plots"))))
+    control = tab.control("m1.w1")
+    assert control.control.layer is world.layers["Roads"] and world.layers["Roads"].clones == []
+    assert control.control.shown_keys() == list(IDS)
+    tab.close()
+    tab.deleteLater()
+
+
+def test_a_source_gone_leaves_no_clone_and_one_is_made_again_when_it_is_back(world):
+    source = world.layers["Z"]
+    control = world.build(make_row(chosen=[3]))
+    control.set_stage('"id" < 10')
+    gone = []
+    source.clones[0].destroyed.connect(lambda *_args: gone.append(1))
+    world.layers.pop("Z")
+    control.refill()
+    settle()
+    assert gone == [1] and control._clone is None
+    world.layers["Z"] = source
+    control.refill()
+    assert len(source.clones) == 2 and control.control.layer is source.clones[1]
+    assert control.control.shown_keys() == list(range(1, 10))
+
+
+def test_an_expression_typed_for_a_control_that_goes_is_not_read_from_the_next(world):
+    control = world.build(make_row("custom_selection"))
+    control.control.type('"id" < 3')
+    assert control._timer.isActive()
+    control.set_widget(make_row("single_selection"))
+    assert not control._timer.isActive() and control.flush() is False

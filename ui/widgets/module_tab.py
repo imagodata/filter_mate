@@ -43,6 +43,7 @@ class ModuleTab(QWidget):
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
         self._stages = {}  # row id -> the subset its source had just before its step in the last pass
+        self._stage_layers = {}  # row id -> the layer that subset was read on
         self.body_margin = False  # the body of an empty panel stands off the edges
         self._nothing_shown = False  # no row is shown here: what the panel says stands in its middle
         self._look_timer = QTimer(self)
@@ -489,10 +490,13 @@ class ModuleTab(QWidget):
             stages: ``{row id: the subset its source had just before its step}``; None or empty without a pass.
         """
         self._stages = dict(stages or {})
+        self._stage_layers = {row_id: self._rows.get(row_id, {}).get("layer_id") for row_id in self._stages}
         for row_id in self._views:
             self._stage_row(row_id)
 
     def _stage_row(self, row_id):
+        if row_id in self._stages and self._stage_layers.get(row_id) != self._rows.get(row_id, {}).get("layer_id"):
+            del self._stages[row_id]  # the row reads another layer now: what the first one held says nothing of it
         set_stage = getattr(self.control(row_id), "set_stage", None)
         if callable(set_stage):
             set_stage(self._stages.get(row_id))
