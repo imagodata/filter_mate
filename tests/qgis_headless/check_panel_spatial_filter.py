@@ -6,7 +6,9 @@ alone (design of the composite panels, PR 3; same harness as check_native_entry.
         'dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" qgis --nologo --noversioncheck --lang en \\
          --profiles-path /tmp/profiles --code /src/tests/qgis_headless/check_panel_spatial_filter.py'
 
-``FM_ONLY=editor`` runs the height of the editor alone (run it with a screen of 1366x768); with ``FM_PG`` (as
+``FM_ONLY=editor`` runs the height of the editor alone (run it with a screen of 1366x768); ``FM_ONLY=switch`` (or
+``switch-filtering``) runs the project changed during a pass alone (or during a FILTERING filter, as a baseline that
+runs on main too); with ``FM_PG`` (as
 ``check_bbox_predicate.py``) the steps of the stores run on PostGIS too.
 
 Per store (GeoPackage, SpatiaLite, PostGIS when given), three layers: POP (two squares), MRO (small squares in
@@ -1132,6 +1134,25 @@ def s_project_changed_during_pass():
     yield settled(1.0)
 
 
+def s_filtering_changed_during_task():
+    """The baseline of the step above: the project changed while FILTERING's own Filter runs (no panel)."""
+    pop, bat = 'pop_gpkg', 'bat_gpkg'
+    yield from dock_choose(pop, WEST_ONLY, [bat], BUFFER)
+    bat_id = layer(bat).id()
+    layer(bat).setSubsetString('"n" = 2')
+    path = os.path.join(tempfile.mkdtemp(prefix='fm_switch_'), 'next.qgz')
+    project.write(path)
+    layer(bat).setSubsetString('')
+    dock().launchTaskEvent(False, 'filter')
+    project.clear()
+    opened = project.read(path)
+    yield settled(2.0, lambda: layer(bat) is not None and layer(bat).id() in app().PROJECT_LAYERS)
+    replacement = project.mapLayer(bat_id)
+    check('FILTERING: a project changed during its filter keeps its own filter',
+          opened and replacement is not None and replacement.subsetString() == '"n" = 2',
+          (opened, replacement and replacement.subsetString()))
+
+
 def s_editor_height():
     """Item 6: the editor of a spatial filter (13 rows) keeps Save on its screen."""
     names_needed = ['pop_gpkg', 'bat_gpkg']
@@ -1172,7 +1193,7 @@ def s_setup():
     window.show()
     work = tempfile.mkdtemp(prefix='fm_panel_spatial_')
     stores = {'GeoPackage': geopackage_store(work)}
-    if ONLY != 'editor':
+    if not ONLY:
         native = spatialite_store(work)
         if native is None:
             print('SKIP   SpatiaLite: mod_spatialite cannot be loaded', flush=True)
@@ -1210,13 +1231,14 @@ def s_open_plugin():
 
 
 def s_plan():
-    steps = []
-    if ONLY != 'editor':
+    only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
+            'switch-filtering': [s_filtering_changed_during_task]}
+    steps = only.get(ONLY, [])
+    if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_agent_panel, s_runner_checks,
-                  s_project_changed_during_pass]
-    steps.append(s_editor_height)
+                  s_project_changed_during_pass, s_editor_height]
     at = STEPS.index(s_plan) + 1
     STEPS[at:at] = steps
 
