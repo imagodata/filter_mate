@@ -270,6 +270,11 @@ class LayoutEditor(QObject):
         self._project_changing = False
         self._updating_modules = False
         self._baseline = None
+        self._to_forget = set()  # panels deleted in the session: their history goes when it ends (M10)
+        self._clean_at_start = False  # the project was saved when the session began (M7)
+        self._marked_elsewhere = False  # something other than the panels marked it modified since
+        self._start = None  # the panels and their layout when the session began, as the project file has them
+        self._dirty_watched = False
         # During a session, Discard follows whether an operation runs: greyed with the reason, never refused
         # in silence (no signal says when an operation ends, hence a light check).
         self._busy_timer = QTimer(self)
@@ -1064,6 +1069,10 @@ class LayoutEditor(QObject):
         self._state = self.capture()
         self._last_modules = self._modules_data()
         self._baseline = self._snapshot()
+        self._start = copy.deepcopy(self._baseline)
+        self._clean_at_start = self._project_clean()
+        self._marked_elsewhere = False
+        self._watch_dirty(True)
         self._edited_hosts = {self.editing_host} if self.editing_host is not None else set()
         self._selected = None  # the row of the last session, maybe of another panel, is not this one's (M9)
         self.toggle.setToolTip(tr("Edit panel layout"))
@@ -1071,6 +1080,50 @@ class LayoutEditor(QObject):
         self.session += 1
         self._set_editing(True)
         return True
+
+    def _project_clean(self):
+        is_dirty = getattr(self.project, "isDirty", None)
+        return callable(is_dirty) and is_dirty() is False
+
+    def _watch_dirty(self, on):
+        """Follow what marks the project modified during a session (QgsProject.dirtySet, QGIS 3.20)."""
+        signal = getattr(self.project, "dirtySet", None)
+        if signal is None or on == self._dirty_watched:
+            return
+        try:
+            signal.connect(self._dirty_set) if on else signal.disconnect(self._dirty_set)
+            self._dirty_watched = on
+        except (TypeError, RuntimeError):
+            self._dirty_watched = False
+
+    def _dirty_set(self, *_args):
+        if not layout_store.writing():
+            self._marked_elsewhere = True
+
+    def _back_as_saved(self):
+        """Whether Discard left the project as its file has it: saved at the start, nothing else changed since,
+        and the panels and their layout as they were (M7: QGIS asked to save a project the same as its file)."""
+        if not self._clean_at_start or self._marked_elsewhere or self._start is None:
+            return False
+        return (self._modules_data() == self._start["modules"]
+                and self._layout_effect(panel_layout.clean(self._state))
+                == self._layout_effect(panel_layout.clean(self._start["layout"])))
+
+    def forget_later(self, module_ids):
+        """Keep the history of panels deleted in a session until it ends: Discard or Undo may bring them back
+        (M10). False outside a session: their history goes at once."""
+        if not self.editing or self.closed:
+            return False
+        self._to_forget.update(module_ids)
+        return True
+
+    def _forget_deleted(self, reason):
+        """Forget the history of the panels deleted in the session that did not come back."""
+        deleted, self._to_forget = self._to_forget, set()
+        present = set() if reason == "project" else {module["id"] for module in self._modules_data()}
+        from ...adapters.modules.runner import forget
+        for module_id in sorted(deleted - present):
+            forget(module_id)
 
     def may_edit(self):
         """Whether the layout can change now; says why not where it can be read (for what opens no session)."""
@@ -1498,6 +1551,8 @@ class LayoutEditor(QObject):
             # The parameters of a widget change only while its panel is edited: its editor goes with the session.
             lambda: getattr(self.dock, "_fm_modules", None) is not None and self.dock._fm_modules.close_widget_editors(),
             self._place_edit_ui,
+            lambda: self._watch_dirty(False),
+            lambda: self._forget_deleted(reason),
         )
         try:
             for step in steps:
@@ -1751,6 +1806,10 @@ class LayoutEditor(QObject):
         finally:
             self.restoring = False
         self._apply(panels=True)
+        panels = getattr(self.dock, "_fm_panels", None)
+        remember = getattr(panels, "remember_groups", None)
+        if callable(remember):
+            self._quietly(remember)  # the panels apart put back are those of the next start too (M6)
         if self._tool_dialog is not None:
             self._fill_tools()
         self._write()
@@ -1827,7 +1886,11 @@ class LayoutEditor(QObject):
                 self._say_not_saved()
         elif self._save_error and not self._write():
             self._say_not_saved()
+        saved = self._back_as_saved()
         self._end_session("discard")
+        set_dirty = getattr(self.project, "setDirty", None)
+        if saved and callable(set_dirty):
+            self._quietly(lambda: set_dirty(False))
         return True
 
     def _discard_clicked(self, *_args):

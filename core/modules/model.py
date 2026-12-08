@@ -204,12 +204,17 @@ def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_
             "rows": [], "applied": {}, **_presentation({"layout": layout}, strict=True)}
 
 
-def copy_module(modules, module_id: str, title: str, place=None, icon=None) -> Dict[str, Any]:
-    """Copy a tab's controls with fresh IDs, without claiming its filters or history."""
+def copy_module(modules, module_id: str, title: str, place=None, icon=None, order=()) -> Dict[str, Any]:
+    """Copy a tab's controls with fresh IDs, without claiming its filters or history.
+
+    ``order``: the ids of its rows as the tab shows them (a session may have moved them); the others follow,
+    as they were made.
+    """
     source = modules[_index(modules, module_id)]
     copied = make_module(modules, title, source["place"] if place is None else place,
                          source["icon"] if icon is None else icon, source.get("layout", "rows"))
-    for row in source["rows"]:
+    rank = {row_id: index for index, row_id in enumerate(order)}
+    for row in sorted(source["rows"], key=lambda row: rank.get(row["id"], len(rank))):
         candidate = _copy(row)
         candidate["id"] = new_row_id(copied)
         copied["rows"].append(candidate)
