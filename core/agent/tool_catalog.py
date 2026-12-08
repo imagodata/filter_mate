@@ -418,7 +418,9 @@ CHAT_ONLY = (
                      "call; undone with the turn. With module, add a row of that custom tab; cross lists its source "
                      "features to filter targets when the user clicks Filter. Returns widget and widgets or module."),
         input_schema={"type": "object", "properties": {
-            "kind": {"type": "string", "enum": list(widget_kinds.names())},
+            # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
+            "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
+                                                 if name != widget_kinds.SPATIAL]},
             "module": {"type": "string", "maxLength": 20},
             "display": {"type": "string", "maxLength": 1000},
             "targets": {"type": "array", "minItems": 1, "maxItems": 50,
