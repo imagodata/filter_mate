@@ -17650,6 +17650,26 @@ Thư mục: {6}</translation>
         <translation>Khong the lam lai: lop khong hop le hoac khong tim thay nguon.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Đã thay đổi sau bước này, được giữ nguyên: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Không khôi phục được bộ lọc: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Bước của chúng vẫn có thể hoàn tác.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Bước của chúng vẫn có thể làm lại.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Nhà cung cấp đã từ chối bộ lọc đã lưu.</translation>

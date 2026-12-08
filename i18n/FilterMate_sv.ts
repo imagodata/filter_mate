@@ -17650,6 +17650,26 @@ Mapp: {6}</translation>
         <translation>Kan inte gora om: lager ogiltigt eller kalla hittades inte.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Ändrade sedan detta steg, lämnade som de är: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Filtret återställdes inte: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Deras steg finns kvar att ångra.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Deras steg finns kvar att göra om.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Leverantören avvisade det sparade filtret.</translation>

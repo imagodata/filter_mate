@@ -17650,6 +17650,26 @@ Ordner: {6}</translation>
         <translation>Wiederholen nicht möglich: Layer ungültig oder Quelle nicht gefunden.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Seit diesem Schritt geändert, unverändert gelassen: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Filter nicht wiederhergestellt: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Ihr Schritt kann weiterhin rückgängig gemacht werden.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Ihr Schritt kann weiterhin wiederholt werden.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Der Provider hat den gespeicherten Filter abgelehnt.</translation>

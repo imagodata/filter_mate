@@ -17650,6 +17650,26 @@ Mappe: {6}</translation>
         <translation>Kan ikke gentage: lag ugyldigt eller kilde ikke fundet.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Ændret siden dette trin, efterladt som de er: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Filter ikke gendannet: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Deres trin kan stadig fortrydes.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Deres trin kan stadig gentages.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Udbyderen afviste det gemte filter.</translation>

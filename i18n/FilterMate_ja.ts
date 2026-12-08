@@ -17650,6 +17650,26 @@ Folder: {6}</source>
         <translation>やり直しできません: レイヤーが無効またはソースが見つかりません。</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>この手順の後に変更されたため、そのままにしました: {0}。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>フィルターを復元できませんでした: {0}。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>その手順は引き続き元に戻せます。</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>その手順は引き続きやり直せます。</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>プロバイダーが保存済みのフィルタを拒否しました。</translation>

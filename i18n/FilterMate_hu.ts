@@ -17650,6 +17650,26 @@ Mappa: {6}</translation>
         <translation>Nem lehet újra végrehajtani: érvénytelen réteg vagy forrás nem található.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>E lépés óta módosult, változatlanul hagyva: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>A szűrő nem lett visszaállítva: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>A lépésük továbbra is visszavonható.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>A lépésük továbbra is újra végrehajtható.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>A szolgáltató elutasította a mentett szűrőt.</translation>

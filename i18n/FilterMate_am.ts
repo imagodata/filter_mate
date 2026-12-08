@@ -17650,6 +17650,26 @@ Folder: {6}</source>
         <translation>ማደስ አይቻልም: ንብርብር ልክ ያልሆነ ወይም ምንጭ አልተገኘም።</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>ከዚህ ደረጃ በኋላ ተቀይረዋል፣ እንዳሉ ቀርተዋል: {0}።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>ማጣሪያው አልተመለሰም: {0}።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>ደረጃቸው አሁንም መቀልበስ ይቻላል።</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>ደረጃቸው አሁንም መድገም ይቻላል።</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>አቅራቢው የተቀመጠውን ማጣሪያ ውድቅ አደረገ።</translation>

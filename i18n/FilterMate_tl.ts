@@ -17650,6 +17650,26 @@ Folder: {6}</translation>
         <translation>Hindi ma-redo: hindi valid ang layer o hindi nahanap ang source.</translation>
     </message>
     <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Binago mula sa hakbang na ito, iniwan nang ganoon: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Hindi naibalik ang filter: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Maaari pa ring i-undo ang kanilang hakbang.</translation>
+    </message>
+    <message>
+        <location filename="../../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Maaari pa ring i-redo ang kanilang hakbang.</translation>
+    </message>
+    <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>
         <source>The provider rejected the saved filter.</source>
         <translation>Tinanggihan ng provider ang naka-save na filter.</translation>
