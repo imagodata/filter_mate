@@ -8247,6 +8247,56 @@ DRIVE_STEPS = [s_drive_begin, s_drive_raster_check, s_drive_undo_check, s_drive_
                s_drive_pick_check]
 
 
+# --- features unticked in the multiple list are no longer the choice (FM_ONLY=untick) -------------------------------
+
+UNTICK = {}
+
+
+def untick_widget():
+    return dock().widgets['EXPLORING']['MULTIPLE_SELECTION_FEATURES']['WIDGET']
+
+
+def chosen_ids():
+    """The features Zoom, Identify and Filter act on, read again (not from the cache of EXPLORING)."""
+    features, _expression = dock().get_current_features(use_cache=False)
+    return sorted(feature.id() for feature in features)
+
+
+def s_untick_begin():
+    leave_welcome()
+    layer('zones').removeSelection()  # nothing selected on the map: the choice is the list alone
+    return tools_pick('zones', coverage_page=False)
+
+
+def s_untick_tick():
+    dock().exploring_groupbox_changed('multiple_selection')
+    UNTICK['ids'] = sorted(feature.id() for feature in layer('zones').getFeatures())[:2]
+    untick_widget().setCheckedFeatureIds(UNTICK['ids'])  # announced, as rows ticked by hand
+    return waits(1.0, tasks_idle)
+
+
+def s_untick_all():
+    check('untick: the features ticked in the multiple list are the choice', chosen_ids() == UNTICK['ids'],
+          f"chosen={chosen_ids()} ticked={UNTICK['ids']}")
+    untick_widget().deselect_all('De-select All')  # the action of the menu of the list
+    return waits(1.0, tasks_idle)
+
+
+def s_untick_check():
+    d, zones = dock(), layer('zones')
+    check('untick: features unticked are no longer what zoom, identify and filter act on', chosen_ids() == [],
+          f"chosen={chosen_ids()} ticked before={UNTICK['ids']}")
+    d._reload_exploration_widgets(zones, app().PROJECT_LAYERS[zones.id()])  # what follows a filter
+    check('untick: the reload that follows a filter ticks none of them again',
+          not untick_widget().currentSelectedFeatures() and chosen_ids() == [],
+          f"listed={untick_widget().currentSelectedFeatures()} chosen={chosen_ids()}")
+    d.exploring_groupbox_changed('single_selection')
+    return settled()
+
+
+UNTICK_STEPS = [s_untick_begin, s_untick_tick, s_untick_all, s_untick_check]
+
+
 # --- a source filtered again by an expression its SQL cannot write (FM_ONLY=refilter) ---------------------------------
 # 2026-11-18: the first filter of the GeoPackage by bounds_width($geometry) > 60 listed the keys QGIS kept; a second
 # one replacing it read its features through that first filter, wrote no list and fell to the former conversion
@@ -9169,7 +9219,8 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          s_custom_matching_nothing, s_custom_matching_nothing_multiple, s_custom_matching_nothing_single,
          s_custom_matching_nothing_check, s_config_search, s_wheel_needs_focus, s_wheel_needs_focus_check, s_agent_panel,
          *PANEL_STEPS, *OPTION_STEPS, *SECTION_STEPS, *WELCOME_STEPS, *AUDIT_STEPS, *HEADER_STEPS, *EXPLO_STEPS,
-         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS, s_finish]
+         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *UNTICK_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS,
+         s_finish]
 
 
 def s_custom_sections():
@@ -10010,6 +10061,8 @@ if os.environ.get('FM_ONLY') == 'refilter':  # a source filtered again by an exp
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *REFILTER_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'tools_startup':  # the dock opened with buttons of the vector rail hidden (FM_TOOLS_HIDDEN)
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_tools_startup_check, s_finish]
+if os.environ.get('FM_ONLY') == 'untick':  # features unticked in the multiple list are no longer the choice
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *UNTICK_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'drive':  # EXPLORING driven by the agent (set_exploring), undone with the turn
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *DRIVE_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'agent_undo':  # Undo and Redo take the last turn of the agent out of its focus

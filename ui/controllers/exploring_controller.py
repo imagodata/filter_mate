@@ -2683,6 +2683,15 @@ class ExploringController(BaseController, LayerSelectionMixin):
                             logger.debug(f"exploring_features_changed: Saved {len(checked_fids)} multiple_selection FIDs for layer {self._dockwidget.current_layer.name()}")
                     except (IndexError, TypeError) as e:
                         logger.debug(f"exploring_features_changed: Could not extract FIDs from input: {e}")
+                else:
+                    # 2026-12-08: an empty list is the user's: the last row unticked, De-select All.
+                    # The widget never announces the lists it empties itself (reload, sync from the
+                    # map, setCheckedFeatureIds without signal), and the empty lists of a sync are
+                    # dropped above. Kept, the saved ids were read as the choice of an empty list:
+                    # zoom, identify and filter went to the unticked features, the reload ticked them again.
+                    self._dockwidget._last_multiple_selection_fids = None
+                    self._dockwidget._last_multiple_selection_layer_id = None
+                    logger.debug("exploring_features_changed: Cleared the saved multiple_selection FIDs (list emptied)")
 
             # Update buffer validation when source features/layer changes
             try:
