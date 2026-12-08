@@ -94,6 +94,7 @@ class Engine:
         self.project, self.sync = project, sync
         self.launched, self.pending, self.statuses, self.accept = [], [], [], True
         self.replace = False  # the combination « — »: each target takes the filter of the step alone
+        self.refused = {}  # the index of a task -> the layers whose provider refused its filter (left as they were)
 
     def __call__(self, parameters, on_finished):
         if not self.accept:
@@ -108,12 +109,15 @@ class Engine:
         parameters, on_finished = self.pending.pop(0)
         status = self.statuses.pop(0) if self.statuses else "completed"
         source = self.project.mapLayer(parameters["infos"]["layer_id"])
+        refused = self.refused.get(len(self.launched) - len(self.pending) - 1, ())
         if status == "completed":
             _and(source, parameters["task"]["expression"])
             for info in parameters["task"]["layers"]:
                 target, condition = self.project.mapLayer(info["layer_id"]), f"\"near\" = '{source.id()}'"
-                target.setSubsetString(condition) if self.replace else _and(target, condition)
-        on_finished({"status": status, "source_layer_id": source.id(), "feature_count": None, "refused": [],
+                if target.id() not in refused:
+                    target.setSubsetString(condition) if self.replace else _and(target, condition)
+        on_finished({"status": status, "source_layer_id": source.id(), "feature_count": None,
+                     "refused": [f"{name}: the data provider refused the filter" for name in refused],
                      "task_parameters": parameters})
 
     def drain(self):
@@ -310,6 +314,23 @@ def test_a_failed_second_step_puts_every_layer_back(env):
     assert (zones.subset, buildings.subset, cables.subset) == (USER, "", '"k" = 2')
     assert done.reports[0].applied == {}
     assert not env.runner.can_undo(tab["id"]) and not env.runner._ACTIVE
+
+
+def test_a_target_whose_provider_refused_the_filter_puts_every_layer_back(env):
+    """The task of a step completes, but the provider of a target refused its filter (the target was made editable
+    meanwhile): the pass is not applied by halves (seen in the bench of Task 9: "Filter applied" with B unfiltered)."""
+    zones, buildings, cables = Layer("Z", subset=USER), Layer("B"), Layer("C")
+    project = Project(zones, buildings, cables)
+    engine = Engine(project)
+    engine.refused = {1: ("C",)}
+    tab = _panel(env, _spatial(env, "Z", "B"), _spatial(env, "B", "C"))
+
+    done = _run(env, tab, project, engine)
+
+    assert len(done.reports) == 1
+    assert done.reports[0].error == "The filter was refused: C: the data provider refused the filter"
+    assert (zones.subset, buildings.subset, cables.subset) == (USER, "", "")
+    assert done.reports[0].applied == {} and not env.runner.can_undo(tab["id"]) and not env.runner._ACTIVE
 
 
 def test_a_project_change_stops_the_pass_and_writes_nothing(env):

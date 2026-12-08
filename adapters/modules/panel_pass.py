@@ -272,6 +272,9 @@ class PanelPass:
             source = self._layer(row["layer_id"])
             if status != "completed":
                 raise ValueError(f"The filter was refused by {source.name()}.")
+            refused = (outcome or {}).get("refused") or []
+            if refused:  # a provider kept the filter a layer had (a target made editable meanwhile): not by halves
+                raise ValueError("The filter was refused: " + "; ".join(str(item) for item in refused[:3]))
             targets = [target["layer_id"] for target in row["targets"]]
             for key in targets:
                 self._layer(key)
