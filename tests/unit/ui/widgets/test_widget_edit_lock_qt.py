@@ -125,6 +125,23 @@ def test_on_a_short_screen_the_lists_give_back_rows_before_save_leaves_it(widget
     form.close()
 
 
+def test_on_a_screen_too_short_for_the_form_it_scrolls_and_save_stays_in_view(widget_dialogs, monkeypatch):
+    """The spatial form has 13 rows: on a screen of 768 pixels the dialog went past its bottom, Save with it (bench
+    of Task 9: 1055 pixels high on a screen of 1000)."""
+    form = shown_form(widget_dialogs, monkeypatch, 400)
+    save = form.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Save)
+    assert form.height() <= 400
+    assert save.isVisible() and save.mapTo(form, save.rect().bottomLeft()).y() <= form.height()
+    assert form._spatial_area.widget() is form.spatial and form._spatial_area.verticalScrollBar().maximum() > 0
+    form.close()
+
+
+def test_on_a_tall_screen_the_spatial_form_is_shown_whole(widget_dialogs, monkeypatch):
+    form = shown_form(widget_dialogs, monkeypatch, 3000)
+    assert form._spatial_area.verticalScrollBar().maximum() == 0
+    form.close()
+
+
 class FieldList(list):
     def lookupField(self, name):  # noqa: N802 - QGIS name
         return next((n for n, field in enumerate(self) if field.name() == name), -1)

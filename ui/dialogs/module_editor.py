@@ -312,7 +312,15 @@ class WidgetEditor(_Editor):
         self.filter_source.setChecked(bool(self._row.get("filter_source", True)))
         spatial_form.addRow(self.filter_source)
         self._mode_words()
-        self.column.insertWidget(1, self.spatial, 1)
+        self._spatial_area = None
+        if embedded:  # the editor of a panel scrolls its whole form
+            self.column.insertWidget(1, self.spatial, 1)
+        else:  # its 13 rows scroll on a short screen, Save stays in view
+            area = self._spatial_area = QScrollArea(self)
+            area.setFrameShape(QFrame.Shape.NoFrame)
+            area.setWidgetResizable(True)
+            area.setWidget(self.spatial)
+            self.column.insertWidget(1, area, 1)
         self.kind.currentIndexChanged.connect(self._kind_picked)
         self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
         self.aggregate.currentIndexChanged.connect(self._kind_changed)
@@ -381,16 +389,23 @@ class WidgetEditor(_Editor):
         room = self._room()
         rows = TARGET_ROWS
         targets.setMinimumHeight(rows * row + chrome)
-        while room and rows > 3 and self.window().minimumSizeHint().height() > room:
+        while room and rows > 3 and self._whole(QWidget.minimumSizeHint) > room:
             rows -= 1
             targets.setMinimumHeight(rows * row + chrome)
         shown = predicates.count()
-        while room and shown > 4 and self.window().minimumSizeHint().height() > room:
+        while room and shown > 4 and self._whole(QWidget.minimumSizeHint) > room:
             shown -= 1  # then the predicates, down to four in view and a scroll bar
             predicates.setMinimumHeight(every - (predicates.count() - shown) * row)
-        if not self._embedded:
-            wanted = max(self.height(), self.sizeHint().height(), self.minimumSizeHint().height())
+        if not self._embedded:  # still too tall: the spatial form scrolls
+            wanted = max(self.height(), self._whole(QWidget.sizeHint), self._whole(QWidget.minimumSizeHint))
             self.resize(self.width(), min(wanted, room) if room else wanted)
+
+    def _whole(self, hint):
+        """The height ``hint`` (QWidget.sizeHint or minimumSizeHint) of the window with its spatial form unscrolled."""
+        height = hint(self.window()).height()
+        if self._spatial_area is not None and self._spatial_area.isVisible():
+            height += hint(self.spatial).height() - hint(self._spatial_area).height()
+        return height
 
     def _room(self):
         """The height the dialog may take: nine tenths of its screen, 0 where none is known."""
@@ -455,6 +470,8 @@ class WidgetEditor(_Editor):
         self._visible(self.aggregate, kind == "stat")
         self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "spatial")
+        if self._spatial_area is not None:
+            self._spatial_area.setVisible(kind == "spatial")
         if kind == "spatial" and self.isVisible():
             self._fit_lists()  # picked in a dialog laid out for a field: it grows to show the target layers
         layer = self._layers.get(self.layer.currentData())
