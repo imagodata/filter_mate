@@ -98,7 +98,7 @@ class PanelPass:
         self._conditions, self._spatial = {}, set()
         self._waiting = None  # the token of the native task under way
         self._looping = self._canceled = self._closed = False
-        self._reset = lambda *_args: self._close()
+        self._reset = lambda *_args: self.close()
 
     def start(self) -> bool:
         """Start the pass (once: a pass is not started again).
@@ -150,6 +150,22 @@ class PanelPass:
             return
         self._canceled = True
         if self._waiting is None and not self._looping:
+            self._fail(CANCELED)
+
+    def abort(self) -> None:
+        """End the pass at once, even with a native task under way, and put every layer back.
+
+        For a pass whose task may never report (the plugin unloads): its late outcome, if any, is ignored.
+        """
+        if self.running:
+            self._canceled = True
+            self._fail(CANCELED)
+
+    def close(self) -> None:
+        """The project is cleared or another is read: the pass ends at once, its layers are not put back into the
+        next project."""
+        if self.running:
+            self._closed = True
             self._fail(CANCELED)
 
     def _start_layers(self):
@@ -274,12 +290,6 @@ class PanelPass:
                 applied[key].update(spatial=True, left=held)  # what the native engine left: taken out if changed
         runner.record_pass(self._module, self._before, self._layers, applied, self._report)
         self._end()
-
-    def _close(self):
-        """The project is cleared or another is read: its layers are not put back into the next one."""
-        if self.running:
-            self._closed = True
-            self._fail(CANCELED)
 
     def _fail(self, error):
         if not self.running:

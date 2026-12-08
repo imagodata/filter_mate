@@ -24,7 +24,8 @@ pytestmark = pytest.mark.unit
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[4]
 _METHODS = ("_insert_subset_history", "_execute_geometric_filtering_recorded", "_discard_canceled_history",
-            "_discard_refused_source_history", "_discard_own_history_of")
+            "_discard_refused_source_history", "_discard_own_history_of",
+            "_discard_skipped_history")
 
 
 def _load(name, relative):
@@ -183,3 +184,33 @@ def test_a_deferred_refusal_of_another_layer_leaves_the_row(env):
     _insert(env, task, "cables", "FA")
     task._discard_own_history_of(["conduits"])
     assert _all(env) == [("cables", "F0"), ("cables", "FA")]
+
+
+# 2026-12-08: a panel's native filter is FILTERING's engine without FILTERING's history: Unfilter / Undo of
+# FILTERING must not walk back through the steps of a panel (``_skip_history``, set by the panel's launch).
+
+def test_a_filter_of_a_panel_leaves_no_row_in_the_history_of_filtering(env):
+    task = env.task()
+    task.task_parameters = {"_skip_history": True}
+    _insert(env, task, "cables", "F1")
+    _insert(env, task, "zones", "F2")
+    assert _all(env) == [("cables", "F0"), ("cables", "F1"), ("zones", "F2")]
+    task._discard_skipped_history()
+    assert _all(env) == [("cables", "F0")]
+
+
+def test_a_filter_of_filtering_keeps_its_rows(env):
+    task = env.task()
+    task.task_parameters = {}
+    _insert(env, task, "cables", "F1")
+    task._discard_skipped_history()
+    assert _all(env) == [("cables", "F0"), ("cables", "F1")]
+
+
+def test_run_discards_the_rows_of_a_panel_after_the_task_ran():
+    tree = ast.parse((PLUGIN_ROOT / "core" / "tasks" / "filter_task.py").read_text(encoding="utf-8"))
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterEngineTask")
+    run = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "run")
+    lines = {getattr(node.func, "attr", None) or getattr(node.func, "id", None): node.lineno
+             for node in ast.walk(run) if isinstance(node, ast.Call)}
+    assert lines["_discard_skipped_history"] > lines["execute_task_run"]

@@ -96,49 +96,269 @@ def test_busy_custom_tabs_have_no_internal_progress_or_cancel_controls(tab):
     assert tab.values.isEnabled() and tab.keys.isEnabled()
 
 
-def test_native_task_activity_is_cancellable_and_finalized_when_the_runner_raises(host, monkeypatch):
+class _Feedback(QtCore.QObject):
+    canceled = QtCore.pyqtSignal()
+
+    def cancel(self):
+        self.canceled.emit()
+
+
+class _Pass:
+    """The pass of a panel as the controller sees it (adapters/modules/panel_pass.PanelPass)."""
+    made = []
+
+    def __init__(self, module, *, project, launch, environment, on_done, order=None):
+        self.module, self.project, self.launch, self.environment = module, project, launch, environment
+        self.on_done, self.order = on_done, order
+        self.running, self.canceled, self.aborted, self.closed = False, False, False, False
+        self.refuse, self.fail = False, None
+        _Pass.made.append(self)
+
+    def start(self):
+        if self.fail is not None:
+            raise self.fail
+        if self.refuse:
+            return False
+        self.running = True
+        return True
+
+    def cancel(self):
+        self.canceled = True
+
+    def abort(self):
+        self.aborted, self.running = True, False
+
+    def close(self):
+        self.closed, self.running = True, False
+
+    def finish(self, **more):
+        report = types.SimpleNamespace(applied={}, settings=None, error="", skipped={}, stages={}, done={})
+        for key, value in more.items():
+            setattr(report, key, value)
+        self.running = False
+        self.on_done(report)
+
+
+@pytest.fixture
+def passes(host, monkeypatch):
+    """The controller of ``host`` with a fake PanelPass and a fake FilterMate app on its dock."""
     ctrl, state, project, dock, driver = host
-    runner = importlib.import_module(PKG + ".adapters.modules.runner")
-    created = []
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    monkeypatch.setattr(panel_pass, "PanelPass", _Pass)
+    monkeypatch.setattr(controller_module, "QgsFeedback", _Feedback)
+    _Pass.made.clear()
+    launched, native = [], types.SimpleNamespace(cancel=Mock())
+    dock.filter_mate_app = types.SimpleNamespace(
+        PROJECT_LAYERS={"L": {"infos": {}}}, CONFIG_DATA={"APP": {}}, session_id="s1", db_file_path="/db",
+        project_uuid="u1", tasks_descriptions={"filter": "Filtering data", "unfilter": "Unfiltering data",
+                                               "reset": "Reseting data"},
+        appTasks={"native_filter": native}, NATIVE_FILTER_TASK="native_filter",
+        run_native_filter=lambda parameters, on_finished: launched.append((parameters, on_finished)) or True)
+    dock.project_props, dock.forced_backends = {"OPTIONS": {"zoom": 1}}, {"L": "ogr"}
+    dock._filtering_in_progress = dock._plugin_busy = False
+    return types.SimpleNamespace(ctrl=ctrl, state=state, project=project, dock=dock, launched=launched,
+                                 native=native, made=_Pass.made)
 
-    class Feedback(QtCore.QObject):
-        progressChanged = QtCore.pyqtSignal(float)
 
-        def cancel(self):
-            self.cancelled = True
+def test_filter_returns_at_once_and_the_panel_is_busy_until_done(passes):
+    ctrl, tab = passes.ctrl, passes.ctrl.tab("m1")
+    ctrl.section_opened("module_m1")
+    assert ctrl.action_states()["filter"] is True
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    (run,) = passes.made
+    assert run.running and ctrl._feedback is not None
+    assert not tab.values.isEnabled() and not tab.keys.isEnabled()
+    assert ctrl.action_states()["filter"] is False and not ctrl.create_button.isEnabled()
+    assert not tab.findChildren(QtWidgets.QProgressBar)
+    run.finish()
+    assert ctrl._feedback is None and ctrl._pass is None
+    assert tab.values.isEnabled() and tab.keys.isEnabled() and ctrl.create_button.isEnabled()
+    assert ctrl.action_states()["filter"] is True
 
-    class Activity(QtCore.QObject):
-        canceled = QtCore.pyqtSignal()
 
-        def __init__(self, _description, _cancellable):
-            super().__init__()
-            self.progress, self.result = None, None
-            created.append(self)
+def test_a_second_filter_while_busy_does_nothing(passes):
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    assert ctrl.run("m1", "filter", confirmed=True) is None and ctrl.run("m1", "unfilter") is None
+    assert len(passes.made) == 1
 
-        def setProxyProgress(self, value):  # noqa: N802
-            self.progress = value
 
-        def finalize(self, result):
-            self.result = result
+def test_done_writes_applied_and_the_stages(passes):
+    ctrl, state = passes.ctrl, passes.state
+    ctrl.run("m1", "filter", confirmed=True)
+    applied = {"L": {"print": "p", "conditions": ["n > 1"], "base": ""}}
+    passes.made[0].finish(applied=applied, settings="0123456789abcdef", stages={"m1.w3": '"a" = 1'})
+    assert state.data[0]["applied"] == applied and state.data[0]["applied_settings"] == "0123456789abcdef"
+    assert ctrl._stages["m1"] == {"m1.w3": '"a" = 1'}
+    assert ctrl.tab("m1")._status.text() == "" or "Left" not in ctrl.tab("m1")._status.text()
 
-    monkeypatch.setattr(controller_module, "QgsFeedback", Feedback)
-    monkeypatch.setattr(controller_module, "QgsProxyProgressTask", Activity)
-    manager = Mock()
-    monkeypatch.setattr(controller_module, "QgsApplication", types.SimpleNamespace(taskManager=lambda: manager))
 
-    def apply(_module, feedback):
-        feedback.progressChanged.emit(25)
-        created[-1].canceled.emit()
-        assert feedback.cancelled
-        assert not ctrl.tab("m1").findChildren(QtWidgets.QProgressBar)
+def test_a_failed_pass_writes_nothing_and_says_why(passes):
+    ctrl, state = passes.ctrl, passes.state
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[0].finish(error="The filter was refused by Zones.", applied={"L": {"print": "x"}})
+    tab = ctrl.tab("m1")
+    assert state.data[0]["applied"] == {} and "m1" not in ctrl._stages
+    assert tab._status.text() == "The filter was refused by Zones." and tab._status.property("error")
+    assert ctrl._feedback is None and tab.values.isEnabled()
+
+
+def test_a_layer_built_on_although_changed_is_not_a_warning_but_a_layer_gone_is(passes):
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[0].finish(applied={"L": {"print": "p", "conditions": [], "base": ""}},
+                          skipped={"Zones": "Changed since, left as is."})
+    assert "Left as they are" not in ctrl.tab("m1")._status.text()
+    assert not ctrl.tab("m1")._status.property("error")
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[1].finish(skipped={"Roads": "Its layer is no longer in the project.",
+                                   "Zones": "Changed since, left as is."})
+    assert ctrl.tab("m1")._status.text() == "Left as they are: Roads"
+
+
+def test_editing_session_still_refuses_filter(passes, monkeypatch):
+    ctrl = passes.ctrl
+    said = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning", lambda words, *_rest: said.append(words))
+    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: True)
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    assert said == ["This panel is being edited: click Done first."] and not passes.made
+
+
+def test_a_pass_refused_as_busy_says_to_wait_and_stays_idle(passes, monkeypatch):
+    ctrl = passes.ctrl
+    monkeypatch.setattr(_Pass, "start", lambda self: False)
+    ctrl.run("m1", "filter", confirmed=True)
+    tab = ctrl.tab("m1")
+    assert tab._status.text() == "Wait for filtering to finish." and ctrl._feedback is None
+    assert tab.values.isEnabled() and ctrl._pass is None
+
+
+def test_a_pass_that_raises_before_it_is_active_leaves_the_panel_idle_with_the_error(passes, monkeypatch):
+    ctrl = passes.ctrl
+
+    def start(self):
+        ctrl._feedback.cancel()  # Cancel reaches the pass from the start on
+        assert self.canceled
         raise ValueError("worker failed")
+    monkeypatch.setattr(_Pass, "start", start)
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    tab = ctrl.tab("m1")
+    assert ctrl._feedback is None and ctrl._pass is None and tab.values.isEnabled() and ctrl.create_button.isEnabled()
+    assert tab._status.text() == "worker failed" and tab._status.property("error")
 
-    monkeypatch.setattr(runner, "apply", apply)
-    with pytest.raises(ValueError, match="worker failed"):
-        ctrl.run("m1", "filter", confirmed=True)
-    manager.addTask.assert_called_once_with(created[0])
-    assert created[0].progress == 25 and created[0].result is False
-    assert ctrl._feedback is None and ctrl.tab("m1").values.isEnabled()
+
+def test_cancel_of_the_panel_cancels_the_pass_and_its_native_task(passes):
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    run = passes.made[0]
+    ctrl.cancel()
+    assert run.canceled and passes.native.cancel.call_count == 1
+
+
+def test_a_project_change_ends_the_pass_and_frees_the_panel(passes, monkeypatch):
+    ctrl, project, state = passes.ctrl, passes.project, passes.state
+    ctrl.run("m1", "filter", confirmed=True)
+    run = passes.made[0]
+    project.readProject.emit()
+    assert run.closed and ctrl._feedback is None and ctrl._pass is None and passes.native.cancel.call_count == 1
+    assert ctrl.tab("m1").values.isEnabled() and "m1" not in ctrl._stages
+    run.on_done(types.SimpleNamespace(applied={"L": {"print": "late"}}, settings=None, error="", skipped={},
+                                      stages={"x": ""}, done={}))  # reports late: nothing is written
+    assert state.data[0]["applied"] == {}
+
+
+def test_teardown_aborts_the_pass_that_waits_for_its_task(passes):
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    run = passes.made[0]
+    ctrl.teardown()
+    assert run.aborted and ctrl._feedback is None and ctrl._pass is None and passes.native.cancel.call_count == 1
+
+
+def test_the_pass_is_given_the_order_shown(passes):
+    ctrl, dock = passes.ctrl, passes.dock
+    dock._fm_layout_editor = types.SimpleNamespace(
+        positions=lambda: {"filtering": ["filtering.buffer", "m1.w1"], "module_m1": ["m1.w2"]},
+        host_of=lambda row_id: None, is_editing=lambda host: False)
+    ctrl.run("m1", "filter", confirmed=True)
+    assert passes.made[0].order == ["m1.w2", "m1.w1"]
+
+
+def test_the_environment_and_launch_come_from_the_app(passes):
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    run = passes.made[0]
+    environment = run.environment()
+    assert environment == dict(project_layers={"L": {"infos": {}}}, config_data={"APP": {}}, options={"zoom": 1},
+                               session_id="s1", db_file_path="/db", project_uuid="u1", forced_backends={"L": "ogr"})
+    environment["project_layers"]["M"] = {}  # read again at each step: what changed meanwhile is seen
+    assert "M" in run.environment()["project_layers"]
+    outcome = []
+    assert run.launch({"task": {}}, outcome.append) is True
+    parameters, on_finished = passes.launched[0]
+    assert parameters["_skip_history"] is True and parameters["task"] == {}  # FILTERING's history is not written
+    assert on_finished == outcome.append
+
+
+@pytest.mark.parametrize("flag", ["_filtering_in_progress", "_plugin_busy"])
+def test_the_pass_never_starts_while_filtering_runs(passes, flag):
+    ctrl = passes.ctrl
+    setattr(passes.dock, flag, True)
+    ctrl.run("m1", "filter", confirmed=True)
+    assert not passes.made and not passes.launched
+    assert ctrl.tab("m1")._status.text() == "Wait for filtering to finish." and ctrl._feedback is None
+
+
+def test_the_pass_never_starts_while_a_task_of_filtering_is_active(passes, monkeypatch):
+    ctrl = passes.ctrl
+    task = types.SimpleNamespace(description=lambda: "Filtering data", cancel=Mock())
+    monkeypatch.setattr(controller_module, "QgsApplication", types.SimpleNamespace(
+        taskManager=lambda: types.SimpleNamespace(activeTasks=lambda: [task])))
+    ctrl.run("m1", "filter", confirmed=True)
+    assert not passes.made and ctrl.tab("m1")._status.text() == "Wait for filtering to finish."
+
+
+def test_the_next_step_starts_though_the_task_of_the_step_before_is_still_listed(passes, monkeypatch):
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    task = types.SimpleNamespace(description=lambda: "Filtering data")  # the pass's own, finishing
+    monkeypatch.setattr(controller_module, "QgsApplication", types.SimpleNamespace(
+        taskManager=lambda: types.SimpleNamespace(activeTasks=lambda: [task])))
+    assert passes.made[0].launch({"task": {}}, lambda outcome: None) is True and len(passes.launched) == 1
+
+
+def test_a_step_of_the_pass_is_refused_when_filtering_started_meanwhile(passes):
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.dock._filtering_in_progress = True
+    assert passes.made[0].launch({"task": {}}, lambda outcome: None) is False and not passes.launched
+
+
+def test_the_confirmation_counts_the_targets_of_the_active_spatial_rows(passes, monkeypatch):
+    ctrl = passes.ctrl
+    sizes = {"big": 200000, "small": 10, "off": 500000, "none": 500000}
+    monkeypatch.setattr(controller_module.store, "layer_of", lambda row: types.SimpleNamespace(
+        name=lambda: row["layer_id"], featureCount=lambda: sizes[row["layer_id"]]))
+
+    def row(name, **more):
+        return dict(dict(id="m1." + name, kind="spatial", on=True, chosen=["1"], expression="",
+                         targets=[dict(layer_id=name)]), **more)
+    rows = [row("big"), row("small"), row("off", on=False), row("none", chosen=[]),
+            dict(id="m1.r", kind="range", on=True, chosen=["1"], targets=[dict(layer_id="big")])]
+    assert ctrl._slow_targets(dict(rows=rows)) == ["big"]
+
+
+def test_a_filter_asked_again_after_the_confirmation_menu_starts_the_pass(passes, monkeypatch):
+    ctrl = passes.ctrl
+    asked = []
+    monkeypatch.setattr(ctrl, "_slow_targets", lambda module: ["Roads"])
+    monkeypatch.setattr(ctrl, "_confirm_filter", lambda module_id, names: asked.append(names))
+    ctrl.run("m1", "filter")
+    assert asked == [["Roads"]] and not passes.made
+    ctrl.run("m1", "filter", confirmed=True)
+    assert len(passes.made) == 1
 
 
 def test_bulk_values_menu_changes_check_states_once_and_keeps_null_and_typed_values():

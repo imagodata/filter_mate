@@ -1250,6 +1250,7 @@ class FilterEngineTask(QgsTask):
                     is_canceled_callback=self.isCanceled,
                     set_progress_callback=self.setProgress
                 )
+            self._discard_skipped_history()
 
             # Apply orchestration modules to task instance
             if result.success and hasattr(result, 'context'):
@@ -3144,6 +3145,15 @@ class FilterEngineTask(QgsTask):
         if ids:
             removed = discard_history_rows(self.db_file_path, self.project_uuid, ids)
             logger.info(f"Canceled task: {removed} of its {len(ids)} filter history row(s) deleted")
+
+    def _discard_skipped_history(self) -> None:
+        """run(): the history rows of a task that asks for none are deleted (2026-12-08).
+
+        A panel launches the native filter (FilterMateApp.run_native_filter) with ``_skip_history``: its steps are
+        the panel's own Undo, never those of FILTERING, whose Unfilter would walk back through them.
+        """
+        if self.task_parameters.get('_skip_history'):
+            self._discard_canceled_history()
 
     def _discard_refused_source_history(self) -> None:
         """finished() of a task whose source was refused: delete the history row run() inserted for it.

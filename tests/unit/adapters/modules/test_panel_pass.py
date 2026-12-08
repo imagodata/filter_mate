@@ -486,6 +486,43 @@ def test_cancel_puts_every_layer_back_once_the_task_is_over(env):
     assert len(done.reports) == 1
 
 
+def test_abort_ends_a_pass_waiting_for_its_task_and_puts_the_layers_back(env):
+    """The controller's teardown: the plugin unloads while a native task is under way and never reports."""
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    done = _run(env, _panel(env, _spatial(env, "Z", "B"), _spatial(env, "B", "Z")), project, engine)
+    assert done.run.running and env.runner._ACTIVE
+
+    done.run.abort()
+
+    assert len(done.reports) == 1 and done.reports[0].error == "Canceled."
+    assert not done.run.running and not env.runner._ACTIVE
+    assert (zones.subset, buildings.subset) == ("", USER)
+    assert project.cleared.slots == [] and project.readProject.slots == []
+    engine.finish()  # the task reports late: nothing more
+    assert len(done.reports) == 1 and len(engine.launched) == 1
+    done.run.abort()
+    assert len(done.reports) == 1
+
+
+def test_close_ends_a_pass_waiting_for_its_task_without_touching_the_layers(env):
+    """The controller's reload: the project changed, its layers are not put back into the next one."""
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    done = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine)
+    writes = (list(zones.writes), list(buildings.writes))
+
+    done.run.close()
+
+    assert len(done.reports) == 1 and done.reports[0].error == "Canceled."
+    assert not done.run.running and not env.runner._ACTIVE
+    assert (zones.writes, buildings.writes) == writes
+    done.run.close()
+    assert len(done.reports) == 1
+
+
 @pytest.mark.parametrize("status, error", [("canceled", "Canceled."),
                                            ("ignored", "The project layers changed during filtering.")])
 def test_a_task_canceled_or_ignored_puts_every_layer_back(env, status, error):
