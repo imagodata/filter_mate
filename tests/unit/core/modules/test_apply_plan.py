@@ -2,8 +2,7 @@
 import pytest
 
 from core.modules import kinds, model
-from core.modules.apply_plan import FieldStep, SpatialStep, plan, settings, status, steps
-from core.modules.cross import fingerprint
+from core.modules.apply_plan import FieldStep, SpatialStep, plan, settings, steps
 from core.modules.spatial import make_spatial
 
 pytestmark = pytest.mark.unit
@@ -42,15 +41,6 @@ def test_empty_cross_and_wide_open_range_add_nothing():
     row = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="L", field="n"), minimum=0, maximum=10)
     tab = dict(model.make_module([], "T"), rows=[row])
     assert plan(tab, repr, repr).layers == ()
-
-
-def test_status_is_derived_from_actual_layer_filters():
-    tab = model.make_module([], "T")
-    assert status(tab, {}) == "none"
-    tab["applied"] = {"L": dict(print=fingerprint("x"), conditions=[])}
-    assert status(tab, {"L": "x"}) == "applied"
-    assert status(tab, {"L": "y"}) == "changed"
-    assert status(tab, {}) == "changed"
 
 
 def test_criteria_stamp_ignores_titles_indicators_and_inactive_controls():

@@ -86,14 +86,6 @@ def plan(module, quote_field, quote_value):
                 tuple(spatial))
 
 
-def status(module, subsets):
-    applied = module.get("applied", {})
-    if not applied:
-        return "none"
-    return "applied" if all(layer_id in subsets and fingerprint(subsets[layer_id]) == state["print"]
-                            for layer_id, state in applied.items()) else "changed"
-
-
 _DISPLAY_ONLY = ("id", "title", "icon", "layer_name", "display", "on", "collapsed", "show_title")
 
 
