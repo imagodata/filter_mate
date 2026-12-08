@@ -17,7 +17,7 @@ import traceback
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsProperty, QgsRasterLayer, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QMenu, QProgressBar, QPushButton
+from qgis.PyQt.QtWidgets import QDialogButtonBox, QMenu, QProgressBar, QPushButton, QWidget
 from qgis.utils import iface
 import qgis.utils
 
@@ -166,33 +166,48 @@ def linked_panel_checks(dock, source):
                                                     and b.picker.getCheckedFeatureIds() == [source_key]))
     dock._fm_sections.open_section(first.host_id())
     controller.section_opened(first.host_id())
-    a.options._targets_menu.set_checked(0, False)
-    check("empty targets disable shared Filter", not first.is_valid() and not dock.pushButton_action_filter.isEnabled()
-          and controller.run(ids[0], "filter") is None)
-    target_item = next(a.options.targets.topLevelItem(n) for n in range(a.options.targets.topLevelItemCount())
-                       if a.options.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole) == targets[1].id())
+    check("at use time a spatial list offers no setting", a.findChild(QPushButton, "pushButton_cross_options") is None
+          and a.findChild(QWidget, "widget_cross_options") is None)
+    row_id = first.widgets()[0]["id"]
+    dialog = controller.edit_widget(ids[0], row_id)
+    require("the editor of a widget opens the session of its panel", dialog is not None
+            and editor.is_editing(first.host_id()), editor.editing_host)
+    save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
+    dialog._targets_menu.set_checked(0, False)
+    check("no target, no Save", not save.isEnabled())
+    target_item = next(dialog.targets.topLevelItem(n) for n in range(dialog.targets.topLevelItemCount())
+                       if dialog.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole) == targets[1].id())
     target_item.setCheckState(0, Qt.CheckState.Checked)
-    a.flush()
+    dialog._predicates_menu.set_checked(0, False)
+    check("no predicate, no Save", not save.isEnabled())
+    predicate = next(dialog.predicates.item(n) for n in range(dialog.predicates.count())
+                     if dialog.predicates.item(n).data(Qt.ItemDataRole.UserRole) == "Intersect")
+    predicate.setCheckState(Qt.CheckState.Checked)
+    dialog.submitted.emit()
+    editor.finish()
     check("target edits stay in their own panel", first.widgets()[0]["targets"][0]["layer_id"] == targets[1].id()
           and second.widgets()[0]["targets"][0]["layer_id"] == targets[0].id())
-    a.options._predicates_menu.set_checked(0, False)
-    check("empty predicates block execution", not first.is_valid() and controller.run(ids[0], "filter") is None)
-    predicate = next(a.options.predicates.item(n) for n in range(a.options.predicates.count())
-                     if a.options.predicates.item(n).data(Qt.ItemDataRole.UserRole) == "Intersect")
-    predicate.setCheckState(Qt.CheckState.Checked)
-    a.flush()
+    a = first.control(first.widgets()[0]["id"])
     result = controller.run(ids[0], "filter", confirmed=True)
     require("linked panel filters only its chosen target", result is not None and not result.error
             and targets[1].featureCount() == 1 and targets[0].featureCount() == 5, result)
-    a.options.buffer.setValue(1000)
-    a.flush()
+    dialog = controller.edit_widget(ids[0], row_id)
+    dialog.buffer.setValue(1000)
+    dialog.submitted.emit()
+    editor.finish()
+    a = first.control(first.widgets()[0]["id"])
     result = controller.run(ids[0], "filter", confirmed=True)
     require("buffer edit reaches spatial engine without changing the other panel", result is not None
             and not result.error and targets[1].featureCount() == 5 and second.widgets()[0]["buffer"] == 0, result)
+    dialog = controller.edit_widget(ids[0], row_id)
+    editor.finish()
+    check("the end of the session closes the editor of a widget", not dialog.isVisible())
     button, _, _, group = first._views[first.widgets()[0]["id"]]
     group.setChecked(False)
     check("group checkbox updates the rail and source state", not button.isChecked() and not a.isEnabled()
-          and not first.widgets()[0]["on"])
+          and not first.widgets()[0]["on"], (button.isChecked(), a.isEnabled(), first.widgets()[0]["on"],
+                                             group.isCheckable(), a is first.control(first.widgets()[0]["id"]),
+                                             editor.editing))
     button.click()
     check("rail checkbox updates the group and source state", group.isChecked() and a.isEnabled()
           and first.widgets()[0]["on"])
@@ -207,8 +222,7 @@ def linked_panel_checks(dock, source):
           and editor.toolbar.parentWidget() in (first, first.parentWidget())
           and editor.inspector.parentWidget() is first,
           (a.isEnabled(), b.isEnabled(), editor.toolbar.parentWidget(), editor.inspector.parentWidget()))
-    b.options.buffer.setValue(250)
-    b.flush()
+    controller.save(model.replaced_row(controller.modules(), dict(second.widgets()[0], buffer=250)))
     dock._fm_sections._on_dropped_in(second.host_id(), 0, "top")
     editor.abandon()
     check("discard keeps unrelated values and free panel moves", second.widgets()[0]["buffer"] == 250

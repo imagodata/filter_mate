@@ -34,6 +34,10 @@ class _Refused(Exception):
     """What a dialog asked cannot be done now, and the reason was already said: the dialog stays open."""
 
 
+def _edits_widget(editor):
+    return editor.objectName() == "dialog_module_widget_editor"
+
+
 class ModulesController(QObject):
     def __init__(self, dock, driver):
         super().__init__(dock)
@@ -176,6 +180,26 @@ class ModulesController(QObject):
         if callable(tips):
             tips(getattr(self._dock, MODULE_ACTIONS["undo"], None), getattr(self._dock, MODULE_ACTIONS["redo"], None))
         return True
+
+    def _editing(self, module_id):
+        """Whether the widgets of ``module_id`` may change: in the editing session of the panel, or with no
+        layout editor (a panel alone, in tests)."""
+        layout_editor = getattr(self._dock, "_fm_layout_editor", None)
+        return layout_editor is None or layout_editor.is_editing(model.section_key(module_id))
+
+    def close_widget_editors(self):
+        """Close the editors of widgets whose panel is no longer edited.
+
+        Called when the session ends and when it follows a row moved to another panel: a Save there would be
+        refused, and what was typed lost without a word.
+        """
+        for editor in list(self._editors):
+            try:
+                if _edits_widget(editor) and not self._editing(editor.property("fm_module_id") or ""):
+                    editor.close()
+            except RuntimeError:  # deleted with the dock
+                if editor in self._editors:
+                    self._editors.remove(editor)
 
     def _close_menus(self):
         for editor in list(self._editors):
@@ -344,7 +368,8 @@ class ModulesController(QObject):
         self._editors.append(editor)
 
         def accepted():
-            if self._closed or generation != self._generation or (module_id and self.tab(module_id) is not page):
+            if (self._closed or generation != self._generation or (module_id and self.tab(module_id) is not page)
+                    or (_edits_widget(editor) and not self._editing(module_id))):
                 editor.close()
                 return
             try:
@@ -401,11 +426,21 @@ class ModulesController(QObject):
         return self._edit(editor, create, source_id)
 
     def edit_widget(self, module_id, row_id="", kind=""):
-        """The editor of the widget ``row_id``, or of a new one (of ``kind`` when the panel offered one)."""
+        """The editor of the widget ``row_id``, or of a new one (of ``kind`` when the panel offered one).
+
+        The parameters of a widget change only in the editing session of its panel: asked from outside one (the
+        starters of an empty panel, the menu of its chip), the session opens first, and the editor is not shown
+        when it cannot. The session that ends closes the editors still open (``close_widget_editors``).
+        """
         self._flush_tabs()
-        row = model.find_row(self.modules(), row_id)[1] if row_id else None
+        row = model.find_row(self.modules(), row_id)[1] if row_id else None  # a row gone opens no session
+        layout_editor = getattr(self._dock, "_fm_layout_editor", None)
+        host = model.section_key(module_id)
+        if layout_editor is not None and not layout_editor.is_editing(host) and not layout_editor.begin_panel(host):
+            return None
         from ..dialogs.module_editor import WidgetEditor
         editor = WidgetEditor(row, self._dock, kind=kind)
+        editor.setProperty("fm_module_id", module_id)
         return self._edit(editor, lambda description: self.save_widget(module_id, description, row_id), module_id)
 
     def save_widget(self, module_id, description, row_id=""):

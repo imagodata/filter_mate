@@ -11793,6 +11793,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>Zonă tampon (m)</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>Filtrează și stratul sursă după entitățile alese</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>Predicate spațiale</translation>
@@ -11911,6 +11916,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>Titlu</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>Afișează numele deasupra widgetului</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>

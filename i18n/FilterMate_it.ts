@@ -11793,6 +11793,11 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <translation>Buffer (m)</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>Filtra anche il layer sorgente sugli elementi scelti</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>Predicati spaziali</translation>
@@ -11911,6 +11916,11 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>Titolo</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>Mostra il nome sopra il widget</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>

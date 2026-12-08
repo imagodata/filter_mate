@@ -11793,6 +11793,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>버퍼(m)</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>원본 레이어도 선택한 피처로 필터링</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>공간 조건</translation>
@@ -11911,6 +11916,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>제목</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>위젯 위에 이름 표시</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>

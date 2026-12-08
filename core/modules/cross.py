@@ -12,9 +12,10 @@ CROSS = "cross"
 MAX_CHOSEN, MAX_TARGETS = 200, 50
 
 
-def make_cross(entry, display="", key="", targets=(), predicates=("Intersect",), buffer=0.0, **_args):
+def make_cross(entry, display="", key="", targets=(), predicates=("Intersect",), buffer=0.0, filter_source=True,
+               **_args):
     row = dict(entry, display=display, key=key, targets=list(targets), predicates=list(predicates), buffer=buffer,
-               chosen=[])
+               filter_source=filter_source, chosen=[])
     result = clean_cross(row, entry)
     if result is None:
         raise WidgetError("A cross list needs a unique key, 1–50 other vector targets, valid predicates and buffer.")
@@ -25,6 +26,11 @@ def clean_cross(stored, base):
     key, display = stored.get("key"), stored.get("display", "")
     targets, predicates = stored.get("targets"), stored.get("predicates", ["Intersect"])
     buffer = stored.get("buffer", 0.0)
+    # The source is filtered on the chosen features too, unless the widget says not to (a row stored before
+    # 08/12/2026 has no word for it, and filters its source as the new ones).
+    filter_source = stored.get("filter_source", True)
+    if not isinstance(filter_source, bool):
+        return None
     if not isinstance(key, str) or not key or not isinstance(display, str) or len(display) > 1000:
         return None
     if not isinstance(targets, (list, tuple)) or not 1 <= len(targets) <= MAX_TARGETS:
@@ -62,7 +68,7 @@ def clean_cross(stored, base):
         if len(keys) == MAX_CHOSEN:
             break
     return dict(base, key=key, display=display, targets=clean_targets, predicates=list(dict.fromkeys(predicates)),
-                buffer=float(buffer), chosen=keys)
+                buffer=float(buffer), filter_source=filter_source, chosen=keys)
 
 
 def summary_cross(row, share_values):

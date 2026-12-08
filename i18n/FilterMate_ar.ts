@@ -11793,6 +11793,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>نطاق عازل (م)</translation>
     </message>
     <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="241"/>
+        <source>Also filter the source layer on the chosen features</source>
+        <translation>تصفية الطبقة المصدر أيضًا على المعالم المختارة</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="153"/>
         <source>Spatial predicates</source>
         <translation>العلاقات المكانية</translation>
@@ -11911,6 +11916,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="72"/>
         <source>Title</source>
         <translation>العنوان</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dialogs/module_editor.py" line="199"/>
+        <source>Show the name above the widget</source>
+        <translation>إظهار الاسم فوق الأداة</translation>
     </message>
     <message>
         <location filename="../ui/widgets/module_tab.py" line="43"/>

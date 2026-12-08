@@ -20,8 +20,26 @@ def test_plan_preserves_row_order_and_includes_previously_filtered_layers():
                applied={"old": dict(print="abc", conditions=[])})
     result = plan(tab, lambda s: '"' + s + '"', repr)
     assert result.cross == (cross,)
-    assert result.conditions == {"cables": ('"n" >= 4.0',)}
-    assert result.layers == ("cables", "old")
+    # The source of the spatial list keeps its chosen features (08/12/2026).
+    assert result.conditions == {"zones": ('"id" IN (7)',), "cables": ('"n" >= 4.0',)}
+    assert result.layers == ("cables", "zones", "old")
+
+
+def test_a_spatial_list_told_not_to_leaves_its_source_unfiltered():
+    tab = model.make_module([], "Zones")
+    cross = kinds.get("cross").make(dict(id="m1.w1", kind="cross", layer_id="zones"), key="id",
+                                     targets=[dict(layer_id="cables")], filter_source=False)
+    cross["chosen"] = [7, "a"]
+    assert plan(dict(tab, rows=[cross]), lambda s: '"' + s + '"', repr).conditions == {}
+    assert plan(dict(tab, rows=[dict(cross, filter_source=True)]), lambda s: '"' + s + '"', repr).conditions == {
+        "zones": ("\"id\" IN (7, 'a')",)}
+
+
+def test_a_spatial_list_stored_before_the_option_filters_its_source():
+    stored = dict(id="m1.w1", kind="cross", layer_id="zones", key="id", display="", targets=[dict(layer_id="c")],
+                  predicates=["Intersect"], buffer=0.0, chosen=[1])
+    assert kinds.get("cross").clean(stored, stored)["filter_source"] is True
+    assert kinds.get("cross").clean(dict(stored, filter_source="no"), stored) is None
 
 
 def test_empty_cross_and_wide_open_range_add_nothing():
@@ -62,3 +80,13 @@ def test_collapsing_a_group_and_switching_panel_style_change_no_effective_filter
     baseline = settings(tab)
     changed = dict(tab, layout="groups", rows=[dict(row, collapsed=True)])
     assert settings(changed) == baseline and plan(changed, repr, repr).cross[0]["chosen"] == [7]
+
+
+def test_showing_the_name_of_a_widget_is_display_only():
+    row = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="L", field="n"), minimum=0, maximum=10)
+    row["low"] = 4
+    tab = dict(model.make_module([], "T"), rows=[row])
+    assert settings(tab) == settings(dict(tab, rows=[dict(row, show_title=True)]))
+    kept = model.with_row([model.make_module([], "T")], "m1", dict(row, id="m1.w1", show_title=False))
+    assert kept[0]["rows"][0]["show_title"] is False
+    assert "show_title" not in model.with_row([model.make_module([], "T")], "m1", dict(row, id="m1.w1"))[0]["rows"][0]

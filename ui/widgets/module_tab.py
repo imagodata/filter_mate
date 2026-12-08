@@ -226,7 +226,8 @@ class ModuleTab(QWidget):
             margin = holder.fontMetrics().height() + 4
             holder.layout().setContentsMargins(8, margin, 8, 8) if grouped else holder.layout().setContentsMargins(0, 0, 0, 0)
             heading = holder.layout().itemAt(0).layout()
-            heading.itemAt(0).widget().setVisible(not grouped and bool(title))
+            # A row shows its name where its widget says to; a group is always titled.
+            heading.itemAt(0).widget().setVisible(not grouped and bool(title) and row.get("show_title", True))
             holder.blockSignals(False)
             available = self.layer_resolver is None or self.layer_resolver(row) is not None
             holder.setEnabled(available)

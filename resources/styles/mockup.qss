@@ -26,7 +26,6 @@
 #dockWidgetContents #widget_layout_row_inspector QPushButton,
 #dockWidgetContents #widget_module_row_tools QPushButton,
 #dockWidgetContents QPushButton#pushButton_module_configure,
-#dockWidgetContents QPushButton#pushButton_cross_options,
 #dockWidgetContents QPushButton#pushButton_cross_selection,
 #dockWidgetContents QPushButton#pushButton_module_add_widget,
 #dockWidgetContents #widget_module_starters QPushButton,

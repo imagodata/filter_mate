@@ -123,6 +123,7 @@ def test_runner(project, source, target):
     service.history.clear_source(model.history_key("m1"))
     result = runner.apply(tab)
     check("cross and range filter together", not result.error and target.featureCount() == 7)
+    check("the source keeps the chosen feature", areas.featureCount() == 1 and areas.id() in result.applied)
     check("applied criteria carry their own settings stamp", result.settings == settings(tab))
     tab["applied"] = result.applied
     no_spatial_row = model.without_row([tab], cross["id"])[0]
@@ -134,7 +135,8 @@ def test_runner(project, source, target):
     result = runner.apply(tab)
     tab["applied"] = result.applied
     check("one click is one history step", len(service.history.undo_stack(model.history_key("m1"))) == 1)
-    check("actual filter reported as applied", status(tab, {target.id(): target.subsetString()}) == "applied")
+    check("actual filter reported as applied", status(tab, {target.id(): target.subsetString(),
+                                                            areas.id(): areas.subsetString()}) == "applied")
     result = runner.undo("m1")
     check("undo restores all targets", not result.error and target.featureCount() == 1205)
     check("undo restores the empty criteria stamp", result.settings == settings(dict(tab, rows=[])))
