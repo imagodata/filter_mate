@@ -114,6 +114,9 @@ class ModulesController(QObject):
         self._active = active
         self._needs_select = self._needs_select or changed
         self.update_actions()
+        layout_editor = getattr(self._dock, "_fm_layout_editor", None)
+        if changed and layout_editor is not None:
+            layout_editor.section_opened()
         if not self._syncing_actions:
             self._action_timer.start()
 

@@ -539,7 +539,25 @@ class LayoutEditor(QObject):
         return getattr(self.dock._fm_sections, "_source_row", None) is not None
 
     def positions(self):
-        return panel_layout.placements(self._state, self.owners())
+        """Where each row is shown: as the layout says, but a row lent to a section turned off goes home.
+
+        FILTERING or EXPORTING turned off hid the row of a panel placed there, and it still filtered with its
+        panel (M2). Its place stays in the layout, for the day the section comes back.
+        """
+        owners = self.owners()
+        state = self._state
+        hidden = [key for key in ("filtering", "exporting") if key in self.hosts and not self._section_shown(key)]
+        if hidden:
+            rows = dict(state.get("rows", {}))
+            for key in hidden:
+                if key in rows:
+                    rows[key] = [name for name in rows[key] if name in owners.get(key, ())]
+            state = dict(state, rows=rows)
+        return panel_layout.placements(state, owners)
+
+    def _section_shown(self, key):
+        shown = getattr(self.dock._fm_sections, "section_shown", None)
+        return shown(key) is not False if callable(shown) else True
 
     def host_of(self, row_id):
         return next((key for key, names in self.positions().items() if row_id in names), None)
@@ -650,9 +668,61 @@ class LayoutEditor(QObject):
         if gone:
             for names in state["rows"].values():
                 names[:] = [name for name in names if name not in gone]
-        if self._modules_data() != self._last_modules:
-            self._record(state)
+        now = self._modules_data()
+        if now != self._last_modules:
+            if self.editing and self._carry_live_changes(now):
+                self._state = panel_layout.clean(state)
+                self._last_modules = now
+                self._write()
+                self._buttons()
+            else:
+                self._record(state)
         self._apply()
+
+    def _carry_live_changes(self, now):
+        """Take what panels not edited changed into every snapshot of the session; False when one is edited.
+
+        A live panel (never edited, or one the session left when a row went elsewhere) is not the session's:
+        a value set there made an Undo step that put nothing back (M4), and Discard took it back with the start
+        of the session (M1). Each row it changed is taken as it is now; what the session did to that panel
+        before it left (a widget removed, say) stays for Discard. A panel added or removed is left to a step.
+        """
+        before = {module["id"]: module for module in self._last_modules}
+        after = {module["id"]: module for module in now}
+        if set(before) != set(after):
+            return False
+        changed = [key for key in after if after[key] != before[key]]
+        if not changed or any(self.is_editing("module_" + key) for key in changed):
+            return False
+        gone = {row["id"] for key in changed for row in before[key].get("rows", ())} - {
+            row["id"] for key in changed for row in after[key].get("rows", ())}
+        for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
+            if snapshot is None:
+                continue
+            snapshot["modules"] = [self._carried(module, before[module["id"]], after[module["id"]])
+                                   if module["id"] in changed else module for module in snapshot["modules"]]
+            for names in snapshot["layout"]["rows"].values():
+                names[:] = [name for name in names if name not in gone]
+        return True
+
+    @staticmethod
+    def _carried(module, before, now):
+        """``module`` as a snapshot holds it, with what changed from ``before`` to ``now`` taken in."""
+        out = copy.deepcopy(module)
+        for key in (set(before) | set(now)) - {"rows"}:
+            if before.get(key) != now.get(key):
+                if key in now:
+                    out[key] = copy.deepcopy(now[key])
+                else:
+                    out.pop(key, None)
+        old = {row["id"]: row for row in before.get("rows", ())}
+        new = {row["id"]: row for row in now.get("rows", ())}
+        rows = [copy.deepcopy(new[row["id"]]) if row["id"] in new and old.get(row["id"]) != new[row["id"]] else row
+                for row in out.get("rows", ()) if not (row["id"] in old and row["id"] not in new)]
+        held = {row["id"] for row in rows}
+        rows += [copy.deepcopy(row) for row in now.get("rows", ()) if row["id"] not in old and row["id"] not in held]
+        out["rows"] = rows
+        return out
 
     def _without_gone_rows(self, snapshot):
         """The layout of ``snapshot`` without the place of what was removed since it was taken.
@@ -940,6 +1010,7 @@ class LayoutEditor(QObject):
         self._last_modules = self._modules_data()
         self._baseline = self._snapshot()
         self._edited_hosts = {self.editing_host} if self.editing_host is not None else set()
+        self._selected = None  # the row of the last session, maybe of another panel, is not this one's (M9)
         self.toggle.setToolTip(tr("Edit panel layout"))
         self.history.begin(self._baseline)
         self.session += 1
@@ -1003,6 +1074,15 @@ class LayoutEditor(QObject):
 
     def is_editing(self, host):
         return self.editing and (self.editing_host is None or self.editing_host == host)
+
+    def section_opened(self):
+        """Another panel came into view during a session: freeze the actions of the one open now.
+
+        The actions held back are those of the panel open at the last freeze: in the session of m1, FILTERING
+        opened kept its Filter greyed, and m1 opened again under a session of FILTERING got it back (M5).
+        """
+        if self.editing and not self.closed and not self.restoring:
+            self._freeze()
 
     def blocks_action(self, command):
         from ..layout.action_context import active_module_id
