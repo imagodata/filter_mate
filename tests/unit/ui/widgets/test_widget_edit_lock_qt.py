@@ -73,6 +73,30 @@ def test_a_row_moved_to_another_panel_closes_the_editor_of_the_panel_left(layout
     assert not dialog.isVisible()
 
 
+def test_a_widget_placed_in_filtering_is_edited_in_the_session_of_filtering(layout_editor, widget_dialogs):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin() and editor.move_row("m1.w1", "filtering", 0) and editor.finish()
+    assert editor.begin_panel("filtering")
+    dialog = ctrl.edit_widget("m1", "m1.w1")
+    assert dialog is not None
+    dialog.show()
+    assert editor.is_editing("filtering") and not editor.is_editing("module_m1")  # the session of FILTERING goes on
+    saved = []
+    ctrl.save_widget = lambda *args, **more: saved.append(args)
+    dialog.submitted.emit()
+    assert len(saved) == 1  # its Save is not refused
+    editor.finish()
+    assert not dialog.isVisible()
+
+
+def test_a_widget_placed_in_filtering_opens_the_session_of_filtering(layout_editor, widget_dialogs):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin() and editor.move_row("m1.w1", "filtering", 0) and editor.finish()
+    dialog = ctrl.edit_widget("m1", "m1.w1")
+    assert dialog is not None and editor.is_editing("filtering") and editor.editing_host == "filtering"
+    dialog.close()
+
+
 def shown_form(widget_dialogs, monkeypatch, room):
     monkeypatch.setattr(widget_dialogs.WidgetEditor, "_room", lambda self: room)
     form = widget_dialogs.WidgetEditor(project=widget_dialogs.QgsProject.instance(), kind="cross")
