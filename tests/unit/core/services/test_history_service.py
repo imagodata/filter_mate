@@ -1019,3 +1019,56 @@ class TestUndoRedoLayer:
         restored.deserialize(h.serialize())
 
         assert not restored.peek_undo().ran_from("B") and restored.peek_redo().ran_from("A")
+
+
+class TestUndoRedoLayers:
+    """Audit of 2026-12-08 (H17): an Undo / Redo of several layers that leaves some of them (changed since, filter
+    refused) moves the part of the layers it restored, in one entry; the layers left keep their step."""
+
+    def test_the_part_of_two_layers_leaves_the_third_in_its_place(self):
+        h = HistoryService()
+        original = _global_state(h)
+
+        part = h.undo_layers(["A", "C"])
+
+        assert h.get_redo_stack() == [part]
+        assert part.layer_ids == ("A", "C") and part.ran_from("A")
+        assert {lid: part.expression_for(lid) for lid in part.layer_ids} == {"A": "a = 1", "C": "c = 1"}
+        assert dict(part.previous_filters) == {"A": "a0", "C": "c0"} and part.entry_id == original.entry_id
+        rest = h.peek_undo()
+        assert h.undo_count == 1 and rest.layer_ids == ("B",) and rest.expression_for("B") == "b = 1"
+        assert rest.previous_filters == (("B", "b0"),) and not rest.ran_from("B")
+
+    def test_every_layer_moves_the_entry_whole(self):
+        h = HistoryService()
+        entry = _global_state(h)
+
+        assert h.undo_layers(["C", "A", "B"]) is entry
+        assert h.can_undo is False and h.peek_redo() is entry
+        assert h.redo_layers(["A", "B", "C"]) is entry
+        assert h.peek_undo() is entry and h.can_redo is False
+
+    def test_the_redo_of_the_targets_leaves_the_source_to_redo(self):
+        h = HistoryService()
+        _global_state(h)
+        h.undo()
+
+        part = h.redo_layers(["B", "C"])
+
+        assert h.peek_undo() is part and part.layer_ids == ("B", "C") and not part.ran_from("B")
+        assert part.expression_for("B") == "b = 1" and part.expression_for("C") == "c = 1"
+        rest = h.peek_redo()
+        assert rest.layer_ids == ("A",) and rest.expression == "a = 1" and rest.ran_from("A")
+
+    def test_a_layer_outside_the_entry_changes_nothing(self):
+        callback = MagicMock()
+        h = HistoryService(on_change=callback)
+        _global_state(h)
+        callback.reset_mock()
+        undo = h.get_undo_stack()
+
+        assert h.undo_layers(["A", "Z"]) is None
+        assert h.undo_layers([]) is None
+        assert h.redo_layers(["A"]) is None
+        assert h.get_undo_stack() == undo and h.can_redo is False
+        callback.assert_not_called()
