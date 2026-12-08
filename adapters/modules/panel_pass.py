@@ -37,6 +37,16 @@ REFUSALS = {REFUSED_WEB_SERVICE: WEB_SERVICE_SOURCE,
             REFUSED_KEEPS_NOTHING: "The selection of '{0}' keeps no feature: nothing was filtered."}
 
 
+def _held(parts, text):
+    """The conditions of ``parts`` that the filter ``text`` still holds, each as many times as it holds it."""
+    left, kept = conjuncts(text), []
+    for part in parts:
+        if part in left:
+            left.remove(part)
+            kept.append(part)
+    return kept
+
+
 def _prepared(module, project, report):
     """The panel with the layers of its active widgets found in the project; those gone are named in ``report``.
 
@@ -266,6 +276,11 @@ class PanelPass:
             for key in targets:
                 self._layer(key)
             self._spatial.update(targets)
+            for key in targets + ([source.id()] if row.get("filter_source", True) else []):
+                # The combination « — » replaces the filter of a layer, the conditions the pass wrote there before
+                # with it: the panel records only those the layer still holds.
+                if key in self._conditions:
+                    self._conditions[key] = _held(self._conditions[key], agent_widgets.filter_of(self._layers[key]))
             if row.get("filter_source", True):
                 self._spatial.add(source.id())
             else:  # the source keeps the subset it had before the step

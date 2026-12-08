@@ -93,6 +93,7 @@ class Engine:
     def __init__(self, project, sync=True):
         self.project, self.sync = project, sync
         self.launched, self.pending, self.statuses, self.accept = [], [], [], True
+        self.replace = False  # the combination « — »: each target takes the filter of the step alone
 
     def __call__(self, parameters, on_finished):
         if not self.accept:
@@ -110,7 +111,8 @@ class Engine:
         if status == "completed":
             _and(source, parameters["task"]["expression"])
             for info in parameters["task"]["layers"]:
-                _and(self.project.mapLayer(info["layer_id"]), f"\"near\" = '{source.id()}'")
+                target, condition = self.project.mapLayer(info["layer_id"]), f"\"near\" = '{source.id()}'"
+                target.setSubsetString(condition) if self.replace else _and(target, condition)
         on_finished({"status": status, "source_layer_id": source.id(), "feature_count": None, "refused": [],
                      "task_parameters": parameters})
 
@@ -260,6 +262,24 @@ def test_steps_run_in_order_one_task_at_a_time(env):
     assert set(done.reports[0].applied) == {"Z", "B", "C"}
     assert done.reports[0].applied["C"]["spatial"] is True and done.reports[0].applied["C"]["base"] == ""
     assert not env.runner._ACTIVE
+
+
+@pytest.mark.parametrize("replace, recorded", [(True, []), (False, ['"pop" >= 1.0', '"pop" <= 5.0'])])
+def test_a_target_records_the_conditions_it_still_holds_after_a_spatial_step(env, replace, recorded):
+    """A range on B, then a spatial filter of B: with « — » the engine replaces the filter of B, the range with it,
+    and the panel records on B none of its conditions; with AND B holds both, and the range is recorded."""
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.replace = replace
+    tab = _panel(env, _range(env, 1, 5, layer="B"), _spatial(env, "Z", "B"))
+
+    done = _run(env, tab, project, engine)
+
+    assert not done.reports[0].error
+    entry = done.reports[0].applied["B"]
+    assert entry["spatial"] is True and entry["conditions"] == recorded
+    assert (buildings.subset == "\"near\" = 'Z'") is replace
 
 
 def test_relaunching_starts_from_the_state_before_the_panel(env):
