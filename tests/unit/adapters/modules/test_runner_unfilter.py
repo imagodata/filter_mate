@@ -67,8 +67,14 @@ def runner(monkeypatch):
     for real in ("core.modules.model", "core.modules.apply_plan", "core.modules.cross", "core.modules.pass_state",
                  "core.agent.widgets"):
         monkeypatch.setitem(sys.modules, f"{name}.{real}", importlib.import_module(real))
-    widgets = types.SimpleNamespace(filter_of=lambda layer: layer.subsetString() or "", _WRITTEN={},
-                                    quote_field=str, quote_value=str)
+    written = {}
+
+    def filter_of(layer):  # as adapters.agent.agent_widgets.filter_of
+        held = layer.subsetString() or ""
+        asked, answered = written.get(layer.id(), ("", None))
+        return asked if held == answered and asked else held
+
+    widgets = types.SimpleNamespace(filter_of=filter_of, _WRITTEN=written, quote_field=str, quote_value=str)
     operations = types.SimpleNamespace(busy_reason=lambda: "")
     stubs = {".adapters.agent.agent_widgets": widgets, ".adapters.public_api.operations": operations,
              ".adapters.qgis.coverage_layers.snapshots": types.SimpleNamespace(
@@ -162,4 +168,13 @@ def test_a_pass_after_5_1_5_works_out_the_base_of_an_entry_without_one(runner, p
     printed = f'({USER}) AND ("pop" >= 5)'
     layer = FakeLayer("L", printed)
     stored = {"L": {"print": fingerprint(printed), "conditions": ['"pop" >= 5']}}
+    assert pass_of(module_with(stored), layer).applied["L"]["base"] == USER
+
+
+def test_a_pass_after_5_1_5_reads_the_entry_in_the_words_of_the_widgets(runner, pass_of):
+    rewritten = '("a"=1) AND ("pop">=5)'  # the provider answered with its own spelling
+    layer = FakeLayer("L", rewritten)
+    sys.modules["fm_runner_unfilter_test.adapters.agent"].agent_widgets._WRITTEN["L"] = (
+        f'({USER}) AND ("pop" >= 5)', rewritten)
+    stored = {"L": {"print": fingerprint(rewritten), "conditions": ['"pop" >= 5']}}
     assert pass_of(module_with(stored), layer).applied["L"]["base"] == USER

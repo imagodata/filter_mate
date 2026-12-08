@@ -108,6 +108,7 @@ def apply(module, project=None, feedback=None):
             layer.name() for layer in layers.values() if layer.isEditable())
         return report
     before = {key: _snapshot(layer) for key, layer in layers.items()}
+    words = {key: agent_widgets.filter_of(layer) for key, layer in layers.items()}  # as the widgets wrote them
     closed = []
 
     def reset(*_args):
@@ -157,7 +158,7 @@ def apply(module, project=None, feedback=None):
             _write(layer, recomposed(current, () if key in cross_targets else old.get("conditions", ()), conditions))
             if conditions or key in cross_targets:
                 applied[key] = dict(print=fingerprint(layer.subsetString() or ""), conditions=list(conditions),
-                                    base=starting_subset(before[key].subset, old or None)[0])
+                                    base=starting_subset(before[key].subset, old or None, words[key])[0])
                 if key in cross_targets:
                     applied[key]["spatial"] = True
         _record(module, before, layers, applied, report)
