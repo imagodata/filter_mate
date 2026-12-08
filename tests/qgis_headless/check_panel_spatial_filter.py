@@ -1,0 +1,1275 @@
+# -*- coding: utf-8 -*-
+"""The spatial filter of a panel in a real QGIS with its GUI (Xvfb): it filters as FILTERING, and leaves FILTERING
+alone (design of the composite panels, PR 3; same harness as check_native_entry.py).
+
+    docker run --init --rm -m 3g -v "$PWD:/src:ro" qgis/qgis:ltr bash -c \\
+        'dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" qgis --nologo --noversioncheck --lang en \\
+         --profiles-path /tmp/profiles --code /src/tests/qgis_headless/check_panel_spatial_filter.py'
+
+``FM_ONLY=editor`` runs the height of the editor alone (run it with a screen of 1366x768); with ``FM_PG`` (as
+``check_bbox_predicate.py``) the steps of the stores run on PostGIS too.
+
+Per store (GeoPackage, SpatiaLite, PostGIS when given), three layers: POP (two squares), MRO (small squares in
+them), BAT (the targets of check_native_entry.py and buildings in the MRO):
+
+1. A pass with two targets (the engine's parallel workers) writes no row of FILTERING's history, FILTERING's Undo
+   then does nothing to the panel's layers, and FILTERING's Filter, Unfilter and Reset wait while a pass runs.
+2. Parity: the west square, Intersect and a buffer of 200 m through FILTERING (the dock) then through a panel: the
+   same features on the source and the targets; FILTERING's widgets and PROJECT_LAYERS unchanged.
+3. A field condition on BAT then a spatial filter of BAT: with the combination « — » the spatial filter replaces
+   the filter of BAT, and the panel records only what BAT holds; with AND both stay.
+4. Cascade POP then MRO: MRO's list proposes the MRO of the chosen POP only, and another can be chosen after
+   Filtrer; Undo, Redo and Unfilter put every layer back.
+5. A failing step (a target made editable during the pass): every layer back, no Undo step.
+6. A FILTERING filter on BAT before the panel, the project saved and reopened: Unfilter puts it back; a layer
+   changed since is left as is, and said.
+7. A 5.1.5 project with a ``cross`` panel opens converted and filters the features the spatial list chose.
+
+On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
+the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
+after a pass, the agent's panel, what the runner checks of check_modules_workflow.py became (one step of Undo, a
+removed row, a canceled pass, a missing source, an editing target, rows turned off, a project changed during a
+pass), and the height of the editor of a spatial filter on its screen.
+
+Prints one PASS / FAIL / SKIP / INFO line per check; QGIS exits with 1 when one failed.
+"""
+import copy
+import faulthandler
+import importlib
+import inspect
+import json
+import logging
+import os
+import shutil
+import sqlite3
+import sys
+import tempfile
+import time
+import traceback
+
+from qgis.core import (
+    Qgis, QgsApplication, QgsDataSourceUri, QgsFeature, QgsGeometry, QgsProject, QgsRectangle, QgsVectorFileWriter,
+    QgsVectorLayer,
+)
+from qgis.PyQt.QtCore import QPoint, QSettings, Qt, QTimer
+from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMessageBox, QToolButton
+from qgis.utils import iface
+import qgis.utils
+
+faulthandler.enable(all_threads=True)
+logging.raiseExceptions = False
+REPO = os.environ.get('FM_REPO') or (os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+                                     if '__file__' in globals() else '/src')
+PACKAGE = 'filter_mate'
+EXCLUDED = ('.git', '.github', '.claude', '.serena', '_bmad', '_bmad-output', 'dist', 'build', 'scripts',
+            'knowledge', 'website', 'tests', 'docs', 'logs', '__pycache__', '*.pyc', 'test_*.py')
+PG = os.environ.get('FM_PG', '')
+ONLY = os.environ.get('FM_ONLY', '')
+STEP_TIMEOUT = float(os.environ.get('FM_STEP_TIMEOUT', '90'))
+STATE = {'results': [], 'errors': [], 'started': time.time(), 'stores': {}, 'modals': []}
+project = QgsProject.instance()
+
+X0, Y0, UNIT = 700000.0, 6600000.0, 100.0
+BUFFER = 2 * UNIT
+POP = {'west': [(0, 0), (1, 0), (1, 1), (0, 1)], 'east': [(10, 0), (11, 0), (11, 1), (10, 1)]}
+MRO = {'mro_w1': [(0.1, 0.1), (0.4, 0.1), (0.4, 0.4), (0.1, 0.4)],
+       'mro_w2': [(0.6, 0.6), (0.9, 0.6), (0.9, 0.9), (0.6, 0.9)],
+       'mro_e1': [(10.2, 0.2), (10.5, 0.2), (10.5, 0.5), (10.2, 0.5)]}
+BAT = {'triangle': [(0.8, 2), (2, 2), (2, 0.8)],
+       'touching_square': [(1, 0), (2, 0), (2, 1), (1, 1)],
+       'between': [(5, 0), (6, 0), (6, 1), (5, 1)],
+       'near_square': [(2.6, -1.9), (2.9, -1.9), (2.9, -1.6), (2.6, -1.6)],
+       'bat_w1': [(0.15, 0.15), (0.3, 0.15), (0.3, 0.3), (0.15, 0.3)],
+       'bat_w2': [(0.65, 0.65), (0.8, 0.65), (0.8, 0.8), (0.65, 0.8)],
+       'bat_e1': [(10.25, 0.25), (10.4, 0.25), (10.4, 0.4), (10.25, 0.4)]}
+SHAPES = {'pop': POP, 'mro': MRO, 'bat': BAT}
+WEST_ONLY = "\"name\" IN ('west')"
+EAST_ONLY = "\"name\" IN ('east')"
+
+
+def _show_exception(type_, value, tb, msg=None, messagebar=False, level=None):
+    """qgis.utils.showException opens a modal dialog that would block the run: record and print instead."""
+    text = ''.join(traceback.format_exception(type_, value, tb)).strip()
+    STATE['errors'].append(f"{msg or ''} {text.splitlines()[-1] if text else value}".strip())
+    print(f"   [Python exception] {msg or ''}\n{text}", flush=True)
+
+
+qgis.utils.showException = _show_exception
+QTimer.singleShot(25 * 60 * 1000, lambda: (print('FAIL   watchdog: not finished in 25 minutes', flush=True),
+                                           os._exit(2)))
+
+
+def _on_log(message, tag, level):
+    if tag == 'Python error' or (tag == 'FilterMate' and level == Qgis.MessageLevel.Critical):
+        STATE['errors'].append(f"[{tag}] {message[:300]}")
+
+
+QgsApplication.messageLog().messageReceived.connect(_on_log)
+
+
+def _answer_modals():
+    """A modal box would block the run: note its text and answer Cancel (or No). The dialog of layers in edit mode
+    that run_native_filter shows is one of them."""
+    box = QApplication.activeModalWidget()
+    if not isinstance(box, QMessageBox) or getattr(box, '_fm_seen', False):
+        return
+    box._fm_seen = True
+    STATE['modals'].append(box.text())
+    print(f"   [modal answered Cancel] {box.text()[:160]!r}", flush=True)
+    roles = {box.buttonRole(button): button for button in box.buttons()}
+    button = next((roles[role] for role in (QMessageBox.ButtonRole.RejectRole, QMessageBox.ButtonRole.NoRole)
+                   if role in roles), None)
+    (button.click if button is not None else box.reject)()
+
+
+MODALS = QTimer()
+MODALS.setInterval(100)
+MODALS.timeout.connect(_answer_modals)
+MODALS.start()
+
+
+def check(name, condition, detail=''):
+    STATE['results'].append(bool(condition))
+    print(f"{'PASS' if condition else 'FAIL'}   {name}" + (f"  -- {str(detail)[:600]}" if not condition else ''),
+          flush=True)
+    return bool(condition)
+
+
+def info(text):
+    print(f"INFO   {text}", flush=True)
+
+
+def app():
+    return qgis.utils.plugins[PACKAGE].app
+
+
+def dock():
+    return app().dockwidget
+
+
+def controller():
+    return dock()._fm_modules
+
+
+def module(name):
+    return importlib.import_module(f'{PACKAGE}.{name}')
+
+
+def runner():
+    return module('adapters.modules.runner')
+
+
+def layer(name):
+    found = project.mapLayersByName(name)
+    return found[0] if found else None
+
+
+def names(name):
+    return {feature['name'] for feature in layer(name).getFeatures()}
+
+
+def subsets(*layer_names):
+    return {name: layer(name).subsetString() for name in layer_names}
+
+
+def tasks_idle():
+    try:
+        own = set(app().tasks_descriptions.values())
+    except Exception:
+        own = set()
+    return not [task for task in QgsApplication.taskManager().activeTasks()
+                if task.description().startswith('FilterMate') or task.description() in own]
+
+
+def settled(seconds=2.5, condition=lambda: True):
+    """Condition: no task of FilterMate for ``seconds``, and ``condition``."""
+    state = {'since': None}
+
+    def done():
+        if not tasks_idle():
+            state['since'] = None
+            return False
+        state['since'] = state['since'] or time.time()
+        return time.time() - state['since'] > seconds and condition()
+    return done
+
+
+def later(seconds):
+    """Condition: ``seconds`` have passed (Qt runs meanwhile: late reports of a picker, timers)."""
+    end = time.time() + seconds
+    return lambda: time.time() > end
+
+
+# --- the layers ------------------------------------------------------------------------------------------------
+
+def polygon(points):
+    ring = ', '.join(f"{X0 + x * UNIT:.1f} {Y0 + y * UNIT:.1f}" for x, y in points + points[:1])
+    return f"POLYGON(({ring}))"
+
+
+def memory(shapes, name='m', key=False):
+    made = QgsVectorLayer('Polygon?crs=EPSG:2154&field=name:string&field=n:integer'
+                          + ('&field=id:integer' if key else ''), name, 'memory')
+    features = []
+    for number, (shape, points) in enumerate(shapes.items(), 1):
+        feature = QgsFeature(made.fields())
+        feature.setGeometry(QgsGeometry.fromWkt(polygon(points)))
+        feature.setAttributes([shape, number] + ([number] if key else []))
+        features.append(feature)
+    made.dataProvider().addFeatures(features)
+    made.updateExtents()
+    return made
+
+
+def geopackage_store(work):
+    layers = []
+    for kind in ('pop', 'mro', 'bat'):
+        name = f'{kind}_gpkg'
+        path = os.path.join(work, name + '.gpkg')
+        options = QgsVectorFileWriter.SaveVectorOptions()
+        options.driverName = 'GPKG'
+        options.layerName = name
+        QgsVectorFileWriter.writeAsVectorFormatV3(memory(SHAPES[kind]), path, project.transformContext(), options)
+        layers.append(QgsVectorLayer(f"{path}|layername={name}", name, 'ogr'))
+    return layers
+
+
+def spatialite_store(work):
+    """A native SpatiaLite database (provider ``spatialite``); None when mod_spatialite cannot be loaded."""
+    path = os.path.join(work, 'panel.sqlite')
+    conn = sqlite3.connect(path)
+    conn.enable_load_extension(True)
+    try:
+        conn.load_extension('mod_spatialite')
+    except sqlite3.Error:
+        try:
+            conn.load_extension('mod_spatialite.so')
+        except sqlite3.Error:
+            conn.close()
+            return None
+    conn.execute('SELECT InitSpatialMetadata(1)')
+    for kind in ('pop', 'mro', 'bat'):
+        table = f'{kind}_sqlite'
+        conn.execute(f'CREATE TABLE {table} (pk INTEGER PRIMARY KEY, name TEXT, n INTEGER)')
+        conn.execute(f"SELECT AddGeometryColumn('{table}', 'geom', 2154, 'POLYGON', 'XY')")
+        conn.executemany(f'INSERT INTO {table} (name, n, geom) VALUES (?, ?, GeomFromText(?, 2154))',
+                         [(name, number, polygon(points))
+                          for number, (name, points) in enumerate(SHAPES[kind].items(), 1)])
+        conn.execute(f"SELECT CreateSpatialIndex('{table}', 'geom')")
+    conn.commit()
+    conn.close()
+    return [QgsVectorLayer(f"dbname='{path}' table=\"{kind}_sqlite\" (geom)", f'{kind}_sqlite', 'spatialite')
+            for kind in ('pop', 'mro', 'bat')]
+
+
+def sql(query):
+    import psycopg2
+    conn = psycopg2.connect(PG)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def postgis_store():
+    sql('CREATE EXTENSION IF NOT EXISTS postgis')
+    sql('DROP SCHEMA IF EXISTS filter_mate_temp CASCADE')
+    layers = []
+    for kind in ('pop', 'mro', 'bat'):
+        table = f'{kind}_pg'
+        sql(f'DROP TABLE IF EXISTS public.{table} CASCADE')
+        sql(f'CREATE TABLE public.{table} (id serial PRIMARY KEY, name text, n integer, geom geometry(Polygon, 2154))')
+        rows = ', '.join(f"('{name}', {number}, ST_GeomFromText('{polygon(points)}', 2154))"
+                         for number, (name, points) in enumerate(SHAPES[kind].items(), 1))
+        sql(f'INSERT INTO public.{table} (name, n, geom) VALUES {rows}')
+        sql(f'CREATE INDEX ON public.{table} USING GIST (geom); ANALYZE public.{table}')
+        uri = QgsDataSourceUri(PG)
+        uri.setDataSource('public', table, 'geom', '', 'id')
+        layers.append(QgsVectorLayer(uri.uri(False), table, 'postgres'))
+    return layers
+
+
+def touching(chosen, of, kind, buffer=0.0):
+    """The names of ``kind``'s shapes that intersect the shapes ``chosen`` of ``of`` (buffered): what a spatial
+    filter with Intersect keeps."""
+    zone = QgsGeometry.unaryUnion([QgsGeometry.fromWkt(polygon(SHAPES[of][name])) for name in chosen])
+    if buffer:
+        zone = zone.buffer(buffer, 5)
+    return {name for name, points in SHAPES[kind].items() if QgsGeometry.fromWkt(polygon(points)).intersects(zone)}
+
+
+# --- the panels -------------------------------------------------------------------------------------------------
+
+def key_of(name, shape):
+    """The key a panel keeps for the feature ``shape`` of the layer ``name`` (its key field, as rows.create_row
+    chooses it)."""
+    vector = layer(name)
+    key = module('adapters.qgis.source_capability_probe').stable_key_for_layer(vector).name
+    feature = next(vector.getFeatures(f"\"name\" = '{shape}'"))
+    return feature[key]
+
+
+def spatial(source, targets, chosen=(), mode='multiple_selection', expression='name', **settings):
+    """The description of a spatial row for ``panel``: ``chosen`` are names of features of ``source``."""
+    return ('spatial', source, dict(mode=mode, expression=expression, targets=[layer(t).id() for t in targets],
+                                    settings=dict(geometric_predicates=['Intersect'], **settings)),
+            dict(chosen=[key_of(source, shape) for shape in chosen]))
+
+
+def panel(title, specs):
+    """A panel of the rows ``specs`` (kind, layer name, arguments of rows.create_row, values set after), saved and
+    shown; its id."""
+    rows, model = module('adapters.modules.rows'), module('core.modules.model')
+    modules = controller().modules()
+    made = model.make_module(modules, title)
+    modules = model.with_module(modules, made)
+    for kind, layer_name, arguments, values in specs:
+        row = rows.create_row(modules, made['id'], kind, layer=layer(layer_name).id(), **arguments)
+        modules = model.with_row(modules, made['id'], dict(row, **values))
+    controller().save(modules)
+    dock()._fm_sections.open_section(model.section_key(made['id']))
+    return made['id']
+
+
+def stored(module_id):
+    return next((item for item in controller().modules() if item['id'] == module_id), None)
+
+
+def row_of(module_id, number=0):
+    return stored(module_id)['rows'][number]
+
+
+def control_of(module_id, number=0):
+    tab = controller().tab(module_id)
+    return tab.control(tab.widgets()[number]['id'])
+
+
+def status(module_id):
+    return controller().tab(module_id)._status.text()
+
+
+def over():
+    c = controller()
+    return c._pass is None and c._feedback is None and not runner().pass_running()
+
+
+def run(module_id, command):
+    """Filtrer (asynchronous: the pass ends on its native tasks), Unfilter, Undo or Redo of a panel."""
+    return controller().run(module_id, command, confirmed=True)
+
+
+def remove(module_id):
+    """The panel goes, its filter with it."""
+    if stored(module_id) is not None:
+        controller().delete(module_id)
+
+
+def undo_steps(module_id):
+    history = module('core.services.cross_filter_service').get_cross_filter_service().history
+    return len(history.undo_stack(module('core.modules.model').history_key(module_id)))
+
+
+def history_rows(layer_names):
+    """The rows of FILTERING's history (fm_subset_history of the FilterMate database) for these layers."""
+    path, uuid = app().db_file_path, app().project_uuid
+    ids = [layer(name).id() for name in layer_names]
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute(f"SELECT COUNT(*) FROM fm_subset_history WHERE fk_project = ? AND layer_id IN "
+                            f"({', '.join('?' * len(ids))})", [uuid] + ids).fetchone()[0]
+    finally:
+        conn.close()
+
+
+def filtering_seen():
+    """What FILTERING keeps (PROJECT_LAYERS, every layer) and shows (its widgets), comparable as text."""
+    d = dock()
+    kept = {layer_id: {section: entry.get(section) for section in ('filtering', 'exploring', 'infos')}
+            for layer_id, entry in app().PROJECT_LAYERS.items()}
+    shown = {'current layer': d.current_layer.id() if d.current_layer else None,
+             'predicates': d.comboBox_filtering_geometric_predicates.checkedItems(),
+             'predicates on': d.pushButton_checkable_filtering_geometric_predicates.isChecked(),
+             'buffer': d.mQgsDoubleSpinBox_filtering_buffer_value.value(),
+             'buffer on': d.pushButton_checkable_filtering_buffer_value.isChecked(),
+             'targets': sorted(d.get_layers_to_filter() or []),
+             'custom expression': d.mFieldExpressionWidget_exploring_custom_selection.expression(),
+             'groupbox': d.current_exploring_groupbox}
+    return json.dumps({'kept': kept, 'shown': shown}, sort_keys=True, default=str)
+
+
+def message_texts():
+    return [f"{item.title()} {item.text()}" for item in iface.messageBar().items()]
+
+
+# --- FILTERING through the dock --------------------------------------------------------------------------------
+
+def set_targets(target_names):
+    model = dock().checkableComboBoxLayer_filtering_layers_to_filter.model()
+    for row in range(model.rowCount()):
+        item = model.item(row)
+        wanted = any(item.text().startswith(name + ' [') for name in target_names)
+        item.setCheckState(Qt.CheckState.Checked if wanted else Qt.CheckState.Unchecked)
+    button = dock().pushButton_checkable_filtering_layers_to_filter
+    if not button.isChecked():
+        button.setChecked(True)
+
+
+def pick(source):
+    """FILTERING's current layer is ``source`` (generator)."""
+    combo = dock().comboBox_filtering_current_layer
+    combo.setLayer(layer(source))
+    asked = {'at': time.time()}
+
+    def picked():
+        # Just after the dock opens it may put back the layer it opened on: pick again, as a user would.
+        current = dock().current_layer
+        if current is not None and current.name() == source:
+            return True
+        if time.time() - asked['at'] > 3.0:
+            others = [found for found in project.mapLayers().values() if found.name() != source
+                      and isinstance(found, QgsVectorLayer)]
+            if others:
+                combo.setLayer(others[0])
+            combo.setLayer(layer(source))
+            asked['at'] = time.time()
+        return False
+    yield settled(3.0, picked)
+
+
+def dock_choose(source, expression, targets, buffer):
+    """FILTERING set as a user sets it: ``source`` current, a custom selection, its targets, Intersect, a buffer
+    (generator)."""
+    yield from pick(source)
+    d = dock()
+    d.mGroupBox_exploring_custom_selection.setChecked(True)
+    d.mFieldExpressionWidget_exploring_custom_selection.setExpression(expression)
+    set_targets(targets)
+    if not d.pushButton_checkable_filtering_geometric_predicates.isChecked():
+        d.pushButton_checkable_filtering_geometric_predicates.setChecked(True)
+    d.comboBox_filtering_geometric_predicates.deselectAllOptions()  # setCheckedItems only ticks
+    d.comboBox_filtering_geometric_predicates.setCheckedItems(['Intersect'])
+    d.pushButton_checkable_filtering_buffer_value.setChecked(bool(buffer))
+    d.mQgsDoubleSpinBox_filtering_buffer_value.setValue(buffer)
+
+    def ready():
+        filtering = app().PROJECT_LAYERS[layer(source).id()]['filtering']
+        STATE['waiting'] = {'source features': len(d.get_current_features()[0] or []),
+                            'targets': sorted(d.get_layers_to_filter() or []),
+                            'predicates': filtering.get('geometric_predicates')}
+        return (STATE['waiting']['source features'] == 1
+                and STATE['waiting']['targets'] == sorted(layer(t).id() for t in targets)
+                and STATE['waiting']['predicates'] == ['Intersect'])
+    yield settled(2.0, ready)
+
+
+def dock_task(name, condition=lambda: True):
+    """FILTERING's Filter, Unfilter, Undo... as its buttons launch them, FILTERING open (generator)."""
+    iface.messageBar().clearWidgets()
+    try:
+        dock()._fm_sections.open_section('filtering')
+    except Exception:
+        pass
+    controller().section_opened('filtering')  # its buttons act on FILTERING, not on the panel last shown
+    if controller().owns_actions():
+        info(f'FILTERING\'s {name}: a panel still owns the buttons')
+    dock().launchTaskEvent(False, name)
+    yield settled(3.0, condition)
+
+
+def panel_settings(filtering):
+    """FILTERING's settings of a layer in the words of a spatial row: what FILTERING does with them."""
+    settings = {key: filtering[key] for key in ('geometric_predicates', 'buffer_type', 'buffer_segments')
+                if key in filtering}
+    settings['buffer_value'] = float(filtering.get('buffer_value') or 0.0) if filtering.get('has_buffer_value') else 0.0
+    if filtering.get('has_combine_operator'):
+        settings['source_layer_combine_operator'] = filtering.get('source_layer_combine_operator') or ''
+        settings['other_layers_combine_operator'] = filtering.get('other_layers_combine_operator') or ''
+    return settings
+
+
+# --- the steps of a store -----------------------------------------------------------------------------------------
+
+def store_steps(label, pop, mro, bat):
+    everything = (pop, mro, bat)
+    west_bat = touching(['west'], 'pop', 'bat', BUFFER)
+
+    def clean():
+        for name in everything:
+            if layer(name).isEditable():
+                layer(name).rollBack()
+            layer(name).setSubsetString('')
+
+    def history_and_refusals():
+        """Item 3 and 4: a pass with two targets writes nothing into FILTERING's history; FILTERING waits."""
+        clean()
+        yield settled(1.0)
+        before_rows = history_rows(everything)
+        panel_id = panel('History ' + label, [spatial(pop, [mro, bat], ['west'], buffer_value=BUFFER)])
+        yield settled(1.0)
+        tasks_before = dict(app().appTasks)
+        run(panel_id, 'filter')
+        running = runner().pass_running()
+        refused = {}
+        for name in ('filter', 'unfilter', 'reset'):
+            iface.messageBar().clearWidgets()
+            app().manage_task(name)
+            refused[name] = (app().appTasks.get(name) is tasks_before.get(name),
+                             any('Wait for filtering to finish' in text for text in message_texts()))
+        check(f'{label}: while a pass runs, FILTERING refuses Filter, Unfilter and Reset, and says to wait',
+              running and all(same and said for same, said in refused.values()), (running, refused))
+        yield settled(1.5, over)
+        check(f'{label}: the pass with two targets (parallel workers) filters the source and both targets',
+              not stored(panel_id) is None and set(stored(panel_id)['applied']) == {layer(n).id() for n in everything}
+              and names(pop) == {'west'} and names(mro) == touching(['west'], 'pop', 'mro', BUFFER)
+              and names(bat) == west_bat, (status(panel_id), names(pop), names(mro), names(bat)))
+        after_rows = history_rows(everything)
+        check(f'{label}: no row of FILTERING\'s history from the pass', after_rows == before_rows,
+              (before_rows, after_rows))
+        held = subsets(*everything)
+        yield from pick(pop)
+        yield from dock_task('undo')
+        check(f'{label}: FILTERING\'s Undo after a pass does nothing to the panel\'s layers', subsets(*everything) == held,
+              (held, subsets(*everything)))
+        run(panel_id, 'unfilter')
+        yield settled(1.0, over)
+        remove(panel_id)
+        clean()
+        yield settled(1.0)
+
+    seen = {}
+
+    def parity():
+        """(a) The same choice and settings through FILTERING and through a panel: the same features."""
+        clean()
+        yield from dock_choose(pop, WEST_ONLY, [bat], BUFFER)
+        yield from dock_task('filter')
+        seen['pop'], seen['bat'] = names(pop), names(bat)
+        check(f'{label}, FILTERING: the west square with a buffer keeps what it always kept',
+              seen['pop'] == {'west'} and seen['bat'] == west_bat, (seen, layer(bat).subsetString()[:200]))
+        seen['settings'] = copy.deepcopy(app().PROJECT_LAYERS[layer(pop).id()]['filtering'])
+        yield from dock_task('unfilter', lambda: not layer(pop).subsetString() and not layer(bat).subsetString())
+        seen['filtering'] = filtering_seen()
+        settings = panel_settings(seen['settings'])
+        info(f'{label}: FILTERING\'s settings as a panel keeps them: {settings}')
+        panel_id = panel('Parity ' + label, [('spatial', pop, dict(mode='multiple_selection', expression='name',
+                                                                   targets=[layer(bat).id()], settings=settings),
+                                              dict(chosen=[key_of(pop, 'west')]))])
+        yield settled(1.0)
+        run(panel_id, 'filter')
+        yield settled(1.5, over)
+        check(f'{label}, panel: the same features as FILTERING, on the source and the targets',
+              names(pop) == seen['pop'] and names(bat) == seen['bat'] and not status(panel_id).startswith('Save'),
+              (names(pop), names(bat), status(panel_id), layer(bat).subsetString()[:200]))
+        check(f'{label}, panel: FILTERING left as it was (its widgets, PROJECT_LAYERS)', filtering_seen() == seen['filtering'],
+              'changed')
+        run(panel_id, 'unfilter')
+        yield settled(1.0, over)
+        check(f'{label}, panel: Unfilter gives the layers back', not layer(pop).subsetString()
+              and not layer(bat).subsetString(), subsets(pop, bat))
+        remove(panel_id)
+        yield settled(1.0)
+
+    def field_then_spatial():
+        """Item 2: a field condition on BAT, then a spatial filter of BAT with « — » (replace) and with AND."""
+        conditions = module('core.agent.widgets').conjuncts
+        results = {}
+        for operator in ('', 'AND'):
+            clean()
+            low, high = 3, 7  # between .. bat_e1 (n is the place in BAT, from 1)
+            panel_id = panel(f'Field then spatial {operator or "replace"} {label}', [
+                ('range', bat, dict(field='n'), dict(low=low, high=high)),
+                spatial(pop, [bat], ['west'], buffer_value=BUFFER, other_layers_combine_operator=operator)])
+            yield settled(1.0)
+            run(panel_id, 'filter')
+            yield settled(1.5, over)
+            entry = stored(panel_id)['applied'].get(layer(bat).id(), {})
+            ranged = {name for number, name in enumerate(BAT, 1) if low <= number <= high}
+            results[operator] = dict(kept=names(bat), subset=layer(bat).subsetString()[:300],
+                                     conditions=entry.get('conditions'), status=status(panel_id))
+            info(f'{label}: range then spatial with operator {operator or "—"}: {results[operator]}')
+            held = conditions(layer(bat).subsetString())
+            if operator == '':
+                check(f'{label}: « — » replaces the filter of BAT, the range included (spec: « — » = replace)',
+                      names(bat) == west_bat, results[operator])
+            else:
+                check(f'{label}: AND keeps the range and the spatial filter', names(bat) == west_bat & ranged,
+                      results[operator])
+            check(f'{label}, « {operator or "—"} »: the panel records on BAT only the conditions BAT holds',
+                  all(part in held for part in entry.get('conditions') or ()), (entry.get('conditions'), held))
+            run(panel_id, 'unfilter')
+            yield settled(1.0, over)
+            check(f'{label}, « {operator or "—"} »: Unfilter gives BAT back', not layer(bat).subsetString(),
+                  layer(bat).subsetString())
+            remove(panel_id)
+            yield settled(1.0)
+
+    cascade = {}
+
+    def cascade_and_history():
+        """(b) and (c): POP then MRO; MRO's list proposes the MRO of the chosen POP; Undo, Redo, Unfilter."""
+        clean()
+        panel_id = cascade['id'] = panel('Cascade ' + label, [spatial(pop, [mro], ['west']),
+                                                              spatial(mro, [bat], ['mro_w1'])])
+        yield settled(1.0)
+        run(panel_id, 'filter')
+        yield settled(1.5, over)
+        first = subsets(*everything)
+        check(f'{label}, cascade: POP then MRO filter in their order', names(pop) == {'west'}
+              and names(mro) == {'mro_w1'} and names(bat) == touching(['mro_w1'], 'mro', 'bat'),
+              (names(pop), names(mro), names(bat), status(panel_id)))
+        control = control_of(panel_id, 1)
+        listing = {}
+
+        def listed():
+            read = control.control.currentLayer()
+            widget = control.control.list_widgets.get(read.id()) if read is not None else None
+            if widget is None:
+                return False
+            listing['widget'], listing['layer'] = widget, read
+            listing['names'] = {widget.item(n).text() for n in range(widget.count())}
+            return widget.count() > 0
+        yield listed
+        check(f'{label}, cascade: MRO\'s list proposes the MRO of the chosen POP, those MRO kept not alone',
+              listing.get('names') == {'mro_w1', 'mro_w2'} and listing.get('layer') is not layer(mro),
+              (listing.get('names'), listing.get('layer')))
+        # Re-choosing after Filtrer, with the mouse: mro_w1 unticked, mro_w2 ticked.
+        control.selection.setChecked(True)
+        yield later(0.3)
+        widget = listing.get('widget')
+        clicked = []
+        for shape in ('mro_w1', 'mro_w2'):
+            item = next((widget.item(n) for n in range(widget.count()) if widget.item(n).text() == shape), None)
+            if item is not None:
+                widget.scrollToItem(item)
+                QTest.mouseClick(widget.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                                 widget.visualItemRect(item).center())
+                clicked.append(shape)
+                yield later(0.6)
+        yield settled(1.0)
+        check(f'{label}, cascade: another MRO is chosen after Filtrer with the mouse, and saved',
+              clicked == ['mro_w1', 'mro_w2'] and row_of(panel_id, 1)['chosen'] == [key_of(mro, 'mro_w2')],
+              (clicked, row_of(panel_id, 1)['chosen']))
+        run(panel_id, 'filter')
+        yield settled(1.5, over)
+        second = subsets(*everything)
+        check(f'{label}, cascade: filtered again on the MRO chosen after the first Filtrer',
+              names(mro) == {'mro_w2'} and names(bat) == touching(['mro_w2'], 'mro', 'bat') and undo_steps(panel_id) == 2,
+              (names(mro), names(bat), undo_steps(panel_id), status(panel_id)))
+        run(panel_id, 'undo')
+        yield settled(1.0, over)
+        check(f'{label}: Undo puts every layer back as the first pass left them', subsets(*everything) == first,
+              (first, subsets(*everything)))
+        run(panel_id, 'undo')
+        yield settled(1.0, over)
+        check(f'{label}: Undo again puts every layer back as before the panel',
+              all(not text for text in subsets(*everything).values()), subsets(*everything))
+        run(panel_id, 'redo')
+        yield settled(1.0, over)
+        run(panel_id, 'redo')
+        yield settled(1.0, over)
+        check(f'{label}: Redo twice gives the second pass back', subsets(*everything) == second,
+              (second, subsets(*everything)))
+        run(panel_id, 'unfilter')
+        yield settled(1.0, over)
+        check(f'{label}: Unfilter puts every layer back', all(not text for text in subsets(*everything).values())
+              and not stored(panel_id)['applied'], subsets(*everything))
+
+    def failing_step():
+        """(f) A target made editable while the pass runs: every layer back, no step of Undo, the panel says why."""
+        panel_id = cascade['id']
+        clean()
+        yield settled(1.0)
+        steps = undo_steps(panel_id)
+        before = subsets(*everything)
+        STATE['modals'].clear()
+        run(panel_id, 'filter')
+        layer(bat).startEditing()  # BAT is the target of the second step: its launch asks about the edits
+        yield settled(1.5, over)
+        check(f'{label}: a step that cannot run puts every layer back, with no step of Undo',
+              subsets(*everything) == before and undo_steps(panel_id) == steps and status(panel_id),
+              (subsets(*everything), undo_steps(panel_id), status(panel_id), STATE['modals'][:1]))
+        info(f'{label}: what the panel says when a target was made editable meanwhile: {status(panel_id)!r}; '
+             f'asked: {[text[:80] for text in STATE["modals"]]}')
+        layer(bat).rollBack()
+        # The target of the last step made editable while the task of that step runs.
+        run(panel_id, 'filter')
+
+        def last_step_running():
+            under_way = controller()._pass
+            return under_way is None or (under_way._index >= 2 and under_way._waiting is not None)
+        yield last_step_running
+        layer(bat).startEditing()
+        yield settled(1.5, over)
+        info(f'{label}: the target of the running step made editable meanwhile: status {status(panel_id)!r}, '
+             f'subsets {subsets(*everything)}, steps of Undo {undo_steps(panel_id) - steps}, '
+             f'applied {sorted(stored(panel_id)["applied"])}')
+        check(f'{label}: a target made editable during its own step: every layer back and said, or filtered',
+              (subsets(*everything) == before and status(panel_id))
+              or (names(bat) == touching(['mro_w1'], 'mro', 'bat') and undo_steps(panel_id) == steps + 1),
+              (subsets(*everything), status(panel_id), names(bat)))
+        layer(bat).rollBack()
+        if stored(panel_id)['applied']:
+            run(panel_id, 'unfilter')
+            yield settled(1.0, over)
+        remove(panel_id)
+        clean()
+        yield settled(1.0)
+
+    def reopened():
+        """(d) A FILTERING filter on BAT before the panel; the project saved and reopened; Unfilter puts it back."""
+        clean()
+        yield from dock_choose(pop, EAST_ONLY, [bat], 0.0)
+        yield from dock_task('filter')
+        filtering_bat = layer(bat).subsetString()
+        check(f'{label}: FILTERING filters BAT on the east square', names(bat) == touching(['east'], 'pop', 'bat'),
+              (names(bat), filtering_bat[:200]))
+        layer(pop).setSubsetString('')  # the source given back; BAT keeps FILTERING's filter
+        panel_id = panel('Reopened ' + label, [spatial(pop, [bat], ['west'], buffer_value=BUFFER)])
+        yield settled(1.0)
+        run(panel_id, 'filter')
+        yield settled(1.5, over)
+        check(f'{label}: the panel replaces the filter of BAT (« — »)', names(bat) == west_bat, names(bat))
+        path = os.path.join(tempfile.mkdtemp(prefix='fm_panel_'), f'panel_{label}.qgz')
+        check(f'{label}: the project is saved', project.write(path))
+        project.clear()
+        yield settled(1.0)
+        check(f'{label}: the project is reopened', project.read(path))
+        yield settled(2.0, lambda: layer(bat) is not None and layer(bat).id() in app().PROJECT_LAYERS
+                      and controller().tab(panel_id) is not None)
+        run(panel_id, 'unfilter')
+        yield settled(1.0, over)
+        check(f'{label}: reopened, Unfilter puts back the FILTERING filter BAT had before the panel',
+              layer(bat).subsetString() == filtering_bat and names(bat) == touching(['east'], 'pop', 'bat'),
+              (layer(bat).subsetString()[:200], filtering_bat[:200], status(panel_id)))
+        run(panel_id, 'filter')
+        yield settled(1.5, over)
+        changed = layer(bat).subsetString() + ' AND "n" > 0'
+        layer(bat).setSubsetString(changed)  # someone else filtered BAT since
+        run(panel_id, 'unfilter')
+        yield settled(1.0, over)
+        check(f'{label}: a layer changed since is left as is, and said', layer(bat).subsetString() == changed
+              and bat in status(panel_id), (layer(bat).subsetString()[:200], status(panel_id)))
+        remove(panel_id)
+        clean()
+        yield settled(1.0)
+
+    def converted_cross():
+        """(e) A 5.1.5 project with a ``cross`` panel opens converted and filters the features it chose."""
+        clean()
+        model, cross = module('core.modules.model'), module('core.modules.cross')
+        made = model.make_module(controller().modules(), 'Cross 5.1.5 ' + label)
+        key = module('adapters.qgis.source_capability_probe').stable_key_for_layer(layer(pop)).name
+        row = cross.make_cross(dict(id=made['id'] + '.w1', kind='cross', layer_id=layer(pop).id(), layer_name=pop,
+                                    title='POP', field=''), display='"name"', key=key,
+                               targets=[dict(layer_id=layer(bat).id(), layer_name=bat, centroid=False)],
+                               predicates=['Intersect'], buffer=0.0)
+        row = dict(row, chosen=[key_of(pop, 'west')])
+        entry = json.loads(model.dumps(controller().modules()))
+        entry['modules'].append(dict(made, rows=[row]))
+        project.writeEntry('FilterMate', 'modules', json.dumps(entry))  # as 5.1.5 wrote it
+        path = os.path.join(tempfile.mkdtemp(prefix='fm_cross_'), f'cross_{label}.qgz')
+        check(f'{label}: a project with a 5.1.5 spatial list is saved', project.write(path))
+        project.clear()
+        yield settled(1.0)
+        project.read(path)
+        yield settled(2.0, lambda: layer(bat) is not None and layer(bat).id() in app().PROJECT_LAYERS
+                      and controller().tab(made['id']) is not None)
+        converted = row_of(made['id'])
+        check(f'{label}: the spatial list opens as a spatial filter choosing several features, with its choice',
+              converted['kind'] == 'spatial' and converted['mode'] == 'multiple_selection'
+              and converted['chosen'] == row['chosen'] and converted['expression'] == '"name"'
+              and [t['layer_id'] for t in converted['targets']] == [layer(bat).id()]
+              and converted['settings']['geometric_predicates'] == ['Intersect'], converted)
+        dock()._fm_sections.open_section(model.section_key(made['id']))
+        yield settled(1.0)
+        run(made['id'], 'filter')
+        yield settled(1.5, over)
+        check(f'{label}: and filters the features the spatial list chose', names(pop) == {'west'}
+              and names(bat) == touching(['west'], 'pop', 'bat'), (names(pop), names(bat), status(made['id'])))
+        run(made['id'], 'unfilter')
+        yield settled(1.0, over)
+        remove(made['id'])
+        clean()
+        yield settled(1.0)
+
+    steps = [history_and_refusals, parity, field_then_spatial, cascade_and_history, failing_step, reopened,
+             converted_cross]
+    named = []
+    for step in steps:
+        def each(step=step):
+            return step()
+        each.__name__ = f'{step.__name__}_{label}'
+        named.append(each)
+    return named
+
+
+# --- the use-time row, the memory source, the agent, the runner checks (GeoPackage) ---------------------------------
+
+def picker_parts(row):
+    picker = row.control
+    combo = picker.findChild(QComboBox)
+    return picker, combo, combo.lineEdit()
+
+
+def s_single_picker():
+    """Item 5: the single picker of a spatial filter with real widgets: picks, a clear, refills, typing."""
+    pop, mro, bat = 'pop_gpkg', 'mro_gpkg', 'bat_gpkg'
+    for name in (pop, mro, bat):
+        layer(name).setSubsetString('')
+    panel_id = panel('Single', [spatial(mro, [bat], (), mode='single_selection')])
+    yield settled(1.5)
+    row = control_of(panel_id)
+    picker, combo, edit = picker_parts(row)
+    yield lambda: combo.count() >= 3
+    check('single: the picker lists the features of its source', combo.count() >= 3, combo.count())
+    saved = lambda: row_of(panel_id)['chosen']  # noqa: E731
+    check('single: filled, the picker saves no choice', saved() == [], saved())
+    # A pick with the mouse in the popup.
+    QTest.mouseClick(combo, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     QPoint(combo.width() - 8, combo.height() // 2))
+    yield lambda: combo.view().isVisible()
+    if not combo.view().isVisible():
+        combo.showPopup()
+        yield lambda: combo.view().isVisible()
+    view = combo.view()
+    index = next((view.model().index(n, 0) for n in range(view.model().rowCount())
+                  if view.model().index(n, 0).data() == 'mro_w2'), None)
+    if index is not None:
+        view.scrollTo(index)
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         view.visualRect(index).center())
+    yield settled(1.0, lambda: saved() == [key_of(mro, 'mro_w2')])
+    check('single: a pick with the mouse in the popup is saved', saved() == [key_of(mro, 'mro_w2')],
+          (index is not None, saved(), picker.feature().attribute('name') if picker.feature().isValid() else None))
+    # A pick with the keyboard: the line edit typed, its completer, Return.
+    edit.setFocus()
+    edit.selectAll()
+    QTest.keyClicks(edit, 'mro_e')
+    popup = edit.completer().popup() if edit.completer() is not None else None
+    yield later(1.5)
+    completer_shown = popup is not None and popup.isVisible()
+    if completer_shown:
+        QTest.keyClick(popup, Qt.Key.Key_Down)
+        QTest.keyClick(popup, Qt.Key.Key_Return)
+    else:  # the picker opens no completer: the arrows of its combo pick as well
+        QTest.keyClick(combo, Qt.Key.Key_Escape)
+        QTest.keyClick(combo, Qt.Key.Key_Down)
+    yield settled(1.0)
+    info(f'single: keyboard pick through {"the completer" if completer_shown else "the arrows of the combo"}: '
+         f'saved {saved()}, shown {edit.text()!r}')
+    keyed = saved()
+    check('single: a pick with the keyboard is saved', keyed and keyed != [key_of(mro, 'mro_w2')]
+          and keyed == ([key_of(mro, 'mro_e1')] if completer_shown else keyed), (completer_shown, keyed, edit.text()))
+    # Typing in the editable picker does not wipe the choice; nor leaving it.
+    edit.setFocus()
+    edit.selectAll()
+    QTest.keyClicks(edit, 'mro')
+    yield later(2.0)
+    check('single: typing in the picker does not change the choice', saved() == keyed, (keyed, saved()))
+    QTest.keyClick(edit, Qt.Key.Key_Escape)
+    controller().tab(panel_id).setFocus()
+    yield later(2.0)
+    check('single: leaving the picker after typing does not change the choice', saved() == keyed, (keyed, saved()))
+    # The program fills it again: no late null, no echo saved.
+    row.refill()
+    yield later(2.0)
+    row.set_stage('')
+    yield later(1.5)
+    row.set_stage(None)
+    yield later(2.0)
+    check('single: a refill or a stage does not change the choice', saved() == keyed, (keyed, saved()))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    yield later(2.0)
+    check('single: a pass does not change the choice, and filters on it', saved() == keyed
+          and len(names(mro)) == 1, (keyed, saved(), names(mro), status(panel_id)))
+    run(panel_id, 'unfilter')
+    yield settled(1.0, over)
+    # A clear by the clear button of its line edit.
+    buttons = [button for button in edit.findChildren(QToolButton) if button.isVisible()]
+    if buttons:
+        QTest.mouseClick(buttons[-1], Qt.MouseButton.LeftButton)
+    yield settled(1.0, lambda: saved() == [])
+    check('single: a clear is saved', saved() == [], (len(buttons), saved()))
+    remove(panel_id)
+    yield settled(1.0)
+
+
+def s_list_and_expression():
+    """Item 5: the list of several features (population, a tick) and a custom expression with real widgets."""
+    mro, bat = 'mro_gpkg', 'bat_gpkg'
+    panel_id = panel('List', [spatial(mro, [bat], ())])
+    yield settled(1.0)
+    row = control_of(panel_id)
+    emitted = []
+    row.changed.connect(emitted.append)
+    row.refill()
+    yield settled(1.0, lambda: row.control.currentLayer() is not None)
+    check('list: its population emits no change', not emitted and row_of(panel_id)['chosen'] == [], emitted)
+    row.selection.setChecked(True)
+    yield later(0.3)
+    widget = row.control.list_widgets[row.control.currentLayer().id()]
+    item = next(widget.item(n) for n in range(widget.count()) if widget.item(n).text() == 'mro_e1')
+    QTest.mouseClick(widget.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     widget.visualItemRect(item).center())
+    yield settled(1.0, lambda: row_of(panel_id)['chosen'] == [key_of(mro, 'mro_e1')])
+    check('list: a tick with the mouse is saved', row_of(panel_id)['chosen'] == [key_of(mro, 'mro_e1')],
+          row_of(panel_id)['chosen'])
+    remove(panel_id)
+    yield settled(1.0)
+    panel_id = panel('Expression', [spatial(mro, [bat], (), mode='custom_selection', expression='')])
+    yield settled(1.0)
+    row = control_of(panel_id)
+    edit = row.control.findChild(QComboBox).lineEdit()
+    edit.setFocus()
+    typed = "\"name\" = 'mro_w1'"
+    QTest.keyClicks(edit, typed)
+    yield settled(1.0, lambda: row_of(panel_id)['expression'] == typed)
+    check('expression: the typed expression is the choice, saved after its pause', row_of(panel_id)['expression'] == typed,
+          row_of(panel_id)['expression'])
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('expression: and filters', names(mro) == {'mro_w1'} and names(bat) == touching(['mro_w1'], 'mro', 'bat'),
+          (names(mro), names(bat), status(panel_id)))
+    run(panel_id, 'unfilter')
+    yield settled(1.0, over)
+    remove(panel_id)
+    yield settled(1.0)
+
+
+def s_memory_source():
+    """Item 5: after a pass the list of a memory source proposes the source as it was before the step (its clone)."""
+    source = memory(POP, 'mem_pop', key=True)
+    project.addMapLayer(source)
+    yield settled(2.0, lambda: source.id() in app().PROJECT_LAYERS)
+    panel_id = panel('Memory', [spatial('mem_pop', ['bat_gpkg'], ['west'])])
+    yield settled(1.0)
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('memory source: the pass filters it and its target', names('mem_pop') == {'west'}
+          and names('bat_gpkg') == touching(['west'], 'pop', 'bat'), (names('mem_pop'), status(panel_id)))
+    row = control_of(panel_id)
+    read = {}
+
+    def listed():
+        current = row.control.currentLayer()
+        widget = row.control.list_widgets.get(current.id()) if current is not None else None
+        read['layer'], read['names'] = current, ({widget.item(n).text() for n in range(widget.count())}
+                                                 if widget is not None else None)
+        return widget is not None and widget.count() > 0
+    yield listed
+    clone = read.get('layer')
+    info(f'memory source: the list reads {"a clone" if clone is not source else "the source itself"}, '
+         f'{clone.featureCount() if clone is not None else None} feature(s), proposes {read.get("names")}')
+    check('memory source: after a pass the list proposes the source as it was before the step (clone with its '
+          'features)', read.get('names') == {'west', 'east'}, (read.get('names'), clone is source))
+    run(panel_id, 'unfilter')
+    yield settled(1.0, over)
+    remove(panel_id)
+    project.removeMapLayer(source.id())
+    yield settled(1.0)
+
+
+def s_agent_panel():
+    """The panel the agent builds with its tools alone filters once a feature is chosen, and gives the layers back
+    (from check_modules_workflow.py, test_agent_builds)."""
+    ModuleTools = module('adapters.agent.modules_tools').ModuleTools
+    store = module('adapters.modules.store')
+    tools = ModuleTools(dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
+    built = tools.run('create_module', dict(title='Agent panel', layout='rows'))['module']
+    tools.run('create_widget', dict(kind='cross', layer='pop_gpkg', targets=['bat_gpkg'], display='name',
+                                    predicates=['Intersect'], module=built['id']))
+    rows = store.read_modules()
+    agent = next(item for item in rows if item['id'] == built['id'])
+    model = module('core.modules.model')
+    controller().save(model.replaced_row(controller().modules(),
+                                         dict(agent['rows'][0], chosen=[key_of('pop_gpkg', 'east')])))
+    dock()._fm_sections.open_section(model.section_key(built['id']))
+    yield settled(1.0)
+    run(built['id'], 'filter')
+    yield settled(1.5, over)
+    check('agent: the panel it built filters once a feature is chosen',
+          names('bat_gpkg') == touching(['east'], 'pop', 'bat'), (names('bat_gpkg'), status(built['id'])))
+    run(built['id'], 'unfilter')
+    yield settled(1.0, over)
+    check('agent: and gives the layers back', not layer('bat_gpkg').subsetString() and not layer('pop_gpkg').subsetString(),
+          subsets('pop_gpkg', 'bat_gpkg'))
+    remove(built['id'])
+    yield settled(1.0)
+
+
+def s_runner_checks():
+    """What the runner checks of check_modules_workflow.py (test_runner) became with the pass."""
+    pop, mro, bat = 'pop_gpkg', 'mro_gpkg', 'bat_gpkg'
+    model, store = module('core.modules.model'), module('adapters.modules.store')
+    for name in (pop, mro, bat):
+        layer(name).setSubsetString('')
+    panel_id = panel('Runner', [spatial(pop, [bat], ['west']), ('range', bat, dict(field='n'), dict(low=4))])
+    yield settled(1.0)
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    both = touching(['west'], 'pop', 'bat') & {name for number, name in enumerate(BAT, 1) if number >= 4}
+    check('runner: a spatial filter and a range filter together', names(bat) == both, (names(bat), status(panel_id)))
+    check('runner: the source keeps the chosen feature', names(pop) == {'west'}
+          and layer(pop).id() in stored(panel_id)['applied'])
+    check('runner: one click is one step of Undo', undo_steps(panel_id) == 1, undo_steps(panel_id))
+    check('runner: the filter is reported as applied', runner().state_of(stored(panel_id)) == 'applied')
+    spatial_id = row_of(panel_id)['id']
+    controller().save(model.without_row(controller().modules(), spatial_id))
+    check('runner: what the spatial filter holds survives removing its row',
+          stored(panel_id)['applied'][layer(bat).id()].get('spatial') is True)
+    run(panel_id, 'unfilter')
+    yield settled(1.0, over)
+    check('runner: Unfilter releases a spatial filter removed since it applied', not layer(bat).subsetString()
+          and not layer(pop).subsetString(), subsets(pop, bat))
+    remove(panel_id)
+    yield settled(1.0)
+    panel_id = panel('Runner 2', [spatial(pop, [bat], ['west']), spatial(mro, [bat], ['mro_w1'])])
+    yield settled(1.0)
+    # A canceled pass changes nothing.
+    run(panel_id, 'filter')
+    controller().cancel()
+    yield settled(1.5, over)
+    check('runner: a canceled pass changes nothing', all(not text for text in subsets(pop, mro, bat).values())
+          and not stored(panel_id)['applied'], (subsets(pop, mro, bat), status(panel_id)))
+    # A target in edit mode refuses the whole panel.
+    layer(bat).startEditing()
+    run(panel_id, 'filter')
+    yield settled(1.0, over)
+    check('runner: editing blocks the whole panel', not stored(panel_id)['applied'] and 'edits' in status(panel_id)
+          and not layer(pop).subsetString(), status(panel_id))
+    layer(bat).rollBack()
+    # A row turned off has no effect; all off releases what the panel holds.
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    rows = stored(panel_id)['rows']
+    controller().save(model.replaced_row(controller().modules(), dict(rows[1], on=False)))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('runner: a spatial filter turned off has no effect', names(bat) == touching(['west'], 'pop', 'bat')
+          and not layer(mro).subsetString(), (names(bat), layer(mro).subsetString()))
+    controller().save(model.replaced_row(controller().modules(), dict(stored(panel_id)['rows'][0], on=False)))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('runner: every row turned off releases what the panel holds',
+          all(not text for text in subsets(pop, mro, bat).values()), subsets(pop, mro, bat))
+    remove(panel_id)
+    yield settled(1.0)
+    # A missing source is named and left out; the panel offers no Filtrer with it.
+    gone = panel('Runner 3', [spatial(mro, [bat], ['mro_w1'])])
+    modules = controller().modules()
+    row = dict(stored(gone)['rows'][0], layer_id='gone', layer_name='Gone')
+    controller().save(model.replaced_row(modules, row))
+    yield settled(1.0)
+    reports = []
+    module('adapters.modules.panel_pass').PanelPass(
+        stored(gone), project=project, launch=controller()._launch, environment=controller()._environment,
+        on_done=reports.append).start()
+    check('runner: a missing source is named and left out', len(reports) == 1 and 'Gone' in reports[0].skipped
+          and not reports[0].done and not layer(bat).subsetString(), reports)
+    check('runner: and the panel cannot filter with it', not controller().tab(gone).is_valid())
+    remove(gone)
+    yield settled(1.0)
+    # The agent cannot take away the filter of a protected target; it can once the target is free.
+    panel_id = panel('Runner 4', [spatial(pop, [bat], ['west'])])
+    yield settled(1.0)
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    ToolFailure = module('core.agent.tool_executor').ToolFailure
+    protection = type('Protection', (), {})()
+    protection.name_of = lambda key: bat if key == layer(bat).id() else None
+    tools = module('adapters.agent.modules_tools').ModuleTools(dock(), protection)
+    try:
+        tools.run('remove_module', dict(module_id=panel_id))
+    except ToolFailure:
+        check('runner: the agent cannot remove a protected target\'s filter', bool(layer(bat).subsetString())
+              and stored(panel_id) is not None)
+    else:
+        check('runner: the agent cannot remove a protected target\'s filter', False)
+    protection.name_of = lambda key: None
+    tools.run('remove_module', dict(module_id=panel_id))
+    check('runner: the agent\'s removal releases the filter', not layer(bat).subsetString()
+          and stored(panel_id) is None and all(item['id'] != panel_id for item in store.read_modules()))
+    yield settled(1.0)
+
+
+def s_project_changed_during_pass():
+    """The project changed while a pass runs: the pass stops, the next project keeps its own filter (Review Focus 4)."""
+    pop, bat = 'pop_gpkg', 'bat_gpkg'
+    panel_id = panel('Switch', [spatial(pop, [bat], ['west'])])
+    yield settled(1.0)
+    bat_id = layer(bat).id()
+    layer(bat).setSubsetString('"n" = 2')
+    path = os.path.join(tempfile.mkdtemp(prefix='fm_switch_'), 'next.qgz')
+    project.write(path)
+    layer(bat).setSubsetString('')
+    run(panel_id, 'filter')
+    project.clear()
+    opened = project.read(path)
+    yield settled(2.0, lambda: layer(bat) is not None and layer(bat).id() in app().PROJECT_LAYERS)
+    replacement = project.mapLayer(bat_id)
+    check('runner: a project changed during a pass keeps its own filter, the pass ends',
+          opened and replacement is not None and replacement.subsetString() == '"n" = 2' and over(),
+          (opened, replacement and replacement.subsetString(), over()))
+    remove(panel_id)
+    for name in ('pop_gpkg', 'mro_gpkg', 'bat_gpkg'):
+        layer(name).setSubsetString('')
+    yield settled(1.0)
+
+
+def s_editor_height():
+    """Item 6: the editor of a spatial filter (13 rows) keeps Save on its screen."""
+    names_needed = ['pop_gpkg', 'bat_gpkg']
+    if any(layer(name) is None for name in names_needed):
+        print('SKIP   editor height: the GeoPackage layers are not loaded', flush=True)
+        return None
+    panel_id = panel('Editor', [spatial('pop_gpkg', ['bat_gpkg'], ())])
+    yield settled(1.0)
+    row_id = row_of(panel_id)['id']
+    dialog = controller().edit_widget(panel_id, row_id)
+    yield later(1.0)
+    screen = dialog.screen() if hasattr(dialog, 'screen') else QApplication.primaryScreen()
+    room = screen.availableGeometry()
+    save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
+    bottom = save.mapToGlobal(QPoint(0, save.height())).y()
+    top = dialog.mapToGlobal(QPoint(0, 0)).y()
+    info(f'editor height: screen {screen.geometry().width()}x{screen.geometry().height()}, available {room.height()} '
+         f'from {room.top()}; dialog {dialog.width()}x{dialog.height()} at {top}, minimum hint '
+         f'{dialog.minimumSizeHint().height()}, Save bottom {bottom}')
+    check('editor height: the editor of a spatial filter keeps Save on its screen',
+          dialog.isVisible() and save.isVisible() and room.top() <= top and bottom <= room.bottom() + 1,
+          (top, bottom, room.top(), room.bottom(), dialog.height()))
+    dialog.close()
+    editor = dock()._fm_layout_editor
+    if editor.editing:
+        editor.abandon()
+    yield later(0.5)
+    remove(panel_id)
+    yield settled(1.0)
+
+
+# --- setup and the order of the steps ----------------------------------------------------------------------------
+
+def s_setup():
+    window = iface.mainWindow()
+    screen = QApplication.primaryScreen().availableGeometry()
+    window.resize(min(1600, screen.width()), min(1000, screen.height()))
+    window.show()
+    work = tempfile.mkdtemp(prefix='fm_panel_spatial_')
+    stores = {'GeoPackage': geopackage_store(work)}
+    if ONLY != 'editor':
+        native = spatialite_store(work)
+        if native is None:
+            print('SKIP   SpatiaLite: mod_spatialite cannot be loaded', flush=True)
+        else:
+            stores['SpatiaLite'] = native
+        if PG:
+            stores['PostGIS'] = postgis_store()
+        else:
+            print('SKIP   PostGIS: FM_PG is not set', flush=True)
+    for label, layers in stores.items():
+        project.addMapLayers(layers)
+        check(f'{label}: the layers load', all(item.isValid() for item in layers)
+              and [len(list(item.getFeatures())) for item in layers] == [len(POP), len(MRO), len(BAT)],
+              [(item.name(), item.isValid()) for item in layers])
+        STATE['stores'][label] = tuple(item.name() for item in layers)
+    iface.mapCanvas().setExtent(QgsRectangle(X0 - 500, Y0 - 500, X0 + 1600, Y0 + 700))
+
+
+def s_open_plugin():
+    settings = QSettings()
+    settings.setValue('FilterMate/discord_welcome_dismissed', True)  # modal dialogs would block the run
+    settings.setValue('FilterMate/whats_new_seen', 99)
+    settings.setValue('qgis/digitizing/validate_geometries', 0)
+    plugins = os.path.join(tempfile.mkdtemp(prefix='fm_gui_'), 'plugins')
+    shutil.copytree(REPO, os.path.join(plugins, PACKAGE), ignore=shutil.ignore_patterns(*EXCLUDED))
+    sys.path.insert(0, plugins)
+    qgis.utils.plugin_paths.insert(0, plugins)
+    qgis.utils.updateAvailablePlugins()
+    started = qgis.utils.loadPlugin(PACKAGE) and qgis.utils.startPlugin(PACKAGE)
+    check('plugin starts with iface', started and PACKAGE in qgis.utils.plugins)
+    qgis.utils.plugins[PACKAGE].run()
+    wanted = [name for names_ in STATE['stores'].values() for name in names_]
+    return lambda: (dock() is not None and all(layer(name).id() in app().PROJECT_LAYERS for name in wanted)
+                    and tasks_idle())
+
+
+def s_plan():
+    steps = []
+    if ONLY != 'editor':
+        for label, (pop, mro, bat) in STATE['stores'].items():
+            steps += store_steps(label, pop, mro, bat)
+        steps += [s_single_picker, s_list_and_expression, s_memory_source, s_agent_panel, s_runner_checks,
+                  s_project_changed_during_pass]
+    steps.append(s_editor_height)
+    at = STEPS.index(s_plan) + 1
+    STEPS[at:at] = steps
+
+
+def s_finish():
+    check('no Python error and no critical message of FilterMate', not STATE['errors'],
+          '; '.join(STATE['errors'][:3]))
+    failed = STATE['results'].count(False)
+    print(f"\nchecks {len(STATE['results'])} failed {failed} in {time.time() - STATE['started']:.1f}s "
+          f"(QGIS {Qgis.QGIS_VERSION}, stores {', '.join(STATE['stores'])})", flush=True)
+    os._exit(1 if failed else 0)  # the exit code of QGIS is the result
+
+
+STEPS = [s_setup, s_open_plugin, s_plan, s_finish]
+
+
+def run_step(index=0):
+    step = STEPS[index]
+    STATE['waiting'] = None
+    print(f"-- {step.__name__} ({time.time() - STATE['started']:.1f}s)", flush=True)
+    try:
+        until = step()
+    except Exception:
+        check(f"{step.__name__} raised", False, traceback.format_exc().strip().splitlines()[-1])
+        print(traceback.format_exc(), flush=True)
+        until = None
+        if step in (s_setup, s_open_plugin, s_plan):
+            QTimer.singleShot(0, lambda: run_step(STEPS.index(s_finish)))
+            return
+    if inspect.isgenerator(until):
+        drive(index, until, None)
+    else:
+        wait(index, until, time.time(), lambda _done: QTimer.singleShot(300, lambda: run_step(index + 1)))
+
+
+def drive(index, steps, sent):
+    """A step written as a generator: each ``yield`` hands a condition to wait for (its result is sent back)."""
+    try:
+        until = steps.send(sent)
+    except StopIteration:
+        QTimer.singleShot(300, lambda: run_step(index + 1))
+        return
+    except Exception:
+        check(f"{STEPS[index].__name__} raised", False, traceback.format_exc().strip().splitlines()[-1])
+        print(traceback.format_exc(), flush=True)
+        QTimer.singleShot(300, lambda: run_step(index + 1))
+        return
+    wait(index, until, time.time(), lambda done: drive(index, steps, done))
+
+
+def wait(index, until, since, then):
+    """Poll ``until`` every 250 ms, then go on with whether it held (a timeout is reported)."""
+    done = True
+    if until is not None:
+        try:
+            done = until()
+        except Exception:
+            done = False
+        if not done and time.time() - since < STEP_TIMEOUT:
+            QTimer.singleShot(250, lambda: wait(index, until, since, then))
+            return
+        if not done:
+            print(f"   (timeout after {STEP_TIMEOUT:.0f}s waiting in {STEPS[index].__name__}: "
+                  f"{STATE.get('waiting')})", flush=True)
+    then(bool(done))
+
+
+QTimer.singleShot(2000, run_step)
