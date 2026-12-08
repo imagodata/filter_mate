@@ -76,8 +76,12 @@ class CrossRow(QWidget):
     def is_valid(self):
         return self._valid
 
+    def _key_index(self, layer):
+        """Where the key field of the list is in ``layer``; -1 when it is gone (renamed, removed)."""
+        return layer.fields().lookupField(self.widget.get("key", "")) if layer is not None else -1
+
     def _check_targets(self, *_args):
-        valid = layer_of(self.widget, self._project) is not None and any(
+        valid = self._key_index(layer_of(self.widget, self._project)) >= 0 and any(
             layer_of(target, self._project) is not None for target in self.widget.get("targets", ()))
         self.missing.setVisible(not valid)
         if valid != self._valid:
@@ -98,12 +102,16 @@ class CrossRow(QWidget):
 
     def refill(self):
         layer = layer_of(self.widget)
-        if layer is None:
+        index = self._key_index(layer)
+        self._check_targets()
+        if index < 0:
+            # Its layer, or its key field, is gone: the list cannot be read, and the panel says it cannot filter
+            # with it. QgsFields.field(name) raised KeyError here, and the panels of the project did not open.
             return
         self._loading = True
         try:
             props = dict(infos=dict(primary_key_name=self.widget["key"],
-                                    primary_key_is_numeric=layer.fields().field(self.widget["key"]).isNumeric()),
+                                    primary_key_is_numeric=layer.fields().at(index).isNumeric()),
                          exploring=dict(multiple_selection_expression=self.widget["display"]))
             self.picker.setLayer(layer, props, preserve_checked=True)
             self.picker.setDisplayExpression(self.widget["display"], preserve_checked=True)
