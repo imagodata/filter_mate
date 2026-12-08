@@ -182,7 +182,7 @@ def test_layers_registered_bind_the_project_first():
                     tasks_descriptions={"add_layers": "Adding"})
     app.ensure_project_bound.side_effect = lambda: order.append("bind")
     app._task_orchestrator.dispatch_task.side_effect = lambda *a: order.append("dispatch")
-    manage_task = _method("manage_task", _api_operation_running=lambda: False, perf_elapsed_ms=lambda name: 1,
+    manage_task = _method("manage_task", _api_operation_running=lambda: False, _refuse_during_panel_pass=lambda name: False, perf_elapsed_ms=lambda name: 1,
                           perf_mark_start=lambda name: None, STABILITY_CONSTANTS={})
     manage_task(app, "add_layers", ["layer"])
     assert order == ["bind", "dispatch"]

@@ -1250,7 +1250,6 @@ class FilterEngineTask(QgsTask):
                     is_canceled_callback=self.isCanceled,
                     set_progress_callback=self.setProgress
                 )
-            self._discard_skipped_history()
 
             # Apply orchestration modules to task instance
             if result.success and hasattr(result, 'context'):
@@ -1347,6 +1346,7 @@ class FilterEngineTask(QgsTask):
             logger.error(f"{'=' * 60}")
             return False
         finally:
+            self._discard_skipped_history()  # whatever happened: finished() deletes the rows of canceled tasks only
             # In the worker thread that opened them (2026-10-17: cancel() did it on the main thread)
             self._release_worker_resources()
 

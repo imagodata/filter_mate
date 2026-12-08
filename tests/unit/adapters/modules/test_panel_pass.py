@@ -506,6 +506,17 @@ def test_abort_ends_a_pass_waiting_for_its_task_and_puts_the_layers_back(env):
     assert len(done.reports) == 1
 
 
+def test_the_runner_says_a_pass_is_running_until_it_ends(env):
+    zones = Layer("Z")
+    project = Project(zones, Layer("B"))
+    engine = Engine(project, sync=False)
+    assert env.runner.pass_running() is False
+    done = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine)
+    assert env.runner.pass_running() is True
+    engine.finish()
+    assert len(done.reports) == 1 and env.runner.pass_running() is False
+
+
 def test_close_ends_a_pass_waiting_for_its_task_without_touching_the_layers(env):
     """The controller's reload: the project changed, its layers are not put back into the next one."""
     zones, buildings = Layer("Z"), Layer("B", subset=USER)

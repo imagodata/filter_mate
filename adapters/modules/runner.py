@@ -28,6 +28,11 @@ _METADATA = {}  # op_id -> (applied before, applied after); layer history lives 
 _SETTINGS = {}  # op_id -> (criteria before, criteria after)
 
 
+def pass_running():
+    """Whether a pass of a panel is under way: FILTERING must not start meanwhile (filter_mate_app.manage_task)."""
+    return _ACTIVE
+
+
 @dataclass
 class RunReport:
     done: dict = field(default_factory=dict)
