@@ -15,7 +15,8 @@ tranchées ici et marquées « appel du concepteur ». La PR 1 est fusionnée (#
 Révision du 2026-12-08 : Simon a fixé trois règles en essayant les panneaux (fusionnées dans #806 pour ce qui
 existait déjà) et demandé un **sélecteur de couche** qui pilote d'autres widgets du panneau ; ses réponses sont
 dans « Ce que Simon a décidé », le sélecteur dans la section 2 bis, sa place dans la livraison en PR 4 bis. Une
-question qu'elle posait est tranchée (« Décision du 2026-12-08 : rien de réglable à l'usage hors des choix »).
+question qu'elle posait est tranchée (« Décision du 2026-12-08 : des widgets d'option, pas d'option dans le
+widget »), avec les widgets d'option de la section 2 ter.
 
 ## Intention
 
@@ -84,8 +85,8 @@ Réponses du 2026-12-07 aux questions de la relecture :
 
 1. Un filtre spatial enregistré dans un panneau donne le résultat de FILTERING avec le même choix et les mêmes
    réglages : mêmes couches, mêmes entités, même filtre sur la source, même zoom.
-2. Celui qui utilise le panneau ne fait que des choix (éléments, couche d'un sélecteur, valeurs, bornes) ; il sait
-   quand même ce que fait le filtre.
+2. Celui qui utilise le panneau fait des choix (éléments, couche d'un sélecteur, valeurs, bornes) et ne règle que
+   les options que l'auteur a mises en widgets d'option ; il sait quand même ce que fait le filtre.
 3. Un panneau se crée d'un geste depuis les réglages courants de FILTERING, et se modifie entièrement en mode
    édition, sans fenêtre par widget.
 4. Chaque option (prédicat, type de tampon, opérateur) n'a qu'une définition ; BBOX est exécuté partout.
@@ -135,6 +136,7 @@ Les types de widgets, tels que l'utilisateur les voit :
 | Nom affiché | Rôle | Type interne | Affichages |
 |---|---|---|---|
 | **Couche** | choisit | nouveau type (section 2 bis) | liste déroulante des couches retenues |
+| **Tampon**, **Prédicats**, **Cibles**, **Combinaison** | règle | nouveaux types (section 2 ter) | le contrôle de la ligne de FILTERING |
 | **Filtre spatial** | filtre | nouveau type (remplace `cross`) | choix simple, multiple ou par expression |
 | **Catégories** | filtre | `values` | liste à cocher · barres cliquables |
 | **Plage** | filtre | `range` | curseurs · histogramme à brosser |
@@ -162,11 +164,11 @@ Il enregistre, pour **une couche source** :
 
 Règles :
 
-- **Tout paramètre est fixé à l'usage** (décision du 2026-12-08, remplace « visible ou fixée, option par
-  option ») : couche source, couches à filtrer, combinaison, prédicats, tampon se règlent en édition seulement et
+- **Le filtre ne montre à l'usage que son choix** (décision du 2026-12-08, remplace « visible ou fixée, option par
+  option ») : couche source, couches à filtrer, combinaison, prédicats, tampon se règlent en édition et
   n'apparaissent à l'usage que dans le **résumé** (une ligne 🔒 : « filtre Bâtiments, PBO · Intersect · AND »,
-  détail en infobulle). À l'usage on ne fait que le **choix** des éléments ; changer de source à l'usage passe par
-  un sélecteur de couche (section 2 bis).
+  détail en infobulle). Pour qu'une option se règle à l'usage, l'auteur ajoute un **widget d'option** qui la
+  pilote (section 2 ter) ; pour changer de source, un **sélecteur de couche** (section 2 bis).
 - **Les `has_*` se déduisent des valeurs** (appel du concepteur) : tampon 0 = pas de tampon ; aucun prédicat coché
   = Intersect ; combinaison « — » = remplacer le filtre d'avant ; aucune couche à filtrer = ne filtrer que la
   source. Il n'y a donc pas de case à cocher en plus de la valeur.
@@ -237,6 +239,44 @@ widget qui suit ; le reste est commun au widget (appel du concepteur pour le par
 **L'agent** (section 8) crée un sélecteur, règle sa liste, relie un widget et corrige un jeu par couche, comme
 l'édition.
 
+### 2 ter. Les widgets d'option (révision du 2026-12-08)
+
+Une option du filtre spatial se règle à l'usage par **un widget à part**, comme la ligne du tampon dans FILTERING :
+bouton-clé à gauche, contrôle natif à droite. Quatre types, un par option de FILTERING :
+
+| Widget | Contrôle (celui de FILTERING) | Ce qu'il règle à l'usage |
+|---|---|---|
+| **Tampon** | `QgsDoubleSpinBox` du tampon, type et segments | la distance du tampon |
+| **Prédicats** | `QgsCheckableComboBox` des prédicats du catalogue | les prédicats cochés |
+| **Cibles** | liste à cocher des couches | les couches à filtrer, parmi celles que l'auteur propose |
+| **Combinaison** | combos d'opérateurs (source, autres couches) | comment le filtre se combine au filtre d'avant |
+
+```
+[◉] Réseau     [ MRO Lyon          ▾ ]   Couche
+[◉] Éléments   [ ☑ MRO-012, MRO-015 ▾ ]   Filtre spatial
+    🔒 Intersect · AND · tampon ← Tampon · cibles ← Cibles
+[◎] Tampon     [ 50 m        ][ ▾ ]     pilote « Éléments »
+[◈] Cibles     [ ☑ Bâtiments, PBO ▾ ]     pilote « Éléments »
+[Filtrer] [Undo] [Redo] [Unfilter]
+```
+
+- **Relier** : en édition, un widget d'option a l'option **« Pilote : »**, une case par filtre spatial du panneau ;
+  il peut en piloter plusieurs (un seul tampon pour les filtres MRO et POP). Une option d'un filtre est pilotée par
+  un widget au plus.
+- **La valeur** est celle du widget d'option, réglée à l'usage et gardée dans le panneau comme un choix ; l'auteur
+  en donne la valeur de départ en édition. Tant qu'un filtre est piloté, sa propre valeur de cette option est
+  ignorée et gardée : elle revient s'il n'est plus relié. Le résumé du filtre dit quelle option est pilotée
+  (« tampon ← Tampon »).
+- **Bornes fixées en édition** (appel du concepteur) : le Tampon a une plage (0 à 10 000 m par défaut), les Cibles
+  la liste des couches proposées (vectorielles), les Prédicats tous ceux du catalogue, BBOX compris. Une cible qui
+  est la source d'un filtre piloté (sélecteur de couche compris) n'est pas appliquée à ce filtre, et c'est dit.
+- **À l'usage**, changer une valeur ne lance rien, sauf « appliquer automatiquement » ; elle compte dans les critères
+  du panneau (le panneau dit qu'il n'est plus à jour tant qu'on n'a pas relancé). Un widget d'option qui ne pilote
+  rien est grisé, avec la raison.
+- **Même mécanisme que le sélecteur de couche** : un widget qui en règle d'autres, relié en édition ; le moteur
+  reçoit, pour chaque filtre, ses réglages où les valeurs pilotées ont remplacé les siennes.
+- **L'agent** crée un widget d'option, le relie et en règle la valeur, comme l'édition.
+
 ### 3. Lancer un panneau
 
 **Filtrer** applique tout le panneau, en un passage :
@@ -270,7 +310,8 @@ l'édition.
   proposé est décoché.
 - **Quand la cascade se met à jour** (appel du concepteur) : quand le filtre en amont est appliqué. Avec « appliquer
   automatiquement », c'est à chaque changement de choix.
-- **Appliquer automatiquement** : tout changement d'un choix (éléments, couche d'un sélecteur) relance Filtrer ; jamais deux
+- **Appliquer automatiquement** : tout changement d'un choix (éléments, couche d'un sélecteur) ou d'un widget
+  d'option relance Filtrer ; jamais deux
   passages à la fois, le dernier changement gagne.
 - **Moteur** : le moteur natif, par l'entrée de la section 9 ; un filtre spatial = une tâche native, les tâches d'un
   passage en série. `modules_controller.run` devient asynchrone ; le panneau dit qu'il travaille, comme FILTERING.
@@ -405,8 +446,9 @@ LTR et latest, archive validée) :
 4. L'édition en place (plus de fenêtre par widget, « Ajouter un widget », options du panneau) et
    l'affichage natif (lignes, groupes, hauteurs). Déjà fait par #806 : plus de « Configure » à l'usage, réglages
    en session seulement, « Afficher le nom ».
-4 bis. Le sélecteur de couche (section 2 bis) : le type Couche, « Suit », les jeux par couche devinés puis
-   corrigés en place, le passage d'une couche à l'autre. Appel du concepteur : après la 4, parce que les jeux par
+4 bis. Les widgets qui en pilotent d'autres : le sélecteur de couche (section 2 bis : le type Couche, « Suit »,
+   les jeux par couche devinés puis corrigés en place, le passage d'une couche à l'autre) et les widgets d'option
+   (section 2 ter : Tampon, Prédicats, Cibles, Combinaison, « Pilote »), sur le même mécanisme de liaison. Appel du concepteur : après la 4, parce que les jeux par
    couche se corrigent dans le formulaire en place ; la PR 3 réserve déjà dans le modèle du filtre spatial la
    place des jeux par couche, pour ne pas le convertir deux fois.
 5. Le + en menu sur chaque rail, « Depuis FILTERING », appliquer automatiquement.
@@ -434,20 +476,20 @@ LTR et latest, archive validée) :
   tel quel.
 - Nouvelles chaînes dans les 34 catalogues ; `publish_qgis.py --validate-only`.
 
-## Décision du 2026-12-08 : rien de réglable à l'usage hors des choix
+## Décision du 2026-12-08 : des widgets d'option, pas d'option dans le widget
 
-La version du 07/12 laissait l'auteur rendre une option (tampon, prédicats, cibles…) « visible », réglable à
-l'usage hors session. Avec la règle du 08/12 (« une fois le mode édition désactivé on ne touche plus les paramètres
-du widget »), Simon a choisi : **plus d'option visible à l'usage**. On n'y fait que des **choix** — éléments
-choisis, couche d'un sélecteur, valeurs d'une Catégorie, bornes d'une Plage — ; tout paramètre se règle en
-édition ; le besoin « changer la source à l'usage » passe par le sélecteur de couche. La bascule 👁 / 🔒 et ses
-lignes en retrait disparaissent du design ; le résumé 🔒 reste.
+La version du 07/12 laissait l'auteur rendre une option (tampon, prédicats, cibles…) « visible » dans le filtre
+spatial, en ligne en retrait sous son choix. Avec la règle du 08/12 (« une fois le mode édition désactivé on ne
+touche plus les paramètres du widget »), Simon a d'abord retiré toute option réglable à l'usage, puis s'est ravisé :
+une option peut se régler à l'usage, **par un widget spécifique, comme le tampon dans FILTERING** (section 2 ter),
+qu'on relie en édition aux filtres qu'il pilote. Le filtre spatial lui-même ne montre que son choix et son résumé
+🔒 ; la bascule 👁 / 🔒 sort du design.
 
 ## Laissé au constructeur
 
 - Les noms internes (type du filtre spatial, champs enregistrés, outils de l'agent) et l'emplacement des modules.
 - Comment un choix lit sa couche dans l'état d'avant son filtre (copie de la couche avec ce filtre, ou expression).
 - La forme SQL / expression de BBOX par backend, tant que le sens est tenu.
-- Le dessin exact du résumé, des barres cliquables et de la brosse de l'histogramme.
+- Le dessin exact du résumé, de « Pilote : » et « Suit : » en édition, des barres cliquables et de la brosse de l'histogramme.
 - Le découpage en tâches de chaque PR.
 - Le dessin de la liste des couches d'un sélecteur en édition et des lignes « par couche » d'un widget qui suit.
