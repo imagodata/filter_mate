@@ -6,7 +6,7 @@ import logging
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsExpression, QgsProject, QgsVectorLayer
-from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtCore import QCoreApplication, Qt
 
 from ...core.agent.widgets import (
     CATEGORIES, CHART, MAX_VALUES, RANGE, STAT, VALUES, WidgetError, category_bars, dumps, histogram_bars,
@@ -63,6 +63,14 @@ def _plain(value: Any) -> Any:
         return None
     if isinstance(value, (bool, int, float, str)):
         return value
+    to_string = getattr(value, "toString", None)
+    if callable(to_string):
+        # A date, a time: its ISO text, which a filter compares and a chart shows. str() gave the Python
+        # spelling of the object ("PyQt5.QtCore.QDate(2020, 1, 1)"), and a widget of values filtered with it.
+        try:
+            return to_string(Qt.DateFormat.ISODate)
+        except TypeError:  # not a date (QByteArray...)
+            pass
     return str(value)
 
 

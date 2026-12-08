@@ -95,7 +95,54 @@ def main():
     reopened = QgsProject()
     check("project and chosen keys reopen", reopened.read(project_path) and store.read_modules(reopened) == tabs)
     control.close()
+    try:
+        broken = CrossRow(dict(row, key="gone", chosen=[3]))
+    except KeyError:
+        check("a spatial list whose key field is gone opens, and cannot filter", False)
+    else:
+        check("a spatial list whose key field is gone opens, and cannot filter", not broken.is_valid())
+        broken.refill()  # what a change of its layer calls
+        check("it stays so when its layer changes", not broken.is_valid())
+        broken.close()
+    test_layer_values(project)
     test_runner(project, source, target)
+
+
+def test_layer_values(project):
+    """What a widget keeps of its layer: the name of its field as the layer spells it, dates as ISO texts."""
+    from qgis.core import QgsFeature, QgsVectorFileWriter
+    from qgis.PyQt.QtCore import QDate
+    from filter_mate.adapters.modules import rows, runner
+    from filter_mate.core.modules import model
+
+    memory = QgsVectorLayer("Point?crs=EPSG:4326&field=id:integer&field=Name:string&field=day:date", "Sites", "memory")
+    features = []
+    for n in range(9):
+        feature = QgsFeature(memory.fields())
+        feature.setAttributes([n, f"site {n % 3}", QDate(2020, 1, 1 + n % 3)])
+        features.append(feature)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.layerName = "GPKG", "sites"
+    QgsVectorFileWriter.writeAsVectorFormatV3(memory, str(WORK / "sites.gpkg"), project.transformContext(), options)
+    stored = QgsVectorLayer(f"{WORK / 'sites.gpkg'}|layername=sites", "Sites stored", "ogr")
+    project.addMapLayers([memory, stored])
+    for layer in (memory, stored):
+        tabs = [model.make_module([], "Sites")]
+        named = rows.create_row(tabs, "m1", "values", layer=layer.name(), field="name", project=project)
+        check(f"{layer.name()}: a field typed in another case is kept as the layer spells it", named["field"] == "Name")
+        tab = dict(tabs[0], rows=[dict(named, chosen=["site 1"])])
+        result = runner.apply(tab, project)
+        check(f"{layer.name()}: and filters", not result.error and layer.featureCount() == 3)
+        layer.setSubsetString("")
+        day = rows.create_row(tabs, "m1", "values", layer=layer.name(), field="day", project=project)
+        check(f"{layer.name()}: the values of a date field are ISO dates",
+              sorted(day["values"]) == ["2020-01-01", "2020-01-02", "2020-01-03"])
+        tab = dict(tabs[0], rows=[dict(day, chosen=["2020-01-02"])])
+        result = runner.apply(tab, project)
+        check(f"{layer.name()}: a chosen date filters its layer", not result.error and layer.featureCount() == 3)
+        layer.setSubsetString("")
+    project.removeMapLayers([memory.id(), stored.id()])
 
 
 def test_runner(project, source, target):

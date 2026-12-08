@@ -29,6 +29,10 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     if field and index < 0:
         raise WidgetError(f"No field {field!r} in {target.name()!r}: see describe_layer.")
     definition = target.fields().at(index) if index >= 0 else None
+    if definition is not None:
+        # As the layer spells it: lookupField also finds a name in another case, or an alias, and a provider that
+        # reads the filter as SQL (PostGIS) refuses a quoted name that is not exactly its column.
+        field = definition.name()
     if descriptor.role == kinds.FIELD:
         if definition is None:
             raise WidgetError("A filtering row needs a field.")
