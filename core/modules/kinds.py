@@ -8,7 +8,7 @@ from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 from .errors import WidgetError  # noqa: F401 - public compatibility export
 from . import widget_types as builtin
 
-SHOWS, FIELD, CROSS, ACTION = "shows", "field", "cross", "action"
+SHOWS, FIELD, CROSS, SPATIAL, ACTION = "shows", "field", "cross", "spatial", "action"
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,7 @@ def register(kind: Kind) -> None:
     """Register a name once, with one of the known roles."""
     if not isinstance(kind.name, str) or not kind.name or kind.name in _KINDS:
         raise ValueError(f"Invalid or already registered widget kind: {kind.name!r}")
-    if kind.role not in (SHOWS, FIELD, CROSS, ACTION):
+    if kind.role not in (SHOWS, FIELD, CROSS, SPATIAL, ACTION):
         raise ValueError(f"Unknown widget role: {kind.role!r}")
     _KINDS[kind.name] = kind
 
@@ -63,3 +63,7 @@ for _name, _role, _icon in (
 from .cross import clean_cross, make_cross, summary_cross  # noqa: E402
 
 register(Kind("cross", CROSS, "layers.png", make_cross, clean_cross, summary_cross))
+
+from .spatial import clean_spatial, make_spatial, summary_spatial  # noqa: E402
+
+register(Kind("spatial", SPATIAL, "layers.png", make_spatial, clean_spatial, summary_spatial))
