@@ -4,6 +4,7 @@ from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QScrollArea, QFrame,
+    QHeaderView, QSizePolicy,
 )
 
 from ...core.domain.api_requests import PREDICATES
@@ -71,6 +72,7 @@ class _Editor(QDialog):
             super().keyPressEvent(event)
 
 
+TARGET_ROWS = 8  # the target layers the editor of a spatial widget shows without scrolling
 ROWS, GROUPS = "__rows__", "__groups__"  # the two empty models of a panel; any other is the panel to copy
 
 
@@ -107,7 +109,6 @@ class ModuleEditor(_Editor):
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
         self.fields_area.setWidgetResizable(True)
         self.fields_area.setMinimumHeight(180)
-        self.fields_area.setMaximumHeight(400)
         self.fields_area.setWidget(self.widget_editor)
         self.column.insertWidget(1, self.fields_area, 1)
         self.widget_editor.validity_changed.connect(self._validate)
@@ -210,23 +211,33 @@ class WidgetEditor(_Editor):
         self.targets = QTreeWidget(self.spatial)
         self.targets.setHeaderLabels([_tr("Target layers"), _tr("Representative point")])
         self.targets.setRootIsDecorated(False)
-        self.targets.setMaximumHeight(150)
+        self.targets.setUniformRowHeights(True)
+        # The list a spatial widget is made for: about eight layers in view, and the height the dialog is given
+        # when it is made taller; the name of a layer takes the width the check of its point leaves.
+        self.targets.setMinimumHeight(int(self.targets.fontMetrics().height() * 1.6 * (TARGET_ROWS + 1)))
+        self.targets.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        header = self.targets.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         spatial_form.addRow(self.targets)
         self.predicates = QListWidget(self.spatial)
-        self.predicates.setMaximumHeight(95)
         for name in PREDICATES:
             item = QListWidgetItem(QCoreApplication.translate("ComboboxPopulationManager", name), self.predicates)
             item.setData(Qt.ItemDataRole.UserRole, name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if name in self._row.get("predicates", ["Intersect"])
                                else Qt.CheckState.Unchecked)
+        # Every predicate in view, BBOX the last of them included: none is chosen behind a scroll bar.
+        rows = sum(self.predicates.sizeHintForRow(n) for n in range(self.predicates.count()))
+        self.predicates.setFixedHeight(rows + 2 * self.predicates.frameWidth() + 2)
         spatial_form.addRow(_tr("Spatial predicates"), self.predicates)
         self.buffer = QDoubleSpinBox(self.spatial)
         self.buffer.setRange(0, 1000000)
         self.buffer.setDecimals(2)
         self.buffer.setValue(self._row.get("buffer", 0))
         spatial_form.addRow(_tr("Buffer (m)"), self.buffer)
-        self.column.insertWidget(1, self.spatial)
+        self.column.insertWidget(1, self.spatial, 1)
         self.kind.currentIndexChanged.connect(self._kind_picked)
         self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
         self.aggregate.currentIndexChanged.connect(self._kind_changed)
@@ -249,6 +260,8 @@ class WidgetEditor(_Editor):
         if found is not None:
             _select(self.layer, found.id())
         self._layer_changed()
+        if not embedded:
+            self.resize(max(self.width(), 460), max(self.height(), self.sizeHint().height()))
 
     def _visible(self, widget, visible):
         widget.setVisible(visible)
@@ -288,6 +301,9 @@ class WidgetEditor(_Editor):
         self._visible(self.aggregate, kind == "stat")
         self._visible(self.field, kind not in ("cross",) and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "cross")
+        if kind == "cross" and not self._embedded and self.isVisible():
+            # Picked in a dialog laid out for a field: it grows to show the target layers, never shrinks.
+            self.resize(self.width(), max(self.height(), self.sizeHint().height()))
         layer = self._layers.get(self.layer.currentData())
         previous = self.field.currentData() or self._row.get("field")
         self.field.blockSignals(True)

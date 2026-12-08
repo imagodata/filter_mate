@@ -1357,6 +1357,8 @@ class LayoutEditor(QObject):
             lambda: self.toolbar.setVisible(False),
             lambda: self.inspector.setVisible(False),
             lambda: self._tool_dialog is not None and self._tool_dialog.close(),
+            # The parameters of a widget change only while its panel is edited: its editor goes with the session.
+            lambda: getattr(self.dock, "_fm_modules", None) is not None and self.dock._fm_modules.close_widget_editors(),
             self._place_edit_ui,
         )
         try:
