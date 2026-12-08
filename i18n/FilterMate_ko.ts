@@ -11883,6 +11883,31 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>웹 서비스 레이어는 공간 필터의 소스가 될 수 없습니다. 로컬 사본을 사용하세요.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="67"/>
+        <source>buffer {} m</source>
+        <translation>버퍼 {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="65"/>
+        <source>buffer by expression</source>
+        <translation>표현식 버퍼</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="69"/>
+        <source>source kept</source>
+        <translation>소스 유지</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="417"/>
+        <source>Its key field is no longer in the layer: edit the widget to choose another.</source>
+        <translation>키 필드가 더 이상 레이어에 없습니다. 위젯을 편집하여 다른 필드를 선택하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="419"/>
+        <source>None of its target layers is in the project any more.</source>
+        <translation>대상 레이어가 더 이상 프로젝트에 하나도 없습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>숫자 범위</translation>

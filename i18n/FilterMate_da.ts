@@ -11883,6 +11883,31 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Et lag fra en webtjeneste kan ikke være kilde til et rumligt filter: brug en lokal kopi af det.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="67"/>
+        <source>buffer {} m</source>
+        <translation>buffer {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="65"/>
+        <source>buffer by expression</source>
+        <translation>buffer efter udtryk</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="69"/>
+        <source>source kept</source>
+        <translation>kilde bevaret</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="417"/>
+        <source>Its key field is no longer in the layer: edit the widget to choose another.</source>
+        <translation>Dets nøglefelt findes ikke længere i laget: rediger widget'en for at vælge et andet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="419"/>
+        <source>None of its target layers is in the project any more.</source>
+        <translation>Ingen af dets mållag er længere i projektet.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Numerisk interval</translation>

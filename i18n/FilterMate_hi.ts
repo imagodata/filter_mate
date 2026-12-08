@@ -11883,6 +11883,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>वेब सेवा की परत स्थानिक फ़िल्टर का स्रोत नहीं हो सकती: उसकी स्थानीय प्रतिलिपि का उपयोग करें।</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="67"/>
+        <source>buffer {} m</source>
+        <translation>बफ़र {} मी</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="65"/>
+        <source>buffer by expression</source>
+        <translation>व्यंजक से बफ़र</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="69"/>
+        <source>source kept</source>
+        <translation>स्रोत यथावत</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="417"/>
+        <source>Its key field is no longer in the layer: edit the widget to choose another.</source>
+        <translation>इसका कुंजी फ़ील्ड अब परत में नहीं है: दूसरा चुनने के लिए विजेट संपादित करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="419"/>
+        <source>None of its target layers is in the project any more.</source>
+        <translation>इसकी कोई भी लक्षित परत अब प्रोजेक्ट में नहीं है।</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>संख्यात्मक सीमा</translation>

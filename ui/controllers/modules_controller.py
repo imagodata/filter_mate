@@ -82,7 +82,7 @@ class ModulesController(QObject):
     def _layer_changed(self, layer_id):
         for tab in list(self._tabs.values()):
             for row in tab.widgets():
-                if row.get("kind") in ("cross", "spatial") and row.get("layer_id") == layer_id:
+                if row.get("kind") == "spatial" and row.get("layer_id") == layer_id:
                     refill = getattr(tab.control(row["id"]), "refill", None)
                     if callable(refill):
                         refill()
@@ -236,6 +236,7 @@ class ModulesController(QObject):
         if self._active == module_id:
             self._active = None
         self._rendered.pop(module_id, None)
+        self._stages.pop(module_id, None)
         tab.blockSignals(True)
         self._driver.remove_host(tab.host_id())
         self._dock._fm_sections.remove_section(tab.host_id())
@@ -698,7 +699,7 @@ class ModulesController(QObject):
             result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
-            self._stages.pop(module_id, None)  # what its sources held before its steps is no longer what they hold
+            self._set_stages(module_id, None)  # what its sources held before its steps is no longer what they hold
             self._apply_report(module_id, tab, result)
             return result
         finally:
@@ -796,13 +797,27 @@ class ModulesController(QObject):
         try:
             if not (self._closed or generation != self._generation or self.tab(module_id) is not tab):
                 if not report.error:
-                    self._stages[module_id] = dict(getattr(report, "stages", None) or {})
+                    self._set_stages(module_id, dict(getattr(report, "stages", None) or {}))
                 try:
                     self._apply_report(module_id, tab, report, built_on=(CHANGED,))
                 except (model.ModuleError, WidgetError) as exc:
                     tab.set_status(str(exc), True)
         finally:
             self._release()
+
+    def _set_stages(self, module_id, stages):
+        """Keep what the sources of a panel held before their steps, and hand it to its spatial filters.
+
+        Args:
+            stages: ``{row id: subset}`` of the pass that just ended; None when no pass explains the sources any more.
+        """
+        if stages is None:
+            self._stages.pop(module_id, None)
+        else:
+            self._stages[module_id] = dict(stages)
+        tab = self._tabs.get(module_id)
+        if tab is not None:
+            tab.set_stages(self._stages.get(module_id))
 
     def _end_pass(self, restore):
         """The pass under way ends at once: its task is canceled, and the panel and the runner are free again.

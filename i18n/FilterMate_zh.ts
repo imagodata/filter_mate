@@ -11883,6 +11883,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>网络服务图层不能作为空间过滤器的源：请使用其本地副本。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="67"/>
+        <source>buffer {} m</source>
+        <translation>缓冲区 {} 米</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="65"/>
+        <source>buffer by expression</source>
+        <translation>按表达式的缓冲区</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="69"/>
+        <source>source kept</source>
+        <translation>保留源图层</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="417"/>
+        <source>Its key field is no longer in the layer: edit the widget to choose another.</source>
+        <translation>其键字段已不在图层中：请编辑控件以选择其他字段。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="419"/>
+        <source>None of its target layers is in the project any more.</source>
+        <translation>其目标图层已都不在项目中。</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>数值范围</translation>

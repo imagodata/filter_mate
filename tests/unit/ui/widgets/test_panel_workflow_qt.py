@@ -181,7 +181,7 @@ def test_an_empty_panel_says_what_to_do_and_offers_the_widgets_that_filter(layou
     assert editor.inspector.isHidden()  # nothing to say about rows where there is none
     kinds_offered = [button.objectName() for button in tab.starters.findChildren(QtWidgets.QPushButton)]
     assert kinds_offered == ["pushButton_module_start_values", "pushButton_module_start_range",
-                             "pushButton_module_start_cross"]
+                             "pushButton_module_start_spatial"]
     opened = []
     ctrl.edit_widget = lambda module_id, row_id="", kind="": opened.append((module_id, row_id, kind))
     tab.findChild(QtWidgets.QPushButton, "pushButton_module_start_range").click()

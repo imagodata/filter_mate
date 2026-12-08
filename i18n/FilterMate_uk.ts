@@ -11883,6 +11883,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Шар вебсервісу не може бути джерелом просторового фільтра: використовуйте його локальну копію.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="67"/>
+        <source>buffer {} m</source>
+        <translation>буфер {} м</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="65"/>
+        <source>buffer by expression</source>
+        <translation>буфер за виразом</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="69"/>
+        <source>source kept</source>
+        <translation>джерело збережено</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="417"/>
+        <source>Its key field is no longer in the layer: edit the widget to choose another.</source>
+        <translation>Його ключового поля більше немає в шарі: змініть віджет і виберіть інше.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="419"/>
+        <source>None of its target layers is in the project any more.</source>
+        <translation>Жодного з його цільових шарів більше немає в проєкті.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Числовий діапазон</translation>

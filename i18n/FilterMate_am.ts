@@ -11883,6 +11883,31 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>የድር አገልግሎት ንብርብር የቦታ ማጣሪያ ምንጭ ሊሆን አይችልም፤ የአካባቢ ቅጂውን ተጠቀም።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="67"/>
+        <source>buffer {} m</source>
+        <translation>ቋት {} ሜ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="65"/>
+        <source>buffer by expression</source>
+        <translation>በአገላለጽ ቋት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="69"/>
+        <source>source kept</source>
+        <translation>ምንጩ ተጠብቋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="417"/>
+        <source>Its key field is no longer in the layer: edit the widget to choose another.</source>
+        <translation>የቁልፍ መስኩ ከአሁን በኋላ በንብርብሩ ውስጥ የለም፤ ሌላ ለመምረጥ መቆጣጠሪያውን አርትዕ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="419"/>
+        <source>None of its target layers is in the project any more.</source>
+        <translation>ከዒላማ ንብርብሮቹ አንዳቸውም ከአሁን በኋላ በፕሮጀክቱ ውስጥ የሉም።</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>የቁጥር ክልል</translation>

@@ -1,0 +1,576 @@
+"""The spatial filter at use time: its choice by mode, its locked summary, the source it proposes after a pass."""
+import importlib
+import re
+import sys
+import types
+
+import pytest
+
+from .test_module_tab_qt import (  # noqa: F401 - host, passes and real_qt are fixtures
+    PKG, QtCore, QtWidgets, host, model, passes, real_qt, tab_module,
+)
+
+pytestmark = pytest.mark.unit
+IDS = range(1, 13)  # the twelve features of the source
+
+
+class FieldList(list):
+    def lookupField(self, name):  # noqa: N802 - QGIS name
+        return next((n for n, field in enumerate(self) if field == name), -1)
+
+
+def _keeps(expression, fid):
+    """The few expressions of these tests: "id" < n, "id" IN (a, b), "id" = n, or nothing."""
+    expression = (expression or "").strip()
+    if not expression:
+        return True
+    if match := re.fullmatch(r'"id" < (\d+)', expression):
+        return fid < int(match.group(1))
+    if match := re.fullmatch(r'"id" IN \(([^)]*)\)', expression):
+        return fid in [int(part) for part in match.group(1).split(",")]
+    if match := re.fullmatch(r'"id" = (\d+)', expression):
+        return fid == int(match.group(1))
+    raise AssertionError("expression of the test: " + expression)
+
+
+class FakeFeature:
+    def __init__(self, fid):
+        self._id = fid
+
+    def id(self):
+        return self._id
+
+    def isValid(self):  # noqa: N802 - QGIS name
+        return True
+
+    def attribute(self, name):
+        return {"id": self._id, "name": "F%d" % self._id}.get(name)
+
+
+class FakeRequest:
+    class Flag:
+        NoGeometry = 1
+
+    def __init__(self):
+        self.expression = ""
+
+    def setFilterExpression(self, expression):  # noqa: N802 - QGIS name
+        self.expression = expression
+        return self
+
+    def setFlags(self, _flags):  # noqa: N802 - QGIS name
+        return self
+
+
+class FakeLayer(QtCore.QObject):
+    made = 0
+
+    def __init__(self, name="Zones", layer_id="Z", subset="", fields=("id", "name"), remote=False):
+        super().__init__()
+        self._name, self._id, self._subset, self._fields = name, layer_id, subset, FieldList(fields)
+        self.remote, self.clones = remote, []
+
+    def id(self):
+        return self._id
+
+    def name(self):
+        return self._name
+
+    def isValid(self):  # noqa: N802 - QGIS name
+        return True
+
+    def fields(self):
+        return self._fields
+
+    def subsetString(self):  # noqa: N802 - QGIS name
+        return self._subset
+
+    def setSubsetString(self, subset):  # noqa: N802 - QGIS name
+        self._subset = subset
+        return True
+
+    def clone(self):
+        FakeLayer.made += 1
+        copy = FakeLayer(self._name, "%s-clone-%d" % (self._id, FakeLayer.made), self._subset, self._fields,
+                         self.remote)
+        self.clones.append(copy)
+        return copy
+
+    def getFeatures(self, request=None):  # noqa: N802 - QGIS name
+        expression = getattr(request, "expression", "")
+        return [FakeFeature(fid) for fid in IDS if _keeps(self._subset, fid) and _keeps(expression, fid)]
+
+    def getFeature(self, fid):  # noqa: N802 - QGIS name
+        return FakeFeature(fid)
+
+
+class FakeFeaturePicker(QtWidgets.QWidget):
+    featureChanged = QtCore.pyqtSignal(object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.layer, self.display, self.fid, self.null = None, None, None, False
+
+    def setAllowNull(self, allowed):  # noqa: N802 - QGIS name
+        self.null = allowed
+
+    def setDisplayExpression(self, expression):  # noqa: N802 - QGIS name
+        self.display = expression
+
+    def setLayer(self, layer):  # noqa: N802 - QGIS name
+        self.layer = layer
+
+    def setFeature(self, fid):  # noqa: N802 - QGIS name
+        self.fid = fid
+
+    def feature(self):
+        return FakeFeature(self.fid)
+
+    def pick(self, fid):
+        """What the user does: choose a feature of the list."""
+        self.fid = fid
+        self.featureChanged.emit(FakeFeature(fid))
+
+
+class FakeExpressionWidget(QtWidgets.QWidget):
+    fieldChanged = QtCore.pyqtSignal(str, bool)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.layer, self.text = None, ""
+
+    def setLayer(self, layer):  # noqa: N802 - QGIS name
+        self.layer = layer
+
+    def setExpression(self, expression):  # noqa: N802 - QGIS name
+        self.text = expression
+
+    def expression(self):
+        return self.text
+
+    def type(self, text):
+        """What the user does: type an expression."""
+        self.text = text
+        self.fieldChanged.emit(text, True)
+
+
+class FakeListPicker(QtWidgets.QWidget):
+    updatingCheckedItemList = QtCore.pyqtSignal(list, bool)
+    populationFinished = QtCore.pyqtSignal()
+
+    def __init__(self, config, parent=None):
+        super().__init__(parent)
+        self.layout = QtWidgets.QVBoxLayout(self)  # as the real one, which hides QWidget.layout
+        self.filter_le, self.items_le = QtWidgets.QLineEdit(self), QtWidgets.QLineEdit(self)
+        self.layout.addWidget(self.filter_le)
+        self.layout.addWidget(self.items_le)
+        self.list_widgets, self.layer, self.props, self.resets = {}, None, None, 0
+
+    def reset(self):
+        self.resets += 1
+        self.layer = None
+        for listing in self.list_widgets.values():
+            listing.deleteLater()
+        self.list_widgets = {}
+
+    def currentLayer(self):  # noqa: N802 - QGIS name
+        return self.layer if self.layer is not None else False
+
+    def setLayer(self, layer, props, skip_task=False, preserve_checked=False):  # noqa: N802 - QGIS name
+        self.layer, self.props = layer, props
+        listing = QtWidgets.QListWidget(self)
+        for feature in layer.getFeatures():
+            item = QtWidgets.QListWidgetItem(feature.attribute("name"), listing)
+            item.setData(3, feature.attribute(props["infos"]["primary_key_name"]))
+            item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(QtCore.Qt.CheckState.Unchecked)
+        self.list_widgets[layer.id()] = listing
+        self.layout.addWidget(listing)
+        self.populationFinished.emit()
+
+    def setDisplayExpression(self, expression, skip_task=False, preserve_checked=False):  # noqa: N802
+        self.populationFinished.emit()
+
+    def setCheckedFeatureIds(self, ids, emit_signal=True):  # noqa: N802 - QGIS name
+        listing = self.list_widgets[self.layer.id()]
+        for n in range(listing.count()):
+            listing.item(n).setCheckState(
+                QtCore.Qt.CheckState.Checked if listing.item(n).data(3) in ids else QtCore.Qt.CheckState.Unchecked)
+
+    def getCheckedFeatureIds(self):  # noqa: N802 - QGIS name
+        listing = self.list_widgets.get(self.layer.id()) if self.layer is not None else None
+        return [] if listing is None else [listing.item(n).data(3) for n in range(listing.count())
+                                           if listing.item(n).checkState() == QtCore.Qt.CheckState.Checked]
+
+    def checkedItems(self):  # noqa: N802 - QGIS name
+        listing = self.list_widgets.get(self.layer.id()) if self.layer is not None else None
+        return [] if listing is None else [[listing.item(n).text(), listing.item(n).data(3)]
+                                           for n in range(listing.count())
+                                           if listing.item(n).checkState() == QtCore.Qt.CheckState.Checked]
+
+    def shown_keys(self):
+        listing = self.list_widgets[self.layer.id()]
+        return [listing.item(n).data(3) for n in range(listing.count())]
+
+    def check(self, keys):
+        """What the user does: tick these keys."""
+        self.setCheckedFeatureIds(keys)
+        self.updatingCheckedItemList.emit(self.checkedItems(), True)
+
+
+class FakeProject(QtCore.QObject):
+    layersAdded = QtCore.pyqtSignal(list)
+    layersRemoved = QtCore.pyqtSignal(list)
+
+    def __init__(self, layers):
+        super().__init__()
+        self.layers = layers
+
+
+def targets(*names):
+    return [dict(layer_id=name, layer_name=name, centroid=False) for name in names]
+
+
+def make_row(mode="multiple_selection", **more):
+    row = dict(id="m1.w1", kind="spatial", layer_id="Z", layer_name="Zones", title="Zones", field="", on=True,
+               icon="layers.png", show_title=False, mode=mode, expression="name", key="id", key_numeric=True,
+               chosen=[], targets=targets("Roads", "Plots"),
+               settings=dict(geometric_predicates=["Intersect"], source_layer_combine_operator="",
+                             other_layers_combine_operator="", buffer_value=0.0, buffer_type="Round",
+                             buffer_segments=5, buffer_value_expression="", use_centroids_source_layer=False,
+                             simplify_tolerance=0.0),
+               filter_source=True, by_layer={})
+    row.update(more)
+    return row
+
+
+@pytest.fixture
+def world(monkeypatch):
+    """The widgets and the project of QGIS replaced by fakes; ``world.layers`` is the project."""
+    module = importlib.import_module(PKG + ".ui.widgets.spatial_row")
+    layers = {"Z": FakeLayer(), "Roads": FakeLayer("Roads", "Roads"), "Plots": FakeLayer("Plots", "Plots")}
+    project = FakeProject(layers)
+    monkeypatch.setattr(module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
+    monkeypatch.setattr(module, "layer_of", lambda row, project=None: layers.get(row.get("layer_id")))
+    monkeypatch.setattr(module, "QgsFeaturePickerWidget", FakeFeaturePicker)
+    monkeypatch.setattr(module, "QgsFieldExpressionWidget", FakeExpressionWidget)
+    monkeypatch.setattr(module, "QgsCheckableComboBoxFeaturesListPickerWidget", FakeListPicker)
+    monkeypatch.setattr(module, "QgsFeatureRequest", FakeRequest)
+    monkeypatch.setattr(module, "apply_feature_picker_fetch_limit", lambda picker: None)
+    monkeypatch.setattr(module, "clear_feature_picker_feature", lambda picker: setattr(picker, "fid", None))
+    monkeypatch.setattr(module, "classify_layer", lambda layer: types.SimpleNamespace(
+        is_remote_service=getattr(layer, "remote", False)))
+    made = []
+
+    def build(row):
+        control = module.SpatialRow(row)
+        made.append(control)
+        return control
+
+    yield types.SimpleNamespace(module=module, layers=layers, project=project, build=build)
+    for control in made:
+        try:
+            control.deleteLater()
+        except RuntimeError:  # deleted by its test
+            pass
+
+
+def collected(control):
+    signals = []
+    control.changed.connect(signals.append)
+    return signals
+
+
+def settle():
+    QtWidgets.QApplication.processEvents()
+    QtWidgets.QApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def test_each_mode_shows_its_control(world):
+    single = world.build(make_row("single_selection", expression="name", chosen=[4]))
+    assert isinstance(single.control, FakeFeaturePicker) and single.control.display == "name"
+    assert single.control.layer is world.layers["Z"] and single.control.null and single.control.fid == 4
+    multiple = world.build(make_row("multiple_selection", chosen=[2, 5]))
+    assert isinstance(multiple.control, FakeListPicker) and multiple.control.getCheckedFeatureIds() == [2, 5]
+    assert multiple.control.props["exploring"]["multiple_selection_expression"] == "name"
+    custom = world.build(make_row("custom_selection", expression='"id" < 4'))
+    assert isinstance(custom.control, FakeExpressionWidget) and custom.control.text == '"id" < 4'
+    assert custom.control.layer is world.layers["Z"]
+
+
+def test_the_choice_is_emitted_as_the_row_with_the_keys_chosen(world):
+    single = world.build(make_row("single_selection"))
+    sent = collected(single)
+    single.control.pick(7)
+    assert sent[-1]["chosen"] == [7] and single.applied["chosen"] == [7] and single.widget["chosen"] == [7]
+    multiple = world.build(make_row("multiple_selection"))
+    sent = collected(multiple)
+    multiple.control.check([1, 3])
+    assert sent[-1]["chosen"] == [1, 3] and multiple.applied == multiple.widget
+    custom = world.build(make_row("custom_selection"))
+    sent = collected(custom)
+    custom.control.type('"id" IN (2)')
+    assert sent == []  # after a pause, as the other controls
+    assert custom.flush() is True
+    assert sent[-1]["expression"] == '"id" IN (2)' and custom.applied["expression"] == '"id" IN (2)'
+    assert custom.flush() is False
+
+
+def test_the_summary_names_targets_predicates_operator_and_buffer(world):
+    settings = dict(make_row()["settings"], geometric_predicates=["Are within", "Intersect"],
+                    other_layers_combine_operator="AND", buffer_value=50.0)
+    control = world.build(make_row(settings=settings))
+    text = control.summary.full_text()
+    assert text == "Roads, Plots · Intersect, Are within · AND · buffer 50 m"
+    assert control.summary.toolTip() == text
+    assert control.summary.objectName() == "label_spatial_summary"
+    plain = world.build(make_row(filter_source=False))
+    assert plain.summary.full_text() == "Roads, Plots · Intersect · source kept"
+    assert world.build(make_row(settings=dict(settings, buffer_value=0.0, buffer_value_expression="1 + 1"))
+                       ).summary.full_text().endswith("buffer by expression")
+
+
+def test_the_summary_is_one_line_cut_to_the_room_it_has(world):
+    many = targets(*("Layer number %d" % n for n in range(30)))
+    control = world.build(make_row(targets=many))
+    control.resize(200, 30)
+    control.show()
+    settle()
+    assert control.summary.text().endswith("…") and len(control.summary.text()) < len(
+        control.summary.full_text())
+    assert control.summary.toolTip() == control.summary.full_text()
+    control.close()
+
+
+def test_after_a_pass_the_list_proposes_the_source_before_its_step(world):
+    source = world.layers["Z"]
+    source.setSubsetString('"id" IN (3)')  # what the pass left on the source
+    control = world.build(make_row(chosen=[3]))
+    assert control.control.shown_keys() == [3]
+    control.set_stage('"id" < 10')
+    assert control.control.shown_keys() == list(range(1, 10))  # the nine features before the step
+    assert control.control.layer is source.clones[0] and control.control.layer is not source
+    assert source.clones[0].subsetString() == '"id" < 10' and source.subsetString() == '"id" IN (3)'
+    assert control.control.getCheckedFeatureIds() == [3]
+    control.set_stage(None)
+    assert control.control.layer is source and control.control.shown_keys() == [3]
+
+
+def test_a_stage_without_a_subset_proposes_the_whole_source(world):
+    world.layers["Z"].setSubsetString('"id" IN (3)')
+    control = world.build(make_row(chosen=[3]))
+    control.set_stage("")
+    assert control.control.shown_keys() == list(IDS)
+
+
+def test_the_single_choice_and_the_expression_read_the_stage_too(world):
+    source = world.layers["Z"]
+    single = world.build(make_row("single_selection", chosen=[4]))
+    single.set_stage('"id" < 10')
+    assert single.control.layer is source.clones[-1] and single.control.fid == 4
+    custom = world.build(make_row("custom_selection"))
+    custom.set_stage('"id" < 10')
+    assert custom.control.layer is source.clones[-1]
+
+
+def test_a_key_no_longer_proposed_is_unchecked(world):
+    control = world.build(make_row(chosen=[3, 11, 5]))
+    sent = collected(control)
+    control.set_stage('"id" < 10')
+    assert control.widget["chosen"] == [3, 5] and control.control.getCheckedFeatureIds() == [3, 5]
+    assert len(sent) == 1 and sent[0]["chosen"] == [3, 5] and control.applied["chosen"] == [3, 5]
+    control.set_stage('"id" < 9')  # nothing more to take off: nothing more to say
+    assert len(sent) == 1
+
+
+def test_a_single_key_no_longer_proposed_is_dropped(world):
+    control = world.build(make_row("single_selection", chosen=[11]))
+    sent = collected(control)
+    control.set_stage('"id" < 10')
+    assert control.widget["chosen"] == [] and sent[-1]["chosen"] == [] and control.control.fid is None
+
+
+def test_the_live_source_does_not_drop_the_choice(world):
+    world.layers["Z"].setSubsetString('"id" IN (3)')  # filtered elsewhere: the choice is not touched
+    control = world.build(make_row(chosen=[3, 11]))
+    sent = collected(control)
+    control.set_stage(None)
+    assert control.widget["chosen"] == [3, 11] and sent == []
+
+
+def test_the_clone_goes_with_the_stage_and_with_the_row(world):
+    source = world.layers["Z"]
+    gone = []
+    control = world.build(make_row(chosen=[3]))
+    control.set_stage('"id" < 10')
+    first = source.clones[0]
+    first.destroyed.connect(lambda *_args: gone.append(1))
+    control.set_stage('"id" < 8')
+    settle()
+    assert gone == [1] and len(source.clones) == 2  # the second set_stage deleted the first clone
+    second = source.clones[1]
+    second.destroyed.connect(lambda *_args: gone.append(2))
+    control.set_stage(None)
+    settle()
+    assert gone == [1, 2]
+    control.set_stage('"id" < 7')
+    third = source.clones[2]
+    third.destroyed.connect(lambda *_args: gone.append(3))
+    control.setParent(None)
+    control.deleteLater()
+    settle()
+    assert gone == [1, 2, 3]  # the row destroyed took its clone
+
+
+def test_the_same_stage_is_not_cloned_again(world):
+    source = world.layers["Z"]
+    control = world.build(make_row())
+    control.set_stage('"id" < 10')
+    control.set_stage('"id" < 10')
+    assert len(source.clones) == 1
+
+
+def test_the_widget_replaced_by_another_layer_forgets_the_stage(world):
+    source = world.layers["Z"]
+    other = world.layers["Roads"]
+    control = world.build(make_row())
+    control.set_stage('"id" < 10')
+    first = source.clones[0]
+    gone = []
+    first.destroyed.connect(lambda *_args: gone.append(1))
+    control.set_widget(make_row(layer_id="Roads", layer_name="Roads", targets=targets("Plots")))
+    settle()
+    assert gone == [1] and control.control.layer is other
+
+
+def test_no_setting_is_offered_at_use_time(world):
+    for mode in ("single_selection", "multiple_selection", "custom_selection"):
+        control = world.build(make_row(mode))
+        names = [child.objectName().lower() for child in control.findChildren(QtWidgets.QWidget)]
+        assert not [name for name in names if "options" in name or "configure" in name], mode
+        assert not control.findChildren(QtWidgets.QCheckBox) and not control.findChildren(QtWidgets.QToolButton)
+
+
+def test_a_key_field_gone_opens_the_row_says_so_and_cannot_filter(world):
+    world.layers["Z"]._fields = FieldList(["name"])  # the key "id" was removed from the layer
+    states = []
+    for mode in ("multiple_selection", "single_selection"):
+        control = world.build(make_row(mode, chosen=[3]))  # opens: no exception
+        control.validity_changed.connect(states.append)
+        assert not control.is_valid() and not control.error.isHidden()
+        assert "key field" in control.error.text()
+    custom = world.build(make_row("custom_selection", expression='"name" = 1'))
+    assert custom.is_valid() and custom.error.isHidden()  # an expression has no key to lose
+
+
+def test_every_target_gone_cannot_filter_and_a_new_one_can(world):
+    control = world.build(make_row())
+    states = []
+    control.validity_changed.connect(states.append)
+    assert control.is_valid() and control.error.isHidden()
+    gone = {name: world.layers.pop(name) for name in ("Roads", "Plots")}
+    world.project.layersRemoved.emit(list(gone))
+    assert not control.is_valid() and states == [False] and not control.error.isHidden()
+    assert "target" in control.error.text()
+    world.layers.update(gone)
+    world.project.layersAdded.emit(list(gone.values()))
+    assert control.is_valid() and states == [False, True] and control.error.isHidden()
+    world.layers.pop("Roads")  # one target left is enough
+    world.project.layersRemoved.emit(["Roads"])
+    assert control.is_valid()
+
+
+def test_a_source_gone_cannot_filter(world):
+    control = world.build(make_row())
+    world.layers.pop("Z")
+    world.project.layersRemoved.emit(["Z"])
+    assert not control.is_valid()
+    control.refill()  # nothing to read: no exception
+    control.set_stage('"id" < 10')
+
+
+def test_a_web_service_source_cannot_filter_and_says_why(world):
+    world.layers["Z"].remote = True
+    control = world.build(make_row())
+    assert not control.is_valid() and not control.error.isHidden()
+    assert control.error.text() == world.module.WEB_SERVICE_SOURCE
+    assert control.error.objectName() == "label_spatial_error"
+
+
+def test_the_list_is_as_high_as_its_rows_from_three_to_eight(world):
+    control = world.build(make_row(chosen=[]))
+    listing = control.control.list_widgets["Z"]
+    row = listing.sizeHintForRow(0)
+    frame = 2 * listing.frameWidth() + 2
+    assert listing.maximumHeight() == 8 * row + frame  # twelve features: eight rows in view
+    control.set_stage('"id" < 3')
+    listing = control.control.list_widgets[control.control.layer.id()]
+    assert listing.maximumHeight() == 3 * row + frame  # two features: three rows, no blank under
+    control.control.filter_le.setText("F")
+    settle()
+    assert listing.maximumHeight() == 3 * row + frame
+
+
+def test_set_widget_replaces_the_widget_and_the_control(world):
+    control = world.build(make_row("multiple_selection", chosen=[2]))
+    control.set_widget(make_row("custom_selection", expression='"id" < 4'))
+    assert isinstance(control.control, FakeExpressionWidget) and control.widget["mode"] == "custom_selection"
+    assert control.applied == control.widget
+    assert not control.findChildren(FakeListPicker)
+
+
+def test_the_layer_changed_refills_the_list(world):
+    control = world.build(make_row(chosen=[3]))
+    world.layers["Z"].setSubsetString('"id" < 5')
+    control.refill()
+    assert control.control.shown_keys() == [1, 2, 3, 4] and control.control.getCheckedFeatureIds() == [3]
+
+
+def panel_of(*rows):
+    panel = model.make_module([], "Zones")
+    panel["rows"] = list(rows)
+    return panel
+
+
+def test_a_panel_hands_its_stages_to_the_spatial_filters_and_to_the_rows_it_builds(world):
+    row = make_row()
+    tab = tab_module.ModuleTab(panel_of(row), types.SimpleNamespace(set_button_icon=lambda *args: None))
+    control = tab.control("m1.w1")
+    assert isinstance(control, world.module.SpatialRow) and control.control.layer is world.layers["Z"]
+    tab.set_stages({"m1.w1": '"id" < 10'})
+    assert control.control.shown_keys() == list(range(1, 10))
+    tab.set_module(panel_of(dict(row, title="Renamed", chosen=[2])))  # another row: the view is built again
+    again = tab.control("m1.w1")
+    assert again is not control and again.control.shown_keys() == list(range(1, 10))
+    tab.set_stages(None)
+    assert again.control.layer is world.layers["Z"]
+    tab.close()
+    tab.deleteLater()
+
+
+def test_a_panel_starts_a_spatial_filter_by_its_own_name(world):
+    tab = tab_module.ModuleTab(panel_of(), types.SimpleNamespace(set_button_icon=lambda *args: None))
+    assert [kind for kind, _title in tab_module.STARTERS] == ["values", "range", "spatial"]
+    button = tab.findChild(QtWidgets.QPushButton, "pushButton_module_start_spatial")
+    assert button is not None and button.text() == "Spatial filter"
+    asked = []
+    tab.widget_command.connect(lambda command, row_id: asked.append((command, row_id)))
+    button.click()
+    assert asked == [("add:spatial", "")]
+    tab.close()
+    tab.deleteLater()
+
+
+def test_a_pass_hands_each_spatial_filter_the_source_before_its_step(world, passes):
+    ctrl, state = passes.ctrl, passes.state
+    world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3)')  # what the pass left on the source
+    state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
+    ctrl.reload()
+    control = ctrl.tab("m1").control("m1.w3")
+    assert control.control.shown_keys() == [3]
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    passes.made[0].finish(stages={"m1.w3": '"id" < 10'})
+    assert control.control.shown_keys() == list(range(1, 10)) and control.widget["chosen"] == [3]
+    assert ctrl._stages["m1"] == {"m1.w3": '"id" < 10'}
+    ctrl._set_stages("m1", None)  # what its sources held is no longer what they hold
+    assert control.control.layer is world.layers["L"] and "m1" not in ctrl._stages

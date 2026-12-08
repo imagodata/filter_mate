@@ -309,7 +309,7 @@ def main():
                  "ui/dialogs/module_editor.py", "ui/widgets/checkable_menu.py", "ui/widgets/module_tab.py",
                  "ui/styles/editor_style.py", "ui/styles/mockup_design.py", "resources/styles/mockup.qss",
                  "core/domain/exploring_tools.py", "config/config.default.json", "core/modules/model.py",
-                 "core/modules/apply_plan.py", "ui/widgets/cross_row.py", "ui/widgets/section_rail.py"):
+                 "core/modules/apply_plan.py", "ui/widgets/spatial_row.py", "ui/widgets/section_rail.py"):
         HASHES[name] = hashlib.sha256((SOURCE / "filter_mate" / name).read_bytes()).hexdigest()
     manifest = json.loads((Path(os.environ["FM_FIXTURES"]) / "manifest.json").read_text(encoding="utf-8"))
     project = QgsProject.instance()

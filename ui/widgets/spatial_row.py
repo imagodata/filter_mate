@@ -1,0 +1,420 @@
+"""The spatial filter of a panel at use time: its choice of source features, and what it filters in one line.
+
+Every setting (targets, predicates, combination, buffer, display) is set in the editing session of the panel:
+at use time the row shows the choice, by mode, and a locked summary of what the filter does with it.
+"""
+import logging
+
+from qgis.core import QgsFeatureRequest, QgsProject
+from qgis.gui import QgsFeaturePickerWidget, QgsFieldExpressionWidget
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+
+from ...adapters.modules.rows import WEB_SERVICE_SOURCE
+from ...adapters.modules.store import layer_of
+from ...adapters.native_filter.choice import key_expression
+from ...core.modules.cross import MAX_CHOSEN
+from ...core.modules.spatial import CUSTOM, SINGLE
+from .custom_widgets import (
+    QgsCheckableComboBoxFeaturesListPickerWidget, apply_feature_picker_fetch_limit, clear_feature_picker_feature,
+)
+
+try:
+    from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from ...filtermate_core.domain.source_capability import classify_layer
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from filtermate_core.domain.source_capability import classify_layer
+
+logger = logging.getLogger("FilterMate.Modules")
+
+LIST_ROWS = (3, 8)  # the fewest and the most features the list of a spatial widget shows without scrolling
+APPLY_DELAY_MS = 400  # the pause after the last key of a typed expression
+SEPARATOR = " · "
+LOCK = "\U0001F512 "
+
+
+def _tr(text):
+    return QCoreApplication.translate("Modules", text)
+
+
+def _catalog_rank(name):
+    """Where a predicate stands in the catalog: the summary lists them in that order."""
+    return PREDICATE_LABELS.index(name) if name in PREDICATE_LABELS else len(PREDICATE_LABELS)
+
+
+def summary_text(row):
+    """What the filter of ``row`` does, in one line: its targets, predicates, combination and buffer.
+
+    Args:
+        row: A row of kind ``spatial``.
+
+    Returns:
+        ``"{targets} · {predicates} · {operator} · {buffer}"`` with the labels of the catalog, a part left out
+        when there is nothing to say of it, and ``source kept`` last when the source is not filtered on the choice.
+    """
+    settings = row.get("settings") or {}
+    names = [str(target.get("layer_name") or target.get("layer_id") or "") for target in row.get("targets", ())]
+    parts = [", ".join(name for name in names if name)]
+    predicates = sorted(set(settings.get("geometric_predicates") or ["Intersect"]), key=_catalog_rank)
+    parts.append(", ".join(QCoreApplication.translate("ComboboxPopulationManager", name) for name in predicates))
+    operators = list(dict.fromkeys(name for name in (settings.get("other_layers_combine_operator"),
+                                                     settings.get("source_layer_combine_operator")) if name))
+    parts.append(" / ".join(QCoreApplication.translate("FilterMateDockWidgetBase", name) for name in operators))
+    if settings.get("buffer_value_expression"):
+        parts.append(_tr("buffer by expression"))
+    elif settings.get("buffer_value"):
+        parts.append(_tr("buffer {} m").format(f"{settings['buffer_value']:g}"))
+    if not row.get("filter_source", True):
+        parts.append(_tr("source kept"))
+    return SEPARATOR.join(part for part in parts if part)
+
+
+def _scalar(value):
+    """A key as the project stores it: a number or a text; None for NULL or anything else."""
+    return value if isinstance(value, (str, int, float)) and not isinstance(value, bool) else None
+
+
+class _SummaryLabel(QLabel):
+    """A locked line of text, cut with an ellipsis to the room it has; the whole text is its tooltip."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._full = ""
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)  # the line never widens the dock
+        self.setMinimumWidth(0)
+
+    def full_text(self):
+        return self._full
+
+    def set_full_text(self, text):
+        self._full = text
+        self.setToolTip(text)
+        self._elide()
+
+    def _elide(self):
+        room, line = self.width(), LOCK + self._full
+        self.setText(self.fontMetrics().elidedText(line, Qt.TextElideMode.ElideRight, room) if room > 1 else line)
+
+    def resizeEvent(self, event):  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._elide()
+
+
+class SpatialRow(QWidget):
+    """The choice of a spatial filter, made at use time, and its locked summary.
+
+    Its control follows the mode of the choice: one feature (a picker), several (a list to tick) or an expression
+    that selects. After a pass the list proposes the source as it was before the step of this filter
+    (:meth:`set_stage`), read through a clone of the layer that the row owns.
+    """
+
+    changed = pyqtSignal(dict)
+    validity_changed = pyqtSignal(bool)
+
+    def __init__(self, row, parent=None):
+        super().__init__(parent)
+        self.widget, self.applied = dict(row), dict(row)
+        self.control = self.selection = None
+        self._slot = None
+        self._loading, self._valid, self._stage, self._clone = False, True, None, None
+        self._column = QVBoxLayout(self)
+        self._column.setContentsMargins(0, 0, 0, 0)
+        self._column.setSpacing(2)
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(APPLY_DELAY_MS)
+        self._timer.timeout.connect(self._commit_expression)
+        self.summary = _SummaryLabel(self)
+        self.summary.setObjectName("label_spatial_summary")
+        # The reason the panel cannot filter with this row (its key field, its targets or its source kind).
+        self.error = QLabel(self)
+        self.error.setObjectName("label_spatial_error")
+        self.error.setTextFormat(Qt.TextFormat.PlainText)
+        self.error.setWordWrap(True)
+        self.error.hide()
+        self._build_control()
+        self._column.addWidget(self.summary)
+        self._column.addWidget(self.error)
+        self._project = QgsProject.instance()
+        self._project.layersAdded.connect(self._check_targets)
+        self._project.layersRemoved.connect(self._check_targets)
+        self._show_summary()
+        self.refill()
+
+    # --- The row ---------------------------------------------------------------------------------------------
+
+    def set_widget(self, row):
+        """Show another description of the widget; the stage of the last pass is kept for the same source only."""
+        layer_id = self.widget.get("layer_id")
+        mode = self.widget.get("mode")
+        self.widget, self.applied = dict(row), dict(row)
+        if row.get("layer_id") != layer_id:
+            self._stage = None
+            self._drop_clone(self._take_clone())
+        if row.get("mode") != mode:
+            self._build_control()
+        self._show_summary()
+        self.refill()
+
+    def is_valid(self):
+        return self._valid
+
+    def flush(self):
+        """Apply now the expression typed and waiting for its pause; True when something was."""
+        if not self._timer.isActive():
+            return False
+        self._timer.stop()
+        self._commit_expression()
+        return True
+
+    def _show_summary(self):
+        self.summary.set_full_text(summary_text(self.widget))
+
+    def _emit(self):
+        self.applied = dict(self.widget)
+        self.changed.emit(dict(self.widget))
+
+    # --- The source it reads ------------------------------------------------------------------------------------
+
+    def set_stage(self, subset):
+        """Propose the source as it was before this filter's step in the last pass.
+
+        Args:
+            subset: The subset string the source had just before the step (``""``: none); None when there is no
+                pass: the list reads the live layer again. The keys chosen that the source did not propose then are
+                unchecked, and ``changed`` is emitted.
+        """
+        if subset == self._stage and (subset is None or self._clone is not None):
+            return
+        self._stage = subset
+        source = layer_of(self.widget)
+        old = self._take_clone()
+        if subset is not None and source is not None:
+            self._clone = self._make_clone(source, subset)
+        pruned = self._prune() if subset is not None else False
+        self.refill()
+        self._drop_clone(old)  # after the controls read the new layer: none of them still holds it
+        if pruned:
+            self._emit()
+
+    def _make_clone(self, source, subset):
+        """A copy of ``source`` that holds ``subset``, owned by the row (None when the copy cannot hold it)."""
+        clone = source.clone()
+        if clone is None:
+            return None
+        if not clone.setSubsetString(subset):
+            logger.warning(f"Spatial filter '{self.widget.get('title')}': the layer cannot hold the subset it had "
+                           f"before its step; the list reads the layer as it is.")
+            clone.deleteLater()
+            return None
+        clone.setParent(self)  # deleted with the row, whatever happens to the stage
+        return clone
+
+    def _take_clone(self):
+        clone, self._clone = self._clone, None
+        return clone
+
+    @staticmethod
+    def _drop_clone(clone):
+        if clone is not None:
+            clone.deleteLater()
+
+    def _read_layer(self):
+        """The layer the controls list: the clone of the stage, else the live source (None when it is gone)."""
+        return self._clone if self._clone is not None else layer_of(self.widget)
+
+    def _features_of(self, layer, keys):
+        """The features of ``layer`` that carry ``keys``."""
+        expression = key_expression(self.widget.get("key"), keys, self.widget.get("key_numeric", True))
+        if not expression:
+            return []
+        request = QgsFeatureRequest().setFilterExpression(expression).setFlags(QgsFeatureRequest.Flag.NoGeometry)
+        return list(layer.getFeatures(request))
+
+    def _prune(self):
+        """Take off the choice the keys the source does not propose; True when some went."""
+        layer, chosen = self._read_layer(), self.widget.get("chosen") or []
+        if layer is None or not chosen or self.widget.get("mode") == CUSTOM or self._key_index(layer) < 0:
+            return False
+        present = {str(_scalar(feature.attribute(self.widget["key"]))) for feature in self._features_of(layer, chosen)}
+        kept = [key for key in chosen if str(key) in present]
+        if len(kept) == len(chosen):
+            return False
+        self.widget["chosen"] = kept
+        return True
+
+    # --- Its controls ---------------------------------------------------------------------------------------
+
+    def _build_control(self):
+        """The control of the mode of the widget, in the place of the one of another mode."""
+        if self._slot is not None:
+            self._column.removeWidget(self._slot)
+            self._slot.setParent(None)
+            self._slot.deleteLater()
+        slot = self._slot = QWidget(self)
+        layout = QVBoxLayout(slot)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2)
+        mode = self.widget.get("mode")
+        self.selection = None
+        if mode == SINGLE:
+            self.control = QgsFeaturePickerWidget(slot)
+            self.control.setObjectName("widget_spatial_single")
+            self.control.setAllowNull(True)
+            apply_feature_picker_fetch_limit(self.control)
+            self.control.featureChanged.connect(self._picked)
+        elif mode == CUSTOM:
+            self.control = QgsFieldExpressionWidget(slot)
+            self.control.setObjectName("widget_spatial_expression")
+            self.control.fieldChanged.connect(self._typed)
+        else:
+            self.selection = QPushButton(slot)
+            self.selection.setObjectName("pushButton_spatial_selection")
+            self.selection.setCheckable(True)
+            self.selection.setStyleSheet("text-align: left;")
+            layout.addWidget(self.selection)
+            self.control = QgsCheckableComboBoxFeaturesListPickerWidget({}, slot)
+            self.control.setObjectName("widget_spatial_list")
+            self.control.setMinimumHeight(0)
+            self.control.setMaximumHeight(260)  # until its list is filled: then ``_fit`` sizes it to its rows
+            self.control.items_le.hide()
+            self.control.hide()
+            self.selection.toggled.connect(self.control.setVisible)
+            self.control.updatingCheckedItemList.connect(self._ticked)
+            self.control.populationFinished.connect(self._restore)
+            self.control.populationFinished.connect(self._fit)
+            self.control.filter_le.textChanged.connect(lambda *_args: QTimer.singleShot(0, self._fit))
+        layout.addWidget(self.control)
+        self._column.insertWidget(0, slot)
+
+    def refill(self):
+        """Read the source again: the list, the picker or the expression are filled from the layer."""
+        self._check_targets()
+        layer = self._read_layer()
+        mode = self.widget.get("mode")
+        if layer is None or (mode != CUSTOM and self._key_index(layer) < 0):
+            # Its layer, or its key field, is gone: nothing can be listed, and the panel says it cannot filter
+            # with it. QgsFields.field(name) raised KeyError here, and the panels of the project did not open.
+            self._detach()
+            return
+        self._loading = True
+        try:
+            if mode == SINGLE:
+                self._fill_single(layer)
+            elif mode == CUSTOM:
+                self.control.setLayer(layer)
+                self.control.setExpression(self.widget.get("expression", ""))
+            else:
+                self._fill_list(layer)
+        finally:
+            self._loading = False
+        if self.selection is not None:
+            self._restore()
+
+    def _detach(self):
+        """The controls let go of the layer they listed."""
+        if self.selection is not None:
+            self.control.reset()
+        elif self.control is not None:
+            self.control.setLayer(None)
+
+    def _fill_single(self, layer):
+        if self.widget.get("expression"):
+            self.control.setDisplayExpression(self.widget["expression"])
+        self.control.setLayer(layer)
+        found = self._features_of(layer, self.widget.get("chosen", [])[:1])
+        if found:
+            self.control.setFeature(found[0].id())
+        else:
+            clear_feature_picker_feature(self.control)
+
+    def _fill_list(self, layer):
+        props = dict(infos=dict(primary_key_name=self.widget["key"],
+                                primary_key_is_numeric=self.widget.get("key_numeric", True)),
+                     exploring=dict(multiple_selection_expression=self.widget.get("expression", "")))
+        self.control.reset()  # a list is kept per layer: the clone of a stage, or the source again, starts afresh
+        self.control.setLayer(layer, props)
+
+    def _restore(self):
+        was, self._loading = self._loading, True
+        try:
+            self.control.setCheckedFeatureIds(self.widget.get("chosen", []), emit_signal=False)
+            self._caption()
+        finally:
+            self._loading = was
+
+    def _caption(self):
+        labels = [str(item[0]) for item in self.control.checkedItems()]
+        self.selection.setText(", ".join(labels[:4]) or str(len(self.widget.get("chosen", []))) + " ▾")
+
+    def _fit(self):
+        """The height of the list from its rows: three to eight in view, no blank under a short list."""
+        layer = self.control.currentLayer()
+        listing = self.control.list_widgets.get(layer.id()) if layer else None
+        if listing is None:
+            return
+        shown = sum(1 for n in range(listing.count()) if not listing.item(n).isHidden())
+        row = listing.sizeHintForRow(0) if listing.count() else listing.fontMetrics().height() + 4
+        height = min(max(shown, LIST_ROWS[0]), LIST_ROWS[1]) * row + 2 * listing.frameWidth() + 2
+        listing.setMinimumHeight(0)
+        listing.setMaximumHeight(height)
+        self.control.setMaximumHeight(
+            self.control.filter_le.sizeHint().height() + self.control.layout.spacing() + height)
+
+    # --- What the user chooses --------------------------------------------------------------------------------
+
+    def _ticked(self, *_args):
+        if self._loading:
+            return
+        self.widget["chosen"] = self.control.getCheckedFeatureIds()[:MAX_CHOSEN]
+        self._restore()
+        self._emit()
+
+    def _picked(self, feature):
+        if self._loading:
+            return
+        key, layer = None, self._read_layer()
+        if layer is not None and feature is not None and feature.isValid():
+            # The picker's feature may hold the attributes of its display only: read the whole one.
+            key = _scalar(layer.getFeature(feature.id()).attribute(self.widget.get("key", "")))
+        self.widget["chosen"] = [] if key is None else [key]
+        self._emit()
+
+    def _typed(self, *_args):
+        if not self._loading:
+            self._timer.start()
+
+    def _commit_expression(self):
+        typed = self.control.expression().strip()
+        if typed != self.widget.get("expression", ""):
+            self.widget["expression"] = typed
+            self._emit()
+
+    # --- Whether it can filter ----------------------------------------------------------------------------------
+
+    def _key_index(self, layer):
+        """Where the key field of the choice is in ``layer``; -1 when it is gone (renamed, removed)."""
+        return layer.fields().lookupField(self.widget.get("key", "")) if layer is not None else -1
+
+    def _check_targets(self, *_args):
+        valid, reason = self._diagnose()
+        self.error.setText(reason)
+        self.error.setVisible(bool(reason))
+        if valid != self._valid:
+            self._valid = valid
+            self.validity_changed.emit(valid)
+
+    def _diagnose(self):
+        """(whether the panel can filter with this row, the reason when it cannot)."""
+        layer = layer_of(self.widget, self._project)
+        if layer is None:
+            return False, ""  # the panel already says its layer is no longer in the project
+        if classify_layer(layer).is_remote_service:
+            return False, QCoreApplication.translate("Modules", WEB_SERVICE_SOURCE)
+        if self.widget.get("mode") != CUSTOM and self._key_index(layer) < 0:
+            return False, _tr("Its key field is no longer in the layer: edit the widget to choose another.")
+        if not any(layer_of(target, self._project) is not None for target in self.widget.get("targets", ())):
+            return False, _tr("None of its target layers is in the project any more.")
+        return True, ""

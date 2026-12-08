@@ -17,7 +17,7 @@ _GroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) e
 
 KEYS_NAME = "widget_module_keys"
 # The widgets an empty panel offers at once: those that filter, named as the editor of a widget names them.
-STARTERS = (("values", "Values"), ("range", "Numeric range"), ("cross", "Spatial list"))
+STARTERS = (("values", "Values"), ("range", "Numeric range"), ("spatial", "Spatial filter"))
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
 BAR_NAME = "frame_actions"
 
@@ -42,6 +42,7 @@ class ModuleTab(QWidget):
         self.row_acceptor = None
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
+        self._stages = {}  # row id -> the subset its source had just before its step in the last pass
         self.body_margin = False  # the body of an empty panel stands off the edges
         self._nothing_shown = False  # no row is shown here: what the panel says stands in its middle
         self._look_timer = QTimer(self)
@@ -451,6 +452,7 @@ class ModuleTab(QWidget):
             row_id = row["id"]
             if row_id not in self._views:
                 self._views[row_id] = self._make_view(row)
+                self._stage_row(row_id)
             button, control, error, holder = self._views[row_id]
             known = kinds.get(row.get("kind"))
             button.blockSignals(True)
@@ -479,6 +481,21 @@ class ModuleTab(QWidget):
         self.apply_row_layout(force=True)
         self._configure()
         self._look_timer.start()
+
+    def set_stages(self, stages):
+        """Hand each spatial filter the source as it was before its step in the last pass (None: no pass).
+
+        Args:
+            stages: ``{row id: the subset its source had just before its step}``; None or empty without a pass.
+        """
+        self._stages = dict(stages or {})
+        for row_id in self._views:
+            self._stage_row(row_id)
+
+    def _stage_row(self, row_id):
+        set_stage = getattr(self.control(row_id), "set_stage", None)
+        if callable(set_stage):
+            set_stage(self._stages.get(row_id))
 
     def set_error(self, row_id, text):
         if row_id in self._views:

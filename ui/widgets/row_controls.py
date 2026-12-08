@@ -411,9 +411,11 @@ register("stat", StatControl)
 register("chart", ChartControl)
 
 
-def _cross_control(widget, parent):
-    from .cross_row import CrossRow
-    return CrossRow(widget, parent)
+def _spatial_control(widget, parent):
+    from .spatial_row import SpatialRow
+    return SpatialRow(widget, parent)
 
 
-register("cross", _cross_control)
+# A spatial list of 5.1.5 (``cross``) is read as a spatial filter before a row reaches a control: only the
+# spatial filter is drawn.
+register("spatial", _spatial_control)
