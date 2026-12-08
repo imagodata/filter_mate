@@ -8501,6 +8501,65 @@ def s_refilter_done():
     return settled()
 
 
+
+# --- Unfilter of FILTERING is a step Undo takes back (audit of 2026-12-08, H6; FM_ONLY=unfilter_undo)
+
+UNFILTER_UNDO = "\"name\" LIKE 'east%'"
+
+
+def s_unundo_setup():
+    s_refilter_setup()
+    STATE['unundo_before'] = STATE['refilter_before']
+    return pick_vector('zones')
+
+
+def s_unundo_select():
+    d = dock()
+    layer('zones').setSubsetString('')
+    for name in REFILTER_BUTTONS:
+        getattr(d, name).setChecked(False)
+    d.mGroupBox_exploring_custom_selection.setChecked(True)
+    d.mFieldExpressionWidget_exploring_custom_selection.setExpression(UNFILTER_UNDO)
+    return waits(2.0, tasks_idle)
+
+
+def s_unundo_filter():
+    run_task('filter')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_unfilter():
+    STATE['unundo_filtered'] = layer('zones').subsetString()
+    check('unfilter then undo: FILTERING filtered the layer', STATE['unundo_filtered'] != '')
+    run_task('unfilter')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_undo():
+    check('unfilter then undo: Unfilter removed the filter', layer('zones').subsetString() == '',
+          repr(layer('zones').subsetString()[:80]))
+    run_task('undo')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_check():
+    check('unfilter then undo: Undo gives back the filter Unfilter removed',
+          STATE['unundo_filtered'] != '' and layer('zones').subsetString() == STATE['unundo_filtered'],
+          f"now={layer('zones').subsetString()[:80]!r} before={STATE['unundo_filtered'][:80]!r}")
+    run_task('redo')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_redo_check():
+    check('unfilter then undo: Redo removes it again', layer('zones').subsetString() == '',
+          repr(layer('zones').subsetString()[:80]))
+    STATE['refilter_before'] = STATE['unundo_before']
+    return s_refilter_done()
+
+
+UNFILTER_UNDO_STEPS = [s_unundo_setup, s_unundo_select, s_unundo_filter, s_unundo_unfilter, s_unundo_undo,
+                       s_unundo_check, s_unundo_redo_check]
+
 REFILTER_STEPS = ([s_refilter_setup, s_refilter_source_only]
                   + [step for text, operator in REFILTERS for step in _refilter_steps(text, operator)]
                   + [s_refilter_done])
@@ -9316,7 +9375,7 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          s_custom_matching_nothing, s_custom_matching_nothing_multiple, s_custom_matching_nothing_single,
          s_custom_matching_nothing_check, s_config_search, s_wheel_needs_focus, s_wheel_needs_focus_check, s_agent_panel,
          *PANEL_STEPS, *OPTION_STEPS, *SECTION_STEPS, *WELCOME_STEPS, *AUDIT_STEPS, *HEADER_STEPS, *EXPLO_STEPS,
-         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *UNTICK_STEPS, *CLEAR_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS,
+         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *UNFILTER_UNDO_STEPS, *UNTICK_STEPS, *CLEAR_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS,
          s_finish]
 
 
@@ -10156,6 +10215,8 @@ if os.environ.get('FM_ONLY') == 'tools':  # the tools of the EXPLORING rail chos
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *TOOLS_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'refilter':  # a source filtered again by an expression its SQL cannot write
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *REFILTER_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'unfilter_undo':  # Unfilter of FILTERING undone and redone
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *UNFILTER_UNDO_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'tools_startup':  # the dock opened with buttons of the vector rail hidden (FM_TOOLS_HIDDEN)
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_tools_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'untick':  # features unticked in the multiple list are no longer the choice

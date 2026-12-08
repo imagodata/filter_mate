@@ -189,7 +189,7 @@ class FilterResultHandler:
         refused = task_parameters.get('_apply_failures') or []
         nothing_applied = bool(refused) and not task_parameters.get('_apply_applied')
         perf_mark_start("post_filter_history")
-        if task_name == 'filter':
+        if task_name in ('filter', 'unfilter'):  # 2026-12-08 (H6): an unfilter is a step Undo takes back
             if self._push_filter_to_history and not nothing_applied:
                 self._push_filter_to_history(source_layer, task_parameters,
                                              feature_count if feature_count is not None else -1,

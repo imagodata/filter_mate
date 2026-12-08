@@ -912,7 +912,12 @@ class UndoRedoHandler:
 
         logger.info(f"push_filter_to_history: source={source_layer.name()}, expr='{filter_expression[:40] if filter_expression else '(none)'}...', layer_count={layer_count}")
 
-        if len(filter_expression) > 60:
+        # 2026-12-08 (H6): an unfilter is recorded as a step of its own ("history_label", set with its parameters)
+        label = task.get("history_label") if isinstance(task, dict) else None
+        operation = "unfilter" if label == "Unfilter" else "filter"
+        if label:
+            description = label
+        elif len(filter_expression) > 60:
             description = f"Filter: {filter_expression[:60]}..."
         else:
             description = f"Filter: {filter_expression}"
@@ -948,8 +953,8 @@ class UndoRedoHandler:
                 source_feature_count=feature_count,
                 remote_layers=remote_layers_info,
                 previous_expressions=previous_expressions,  # Pass previous state!
-                description=f"Global filter: {len(remote_layers_info) + 1} layers",
-                metadata={"backend": provider_type, "operation": "filter"}
+                description=label or f"Global filter: {len(remote_layers_info) + 1} layers",
+                metadata={"backend": provider_type, "operation": operation}
             )
             logger.info(f"Pushed global filter state ({len(remote_layers_info) + 1} layers)")
         else:
@@ -960,7 +965,7 @@ class UndoRedoHandler:
                 expression=filter_expression,
                 feature_count=feature_count,
                 description=description,
-                metadata={"backend": provider_type, "operation": "filter", "layer_count": layer_count},
+                metadata={"backend": provider_type, "operation": operation, "layer_count": layer_count},
                 previous_expression=before_run.get(source_layer.id())
             )
 
