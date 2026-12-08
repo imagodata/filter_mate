@@ -139,7 +139,9 @@ class FakeFeaturePicker(QtWidgets.QWidget):
 
 
 class FakeExpressionWidget(QtWidgets.QWidget):
-    fieldChanged = QtCore.pyqtSignal(str, bool)
+    # As QgsFieldExpressionWidget: fieldChanged(str), the default overload, comes only when the editing finishes;
+    # each key sends fieldChanged(str, bool) alone (expressionEdited).
+    fieldChanged = QtCore.pyqtSignal([str], [str, bool])
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -155,9 +157,9 @@ class FakeExpressionWidget(QtWidgets.QWidget):
         return self.text
 
     def type(self, text):
-        """What the user does: type an expression."""
+        """What the user does: type an expression (and stay in it)."""
         self.text = text
-        self.fieldChanged.emit(text, True)
+        self.fieldChanged[str, bool].emit(text, True)
 
 
 class FakeListPicker(QtWidgets.QWidget):

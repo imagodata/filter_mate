@@ -288,7 +288,8 @@ class SpatialRow(QWidget):
         elif mode == CUSTOM:
             self.control = QgsFieldExpressionWidget(slot)
             self.control.setObjectName("widget_spatial_expression")
-            self.control.fieldChanged.connect(self._typed)
+            # Each key: fieldChanged(str) alone comes only once the editing finishes (Return, focus out).
+            self.control.fieldChanged[str, bool].connect(self._typed)
         else:
             self.selection = QPushButton(slot)
             self.selection.setObjectName("pushButton_spatial_selection")
