@@ -1030,3 +1030,19 @@ def test_a_run_read_and_never_recorded_keeps_redo(env, monkeypatch):
                                                            "task": {"layers": []}})
 
     assert history.can_redo and not history.can_undo
+
+
+def test_undo_takes_an_unfilter_back(env):
+    """H6: Unfilter clears the layers; its step gives them back their filters."""
+    handler, history, layers, applied = env
+    mro, pop = layers["mro"], layers["pop"]
+    targets = [{"layer_id": "pop", "layer_provider_type": "ogr"}]
+    parameters = {"infos": {"layer_provider_type": "ogr"}, "task": {"layers": targets, "history_label": "Unfilter"}}
+    handler.initialize_filter_history(mro, targets, parameters)
+    mro.subsetString.return_value = pop.subsetString.return_value = ""
+
+    handler.push_filter_to_history(mro, parameters, 9, "ogr", 2)
+
+    assert history.peek_undo().description == "Unfilter"
+    assert handler.handle_undo(mro, ["pop"], True)
+    assert mro.subsetString() == MRO_EXPR and pop.subsetString() == POP_EXPR

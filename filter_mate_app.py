@@ -2594,8 +2594,9 @@ class FilterMateApp:
             if layer_id == current_layer_id:
                 continue
 
-            # Get the actual layer object
-            layer = layer_props.get("layer")
+            # Get the actual layer object. 2026-12-08 (H12): PROJECT_LAYERS holds no "layer" key, this list was always
+            # empty: Unfilter and Reset without layers to filter left the other filtered layers as they were.
+            layer = self.PROJECT.mapLayer(layer_id) if self.PROJECT is not None else None
             if not layer or not is_valid_layer(layer):
                 continue
             # FilterMate 5: raster / point cloud layers are restored by the
@@ -2740,8 +2741,11 @@ class FilterMateApp:
                     skip_source_filter=skip_source_filter,
                     forced_backends=getattr(self.dockwidget, 'forced_backends', None) if self.dockwidget else None)
 
-                # Initialize filter history for 'filter' operation
-                if task_name == 'filter':
+                # Initialize filter history for 'filter' operation. 2026-12-08 (H6 of the audit of that day): an
+                # unfilter too, so that Undo takes it back (Simon: Unfilter removes everything, Undo is the step back)
+                if task_name in ('filter', 'unfilter'):
+                    if task_name == 'unfilter' and isinstance(task_parameters.get("task"), dict):
+                        task_parameters["task"]["history_label"] = "Unfilter"  # UndoRedoHandler.push_filter_to_history
                     self._initialize_filter_history(current_layer, layers_to_filter, task_parameters)
 
                 return task_parameters
