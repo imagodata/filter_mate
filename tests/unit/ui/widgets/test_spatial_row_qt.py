@@ -109,6 +109,7 @@ class FakeFeaturePicker(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.layer, self.display, self.fid, self.null = None, None, None, False
+        self.edit = QtWidgets.QLineEdit(self)  # where the user types and clicks
 
     def setAllowNull(self, allowed):  # noqa: N802 - QGIS name
         self.null = allowed
@@ -248,6 +249,17 @@ def make_row(mode="multiple_selection", **more):
 
 
 @pytest.fixture
+def focus(monkeypatch):
+    """``focus(widget)``: the keyboard focus is in that widget (None: nowhere in the plugin)."""
+    held = []
+    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: held[0] if held else None))
+
+    def put(widget):
+        held[:] = [widget] if widget is not None else []
+    return put
+
+
+@pytest.fixture
 def world(monkeypatch):
     """The widgets and the project of QGIS replaced by fakes; ``world.layers`` is the project."""
     module = importlib.import_module(PKG + ".ui.widgets.spatial_row")
@@ -301,9 +313,10 @@ def test_each_mode_shows_its_control(world):
     assert custom.control.layer is world.layers["Z"]
 
 
-def test_the_choice_is_emitted_as_the_row_with_the_keys_chosen(world):
+def test_the_choice_is_emitted_as_the_row_with_the_keys_chosen(world, focus):
     single = world.build(make_row("single_selection"))
     sent = collected(single)
+    focus(single.control.edit)
     single.control.pick(7)
     assert sent[-1]["chosen"] == [7] and single.applied["chosen"] == [7] and single.widget["chosen"] == [7]
     multiple = world.build(make_row("multiple_selection"))
@@ -565,15 +578,15 @@ def test_a_panel_starts_a_spatial_filter_by_its_own_name(world):
 
 
 def test_a_pass_hands_each_spatial_filter_the_source_before_its_step(world, request):
-    passes = request.getfixturevalue("passes")
-    ctrl, state = passes.ctrl, passes.state
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
     world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3)')  # what the pass left on the source
     state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
     ctrl.reload()
     control = ctrl.tab("m1").control("m1.w3")
     assert control.control.shown_keys() == [3]
     assert ctrl.run("m1", "filter", confirmed=True) is None
-    passes.made[0].finish(stages={"m1.w3": '"id" < 10'})
+    panel.made[0].finish(stages={"m1.w3": '"id" < 10'})
     assert control.control.shown_keys() == list(range(1, 10)) and control.widget["chosen"] == [3]
     assert ctrl._stages["m1"] == {"m1.w3": '"id" < 10'}
     ctrl._set_stages("m1", None)  # what its sources held is no longer what they hold
@@ -586,14 +599,14 @@ class NullFeature(FakeFeature):
 
 
 def test_a_pass_that_unchecks_a_key_saves_the_row_without_it(world, request):
-    passes = request.getfixturevalue("passes")
-    ctrl, state = passes.ctrl, passes.state
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
     world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3, 11)')
     state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3, 11]))
     ctrl.reload()
     assert ctrl.run("m1", "filter", confirmed=True) is None
     applied = {"L": {"print": "p", "conditions": ["n > 1"], "base": ""}}
-    passes.made[0].finish(stages={"m1.w3": '"id" < 10'}, applied=applied)
+    panel.made[0].finish(stages={"m1.w3": '"id" < 10'}, applied=applied)
     control = ctrl.tab("m1").control("m1.w3")
     stored = next(row for row in state.data[0]["rows"] if row["id"] == "m1.w3")
     assert control.widget["chosen"] == [3] and control.control.getCheckedFeatureIds() == [3]
@@ -603,10 +616,32 @@ def test_a_pass_that_unchecks_a_key_saves_the_row_without_it(world, request):
     assert ctrl._feedback is None
 
 
-def test_a_picker_that_reports_later_what_the_program_set_changes_nothing(world):
+def test_a_prune_after_a_pass_leaves_the_panel_applied_and_a_later_edit_does_not(world, request):
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
+    controller_module = importlib.import_module(PKG + ".ui.controllers.modules_controller")
+    world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3, 11)')
+    state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3, 11]))
+    ctrl.reload()
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    applied = {"L": {"print": "p", "conditions": ["n > 1"], "base": ""}}
+    fingerprint = controller_module.settings(state.data[0])  # what the pass did: the choice as it stood
+    panel.made[0].finish(stages={"m1.w3": '"id" < 10'}, applied=applied, settings=fingerprint)
+    stored = state.data[0]
+    assert next(row for row in stored["rows"] if row["id"] == "m1.w3")["chosen"] == [3]
+    assert stored["applied_settings"] == controller_module.settings(stored)  # not "Changes to apply"
+    assert "Changes to apply" not in ctrl.tab("m1")._status.text()
+    control = ctrl.tab("m1").control("m1.w3")  # an edit at any other time changes the settings
+    control.control.check([1])
+    assert state.data[0]["applied_settings"] != controller_module.settings(state.data[0])
+
+
+def test_a_picker_that_reports_later_with_nobody_at_it_changes_nothing(world, focus):
     control = world.build(make_row("single_selection", chosen=[4]))
     sent = collected(control)
-    control.control.defer(NullFeature(None))  # its model reloads: a null feature, after refill returned
+    focus(None)
+    control.control.defer(NullFeature(None))  # its model reloads, whenever its source answers: a null feature
+    control.control.defer(FakeFeature(9))  # a late answer of an older request
     control.control.defer(FakeFeature(4))  # and its own feature again
     settle()
     assert sent == [] and control.widget["chosen"] == [4] and control.applied["chosen"] == [4]
@@ -614,17 +649,39 @@ def test_a_picker_that_reports_later_what_the_program_set_changes_nothing(world)
     control.control.defer(NullFeature(None))
     settle()
     assert sent == [] and control.widget["chosen"] == [4]
-
-
-def test_the_user_picking_or_clearing_after_the_picker_settled_is_heard(world):
-    control = world.build(make_row("single_selection", chosen=[4]))
-    sent = collected(control)
-    control.control.pick(7)  # a different feature is a choice, whenever it comes
-    assert sent[-1]["chosen"] == [7]
-    control._settled()  # the reload is over
+    elsewhere = QtWidgets.QLineEdit()
+    focus(elsewhere)  # the focus is elsewhere in the plugin: not the picker's
     control.control.defer(NullFeature(None))
     settle()
+    assert sent == []
+    elsewhere.deleteLater()
+
+
+def test_the_user_clearing_or_picking_in_the_picker_is_heard_at_any_time(world, focus):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    focus(control.control.edit)  # a child of the picker holds the focus
+    control.control.pick(7)
+    assert sent[-1]["chosen"] == [7] and control.applied["chosen"] == [7]
+    control.control.defer(NullFeature(None))  # a clear, however long after the fill
+    settle()
     assert sent[-1]["chosen"] == [] and control.applied["chosen"] == []
+    focus(control.control)  # the picker itself
+    control.control.pick(5)
+    assert sent[-1]["chosen"] == [5]
+    assert len(sent) == 3
+
+
+def test_a_late_echo_does_not_revert_a_pick(world, focus):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    sent = collected(control)
+    focus(control.control.edit)
+    control.control.pick(7)  # the user picks B
+    focus(None)  # and goes on elsewhere
+    control.control.defer(FakeFeature(4))  # the picker reports the old A late
+    control.control.defer(NullFeature(None))
+    settle()
+    assert control.widget["chosen"] == [7] and len(sent) == 1
 
 
 def test_a_row_edited_to_another_layer_does_not_get_the_stage_of_the_first(world):

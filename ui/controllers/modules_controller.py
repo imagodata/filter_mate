@@ -52,6 +52,7 @@ class ModulesController(QObject):
         self._feedback = None
         self._pass = None  # the PanelPass under way (adapters/modules/panel_pass.py): the panel is busy meanwhile
         self._stages = {}  # panel id -> {row id: the subset its source had just before its step}, in memory only
+        self._handing_stages = None  # the panel whose stages are being handed to its rows right after its pass
         self._active = None
         self._syncing_actions = False
         self._needs_select = False
@@ -513,7 +514,10 @@ class ModulesController(QObject):
         if self._closed or self._loading or generation != self._generation or self._tabs.get(tab.module_id()) is not tab:
             return
         try:
-            self.save(model.replaced_row(self.modules(), row))
+            modules = model.replaced_row(self.modules(), row)
+            if self._handing_stages == tab.module_id():
+                modules = self._keep_applied(modules, tab.module_id())
+            self.save(modules)
         except model.ModuleError as exc:
             saved = next((module for module in self.modules() if module["id"] == tab.module_id()), None)
             if saved is not None:
@@ -808,7 +812,23 @@ class ModulesController(QObject):
             self._release()
         if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
             # The panel is free again: a key the stage no longer proposes is unchecked, and that is saved.
-            self._set_stages(module_id, self._stages.get(module_id))
+            self._handing_stages = module_id
+            try:
+                self._set_stages(module_id, self._stages.get(module_id))
+            finally:
+                self._handing_stages = None
+
+    def _keep_applied(self, modules, module_id):
+        """The panel that was applied as it stood stays applied after a choice is pruned by its own pass.
+
+        A key the stage does not propose was not in the source before the step of its filter: the pass did the same
+        as it would have with the choice pruned, so the panel is not offered "Changes to apply".
+        """
+        before = next((item for item in self.modules() if item["id"] == module_id), None)
+        after = next((item for item in modules if item["id"] == module_id), None)
+        if before is None or after is None or before.get("applied_settings") != settings(before):
+            return modules
+        return model.with_module(modules, dict(after, applied_settings=settings(after)))
 
     def _set_stages(self, module_id, stages):
         """Keep what the sources of a panel held before their steps, and hand it to its spatial filters.

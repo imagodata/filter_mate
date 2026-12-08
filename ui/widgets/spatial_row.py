@@ -8,7 +8,7 @@ import logging
 from qgis.core import QgsFeatureRequest, QgsProject
 from qgis.gui import QgsFeaturePickerWidget, QgsFieldExpressionWidget
 from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QApplication, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ...adapters.modules.rows import WEB_SERVICE_SOURCE
 from ...adapters.modules.store import layer_of
@@ -30,7 +30,6 @@ logger = logging.getLogger("FilterMate.Modules")
 
 LIST_ROWS = (3, 8)  # the fewest and the most features the list of a spatial widget shows without scrolling
 APPLY_DELAY_MS = 400  # the pause after the last key of a typed expression
-SETTLE_MS = 1000  # how long a picker filled by the program may still report its own reload as a change
 SEPARATOR = " · "
 LOCK = "\U0001F512 "
 
@@ -121,7 +120,6 @@ class SpatialRow(QWidget):
         self._slot = None
         self._loading, self._valid, self._stage, self._clone = False, True, None, None
         self._clone_source, self._unclonable = None, False
-        self._pending = False  # the single picker was just filled by the program: it may still report its reload
         self._column = QVBoxLayout(self)
         self._column.setContentsMargins(0, 0, 0, 0)
         self._column.setSpacing(2)
@@ -129,10 +127,6 @@ class SpatialRow(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(APPLY_DELAY_MS)
         self._timer.timeout.connect(self._commit_expression)
-        self._settle = QTimer(self)
-        self._settle.setSingleShot(True)
-        self._settle.setInterval(SETTLE_MS)
-        self._settle.timeout.connect(self._settled)
         self.summary = _SummaryLabel(self)
         self.summary.setObjectName("label_spatial_summary")
         # The reason the panel cannot filter with this row (its key field, its targets or its source kind).
@@ -269,8 +263,6 @@ class SpatialRow(QWidget):
     def _build_control(self):
         """The control of the mode of the widget, in the place of the one of another mode."""
         self._timer.stop()  # an expression typed for the control that goes is not read from the next one
-        self._settle.stop()
-        self._pending = False
         if self._slot is not None:
             self._column.removeWidget(self._slot)
             self._slot.setParent(None)
@@ -351,13 +343,6 @@ class SpatialRow(QWidget):
             self.control.setFeature(found[0].id())
         else:
             clear_feature_picker_feature(self.control)
-        # The picker reloads its model later and reports feature changes then, with ``_loading`` long reset: for a
-        # moment, what it reports (a null while it reloads, its own feature again) is not the user's choice.
-        self._pending = True
-        self._settle.start()
-
-    def _settled(self):
-        self._pending = False
 
     def _fill_list(self, layer):
         props = dict(infos=dict(primary_key_name=self.widget["key"],
@@ -404,9 +389,11 @@ class SpatialRow(QWidget):
     def _picked(self, feature):
         if self._loading:
             return
+        if not self._user_is_in_picker():
+            # The picker reloads its model when it likes (a slow source answers late) and then reports a null, or
+            # the feature it was given again: what it reports with nobody at it is not a choice.
+            return
         valid = feature is not None and feature.isValid()
-        if not valid and self._pending:
-            return  # the model reloading, not the user clearing the choice
         key, layer = None, self._read_layer()
         if layer is not None and valid:
             # The picker's feature may hold the attributes of its display only: read the whole one.
@@ -416,6 +403,11 @@ class SpatialRow(QWidget):
             return  # the picker saying again what the program told it
         self.widget["chosen"] = chosen
         self._emit()
+
+    def _user_is_in_picker(self):
+        """Whether the keyboard focus is in the picker (or its popup): the user is acting on it."""
+        focus = QApplication.focusWidget()
+        return focus is not None and (focus is self.control or self.control.isAncestorOf(focus))
 
     def _typed(self, *_args):
         if not self._loading:
