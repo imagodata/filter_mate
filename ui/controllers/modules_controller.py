@@ -335,6 +335,8 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
         retired = set(previous) - {module["id"] for module in checked}
         editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.panels_came({module["id"] for module in checked} - set(previous))
         if retired and not (editor is not None and editor.forget_later(retired)):
             from ...adapters.modules.runner import forget
             for module_id in retired:

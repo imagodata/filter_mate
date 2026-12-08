@@ -47,10 +47,18 @@ def _forgotten(monkeypatch):
     return forgotten
 
 
+def _saved_project(editor, project):
+    """A project saved with its panel layout, not modified since."""
+    dirty = _dirty_project(project)
+    editor._write()
+    project.setDirty(False)
+    return dirty
+
+
 def test_a_discarded_session_leaves_a_clean_project_clean(layout_editor):
     """M7: QGIS asked to save a project the same as its file after a session put back by Discard."""
     editor, ctrl, state, project, dock, entries = layout_editor
-    dirty = _dirty_project(project)
+    dirty = _saved_project(editor, project)
     assert editor.begin_panel("filtering")
     names = list(editor.positions()["filtering"])
     assert editor.move_row(names[0], "filtering", 1) and dirty["dirty"]
@@ -177,3 +185,69 @@ def test_a_panel_deleted_outside_a_session_forgets_its_history_at_once(layout_ed
     forgotten = _forgotten(monkeypatch)
     ctrl.delete("m1")
     assert forgotten == ["m1"]
+
+
+def test_a_project_saved_during_the_session_stays_modified_after_discard(layout_editor):
+    """Review: the file holds what the session did; Discard puts the start back, which differs from it."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dirty = _saved_project(editor, project)
+    assert editor.begin_panel("filtering")
+    names = list(editor.positions()["filtering"])
+    assert editor.move_row(names[0], "filtering", 1)
+    editor._before_project_write()  # QgsProject.writeProject, then the save marks it unmodified
+    project.setDirty(False)
+    assert editor.abandon() and dirty["dirty"]
+
+
+def test_a_project_without_a_layout_entry_stays_modified_after_discard(layout_editor):
+    """Review: the entry written by Discard is not in the file."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dirty = _dirty_project(project)
+    assert editor.begin_panel("filtering")
+    names = list(editor.positions()["filtering"])
+    assert editor.move_row(names[0], "filtering", 1)
+    assert editor.abandon() and dirty["dirty"]
+
+
+def test_a_discard_whose_layout_could_not_be_written_stays_modified(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dirty = _saved_project(editor, project)
+    assert editor.begin_panel("filtering")
+    names = list(editor.positions()["filtering"])
+    assert editor.move_row(names[0], "filtering", 1)
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda *_args, **_kw: None)
+    monkeypatch.setattr(project, "writeEntry", lambda *_args: False)
+    assert editor.abandon() and dirty["dirty"]
+
+
+def test_a_panel_made_with_the_id_of_one_deleted_in_the_session_inherits_no_history(layout_editor, monkeypatch):
+    """Review: the id of a panel deleted in a session was taken again, and kept its filter history."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    forgotten = _forgotten(monkeypatch)
+    assert editor.begin_panel("filtering") and editor.widen()
+    ctrl.delete("m1")
+    made = ctrl.create("Other", allow_empty=True)
+    assert made == "m1" and forgotten == ["m1"]
+    assert editor.finish() and forgotten == ["m1"]
+
+
+def test_a_panel_brought_back_by_undo_is_not_forgotten_when_the_project_goes(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    forgotten = _forgotten(monkeypatch)
+    assert editor.begin_panel("filtering") and editor.widen()
+    ctrl.delete("m1")
+    editor.undo()
+    assert any(module["id"] == "m1" for module in ctrl.modules())
+    editor._end_session("project")
+    assert forgotten == []
+
+
+def test_unloading_during_a_session_lets_the_project_go(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    forgotten = _forgotten(monkeypatch)
+    _dirty_project(project)
+    assert editor.begin_panel("filtering") and editor.widen()
+    ctrl.delete("m1")
+    editor.teardown()
+    assert not editor._dirty_watched and forgotten == ["m1"]
