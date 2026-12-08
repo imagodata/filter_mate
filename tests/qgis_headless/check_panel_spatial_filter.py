@@ -53,7 +53,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMessageBox, QToolButton
+from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMessageBox
 from qgis.utils import iface
 import qgis.utils
 
@@ -892,21 +892,20 @@ def s_single_picker():
           and len(names(mro)) == 1, (keyed, saved(), names(mro), status(panel_id)))
     run(panel_id, 'unfilter')
     yield settled(1.0, over)
-    # A clear by the clear button of its line edit (an action of the line edit, drawn by a tool button).
+    # A clear: the picker allows NULL, which its popup lists first (its line edit has no clear button).
+    QTest.mouseClick(combo, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     QPoint(combo.width() - 8, combo.height() // 2))
+    yield lambda: combo.view().isVisible()
     yield later(1.0)
-    buttons = [button for button in edit.findChildren(QToolButton) if button.isVisible()]
-    info(f'single: before the clear the line edit shows {edit.text()!r} (visible {edit.isVisible()}); its tool '
-         f'buttons {[(button.isVisible(), button.geometry().getRect()) for button in edit.findChildren(QToolButton)]}; '
-         f'its actions {[(action.isVisible(), action.toolTip()) for action in edit.actions()]}')
-    if buttons:
-        QTest.mouseClick(buttons[-1], Qt.MouseButton.LeftButton)
-    else:  # pressed where the button is drawn, then its action
-        QTest.mousePress(edit, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
-                         QPoint(edit.width() - 10, edit.height() // 2))
-        for action in [action for action in edit.actions() if action.isVisible()][-1:]:
-            action.trigger()
+    view = combo.view()
+    null = QgsApplication.nullRepresentation()
+    shown = [view.model().index(n, 0).data() for n in range(view.model().rowCount())]
+    index = next((view.model().index(n, 0) for n, text in enumerate(shown) if text in (null, None, '')), None)
+    if index is not None:
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         view.visualRect(index).center())
     yield settled(1.0, lambda: saved() == [])
-    check('single: a clear is saved', saved() == [], (len(buttons), saved()))
+    check('single: a clear (NULL picked in its popup) is saved', saved() == [], (shown[:3], saved()))
     remove(panel_id)
     yield settled(1.0)
 
