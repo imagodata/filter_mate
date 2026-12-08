@@ -133,14 +133,25 @@ fait repartir sa cible de rien au lieu de l'état d'avant le panneau ; une cible
 l'ancienne liste du panneau dans cet état. Un fournisseur qui réécrit le filtre, modifié ensuite par un autre
 auteur, laisse les conditions du panneau sur la couche (« Changed since »), comme avant.
 
-## 3. Les deux P1 qui restent
+**Lot 4 — l'historique de FILTERING** (#819 à #822, fusionnées le 8 décembre au soir, lancé par Simon le même
+jour). Chaque PR a son banc dans QGIS LTR, vu échouer sur `main` puis passer.
 
-**L2 — Undo et Redo de FILTERING restaurent sans regarder ce que porte la couche** (*lu*).
-`adapters/undo_redo_handler.py:418-591`. Scénario : FILTERING filtre L, un panneau y ajoute sa condition,
-Undo de la barre → L revient à l'ancien filtre et la condition du panneau disparaît sans un mot, alors que le
-panneau s'en croit toujours propriétaire. Les panneaux, l'agent et les rasters font l'inverse : ils sautent
-une couche changée depuis et le disent (`core/services/cross_filter_service.py:141-168`). Piste : comparer le
-filtre courant à l'« après » de l'entrée ; s'il diffère, laisser la couche et le dire.
+| Constat | Correctif | Ce qui change |
+|---|---|---|
+| **L2** (P1) et **H17** | #819 | Une couche filtrée depuis l'étape (panneau, agent, favori) est laissée telle quelle, garde son étape et l'utilisateur est prévenu ; une cible qui refuse son filtre aussi. Un second Undo sur la même étape passe outre (sinon une couche laissée pour de bon bloquait toute la pile). Une couche sans filtre (après Unfilter) est restaurée. L'étape enregistre le filtre de plus de 1 Mo posé en différé. Deux relectures indépendantes. Banc `tests/qgis_headless/check_filtering_undo.py`. |
+| **H3**, **H4** | #820 | Un filtre est une seule étape (plus d'« Initial state » ni de « Pre-filter state ») ; un Filtrer refusé, annulé ou en échec ne vide plus Redo. Sur `main`, deux filtres faisaient six entrées. |
+| **H6**, **H12** | #821 | Unfilter est une étape qu'Undo défait (décision de Simon : Unfilter retire tout, Undo est le pas en arrière) ; sur `main`, Undo après Unfilter laissait la couche vide. Sans cible cochée, Unfilter et Reset trouvent les autres couches filtrées. Jeu GUI `FM_ONLY=unfilter_undo`. |
+| **H5** | — | **Non reproduit.** La tâche Unfilter vide toutes ses couches (`filtering_orchestrator.execute_unfiltering`) ; le chemin SQLite qui « reculait d'un pas » (`subset_management_handler.unfilter_action`) n'est plus atteint par elle. Le libellé « All filters cleared » est donc juste. |
+| **H1**, **H8**, **H11** | #822 | L'historique est vidé quand le projet est fermé ou remplacé. Undo et Redo sont grisés et refusés pendant une tâche de filtre. Comparer s'arrête de nouveau sur Filtrer, Undo et Unfilter après le premier filtre (il écoute `launchingTask`). |
+
+Limites notées dans #819 : un filtre différé refusé plus tard laisse son texte dans l'étape en mémoire ; une
+restauration que le fournisseur réécrit (cast PostgreSQL) peut passer pour « changée depuis » (un clic de plus) ;
+Undo et Redo de l'API REST / MCP restaurent encore tout ; deux barres de message pour un refus.
+
+## 3. Le P1 qui reste
+
+**L2 — Undo et Redo de FILTERING restauraient sans regarder ce que porte la couche** : **corrigé par #819**
+(§ 2, lot 4).
 
 **L1 — La liste spatiale d'un panneau remplace tout le filtre de ses cibles** (*prouvé au niveau du
 combinateur*). `runner.apply` appelle le filtre spatial avec `operator=None`, qui veut dire « remplacer ».
@@ -548,7 +559,8 @@ pas corriger à part : L1, W3, W7, L6, L8, W6 (montée de `VERSION`) et A1 (un s
 
 **État au soir du 8 décembre.** Lot 1 : E1 et E2 faits (#812, #816).
 Lot 2 : fait (#813), sauf les évaluations de la skill et, pour A9, le message d'une liste
-spatiale invalide et les couches candidates. Lot 3 : W1, W2 et W4 faits (#809). Le lanceur (§ 2, #814)
+spatiale invalide et les couches candidates. Lot 3 : W1, W2 et W4 faits (#809). Lot 4 : fait (#819 à #822),
+H5 non reproduit. Le lanceur (§ 2, #814)
 n'était dans aucun lot : il a été corrigé dès que ses défauts ont été prouvés. Les autres lots attendent un
 accord (§ 10).
 
