@@ -132,6 +132,41 @@ def main():
           handler.handle_undo(zones, [points.id()], True) and points.subsetString() == "" and len(told) == 1
           and not history.can_undo, f"points={points.subsetString()!r} told={told}")
 
+    # H3 and H4: the chain of a run as the dock drives it, the layers read before, the step recorded after. The
+    # reading pushed empty steps (one Undo in two did nothing), and a run refused after it emptied Redo.
+    history.clear()
+    zones.setSubsetString("")
+    points.setSubsetString("")
+    told.clear()
+
+    def parameters():
+        targets = [{"layer_id": points.id(), "layer_provider_type": "memory"}]
+        return {"infos": {"layer_provider_type": "ogr"}, "task": {"layers": targets}}
+
+    def run(source_subset, target_subset):
+        params = parameters()
+        handler.initialize_filter_history(zones, params["task"]["layers"], params)
+        zones.setSubsetString(source_subset)
+        points.setSubsetString(target_subset)
+        handler.push_filter_to_history(zones, params, zones.featureCount(), "ogr", 2)
+
+    second = SOURCE + " AND \"id\" > 0"
+    run(SOURCE, TARGET)
+    run(second, '"id" < 2')
+    check("two filters are two steps", len(history.get_undo_stack()) == 2,
+          f"{[entry.description for entry in history.get_undo_stack()]}")
+    check("an Undo gives the filters of the first back",
+          handler.handle_undo(zones, [points.id()], True) and zones.subsetString() == SOURCE
+          and points.subsetString() == TARGET, f"zones={zones.subsetString()!r}")
+    refused = parameters()
+    handler.initialize_filter_history(zones, refused["task"]["layers"], refused)  # then refused: nothing recorded
+    check("a run read and never recorded keeps Redo", history.can_redo)
+    check("and the Redo filters again", handler.handle_redo(zones, [points.id()], True) and zones.subsetString() == second)
+    check("two Undo take every filter away",
+          handler.handle_undo(zones, [points.id()], True) and handler.handle_undo(zones, [points.id()], True)
+          and zones.subsetString() == "" and points.subsetString() == "" and not history.can_undo and told == [],
+          f"zones={zones.subsetString()!r} told={told}")
+
     zones.setSubsetString("")
     points.setSubsetString("")
     check("the layers give all their features back",
