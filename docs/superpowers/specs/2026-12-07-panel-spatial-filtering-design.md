@@ -12,6 +12,11 @@ Révision du 2026-12-07 au soir : une relecture « constructeur » a posé cinq 
 qui lui revenaient (pas de mode « Toutes » ; pas de service web comme source pour l'instant) ; les autres sont
 tranchées ici et marquées « appel du concepteur ». La PR 1 est fusionnée (#800).
 
+Révision du 2026-12-08 : Simon a fixé trois règles en essayant les panneaux (fusionnées dans #806 pour ce qui
+existait déjà) et demandé un **sélecteur de couche** qui pilote d'autres widgets du panneau ; ses réponses sont
+dans « Ce que Simon a décidé », le sélecteur dans la section 2 bis, sa place dans la livraison en PR 4 bis. Une
+question reste ouverte (« Question ouverte du 2026-12-08 »).
+
 ## Intention
 
 Simon filtre souvent avec les mêmes réglages : une couche source, une façon de choisir des éléments, des couches à
@@ -36,7 +41,7 @@ Au fil du 2026-12-07 :
   nom. « Je veux garder FILTERING. »
 - **Approche retenue** : le panneau a ses propres contrôles, identiques aux natifs, branchés sur le même moteur ;
   FILTERING n'est jamais touché par un panneau.
-- **La source est toujours filtrée** par les éléments choisis.
+- **La source est toujours filtrée** par les éléments choisis (devenu une option cochée par défaut le 2026-12-08).
 - **Relancer remplace** le résultat précédent du panneau ; **Undo / Redo / Unfilter sont ceux du panneau**
   (instantanés), pas la pile de FILTERING.
 - **Pas de duplication** : converger sur ce que le chantier touche (catalogue d'options unique, un modèle
@@ -52,6 +57,21 @@ Au fil du 2026-12-07 :
   liste des widgets ; l'agent.
 - Affichage : option **« Afficher le nom »** par widget, désactivée par défaut dans un panneau en lignes, toujours
   active dans un panneau en groupes ; hauteurs et contrôles des natifs.
+
+Le 2026-12-08 :
+
+- **Les réglages d'un widget ne changent qu'en mode édition.** Hors session, on ne touche plus à ses paramètres :
+  il faut rentrer en édition (fusionné, #806 : plus de « Configure » à l'usage, l'éditeur d'un widget ouvre la
+  session de son panneau et se ferme avec elle).
+- **Filtrer aussi la source sur les éléments choisis** devient une **option du filtre spatial**, cochée par défaut
+  (y compris pour un widget enregistré avant) ; elle remplace « la source est toujours filtrée » (fusionné, #806,
+  pour le type `cross`).
+- **« Afficher le nom »** est une option de chaque widget, décochée pour un nouveau widget (fusionné, #806) ; un
+  widget enregistré avant garde son nom affiché.
+- **Sélecteur de couche** (section 2 bis), réponses de Simon : la liste des couches proposées est **fixée en
+  édition** et on en choisit **une** à l'usage ; seuls les widgets **qu'on relie** le suivent ; chaque widget relié
+  a **un jeu de réglages par couche, deviné d'abord** puis corrigé en édition ; le sélecteur **ne filtre rien
+  lui-même**, il choisit la source des widgets reliés. « Les widgets d'un même panneau fonctionnent ensemble. »
 
 Réponses du 2026-12-07 aux questions de la relecture :
 
@@ -114,6 +134,7 @@ Les types de widgets, tels que l'utilisateur les voit :
 
 | Nom affiché | Rôle | Type interne | Affichages |
 |---|---|---|---|
+| **Couche** | choisit | nouveau type (section 2 bis) | liste déroulante des couches retenues |
 | **Filtre spatial** | filtre | nouveau type (remplace `cross`) | choix simple, multiple ou par expression |
 | **Catégories** | filtre | `values` | liste à cocher · barres cliquables |
 | **Plage** | filtre | `range` | curseurs · histogramme à brosser |
@@ -142,8 +163,8 @@ Il enregistre, pour **une couche source** :
 
 Règles :
 
-- **Visible ou fixée, option par option** : couche source, choix, couches à filtrer, combinaison, prédicats,
-  tampon. Une option visible se règle à l'usage et sa dernière valeur est gardée dans le panneau, sans session
+- **Visible ou fixée, option par option** (à confirmer, voir « Question ouverte du 2026-12-08 ») : couche
+  source, choix, couches à filtrer, combinaison, prédicats, tampon. Une option visible se règle à l'usage et sa dernière valeur est gardée dans le panneau, sans session
   d'édition. Une option fixée garde la valeur de l'auteur et n'apparaît que dans le **résumé** (une ligne 🔒 :
   « filtre Bâtiments, PBO · Intersect · AND », détail en infobulle). Par défaut à la création : le choix visible,
   le reste fixé.
@@ -166,6 +187,57 @@ Règles :
   et écrit sous le nouveau type à l'enregistrement suivant du panneau. Une version plus ancienne du plugin garde un
   type inconnu tel quel (`model.py` : « preserve unknown row kinds verbatim »), elle ne le détruit pas.
 
+### 2 bis. Le sélecteur de couche (révision du 2026-12-08)
+
+Un widget **Couche** ne filtre rien : il dit sur quelle couche travaillent les widgets qui le **suivent**.
+
+```
+[◉] Réseau     [ MRO Lyon                ▾ ]     Couche : MRO Lyon, MRO Villeurbanne, POP Lyon
+[◉] Éléments   [ ☑ MRO-012, MRO-015      ▾ ]     filtre spatial qui suit « Réseau » : sa source = MRO Lyon
+    🔒 filtre Bâtiments, PBO · Intersect
+[▥] Longueur   [ 120 – 450 ]                     Plage qui suit « Réseau » : champ « longueur » de MRO Lyon
+[Σ] Bâtiments  1 204 filtrés                     ne suit rien : sa couche reste Bâtiments
+```
+
+**Ce qu'il enregistre** : la liste des couches proposées (vectorielles, 1 à 20, réglée en édition, appel du
+concepteur pour la borne) et la couche choisie à l'usage, gardée dans le panneau comme les éléments choisis d'un
+filtre. À l'usage c'est une liste déroulante qui n'offre que ces couches.
+
+**Qui le suit** : en édition, un widget a l'option **« Suit : — / <nom d'un sélecteur> »** (« — » par défaut :
+sa couche reste fixe). Peuvent suivre : Filtre spatial (sa couche source), Catégories, Plage, Statistique,
+Graphique. Un panneau peut avoir plusieurs sélecteurs ; un widget en suit un au plus (cas MRO / POP : deux
+sélecteurs, deux filtres).
+
+**Un jeu de réglages par couche** : ce qui dépend des champs d'une couche est gardé **par couche proposée**, dans le
+widget qui suit ; le reste est commun au widget (appel du concepteur pour le partage) :
+
+| Widget qui suit | Par couche | Commun |
+|---|---|---|
+| Filtre spatial | expression d'affichage ou de sélection, clé, éléments choisis | mode de choix, cibles, prédicats, tampon, combinaison, filtrer aussi la source |
+| Catégories, Plage | champ, valeurs ou bornes choisies | affichage |
+| Statistique, Graphique | champ | agrégat, affichage |
+
+- **Deviné d'abord** : quand une couche entre dans la liste d'un sélecteur, chaque widget qui le suit reçoit un jeu
+  pré-rempli — l'expression que le projet garde pour cette couche dans EXPLORING, sinon le premier champ texte ;
+  la clé stable de la couche ; pour un champ, celui **du même nom** que sur la première couche du sélecteur, sinon
+  le premier champ du bon type. En édition, chaque couche se corrige dans le widget (une ligne par couche
+  proposée) ; une couche pour laquelle rien n'a pu être deviné est marquée **« à régler »**.
+- **Les éléments choisis restent par couche** : revenir à une couche retrouve son choix.
+- **Les cibles d'un filtre spatial** ne contiennent jamais sa source : la couche choisie est retirée des cibles le
+  temps qu'elle est source, et ce retrait est dit dans le résumé.
+
+**À l'usage** :
+
+- changer de couche **ne lance rien** (sauf « appliquer automatiquement ») : les widgets qui suivent montrent la
+  couche choisie, avec son jeu de réglages et ses éléments choisis ;
+- **Filtrer** applique le panneau sur la couche choisie ; **relancer remplace**, donc le filtre laissé par le
+  panneau sur la couche d'avant est retiré au passage suivant (section 3, état d'avant le panneau) ;
+- une couche **« à régler »** grise les widgets qui la suivent, avec la raison ; une couche retirée du projet
+  disparaît de la liste, et si c'était la couche choisie, le sélecteur passe à la première qui reste et le dit.
+
+**L'agent** (section 8) crée un sélecteur, règle sa liste, relie un widget et corrige un jeu par couche, comme
+l'édition.
+
 ### 3. Lancer un panneau
 
 **Filtrer** applique tout le panneau, en un passage :
@@ -176,7 +248,7 @@ Règles :
    l'Unfilter d'un panneau rouvert vide le filtre de ses cibles spatiales.
 2. Les widgets actifs s'appliquent **dans leur ordre** :
    - un filtre spatial au choix non vide filtre **sa couche source** sur les éléments choisis (opérateur
-     « source »), puis **ses cibles** par ses prédicats et son tampon (opérateur « autres couches ») ; chaque couche
+     « source » ; option « filtrer aussi la source », révision du 2026-12-08), puis **ses cibles** par ses prédicats et son tampon (opérateur « autres couches ») ; chaque couche
      se combine à l'état où le passage l'a laissée jusque-là ;
    - Catégories et Plage ajoutent leur condition à leur couche, comme aujourd'hui (`runner.apply`,
      `widgets.recomposed`).
@@ -335,8 +407,13 @@ LTR et latest, archive validée) :
 2. Entrée du moteur natif sans le dock.
 3. Le filtre spatial : type, conversion de `cross`, choix (simple, multiple, expression), options visibles ou
    fixées et résumé, lancement (ordre, cascade, remplacer, historique du panneau, zoom).
-4. L'édition en place (plus de Configure ni de fenêtre par widget, bascules, « Ajouter un widget », options du
-   panneau) et l'affichage natif (lignes, groupes, « Afficher le nom », hauteurs).
+4. L'édition en place (plus de fenêtre par widget, bascules, « Ajouter un widget », options du panneau) et
+   l'affichage natif (lignes, groupes, hauteurs). Déjà fait par #806 : plus de « Configure » à l'usage, réglages
+   en session seulement, « Afficher le nom ».
+4 bis. Le sélecteur de couche (section 2 bis) : le type Couche, « Suit », les jeux par couche devinés puis
+   corrigés en place, le passage d'une couche à l'autre. Appel du concepteur : après la 4, parce que les jeux par
+   couche se corrigent dans le formulaire en place ; la PR 3 réserve déjà dans le modèle du filtre spatial la
+   place des jeux par couche, pour ne pas le convertir deux fois.
 5. Le + en menu sur chaque rail, « Depuis FILTERING », appliquer automatiquement.
 6. Catégories en barres cliquables, Plage en histogramme à brosser.
 7. L'agent.
@@ -362,6 +439,18 @@ LTR et latest, archive validée) :
   tel quel.
 - Nouvelles chaînes dans les 34 catalogues ; `publish_qgis.py --validate-only`.
 
+## Question ouverte du 2026-12-08
+
+Section 2 : « visible ou fixée, option par option » laisse l'auteur rendre une option (tampon, prédicats, cibles…)
+**réglable à l'usage**, hors session. La règle du 08/12 (« une fois le mode édition désactivé on ne touche plus
+les paramètres du widget ») semble l'exclure. Deux lectures :
+
+- **A (recommandée)** : plus d'option visible à l'usage. À l'usage on ne règle que des **choix** — éléments
+  choisis, couche d'un sélecteur, valeurs d'une Catégorie, bornes d'une Plage — et tout paramètre se règle en
+  édition. Le besoin « changer la source à l'usage » passe par le sélecteur de couche. La bascule 👁 / 🔒 et ses
+  lignes en retrait disparaissent ; le résumé 🔒 reste.
+- **B** : la bascule reste, comme un choix explicite de l'auteur fait en édition ; par défaut tout est fixé.
+
 ## Laissé au constructeur
 
 - Les noms internes (type du filtre spatial, champs enregistrés, outils de l'agent) et l'emplacement des modules.
@@ -369,3 +458,4 @@ LTR et latest, archive validée) :
 - La forme SQL / expression de BBOX par backend, tant que le sens est tenu.
 - Le dessin exact des bascules, du résumé, des barres cliquables et de la brosse de l'histogramme.
 - Le découpage en tâches de chaque PR.
+- Le dessin de la liste des couches d'un sélecteur en édition et des lignes « par couche » d'un widget qui suit.
