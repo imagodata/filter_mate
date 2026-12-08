@@ -108,7 +108,8 @@ class TestSourceOfApplyFilter:
 
 class TestLayerIsLayerName:
     def test_only_the_two_tools_that_say_layer_name(self):
-        assert ARGUMENT_ALIASES == {name: {"layer": "layer_name"} for name in FILTERS}
+        assert {name: ARGUMENT_ALIASES[name] for name in FILTERS} == {name: {"layer": "layer_name"} for name in FILTERS}
+        assert set(ARGUMENT_ALIASES) == set(FILTERS) | {"create_widget"}
         for name in FILTERS:  # the documented name is the only one a schema says: nothing more is sent
             properties = for_model(chat_tool(name).input_schema)["properties"]
             assert "layer_name" in properties and "layer" not in properties
@@ -242,3 +243,26 @@ class TestTheSessionHandsTheDocumentedName:
         answer = chat.messages[-1].parts[0]
         assert answer.is_error and "give layer_name only" in answer.content
         assert seen == [] and not [entry for entry in listener.log if entry[0] == "confirm"]
+
+
+class TestModuleIdIsModule:
+    """set_module and remove_module say ``module_id``, create_widget says ``module``: a model that had just called one
+    of the two wrote ``create_widget(module_id=...)`` and was answered an unknown argument (2026-12-08)."""
+
+    GIVEN = {"kind": "range", "layer": "communes", "field": "pop", "module_id": "m1"}
+
+    def test_module_id_is_read_as_module(self):
+        schema = chat_tool("create_widget").input_schema
+        assert validate(self.GIVEN, schema) == ["$.module_id: unknown argument"]  # what cost a turn
+        renamed = documented_arguments("create_widget", self.GIVEN)
+        assert renamed == {"kind": "range", "layer": "communes", "field": "pop", "module": "m1"}
+        assert validate(renamed, schema) == []
+
+    def test_the_schema_still_says_one_name(self):
+        properties = for_model(chat_tool("create_widget").input_schema)["properties"]
+        assert "module" in properties and "module_id" not in properties
+
+    def test_two_panels_in_one_call_are_refused(self):
+        given = dict(self.GIVEN, module="m2")
+        assert alias_conflicts("create_widget", given) == [
+            "$.module_id: the same argument as module, with another value: give module only"]

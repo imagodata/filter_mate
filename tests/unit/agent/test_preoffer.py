@@ -84,6 +84,13 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
     ("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ?", "projections", {"suggest_crs"}),
     ("Corrige la valeur du champ nom pour la commune de Foix", "editing", {"update_features"}),
     ("Je veux un curseur pour filtrer par année de construction", "dashboards", {"create_widget"}),
+    # 2026-12-08: a panel is a custom tab; its words alone offered nothing, and a widget for one went to the dashboard
+    ("Crée un panneau Zones avec une liste des MRO qui filtre le réseau.", "modules", {"create_module", "create_widget"}),
+    ("Fais-moi un panneau de filtres pour les communes", "modules", {"create_module", "create_widget"}),
+    ("Build a panel with a list of zones that filters the network layers", "modules", {"create_module", "create_widget"}),
+    ("Ajoute un widget plage dans le panneau Zones", "modules", {"create_widget"}),
+    ("Add a values widget to the panel Zones", "modules", {"create_widget"}),
+    ("Ajoute un curseur dans le panneau AGENT pour l'année de construction", "dashboards", {"create_widget"}),
     # 2026-12-01: a model is a card of show_code (open_model is disabled), written with the skill processing-models
     ("Fais-moi un modèle Processing réutilisable avec un buffer puis les centroïdes.", "processing-models", {"show_code"}),
     ("Keep my working chain as a reusable model I can install in the toolbox.", "processing-models", {"show_code"}),
@@ -106,6 +113,17 @@ def test_a_script_of_analysis_offers_show_code_and_still_joins_analysis():
                                   "Le script de Paul ne marche plus depuis hier."])
 def test_running_or_talking_about_a_script_does_not_offer_show_code(text):
     assert "show_code" not in decide(text).tools
+
+
+@pytest.mark.parametrize("text", [
+    "Ouvre le panneau des couches de QGIS",
+    "Ajoute le panneau Navigateur à ma fenêtre",
+    "Show the layers panel again please",
+    "Le panneau de droite est trop étroit, agrandis-le",
+])
+def test_a_panel_of_qgis_is_not_a_custom_panel(text):
+    offer = decide(text)
+    assert "modules" not in offer.skills and "create_module" not in offer.tools, offer
 
 
 def test_a_skill_brings_the_tools_of_the_words_not_every_tool_it_mentions():

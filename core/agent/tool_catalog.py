@@ -38,7 +38,9 @@ NOT_IN_CHAT_ARGUMENTS = {"apply_filter": ("source",)}
 # model that wrote layer lost a turn ("$.layer_name: required"). The documented name stays the only one a schema
 # says; the calls of a turn are handed with it (AgentSession.accept_turn), so that what reads their arguments (the
 # protected layers, the cards, the recipes) reads one name.
-ARGUMENT_ALIASES = {"apply_filter": {"layer": "layer_name"}, "preview_filter": {"layer": "layer_name"}}
+ARGUMENT_ALIASES = {"apply_filter": {"layer": "layer_name"}, "preview_filter": {"layer": "layer_name"},
+                    # set_module and remove_module say module_id: a model that had just called one wrote it here too
+                    "create_widget": {"module_id": "module"}}
 
 
 @dataclass(frozen=True)
@@ -410,27 +412,30 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Make a control that stays in the AGENT panel, saved with the project, for the user to explore "
-                     "a vector layer alone: range (two bounds on a number over its histogram, filters), values "
-                     "(ticked values, at most 50, filters), stat (a number kept up to date) or chart (bars or a "
-                     "histogram, filters nothing). "
-                     "The widgets of a layer narrow it together. For a widget, slider or dashboard asked; one per "
-                     "call; undone with the turn. With module, add a row of that custom tab; cross lists its source "
-                     "features to filter targets when the user clicks Filter. Returns widget and widgets or module."),
+        description=("Make a control saved with the project, for the user to explore a vector layer alone: range "
+                     "(two bounds on a number over its histogram, filters), values (ticked values, at most 50, "
+                     "filters), stat (a number kept up to date) or chart (bars or a histogram, filters nothing). "
+                     "It goes to the dashboard of AGENT, or with module into that custom panel, where cross lists "
+                     "the features of layer to filter targets when the user clicks Filter. The widgets of a layer "
+                     "narrow it together. One per call; undone with the turn. Returns widget, and widgets or module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
                                                  if name != widget_kinds.SPATIAL]},
-            "module": {"type": "string", "maxLength": 20},
-            "display": {"type": "string", "maxLength": 1000},
-            "targets": {"type": "array", "minItems": 1, "maxItems": 50,
+            "module": {"type": "string", "maxLength": 24,
+                       "description": "Custom panel, id (m1) or title; else the dashboard"},
+            "display": {"type": "string", "maxLength": 1000, "description": "cross: label field or expression"},
+            "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "cross: layers to filter",
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "centroid_targets": {"type": "array", "maxItems": 50,
+                                 "description": "cross: targets tested by their centroid",
                                  "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "predicates": {"type": "array", "minItems": 1, "maxItems": len(PREDICATES),
+                           "description": "cross; default Intersect",
                            "items": {"type": "string", "enum": list(PREDICATES)}},
-            "buffer": {"type": "number", "minimum": 0, "maximum": 1000000},
-            "position": {"type": "integer", "minimum": 0, "maximum": 11},
+            "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "cross: metres"},
+            "position": {"type": "integer", "minimum": 0, "maximum": 11,
+                         "description": "In its panel, 0 the top; default last"},
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
             "field": {"type": "string", "maxLength": 200,
                       "description": "Numeric for range and a stat but count; chart: a histogram when numeric"},
@@ -441,33 +446,38 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=REMOVE_WIDGET, title="Remove a widget",
-        description=("Remove a widget of the AGENT panel by its widget_id (listed with each request). "
-                     "The filter it set stays on its layer until the user or you change it. Returns widgets."),
+        description=("Remove a widget by its widget_id: w1 for one of the dashboard of AGENT (listed with each "
+                     "request), m1.w1 for one of a custom panel. The filter it set stays on its layer until the "
+                     "user or you change it. Returns widgets or module."),
         input_schema={"type": "object", "properties": {
             "widget_id": {"type": "string", "minLength": 1, "maxLength": 20}},
             "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(
-        name=CREATE_MODULE, title="Create a custom tab",
-        description="Create a tab saved with the project. Add its rows with create_widget(module=id). Filters nothing.",
+        name=CREATE_MODULE, title="Create a custom panel",
+        description=("Create a custom panel (a tab of FilterMate) saved with the project. Add its widgets with "
+                     "create_widget(module=id). Filters nothing."),
         input_schema={"type": "object", "properties": {
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"], "default": "bottom"},
-            "icon": {"type": "string", "enum": list(module_model.ICONS)}},
+            "icon": {"type": "string", "enum": list(module_model.ICONS)},
+            "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": "rows",
+                       "description": "groups: the widgets of a layer together"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
-        name=SET_MODULE, title="Change a custom tab",
-        description="Rename, move or change the icon of a custom tab. Filters nothing.",
+        name=SET_MODULE, title="Change a custom panel",
+        description="Rename or move a custom panel, change its icon or its layout. Filters nothing.",
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"]},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
+            "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
             "position": {"type": "integer", "minimum": 0, "maximum": 7}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
-        name=REMOVE_MODULE, title="Remove a custom tab",
-        description="Remove a custom tab and release its filters. Undone with the turn.",
+        name=REMOVE_MODULE, title="Remove a custom panel",
+        description="Remove a custom panel and take back the filters it still holds. Undone with the turn.",
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),

@@ -105,6 +105,7 @@ def main():
         check("it stays so when its layer changes", not broken.is_valid())
         broken.close()
     test_layer_values(project)
+    test_agent_builds(project)
     test_runner(project, source, target)
 
 
@@ -143,6 +144,75 @@ def test_layer_values(project):
         check(f"{layer.name()}: a chosen date filters its layer", not result.error and layer.featureCount() == 3)
         layer.setSubsetString("")
     project.removeMapLayers([memory.id(), stored.id()])
+
+
+def test_agent_builds(project):
+    """What the agent builds with its tools alone: a panel, a widget of each kind in it, and that panel filters."""
+    import types
+    from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
+    from filter_mate.adapters.agent.modules_tools import ModuleTools
+    from filter_mate.adapters.modules import runner, store
+    from filter_mate.core.agent.tool_executor import ToolFailure
+
+    assets = QgsVectorLayer("Point?crs=EPSG:4326&field=id:integer&field=kind:string&field=size:double", "Assets", "memory")
+    features = []
+    for n in range(12):
+        feature = QgsFeature(assets.fields())
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(n, 0)))
+        feature.setAttributes([n, ("pole", "duct", "cabinet")[n % 3], float(n)])
+        features.append(feature)
+    assets.dataProvider().addFeatures(features)
+    project.addMapLayer(assets)
+    kept = store.read_modules()
+    store.write_modules([])
+    dock = types.SimpleNamespace(_fm_modules=types.SimpleNamespace(save=store.write_modules))
+    tools = ModuleTools(dock, types.SimpleNamespace(name_of=lambda key: None))
+
+    panel = tools.run("create_module", dict(title="Network", layout="groups"))["module"]
+    check("agent: a panel is made with the layout asked", panel["id"] == "m1" and panel["layout"] == "groups")
+    asked = (("cross", dict(layer="Zones", targets=["Assets"], centroid_targets=["Assets"], display="name",
+                            predicates=["Intersect", "Are within"], buffer=25)),
+             ("range", dict(layer="Assets", field="size")),
+             ("values", dict(layer="Assets", field="kind")),
+             ("stat", dict(layer="Assets", field="size", aggregate="sum", title="Total size")),
+             ("chart", dict(layer="Assets", field="kind")))
+    made = [tools.run("create_widget", dict(arguments, kind=kind, module="network"))["widget"]  # by its title
+            for kind, arguments in asked]
+    check("agent: a widget of each kind is made in the panel, and the answer names it",
+          [(widget["id"], widget["kind"]) for widget in made] == [
+              (f"m1.w{number}", kind) for number, (kind, _arguments) in enumerate(asked, 1)])
+    cross = store.read_modules()[0]["rows"][0]
+    check("agent: the options of a spatial list are kept",
+          cross["key"] == "id" and cross["display"] == '"name"' and cross["predicates"] == ["Intersect", "Are within"]
+          and cross["buffer"] == 25 and cross["targets"][0]["centroid"] is True)
+    top = tools.run("create_widget", dict(kind="stat", layer="Zones", module="m1", position=0))
+    check("agent: position places a widget, and the answer names that one",
+          top["widget"]["id"] == "m1.w6" and [row["id"] for row in top["module"]["rows"]][0] == "m1.w6")
+    changed = tools.run("set_module", dict(module_id="m1", title="Assets by zone", place="top", layout="rows"))["module"]
+    check("agent: set_module renames, moves and changes the layout",
+          (changed["title"], changed["place"], changed["layout"]) == ("Assets by zone", "top", "rows")
+          and len(changed["rows"]) == 6)
+    try:
+        tools.run("create_widget", dict(kind="range", layer="Assets", field="id", module="Nowhere"))
+    except ToolFailure as exc:
+        check("agent: an unknown panel is answered the panels there are", "m1 (Assets by zone)" in str(exc))
+    else:
+        check("agent: an unknown panel is answered the panels there are", False)
+    # The user ticks a zone and clicks Filter (no buffer here: the layers are in degrees).
+    tab = store.read_modules()[0]
+    tab["rows"] = [dict(row, chosen=[3], buffer=0) if row["kind"] == "cross" else row for row in tab["rows"]]
+    result = runner.apply(tab)
+    check("agent: the panel it built filters once a zone is chosen",
+          not result.error and assets.featureCount() == 1)
+    released = runner.unfilter(dict(tab, applied=result.applied))
+    check("agent: and gives the layers back", not released.error and assets.featureCount() == 12)
+    removed = tools.run("remove_widget", dict(widget_id="m1.w2"))
+    check("agent: a widget of a panel is removed by its scoped id",
+          [row["id"] for row in removed["module"]["rows"]] == ["m1.w6", "m1.w1", "m1.w3", "m1.w4", "m1.w5"])
+    tools.run("remove_module", dict(module_id="Assets by zone"))
+    check("agent: a panel is removed by its title", store.read_modules() == [])
+    store.write_modules(kept)
+    project.removeMapLayer(assets.id())
 
 
 def test_runner(project, source, target):
