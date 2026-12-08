@@ -6,7 +6,7 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 
 from ...adapters.modules import store
 from ...core.modules import model
-from ...core.modules.apply_plan import settings, status
+from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
@@ -571,13 +571,13 @@ class ModulesController(QObject):
     def refresh_status(self):
         if self._closed or self._feedback is not None:
             return
+        from ...adapters.modules import runner
         for module in self.modules():
             tab = self.tab(module["id"])
             if tab is None:
                 continue
-            subsets = {key: self._project.mapLayer(key).subsetString() or "" for key in module.get("applied", {})
-                       if self._project.mapLayer(key) is not None}
-            state = status(module, subsets)
+            # Its own conditions still standing: a filter another panel or FILTERING added to is still applied.
+            state = runner.state_of(module, self._project)
             if not tab._status.property("error"):
                 pending = "applied_settings" in module and module["applied_settings"] != settings(module)
                 tab.set_status(_tr("Changes to apply · click Filter") if pending else

@@ -60,6 +60,7 @@ class CrossFilterService:
     def __init__(self, history: Optional[CrossOperationHistory] = None) -> None:
         self.history = history or CrossOperationHistory()
         self.last_skipped: List[str] = []
+        self.last_skipped_ids: List[str] = []  # the same layers by their ids: two layers may bear one name
         self._running = []
         self.replaying: set = set()
         _SERVICES.add(self)
@@ -150,6 +151,7 @@ class CrossFilterService:
         project = project or QgsProject.instance()
         restored = []
         self.last_skipped = []
+        self.last_skipped_ids = []
         for before, after in pairs:
             snapshot, expected = (before, after) if use_before else (after, before)
             layer = project.mapLayer(snapshot.layer_id)
@@ -159,6 +161,7 @@ class CrossFilterService:
                 current = take_snapshot(layer, LayerKind(snapshot.kind))
                 if not current.same_state(expected) and not current.same_state(snapshot):
                     self.last_skipped.append(layer.name())
+                    self.last_skipped_ids.append(snapshot.layer_id)
                     logger.info(f"[FM5] '{layer.name()}' changed since this operation: left as is")
                     continue
                 if restore_snapshot(layer, snapshot):

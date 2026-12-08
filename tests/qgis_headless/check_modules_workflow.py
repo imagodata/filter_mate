@@ -215,14 +215,38 @@ def test_agent_builds(project):
     project.removeMapLayer(assets.id())
 
 
+def test_field_conditions(target):
+    """A panel that only adds conditions to a layer: set again they are replaced, taken back they go alone."""
+    from filter_mate.adapters.modules import rows, runner
+    from filter_mate.core.modules import model
+
+    target.setSubsetString('"id" < 1000')  # FILTERING, a favorite, the user
+    tabs = [model.make_module([], "Fields")]
+    field = rows.create_row(tabs, "m1", "range", layer="Targets", field="n")
+    tab = model.with_row(tabs, "m1", dict(field, low=100, high=200))[0]
+    result = runner.apply(tab)
+    tab["applied"] = result.applied
+    check("a range of two bounds joins the filter the layer had", not result.error and target.featureCount() == 101)
+    tab["rows"][0].update(low=50, high=300)
+    result = runner.apply(tab)
+    tab["applied"] = result.applied
+    check("a range widened replaces its two bounds", not result.error and target.featureCount() == 251)
+    target.setSubsetString(target.subsetString() + ' AND ("id" <> 60)')  # another panel adds its own condition
+    check("a filter another added to is still applied", runner.state_of(tab) == "applied")
+    result = runner.unfilter(tab)
+    check("unfilter takes back the bounds alone, whatever was added since",
+          not result.error and not result.skipped and not result.applied and target.featureCount() == 999)
+
+
 def test_runner(project, source, target):
     from filter_mate.adapters.modules import rows, runner
     from filter_mate.core.modules import model
-    from filter_mate.core.modules.apply_plan import settings, status
+    from filter_mate.core.modules.apply_plan import settings
     from filter_mate.core.services.cross_filter_service import get_cross_filter_service
     from qgis.core import QgsFeedback
 
     source.setSubsetString("")
+    test_field_conditions(target)
     target.setSubsetString("")
     polygon = WORK / "areas.geojson"
     polygon.write_text(json.dumps({"type": "FeatureCollection", "features": [{"type": "Feature",
@@ -252,8 +276,7 @@ def test_runner(project, source, target):
     result = runner.apply(tab)
     tab["applied"] = result.applied
     check("one click is one history step", len(service.history.undo_stack(model.history_key("m1"))) == 1)
-    check("actual filter reported as applied", status(tab, {target.id(): target.subsetString(),
-                                                            areas.id(): areas.subsetString()}) == "applied")
+    check("actual filter reported as applied", runner.state_of(tab) == "applied")
     result = runner.undo("m1")
     check("undo restores all targets", not result.error and target.featureCount() == 1205)
     check("undo restores the empty criteria stamp", result.settings == settings(dict(tab, rows=[])))
@@ -261,7 +284,7 @@ def test_runner(project, source, target):
     check("redo restores combined filter", not result.error and target.featureCount() == 7)
     check("redo restores the applied criteria stamp", result.settings == settings(tab))
     target.setSubsetString('"id" = 100')
-    check("external filter detected", status(tab, {target.id(): target.subsetString()}) == "changed")
+    check("external filter detected", runner.state_of(tab) == "changed")
     result = runner.undo("m1")
     check("undo preserves and names external work", target.featureCount() == 1 and "Targets" in result.skipped)
     result = runner.unfilter(tab)
