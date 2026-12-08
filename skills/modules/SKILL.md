@@ -1,35 +1,40 @@
 ---
 name: modules
-title: Create custom tabs
-description: Project tabs with spatial lists and shared controls
+title: Create custom panels
+description: Project panels with lists of zones, ranges, values and charts
 metadata:
-  version: 1
-  plugin_min: 5.1.4
+  version: 2
+  plugin_min: 5.1.5
   audience: chat
   tools: create_module, set_module, remove_module, create_widget, remove_widget, describe_layer, field_values, layer_statistics
   risk: change
   trust: builtin
 ---
 
-# Custom tabs of a project
+# Custom panels of a project
 
-Use a custom tab when the user wants a reusable control panel for their project, especially a zone list that
-filters other layers. It is saved with the QGIS project and works with AGENT turned off. Never use Python to
-build it, and never configure EXPLORING or FILTERING for this request.
+A custom panel (the user may say panneau, onglet, tab or module) is a control panel saved with the QGIS project:
+lists of zones that filter other layers, ranges, values, numbers and charts. It works with AGENT turned off.
+Never use Python to build it, and never configure EXPLORING or FILTERING for this request.
 
-1. Read the actual layers and fields with describe_layer. Never guess a field or target layer.
-2. create_module with a short title, bottom by default. Keep its returned id.
-3. create_widget with module set to that id. Available rows:
-   - cross: layer is the source, targets are vector layers, display is a field or a valid QGIS display expression.
-     Features are identified by their stable unique key. centroid_targets are among targets: use a target's point
-     on surface for lines or polygons crossing zone boundaries; displayed geometries stay unchanged.
-   - range, values, stat, chart: the same controls as the dashboard, within this tab. Choose numeric fields for
-     range and numeric aggregates, and at most 50 categories for values.
-4. For nested zones, add one cross row per level from widest to narrowest. Include each lower zone layer among
-   the higher row's targets, then the network layers in the appropriate targets. Rows run from top to bottom.
-5. Tell the user to select their zones, set bounds, and click Filter in this tab. Creation filters nothing.
-   The tab has its own Undo, Redo and Unfilter, and may be renamed, moved or deleted from its chip menu.
+1. Read the actual layers and fields with describe_layer. Never guess a field or a target layer.
+2. create_module with a short title, at the bottom by default; layout groups puts the widgets of a layer
+   together. Keep the id it returns (m1).
+3. create_widget with module set to that id, one widget per call. The answer names it (widget.id, m1.w1).
+   Without module the widget goes to the dashboard of AGENT: always give module here.
+   - cross: a list of the features of layer that filters targets (vector layers). display is a field or a QGIS
+     expression for its labels. predicates (Intersect by default) and buffer (metres around the chosen
+     features) say which features of the targets are kept. centroid_targets, among targets, are tested by
+     their point on surface: for lines or polygons that cross the boundaries of the zones.
+   - range, values, stat, chart: as in the dashboard. Numeric fields for range and for a stat other than count,
+     at most 50 values.
+   position (0 is the top) places the widget; without it, it goes last.
+4. Nested zones: one cross per level, widest first. Each lower zone layer is among the targets of the list
+   above it, then the network layers. The widgets run from the top down.
+5. Tell the user to choose their zones, set the bounds and click Filter in the panel: creating filters nothing.
+   The panel has its own Filter, Undo, Redo and Unfilter, and is renamed, moved or deleted from its menu.
 
-At most 8 tabs and 12 rows per tab. Make at most three tabs unless explicitly asked for more. remove_widget
-accepts a tab row's scoped id (m1.w1); remove_module releases the filters that tab still owns. Editing a tab
-and creating it are undone with the agent turn. Existing dashboard widgets remain in AGENT.
+At most 8 panels and 12 widgets per panel; make at most three panels unless asked for more. set_module renames
+a panel, moves it (place), changes its icon or its layout. remove_widget takes the scoped id of a widget (m1.w1;
+a bare w1 is a widget of the dashboard). remove_module also takes back the filters the panel still holds. What
+you create or change is undone with the turn.

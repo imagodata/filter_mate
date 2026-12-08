@@ -945,6 +945,14 @@
     ],
     "type": "string"
    },
+   "layout": {
+    "default": "rows",
+    "enum": [
+     "rows",
+     "groups"
+    ],
+    "type": "string"
+   },
    "place": {
     "default": "bottom",
     "enum": [
@@ -1016,7 +1024,7 @@
     "type": "string"
    },
    "module": {
-    "maxLength": 20,
+    "maxLength": 24,
     "type": "string"
    },
    "position": {
@@ -4279,6 +4287,13 @@
      "zip.png",
      "zoom.png",
      "zoom_alt1.png"
+    ],
+    "type": "string"
+   },
+   "layout": {
+    "enum": [
+     "rows",
+     "groups"
     ],
     "type": "string"
    },

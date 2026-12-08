@@ -103,6 +103,11 @@ def _r(key: str, words: str = "", tools: str = "", skill: str = "", needs: str =
 _ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extrai\w*|montre\w*|mets|met|add|load|download|import|fetch|get|pull|show|bring|display|put)\b"
 _BRING = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch)\b"
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
+# A custom panel of the project, as the dock calls it. A panel of QGIS (layers, browser) or a section of FilterMate
+# (AGENT, FILTERING...) is not one; "in the panel Zones" names one a widget goes to.
+_PANEL = (r"(?:panneau|panel)\b(?! (?:agent|filtering|exploring|exporting|configuration|des? couches|couches|layers|"
+          r"navigateur|browser|de droite|de gauche|du bas|du haut))")
+_IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
 # A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").
@@ -201,6 +206,10 @@ RULES: Tuple[Rule, ...] = (
     # --- charts and widgets
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
+    # 2026-12-08: "panneau" alone offered nothing, and a widget asked for a panel went to the dashboard of AGENT
+    _r("panel_make", r"\b(?:cree\w*|creer|fai\w*|construi\w*|fabriqu\w*|prepar\w*|genere\w*|make|create|build|set up)\b.{0,30}\b" + _PANEL,
+       "create_module create_widget", skill="modules", needs="vector"),
+    _r("panel_widget", _IN_PANEL, "create_widget remove_widget", skill="modules", needs="vector"),
     _r("chart", r"\b(?:graphique|chart|histogramm\w*|histogram|camembert|pie chart|treemap|diagramme|boxplot|boite a moustaches|"
        r"grands chiffres|big numbers|kpi\b|sunburst|sankey|radar chart|scatter ?plot|(?:line|area|bar) (?:chart|plot)|"
        r"en barres?|distribution des|trace une (?:aire|courbe|barre)|plot (?:the|a))", "show_chart"),
@@ -210,7 +219,8 @@ RULES: Tuple[Rule, ...] = (
        also=r"\b(?:graphique|chart|histogram\w*|camembert|diagramme)"),
     _r("infographic", r"\b(?:infograph\w*)", "show_chart show_infographic export_infographic", skill="charts", needs="vector"),
     _r("widget", r"\b(?:widgets?|curseurs?|sliders?|tableau de bord|dashboard|bouton par|button for each|fenetre qt|"
-       r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="dashboards", needs="vector"),
+       r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="dashboards", needs="vector",
+       not_words=_IN_PANEL),
     _r("widget_remove", r"\b(?:retire|supprime|remove|delete)\w* (?:le |the )?widget", "remove_widget"),
     # --- bringing data in
     _r("add_file", r"(?:https?://|\.(?:gpkg|shp|geojson|tiff?|csv|kml|gml|zip|parquet|fgb)\b|\b(?:mon|ma|my) (?:fichier|file)\b|"
