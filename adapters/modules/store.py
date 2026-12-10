@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Sequence
 from qgis.core import QgsProject, QgsVectorLayer
 
 from ...core.modules import model
+from .layout_store import own_write
 
 SCOPE, KEY = "FilterMate", "modules"
 
@@ -35,9 +36,10 @@ def write_modules(modules: Sequence[Dict[str, Any]], project=None) -> bool:
     current, version = _read(project)
     if version > model.VERSION or list(modules) == current:
         return False
-    if modules:
-        return bool(project.writeEntry(SCOPE, KEY, model.dumps(modules)))
-    return bool(project.removeEntry(SCOPE, KEY))
+    with own_write():
+        if modules:
+            return bool(project.writeEntry(SCOPE, KEY, model.dumps(modules)))
+        return bool(project.removeEntry(SCOPE, KEY))
 
 
 def layer_of(row_or_target: Dict[str, Any], project=None):

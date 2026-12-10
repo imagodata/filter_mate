@@ -334,7 +334,10 @@ class ModulesController(QObject):
         if not store.write_modules(checked) and store.read_modules() != checked:
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
         retired = set(previous) - {module["id"] for module in checked}
-        if retired:
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.panels_came({module["id"] for module in checked} - set(previous))
+        if retired and not (editor is not None and editor.forget_later(retired)):
             from ...adapters.modules.runner import forget
             for module_id in retired:
                 forget(module_id)
@@ -348,8 +351,8 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
         modules = self.modules()
-        module = (model.copy_module(modules, source_id, title, place, icon) if source_id else
-                  model.make_module(modules, title, place, icon, layout or "rows"))
+        module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
+                  else model.make_module(modules, title, place, icon, layout or "rows"))
         if layout is not None:
             module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)
@@ -368,6 +371,14 @@ class ModulesController(QObject):
         self._dock._fm_sections.open_section(model.section_key(module["id"]))
         self.section_opened(model.section_key(module["id"]))
         return module["id"]
+
+    def _shown_order(self, module_id):
+        """The rows of a panel in the order it shows them (M10): a session may have moved them."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is None:
+            return ()
+        return [name for name in editor.positions().get(model.section_key(module_id), ())
+                if name.startswith(module_id + ".")]
 
     def _flush_tabs(self):
         for tab in list(self._tabs.values()):

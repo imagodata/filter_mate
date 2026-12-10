@@ -1,9 +1,27 @@
 """Versioned panel placement in the QGIS project, separate from widget criteria."""
+from contextlib import contextmanager
+
 from qgis.core import QgsProject
 
 from ...core.modules import panel_layout
 
 SCOPE, KEY = "FilterMate", "ui_layout"
+_writing = [0]
+
+
+@contextmanager
+def own_write():
+    """While FilterMate writes its panels or their layout: the project marked modified then is its doing."""
+    _writing[0] += 1
+    try:
+        yield
+    finally:
+        _writing[0] -= 1
+
+
+def writing():
+    """Whether the project is being marked modified by FilterMate's own entries (see ``own_write``)."""
+    return _writing[0] > 0
 
 
 def read(project=None):
@@ -24,9 +42,10 @@ def write(layout, project=None):
     cleaned = panel_layout.clean(layout)
     if current == cleaned:
         return False
-    if not project.writeEntry(SCOPE, KEY, panel_layout.dumps(cleaned)):
-        raise panel_layout.LayoutError("The panel layout could not be saved in this project.")
-    mark_dirty = getattr(project, "setDirty", None)
-    if callable(mark_dirty):
-        mark_dirty(True)
+    with own_write():
+        if not project.writeEntry(SCOPE, KEY, panel_layout.dumps(cleaned)):
+            raise panel_layout.LayoutError("The panel layout could not be saved in this project.")
+        mark_dirty = getattr(project, "setDirty", None)
+        if callable(mark_dirty):
+            mark_dirty(True)
     return True

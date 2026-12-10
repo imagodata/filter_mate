@@ -2109,10 +2109,18 @@ class SectionPanels:
                 and not (callable(shown) and shown(key) is False)]
 
     def _remember(self) -> None:
-        _save(remembered(self.groups(), _saved(), self._present()))
+        self.remember_groups()
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None:
             editor.sections_changed()
+
+    def remember_groups(self) -> None:
+        """Save the panels apart as they are now for the next start, without a step of the layout session.
+
+        Undo or Discard of a session put them back without saving them: the next start showed them as the
+        session had left them (M6).
+        """
+        _save(remembered(self.groups(), _saved(), self._present()))
 
     def _bars(self) -> Any:
         manager = getattr(self._dock, "_action_bar_manager", None)
