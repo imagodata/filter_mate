@@ -52,6 +52,35 @@ def test_overlay_uses_total_scale_and_keeps_the_chosen_value_outline(chart):
     assert chart.picked == picked and chart.highlighted() == [1]
 
 
+def test_vertical_columns_pick_the_category_and_overlay_from_the_baseline(chart):
+    chart.shape = "columns"
+    before = chart.grab().toImage()
+    QTest.mouseClick(chart, Qt.MouseButton.LeftButton, pos=chart.bar_rects()[1].center().toPoint())
+    assert chart.picked["values"] == ["b"]
+    chart.set_selection([2, 0])
+    total, selected = chart.bar_rects()[0], chart.selection_rects()[0]
+    assert selected.height() == pytest.approx(total.height() / 2)
+    assert selected.bottom() == total.bottom()
+    assert chart.grab().toImage() != before
+
+
+def test_pie_selects_a_slice_and_its_legend_and_repaints_the_overlay(chart):
+    chart.shape = "pie"
+    chart.set_bars(chart.bars)
+    before = chart.grab().toImage()
+    circle, _angles, legend = chart._pie_layout()
+    point = circle.center().toPoint()
+    point.setX(point.x() + int(circle.width() / 4))
+    QTest.mouseClick(chart, Qt.MouseButton.LeftButton, pos=point)
+    assert chart.picked["values"] == ["a"]
+    QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.ControlModifier,
+                     pos=legend[1].center().toPoint())
+    assert chart.picked["values"] == ["a", "b"]
+    chart.clear_pick()
+    chart.set_selection([2, 0])
+    assert chart.grab().toImage() != before
+
+
 def test_histogram_overlay_keeps_total_edges_scale_and_baseline(chart):
     chart.mode = "histogram"
     chart.set_bars([dict(low=0.0, high=1.0, count=4), dict(low=1.0, high=2.0, count=2)])
@@ -140,6 +169,20 @@ def test_dashboard_host_forwards_overlays_and_clears_choices_without_row_edits()
     host.clear_picks("L")
     assert host.picks() == {} and said == [] and strip.cards["w1"].widget == row
     strip.deleteLater()
+
+
+def test_dashboard_options_emit_edits_for_an_existing_widget():
+    module = importlib.import_module(support.PKG + ".ui.widgets.agent_widgets_strip")
+    card = module.WidgetCard(hosts.chart_row("w1"))
+    requested = []
+    card.changed.connect(requested.append)
+    options = card.findChild(support.QtWidgets.QToolButton, "toolButton_agent_widget_options")
+    formats, scopes = [action.menu().actions() for action in options.menu().actions()]
+    formats[-1].trigger()
+    scopes[1].trigger()
+    assert requested[0]["id"] == "w1" and requested[0]["shape"] == "pie"
+    assert requested[1]["id"] == "w1" and requested[1]["scope"] == "extent"
+    card.deleteLater()
 
 
 def test_stat_control_shows_and_clears_a_selection_note():

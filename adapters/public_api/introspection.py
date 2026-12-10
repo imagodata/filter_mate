@@ -715,11 +715,12 @@ def _rounded(value: Any) -> Any:
 
 
 def layer_statistics(reference: str, field_name: str = '', group_by: str = '', measure: str = '',
-                     selected_only: bool = False, limit: int = 20) -> Optional[Dict[str, Any]]:
+                     selected_only: bool = False, limit: int = 20, *, extent=None) -> Optional[Dict[str, Any]]:
     """Statistics of a field or of the geometries of a vector layer, in all or by the values of another field.
 
     Counts the features when neither ``field_name`` nor ``measure`` is given. One pass over the features the layer
-    shows now (its filter applies), or over its selection. None when the layer or a field does not resolve.
+    shows now (its filter applies), over its selection, or inside a rectangle in the layer CRS.
+    None when the layer or a field does not resolve.
 
     Raises:
         ValueError: Not a vector layer, a web service, more features than ``MAX_STAT_FEATURES``, too many groups,
@@ -737,8 +738,10 @@ def layer_statistics(reference: str, field_name: str = '', group_by: str = '', m
         raise ValueError("measure is 'length', 'area' or nothing")
     if field_name and measure:
         raise ValueError('give a field or a measure, not both')
+    if selected_only and extent is not None:
+        raise ValueError('give a selection or an extent, not both')
     in_area = ''
-    if _copyable_service(layer):
+    if _copyable_service(layer) and extent is None:
         # A web service: its features of the area, read bounded in a worker; statistics of a part would mislead, so an
         # area that holds more than the bound is refused, with what to do (2026-11-29, audit P2).
         if selected_only and layer.selectedFeatureCount():
@@ -749,7 +752,10 @@ def layer_statistics(reference: str, field_name: str = '', group_by: str = '', m
         known, rows = len(found.features), iter(found.features)
     else:
         _refuse_web_service(layer)
-        known = layer.selectedFeatureCount() if selected_only else (_safe(lambda: features_to_read(layer), -1) or 0)
+        if selected_only:
+            known = layer.selectedFeatureCount()
+        else:
+            known = -1 if extent is not None else (_safe(lambda: features_to_read(layer), -1) or 0)
         rows = None
     too_many = (f"'{layer.name()}' has more than {MAX_STAT_FEATURES} features to read: filter it or select "
                 "features first")
@@ -759,6 +765,10 @@ def layer_statistics(reference: str, field_name: str = '', group_by: str = '', m
     numeric = bool(measure) or (index >= 0 and fields.at(index).isNumeric())
     if rows is None:
         request = _request(layer, [item for item in (index, group_index) if item >= 0], bool(measure), selected_only)
+        if extent is not None:
+            from qgis.core import QgsFeatureRequest
+            request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
+            request.setLimit(MAX_STAT_FEATURES + 1)
         rows = layer.getFeatures(request)
     overall = _Series(numeric)
     groups: Dict[Any, _Series] = {}

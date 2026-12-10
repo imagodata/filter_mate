@@ -6232,6 +6232,66 @@ Bật máy chủ MCP?</translation>
         <source>Selection is too large to display.</source>
         <translation>Vùng chọn quá lớn để hiển thị.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Horizontal bars</source>
+        <translation>Thanh ngang</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Vertical bars</source>
+        <translation>Cột dọc</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Histogram</source>
+        <translation>Biểu đồ tần suất</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Pie chart</source>
+        <translation>Biểu đồ tròn</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Follow selection</source>
+        <translation>Theo dõi vùng chọn</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Map extent</source>
+        <translation>Phạm vi bản đồ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="45"/>
+        <source>Entire filtered layer</source>
+        <translation>Toàn bộ lớp đã lọc</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="101"/>
+        <source>Chart format</source>
+        <translation>Định dạng biểu đồ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="103"/>
+        <source>Data scope</source>
+        <translation>Phạm vi dữ liệu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="95"/>
+        <source>Widget options</source>
+        <translation>Tùy chọn tiện ích</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="464"/>
+        <source>Map extent data is unavailable.</source>
+        <translation>Không có dữ liệu cho phạm vi bản đồ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="626"/>
+        <source>A histogram needs a numeric field.</source>
+        <translation>Biểu đồ tần suất cần một trường số.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

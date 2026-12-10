@@ -6232,6 +6232,66 @@ MCP サーバーをオンにしますか?</translation>
         <source>Selection is too large to display.</source>
         <translation>選択範囲が大きすぎるため表示できません。</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Horizontal bars</source>
+        <translation>横棒</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Vertical bars</source>
+        <translation>縦棒</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Histogram</source>
+        <translation>ヒストグラム</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Pie chart</source>
+        <translation>円グラフ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Follow selection</source>
+        <translation>選択に追従</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Map extent</source>
+        <translation>地図の表示範囲</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="45"/>
+        <source>Entire filtered layer</source>
+        <translation>フィルター済みレイヤ全体</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="101"/>
+        <source>Chart format</source>
+        <translation>グラフ形式</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="103"/>
+        <source>Data scope</source>
+        <translation>データ範囲</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="95"/>
+        <source>Widget options</source>
+        <translation>ウィジェットのオプション</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="464"/>
+        <source>Map extent data is unavailable.</source>
+        <translation>地図の表示範囲のデータを取得できません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="626"/>
+        <source>A histogram needs a numeric field.</source>
+        <translation>ヒストグラムには数値フィールドが必要です。</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

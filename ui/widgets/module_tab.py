@@ -166,9 +166,11 @@ class ModuleTab(QWidget):
         return {key: _copy(view[1].picked) for key, view in self._views.items()
                 if self._rows.get(key, {}).get("kind") == "chart" and getattr(view[1], "picked", None) is not None}
 
-    def clear_picks(self, layer_id):
+    def clear_picks(self, layer_id, *, scope=None):
         for row in self.widgets():
-            if row.get("kind") == "chart" and row.get("layer_id") == layer_id and row["id"] in self._views:
+            if (row.get("kind") == "chart" and row["id"] in self._views
+                    and (layer_id is None or row.get("layer_id") == layer_id)
+                    and (scope is None or row.get("scope") == scope)):
                 self.control(row["id"]).clear_pick()
 
     def set_module(self, module):

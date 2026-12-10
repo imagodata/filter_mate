@@ -18,6 +18,10 @@ KINDS = (RANGE, VALUES, STAT, CHART)
 SHOWING = (STAT, CHART)
 CATEGORIES, HISTOGRAM = "categories", "histogram"
 CHART_MODES = (CATEGORIES, HISTOGRAM)
+BARS, COLUMNS, PIE = "bars", "columns", "pie"
+CHART_FORMATS = (BARS, COLUMNS, HISTOGRAM, PIE)
+LAYER, SELECTION, EXTENT = "layer", "selection", "extent"
+SUMMARY_SCOPES = (SELECTION, EXTENT, LAYER)
 MAX_BARS = 8  # the most frequent values; the others are summed in one bar
 HISTOGRAM_BINS = 10
 RANGE_BINS = 24  # the bars over the bounds of a range widget, under its handles
@@ -161,7 +165,7 @@ def summary_values(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]
     return row
 
 
-def make_stat(entry: Dict[str, Any], aggregate: str = "", **_args) -> Dict[str, Any]:
+def make_stat(entry: Dict[str, Any], aggregate: str = "", scope: str = "", **_args) -> Dict[str, Any]:
     """Construct the type-specific fields without changing the supplied base row."""
     entry = dict(entry)
     field = entry["field"]
@@ -170,7 +174,7 @@ def make_stat(entry: Dict[str, Any], aggregate: str = "", **_args) -> Dict[str, 
         raise WidgetError(f"aggregate must be one of {', '.join(AGGREGATES)}.")
     if aggregate != "count" and not field:
         raise WidgetError(f"{aggregate} needs a numeric field.")
-    entry.update(aggregate=aggregate)
+    entry.update(aggregate=aggregate, scope=scope)
     return _checked(entry, clean_stat)
 
 
@@ -181,23 +185,33 @@ def clean_stat(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[st
     if aggregate not in AGGREGATES or (aggregate != "count" and not out["field"]):
         return None
     out.update(aggregate=aggregate)
+    if widget.get("scope") in (LAYER, EXTENT):
+        out["scope"] = widget["scope"]
     return out
 
 
 def summary_stat(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     """The type-specific fields the model may see."""
-    row = {}
-    row["aggregate"] = widget["aggregate"]
-    return row
+    return {"aggregate": widget["aggregate"], "scope": widget.get("scope", SELECTION)}
 
 
-def make_chart(entry: Dict[str, Any], numeric: bool = False, **_args) -> Dict[str, Any]:
+def chart_format(widget: Dict[str, Any]) -> str:
+    return HISTOGRAM if widget.get("mode") == HISTOGRAM else widget.get("shape", BARS)
+
+
+def make_chart(entry: Dict[str, Any], numeric: bool = False, shape: str = "", scope: str = "",
+               **_args) -> Dict[str, Any]:
     """Construct the type-specific fields without changing the supplied base row."""
     entry = dict(entry)
     field = entry["field"]
     if not field:
         raise WidgetError("A chart needs a field: the values it counts, or the numbers of a histogram.")
-    entry.update(mode=HISTOGRAM if numeric else CATEGORIES)
+    if shape and shape not in CHART_FORMATS:
+        raise WidgetError(f"shape must be one of {', '.join(CHART_FORMATS)}.")
+    if shape == HISTOGRAM and not numeric:
+        raise WidgetError("A histogram needs a numeric field.")
+    mode = HISTOGRAM if shape == HISTOGRAM or (not shape and numeric) else CATEGORIES
+    entry.update(mode=mode, shape=shape, scope=scope)
     return _checked(entry, clean_chart)
 
 
@@ -208,14 +222,16 @@ def clean_chart(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[s
     if mode not in CHART_MODES or not out["field"]:
         return None
     out.update(mode=mode)
+    if mode == CATEGORIES and widget.get("shape") in (COLUMNS, PIE):
+        out["shape"] = widget["shape"]
+    if widget.get("scope") in (LAYER, EXTENT):
+        out["scope"] = widget["scope"]
     return out
 
 
 def summary_chart(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     """The type-specific fields the model may see."""
-    row = {}
-    row["mode"] = widget["mode"]
-    return row
+    return {"mode": widget["mode"], "shape": chart_format(widget), "scope": widget.get("scope", SELECTION)}
 
 
 def condition_range(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:

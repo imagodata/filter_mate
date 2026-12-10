@@ -11,10 +11,11 @@ from typing import Any, Dict, Sequence
 from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
-from ...core.agent.widgets import CHART, RANGE, VALUES
+from ...core.agent.widgets import CHART, RANGE, STAT, VALUES
+from ...core.modules.widget_types import BARS, CATEGORIES, HISTOGRAM, SELECTION, chart_format
 from ..styles.mockup_design import plugin_is_dark, tokens
 from .agent_thread import plain_tooltip
 from . import row_controls
@@ -41,7 +42,8 @@ def default_title(widget: Dict[str, Any]) -> str:
 def _shape(widget: Dict[str, Any]) -> tuple:
     """What a card is drawn from, but its state (bounds, ticked values)."""
     return (widget["id"], widget["kind"], widget["title"], widget["field"], widget["layer_id"],
-            tuple(map(str, widget.get("values", ()))), widget.get("minimum"), widget.get("maximum"))
+            tuple(map(str, widget.get("values", ()))), widget.get("minimum"), widget.get("maximum"),
+            widget.get("mode"), widget.get("shape"), widget.get("scope"))
 
 
 class WidgetCard(QFrame):
@@ -85,6 +87,22 @@ class WidgetCard(QFrame):
         head.addWidget(self.layer, 1)
         if self.control.inline:
             head.addWidget(self.control)
+        if widget["kind"] in (CHART, STAT):
+            options = QToolButton(self)
+            options.setObjectName("toolButton_agent_widget_options")
+            options.setText("⋯")
+            options.setAutoRaise(True)
+            options.setToolTip(_tr("Widget options"))
+            options.setAccessibleName(_tr("Widget options"))
+            options.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+            menu = QMenu(options)
+            options.setMenu(menu)
+            if widget["kind"] == CHART:
+                self._add_options(menu.addMenu(_tr("Chart format")), row_controls.chart_formats(),
+                                  chart_format(widget), self._change_format)
+            self._add_options(menu.addMenu(_tr("Data scope")), row_controls.summary_scopes(),
+                              widget.get("scope", SELECTION), self._change_scope)
+            head.addWidget(options)
         head.addWidget(remove)
         layout.addLayout(head)
         if not self.control.inline:
@@ -95,6 +113,34 @@ class WidgetCard(QFrame):
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         self.error.hide()
         layout.addWidget(self.error)
+
+    @staticmethod
+    def _add_options(menu, options, current, on_change):
+        for value, label in options:
+            action = menu.addAction(label)
+            action.setCheckable(True)
+            action.setChecked(value == current)
+
+            def choose(_checked=False, value=value, action=action):
+                action.setChecked(value == current)
+                if value != current:
+                    on_change(value)
+
+            action.triggered.connect(choose)
+
+    def _change_format(self, shape):
+        row = dict(self.widget, mode=HISTOGRAM if shape == HISTOGRAM else CATEGORIES)
+        row.pop("shape", None)
+        if shape not in (BARS, HISTOGRAM):
+            row["shape"] = shape
+        self.changed.emit(row)
+
+    def _change_scope(self, scope):
+        row = dict(self.widget)
+        row.pop("scope", None)
+        if scope != SELECTION:
+            row["scope"] = scope
+        self.changed.emit(row)
 
     @property
     def applied(self) -> Dict[str, Any]:
@@ -193,9 +239,10 @@ class WidgetsStrip(QFrame):
         return {key: deepcopy(card.control.picked) for key, card in self.cards.items()
                 if card.widget.get("kind") == CHART and getattr(card.control, "picked", None) is not None}
 
-    def clear_picks(self, layer_id):
+    def clear_picks(self, layer_id, *, scope=None):
         for card in self.cards.values():
-            if card.widget.get("kind") == CHART and card.widget.get("layer_id") == layer_id:
+            if (card.widget.get("kind") == CHART and (layer_id is None or card.widget.get("layer_id") == layer_id)
+                    and (scope is None or card.widget.get("scope") == scope)):
                 card.control.clear_pick()
 
     def set_selection(self, row_id, counts=None, note=""):

@@ -11,8 +11,10 @@ from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
+from ...core.modules.widget_types import HISTOGRAM, SELECTION, chart_format
 from ...adapters.modules import store
 from ..widgets.checkable_menu import CheckableMenu
+from ..widgets.row_controls import chart_formats, summary_scopes
 
 try:
     from ...filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS
@@ -224,9 +226,21 @@ class WidgetEditor(_Editor):
         for value, text in (("count", "Count"), ("sum", "Sum"), ("mean", "Mean"), ("min", "Minimum"), ("max", "Maximum")):
             self.aggregate.addItem(_tr(text), value)
         _select(self.aggregate, self._row.get("aggregate", "count"))
-        for label, control in (("Layer", self.layer), ("Field", self.field), ("Widget", self.kind),
-                               ("Aggregate", self.aggregate), ("Title", self.title)):
-            self.form.addRow(_tr(label), control)
+        self.chart_format = QComboBox(self)
+        self.chart_format.addItem(_word("AgentPanel", "Automatic"), "")
+        for value, label in chart_formats():
+            self.chart_format.addItem(label, value)
+        if self._row.get("kind") == "chart":
+            _select(self.chart_format, chart_format(self._row))
+        self.summary_scope = QComboBox(self)
+        for value, label in summary_scopes():
+            self.summary_scope.addItem(label, value)
+        _select(self.summary_scope, self._row.get("scope", SELECTION))
+        for label, control in ((_tr("Layer"), self.layer), (_tr("Field"), self.field), (_tr("Widget"), self.kind),
+                               (_tr("Aggregate"), self.aggregate), (_word("AgentWidgets", "Chart format"), self.chart_format),
+                               (_word("AgentWidgets", "Data scope"), self.summary_scope), (_tr("Title"), self.title)):
+            self.form.addRow(label, control)
+            control.setAccessibleName(label)
         # Off for a new widget: its control says enough in a panel of rows; a panel of groups titles each one.
         self.show_title = QCheckBox(_tr("Show the name above the widget"), self)
         self.show_title.setObjectName("checkBox_module_show_title")
@@ -325,6 +339,7 @@ class WidgetEditor(_Editor):
         self.kind.currentIndexChanged.connect(self._kind_picked)
         self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
         self.aggregate.currentIndexChanged.connect(self._kind_changed)
+        self.chart_format.currentIndexChanged.connect(self._validate)
         self.layer.currentIndexChanged.connect(self._source_picked)
         self.mode.currentIndexChanged.connect(self._mode_picked)
         self.field.currentIndexChanged.connect(self._field_changed)
@@ -332,7 +347,7 @@ class WidgetEditor(_Editor):
         self.predicates.itemChanged.connect(self._validate)
         self._targets_menu = CheckableMenu(self.targets, self._validate, columns=(0, 1))
         self._predicates_menu = CheckableMenu(self.predicates, self._validate)
-        for control in (self.kind, self.layer, self.field, self.aggregate, self.display):
+        for control in (self.kind, self.layer, self.field, self.aggregate, self.display, self.chart_format, self.summary_scope):
             control.setMinimumWidth(0)
             control.setMinimumContentsLength(12)
             control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -489,6 +504,8 @@ class WidgetEditor(_Editor):
     def _kind_changed(self):
         kind = self.kind.currentData()
         self._visible(self.aggregate, kind == "stat")
+        self._visible(self.chart_format, kind == "chart")
+        self._visible(self.summary_scope, kind in ("stat", "chart"))
         self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "spatial")
         if self._spatial_area is not None:
@@ -570,6 +587,10 @@ class WidgetEditor(_Editor):
     def _validate(self, *_args):
         kind = self.kind.currentData()
         valid = bool(self.layer.currentData())
+        if kind == "chart" and self.chart_format.currentData() == HISTOGRAM:
+            layer = self._layers.get(self.layer.currentData())
+            valid = valid and layer is not None and any(
+                field.name() == self.field.currentData() and field.isNumeric() for field in layer.fields())
         refusal = self._refusal() if kind == "spatial" else ""
         if refusal or self._refusal_shown:  # the error of a save that failed is not ours to clear
             self.show_error(refusal)
@@ -603,6 +624,10 @@ class WidgetEditor(_Editor):
             result["field"] = "" if kind == "stat" and self.aggregate.currentData() == "count" else self.field.currentData()
         if kind == "stat":
             result["aggregate"] = self.aggregate.currentData()
+        if kind in ("stat", "chart"):
+            result["scope"] = self.summary_scope.currentData()
+        if kind == "chart":
+            result["shape"] = self.chart_format.currentData()
         if kind == "spatial":
             checked = [self.targets.topLevelItem(n) for n in range(self.targets.topLevelItemCount())
                        if self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked]

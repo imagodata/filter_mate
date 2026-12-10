@@ -1051,6 +1051,23 @@
     "minItems": 1,
     "type": "array"
    },
+   "scope": {
+    "enum": [
+     "selection",
+     "extent",
+     "layer"
+    ],
+    "type": "string"
+   },
+   "shape": {
+    "enum": [
+     "bars",
+     "columns",
+     "histogram",
+     "pie"
+    ],
+    "type": "string"
+   },
    "targets": {
     "items": {
      "maxLength": 1000,

@@ -15,10 +15,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
     from modules import kinds as widget_kinds
     from modules import model as module_model
+    from modules.widget_types import CHART_FORMATS, SUMMARY_SCOPES
     from modules.cross import PREDICATES
 else:
     from ..modules import kinds as widget_kinds
     from ..modules import model as module_model
+    from ..modules.widget_types import CHART_FORMATS, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .skills import Approved, names as skill_names, skill_list
@@ -412,12 +414,9 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Make a control saved with the project, for the user to explore a vector layer alone: range "
-                     "(two bounds on a number over its histogram, filters), values (ticked values, at most 50, "
-                     "filters), stat (a number kept up to date) or chart (bars or a histogram, filters nothing). "
-                     "It goes to the dashboard of AGENT, or with module into that custom panel, where cross lists "
-                     "the features of layer to filter targets when the user clicks Filter. The widgets of a layer "
-                     "narrow it together. One per call; undone with the turn. Returns widget, and widgets or module."),
+        description=("Save one vector-layer widget. Range and values filter. Charts and stats follow selection "
+                     "by default. Set module for a custom panel, where cross filters targets on Filter. "
+                     "Undone with the turn. Returns widget and widgets or module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
@@ -437,8 +436,9 @@ CHAT_ONLY = (
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
                          "description": "In its panel, 0 the top; default last"},
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
-            "field": {"type": "string", "maxLength": 200,
-                      "description": "Numeric for range and a stat but count; chart: a histogram when numeric"},
+            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram and non-count stats"},
+            "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "Chart format"},
+            "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "Chart or stat data scope"},
             "aggregate": {"type": "string", "enum": ["count", "sum", "mean", "min", "max"], "default": "count",
                           "description": "stat"},
             "title": {"type": "string", "maxLength": 60, "description": "In the words of the user"}},

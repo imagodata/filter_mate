@@ -57,6 +57,22 @@ def test_kind_construction_and_cleaning_match_the_dashboard(name, args):
     assert entry == original  # a factory does not mutate a row the project already holds
 
 
+@pytest.mark.parametrize("shape, numeric, mode", [
+    ("", True, "histogram"), ("columns", True, "categories"), ("pie", False, "categories"),
+    ("bars", True, "categories"), ("histogram", True, "histogram"),
+])
+def test_chart_formats_and_extent_survive_storage(shape, numeric, mode):
+    row = widgets.make([], "chart", "L", "Layer", field="x", numeric=numeric, shape=shape, scope="extent")
+    saved, = widgets.parse(widgets.dumps([row]))
+    assert saved == row and saved["mode"] == mode and saved["scope"] == "extent"
+    assert widgets.summary([saved])[0]["shape"] == (shape or "histogram")
+
+
+def test_histogram_requires_a_numeric_field():
+    with pytest.raises(widgets.WidgetError, match="numeric field"):
+        widgets.make([], "chart", "L", "Layer", field="label", shape="histogram")
+
+
 def test_the_facade_uses_registered_callbacks(monkeypatch):
     monkeypatch.setattr(kinds, "_KINDS", dict(kinds._KINDS))
     kind = kinds.get("stat")

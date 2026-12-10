@@ -10606,7 +10606,73 @@ def s_chart_selection_reads():
     return None
 
 
-CHART_SELECTION_STEPS = [s_chart_selection, s_chart_selection_reads]
+def s_chart_extent():
+    """Map navigation refreshes all extent plots and stats, including across coordinate systems."""
+    from qgis.core import QgsCoordinateTransform, QgsFeature, QgsGeometry, QgsPointXY, QgsRectangle
+    from qgis.PyQt.QtTest import QTest
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    d, canvas = dock(), iface.mapCanvas()
+    controller, sections = d._fm_modules, d._fm_sections
+    previous, old_extent = copy.deepcopy(controller.modules()), canvas.extent()
+    source = QgsVectorLayer('Point?crs=EPSG:4326&field=group:string&field=n:integer', 'Chart extent', 'memory')
+    for x, y, label, value in [(0, 0, 'a', 1), (0.03, 0, 'b', 2), (5, 0, 'a', 10)]:
+        feature = QgsFeature(source.fields())
+        feature.setAttributes([label, value])
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
+        source.dataProvider().addFeatures([feature])
+    source.updateExtents()
+    project.addMapLayer(source, False)
+    transform = QgsCoordinateTransform(source.crs(), canvas.mapSettings().destinationCrs(), project)
+
+    def show_extent(rect):
+        canvas.setExtent(transform.transformBoundingBox(QgsRectangle(*rect)))
+        canvas.refresh()
+
+    try:
+        show_extent((-0.08, -0.08, 0.08, 0.08))
+        module = model.make_module(previous, 'Map extent charts')
+        ids = {}
+        for label, kind, field, args in [('pie', 'chart', 'group', dict(shape='pie')),
+                                          ('columns', 'chart', 'group', dict(shape='columns')),
+                                          ('histogram', 'chart', 'n', dict(shape='histogram', numeric=True)),
+                                          ('count', 'stat', '', dict(aggregate='count'))]:
+            row_id = model.new_row_id(module)
+            base = dict(id=row_id, kind=kind, layer_id=source.id(), layer_name=source.name(), title=label, field=field)
+            module = model.with_row([module], module['id'], kinds.get(kind).make(base, scope='extent', **args))[0]
+            ids[label] = row_id
+        controller.save(previous + [module])
+        sections.open_section(model.section_key(module['id']))
+        tab = controller.tab(module['id'])
+        pie, columns, histogram = (tab.control(ids[key]).chart for key in ('pie', 'columns', 'histogram'))
+        count = tab.control(ids['count']).value
+        if not check('chart_extent: pie, columns, histogram and count read the initial canvas',
+                     settles(lambda: count.text() == '2' and all(sum(b['count'] for b in plot.bars) == 2
+                                                                 for plot in (pie, columns, histogram)), 8.0)):
+            return None
+        check('chart_extent: formats survive the project description', pie.shape == 'pie' and columns.shape == 'columns')
+        circle, _angles, _legend = pie._pie_layout()
+        point = QPoint(int(circle.center().x() + circle.width() / 4), int(circle.center().y()))
+        QTest.mouseClick(pie, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+        check('chart_extent: pie selects only the matching entity inside the canvas',
+              [feature['n'] for feature in source.selectedFeatures()] == [1])
+        show_extent((4.92, -0.08, 5.08, 0.08))
+        check('chart_extent: panning refreshes every summary without changing the map selection or layer filter',
+              settles(lambda: count.text() == '1' and pie.bars == columns.bars
+                      and len(pie.bars) == 1 and histogram.bars and histogram.bars[0]['low'] == 10, 8.0)
+              and pie.picked is None and source.selectedFeatureCount() == 1 and not source.subsetString())
+        show_extent((6, -0.08, 6.16, 0.08))
+        check('chart_extent: an empty canvas gives zero and empty plots',
+              settles(lambda: count.text() == '0' and not any(plot.bars for plot in (pie, columns, histogram)), 8.0))
+    finally:
+        controller.save(previous)
+        project.removeMapLayer(source.id())
+        canvas.setExtent(old_extent)
+        canvas.refresh()
+    return None
+
+
+CHART_SELECTION_STEPS = [s_chart_selection, s_chart_selection_reads, s_chart_extent]
 
 if os.environ.get('FM_ONLY') == 'chart_selection':
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *CHART_SELECTION_STEPS, s_finish]

@@ -90,7 +90,8 @@ def new_id(widgets: Sequence[Dict[str, Any]]) -> str:
 
 def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name: str, title: str = "",
          field: str = "", aggregate: str = "", minimum: Any = None, maximum: Any = None, integer: bool = False,
-         values: Optional[Iterable[Any]] = None, numeric: bool = False) -> Dict[str, Any]:
+         values: Optional[Iterable[Any]] = None, numeric: bool = False, shape: str = "",
+         scope: str = "") -> Dict[str, Any]:
     """A new widget, checked; the caller read ``minimum``/``maximum`` or ``values`` from the layer.
 
     Raises:
@@ -107,7 +108,7 @@ def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name
     entry = {"id": new_id(widgets), "kind": kind, "layer_id": layer_id, "layer_name": layer_name,
              "title": (title or "").strip()[:MAX_TITLE], "field": field}
     entry = descriptor.make(entry, aggregate=aggregate, minimum=minimum, maximum=maximum,
-                            integer=integer, values=values, numeric=numeric)
+                            integer=integer, values=values, numeric=numeric, shape=shape, scope=scope)
     cleaned = _clean(entry)
     if cleaned is None:  # make and _clean say the same thing; a difference is a bug here, not a model mistake
         raise WidgetError("This widget could not be made.")

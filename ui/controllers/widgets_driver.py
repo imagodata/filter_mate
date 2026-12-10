@@ -7,6 +7,7 @@ other hosts own their edits and apply them through their own Filter action.
 import logging
 import time
 from copy import deepcopy
+from functools import partial
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
@@ -16,6 +17,7 @@ from ...core.agent.widgets import (
     CHART, RANGE, STAT, WidgetError, range_counts, range_reading_holds, reflected, replaced,
     unknown_bins, wide_open, without,
 )
+from ...core.modules.widget_types import EXTENT, HISTOGRAM, SELECTION
 from ..widgets.row_controls import number_text
 
 logger = logging.getLogger("FilterMate.widgets")
@@ -46,8 +48,8 @@ class DashboardWidgetsHost:
     def picks(self):
         return self._strip.picks()
 
-    def clear_picks(self, layer_id):
-        self._strip.clear_picks(layer_id)
+    def clear_picks(self, layer_id, *, scope=None):
+        self._strip.clear_picks(layer_id, scope=scope)
 
     def set_selection(self, widget_id, counts=None, note=""):
         self._strip.set_selection(widget_id, counts, note)
@@ -98,7 +100,7 @@ class WidgetsDriver(QObject):
                "dataSourceChanged")
     # These can change a statistic without editing a stored attribute (reloads, virtual fields, field renames).
     # dataChanged also fires on subset changes; keep it separate from the wide-open range readings.
-    SUMMARY_CHANGES = ("dataChanged", "updatedFields", "geometryChanged")
+    SUMMARY_CHANGES = ("dataChanged", "updatedFields", "geometryChanged", "crsChanged")
 
     def __init__(self, dock, public_api):
         super().__init__(dock)
@@ -120,6 +122,16 @@ class WidgetsDriver(QObject):
         self._selection_timer.setSingleShot(True)
         self._selection_timer.setInterval(150)
         self._selection_timer.timeout.connect(self.refresh_stats)
+        iface = getattr(dock, "iface", None)
+        self._canvas = iface.mapCanvas() if iface is not None else None
+        self._canvas_slots = []
+        self._uses_extent = False
+        if self._canvas is not None:
+            for name in ("extentsChanged", "destinationCrsChanged", "transformContextChanged"):
+                signal = getattr(self._canvas, name, None)
+                if signal is not None:
+                    signal.connect(self._on_extent_changed)
+                    self._canvas_slots.append((self._canvas, name, self._on_extent_changed))
         self._project = QgsProject.instance()
         self._project_slots = []
         for name, slot in (("cleared", self._project_reset), ("readProject", self._project_reset),
@@ -191,10 +203,19 @@ class WidgetsDriver(QObject):
         from ...core.modules.chart_picks import selection_expression
         try:
             picks = host.picks()
-            charts = [(other["field"], picks.get(other["id"])) for other in rows
-                      if other.get("kind") == CHART and other.get("layer_id") == row.get("layer_id")]
+            chosen = [other for other in rows if other.get("kind") == CHART
+                      and other.get("layer_id") == row.get("layer_id") and other["id"] in picks]
+            charts = [(other["field"], picks[other["id"]]) for other in chosen]
             expression = selection_expression(charts, chart_selection.quote_field, chart_selection.quote_value)
-            self._select_chart(agent_widgets.widget_layer(row), expression, host_id, chart_selection.select)
+            layer = agent_widgets.widget_layer(row)
+            select = chart_selection.select
+            if expression and any(other.get("scope") == EXTENT for other in chosen):
+                extent = agent_widgets.canvas_extent(layer, self._canvas)
+                if extent is None:
+                    return
+
+                select = partial(select, extent=extent)
+            self._select_chart(layer, expression, host_id, select)
         except (RuntimeError, AttributeError, TypeError, ValueError):
             logger.debug("Chart choices could not be selected", exc_info=True)
 
@@ -211,12 +232,13 @@ class WidgetsDriver(QObject):
         except (RuntimeError, AttributeError, TypeError):
             return False
 
-    def _clear_picks(self, layer_id, origin=None):
+    def _clear_picks(self, layer_id, origin=None, *, scope=None):
+        options = {} if scope is None else {"scope": scope}
         for key, host in list(self._hosts.items()):
             clear = getattr(host, "clear_picks", None)
             if key != origin and callable(clear):
                 try:
-                    clear(layer_id)
+                    clear(layer_id, **options)
                 except RuntimeError:
                     logger.debug("Chart host went away while clearing its choices", exc_info=True)
 
@@ -299,9 +321,11 @@ class WidgetsDriver(QObject):
 
     def _sync_layers(self):
         wanted, ids = {}, set()
+        self._uses_extent = False
         for host_id, host in self._hosts.items():
             for row in self._rows(host):
                 ids.add((host_id, row["id"]))
+                self._uses_extent |= row.get("scope") == EXTENT
                 if row.get("layer_id"):
                     layer = agent_widgets.widget_layer(row)
                     if layer is not None:
@@ -352,6 +376,11 @@ class WidgetsDriver(QObject):
 
     def _layers_changed(self, *_args):
         self.refresh()
+
+    def _on_extent_changed(self, *_args):
+        if self._uses_extent and not self._closed:
+            self._clear_picks(None, scope=EXTENT)
+            self._selection_timer.start(150)
 
     def _project_reset(self, *_args):
         editor = getattr(getattr(self, "_dock", None), "_fm_layout_editor", None)
@@ -413,10 +442,13 @@ class WidgetsDriver(QObject):
                 if self._hosts.get(host_id) is not host:
                     break
                 if row["kind"] in (STAT, CHART):
-                    total = self._summary(row, summaries)
+                    scope = row.get("scope", SELECTION)
+                    extent = (agent_widgets.canvas_extent(agent_widgets.widget_layer(row), self._canvas)
+                              if scope == EXTENT else None)
+                    total = self._summary(row, summaries, extent) if scope != EXTENT or extent is not None else None
                     if self._hosts.get(host_id) is not host:
                         break
-                    selected = self._selected_summary(row, total, selections)
+                    selected = self._selected_summary(row, total, selections) if scope == SELECTION else None
                     if self._hosts.get(host_id) is not host:
                         break  # a provider callback may have closed/replaced the panel during the read
                     if row["kind"] == STAT:
@@ -430,6 +462,8 @@ class WidgetsDriver(QObject):
                     if callable(set_selection):
                         note = QCoreApplication.translate("AgentWidgets", "Selection is too large to display.") \
                             if selected is not None and selected["limited"] else ""
+                        if scope == EXTENT and total is None:
+                            note = QCoreApplication.translate("AgentWidgets", "Map extent data is unavailable.")
                         set_selection(row["id"], selected["counts"] if selected is not None else None, note)
                 elif row["kind"] == RANGE:
                     host.set_bars(row["id"], self._range_bars(host_id, row, used))
@@ -486,7 +520,7 @@ class WidgetsDriver(QObject):
             logger.debug("Selected widget summary went away during refresh", exc_info=True)
             return None
 
-    def _summary(self, row, used):
+    def _summary(self, row, used, extent=None):
         """Share visible stats and charts until their layer view or data changes, independent of pending criteria.
 
         Only small results are kept (a number or chart bins), never the features read. Missing results are retried;
@@ -500,14 +534,17 @@ class WidgetsDriver(QObject):
         except RuntimeError:
             return None  # a queued refresh may meet a layer whose C++ object has already gone
         read = agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.chart_bars
+        options = {} if extent is None else {"extent": extent}
         # Joined/virtual values may change through another layer or expression context without a signal here.
         if not self._cacheable_summary(layer, row):
-            return read(row)
+            return read(row, **options)
         key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
                subset, self._summary_changes.get(layer_id, 0))
+        if extent is not None:
+            key += (extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum())
         used.add(key)
         if key not in self._summaries:
-            value = read(row)
+            value = read(row, **options)
             if value is not None:
                 self._summaries[key] = value
         return deepcopy(self._summaries.get(key))
@@ -583,8 +620,18 @@ class WidgetsDriver(QObject):
         if host is None or not host.immediate():
             return
         before = host.widgets()
+        if row["kind"] == CHART and row.get("mode") == HISTOGRAM:
+            layer = agent_widgets.widget_layer(row)
+            if layer is not None:
+                index = layer.fields().lookupField(row["field"])
+                if index >= 0 and not layer.fields().at(index).isNumeric():
+                    host.set_error(row["id"], QCoreApplication.translate("AgentWidgets", "A histogram needs a numeric field."))
+                    return
         after = replaced(before, row)
         host.save_widgets(after)
+        if row["kind"] in (CHART, STAT):
+            self.refresh(host_id)
+            return
         problem = self._apply(before, after, row["layer_id"])
         host.set_error(row["id"], problem)
         self._stat_timer.start()
@@ -615,6 +662,8 @@ class WidgetsDriver(QObject):
         self._project_slots.clear()
         self._disconnect(self._dock_connections)
         self._dock_connections.clear()
+        self._disconnect(self._canvas_slots)
+        self._canvas_slots.clear()
         self._stat_timer.stop()
         self._selection_timer.stop()
         self._readings.clear()
