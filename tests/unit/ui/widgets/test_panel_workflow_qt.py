@@ -463,7 +463,7 @@ def test_a_panel_is_not_created_when_the_session_open_cannot_end(layout_editor):
     assert editor.begin()
     dialog = ctrl.edit_module()
     dialog.title.setText("New")
-    editor.finish = lambda: False
+    editor.finish = lambda *_args, **_kw: False
     dialog.submitted.emit()
     assert [module["id"] for module in ctrl.modules()] == ["m1"] and editor.editing_host is None
 
