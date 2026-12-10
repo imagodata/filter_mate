@@ -99,7 +99,7 @@ def refusal(items: List[TimelineItem], refs, undo: bool, name_of, first: bool = 
                            _short(getattr(back.ref, "went_back_before", "")) or "—")
         if not undo:
             # No way round: the go-back undone, Redo puts it back before this step, undone before it was (back_first)
-            return text + " " + _tr("It cannot be redone after the go-back.")
+            return text + " " + _tr("It cannot be redone while the go-back stands.")
         return text + " " + _undo_first(items, back, first, elsewhere, name_of)
     return ""
 

@@ -681,7 +681,7 @@ def test_under_the_go_back_a_step_of_a_panel_is_frozen_only_on_its_layers(api, m
         assert focus.refused == (
             "Undo refused: tab Panel changed Roads, set back since by the go-back to before: F1. Undo first: F4 "
             "(vector filters of the dock).", "Redo refused: tab Panel 2 changed Roads, set back since by the go-back "
-                                             "to before: F1. It cannot be redone after the go-back.")
+                                             "to before: F1. It cannot be redone while the go-back stands.")
         assert not run.called and [kind for kind, _text in world.messages] == ["warning", "warning"]
         assert world.dock.undo_refused() == focus.refused[0] and world.dock.undo_refused(redo=True) == focus.refused[1]
     else:
