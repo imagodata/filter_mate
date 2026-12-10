@@ -82,10 +82,24 @@
 
 **Files:** extend `tests/qgis_headless/run_gui_smoke.py` with `CHART_SELECTION_STEPS` / `FM_ONLY=chart_selection`; all34 i18n catalogs; this plan checkboxes.
 
-- [ ] **Step 1: Add real dock checks**: module with category/histogram/count/sum; QTest click produces overlays/stat selected/total and retains picks; QGIS selectByIds changes overlay, clears picks, leaves selection unchanged; second panel on same layer also follows; clearing selection restores plain totals. Subset hides one selected ID (memory + GPKG), exact decimal histogram projection, oversized read guard in unit tests. Verify unchanged subset, saved rows and disabled Undo; restore previous modules/subset/selection/open sections. EXPLORING selection mode must not erase the graph’s own choice on echo.
-- [ ] **Step 2: Run the new bench on archived PR1 main plus new smoke**, expect missing overlay APIs FAIL; then branch LTR followed by latest, one QGIS bench at a time; expected all chart_selection lines PASS and no Python/critical errors.
-- [ ] **Step 3: Translate** `Selection is too large to display.` and any necessary unavailable-note copy with messages.json/i18n_add_message.py and Docker i18n_release.sh. All34 catalogs required. Run i18n runtime/pro sources tests, expect PASS.
-- [ ] **Step 4: Verify** relevant complete unit suites separately (ui/widgets+driver, core/modules, agent, adapters/API as impacted); compare any old failures to baseline. Global flake8 0 plus strict archive prepare_plugin_zip.sh/publish_qgis.py --validate-only must PASS, packaged bytes identical. Reuse unchanged broad PR1 suite evidence rather than repeating unrelated19min UI without a new concern.
-- [ ] **Step 5: Commit** `test(charts): real selection overlays in QGIS Qt5 and Qt6; i18n`.
+- [x] Add real dock checks for category and histogram overlays, count and sum, two visible panels, EXPLORING echo notifications and subset handling in memory and GeoPackage.
+- [x] Confirm the overlay is absent in archived PR1 main and verify the feature bench on LTR and latest.
+- [x] Translate `Selection is too large to display.` in all 34 catalogs and validate runtime contexts and sources.
+- [x] Run the affected unit suites, plugin lint, strict archive validation and archive byte comparison.
+- [x] Save the bench and translations in `afebb6219` and the OGR regression fix in `2f1cf4277`.
 
 After all tasks: one fresh whole-branch review on the most capable available model as executing-plans requires. Fix Important/Critical in one RED→GREEN pass; report Minor rather than silently bundling. Sync parallel main changes, recompile merged catalogs if needed, validate affected integration, create/update PR and merge exact validated head once checks succeed. User already authorizes progressive merges; no new execution/merge approval is required for this continuation of the approved design.
+
+## Checkpoint — 2026-12-10
+
+The dock bench reproduced an OGR feature-ID read that ignored the active GeoPackage subset. Commit `2f1cf4277`
+uses a constrained expression on filtered OGR layers, with the FID column available to the provider when the layer
+is out of edit mode. Charts and stats use the same request rule. The bench now checks partial and entirely hidden
+selections. The commit also fixes the stand-alone import of the chart-selection adapter.
+
+The feature bench passed 25 checks on QGIS 3.44.15 and 4.3.0. The scoped widget, translation and core-import suite
+passed 1,658 tests. The public API passed 607 tests and the agent suite passed 4,066. The plugin lint and strict ZIP
+validation passed. The 44 affected Python and compiled translation files in the ZIP match the checkout.
+
+When integrating with the inline panel editing branch, rebuild all 34 compiled catalogs from the merged TS sources.
+The branch comparison recorded conflicts in the generated QM files.
