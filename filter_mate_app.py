@@ -2938,8 +2938,13 @@ class FilterMateApp:
             # Try UndoRedoHandler first (v4.0 hexagonal architecture)
             if self._undo_redo_handler:
                 handler_method = self._undo_redo_handler.handle_undo if is_undo else self._undo_redo_handler.handle_redo
-                handler_method(source_layer=source_layer, layers_to_filter=layers_to_filter, use_global=button_is_checked, dockwidget=self.dockwidget)
+                taken = handler_method(source_layer=source_layer, layers_to_filter=layers_to_filter, use_global=button_is_checked, dockwidget=self.dockwidget)
                 self.update_undo_redo_buttons()
+                # 2026-12-10: the multiple selection list of EXPLORING reloads only when asked, as after Filter and
+                # Unfilter; the single selection picker follows the subset by itself
+                results = getattr(self, '_filter_result_handler', None)
+                if taken and results is not None:
+                    results.reload_exploring_after_history_step(source_layer)
             else:
                 # LEGACY FALLBACK: Direct history_manager access (v2.x behavior)
                 logger.warning(f"UndoRedoHandler unavailable - using legacy {action_name}")
