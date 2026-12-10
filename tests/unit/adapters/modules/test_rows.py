@@ -65,13 +65,16 @@ def rows(monkeypatch):
                  "core.modules.spatial", "core.agent.panel_options"):
         monkeypatch.setitem(sys.modules, f"{name}.{real}", importlib.import_module(real))
     layers = {layer.id(): layer for layer in (ZONES, CABLES)}
-    stubs = {".adapters.agent.agent_widgets": types.SimpleNamespace(
-                 _plain=lambda value: value, quote_field=lambda field: '"' + field + '"', quote_value=repr),
-             ".adapters.modules.store": types.SimpleNamespace(
-                 layer_of=lambda row, project=None: layers.get(row["layer_id"]) or next(
-                     (layer for layer in layers.values() if layer.name() == row["layer_name"]), None)),
-             ".adapters.qgis.source_capability_probe": types.SimpleNamespace(
-                 stable_key_for_layer=lambda layer: types.SimpleNamespace(is_field=True, name="id"))}
+    stubs = {
+        ".adapters.agent.agent_widgets": types.SimpleNamespace(
+            _plain=lambda value: value, quote_field=lambda field: '"' + field + '"', quote_value=repr),
+        ".adapters.modules.store": types.SimpleNamespace(
+            layer_of=lambda row, project=None: layers.get(row["layer_id"]) or next(
+                (layer for layer in layers.values() if layer.name() == row["layer_name"]), None)),
+        ".adapters.qgis.source_capability_probe": types.SimpleNamespace(
+            capability_for_layer=lambda layer: None,
+            stable_key_for_layer=lambda layer: types.SimpleNamespace(is_field=True, name="id")),
+    }
     for suffix, stub in stubs.items():
         monkeypatch.setitem(sys.modules, name + suffix, stub)
     module = importlib.import_module(name + ".adapters.modules.rows")

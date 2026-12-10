@@ -264,11 +264,11 @@ sans aucun type.
 | W18 | P3 | lu | 200 éléments au plus dans une liste spatiale : le 201ᵉ se décoche sans message (`CrossRow._changed`) ; « Select All » sur une grande couche décoche le reste. | Le dire |
 | W19 | P3 | lu | Des avertissements « couche absente » pour des listes cochées mais sans élément choisi ; `_prepared` connaît les types par une liste en dur `("cross", "range", "values")` (`runner.py:45`). | Passer par le registre |
 
-**W8, vérification du 10 décembre.** `check_widget_web_sources.py` passe **22/22** sous QGIS **3.44.16 LTR**
+**W8, vérification du 10 décembre.** `check_widget_web_sources.py` passe **27/27** sous QGIS **3.44.16 LTR**
 et **4.5.0/Qt6** avec un vrai fournisseur WFS et un serveur local instrumenté, sans réseau externe.
-Pour les cinq types de widgets, l'outil de l'agent reçoit le refus sans requête `GetFeature`, sans sauvegarde
+Pour les six entrées de création (dont `spatial` et l’ancien `cross`), l'outil de l'agent reçoit le refus sans requête `GetFeature`, sans sauvegarde
 et sans rendre le projet modifié. Les créations locales et le WFS comme cible restent possibles.
-**505 tests ciblés** passent, dont **38 cas de fabrique** : WFS, OAPIF, ArcGIS Feature Service et leurs URI OGR
+**637 tests ciblés** passent après intégration du lot spatial, dont **47 cas de fabrique** : WFS, OAPIF, ArcGIS Feature Service et leurs URI OGR
 sont refusés avant même `fields()` ; mémoire, GeoPackage et PostGIS restent acceptés. Les **25 cas de refus**
 échouaient avant la correction. Les services OAPIF et ArcGIS sont couverts par le classificateur réel en test
 unitaire, pas par un serveur réel dans ce banc.

@@ -78,7 +78,7 @@ def main():
         return changed
 
     tools = ModuleTools(SimpleNamespace(_fm_modules=SimpleNamespace(save=save)), SimpleNamespace(name_of=lambda _: None))
-    for kind in ("range", "values", "stat", "chart", "cross"):
+    for kind in ("range", "values", "stat", "chart", "cross", "spatial"):
         project.setDirty(False)
         before = project.readEntry(store.SCOPE, store.KEY, "")
         wfs.ASKED.clear()
@@ -95,18 +95,19 @@ def main():
               not saves and store.read_modules() == modules and before == project.readEntry(store.SCOPE, store.KEY, "")
               and not project.isDirty())
 
-    for kind in ("range", "values", "stat", "chart"):
-        made = tools.run("create_widget", dict(module="m1", kind=kind, layer=local.id(), field="num"))
+    for kind in ("range", "values", "stat", "chart", "spatial"):
+        made = tools.run("create_widget", dict(module="m1", kind=kind, layer=local.id(), field="num", targets=[remote.id()]))
         check(f"{kind}: a local source still creates a persisted widget", made["widget"]["kind"] == kind
               and store.read_modules()[0]["rows"][-1]["kind"] == kind)
         # A panel has at most one filtering row per field; isolate each creation.
         store.write_modules(modules)
 
     wfs.ASKED.clear()
-    spatial = rows.create_row(modules, "m1", "cross", layer=local.id(), field="num", display="nom",
-                              targets=[remote.id()], project=project)
-    check("a web service remains an accepted spatial target",
-          spatial["targets"] == [dict(layer_id=remote.id(), layer_name=remote.name(), centroid=False)])
+    for kind in ("cross", "spatial"):
+        spatial = rows.create_row(modules, "m1", kind, layer=local.id(), field="num", display="nom",
+                                  targets=[remote.id()], project=project)
+        check(f"{kind}: a web service remains an accepted spatial target",
+              spatial["targets"] == [dict(layer_id=remote.id(), layer_name=remote.name(), centroid=False)])
     check("accepting the target does not request its features", not wfs.ASKED, wfs.ASKED)
     server.shutdown()
 
