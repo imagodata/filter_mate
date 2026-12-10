@@ -117,6 +117,32 @@ def flake8_problems(output):
     return [f'flake8 {line}' for line in output.splitlines() if line.strip()]
 
 
+def _run_scanner(command, env, root, label, findings_exit=False):
+    """Only a completed scanner can attest to the archive; exit 1 can mean findings for Bandit/flake8."""
+    try:
+        run = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=600)  # nosec B603 - fixed scanner argv
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError(f'{label} could not complete: {exc}') from None
+    if run.returncode not in ((0, 1) if findings_exit else (0,)):
+        raise ValueError(f'{label} failed (exit {run.returncode}): {run.stderr.strip()[:1000]}')
+    return run
+
+
+def _scanner_report(run, label, results_type):
+    """Empty stdout or an incomplete JSON document is no clean security report."""
+    try:
+        report = json.loads(run.stdout)
+    except (ValueError, TypeError):
+        raise ValueError(f'{label} returned an invalid JSON report.') from None
+    if not isinstance(report, dict) or not isinstance(report.get('results'), results_type):
+        raise ValueError(f'{label} returned an incomplete report.')
+    if report.get('errors'):
+        raise ValueError(f'{label} could not complete its scan: the report contains errors.')
+    if run.returncode == 1 and not report['results']:
+        raise ValueError(f'{label} failed without reporting findings.')
+    return report
+
+
 def check_security(archive):
     """What plugins.qgis.org runs on an upload and blocks the version for, whatever the severity: Bandit,
     detect-secrets and flake8 on the unpacked archive. A ``# nosec Bxxx`` or ``# pragma: allowlist secret`` comment
@@ -127,16 +153,15 @@ def check_security(archive):
         tools = Path(work) / 'tools'
         problems = []
         bandit, env = _scanner_command('bandit', ['bandit'], tools)
-        run = subprocess.run(bandit + ['-r', PLUGIN_FOLDER, '-f', 'json', '-q'], cwd=root, env=env,  # nosec B603 - fixed argv
-                             capture_output=True, text=True, timeout=600)
-        problems += bandit_problems(json.loads(run.stdout or '{}'))
+        run = _run_scanner(bandit + ['-r', PLUGIN_FOLDER, '-f', 'json', '-q'], env, root, 'Bandit', findings_exit=True)
+        problems += bandit_problems(_scanner_report(run, 'Bandit', list))
         secrets, env = _scanner_command('detect_secrets', ['--from', 'detect-secrets', 'detect-secrets'], tools)
-        run = subprocess.run(secrets + ['scan', '--all-files', PLUGIN_FOLDER], cwd=root, env=env,  # nosec B603 - fixed argv
-                             capture_output=True, text=True, timeout=600)
-        problems += secrets_problems(json.loads(run.stdout or '{}'))
+        run = _run_scanner(secrets + ['scan', '--all-files', PLUGIN_FOLDER], env, root, 'detect-secrets')
+        problems += secrets_problems(_scanner_report(run, 'detect-secrets', dict))
         flake8, env = _scanner_command('flake8', ['flake8'], tools)
-        run = subprocess.run(flake8 + FLAKE8_ARGS + [PLUGIN_FOLDER], cwd=root, env=env,  # nosec B603 - fixed argv
-                             capture_output=True, text=True, timeout=600)
+        run = _run_scanner(flake8 + FLAKE8_ARGS + [PLUGIN_FOLDER], env, root, 'flake8', findings_exit=True)
+        if run.returncode == 1 and not run.stdout.strip():
+            raise ValueError('flake8 failed without reporting findings.')
         problems += flake8_problems(run.stdout)
     return problems
 
