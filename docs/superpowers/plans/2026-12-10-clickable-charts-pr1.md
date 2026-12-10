@@ -184,7 +184,7 @@ Run: `... -m pytest tests/unit/core/modules/test_chart_picks.py -o addopts= -p n
     3. Calls `chart_selection.select(widget_layer(row), selection_expression(...))`.
     4. Does nothing when the row or its layer is missing (Review Focus 5).
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - Adapter, with a fake layer object that records calls:
     - `test_select_sets_or_clears`;
     - `test_a_parser_error_selects_nothing` (expression `"f" IN (`);
@@ -197,15 +197,15 @@ Run: `... -m pytest tests/unit/core/modules/test_chart_picks.py -o addopts= -p n
     - `test_layer_gone` (Review Focus 5): `widget_layer` returns None, so `select` is called with None and returns False, and nothing raises.
   - ModuleTab, offscreen: `test_module_tab_relays_picks`. A tab with a chart row: a click on its first bar emits `picks_changed("m1.w1")`, and `picks()["m1.w1"]["values"]` is that bar's value.
 
-- [ ] **Step 2: Run, expect FAIL**
+- [x] **Step 2: Run, expect FAIL**
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - The hosts connect `control.picked_changed` in `_make_view` (ModuleTab) or in `WidgetCard.__init__` (strip) when the control has it.
   - The driver slot is a lambda bound to `host_id`, stored in `_host_slots` for teardown, like `changed`.
 
-- [ ] **Step 4: Run, expect PASS.** Also run the full `tests/unit/ui` and `tests/unit/adapters`.
+- [x] **Step 4: Run, expect PASS.** Also run the full `tests/unit/ui` and `tests/unit/adapters`.
 
-- [ ] **Step 5: Commit** `feat(charts): the charts of a layer in a panel select the features crossing their choices (PR 1)`
+- [x] **Step 5: Commit** `feat(charts): the charts of a layer in a panel select the features crossing their choices (PR 1)`
 
 ---
 
