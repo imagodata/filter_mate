@@ -1037,7 +1037,7 @@ def test_what_the_api_recorded_over_the_go_back_points_to_the_history_panel(api,
 
 
 def test_a_step_undone_before_the_go_back_is_said_lost_for_redo_not_sent_round(api):
-    """F3 undone, then back to before F1: Redo of F3 is refused, and says it cannot be redone after the go-back.
+    """F3 undone, then back to before F1: Redo of F3 is refused, and says it cannot be redone while the go-back stands.
     "Undo the go-back first" led round: the go-back undone, Redo puts it back first (F3 was undone before it was),
     and refuses F3 again."""
     filters = [filter_on(100 * (rank + 1), label) for rank, label in enumerate(THREE)]
@@ -1046,8 +1046,8 @@ def test_a_step_undone_before_the_go_back_is_said_lost_for_redo_not_sent_round(a
     world.vector_redo = [filters[2]]
     world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(world.vector[-1],), redo=(world.vector_redo[-1],),
                                                  undo_left=2, redo_left=1)
-    lost = ("Redo refused: F3 changed Roads, set back since by the go-back to before: F1. It cannot be redone after "
-            "the go-back.")
+    lost = ("Redo refused: F3 changed Roads, set back since by the go-back to before: F1. It cannot be redone while "
+            "the go-back stands.")
     assert world.history.focus().refused[1] == lost
     assert took_back(world, api) is True  # the go-back undone all the same
     assert world.history.focus().redo == (api.redo[-1],)  # Redo puts it back first
