@@ -64,6 +64,7 @@ class ChartView(QWidget):
         self.mode = mode
         self.bars = []
         self.picked = None
+        self.selected = None
         self._brush = self._brush_before = None
         self._brush_moved = False
         self.accent = QColor("#2f6db5")
@@ -84,6 +85,7 @@ class ChartView(QWidget):
 
     def set_bars(self, bars) -> None:
         self.bars = list(bars or [])
+        self.selected = None  # selected counts belong to the preceding total layout until supplied again
         self._brush = None  # a redraw may reorder the bins while the mouse is held
         self._fit()
         self.update()
@@ -92,6 +94,37 @@ class ChartView(QWidget):
         """Draw a transient choice without emitting or changing the row description."""
         self.picked = deepcopy(picked) if picked else None
         self.update()
+
+    def clear_pick(self):
+        """An external selection retires this exploratory choice without starting another selection write."""
+        self._brush = self._brush_before = None
+        self.set_picked(None)
+
+    def set_selection(self, counts):
+        self.selected = list(counts) if counts is not None and len(counts) == len(self.bars) else None
+        self.update()
+
+    def _fill_rects(self):
+        if self.mode != CATEGORIES:
+            return self.bar_rects()
+        label = int(self.width() * 0.38)
+        room = max(4, self.width() - label - self.fontMetrics().horizontalAdvance("0000000") - 8)
+        top = max((bar["count"] for bar in self.bars), default=0) or 1
+        return [QRectF(label, index * self.row() + 3, max(1.0, room * bar["count"] / top), self.row() - 6)
+                for index, bar in enumerate(self.bars)]
+
+    def selection_rects(self):
+        """Selected fills share the total scale and baseline; the category hit areas stay whole rows."""
+        if self.selected is None:
+            return []
+        rectangles = self._fill_rects()
+        for rect, bar, count in zip(rectangles, self.bars, self.selected):
+            ratio = max(0, min(count, bar["count"])) / bar["count"] if bar["count"] else 0
+            if self.mode == CATEGORIES:
+                rect.setWidth(rect.width() * ratio)
+            else:
+                rect.setTop(rect.bottom() - rect.height() * ratio)
+        return rectangles
 
     def _choose(self, picked):
         if picked != self.picked:
@@ -225,12 +258,13 @@ class ChartView(QWidget):
         width = self.width()
         metrics = self.fontMetrics()
         rectangles = self.bar_rects()
+        fills, selection = self._fill_rects(), self.selection_rects()
         highlighted = set(self.highlighted())
 
         def color(index, bar):
             result = QColor(self.accent if self.picked is not None else
                             self.muted if bar.get("others") else self.accent)
-            if self.picked is not None and index not in highlighted:
+            if self.selected is not None or self.picked is not None and index not in highlighted:
                 result.setAlpha(90)
             return result
 
@@ -245,7 +279,9 @@ class ChartView(QWidget):
                 text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width - 4)
                 painter.drawText(QRectF(0, y, label_width - 4, line), int(Qt.AlignmentFlag.AlignVCenter), text)
                 length = room * bar["count"] / top
-                painter.fillRect(QRectF(label_width, y + 3, max(1.0, length), line - 6), color(row, bar))
+                painter.fillRect(fills[row], color(row, bar))
+                if selection:
+                    painter.fillRect(selection[row], self.accent)
                 if row in highlighted:
                     painter.setPen(self.accent)
                     painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -255,7 +291,9 @@ class ChartView(QWidget):
                                  int(Qt.AlignmentFlag.AlignVCenter), number_text(bar["count"]))
         else:
             for index, bar in enumerate(self.bars):
-                painter.fillRect(rectangles[index], color(index, bar))
+                painter.fillRect(fills[index], color(index, bar))
+                if selection:
+                    painter.fillRect(selection[index], self.accent)
                 if index in highlighted:
                     painter.setPen(self.accent)
                     painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -310,6 +348,21 @@ class RowControl(QWidget):
     def set_value(self, text: str) -> None:
         if self.value is not None:
             self.value.setText(text)
+
+    def set_selection(self, counts=None, note=""):
+        if self.chart is not None:
+            self.chart.set_selection(counts)
+        if self.note is not None:
+            self.note.setText(note)
+            self.note.setVisible(bool(note))
+
+    def _selection_note(self, column):
+        self.note = QLabel("", self)
+        self.note.setObjectName("label_agent_widget_note")
+        self.note.setTextFormat(Qt.TextFormat.PlainText)
+        self.note.setWordWrap(True)
+        self.note.hide()
+        column.addWidget(self.note)
 
     def set_bars(self, bars) -> None:
         """The bars of a chart; for a range ``{"counts", "unknown", "outside", "empty"}`` (the bars, those not known,
@@ -502,7 +555,9 @@ class StatControl(RowControl):
         super().__init__(widget, parent)
         self.value = QLabel("—", self)
         self.value.setObjectName("label_agent_widget_value")
-        self._column().addWidget(self.value)
+        column = self._column()
+        column.addWidget(self.value)
+        self._selection_note(column)
 
 
 class ChartControl(RowControl):
@@ -515,11 +570,16 @@ class ChartControl(RowControl):
         self.chart = ChartView(widget["mode"], self)
         self.chart.setObjectName("widget_agent_chart")
         self.chart.picked_changed.connect(self.picked_changed.emit)
-        self._column().addWidget(self.chart)
+        column = self._column()
+        column.addWidget(self.chart)
+        self._selection_note(column)
 
     @property
     def picked(self):
         return self.chart.picked
+
+    def clear_pick(self):
+        self.chart.clear_pick()
 
 
 _BUILDERS: Dict[str, Callable[[Dict[str, Any], Any], QWidget]] = {}

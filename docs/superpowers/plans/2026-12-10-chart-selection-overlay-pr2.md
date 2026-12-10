@@ -56,11 +56,11 @@
 - `RowControl.set_selection(counts=None, note="")` forwards overlay and note; chart/stat controls provide a note label. Stat value formatting stays in driver.
 - `ChartView.clear_pick()` cancels an active brush and silently sets picked None; ChartControl delegates. Hosts expose `clear_picks(layer_id)` and `set_selection(row_id, counts=None, note="")`, forwarding only to current live controls. Never emit changed/picked_changed when silently clearing.
 
-- [ ] **Step 1: Add failing real Qt tests**: total rows/order/geometry unchanged with overlay [1,0,…]; selected rect widths/heights scale to total; old no-overlay rendering restored by None; picked outline survives overlay refresh; silent clearing emits neither signal, cancels brush and leaves rows unchanged; ModuleTab and strip relay updates to rebuilt controls only.
-- [ ] **Step 2: Run new Qt/host tests**, expect missing APIs FAIL.
-- [ ] **Step 3: Implement controls/hosts**, keeping range/value behavior intact and no row storage.
-- [ ] **Step 4: Run new tests plus existing chart click/host tests and widgets regression**, expect PASS; translation catalog test intentionally completed in Task4.
-- [ ] **Step 5: Commit** `feat(charts): draw selected shares and clear exploratory choices silently`.
+- [x] **Step 1: Add failing real Qt tests**: total rows/order/geometry unchanged with overlay [1,0,…]; selected rect widths/heights scale to total; old no-overlay rendering restored by None; picked outline survives overlay refresh; silent clearing emits neither signal, cancels brush and leaves rows unchanged; ModuleTab and strip relay updates to rebuilt controls only.
+- [x] **Step 2: Run new Qt/host tests**, expect missing APIs FAIL.
+- [x] **Step 3: Implement controls/hosts**, keeping range/value behavior intact and no row storage.
+- [x] **Step 4: Run new tests plus existing chart click/host tests and widgets regression**, expect PASS; translation catalog test intentionally completed in Task4.
+- [x] **Step 5: Commit** `feat(charts): draw selected shares and clear exploratory choices silently`.
 
 ### Task 3: The driver follows selection without refreshing totals
 

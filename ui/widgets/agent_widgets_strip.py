@@ -193,6 +193,17 @@ class WidgetsStrip(QFrame):
         return {key: deepcopy(card.control.picked) for key, card in self.cards.items()
                 if card.widget.get("kind") == CHART and getattr(card.control, "picked", None) is not None}
 
+    def clear_picks(self, layer_id):
+        for card in self.cards.values():
+            if card.widget.get("kind") == CHART and card.widget.get("layer_id") == layer_id:
+                card.control.clear_pick()
+
+    def set_selection(self, row_id, counts=None, note=""):
+        card = self.cards.get(row_id)
+        if card is not None:
+            card.control.set_selection(counts, note)
+            self._fit_timer.start()
+
     def _fit(self) -> None:
         """As high as the cards, up to STRIP_MAX_HEIGHT, then they scroll.
 

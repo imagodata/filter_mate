@@ -46,6 +46,12 @@ class DashboardWidgetsHost:
     def picks(self):
         return self._strip.picks()
 
+    def clear_picks(self, layer_id):
+        self._strip.clear_picks(layer_id)
+
+    def set_selection(self, widget_id, counts=None, note=""):
+        self._strip.set_selection(widget_id, counts, note)
+
     def host_id(self):
         return "agent"
 
