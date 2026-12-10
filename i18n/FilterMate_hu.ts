@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>Újra: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>A visszatérés visszavonása (a lépés előtti állapotra): {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>A visszatérés újbóli végrehajtása (a lépés előtti állapotra): {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>Egy visszatérés az első, bármelyik szakasz is van nyitva.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>Nincs mit visszavonni.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>Egy panel egyszerre egy lépést megy vissza, az utolsótól kezdve: először vonja vissza a későbbi lépéseit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Visszavonás elutasítva: {} módosította ezt: {}, azóta visszaállította a lépés előtti állapotra való visszatérés: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Újbóli végrehajtás elutasítva: {} módosította ezt: {}, azóta visszaállította a lépés előtti állapotra való visszatérés: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>Először vonja vissza a visszatérést.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>Először vonja vissza ezt: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>Nem hajtható végre újra, amíg a visszatérés érvényben van.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>Először vonja vissza ezt: {}, a projekt előzményeiben (jobb kattintás a Visszavonás gombon).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

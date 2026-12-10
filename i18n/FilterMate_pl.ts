@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>Ponów: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>Cofnij powrót do stanu sprzed: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>Ponów powrót do stanu sprzed: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>Powrót ma pierwszeństwo, niezależnie od tego, która sekcja jest otwarta.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>Nie ma czego cofnąć.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>Panel cofa się o jeden krok naraz, od ostatniego: najpierw cofnij jego późniejsze kroki.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Cofnięcie odrzucone: krok {} zmienił {}, co od tego czasu przywrócił powrót do stanu sprzed: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Ponowienie odrzucone: krok {} zmienił {}, co od tego czasu przywrócił powrót do stanu sprzed: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>Najpierw cofnij powrót.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>Najpierw cofnij: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>Nie można go ponowić, dopóki obowiązuje powrót.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>Najpierw cofnij: {}, w historii projektu (kliknij prawym przyciskiem myszy Cofnij).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
