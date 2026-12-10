@@ -1144,6 +1144,9 @@ def s_filtering_changed_during_task():
     project.write(path)
     layer(bat).setSubsetString('')
     dock().launchTaskEvent(False, 'filter')
+    # FILTERING's launch may go through the event loop: the project is cleared once its task runs, as for a pass
+    yield lambda: not tasks_idle() or bool(layer(bat).subsetString())
+    info(f'FILTERING: the project cleared while its task runs: {not tasks_idle()}')
     project.clear()
     opened = project.read(path)
     yield settled(2.0, lambda: layer(bat) is not None and layer(bat).id() in app().PROJECT_LAYERS)
