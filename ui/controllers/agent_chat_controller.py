@@ -2799,7 +2799,8 @@ class AgentChatController(QObject):
         try:
             widget = agent_widgets.create(arguments.get("kind", ""), arguments.get("layer", ""),
                                           field=arguments.get("field") or "", title=arguments.get("title") or "",
-                                          aggregate=arguments.get("aggregate") or "")
+                                          aggregate=arguments.get("aggregate") or "",
+                                          **{key: arguments[key] for key in ("shape", "scope") if key in arguments})
         except WidgetError as exc:
             raise ToolFailure(str(exc)) from None
         self._refresh_widgets()

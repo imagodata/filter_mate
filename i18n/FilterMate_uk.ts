@@ -6227,6 +6227,71 @@ Turn the MCP server on?</source>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Клацання або перетягування: вибрати на карті · Esc: очистити</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Вибірка завелика для відображення.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Horizontal bars</source>
+        <translation>Горизонтальні стовпчики</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Vertical bars</source>
+        <translation>Вертикальні стовпчики</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Histogram</source>
+        <translation>Гістограма</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Pie chart</source>
+        <translation>Кругова діаграма</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Follow selection</source>
+        <translation>Стежити за вибором</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Map extent</source>
+        <translation>Охоплення карти</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="45"/>
+        <source>Entire filtered layer</source>
+        <translation>Увесь відфільтрований шар</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="101"/>
+        <source>Chart format</source>
+        <translation>Формат діаграми</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="103"/>
+        <source>Data scope</source>
+        <translation>Охоплення даних</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="95"/>
+        <source>Widget options</source>
+        <translation>Параметри віджета</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="464"/>
+        <source>Map extent data is unavailable.</source>
+        <translation>Дані в охопленні карти недоступні.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="626"/>
+        <source>A histogram needs a numeric field.</source>
+        <translation>Для гістограми потрібне числове поле.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -6227,6 +6227,71 @@ Slå på MCP-servern?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Klicka eller dra: välj på kartan · Esc: rensa</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Urvalet är för stort för att visas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Horizontal bars</source>
+        <translation>Horisontella staplar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Vertical bars</source>
+        <translation>Vertikala staplar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Histogram</source>
+        <translation>Histogram</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Pie chart</source>
+        <translation>Cirkeldiagram</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Follow selection</source>
+        <translation>Följ urvalet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Map extent</source>
+        <translation>Kartutbredning</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="45"/>
+        <source>Entire filtered layer</source>
+        <translation>Hela det filtrerade lagret</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="101"/>
+        <source>Chart format</source>
+        <translation>Diagramformat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="103"/>
+        <source>Data scope</source>
+        <translation>Dataomfång</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="95"/>
+        <source>Widget options</source>
+        <translation>Widgetalternativ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="464"/>
+        <source>Map extent data is unavailable.</source>
+        <translation>Data för kartutbredningen är inte tillgängliga.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="626"/>
+        <source>A histogram needs a numeric field.</source>
+        <translation>Ett histogram kräver ett numeriskt fält.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

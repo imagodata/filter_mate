@@ -24,8 +24,9 @@ write code (run_pyqgis) to make a window or a panel: widgets are the interface t
 2. Plan a few widgets, in this order, and tell the user what each one does:
    - a stat with count first (the number of features shown, kept up to date); a sum or a mean of the key number
      next to it when the user follows one;
-   - a chart of the field that matters most (the 8 most frequent values and the others, or a histogram of 10
-     classes for a number);
+   - a chart of the field that matters most. Set shape to bars, columns or pie for the eight most frequent
+     values plus others, or histogram for ten numeric bins. Use scope selection to follow QGIS selection,
+     extent to follow the map extent, or layer for the whole filtered layer. The same scopes apply to stats;
    - a range on the key numeric field (two bounds over a histogram of that field: dragging its handles
      or typing a bound filters the layer, the bars outside the bounds stay to widen it again);
    - values on a field with few values (50 at most; unticking filters the layer).

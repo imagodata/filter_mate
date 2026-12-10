@@ -6227,6 +6227,71 @@ Turn the MCP server on?</source>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>نقر أو سحب: تحديد على الخريطة · Esc: مسح</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>التحديد كبير جدًا بحيث يتعذر عرضه.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Horizontal bars</source>
+        <translation>أشرطة أفقية</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="39"/>
+        <source>Vertical bars</source>
+        <translation>أشرطة عمودية</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Histogram</source>
+        <translation>مدرج تكراري</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="40"/>
+        <source>Pie chart</source>
+        <translation>مخطط دائري</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Follow selection</source>
+        <translation>متابعة التحديد</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="44"/>
+        <source>Map extent</source>
+        <translation>نطاق الخريطة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="45"/>
+        <source>Entire filtered layer</source>
+        <translation>الطبقة المصفاة بالكامل</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="101"/>
+        <source>Chart format</source>
+        <translation>تنسيق المخطط</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="103"/>
+        <source>Data scope</source>
+        <translation>نطاق البيانات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="95"/>
+        <source>Widget options</source>
+        <translation>خيارات الأداة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="464"/>
+        <source>Map extent data is unavailable.</source>
+        <translation>بيانات نطاق الخريطة غير متاحة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="626"/>
+        <source>A histogram needs a numeric field.</source>
+        <translation>يتطلب المدرج التكراري حقلاً رقمياً.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

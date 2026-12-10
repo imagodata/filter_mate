@@ -3,14 +3,17 @@ import logging
 
 from qgis.core import Qgis, QgsExpression, QgsVectorLayer
 
-from ...filtermate_core.domain.source_capability import classify_layer
+try:
+    from ...filtermate_core.domain.source_capability import classify_layer
+except ImportError:  # stand-alone core imports
+    from filtermate_core.domain.source_capability import classify_layer
 
 logger = logging.getLogger("FilterMate.Charts")
 quote_field = QgsExpression.quotedColumnRef
 quote_value = QgsExpression.quotedValue
 
 
-def select(layer, expression: str) -> bool:
+def select(layer, expression: str, *, extent=None) -> bool:
     """Set or clear a valid layer's selection; refuse invalid expressions and remote-service reads."""
     try:
         if layer is None or not layer.isValid():
@@ -27,7 +30,19 @@ def select(layer, expression: str) -> bool:
         behavior = getattr(Qgis, "SelectBehavior", None)
         if behavior is None:
             behavior = QgsVectorLayer.SelectBehavior
-        layer.selectByExpression(expression, behavior.SetSelection)
+        if extent is None:
+            layer.selectByExpression(expression, behavior.SetSelection)
+        else:
+            from qgis.core import QgsFeatureRequest
+            from ..public_api.introspection import MAX_STAT_FEATURES
+            request = QgsFeatureRequest().setFilterExpression(expression).setFilterRect(extent)
+            request.setFlags(QgsFeatureRequest.Flag.NoGeometry | QgsFeatureRequest.Flag.ExactIntersect)
+            request.setNoAttributes()
+            request.setLimit(MAX_STAT_FEATURES + 1)
+            ids = [feature.id() for feature in layer.getFeatures(request)]
+            if len(ids) > MAX_STAT_FEATURES:
+                return False
+            layer.selectByIds(ids, behavior.SetSelection)
         return True
     except (RuntimeError, AttributeError, TypeError, ValueError):
         logger.debug("Chart selection could not be applied", exc_info=True)

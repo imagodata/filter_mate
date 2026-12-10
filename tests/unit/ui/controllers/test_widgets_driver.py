@@ -66,7 +66,7 @@ def env(monkeypatch):
         package.__path__ = [str(ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(ROOT)]
         monkeypatch.setitem(sys.modules, package.__name__, package)
     qt = types.ModuleType("qgis.PyQt.QtCore")
-    qt.QObject, qt.pyqtSignal, qt.QTimer = Object, Signal, Mock()
+    qt.QObject, qt.pyqtSignal, qt.QTimer = Object, Signal, Mock(side_effect=lambda *_args: Mock())
     qt.QCoreApplication = types.SimpleNamespace(translate=lambda context, text: text)
     monkeypatch.setitem(sys.modules, qt.__name__, qt)
     project = types.SimpleNamespace(layers={}, **{name: Signal() for name in (

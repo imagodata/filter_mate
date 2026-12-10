@@ -106,7 +106,8 @@ def _vector(reference: str) -> QgsVectorLayer:
     return layer
 
 
-def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: str = "") -> Dict[str, Any]:
+def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: str = "",
+           shape: str = "", scope: str = "") -> Dict[str, Any]:
     """A widget read from the layer as it shows now, added to the project; what the model is told of it.
 
     Raises:
@@ -133,7 +134,8 @@ def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: s
     elif kind == CHART:
         options = dict(numeric=definition is not None and definition.isNumeric())
     widget = make(widgets, kind, target.id(), target.name(), title=title,
-                  field=definition.name() if definition is not None else "", aggregate=aggregate, **options)
+                  field=definition.name() if definition is not None else "", aggregate=aggregate,
+                  shape=shape, scope=scope, **options)
     write_widgets(widgets + [widget])
     return widget
 
@@ -206,12 +208,12 @@ def release_layer(layer_id: str, project=None) -> bool:
     return True
 
 
-def stat_value(widget: Dict[str, Any]) -> Optional[float]:
+def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[float]:
     """The number of a stat widget on its layer as filtered now; None when it cannot be computed."""
     layer = widget_layer(widget)
     if layer is None:
         return None
-    if widget.get("aggregate") == "count":
+    if widget.get("aggregate") == "count" and not selected_only and extent is None:
         # featureCount() of a web service can ask its server, on the main thread, at each refresh: not read.
         from ..qgis.feature_count import exact_feature_count
         from ..qgis.source_capability_probe import counts_cheaply
@@ -219,15 +221,22 @@ def stat_value(widget: Dict[str, Any]) -> Optional[float]:
         return float(count) if isinstance(count, int) and count >= 0 else None
     from ..public_api.introspection import layer_statistics
     try:
-        answer = layer_statistics(layer.id(), widget["field"])
+        field = "" if widget.get("aggregate") == "count" else widget["field"]
+        if extent is not None:
+            answer = layer_statistics(layer.id(), field, extent=extent)
+        elif selected_only:
+            answer = layer_statistics(layer.id(), field, selected_only=True)
+        else:
+            answer = layer_statistics(layer.id(), field)
     except (ValueError, RuntimeError):
         return None
     statistics = (answer or {}).get("statistics") or {}
-    value = statistics.get({"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"]))
+    value = (answer or {}).get("feature_count") if widget["aggregate"] == "count" else \
+        statistics.get({"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"]))
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _field_values(widget: Dict[str, Any]) -> Optional[List[Any]]:
+def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[List[Any]]:
     """The values of the field of a widget on its layer as filtered now; None when they cannot be read (layer gone,
     field gone, a web service, too many features)."""
     from qgis.core import QgsFeatureRequest
@@ -243,19 +252,24 @@ def _field_values(widget: Dict[str, Any]) -> Optional[List[Any]]:
         _refuse_web_service(layer)
     except ValueError:
         return None
-    count = features_to_read(layer)
+    count = -1 if extent is not None else (layer.selectedFeatureCount() if selected_only else features_to_read(layer))
     if not isinstance(count, int) or count > MAX_STAT_FEATURES:
         return None
     # A count the provider does not know (-1, or -2 before counting) is read up to the limit, and refused beyond.
     request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setSubsetOfAttributes([index]) \
         .setLimit(MAX_STAT_FEATURES + 1)
+    if selected_only:
+        from ..qgis.selected_features import filter_selected
+        filter_selected(request, layer)
+    if extent is not None:
+        request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
     values = [_plain(feature.attribute(index)) for feature in layer.getFeatures(request)]
     return None if len(values) > MAX_STAT_FEATURES else values
 
 
-def chart_bars(widget: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
+def chart_bars(widget: Dict[str, Any], *, extent=None) -> Optional[List[Dict[str, Any]]]:
     """The bars of a chart widget on its layer as filtered now; None when they cannot be read (see _field_values)."""
-    values = _field_values(widget)
+    values = _field_values(widget) if extent is None else _field_values(widget, extent=extent)
     if values is None:
         return None
     if widget["mode"] == CATEGORIES:
@@ -265,6 +279,19 @@ def chart_bars(widget: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
             counts[key] = counts.get(key, 0) + 1
         return category_bars(counts.items(), total=len(values))
     return histogram_bars(values)
+
+
+def canvas_extent(layer, canvas):
+    """The map rectangle expressed in the layer CRS, or None for a nonspatial layer or an unavailable map."""
+    from qgis.core import QgsCoordinateTransform, QgsCsException
+    try:
+        if layer is None or canvas is None or not layer.isSpatial():
+            return None
+        transform = QgsCoordinateTransform(canvas.mapSettings().destinationCrs(), layer.crs(), QgsProject.instance())
+        extent = transform.transformBoundingBox(canvas.extent())
+        return extent if extent.isFinite() and not extent.isEmpty() else None
+    except (QgsCsException, RuntimeError):
+        return None
 
 
 def range_reading(widget: Dict[str, Any]) -> Optional[RangeReading]:
