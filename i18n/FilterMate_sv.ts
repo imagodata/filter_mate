@@ -12446,6 +12446,16 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <translation>Lägg till widget</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="189"/>
+        <source>Complete the widget settings before they can be saved.</source>
+        <translation>Fyll i widgetens inställningar innan de sparas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/module_editors.py" line="234"/>
+        <source>Incomplete widget settings were not saved.</source>
+        <translation>Ofullständiga widgetinställningar sparades inte.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Ta bort widget</translation>

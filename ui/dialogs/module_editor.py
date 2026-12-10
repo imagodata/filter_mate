@@ -187,6 +187,7 @@ class ModuleEditor(_Editor):
 
 class WidgetEditor(_Editor):
     validity_changed = pyqtSignal(bool)
+    edited = pyqtSignal()
 
     def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None, fixed_source=False,
                  dashboard=False, default_layer=""):
@@ -374,12 +375,42 @@ class WidgetEditor(_Editor):
         found = store.layer_of(self._row, self._project) if row else None
         if found is not None:
             _select(self.layer, found.id())
-        elif default_layer:
+        elif row and row.get("layer_id") in self._layers:
+            _select(self.layer, row["layer_id"])
+        elif row is None and default_layer:
             _select(self.layer, default_layer)
         self._layer_changed()
         self._loading = False
+        # Observe the native pickers through their signals so restoring their state stays silent.
+        for picker in (self.field, self.label_expression, self.display, self.buffer_expression):
+            picker.fieldChanged[str, bool].connect(self._edited)
+        for control in (self.kind, self.layer, self.aggregate, self.chart_format, self.summary_scope,
+                        self.mode, self.source_operator, self.other_operator, self.buffer_type):
+            control.currentIndexChanged.connect(self._edited)
+        self.title.textChanged.connect(self._edited)
+        for control in (self.show_title, self.centroids, self.filter_source):
+            control.toggled.connect(self._edited)
+        for control in (self.buffer, self.segments, self.simplify):
+            control.valueChanged.connect(self._edited)
+        self.targets.itemChanged.connect(self._edited)
+        self.predicates.itemChanged.connect(self._edited)
+        if embedded:
+            from ..layout.mockup_layout import ROW_GAP
+            self.column.setContentsMargins(0, 0, 0, 0)
+            self.column.setSpacing(ROW_GAP)
+            self.form.setVerticalSpacing(ROW_GAP)
+            self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            for form in (self.form, self.spatial_form):
+                for index in range(form.rowCount()):
+                    item = form.itemAt(index, QFormLayout.ItemRole.LabelRole)
+                    if item is not None and isinstance(item.widget(), QLabel):
+                        item.widget().setWordWrap(True)
         if not embedded:
             self.resize(460, self.height())
+
+    def _edited(self, *_args):
+        if not self._loading:
+            self.edited.emit()
 
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)  # styled first: the rows of the lists have the height they are shown with
@@ -543,7 +574,9 @@ class WidgetEditor(_Editor):
         self.field.setFilters(QgsFieldProxyModel.Numeric if numeric else QgsFieldProxyModel.AllTypes)
         self.field.setLayer(layer)
         available = [field.name() for field in layer.fields() if not numeric or field.isNumeric()] if layer else []
-        if previous not in available and not (previous and is_expression and kind in ("chart", "stat")):
+        retain_text = self._stored_field_is_missing(layer, previous) or (
+            previous and is_expression and kind in ("chart", "stat"))
+        if previous not in available and not retain_text:
             previous = available[0] if available else ""
         self.field.setField(previous)
         self.field.setEnabled(layer is not None)
@@ -621,17 +654,22 @@ class WidgetEditor(_Editor):
                                   for picker in (self.display, self.buffer_expression))
         elif kind != "stat" or self.aggregate.currentData() != "count":
             text, is_expression, field_valid = self.field.currentField()
-            valid = valid and field_valid and bool(text.strip())
+            layer = self._layers.get(self.layer.currentData())
+            valid = valid and field_valid and bool(text.strip()) and not self._stored_field_is_missing(layer, text)
             if is_expression:
                 valid = valid and kind in ("stat", "chart") and len(text) <= MAX_WIDGET_EXPRESSION
             elif kind in ("range", "stat") or kind == "chart" and self.chart_format.currentData() == HISTOGRAM:
-                layer = self._layers.get(self.layer.currentData())
                 valid = valid and any(field.name() == text and field.isNumeric() for field in layer.fields())
         if kind == "chart":
             valid = valid and self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION)
         self._valid = bool(valid)
         self._save.setEnabled(self._valid)
         self.validity_changed.emit(self._valid)
+
+    def _stored_field_is_missing(self, layer, field):
+        """Keep a deleted field visible for repair when editing the same source."""
+        return (layer is not None and layer.id() == self._row.get("layer_id") and field == self._row.get("field")
+                and not any(definition.name() == field for definition in layer.fields()))
 
     @staticmethod
     def _valid_optional_expression(picker, maximum):

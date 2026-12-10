@@ -12446,6 +12446,16 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>Widget toevoegen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="189"/>
+        <source>Complete the widget settings before they can be saved.</source>
+        <translation>Vul de instellingen van de widget volledig in voordat u ze opslaat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/module_editors.py" line="234"/>
+        <source>Incomplete widget settings were not saved.</source>
+        <translation>Onvolledige widgetinstellingen zijn niet opgeslagen.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Widget verwijderen</translation>

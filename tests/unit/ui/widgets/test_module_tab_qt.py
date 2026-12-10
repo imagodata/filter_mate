@@ -720,7 +720,7 @@ def host(monkeypatch):
     monkeypatch.setattr(controller_module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
     monkeypatch.setattr(controller_module.store, "read_modules", lambda: json.loads(json.dumps(state.data)))
     monkeypatch.setattr(controller_module.store, "writable", lambda: state.writable)
-    monkeypatch.setattr(controller_module.store, "layer_of", lambda row: types.SimpleNamespace(id=lambda: "L"))
+    monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(id=lambda: "L"))
 
     def save(data):
         state.writes += 1
@@ -1081,7 +1081,9 @@ def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     tools = ctrl.tab("m1").findChildren(QtWidgets.QWidget, "widget_module_row_tools")
     for bar in tools:
         visible = [button for button in bar.findChildren(QtWidgets.QPushButton) if not button.isHidden()]
-        assert len(visible) == 1 and "_edit_" in visible[0].objectName()
+        assert len(visible) == 2
+        assert any("_edit_" in button.objectName() for button in visible)
+        assert any("_remove_" in button.objectName() for button in visible)
     grip = editor.rows["m1.w1"].holder.findChild(QtWidgets.QPushButton, "toolButton_layout_row_grip")
     assert not grip.isHidden()
     before = editor.positions()["module_m1"]

@@ -82,10 +82,8 @@ def test_a_widget_placed_in_filtering_is_edited_in_the_session_of_filtering(layo
     assert dialog is not None
     dialog.show()
     assert editor.is_editing("filtering") and not editor.is_editing("module_m1")  # the session of FILTERING goes on
-    saved = []
-    ctrl.save_widget = lambda *args, **more: saved.append(args)
-    dialog.submitted.emit()
-    assert len(saved) == 1  # its Save is not refused
+    assert dialog.parentWidget() is editor.rows["m1.w1"].holder
+    assert dialog.isEnabled() and dialog.buttons.isHidden()  # settings are edited here, without a separate Save
     editor.finish()
     assert not dialog.isVisible()
 

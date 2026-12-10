@@ -1,6 +1,6 @@
 """A project's custom tab: shared row controls and the dock's original actions."""
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QApplication, QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 try:
     from qgis.gui import QgsCollapsibleGroupBox
@@ -9,11 +9,11 @@ except ImportError:
 
 from ...core.modules import kinds, model
 from ...core.modules.model import _copy
-from ..layout.mockup_layout import _ColumnAligner, _ScrollBarMargin, RAIL_GAP, ROW_GAP
+from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
 from .module_rows_drag import RowDrag
 
-_GroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
+_NativeGroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
 KEYS_NAME = "widget_module_keys"
 # The widgets an empty panel offers at once: those that filter, named as the editor of a widget names them.
@@ -24,6 +24,17 @@ BAR_NAME = "frame_actions"
 
 def _tr(text):
     return QCoreApplication.translate("Modules", text)
+
+
+class _GroupBox(_NativeGroupBox):
+    def showEvent(self, event):  # noqa: N802 - Qt override
+        style = self.styleSheet()
+        super().showEvent(event)
+        if hasattr(self, "isCollapsed") and self.styleSheet() != style:
+            # QGIS adds a local title rule on its first show. The dock stylesheet owns the title band.
+            self.setStyleSheet(style)
+            if self.isCollapsed():
+                self.setCollapsed(True)
 
 
 class ModuleTab(QWidget):
@@ -39,6 +50,7 @@ class ModuleTab(QWidget):
         self.setObjectName("widget_module_" + module["id"])
         self.setProperty("fm_module_page", True)
         self._icons, self._module, self._rows, self._views = icons, {}, {}, {}
+        self._forms = {}  # row id -> its persistent embedded settings form, outside the frozen use-time control
         self.layer_resolver = None
         self.row_acceptor = None
         self._row_layout_mode = None
@@ -197,7 +209,8 @@ class ModuleTab(QWidget):
             if tools is not None:
                 tools.setVisible(editing)
                 for button in tools.findChildren(QPushButton):
-                    button.setVisible(editor is None or "_edit_" in button.objectName())
+                    button.setVisible(editor is None or any("_" + name + "_" in button.objectName()
+                                                           for name in ("edit", "remove")))
         self._style_rows(editing)
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
         self.empty.setVisible(not has_rows)
@@ -235,19 +248,28 @@ class ModuleTab(QWidget):
             holder.setCheckable(grouped and not row_editing)
             holder.setChecked(bool(row.get("on", True)))
             holder.setTitle(title if grouped else "")
+            collapsed = False
             if hasattr(holder, "setCollapsed"):
-                holder.setCollapsed(grouped and row.get("collapsed", False))
+                arrow = _collapse_button(holder)
+                if arrow is not None:
+                    arrow.setVisible(grouped and not row_editing)
+                collapsed = grouped and not row_editing and row.get("collapsed", False)
+                holder.setCollapsed(collapsed)
             holder.setProperty("fm_row_group", grouped)
             holder.setAccessibleName(title)
-            margin = holder.fontMetrics().height() + 4
-            holder.layout().setContentsMargins(8, margin, 8, 8) if grouped else holder.layout().setContentsMargins(0, 0, 0, 0)
+            # Native group styling supplies the title band and insets; adding layout margins doubles them.
+            holder.layout().setContentsMargins(0, 0, 0, 0)
             heading = holder.layout().itemAt(0).layout()
             # A row shows its name where its widget says to; a group is always titled.
-            heading.itemAt(0).widget().setVisible(not grouped and bool(title) and row.get("show_title", True))
+            named = not grouped and bool(title) and row.get("show_title", True)
+            heading.itemAt(0).widget().setVisible(named)
+            holder.layout().setSpacing(ROW_GAP if row_editing or named else 0)
             holder.blockSignals(False)
             available = self.layer_resolver is None or self.layer_resolver(row) is not None
-            holder.setEnabled(available)
+            holder.setEnabled(available or (row_editing and row_id in self._forms))
             control.setEnabled(not row_editing and available and bool(row.get("on", True)))
+            control.setVisible(not collapsed and row_id not in self._forms)
+            error.setVisible(not collapsed and bool(error.text()))
             holder.style().unpolish(holder)
             holder.style().polish(holder)
 
@@ -304,6 +326,49 @@ class ModuleTab(QWidget):
     def control(self, row_id):
         return self._views[row_id][1]
 
+    def set_editor(self, row_id, form):
+        """Keep a settings form with its row while the use-time control is refreshed or moved."""
+        if form is None:
+            previous = self._forms.pop(row_id, None)
+            if previous is not None:
+                previous.hide()
+                previous.setParent(self)
+            if row_id in self._views:
+                self.control(row_id).show()
+        else:
+            self._forms[row_id] = form
+            self._attach_editor(row_id)
+        self._aligner.reset()
+
+    def _attach_editor(self, row_id):
+        form = self._forms.get(row_id)
+        if form is None or row_id not in self._views:
+            return
+        holder = self._views[row_id][3]
+        if form.parentWidget() is not holder:
+            focused = QApplication.focusWidget()
+            if focused is not None and form.isAncestorOf(focused):
+                form._parked_focus = focused
+            holder.layout().insertWidget(1, form)
+        self.control(row_id).hide()
+        form.show()
+        focused = getattr(form, "_parked_focus", None)
+        if focused is not None:
+            form._parked_focus = None
+
+            def restore_focus():
+                try:
+                    if self._forms.get(row_id) is form and form.isVisible():
+                        focused.setFocus()
+                except RuntimeError:  # removed or closed before the queued focus restoration
+                    pass
+            QTimer.singleShot(0, restore_focus)
+
+    def add_editor(self, form):
+        """A new widget's incomplete form stays below the existing rows, in the panel's scroll host."""
+        self._body_layout.insertWidget(self._body_layout.indexOf(self.add_widget), form)
+        form.show()
+
     def row_error(self, row_id):
         return self._views[row_id][2]
 
@@ -358,6 +423,7 @@ class ModuleTab(QWidget):
         if hasattr(holder, "setSaveCollapsedState"):
             holder.setSaveCollapsedState(False)  # Collapse belongs to the project, not global QGIS settings.
         if hasattr(holder, "collapsedStateChanged"):
+            fit_group(holder)  # Size and tint the native disclosure button before QGIS lays out the title.
             holder.collapsedStateChanged.connect(lambda value, key=row_id: self._collapsed(key, value))
         holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         column = QVBoxLayout(holder)
@@ -375,28 +441,31 @@ class ModuleTab(QWidget):
         heading.addWidget(title, 1)
         tools = QWidget(holder)
         tools.setObjectName("widget_module_row_tools")
+        tools.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         buttons = QHBoxLayout(tools)
         buttons.setContentsMargins(0, 0, 0, 0)
         buttons.setSpacing(2)
         for command, text, tip in (("up", "↑", "Move up"), ("down", "↓", "Move down"),
-                                   ("edit", "…", "Edit widget"), ("remove", "×", "Remove widget")):
+                                   ("edit", "⋯", "Edit widget"), ("remove", "×", "Remove widget")):
             action = QPushButton(text, tools)
             action.setObjectName("toolButton_module_row_" + command + "_" + suffix)
             action.setToolTip(_tr(tip))
             action.setAccessibleName(_tr(tip))
             action.setFixedWidth(26)
-            if self._icons is not None:
+            if self._icons is not None and command != "edit":
                 filename = {"up": "layout_up.svg", "down": "layout_down.svg",
                             "edit": "layout_edit.svg", "remove": "layout_remove.svg"}[command]
                 self._icons.set_button_icon(action, filename)
                 if not action.icon().isNull():
                     action.setText("")
-            action.clicked.connect(lambda _checked=False, cmd=command: self.widget_command.emit(cmd, row_id))
+            action.clicked.connect(lambda _checked=False, cmd="options" if command == "edit" else command:
+                                   self.widget_command.emit(cmd, row_id))
             if command == "edit":
                 action.setEnabled(kinds.get(row.get("kind")) is not None)
             buttons.addWidget(action)
         tools.setVisible(self._editing())
-        heading.addWidget(tools)
+        heading.addStretch(1)
+        heading.addWidget(tools, 0, Qt.AlignmentFlag.AlignRight)
         column.addLayout(heading)
         control = row_controls.build(row, holder)
         control.setObjectName(("widget_module_row_" if kinds.get(row.get("kind")) else "label_module_row_") + suffix)
@@ -421,6 +490,13 @@ class ModuleTab(QWidget):
 
     def _drop_view(self, row_id):
         button, control, error, holder = self._views.pop(row_id)
+        form = self._forms.get(row_id)
+        if form is not None:
+            focused = QApplication.focusWidget()
+            if focused is not None and form.isAncestorOf(focused):
+                form._parked_focus = focused
+            form.hide()
+            form.setParent(self)  # holder is retired below; its form survives its own saved refresh
         button.blockSignals(True)
         control.blockSignals(True)
         timer = getattr(control, "_timer", None)
@@ -471,6 +547,7 @@ class ModuleTab(QWidget):
                 self._views[row_id] = self._make_view(row)
                 self._stage_row(row_id)
             button, control, error, holder = self._views[row_id]
+            self._attach_editor(row_id)
             known = kinds.get(row.get("kind"))
             button.blockSignals(True)
             button.setChecked(bool(row.get("on", True)))
@@ -533,7 +610,7 @@ class ModuleTab(QWidget):
         if row_id in self._views:
             label = self.row_error(row_id)
             label.setText(text)
-            label.setVisible(bool(text))
+            label.setVisible(bool(text) and not label.parentWidget().property("collapsed"))
             self._aligner.reset()
 
     def set_value(self, row_id, value):

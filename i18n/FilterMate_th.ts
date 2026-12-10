@@ -12446,6 +12446,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>เพิ่มวิดเจ็ต</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="189"/>
+        <source>Complete the widget settings before they can be saved.</source>
+        <translation>ตั้งค่าวิดเจ็ตให้ครบก่อนบันทึก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/module_editors.py" line="234"/>
+        <source>Incomplete widget settings were not saved.</source>
+        <translation>ไม่ได้บันทึกการตั้งค่าวิดเจ็ตที่ยังไม่ครบ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>ลบวิดเจ็ต</translation>

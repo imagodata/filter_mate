@@ -1,0 +1,336 @@
+"""Persistent settings forms inside custom rows, governed by the existing layout session."""
+import logging
+
+from qgis.PyQt.QtCore import QCoreApplication, QPoint, QTimer
+from qgis.PyQt.QtWidgets import QCheckBox, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
+
+from ...core.modules import kinds, model
+from ...core.modules.errors import WidgetError
+
+logger = logging.getLogger("FilterMate.Modules")
+EDIT_DELAY_MS = 400
+_PARAMETERS = ("kind", "layer_id", "field", "title", "show_title", "aggregate", "mode", "expression", "key",
+               "targets", "settings", "filter_source", "display", "data_expression", "label_expression", "shape", "scope")
+
+
+def _tr(text):
+    return QCoreApplication.translate("Modules", text)
+
+
+def _parameters(row):
+    return {name: model._copy(row[name]) for name in _PARAMETERS if name in row}
+
+
+class ModuleEditors:
+    def __init__(self, controller):
+        self.controller = controller
+        self.forms = {}
+        self._drafts = {}
+        self._pending = {}  # valid settings a project write refused; Retry must not lose the typed data
+        self._save_message = None
+        self._refreshing = self._saving = False
+
+    def form(self, row_id):
+        return self.forms.get(row_id)
+
+    def draft(self, module_id):
+        return self._drafts.get(module_id)
+
+    def _active(self, form):
+        ctrl = self.controller
+        tab = ctrl.tab(form._module_id)
+        registered = (self.forms.get(form._row_id) is form if form._row_id
+                      else self._drafts.get(form._module_id) is form)
+        return (registered and not ctrl._closed and not ctrl._loading and form._generation == ctrl._generation and tab is not None
+                and ctrl._editing(ctrl._widget_host(form._module_id, form._row_id)))
+
+    def _make(self, tab, row=None, kind=""):
+        from ..dialogs.module_editor import WidgetEditor
+        ctrl = self.controller
+        current = getattr(ctrl._dock, "current_layer", None)
+        default = current.id() if current is not None else ""
+        form = WidgetEditor(row, tab, project=ctrl._project, embedded=True, kind=kind,
+                            exploring=ctrl._exploring_of, default_layer=default)
+        form._row_id = row["id"] if row is not None else ""
+        form._module_id, form._generation = tab.module_id(), ctrl._generation
+        form._saved_parameters = _parameters(row or {})
+        form._saved_description = model._copy(form.description())
+        form._dirty = False
+        form._apply_timer = QTimer(form)
+        form._apply_timer.setSingleShot(True)
+        form._apply_timer.setInterval(EDIT_DELAY_MS)
+        form._apply_timer.timeout.connect(lambda: self.commit(form))
+        form.edited.connect(lambda: self._edited(form))
+        form.finished.connect(lambda: self._finished(form))
+        # Kept for accessibility/keyboard callers of the common form; there is no per-widget Save button.
+        form.submitted.connect(lambda: self.commit(form, force=True))
+        return form
+
+    def _edited(self, form):
+        if self._active(form):
+            form._dirty = True
+            form._apply_timer.start()
+
+    def refresh(self):
+        ctrl = self.controller
+        if self._refreshing or self._saving or ctrl._closed or ctrl._loading:
+            return
+        layout = getattr(ctrl._dock, "_fm_layout_editor", None)
+        if layout is not None and (layout.restoring or layout._project_changing or layout._updating_modules):
+            return
+        self._refreshing = True
+        try:
+            wanted = {}
+            for module in ctrl.modules():
+                for row in module["rows"]:
+                    if kinds.get(row.get("kind")) is None:
+                        continue
+                    host = ctrl._widget_host(module["id"], row["id"])
+                    layout = getattr(ctrl._dock, "_fm_layout_editor", None)
+                    tab = ctrl.tab(module["id"])
+                    editing = layout.is_editing(host) if layout is not None else tab._local_editing
+                    if editing:
+                        wanted[row["id"]] = (tab, row)
+            for row_id, form in list(self.forms.items()):
+                current = wanted.get(row_id)
+                if current is None or _parameters(current[1]) != form._saved_parameters:
+                    self._close(form)
+            for row_id, (tab, row) in wanted.items():
+                form = self.forms.get(row_id)
+                if form is None:
+                    form = self.forms[row_id] = self._make(tab, row)
+                tab.set_editor(row_id, form)
+            for form in list(self._drafts.values()):
+                if not self._active(form):
+                    self._close(form)
+            for tab in ctrl._tabs.values():
+                tab._style_rows(tab._editing())
+        finally:
+            self._refreshing = False
+
+    def open(self, module_id, row_id="", kind=""):
+        self.refresh()
+        form = self.form(row_id) if row_id else self.draft(module_id)
+        tab = self.controller.tab(module_id)
+        if form is None and not row_id and tab is not None:
+            form = self._drafts[module_id] = self._make(tab, kind=kind)
+            tab.add_editor(form)
+        if form is not None:
+            form.show()
+            form.layer.setFocus()
+            layout = getattr(self.controller._dock, "_fm_layout_editor", None)
+            if layout is not None and row_id:
+                layout._selected = row_id
+                layout._reveal_selected()
+        return form
+
+    def menu(self, row_id):
+        """The row header edits its name, title visibility and icon without opening a widget window."""
+        form = self.form(row_id)
+        if form is None or not self._active(form):
+            return None
+        ctrl = self.controller
+        menu = QMenu(ctrl._dock)
+        menu.setObjectName("menu_module_widget_options")
+        menu.setProperty("fm_inline_row", row_id)
+        body = QWidget(menu)
+        column = QVBoxLayout(body)
+        column.addWidget(QLabel(_tr("Title"), body))
+        title = QLineEdit(form.title.text(), body)
+        title.setObjectName("lineEdit_module_widget_title")
+        title.setMaxLength(model.MAX_ROW_TITLE)
+        title.setAccessibleName(_tr("Title"))
+        title.textChanged.connect(lambda text: form.title.setText(text) if self._active(form) else None)
+        column.addWidget(title)
+        named = QCheckBox(_tr("Show the name above the widget"), body)
+        named.setChecked(form.show_title.isChecked())
+        named.toggled.connect(lambda value: form.show_title.setChecked(value) if self._active(form) else None)
+        column.addWidget(named)
+        column.addWidget(QLabel(_tr("Icon"), body))
+        from ..widgets.icon_grid import IconGrid
+        grid = IconGrid(getattr(ctrl._dock, "_icon_manager", None), body)
+        row = model.find_row(ctrl.modules(), row_id)[1]
+        grid.select(row["icon"])
+        column.addWidget(grid)
+
+        def icon_chosen(name):
+            if not self._active(form):
+                return
+            self.commit(form)
+            try:
+                current = model.find_row(ctrl.modules(), row_id)[1]
+                if grid.shown_name(current["icon"]) != name:
+                    ctrl.save(model.replaced_row(ctrl.modules(), dict(current, icon=name)))
+                menu.close()
+            except (model.ModuleError, WidgetError) as exc:
+                form.show_error(str(exc))
+        grid.chosen.connect(icon_chosen)
+        action = QWidgetAction(menu)
+        action.setDefaultWidget(body)
+        menu.addAction(action)
+
+        def closed():
+            if self._active(form):
+                self.commit(form)
+            if menu in ctrl._menus:
+                ctrl._menus.remove(menu)
+            menu.deleteLater()
+        menu.aboutToHide.connect(closed)
+        ctrl._menus.append(menu)
+        anchor = form.parentWidget().findChild(QPushButton, "toolButton_module_row_edit_" + row_id.replace(".", "_")) or form
+        from ..widgets.bubble_menu import bubble
+        bubble(menu, anchor)
+        menu.popup(anchor.mapToGlobal(QPoint(0, anchor.height())))
+        return menu
+
+    def commit(self, form, force=False):
+        if not self._active(form) or self._saving:
+            return False
+        form._apply_timer.stop()
+        if not form._dirty and not force:
+            return True
+        if not form.is_valid():
+            form.show_error(_tr("Complete the widget settings before they can be saved."))
+            return False
+        description = form.description()
+        if form._row_id and description == form._saved_description and not force:
+            form._dirty = False
+            return True
+        ctrl = self.controller
+        previous_id, previous = form._row_id, form._saved_parameters
+        writing = False
+        try:
+            modules, row = ctrl._prepared_widget(form._module_id, description, previous_id)
+            form._saved_parameters = _parameters(row)
+            if not previous_id:
+                form._row_id = row["id"]
+                self._drafts.pop(form._module_id, None)
+                self.forms[row["id"]] = form
+            ctrl.tab(form._module_id).set_editor(row["id"], form)
+            self._saving = True
+            writing = True
+            ctrl.save(model.with_row(modules, form._module_id, row))
+            self._pending.pop((form._module_id, previous_id), None)
+            if not self._pending:
+                self._drop_save_message()
+            form._saved_description = model._copy(description)
+            form._row = model._copy(row)
+            form._dirty = False
+            form.show_error("")
+            return True
+        except (model.ModuleError, WidgetError, ValueError, RuntimeError) as exc:
+            if writing:
+                self._pending[(form._module_id, previous_id)] = dict(
+                    generation=form._generation, description=model._copy(description), parameters=model._copy(previous))
+            form._saved_parameters = previous
+            if not previous_id and form._row_id:
+                ctrl.tab(form._module_id).set_editor(form._row_id, None)
+                self.forms.pop(form._row_id, None)
+                form._row_id = ""
+                self._drafts[form._module_id] = form
+                ctrl.tab(form._module_id).add_editor(form)
+            form.show_error(str(exc))
+            return False
+        finally:
+            self._saving = False
+            self.refresh()
+
+    def flush(self, say=False):
+        """Keep valid edits before Done/project save. Incomplete drafts never replace saved settings."""
+        ready = True
+        for form in list(self.forms.values()) + list(self._drafts.values()):
+            if form._dirty and not self.commit(form):
+                ready = False
+        if not ready and say:
+            from ...infrastructure.feedback import show_warning, show_warning_with_action
+            if self._pending:
+                if self._save_message is None:
+                    self._save_message = show_warning_with_action(
+                        _tr("The custom panels could not be saved in this project."),
+                        QCoreApplication.translate("LayoutEditor", "Retry"), self.retry_pending)
+            else:
+                show_warning(_tr("Incomplete widget settings were not saved."))
+        return ready
+
+    def retry_pending(self):
+        """Retry in a new editing session, preserving newer settings and project generations."""
+        ctrl = self.controller
+        for (module_id, row_id), pending in list(self._pending.items()):
+            key = module_id, row_id
+            if ctrl._closed or ctrl._loading or pending["generation"] != ctrl._generation:
+                self._pending.pop(key, None)
+                continue
+            try:
+                if row_id and _parameters(model.find_row(ctrl.modules(), row_id)[1]) != pending["parameters"]:
+                    self._pending.pop(key, None)
+                    raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
+                form = ctrl.edit_widget(module_id, row_id, pending["description"]["kind"])
+                if form is None:
+                    continue  # busy: opening the session already explains why; the settings stay retryable
+                ctrl.save_widget(module_id, pending["description"], row_id)
+                self._pending.pop(key, None)
+                if not row_id:
+                    self._close(form)  # the new widget has its own form; remove the empty creation draft
+            except (model.ModuleError, WidgetError, ValueError, RuntimeError) as exc:
+                from ...infrastructure.feedback import show_warning
+                show_warning(str(exc))
+        if not self._pending:
+            self._drop_save_message()
+
+    def discard_pending(self):
+        self._pending.clear()
+        self._drop_save_message()
+
+    def _drop_save_message(self):
+        message, self._save_message = self._save_message, None
+        if message is not None:
+            try:
+                from qgis.utils import iface
+                iface.messageBar().popWidget(message)
+            except (RuntimeError, AttributeError, ImportError):
+                pass  # the dock/message bar was closed
+
+    def close_inactive(self):
+        for form in list(self.forms.values()) + list(self._drafts.values()):
+            if not self._active(form):
+                self._close(form)
+
+    def close_all(self):
+        for form in list(self.forms.values()) + list(self._drafts.values()):
+            self._close(form)
+        self.discard_pending()
+
+    def layers_changed(self):
+        for form in list(self.forms.values()) + list(self._drafts.values()):
+            if not self._active(form):
+                continue
+            form._loading = True
+            try:
+                form.refresh_layers()
+                if not form._dirty:
+                    form._saved_description = model._copy(form.description())
+            finally:
+                form._loading = False
+
+    def _finished(self, form):
+        registered = (self.forms.get(form._row_id) is form if form._row_id
+                      else self._drafts.get(form._module_id) is form)
+        if registered:
+            self._close(form, close=False)
+            if form._row_id:
+                QTimer.singleShot(0, self.refresh)
+
+    def _close(self, form, close=True):
+        form._apply_timer.stop()
+        if self.forms.get(form._row_id) is form:
+            self.forms.pop(form._row_id, None)
+        if self._drafts.get(form._module_id) is form:
+            self._drafts.pop(form._module_id, None)
+        tab = self.controller.tab(form._module_id)
+        if tab is not None and form._row_id:
+            tab.set_editor(form._row_id, None)
+        for menu in list(self.controller._menus):
+            if form._row_id and menu.property("fm_inline_row") == form._row_id:
+                menu.close()
+        if close:
+            form.close()
