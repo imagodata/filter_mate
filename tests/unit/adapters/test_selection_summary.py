@@ -25,6 +25,10 @@ class Request(support._Request):
         self.fids = fids
         return self
 
+    def setFilterExpression(self, expression):  # noqa: N802 - QGIS
+        self.expression = expression
+        return self
+
 
 class Layer(support._Layer):
     def __init__(self, values=(1, 2), selected=2):
@@ -35,6 +39,9 @@ class Layer(support._Layer):
 
     def id(self):
         return "L"
+
+    def providerType(self):  # noqa: N802 - QGIS
+        return "memory"
 
     def selectedFeatureCount(self):  # noqa: N802 - QGIS
         return self.selected
@@ -69,6 +76,24 @@ def test_a_small_selection_does_not_count_or_read_the_whole_layer(env):
     request, = env.layer.requests
     assert request.fids == [11, 12] and request.attributes == [0]
     assert request.flags == Request.Flag.NoGeometry and request.limit == 6
+
+
+@pytest.mark.parametrize("indexes, editing, identifier", [([0], False, '"source_id"'), ([], False, "$id"),
+                                                           ([0], True, "$id")])
+def test_filtered_ogr_uses_an_expression_to_keep_the_subset(env, monkeypatch, indexes, editing, identifier):
+    env.layer.providerType = lambda: "ogr"
+    env.layer.subsetString = lambda: '"pop" > 0'
+    env.layer.primaryKeyAttributes = lambda: indexes
+    env.layer.isEditable = lambda: editing
+    env.layer.fields = lambda: types.SimpleNamespace(lookupField=lambda _name: 0,
+                                                     at=lambda _index: types.SimpleNamespace(name=lambda: "source_id"))
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsExpression",
+                        types.SimpleNamespace(quotedColumnRef=lambda name: f'"{name}"'))
+    env.adapter.read(env.row, [dict(low=1.0, high=2.0, count=2)])
+    request, = env.layer.requests
+    assert request.expression == f"{identifier} IN (11, 12)"
+    assert not hasattr(request, "fids")
+    assert request.attributes == [0] and request.flags == Request.Flag.NoGeometry and request.limit == 6
 
 
 def test_no_selection_is_inactive_and_does_not_enumerate_ids(env):

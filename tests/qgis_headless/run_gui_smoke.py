@@ -10540,8 +10540,16 @@ def s_chart_selection():
         source.selectByIds([names['east_a'], names['east_b']])
         count = dict(kind='stat', layer_id=source.id(), field='', aggregate='count')
         numeric = dict(kind='stat', layer_id=source.id(), field='fid', aggregate='sum')
-        check('chart_selection: GeoPackage reads only visible selected features', reader.read(count)['value'] == 1
-              and reader.read(numeric)['value'] == names['east_b'])
+        chart = dict(kind='chart', layer_id=source.id(), field='name', mode='categories')
+        counts = reader.read(chart, bars)
+        count_value, sum_value = reader.read(count), reader.read(numeric)
+        check('chart_selection: GeoPackage reads only visible selected features', count_value['value'] == 1
+              and sum_value['value'] == names['east_b']
+              and counts['counts'] == [int(bar.get('value') == 'east_b') for bar in bars],
+              (count_value, sum_value, counts))
+        source.selectByIds([names['east_a']])
+        check('chart_selection: GeoPackage reports zero when its subset hides the entire selection',
+              reader.read(count)['value'] == 0 and not any(reader.read(chart, bars)['counts']))
     finally:
         if peer_key is not None:
             panels.attach(peer_key, remember=False)

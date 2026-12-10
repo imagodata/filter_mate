@@ -599,15 +599,16 @@ def _request(layer, attributes: List[int], geometry: bool, selected_only: bool, 
     # The variables of the project and of the layer: without them a variable of the project reads empty (audit of
     # 2026-11-24); and $area, $length, $perimeter in metres, whatever the settings of the project (2026-11-29).
     request.setExpressionContext(measure_context(layer))
-    request.setSubsetOfAttributes(attributes)
     if not geometry:
         request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
-    if selected_only:
-        if not layer.selectedFeatureCount():
-            raise ValueError(f"no feature is selected on '{layer.name()}'")
-        request.setFilterFids(layer.selectedFeatureIds())
+    request.setSubsetOfAttributes(attributes)
+    if selected_only and not layer.selectedFeatureCount():
+        raise ValueError(f"no feature is selected on '{layer.name()}'")
     if expression:
         request.setFilterExpression(_checked_expression(layer, expression))
+    elif selected_only:
+        from ..qgis.selected_features import filter_selected
+        filter_selected(request, layer)
     return request
 
 

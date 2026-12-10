@@ -252,7 +252,8 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False) -> Option
     request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setSubsetOfAttributes([index]) \
         .setLimit(MAX_STAT_FEATURES + 1)
     if selected_only:
-        request.setFilterFids(layer.selectedFeatureIds())
+        from ..qgis.selected_features import filter_selected
+        filter_selected(request, layer)
     values = [_plain(feature.attribute(index)) for feature in layer.getFeatures(request)]
     return None if len(values) > MAX_STAT_FEATURES else values
 

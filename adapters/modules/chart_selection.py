@@ -3,7 +3,10 @@ import logging
 
 from qgis.core import Qgis, QgsExpression, QgsVectorLayer
 
-from ...filtermate_core.domain.source_capability import classify_layer
+try:
+    from ...filtermate_core.domain.source_capability import classify_layer
+except ImportError:  # stand-alone core imports
+    from filtermate_core.domain.source_capability import classify_layer
 
 logger = logging.getLogger("FilterMate.Charts")
 quote_field = QgsExpression.quotedColumnRef
