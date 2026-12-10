@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>Повтори: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>Отмяна на връщането към състоянието преди: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>Повтаряне на връщането към състоянието преди: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>Връщането назад е с предимство, независимо коя секция е отворена.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>Няма какво да се отмени.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>Панелът се връща назад с една стъпка наведнъж, започвайки от последната: първо отменете следващите му стъпки.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Отмяната е отказана: {} промени {}, което оттогава е върнато назад чрез връщането към състоянието преди: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Повторението е отказано: {} промени {}, което оттогава е върнато назад чрез връщането към състоянието преди: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>Първо отменете връщането.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>Първо отменете: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>Не може да бъде повторено, докато връщането е в сила.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>Първо отменете: {}, в историята на проекта (десен бутон върху „Отмяна“).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

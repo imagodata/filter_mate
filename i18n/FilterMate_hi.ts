@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>फिर से करें: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>पूर्ववत करें — इससे पहले की स्थिति पर लौटना: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>फिर से करें — इससे पहले की स्थिति पर लौटना: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>पीछे लौटना सबसे पहले आता है, चाहे कोई भी अनुभाग खुला हो।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>पूर्ववत करने के लिए कुछ नहीं।</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>एक पैनल एक बार में एक चरण पीछे जाता है, उसके अंतिम चरण से: पहले उसके बाद के चरणों को पूर्ववत करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>पूर्ववत करना अस्वीकृत: {} ने {} बदला, जिसे तब से इससे पहले की स्थिति पर लौटने ने वापस कर दिया: {}।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>फिर से करना अस्वीकृत: {} ने {} बदला, जिसे तब से इससे पहले की स्थिति पर लौटने ने वापस कर दिया: {}।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>पहले लौटने को पूर्ववत करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>पहले इसे पूर्ववत करें: {} ({})।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>जब तक लौटना लागू है, इसे फिर से नहीं किया जा सकता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>पहले इसे पूर्ववत करें: {}, प्रोजेक्ट के इतिहास में (पूर्ववत करें पर राइट-क्लिक करें)।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

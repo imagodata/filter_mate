@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import time
 import copy
+import dataclasses
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsProject
@@ -451,14 +452,16 @@ class TurnCheckpoint:
         return self.back_to(targets, effects, description or steps[step][0])
 
     def back_to(self, targets: Dict[str, LayerSnapshot], effects: Tuple[Tuple[Any, ...], ...],
-                description: str = "") -> Tuple[List[str], List[str]]:
+                description: str = "", went_back_before: Optional[str] = None) -> Tuple[List[str], List[str]]:
         """The layers of ``targets`` as their snapshots say, and ``effects`` undone: a new step of the history,
         undoable as a turn is.
 
         What "undo back to here" does for the steps of the last turn, and the history panel of the dock for the map
         before any step of the three histories (2026-11-14, "go back to before this step"). ``effects``: what was
         done beside the filters since, as the turns recorded it, oldest first; what the user changed since is left as
-        it is. Names of what changed, and of what was left as it is (changed since, or refused).
+        it is. ``went_back_before``: the label of the step the history panel goes back before, kept on the operation
+        (None for "undo back to here"): Undo and Redo of the action bar take it first (H7). Names of what changed, and
+        of what was left as it is (changed since, or refused).
         """
         history = _api_service().history
         project = QgsProject.instance()
@@ -484,7 +487,7 @@ class TurnCheckpoint:
         pairs += pairs_of({now.layer_id for now, _target in pairs})
         # Its effects are those of the steps, undone: undoing this operation applies them again.
         operation = CrossOperation(HISTORY_KEY, tuple(pairs), description=description[:MAX_LABEL],
-                                   effects=effects, effects_reversed=True)
+                                   effects=effects, effects_reversed=True, went_back_before=went_back_before)
         # A layer a later step added leaves below, once the filters are back: its own filter is left as it is (the
         # operation keeps it, for the day it is undone), and a layer that refuses finds it still in the project.
         going = self._going(operation, back=False)
@@ -499,9 +502,21 @@ class TurnCheckpoint:
             return names, left
         gone, not_gone = apply_effects(effects, undo=True, presence=True, coming=False)
         more, not_more = apply_effects(effects, undo=True, presence=False, edits=False)
+        # Its layers are those it set back (H7: Undo and Redo of the action bar freeze them, ``changed_layers``): a
+        # layer left as it is (changed meanwhile) is none of them, nor put back when it is undone. A layer leaving the
+        # project keeps its filter of then, for the day this operation is undone.
+        set_back = tuple(pair for pair in pairs if pair[0].layer_id in going or self._holds(project, pair[1]))
+        if len(set_back) != len(pairs):
+            operation = dataclasses.replace(operation, changes=set_back)
         if names or done or gone or more:
             history.push(operation)
         return _merged(names, done + gone + more), _merged(left, not_done + not_gone + not_more)
+
+    def _holds(self, project, target: LayerSnapshot) -> bool:
+        """Whether the layer of ``target`` is in the project, in that state."""
+        layer = project.mapLayer(target.layer_id)
+        now = self._snapshot(layer, LayerKind(target.kind)) if layer is not None else None
+        return now is not None and now.same_state(target)
 
     @staticmethod
     def _settings_back_to(effects, step: int):
