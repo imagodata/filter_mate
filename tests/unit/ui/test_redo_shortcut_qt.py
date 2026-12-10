@@ -26,15 +26,24 @@ def real_qt(monkeypatch):
         monkeypatch.setitem(sys.modules, "qgis.PyQt." + name, value)
 
 
-def _shortcuts_for():
+def _methods():
     tree = ast.parse((_ROOT / "filter_mate_dockwidget.py").read_text(encoding="utf-8"))
     owner = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateDockWidget")
-    method = next(node for node in owner.body if isinstance(node, ast.FunctionDef)
-                  and node.name == "keyboard_shortcuts_for")
+    methods = [node for node in owner.body if isinstance(node, ast.FunctionDef)
+               and node.name in ("keyboard_shortcuts_for", "_on_ctrl_y")]
     namespace = {"Qt": QtCore.Qt}
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), "filter_mate_dockwidget.py",
+    exec(compile(ast.fix_missing_locations(ast.Module(body=methods, type_ignores=[])), "filter_mate_dockwidget.py",
                  "exec"), namespace)
-    return namespace["keyboard_shortcuts_for"]
+    return namespace
+
+
+def _dock(calls):
+    namespace = _methods()
+    dock = types.SimpleNamespace(
+        _on_reload_layers_shortcut=lambda: calls.append("reload"), _on_undo_shortcut=lambda: calls.append("undo"),
+        _on_redo_shortcut=lambda: calls.append("redo"), _toggle_layout_editing=lambda: calls.append("edit"))
+    dock._on_ctrl_y = lambda: namespace["_on_ctrl_y"](dock)  # a namespace takes no weak reference
+    return dock, types.MethodType(namespace["keyboard_shortcuts_for"], dock)
 
 
 def _keys(shortcut):
@@ -57,11 +66,9 @@ def _system(monkeypatch, redo):
 def test_ctrl_y_redoes_once_whatever_the_system_binds_to_redo(monkeypatch, redo):
     _system(monkeypatch, redo)
     calls = []
-    dock = types.SimpleNamespace(
-        _on_reload_layers_shortcut=lambda: calls.append("reload"), _on_undo_shortcut=lambda: calls.append("undo"),
-        _on_redo_shortcut=lambda: calls.append("redo"), _toggle_layout_editing=lambda: calls.append("edit"))
+    dock, shortcuts_for = _dock(calls)
     widget = QtWidgets.QWidget()
-    reload_, undo, redo_shortcut = _shortcuts_for()(dock, widget)
+    reload_, undo, redo_shortcut = shortcuts_for(widget)
     ctrl_y = QtGui.QKeySequence("Ctrl+Y")
     holders = [s for s in widget.findChildren(QtWidgets.QShortcut) if ctrl_y in _keys(s)]
     assert len(holders) == 1
@@ -69,3 +76,23 @@ def test_ctrl_y_redoes_once_whatever_the_system_binds_to_redo(monkeypatch, redo)
     assert calls == ["redo"]
     assert ctrl_y not in _keys(undo) + _keys(reload_)
     assert QtGui.QKeySequence(redo) in _keys(redo_shortcut)
+
+
+@pytest.mark.parametrize("field", [QtWidgets.QLineEdit, QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit,
+                                   QtWidgets.QSpinBox])
+def test_ctrl_y_typed_in_a_field_does_not_redo_the_map(monkeypatch, field):
+    """Review: under Linux a field does not claim Ctrl+Y (its Redo is Ctrl+Shift+Z): typed in the input of the chat
+    or an expression, it redid a turn of the agent or a filter. Ctrl+Shift+Z there stays the Redo of the field."""
+    _system(monkeypatch, "Ctrl+Shift+Z")
+    calls = []
+    dock, shortcuts_for = _dock(calls)
+    widget = QtWidgets.QWidget()
+    shortcuts_for(widget)
+    typed_in = field(widget)
+    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: typed_in))
+    ctrl_y = QtGui.QKeySequence("Ctrl+Y")
+    next(s for s in widget.findChildren(QtWidgets.QShortcut) if ctrl_y in _keys(s)).activated.emit()
+    assert calls == []
+    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: QtWidgets.QPushButton(widget)))
+    next(s for s in widget.findChildren(QtWidgets.QShortcut) if ctrl_y in _keys(s)).activated.emit()
+    assert calls == ["redo"]
