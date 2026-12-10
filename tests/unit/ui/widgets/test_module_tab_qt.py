@@ -1962,3 +1962,20 @@ def test_deleting_the_active_panel_gives_the_action_bar_back(host):
     assert ctrl.active_id() is None
     _APP.processEvents()
     dock._action_bar_manager.sync_sections.assert_called_once_with()
+
+
+def test_right_after_a_go_back_undo_and_redo_of_a_panel_are_on_for_it_whatever_the_panel_holds(host, monkeypatch):
+    """H7 (rule of 2026-12-10): right after a go-back of the history panel, Undo and Redo of a panel take it, empty
+    panel or not (FilterMateDockWidget._agent_turn_walk: whether they have it to take); else the history of the
+    panel, a step a go-back set back included (the click refuses it, and says why)."""
+    ctrl, state, project, dock, driver = host
+    ctrl.create("Second", source_id="m1")
+    assert ctrl.active_id() == "m2"
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "can_undo", lambda module_id: False)  # an empty panel
+    monkeypatch.setattr(runner, "can_redo", lambda module_id: True)
+    for walk, expected in (((None, None), (False, True)), ((True, None), (True, True)), ((False, None), (False, True)),
+                           ((None, False), (False, False)), ((True, True), (True, True))):
+        dock._agent_turn_walk = lambda walk=walk: walk
+        states = ctrl.action_states()
+        assert (states["undo"], states["redo"]) == expected, walk

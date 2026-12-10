@@ -7577,7 +7577,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def undo_walks_agent(self, redo: bool = False) -> bool:
         """Undo (``redo``: Redo) of the action bar, and Ctrl+Z (Ctrl+Y), take a step of the agent: AGENT has the focus
         (agent_has_focus), or, out of it, the history they walk has nothing to take and the last turn of the agent is
-        the newest change (HistoryController.focus). One rule for what the buttons show and what a click does."""
+        the newest change, or a go-back of the history panel comes first (HistoryController.focus, H7). One rule for
+        what the buttons show and what a click does."""
         return self.agent_has_focus() or self._agent_turn_walk()[1 if redo else 0] is not None
 
     def _agent_turn_walk(self) -> tuple:
@@ -7590,6 +7591,17 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         except Exception:  # whatever a history raises: the buttons and a click keep to the history of the dock
             logger.debug("Undo: the histories were not read", exc_info=True)
             return (None, None)
+
+    def undo_refused(self, redo: bool = False) -> str:
+        """Why Undo (``redo``: Redo) of the action bar refuses the step its history would take: a go-back of the
+        history panel set back one of its layers since (HistoryController.focus, H7); "" when it does not."""
+        history = self._history_controller()
+        focus = getattr(history, 'focus', None) if history is not None else None
+        try:
+            return str(focus().refused[1 if redo else 0] or '') if callable(focus) else ''
+        except Exception:  # whatever a history raises: nothing refused, as before
+            logger.debug("Undo: the histories were not read", exc_info=True)
+            return ''
 
     def show_agent_turn_state(self, undo_button, redo_button) -> None:
         """Out of the focus of the agent, a button that takes a turn of the agent (undo_walks_agent) is on while it
@@ -7733,6 +7745,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """
         layout_editor = getattr(self, '_fm_layout_editor', None)
         if layout_editor is not None and layout_editor.blocks_action(task_name) is True:
+            return
+        # H7: a go-back of the history panel first, whatever section is open and with or without the chat; a step a
+        # go-back set back a layer of is refused, said why (HistoryController.take_first)
+        history_controller = getattr(self, '_history_controller', None) if task_name in ('undo', 'redo') else None
+        history = history_controller() if callable(history_controller) else None
+        if callable(getattr(history, 'take_first', None)) and history.take_first(task_name == 'undo') is True:
             return
         dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
         if callable(dispatch) and dispatch(task_name) is True:

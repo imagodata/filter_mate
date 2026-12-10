@@ -383,6 +383,20 @@ def test_back_to_a_step_undoes_the_later_steps_and_their_settings_in_one_operati
                                              (True, True, False, None), (True, False, None, False)]
     pushed = history.undo_stack(checkpoint_module.HISTORY_KEY)[-1]
     assert done == ["done"] and pushed.effects_reversed and pushed.effects == effects
+    assert pushed.went_back_before is None  # "undo back to here": a step of the agent's own, no go-back (H7)
+
+
+def test_a_go_back_of_the_history_panel_keeps_the_step_it_went_back_before(monkeypatch, checkpoint_module):
+    """H7: the go-back of the history panel is told from "undo back to here" by the step it went back before, which
+    Undo and Redo of the action bar name ("Undo the go-back to before: ...") and take first."""
+    holder, service = checkpoint_module._test_holder, checkpoint_module._test_service
+    holder.project = Project([])
+    monkeypatch.setattr(checkpoint_module, "apply_effects", lambda effects, undo, presence=None, edits=None, **kw: (
+        (["done"] if presence is False and edits is False else []), []))
+    effects = (("visibility", "roads", True, False),)
+    checkpoint_module.TurnCheckpoint().back_to({}, effects, "Back to before: F1", went_back_before="F1")
+    pushed = service.history.undo_stack(checkpoint_module.HISTORY_KEY)[-1]
+    assert pushed.went_back_before == "F1" and pushed.effects_reversed and pushed.description == "Back to before: F1"
 
 
 # --- 2026-11-13 (review of 5.1.0): an Undo a layer refuses leaves the layers the turn added as they are -----------
