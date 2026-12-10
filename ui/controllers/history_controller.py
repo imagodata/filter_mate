@@ -33,7 +33,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeader
 
 from ...core.domain.compare_states import pin_before
 from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, TimelineItem,
-                                             can_go_back, effects_before, states_before,
+                                             PANEL_KEY_PREFIX, can_go_back, effects_before, states_before,
                                              UndoFocus, agent_item, agent_turns_next, counts, cross_items, label_of,
                                              link, linked_pairs, map_before, mark, timeline, vector_items, walkable)
 from ..styles.mockup_design import plugin_is_dark, tokens
@@ -298,8 +298,14 @@ class HistoryPanel(QFrame):
 
     @staticmethod
     def _tip(item: TimelineItem, marked: str, sources: dict) -> str:
-        lines = [_tr("History: {}").format(history_name(KIND_AGENT if item.kind == KIND_STEP else item.kind,
-                                                        sources.get(item.key, "") if item.kind == KIND_COVERAGE else "")),
+        if item.key.startswith(PANEL_KEY_PREFIX):  # H14: a custom panel, not the filters of the dock
+            title = sources.get(item.key, "")
+            first = _tr("History: panel {}").format(title) if title else _tr("History: a panel")
+        else:
+            first = _tr("History: {}").format(history_name(KIND_AGENT if item.kind == KIND_STEP else item.kind,
+                                                           sources.get(item.key, "") if item.kind == KIND_COVERAGE
+                                                           else ""))
+        lines = [first,
                  " ".join(part for part in (_clock(item.time), item.label) if part)]
         if item.layers:
             lines.append(", ".join(item.layers))
@@ -673,7 +679,8 @@ class HistoryController(QObject):
 
     def _fill(self, focus: UndoFocus) -> None:
         items = self.read()
-        sources = {item.key: self._name(item.key) for item in items if item.kind == KIND_COVERAGE}
+        sources = {item.key: self._name(item.key) for item in items
+                   if item.kind == KIND_COVERAGE or item.key.startswith(PANEL_KEY_PREFIX)}
         pin = getattr(self._compare, "pinned", None)
         self.panel.set_timeline(items, focus, sources, pin.taken_at if pin is not None else None,
                                 bool(getattr(self._compare, "pinned_automatically", False)))

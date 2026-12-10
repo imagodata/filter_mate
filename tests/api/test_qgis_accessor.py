@@ -363,6 +363,20 @@ class TestUndoRedo:
         layer_a.setSubsetString.assert_called_once_with("")
         assert step.is_clear is True
 
+    def test_a_step_of_the_api_refreshes_the_buttons_of_the_dock(self, accessor, plugin, project_with_layers):
+        """H2 (audit of 2026-12-08): the dock showed Undo and Redo as before the step the API took."""
+        entry = MagicMock()
+        entry.previous_filters = (("L1", '"prev" = 1'),)
+        entry.expression, entry.layer_ids = '"x" = 1', ("L1",)
+        plugin.app.history_manager.undo.return_value = entry
+        accessor.undo_filter()
+        plugin.app.update_undo_redo_buttons.assert_called_once_with()
+
+    def test_no_step_leaves_the_buttons_alone(self, accessor, plugin):
+        plugin.app.history_manager.undo.return_value = None
+        assert accessor.undo_filter() is None
+        plugin.app.update_undo_redo_buttons.assert_not_called()
+
     def test_redo_calls_history_redo(self, accessor, plugin):
         plugin.app.history_manager.redo.return_value = None
         accessor.redo_filter()
