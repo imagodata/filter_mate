@@ -23,7 +23,7 @@ from .store import read_modules
 
 SLOW_KEPT = 100000
 STATUS_CUTS = 50000  # characters of a filter the state of a panel cuts at its ANDs; a longer one is read as a text
-_ACTIVE = False  # a pass, an Unfilter, an Undo or a Redo of a panel is running
+_ACTIVE = False  # a pass of a panel is under way (PanelPass); Unfilter, Undo and Redo run at once
 _METADATA = {}  # op_id -> (applied before, applied after); layer history lives in the dock service
 _SETTINGS = {}  # op_id -> (criteria before, criteria after)
 

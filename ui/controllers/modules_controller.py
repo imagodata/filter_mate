@@ -10,6 +10,7 @@ from ...adapters.modules import store
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
+from ...core.modules.spatial import chooses
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
 from ..widgets.module_tab import ModuleTab
@@ -729,11 +730,14 @@ class ModulesController(QObject):
             self._release()
 
     def _slow_targets(self, module):
-        """The names of the targets of the active spatial filters that hold more features than ``SLOW_KEPT``."""
+        """The names of the targets of the spatial filters that run, holding more features than ``SLOW_KEPT``.
+
+        A filter runs when it is on and its choice selects (``spatial.chooses``): the display expression of a list
+        with nothing checked is no choice.
+        """
         from ...adapters.modules import runner
         targets = [store.layer_of(target) for row in module["rows"] if row.get("kind") == "spatial"
-                   and row.get("on", True) and (row.get("chosen") or row.get("expression"))
-                   for target in row["targets"]]
+                   and row.get("on", True) and chooses(row) for target in row["targets"]]
         return [layer.name() for layer in targets if layer is not None and layer.featureCount() > runner.SLOW_KEPT]
 
     def _set_busy(self):

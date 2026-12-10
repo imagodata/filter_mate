@@ -720,6 +720,16 @@ def test_a_widget_the_picker_makes_later_is_watched_too(world):
     assert sent[-1]["chosen"] == [3]
 
 
+def test_a_combo_of_the_picker_polished_again_is_listened_to_once(world):
+    """ChildPolished comes at every polish of a child: its ``activated`` was connected once more each time."""
+    control = world.build(make_row("single_selection", chosen=[4]))
+    combo = control.control.combo
+    heard = combo.receivers(combo.activated)
+    for _ in range(3):
+        control.eventFilter(control.control, QtCore.QChildEvent(QtCore.QEvent.Type.ChildPolished, combo))
+    assert combo.receivers(combo.activated) == heard == 1
+
+
 def test_a_row_edited_to_another_layer_does_not_get_the_stage_of_the_first(world):
     row = make_row()
     tab = tab_module.ModuleTab(panel_of(row), types.SimpleNamespace(set_button_icon=lambda *args: None))

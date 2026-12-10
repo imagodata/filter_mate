@@ -34,6 +34,7 @@ LIST_ROWS = (3, 8)  # the fewest and the most features the list of a spatial wid
 APPLY_DELAY_MS = 400  # the pause after the last key of a typed expression
 SEPARATOR = " · "
 LOCK = "\U0001F512 "
+WATCHED = "_fm_spatial_watched"  # the property of a widget of the picker whose signals the row listens to
 
 
 def _tr(text):
@@ -426,7 +427,10 @@ class SpatialRow(QWidget):
         Widgets the picker makes later are watched as they come (``ChildPolished``).
         """
         for each in [widget, *widget.findChildren(QWidget)]:
-            each.installEventFilter(self)
+            each.installEventFilter(self)  # once, however often: Qt keeps one filter per object
+            if each.property(WATCHED):
+                continue  # polished again (ChildPolished comes at every polish): its signals are connected already
+            each.setProperty(WATCHED, True)
             if isinstance(each, QComboBox):
                 each.activated.connect(self._acted)
                 self._watch_view(each.view())

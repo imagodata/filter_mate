@@ -356,4 +356,3 @@ def test_the_editor_reads_what_exploring_keeps_for_a_layer_without_writing_it(ho
     assert ctrl._exploring_of("other") == {}
     del dock.PROJECT_LAYERS
     assert ctrl._exploring_of("L") == {}
-

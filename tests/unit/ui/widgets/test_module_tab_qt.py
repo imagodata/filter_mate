@@ -355,11 +355,18 @@ def test_the_confirmation_counts_the_targets_of_the_active_spatial_rows(passes, 
         name=lambda: row["layer_id"], featureCount=lambda: sizes[row["layer_id"]]))
 
     def row(name, **more):
-        return dict(dict(id="m1." + name, kind="spatial", on=True, chosen=["1"], expression="",
-                         targets=[dict(layer_id=name)]), **more)
+        return dict(dict(id="m1." + name, kind="spatial", on=True, mode="multiple_selection", key="id",
+                         chosen=["1"], expression="", targets=[dict(layer_id=name)]), **more)
     rows = [row("big"), row("small"), row("off", on=False), row("none", chosen=[]),
             dict(id="m1.r", kind="range", on=True, chosen=["1"], targets=[dict(layer_id="big")])]
     assert ctrl._slow_targets(dict(rows=rows)) == ["big"]
+    # Its display expression is no choice: a list with nothing checked filters nothing, so it is not counted.
+    sizes["shown"] = sizes["custom"] = 500000
+    rows = [row("shown", chosen=[], expression='"name"'),
+            row("custom", mode="custom_selection", chosen=[], expression='"name"')]
+    assert ctrl._slow_targets(dict(rows=rows)) == []
+    rows.append(row("custom", mode="custom_selection", chosen=[], expression='"n" > 3'))
+    assert ctrl._slow_targets(dict(rows=rows)) == ["custom"]
 
 
 def test_a_filter_asked_again_after_the_confirmation_menu_starts_the_pass(passes, monkeypatch):
