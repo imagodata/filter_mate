@@ -24,6 +24,12 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     if tab is None:
         raise WidgetError("No such custom panel.")
     target = _layer(layer, project)
+    # Match the dashboard's source policy before fields, extrema or distinct values can read a service.
+    from ..public_api.introspection import _refuse_web_service
+    try:
+        _refuse_web_service(target)
+    except ValueError as exc:
+        raise WidgetError(str(exc)) from None
     field = args.get("field") or ""
     index = target.fields().lookupField(field) if field else -1
     if field and index < 0:
