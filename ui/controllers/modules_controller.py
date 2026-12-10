@@ -68,6 +68,10 @@ class ModulesController(QObject):
         self._inline = ModuleEditors(self)
         self._project.cleared.connect(self.reload)
         self._project.readProject.connect(self.reload)
+        for name in ("layersAdded", "layersRemoved"):
+            signal = getattr(self._project, name, None)
+            if signal is not None:
+                signal.connect(self._inline_layers_changed)
         driver.layer_changed.connect(self._layer_changed)
         dock._fm_sections.on_reordered = self.reorder
         self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Create panel"))
@@ -82,6 +86,10 @@ class ModulesController(QObject):
 
     def modules(self):
         return store.read_modules()
+
+    def _inline_layers_changed(self, *_args):
+        if not self._closed and not self._loading:
+            self._inline.layers_changed()
 
     def _layer_changed(self, layer_id):
         for tab in list(self._tabs.values()):
@@ -510,7 +518,8 @@ class ModulesController(QObject):
         old = model.find_row(modules, row_id)[1] if row_id else None
         form = self._inline.form(row_id)
         if old is not None and form is not None:
-            parameters = lambda data: {name: value for name, value in data.items() if name not in ("title", "show_title")}
+            def parameters(data):
+                return {name: value for name, value in data.items() if name not in ("title", "show_title")}
             if parameters(description) == parameters(form._saved_description):
                 # Naming a widget does not reread distinct values/extrema from its source.
                 return modules, dict(old, title=description.get("title", ""),
@@ -1150,4 +1159,11 @@ class ModulesController(QObject):
                 getattr(self._project, name).disconnect(self.reload)
             except (RuntimeError, TypeError):
                 pass
+        for name in ("layersAdded", "layersRemoved"):
+            signal = getattr(self._project, name, None)
+            if signal is not None:
+                try:
+                    signal.disconnect(self._inline_layers_changed)
+                except (RuntimeError, TypeError):
+                    pass
         self._dock._fm_sections.on_reordered = None

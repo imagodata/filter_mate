@@ -10,6 +10,7 @@ Base: main `f2a8ea7f5` (PR 3 complete, #846). Worktree: `.claude/worktrees/codex
 - Every known widget shows its form in place during editing. No separate widget window, no Save button per widget.
 - Valid changes join the session history. Discard restores its baseline; Done flushes pending valid changes and always ends the session.
 - An incomplete form never overwrites a valid widget. Done explains when incomplete settings were not saved; Discard/project changes stop pending callbacks.
+- A refused project write keeps valid typed settings in memory for Retry; Retry opens the host's session and refuses to replace newer settings or write into another project.
 - Preserve the form and focus across its own saved refreshes. External Undo/Redo rebuilds forms from restored settings.
 - Add offers all five existing kinds, uses the dock's current layer by default, and stays in the panel. Incomplete new widgets stay local drafts.
 - Row header: existing drag handle, metadata menu (title, show title, icon), remove. At use time: native key/control geometry, locked spatial summary, collapsible named groups.

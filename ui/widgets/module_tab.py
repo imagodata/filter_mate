@@ -231,7 +231,7 @@ class ModuleTab(QWidget):
             holder.setChecked(bool(row.get("on", True)))
             holder.setTitle(title if grouped else "")
             if hasattr(holder, "setCollapsed"):
-                holder.setCollapsed(grouped and row.get("collapsed", False))
+                holder.setCollapsed(grouped and not row_editing and row.get("collapsed", False))
             holder.setProperty("fm_row_group", grouped)
             holder.setAccessibleName(title)
             # Native group styling supplies the title band and insets; adding layout margins doubles them.
@@ -322,6 +322,9 @@ class ModuleTab(QWidget):
             return
         holder = self._views[row_id][3]
         if form.parentWidget() is not holder:
+            focused = QApplication.focusWidget()
+            if focused is not None and form.isAncestorOf(focused):
+                form._parked_focus = focused
             holder.layout().insertWidget(1, form)
         self.control(row_id).hide()
         form.show()
@@ -413,6 +416,7 @@ class ModuleTab(QWidget):
         heading.addWidget(title, 1)
         tools = QWidget(holder)
         tools.setObjectName("widget_module_row_tools")
+        tools.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         buttons = QHBoxLayout(tools)
         buttons.setContentsMargins(0, 0, 0, 0)
         buttons.setSpacing(2)
@@ -435,7 +439,8 @@ class ModuleTab(QWidget):
                 action.setEnabled(kinds.get(row.get("kind")) is not None)
             buttons.addWidget(action)
         tools.setVisible(self._editing())
-        heading.addWidget(tools)
+        heading.addStretch(1)
+        heading.addWidget(tools, 0, Qt.AlignmentFlag.AlignRight)
         column.addLayout(heading)
         control = row_controls.build(row, holder)
         control.setObjectName(("widget_module_row_" if kinds.get(row.get("kind")) else "label_module_row_") + suffix)

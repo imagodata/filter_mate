@@ -370,6 +370,12 @@ class WidgetEditor(_Editor):
             self.column.setContentsMargins(0, 0, 0, 0)
             self.column.setSpacing(ROW_GAP)
             self.form.setVerticalSpacing(ROW_GAP)
+            self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            for form in (self.form, self.spatial_form):
+                for index in range(form.rowCount()):
+                    item = form.itemAt(index, QFormLayout.ItemRole.LabelRole)
+                    if item is not None and isinstance(item.widget(), QLabel):
+                        item.widget().setWordWrap(True)
         if not embedded:
             self.resize(460, self.height())
 
@@ -535,6 +541,9 @@ class WidgetEditor(_Editor):
             for field in layer.fields():
                 if not numeric or field.isNumeric():
                     self.field.addItem(field.name(), field.name())
+            if (previous and layer.id() == self._row.get("layer_id")
+                    and not any(field.name() == previous for field in layer.fields())):
+                self.field.addItem(previous, previous)  # a missing field is not silently replaced by the first one
         _select(self.field, previous)
         self.field.blockSignals(False)
         if not self._proposing:
@@ -609,7 +618,10 @@ class WidgetEditor(_Editor):
                 self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked
                 for n in range(self.targets.topLevelItemCount()))
         elif kind != "stat" or self.aggregate.currentData() != "count":
-            valid = valid and bool(self.field.currentData())
+            layer = self._layers.get(self.layer.currentData())
+            field = next((field for field in layer.fields() if field.name() == self.field.currentData()), None) if layer else None
+            numeric = kind == "range" or (kind == "stat" and self.aggregate.currentData() != "count")
+            valid = valid and field is not None and (not numeric or field.isNumeric())
         self._valid = bool(valid)
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(self._valid)
         self.validity_changed.emit(self._valid)

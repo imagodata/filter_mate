@@ -1952,6 +1952,9 @@ class LayoutEditor(QObject):
                 self._say_not_saved()
         elif self._save_error and not self._write():
             self._say_not_saved()
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            modules._inline.discard_pending()
         saved = self._back_as_saved()
         self._end_session("discard")
         set_dirty = getattr(self.project, "setDirty", None)
@@ -2017,6 +2020,9 @@ class LayoutEditor(QObject):
             return False
         if destination in self._hidden_hosts():
             return False
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            modules._inline.flush(say=True)  # a scoped session follows the row: keep pending edits in the panel left
         owners = self.owners()
         # The index is where the row is shown; the layout may still hold a row sent home (M2) elsewhere.
         shown = [name for name in self.positions().get(destination, ()) if name != row_id]

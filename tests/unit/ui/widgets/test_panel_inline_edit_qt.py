@@ -1,8 +1,12 @@
 """A panel's settings are edited in its rows, within the existing layout session."""
+import importlib
+import sys
+import types
+
 import pytest
 
-from .test_module_tab_qt import QtCore, QtWidgets, host, layout_editor, real_qt  # noqa: F401 - fixtures
-from .test_widget_edit_lock_qt import widget_dialogs  # noqa: F401 - fixture
+from .test_module_tab_qt import PKG, QtCore, QtWidgets, host, layout_editor, real_qt  # noqa: F401 - fixtures
+from .test_widget_edit_lock_qt import FieldList, widget_dialogs  # noqa: F401 - fixture
 
 pytestmark = pytest.mark.unit
 
@@ -11,9 +15,18 @@ pytestmark = pytest.mark.unit
 def inline_panel(layout_editor, widget_dialogs, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
     layers = widget_dialogs.QgsProject.instance().mapLayers()
+    for layer in layers.values():
+        layer._fields = FieldList(layer._fields)
+        layer.minimumValue = lambda index: 0
+        layer.maximumValue = lambda index: 10
+        layer.uniqueValues = lambda index, limit: {"A", "B"}
     monkeypatch.setattr(project, "mapLayers", lambda: layers)
     monkeypatch.setattr(project, "mapLayer", lambda key: layers.get(key))
     monkeypatch.setattr(widget_dialogs.store, "layer_of", lambda row, project=None: layers.get(row.get("layer_id")))
+    rows = importlib.import_module(PKG + ".adapters.modules.rows")
+    monkeypatch.setattr(rows, "layer_of", lambda row, project=None: layers.get(row.get("layer_id")))
+    monkeypatch.setitem(sys.modules, PKG + ".adapters.qgis.source_capability_probe",
+                        types.SimpleNamespace(capability_for_layer=lambda layer: None))
     for row in state.data[0]["rows"]:
         row.update(layer_id="Zones", layer_name="Zones")
     state.data[0]["rows"][1]["field"] = "depth"
@@ -104,3 +117,215 @@ def test_add_widget_uses_the_current_layer_and_stays_inside_the_panel(inline_pan
     assert draft.layer.currentData() == "Zones"
     assert draft.kind.count() == 5
     assert ctrl.tab("m1").isAncestorOf(draft)
+
+
+def test_a_new_valid_widget_keeps_the_form_that_was_being_typed_in(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    draft = ctrl.edit_widget("m1", kind="values")
+    draft.title.setText("Categories")
+    ctrl._inline.flush()
+
+    row = ctrl.modules()[0]["rows"][-1]
+    assert row["kind"] == "values" and row["field"] == "label" and row["title"] == "Categories"
+    assert ctrl._inline.form(row["id"]) is draft and ctrl._inline.draft("m1") is None
+    assert draft.parentWidget() is editor.rows[row["id"]].holder
+    assert set(row["values"]) == {"A", "B"}
+
+
+def test_naming_a_widget_preserves_its_choice_without_rereading_its_domain(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    state.data[0]["rows"][1].update(low=2, high=8)
+    ctrl._sync(ctrl.modules())
+    assert editor.begin_panel("module_m1")
+    rows = importlib.import_module(PKG + ".adapters.modules.rows")
+
+    def no_read(*args, **kwargs):
+        raise AssertionError("Naming a widget must not reread its layer")
+    monkeypatch.setattr(rows, "create_row", no_read)
+    form = ctrl._inline.form("m1.w2")
+    form.title.setText("Depth")
+    form.show_title.setChecked(True)
+    editor.finish()
+
+    row = ctrl.modules()[0]["rows"][1]
+    assert (row["low"], row["high"], row["title"], row["show_title"]) == (2, 8, "Depth", True)
+
+
+def test_done_explains_incomplete_settings_and_keeps_the_saved_widget(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    before = ctrl.modules()
+    said = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning", lambda words, *args: said.append(words))
+    assert editor.begin_panel("module_m1")
+    form = ctrl._inline.form("m1.w1")
+    form.layer.setCurrentIndex(0)
+    form.title.setText("Not valid yet")
+    editor.finish()
+
+    assert not editor.editing and ctrl.modules() == before
+    assert said == ["Incomplete widget settings were not saved."]
+    assert not form._apply_timer.isActive()
+
+
+def test_undo_flushes_an_edit_even_before_its_debounce_fires(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    ctrl._inline.form("m1.w1").title.setText("Still typing")
+    editor.undo()
+    assert ctrl.modules()[0]["rows"][0]["title"] == "stat"
+    editor.redo()
+    assert ctrl.modules()[0]["rows"][0]["title"] == "Still typing"
+
+
+def test_an_editor_removed_with_its_row_cannot_write_from_a_late_callback(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    form = ctrl._inline.form("m1.w1")
+    form.title.setText("Pending")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w1")
+    writes = state.writes
+    form.submitted.emit()
+    assert state.writes == writes and [row["id"] for row in ctrl.modules()[0]["rows"]] == ["m1.w2"]
+
+
+def test_a_project_reload_discards_pending_forms_and_ignores_their_callbacks(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    form = ctrl._inline.form("m1.w1")
+    form.title.setText("From the old project")
+    project.readProject.emit()
+    writes = state.writes
+    form.submitted.emit()
+    assert state.writes == writes and ctrl.modules()[0]["rows"][0]["title"] == "stat"
+    assert not ctrl._inline.forms and not editor.editing
+
+
+def test_widget_metadata_is_edited_from_its_header_and_is_undoable(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    menu = ctrl._inline.menu("m1.w1")
+    menu.findChild(QtWidgets.QLineEdit, "lineEdit_module_widget_title").setText("Count")
+    menu.close()
+    assert ctrl.modules()[0]["rows"][0]["title"] == "Count"
+    editor.undo()
+    assert ctrl.modules()[0]["rows"][0]["title"] == "stat"
+
+
+def test_a_missing_field_is_kept_visible_and_never_replaced_by_a_default(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    state.data[0]["rows"][1]["field"] = "removed_field"
+    ctrl._sync(ctrl.modules())
+    assert editor.begin_panel("module_m1")
+    form = ctrl._inline.form("m1.w2")
+    assert form.field.currentData() == "removed_field" and not form.is_valid()
+
+
+def test_collapsed_groups_open_their_settings_during_editing_and_fold_back_after_done(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    tab_module = importlib.import_module(PKG + ".ui.widgets.module_tab")
+
+    class Group(QtWidgets.QGroupBox):
+        def setCollapsed(self, value):
+            self.collapsed = value
+
+        def isCollapsed(self):
+            return self.collapsed
+
+    monkeypatch.setattr(tab_module, "_GroupBox", Group)
+    state.data[0]["layout"] = "groups"
+    state.data[0]["rows"][0]["collapsed"] = True
+    ctrl.reload()
+    assert editor.begin_panel("module_m1")
+    assert not editor.rows["m1.w1"].holder.isCollapsed()
+    editor.finish()
+    assert editor.rows["m1.w1"].holder.isCollapsed()
+
+
+def test_a_failed_write_ends_the_session_and_retry_recovers_the_typed_settings(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    store = dialogs.store
+    write = store.write_modules
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    callbacks = []
+    monkeypatch.setattr(feedback, "show_warning", lambda *args: None)
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda words, label, run: callbacks.append(run))
+    assert editor.begin_panel("module_m1")
+    ctrl._inline.form("m1.w1").title.setText("Recover this")
+    monkeypatch.setattr(store, "write_modules", lambda modules: False)
+    editor.finish()
+
+    assert not editor.editing and ctrl.modules()[0]["rows"][0]["title"] == "stat"
+    assert len(callbacks) == 1
+    monkeypatch.setattr(store, "write_modules", write)
+    callbacks[0]()
+    assert ctrl.modules()[0]["rows"][0]["title"] == "Recover this"
+    assert editor.is_editing("module_m1")  # Retry edits settings through their host's session too
+
+
+def test_a_retry_from_an_old_project_never_writes_its_pending_settings(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    store = dialogs.store
+    write = store.write_modules
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    callbacks = []
+    monkeypatch.setattr(feedback, "show_warning", lambda *args: None)
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda words, label, run: callbacks.append(run))
+    assert editor.begin_panel("module_m1")
+    ctrl._inline.form("m1.w1").title.setText("Old project")
+    monkeypatch.setattr(store, "write_modules", lambda modules: False)
+    editor.finish()
+    assert len(callbacks) == 1
+    monkeypatch.setattr(store, "write_modules", write)
+    project.readProject.emit()
+    writes = state.writes
+    callbacks[0]()
+    assert state.writes == writes and ctrl.modules()[0]["rows"][0]["title"] == "stat"
+
+
+def test_retry_does_not_replace_settings_changed_since_the_failed_write(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    write = dialogs.store.write_modules
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    callbacks = []
+    monkeypatch.setattr(feedback, "show_warning", lambda *args: None)
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda words, label, run: callbacks.append(run))
+    assert editor.begin_panel("module_m1")
+    ctrl._inline.form("m1.w1").title.setText("Failed")
+    monkeypatch.setattr(dialogs.store, "write_modules", lambda modules: False)
+    editor.finish()
+    monkeypatch.setattr(dialogs.store, "write_modules", write)
+    modules = ctrl.modules()
+    modules[0]["rows"][0]["title"] = "Newer setting"
+    ctrl.save(modules)
+    callbacks[0]()
+    assert ctrl.modules()[0]["rows"][0]["title"] == "Newer setting" and not editor.editing
+
+
+def test_retry_adds_a_failed_new_widget_once(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    write = dialogs.store.write_modules
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    callbacks = []
+    monkeypatch.setattr(feedback, "show_warning", lambda *args: None)
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda words, label, run: callbacks.append(run))
+    assert editor.begin_panel("module_m1")
+    draft = ctrl.edit_widget("m1", kind="values")
+    draft.title.setText("Retry the new widget")
+    monkeypatch.setattr(dialogs.store, "write_modules", lambda modules: False)
+    editor.finish()
+    assert len(ctrl.modules()[0]["rows"]) == 2 and len(callbacks) == 1
+    monkeypatch.setattr(dialogs.store, "write_modules", write)
+    callbacks[0]()
+    callbacks[0]()
+    assert len(ctrl.modules()[0]["rows"]) == 3
+    assert ctrl.modules()[0]["rows"][-1]["title"] == "Retry the new widget" and ctrl._inline.draft("m1") is None
+
+
+def test_moving_a_row_keeps_a_pending_setting_in_the_panel_left(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    ctrl._inline.form("m1.w2").title.setText("Keep before leaving")
+    assert editor.move_row("m1.w1", "filtering", 0)
+    assert ctrl.modules()[0]["rows"][1]["title"] == "Keep before leaving"

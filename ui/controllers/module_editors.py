@@ -26,6 +26,8 @@ class ModuleEditors:
         self.controller = controller
         self.forms = {}
         self._drafts = {}
+        self._pending = {}  # valid settings a project write refused; Retry must not lose the typed data
+        self._save_message = None
         self._refreshing = self._saving = False
 
     def form(self, row_id):
@@ -59,6 +61,7 @@ class ModuleEditors:
         form._apply_timer.setInterval(EDIT_DELAY_MS)
         form._apply_timer.timeout.connect(lambda: self.commit(form))
         form.edited.connect(lambda: self._edited(form))
+        form.finished.connect(lambda: self._finished(form))
         # Kept for accessibility/keyboard callers of the common form; there is no per-widget Save button.
         form.submitted.connect(lambda: self.commit(form, force=True))
         return form
@@ -129,6 +132,7 @@ class ModuleEditors:
         ctrl = self.controller
         menu = QMenu(ctrl._dock)
         menu.setObjectName("menu_module_widget_options")
+        menu.setProperty("fm_inline_row", row_id)
         body = QWidget(menu)
         column = QVBoxLayout(body)
         column.addWidget(QLabel(_tr("Title"), body))
@@ -155,7 +159,8 @@ class ModuleEditors:
             self.commit(form)
             try:
                 current = model.find_row(ctrl.modules(), row_id)[1]
-                ctrl.save(model.replaced_row(ctrl.modules(), dict(current, icon=name)))
+                if grid.shown_name(current["icon"]) != name:
+                    ctrl.save(model.replaced_row(ctrl.modules(), dict(current, icon=name)))
                 menu.close()
             except (model.ModuleError, WidgetError) as exc:
                 form.show_error(str(exc))
@@ -179,9 +184,9 @@ class ModuleEditors:
         return menu
 
     def commit(self, form, force=False):
-        form._apply_timer.stop()
         if not self._active(form) or self._saving:
             return False
+        form._apply_timer.stop()
         if not form._dirty and not force:
             return True
         if not form.is_valid():
@@ -193,6 +198,7 @@ class ModuleEditors:
             return True
         ctrl = self.controller
         previous_id, previous = form._row_id, form._saved_parameters
+        writing = False
         try:
             modules, row = ctrl._prepared_widget(form._module_id, description, previous_id)
             form._saved_parameters = _parameters(row)
@@ -202,12 +208,20 @@ class ModuleEditors:
                 self.forms[row["id"]] = form
             ctrl.tab(form._module_id).set_editor(row["id"], form)
             self._saving = True
+            writing = True
             ctrl.save(model.with_row(modules, form._module_id, row))
+            self._pending.pop((form._module_id, previous_id), None)
+            if not self._pending:
+                self._drop_save_message()
             form._saved_description = model._copy(description)
+            form._row = model._copy(row)
             form._dirty = False
             form.show_error("")
             return True
         except (model.ModuleError, WidgetError, ValueError, RuntimeError) as exc:
+            if writing:
+                self._pending[(form._module_id, previous_id)] = dict(
+                    generation=form._generation, description=model._copy(description), parameters=model._copy(previous))
             form._saved_parameters = previous
             if not previous_id and form._row_id:
                 ctrl.tab(form._module_id).set_editor(form._row_id, None)
@@ -228,9 +242,53 @@ class ModuleEditors:
             if form._dirty and not self.commit(form):
                 ready = False
         if not ready and say:
-            from ...infrastructure.feedback import show_warning
-            show_warning(_tr("Incomplete widget settings were not saved."))
+            from ...infrastructure.feedback import show_warning, show_warning_with_action
+            if self._pending:
+                if self._save_message is None:
+                    self._save_message = show_warning_with_action(
+                        _tr("The custom panels could not be saved in this project."),
+                        QCoreApplication.translate("LayoutEditor", "Retry"), self.retry_pending)
+            else:
+                show_warning(_tr("Incomplete widget settings were not saved."))
         return ready
+
+    def retry_pending(self):
+        """Retry in a new editing session, preserving newer settings and project generations."""
+        ctrl = self.controller
+        for (module_id, row_id), pending in list(self._pending.items()):
+            key = module_id, row_id
+            if ctrl._closed or ctrl._loading or pending["generation"] != ctrl._generation:
+                self._pending.pop(key, None)
+                continue
+            try:
+                if row_id and _parameters(model.find_row(ctrl.modules(), row_id)[1]) != pending["parameters"]:
+                    self._pending.pop(key, None)
+                    raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
+                form = ctrl.edit_widget(module_id, row_id, pending["description"]["kind"])
+                if form is None:
+                    continue  # busy: opening the session already explains why; the settings stay retryable
+                ctrl.save_widget(module_id, pending["description"], row_id)
+                self._pending.pop(key, None)
+                if not row_id:
+                    self._close(form)  # the new widget has its own form; remove the empty creation draft
+            except (model.ModuleError, WidgetError, ValueError, RuntimeError) as exc:
+                from ...infrastructure.feedback import show_warning
+                show_warning(str(exc))
+        if not self._pending:
+            self._drop_save_message()
+
+    def discard_pending(self):
+        self._pending.clear()
+        self._drop_save_message()
+
+    def _drop_save_message(self):
+        message, self._save_message = self._save_message, None
+        if message is not None:
+            try:
+                from qgis.utils import iface
+                iface.messageBar().popWidget(message)
+            except (RuntimeError, AttributeError, ImportError):
+                pass  # the dock/message bar was closed
 
     def close_inactive(self):
         for form in list(self.forms.values()) + list(self._drafts.values()):
@@ -240,13 +298,39 @@ class ModuleEditors:
     def close_all(self):
         for form in list(self.forms.values()) + list(self._drafts.values()):
             self._close(form)
+        self.discard_pending()
 
-    def _close(self, form):
+    def layers_changed(self):
+        for form in list(self.forms.values()) + list(self._drafts.values()):
+            if not self._active(form):
+                continue
+            form._loading = True
+            try:
+                form.refresh_layers()
+                if not form._dirty:
+                    form._saved_description = model._copy(form.description())
+            finally:
+                form._loading = False
+
+    def _finished(self, form):
+        registered = (self.forms.get(form._row_id) is form if form._row_id
+                      else self._drafts.get(form._module_id) is form)
+        if registered:
+            self._close(form, close=False)
+            if form._row_id:
+                QTimer.singleShot(0, self.refresh)
+
+    def _close(self, form, close=True):
         form._apply_timer.stop()
-        self.forms.pop(form._row_id, None)
+        if self.forms.get(form._row_id) is form:
+            self.forms.pop(form._row_id, None)
         if self._drafts.get(form._module_id) is form:
             self._drafts.pop(form._module_id, None)
         tab = self.controller.tab(form._module_id)
         if tab is not None and form._row_id:
             tab.set_editor(form._row_id, None)
-        form.close()
+        for menu in list(self.controller._menus):
+            if form._row_id and menu.property("fm_inline_row") == form._row_id:
+                menu.close()
+        if close:
+            form.close()
