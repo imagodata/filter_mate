@@ -237,8 +237,10 @@ def joined(conditions: Sequence[str]) -> str:
 
 
 def widget_conditions(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> List[str]:
-    """The conditions a widget writes into the filter of its layer (none for a number or a chart, nor for a widget
-    that lets everything through)."""
+    """The conditions a widget has explicitly applied to its layer."""
+    if widget["kind"] == CHART and widget.get("applied_pick"):
+        from ..modules.chart_picks import pick_expression
+        return conjuncts(pick_expression(widget["field"], widget["applied_pick"], quote_field, quote_value))
     return conjuncts(condition(widget, quote_field, quote_value)) if widget["kind"] not in SHOWING else []
 
 
@@ -302,6 +304,10 @@ def reflected(widgets: Sequence[Dict[str, Any]], layer_id: str, subset: str, quo
         elif widget["layer_id"] == layer_id and widget["kind"] == VALUES:
             if any(item not in held for item in widget_conditions(widget, quote_field, quote_value)):
                 widget = dict(widget, chosen=list(widget["values"]))
+        elif widget["layer_id"] == layer_id and widget.get("applied_pick"):
+            if any(item not in held for item in widget_conditions(widget, quote_field, quote_value)):
+                widget = dict(widget)
+                widget.pop("applied_pick")
         found.append(widget)
     return found
 

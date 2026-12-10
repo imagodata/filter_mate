@@ -17,7 +17,7 @@ from ...core.agent.widgets import (
     CHART, RANGE, STAT, WidgetError, range_counts, range_reading_holds, reflected, replaced,
     unknown_bins, wide_open, without,
 )
-from ...core.modules.widget_types import EXTENT, HISTOGRAM, SELECTION
+from ...core.modules.widget_types import EXTENT, HISTOGRAM, SELECTION, clean_chart_filter
 from ..widgets.row_controls import number_text
 
 logger = logging.getLogger("FilterMate.widgets")
@@ -27,32 +27,32 @@ class DashboardWidgetsHost:
     """The agent's existing project store and strip, independent of the chat controller."""
 
     def __init__(self, strip, in_view, report_error):
-        self._strip, self._in_view, self.report_error = strip, in_view, report_error
+        self.strip, self._in_view, self.report_error = strip, in_view, report_error
 
     @property
     def changed(self):
-        return self._strip.changed
+        return self.strip.changed
 
     @property
     def remove_requested(self):
-        return self._strip.remove_requested
+        return self.strip.remove_requested
 
     @property
     def destroyed(self):
-        return self._strip.destroyed
+        return self.strip.destroyed
 
     @property
     def picks_changed(self):
-        return self._strip.picks_changed
+        return self.strip.picks_changed
 
     def picks(self):
-        return self._strip.picks()
+        return self.strip.picks()
 
     def clear_picks(self, layer_id, *, scope=None):
-        self._strip.clear_picks(layer_id, scope=scope)
+        self.strip.clear_picks(layer_id, scope=scope)
 
     def set_selection(self, widget_id, counts=None, note=""):
-        self._strip.set_selection(widget_id, counts, note)
+        self.strip.set_selection(widget_id, counts, note)
 
     def host_id(self):
         return "agent"
@@ -70,16 +70,16 @@ class DashboardWidgetsHost:
         return True
 
     def set_widgets(self, widgets):
-        self._strip.set_widgets(widgets)
+        self.strip.set_widgets(widgets)
 
     def set_error(self, widget_id, problem):
-        self._strip.set_error(widget_id, problem)
+        self.strip.set_error(widget_id, problem)
 
     def set_value(self, widget_id, value):
-        self._strip.set_value(widget_id, value)
+        self.strip.set_value(widget_id, value)
 
     def set_bars(self, widget_id, bars):
-        self._strip.set_bars(widget_id, bars)
+        self.strip.set_bars(widget_id, bars)
 
 
 def install_widgets_driver(dock, public_api=None):
@@ -113,6 +113,8 @@ class WidgetsDriver(QObject):
         self._selection_summaries, self._selection_changes = {}, {}
         self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
         self._writing, self._waiting = set(), set()
+        self._dashboard_undo = None
+        self._dashboard_editor = None
         self._closed = False
         self._stat_timer = QTimer(self)
         self._stat_timer.setSingleShot(True)
@@ -126,6 +128,10 @@ class WidgetsDriver(QObject):
         self._canvas = iface.mapCanvas() if iface is not None else None
         self._canvas_slots = []
         self._uses_extent = False
+        current_layer_changed = getattr(iface, "currentLayerChanged", None)
+        if current_layer_changed is not None:
+            current_layer_changed.connect(self._layers_changed)
+            self._canvas_slots.append((iface, "currentLayerChanged", self._layers_changed))
         if self._canvas is not None:
             for name in ("extentsChanged", "destinationCrsChanged", "transformContextChanged"):
                 signal = getattr(self._canvas, name, None)
@@ -180,6 +186,12 @@ class WidgetsDriver(QObject):
                 signal = getattr(host, name)
                 signal.connect(slot)
                 connections.append((host, name, slot))
+        strip = getattr(host, "strip", None)
+        if strip is not None:
+            def action(command, row_id):
+                self._dashboard_action(host_id, command, row_id)
+            strip.action_requested.connect(action)
+            connections.append((strip, "action_requested", action))
         signal = getattr(host, "destroyed", None)
         if signal is not None:
             def host_destroyed(*_args):
@@ -296,11 +308,16 @@ class WidgetsDriver(QObject):
         self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
         self._selection_changes[layer_id] = self._selection_changes.get(layer_id, 0) + 1
         self._selection_timer.start(150)
+        for host in self._hosts.values():
+            self._dashboard_state(host)
 
     def remove_host(self, host_id, host=None):
         if host is not None and self._hosts.get(host_id) is not host:
             return  # an older panel is being destroyed after its replacement was registered
         self._hosts.pop(host_id, None)
+        if host_id == "agent":
+            self._close_dashboard_editor()
+            self._dashboard_undo = None
         self._last_selected = {key: value for key, value in self._last_selected.items() if value[0] != host_id}
         self._disconnect(self._host_slots.pop(host_id, []))
         self._waiting.discard(host_id)
@@ -313,6 +330,7 @@ class WidgetsDriver(QObject):
             if host_id is None or key == host_id:
                 rows = self._rows(host)
                 host.set_widgets(rows)
+                self._dashboard_state(host)
                 for row in rows:
                     if row.get("layer_id") and agent_widgets.widget_layer(row) is None:
                         host.set_error(row["id"], QCoreApplication.translate(
@@ -331,6 +349,10 @@ class WidgetsDriver(QObject):
                     layer = agent_widgets.widget_layer(row)
                     if layer is not None:
                         wanted[layer.id()] = layer
+        if any(getattr(host, "strip", None) is not None for host in self._hosts.values()):
+            active = self._active_layer()
+            if callable(getattr(active, "selectedFeatureCount", None)):
+                wanted[active.id()] = active
         for layer_id, layer in list(self._layers.items()):
             if wanted.get(layer_id) is not layer:
                 self._disconnect(self._layer_slots.pop(layer_id))
@@ -384,6 +406,8 @@ class WidgetsDriver(QObject):
             self._selection_timer.start(150)
 
     def _project_reset(self, *_args):
+        self._close_dashboard_editor()
+        self._dashboard_undo = None
         editor = getattr(getattr(self, "_dock", None), "_fm_layout_editor", None)
         if editor is not None:
             editor.before_project_change()
@@ -465,6 +489,11 @@ class WidgetsDriver(QObject):
                             if selected is not None and selected["limited"] else ""
                         if scope == EXTENT and total is None:
                             note = QCoreApplication.translate("AgentWidgets", "Map extent data is unavailable.")
+                        elif hasattr(host, "strip") and row["kind"] == CHART:
+                            if total is None:
+                                note = QCoreApplication.translate("AgentWidgets", "Chart data is unavailable.")
+                            elif not total:
+                                note = QCoreApplication.translate("AgentWidgets", "No data in this scope.")
                         set_selection(row["id"], selected["counts"] if selected is not None else None, note)
                 elif row["kind"] == RANGE:
                     host.set_bars(row["id"], self._range_bars(host_id, row, used))
@@ -618,16 +647,6 @@ class WidgetsDriver(QObject):
         finally:
             self._writing.discard(layer_id)
 
-    def release_filter(self, before, after, widget_id):
-        layer_id = next((row["layer_id"] for row in before if row["id"] == widget_id), "")
-        if not layer_id or self._project.mapLayer(layer_id) is None:
-            return ""
-        try:
-            return self._apply(before, after, layer_id)
-        except Exception:
-            logger.exception("The filter of a widget taken away could not be released")
-            return "its conditions could not be taken out."
-
     def _change(self, host_id, row):
         host = self._hosts.get(host_id)
         if host is None or not host.immediate():
@@ -641,13 +660,32 @@ class WidgetsDriver(QObject):
                     host.set_error(row["id"], QCoreApplication.translate("AgentWidgets", "A histogram needs a numeric field."))
                     return
         after = replaced(before, row)
-        host.save_widgets(after)
-        if row["kind"] in (CHART, STAT):
-            self.refresh(host_id)
-            return
-        problem = self._apply(before, after, row["layer_id"])
+        layer_id = "" if row["kind"] in (CHART, STAT) else row["layer_id"]
+        problem = (QCoreApplication.translate("AgentChat", "Its layer is no longer in the project.")
+                   if layer_id and self._project.mapLayer(layer_id) is None
+                   else self._commit_dashboard(host, before, after, layer_id))
+        self.refresh(host_id)
         host.set_error(row["id"], problem)
-        self._stat_timer.start()
+
+    def _commit_dashboard(self, host, before, after, layer_id="", *, remember=True):
+        """Store only accepted changes, and restore the old condition if saving the project entry fails."""
+        if before == after:
+            return ""
+        layer = self._project.mapLayer(layer_id) if layer_id else None
+        previous = layer.subsetString() if layer is not None else None
+        if layer is not None:
+            problem = self._apply(before, after, layer_id)
+            if problem:
+                return problem
+        try:
+            host.save_widgets(after)
+        except (WidgetError, RuntimeError) as exc:
+            if layer is not None and layer.subsetString() != previous and self._apply(after, before, layer_id):
+                return QCoreApplication.translate("AgentWidgets", "The dashboard could not be saved or its filter restored.")
+            return str(exc)
+        if remember:
+            self._dashboard_undo = (host.host_id(), deepcopy(before), deepcopy(after), layer_id)
+        return ""
 
     def _remove_widget(self, host_id, widget_id):
         host = self._hosts.get(host_id)
@@ -659,11 +697,162 @@ class WidgetsDriver(QObject):
         except WidgetError:
             self.refresh(host_id)
             return
-        host.save_widgets(after)
-        problem = self.release_filter(before, after, widget_id)
+        self.remove_dashboard_widget(host, before, after, widget_id)
+
+    def remove_dashboard_widget(self, host, before, after, widget_id, *, remember=True):
+        layer_id = next((row["layer_id"] for row in before if row["id"] == widget_id), "")
+        problem = self._commit_dashboard(host, before, after, layer_id, remember=remember)
+        self.refresh(host.host_id())
+        if problem:
+            host.set_error(widget_id, problem)
+            if remember:
+                host.report_error(problem)
+        return problem
+
+    def _active_layer(self):
+        iface = getattr(self._dock, "iface", None)
+        active = getattr(iface, "activeLayer", None)
+        return active() if callable(active) else getattr(self._dock, "current_layer", None)
+
+    def _dashboard_state(self, host):
+        strip = getattr(host, "strip", None)
+        if strip is None:
+            return
+        rows = host.widgets()
+        undo = self._dashboard_undo
+        can_undo = undo is not None and undo[0] == host.host_id() and undo[2] == rows
+        layers = [self._active_layer()]
+        layers.extend(self._project.mapLayer(key) for key in dict.fromkeys(row["layer_id"] for row in rows))
+        for layer in layers:
+            try:
+                count = layer.selectedFeatureCount() if callable(getattr(layer, "selectedFeatureCount", None)) else 0
+                if count:
+                    strip.set_dashboard_state(can_undo, layer.id(), layer.name(), count,
+                                              self._canvas is not None and layer.isSpatial())
+                    return
+            except RuntimeError:
+                continue  # a layer can be deleted while the project emits its signals
+        strip.set_dashboard_state(can_undo, "", "", 0, False)
+
+    def _dashboard_action(self, host_id, action, row_id):
+        host = self._hosts.get(host_id)
+        if host is None:
+            return
+        if action in ("clear", "zoom"):
+            layer = self._project.mapLayer(row_id)
+            if layer is not None and layer.selectedFeatureCount():
+                if action == "clear":
+                    layer.removeSelection()
+                elif self._canvas is not None and layer.isSpatial():
+                    self._canvas.zoomToSelected(layer)
+            return
+        if action == "undo":
+            self.undo_dashboard(host_id)
+            return
+        strip = getattr(host, "strip", None)
+        if action in ("edit", "domain") and strip is not None and row_id in strip.cards:
+            strip.cards[row_id].flush()
+        before = host.widgets()
+        row = next((item for item in before if item["id"] == row_id), None)
+        if action == "add" or (action == "edit" and row is not None):
+            self._edit_dashboard_widget(host, row)
+            return
+        if row is None:
+            return
+        try:
+            after = self._dashboard_filters(action, host, before, row)
+        except WidgetError as exc:
+            host.set_error(row_id, str(exc))
+            return
+        problem = self._commit_dashboard(host, before, after, row["layer_id"])
         self.refresh(host_id)
+        host.set_error(row_id, problem)
+        if action == "filter" and not problem and before != after:
+            host.clear_picks(row["layer_id"])
+
+    def _dashboard_filters(self, action, host, before, row):
+        if action == "filter":
+            picks = host.picks()
+            if row["id"] not in picks:
+                return before
+            chosen = [item for item in before if item["kind"] == CHART
+                      and item["layer_id"] == row["layer_id"] and item["id"] in picks]
+            if any(item.get("scope") == EXTENT or item.get("data_expression") for item in chosen):
+                raise WidgetError(QCoreApplication.translate(
+                    "AgentWidgets", "Direct filtering is available for field charts outside the map extent scope."))
+            layer = agent_widgets.widget_layer(row)
+            if layer is None or any(layer.fields().lookupField(item["field"]) < 0 for item in chosen):
+                raise WidgetError(QCoreApplication.translate("AgentWidgets", "The chart field is no longer available."))
+            criteria = {item["id"]: clean_chart_filter(picks[item["id"]]) for item in chosen}
+            if any(pick is None for pick in criteria.values()):
+                raise WidgetError(QCoreApplication.translate("AgentWidgets", "This chart choice cannot be saved as a filter."))
+            return [dict(item, applied_pick=criteria[item["id"]]) if item["id"] in criteria else item for item in before]
+        if action == "reset":
+            update = wide_open(row) if row["kind"] == RANGE else dict(row)
+            if "chosen" in update and "values" in update:
+                update["chosen"] = list(update["values"])
+            update.pop("applied_pick", None)
+            return replaced(before, update)
+        if action == "domain":
+            return replaced(before, agent_widgets.refresh_widget_domain(row))
+        return before
+
+    def _edit_dashboard_widget(self, host, row):
+        from ..dialogs.module_editor import WidgetEditor
+
+        self._close_dashboard_editor()
+        active = self._active_layer()
+        editor = WidgetEditor(row, host.strip, project=self._project, dashboard=True, fixed_source=row is not None,
+                              default_layer=active.id() if active is not None else "")
+        self._dashboard_editor = editor
+
+        def closed():
+            if self._dashboard_editor is editor:
+                self._dashboard_editor = None
+
+        def save():
+            before = host.widgets()
+            description = editor.description()
+            description.pop("show_title", None)
+            try:
+                if row is None:
+                    after = before + [agent_widgets.prepare_widget(before, **description)]
+                else:
+                    current = next((item for item in before if item["id"] == row["id"]), None)
+                    if current != row:
+                        raise WidgetError(QCoreApplication.translate("AgentWidgets", "This widget changed. Open its settings again."))
+                    after = replaced(before, agent_widgets.edit_widget(before, current, description))
+                problem = self._commit_dashboard(host, before, after, row["layer_id"] if row is not None else "")
+                if problem:
+                    raise WidgetError(problem)
+            except (WidgetError, RuntimeError) as exc:
+                editor.show_error(str(exc))
+                return
+            editor.close()
+            self.refresh(host.host_id())
+
+        editor.finished.connect(closed)
+        editor.submitted.connect(save)
+        editor.show()
+
+    def _close_dashboard_editor(self):
+        if self._dashboard_editor is not None:
+            editor, self._dashboard_editor = self._dashboard_editor, None
+            editor.close()
+
+    def undo_dashboard(self, host_id):
+        host = self._hosts.get(host_id)
+        if host is None or self._dashboard_undo is None:
+            return
+        owner, before, after, layer_id = self._dashboard_undo
+        if owner != host_id or host.widgets() != after:
+            return
+        problem = self._commit_dashboard(host, after, before, layer_id, remember=False)
         if problem:
             host.report_error(problem)
+        else:
+            self._dashboard_undo = None
+        self.refresh(host_id)
 
     def teardown(self, *_args):
         if self._closed:

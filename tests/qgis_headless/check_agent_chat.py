@@ -31,7 +31,7 @@ from qgis.core import (  # noqa: E402
 )
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, Qt, QTimer  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
-from qgis.PyQt.QtWidgets import QFrame, QLabel, QPushButton, QToolBox, QWidget  # noqa: E402
+from qgis.PyQt.QtWidgets import QDialogButtonBox, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget  # noqa: E402
 
 
 def _link(source, target):
@@ -2511,7 +2511,8 @@ def check_widgets(chat, provider, settings, ask, layer):
     layer.setSubsetString("")
     write_widgets([])
     chat._refresh_widgets()
-    check("widgets: none, nothing shown", strip.isHidden() and not strip.cards)
+    add_widget = strip.findChild(QToolButton, "toolButton_agent_widget_add")
+    check("widgets: an empty dashboard offers direct creation", add_widget.isVisible() and not strip.cards)
     provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop",
                                                          "title": "Population"})), (200, {}, text_turn("ok")))
     ask("un curseur sur la population")
@@ -2654,7 +2655,57 @@ def check_widgets(chat, provider, settings, ask, layer):
     write_widgets([])
     chat._refresh_widgets()
     layer.setSubsetString("")
-    check("widgets: gone, the strip hides", strip.isHidden())
+    check("widgets: the add button remains after the last card is removed", add_widget.isVisible() and not strip.cards)
+    add_widget.click()
+    editor = chat._widgets_driver._dashboard_editor
+    editor.layer.setCurrentIndex(editor.layer.findData(layer.id()))
+    editor.field.setField("pop")
+    editor.kind.setCurrentIndex(editor.kind.findData("chart"))
+    editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
+    stored = read_widgets()
+    check("dashboard: a chart can be added without an Agent request", len(stored) == 1 and stored[0]["kind"] == "chart", stored)
+    card = strip.cards[stored[0]["id"]]
+    wait(lambda: bool(card.chart.bars), 3)
+    layer.setSubsetString('"pop" <= 3000')
+    wait(lambda: sum(bar["count"] for bar in card.chart.bars) == 30, 3)
+    pos = card.chart.bar_rects()[0].center().toPoint()
+    QTest.mouseClick(card.chart, Qt.MouseButton.LeftButton, pos=pos)
+    check("dashboard: a bar selects on the map while keeping the external filter",
+          layer.selectedFeatureCount() > 0 and layer.subsetString() == '"pop" <= 3000')
+    chosen = set(layer.selectedFeatureIds())
+    card.findChild(QToolButton, "toolButton_agent_widget_filter_choice").click()
+    check("dashboard: applying the chart keeps precisely its selected class",
+          {feature.id() for feature in layer.getFeatures()} == chosen and bool(read_widgets()[0].get("applied_pick")),
+          layer.subsetString())
+    strip.findChild(QToolButton, "toolButton_agent_widget_undo").click()
+    check("dashboard: undo removes the chart condition and preserves the external filter",
+          layer.subsetString() == '"pop" <= 3000' and not read_widgets()[0].get("applied_pick"))
+    write_widgets([])
+    chat._refresh_widgets()
+    layer.removeSelection()
+
+    row = widgets_module.create("range", layer.id(), field="pop")
+    chat._refresh_widgets()
+    range_card = strip.cards[row["id"]]
+    check("dashboard: the initial domain follows the filtered layer", row["maximum"] == 3000, row)
+    layer.setSubsetString("")
+    options = range_card.findChild(QToolButton, "toolButton_agent_widget_options").menu()
+    next(action for action in options.actions() if action.objectName() == "action_agent_widget_refresh_domain").trigger()
+    check("dashboard: refreshing a range discovers newly visible data", read_widgets()[0]["maximum"] == 6000)
+    range_card = strip.cards[row["id"]]
+    range_card.low.setValue(1000)
+    range_card.flush()
+    check("dashboard: edit session can start", layer.startEditing())
+    range_card.low.setValue(2000)
+    range_card.flush()
+    check("dashboard: a refused change preserves both the layer filter and displayed bound",
+          layer.subsetString() == '"pop" >= 1000' and read_widgets()[0]["low"] == 1000
+          and strip.cards[row["id"]].low.value() == 1000, read_widgets())
+    strip.cards[row["id"]].remove_requested.emit(row["id"])
+    check("dashboard: refused removal keeps the card available", row["id"] in strip.cards and bool(read_widgets()))
+    layer.rollBack()
+    strip.cards[row["id"]].remove_requested.emit(row["id"])
+    check("dashboard: removal now releases the original bound", not read_widgets() and not layer.subsetString())
     panel.clear_thread()
 
 

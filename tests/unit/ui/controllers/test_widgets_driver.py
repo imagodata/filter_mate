@@ -133,6 +133,56 @@ def test_immediate_changes_save_apply_and_ignore_their_own_subset_signal(env):
     host.set_error.assert_called_with(env.row["id"], "")
 
 
+def test_refused_dashboard_change_keeps_the_criterion_that_the_layer_holds(env):
+    row = dict(env.row, low=2)
+    host = Host("agent", [row])
+    env.driver.add_host(host)
+    env.adapter.apply_layer.return_value = "refused"
+    host.changed.emit(dict(row, low=3))
+    assert host.rows == [row]
+    host.save_widgets.assert_not_called()
+    host.set_widgets.assert_called_with([row])
+    host.set_error.assert_called_once_with(row["id"], "refused")
+
+
+def test_dashboard_chart_choice_filters_only_when_explicitly_applied_and_can_be_undone(env):
+    row = env.model.make([], "chart", "L", "layer", field="n")
+    pick = dict(values=[4, None], named=[2, 4], others=False)
+    host = Host("agent", [row])
+    host.picks = lambda: {row["id"]: pick}
+    host.clear_picks = Mock()
+    env.driver.add_host(host)
+    env.adapter.apply_layer.assert_not_called()
+
+    env.driver._dashboard_action("agent", "filter", row["id"])
+    assert host.rows == [dict(row, applied_pick=pick)]
+    assert env.model.widget_conditions(host.rows[0], env.adapter.quote_field, repr) == ['"n" IN (4) OR "n" IS NULL']
+    assert env.model.parse(env.model.dumps(host.rows)) == host.rows
+    env.driver.undo_dashboard("agent")
+    assert host.rows == [row]
+    assert env.adapter.apply_layer.call_count == 2
+
+
+def test_dashboard_crosses_chart_choices_and_resets_only_the_requested_chart(env):
+    bars = env.model.make([], "chart", "L", "layer", field="group")
+    hist = env.model.make([bars], "chart", "L", "layer", field="n", numeric=True)
+    host = Host("agent", [bars, hist])
+    host.picks = lambda: {
+        bars["id"]: dict(values=[], named=["a", None], others=True),
+        hist["id"]: dict(low=1.0, high=2.0, last=False),
+    }
+    host.clear_picks = Mock()
+    env.driver.add_host(host)
+    env.driver._dashboard_action("agent", "filter", bars["id"])
+    conditions = env.model.layer_conditions(host.rows, "L", env.adapter.quote_field, repr)
+    escaped = repr("a")
+    assert conditions == [f'NOT ("group" IN ({escaped}))', '"group" IS NOT NULL', '"n" >= 1.0', '"n" < 2.0']
+    env.driver._dashboard_action("agent", "reset", bars["id"])
+    assert env.model.layer_conditions(host.rows, "L", env.adapter.quote_field, repr) == ['"n" >= 1.0', '"n" < 2.0']
+    env.driver.undo_dashboard("agent")
+    assert env.model.layer_conditions(host.rows, "L", env.adapter.quote_field, repr) == conditions
+
+
 def test_external_filter_changes_reflect_only_immediate_hosts_and_emit_layer_id(env):
     row = dict(env.row, low=5)
     agent, module = Host("agent", [row]), Host("module", [row], immediate=False)
@@ -408,15 +458,21 @@ def test_a_deleted_layer_during_summary_refresh_does_not_read_its_data(env):
     env.adapter.chart_bars.assert_not_called()
 
 
-def test_removing_an_immediate_widget_releases_only_its_conditions(env):
+def test_refused_removal_leaves_the_card_available_to_release_its_conditions(env):
     host = Host("agent", [dict(env.row, low=5)])
     env.driver.add_host(host)
     before = host.rows
     env.adapter.apply_layer.return_value = "refused"
     host.remove_requested.emit("w1")
-    assert host.rows == []
+    assert host.rows == before
+    host.save_widgets.assert_not_called()
     env.adapter.apply_layer.assert_called_once_with(before, [], "L", "api")
     host.report_error.assert_called_once_with("refused")
+    assert env.layer.subsetStringChanged.slots
+
+    env.adapter.apply_layer.return_value = ""
+    host.remove_requested.emit("w1")
+    assert host.rows == []
     assert not env.layer.subsetStringChanged.slots
 
 

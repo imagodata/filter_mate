@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QRectF, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QPainter
 from qgis.PyQt.QtWidgets import (
-    QDoubleSpinBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QSizePolicy,
+    QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSizePolicy,
     QToolTip, QVBoxLayout, QWidget,
 )
 
@@ -163,13 +163,13 @@ class ChartView(QWidget):
             if dx * dx + dy * dy <= (circle.width() / 2) ** 2:
                 angle = (90 - degrees(atan2(-dy, dx))) % 360 * 16
                 return next((i for i, (start, end) in enumerate(angles) if start <= angle < end), None)
-            return next((i for i, rect in enumerate(legend) if rect.contains(pos)), None)
+            return next((i for i, rect in enumerate(legend) if rect.contains(pos.x(), pos.y())), None)
         if self.mode == CATEGORIES and self.shape == COLUMNS:
             step = self.width() / max(1, len(self.bars))
             if HISTOGRAM_HEIGHT <= pos.y() < self.height() and 0 <= pos.x() < self.width():
                 index = int(pos.x() / step)
                 return index if index < len(self.bars) else None
-        return next((index for index, rect in enumerate(self.bar_rects()) if rect.contains(pos)), None)
+        return next((index for index, rect in enumerate(self.bar_rects()) if rect.contains(pos.x(), pos.y())), None)
 
     def _pie_layout(self):
         width, height = self.width(), self.height()
@@ -634,9 +634,23 @@ class ValuesControl(RowControl):
             button.clicked.connect(lambda _checked=False, state=state: self._tick_all(state))
             buttons.addWidget(button)
         buttons.addStretch(1)
+        if len(self.widget["values"]) > 6:
+            search = QLineEdit(box)
+            search.setObjectName("lineEdit_widget_value_search")
+            search.setPlaceholderText(_tr("Find a value"))
+            search.setAccessibleName(search.placeholderText())
+            search.setClearButtonEnabled(True)
+            search.textChanged.connect(self._search)
+            column.addWidget(search)
         column.addWidget(self.values)
         column.addLayout(buttons)
         return box
+
+    def _search(self, text):
+        needle = text.strip().casefold()
+        for index in range(self.values.count()):
+            item = self.values.item(index)
+            item.setHidden(needle not in item.text().casefold())
 
     def _tick_all(self, state) -> None:
         self.values.blockSignals(True)

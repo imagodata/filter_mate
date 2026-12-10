@@ -247,7 +247,31 @@ def clean_chart(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[s
         out["label_expression"] = label
     if widget.get("scope") in (LAYER, EXTENT):
         out["scope"] = widget["scope"]
+    applied = clean_chart_filter(widget.get("applied_pick"))
+    if applied and out["field"]:
+        out["applied_pick"] = applied
     return out
+
+
+def clean_chart_filter(pick):
+    """Validate a chart choice before applying it as a persistent condition."""
+    if not isinstance(pick, dict):
+        return None
+    if "low" in pick or "high" in pick:
+        low, high = _number(pick.get("low")), _number(pick.get("high"))
+        if low is not None and high is not None and low <= high:
+            return dict(low=low, high=high, last=pick.get("last") is True)
+        return None
+    values, named = pick.get("values", []), pick.get("named", [])
+    for entries in (values, named):
+        if not isinstance(entries, list) or len(entries) > MAX_VALUES:
+            return None
+        if any(not _scalar(value) or isinstance(value, float) and not math.isfinite(value) for value in entries):
+            return None
+    others = pick.get("others") is True
+    if values or others:
+        return dict(values=list(values), named=list(named), others=others)
+    return None
 
 
 def summary_chart(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
