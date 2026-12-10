@@ -6013,6 +6013,16 @@ Activer le serveur MCP ?</translation>
         <source>others</source>
         <translation>autres</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Clic : sélectionner sur la carte · Ctrl+clic : ajouter ou retirer · Échap : effacer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Clic ou glisser : sélectionner sur la carte · Échap : effacer</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

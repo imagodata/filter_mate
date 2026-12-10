@@ -6217,6 +6217,16 @@ Activați serverul MCP?</translation>
         <source>others</source>
         <translation>altele</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Clic: selectează pe hartă · Ctrl+clic: adaugă sau elimină · Esc: șterge</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Clic sau tragere: selectează pe hartă · Esc: șterge</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

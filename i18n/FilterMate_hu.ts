@@ -6217,6 +6217,16 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>others</source>
         <translation>egyéb</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Kattintás: kijelölés a térképen · Ctrl+kattintás: hozzáadás vagy eltávolítás · Esc: törlés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Kattintás vagy húzás: kijelölés a térképen · Esc: törlés</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

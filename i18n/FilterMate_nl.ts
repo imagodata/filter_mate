@@ -6217,6 +6217,16 @@ De MCP-server inschakelen?</translation>
         <source>others</source>
         <translation>overige</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Klik: selecteren op de kaart · Ctrl+klik: toevoegen of verwijderen · Esc: wissen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Klikken of slepen: selecteren op de kaart · Esc: wissen</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

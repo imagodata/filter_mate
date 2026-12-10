@@ -6217,6 +6217,16 @@ MCP सर्वर चालू करें?</translation>
         <source>others</source>
         <translation>अन्य</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>क्लिक: मानचित्र पर चुनें · Ctrl+क्लिक: जोड़ें या हटाएँ · Esc: साफ़ करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>क्लिक करें या खींचें: मानचित्र पर चुनें · Esc: साफ़ करें</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -236,8 +236,8 @@ W=<worktree>; docker run --rm -m 3g -e FM_ONLY=charts -v "$W:/src:ro" qgis/qgis:
 
 Expected: every `charts:` line PASS, in `ltr` and then `latest`, one at a time.
 
-- [ ] **Step 1: Write the bench steps.** Run them on `origin/main` (archive + this `run_gui_smoke.py`): they must FAIL, because there is no `bar_rects`.
-- [ ] **Step 2: Run them on the branch: PASS** (LTR, then latest).
-- [ ] **Step 3: Translate the two strings** (`i18n-pipeline`: messages.json, `i18n_add_message.py`, Docker `i18n_release.sh`). Then run `tests/unit/test_i18n_runtime_contexts.py` and `tests/unit/test_i18n_pro_sources.py`.
-- [ ] **Step 4: Final checks.** flake8 0; the four unit suites separately; `prepare_plugin_zip.sh` + `publish_qgis.py --validate-only`.
-- [ ] **Step 5: Commit** `test(charts): FM_ONLY=charts, a click selects in a real dock and never filters; i18n (PR 1)`
+- [x] **Step 1: Write the bench steps.** Run them on `origin/main` (archive + this `run_gui_smoke.py`): they must FAIL, because there is no `bar_rects`.
+- [x] **Step 2: Run them on the branch: PASS** (LTR, then latest).
+- [x] **Step 3: Translate the two strings** (`i18n-pipeline`: messages.json, `i18n_add_message.py`, Docker `i18n_release.sh`). Then run `tests/unit/test_i18n_runtime_contexts.py` and `tests/unit/test_i18n_pro_sources.py`.
+- [x] **Step 4: Final checks.** flake8 0; the four unit suites separately; `prepare_plugin_zip.sh` + `publish_qgis.py --validate-only`.
+- [x] **Step 5: Commit** `test(charts): FM_ONLY=charts, a click selects in a real dock and never filters; i18n (PR 1)`

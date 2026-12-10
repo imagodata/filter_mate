@@ -146,7 +146,8 @@ class WidgetsDriver(QObject):
         connections = self._host_slots[host_id] = []
         signal = getattr(host, "picks_changed", None)
         if signal is not None:
-            slot = lambda row_id: self._picks_changed(host_id, row_id)
+            def slot(row_id):
+                self._picks_changed(host_id, row_id)
             signal.connect(slot)
             connections.append((host, "picks_changed", slot))
         if host.immediate():

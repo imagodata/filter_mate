@@ -6217,6 +6217,16 @@ Turn the MCP server on?</source>
         <source>others</source>
         <translation>أخرى</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>نقر: تحديد على الخريطة · Ctrl+نقر: إضافة أو إزالة · Esc: مسح</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>نقر أو سحب: تحديد على الخريطة · Esc: مسح</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

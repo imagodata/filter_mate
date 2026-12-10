@@ -6217,6 +6217,16 @@ Slå MCP-serveren til?</translation>
         <source>others</source>
         <translation>andre</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Klik: vælg på kortet · Ctrl+klik: tilføj eller fjern · Esc: ryd</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Klik eller træk: vælg på kortet · Esc: ryd</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -6217,6 +6217,16 @@ Aktifkan server MCP?</translation>
         <source>others</source>
         <translation>lainnya</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Klik: pilih di peta · Ctrl+klik: tambah atau hapus · Esc: bersihkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Klik atau seret: pilih di peta · Esc: bersihkan</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -6217,6 +6217,16 @@ Vklopiti strežnik MCP?</translation>
         <source>others</source>
         <translation>drugo</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Klik: izberi na zemljevidu · Ctrl+klik: dodaj ali odstrani · Esc: počisti</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Klik ali vlečenje: izberi na zemljevidu · Esc: počisti</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

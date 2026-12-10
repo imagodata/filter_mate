@@ -6217,6 +6217,16 @@ Bật máy chủ MCP?</translation>
         <source>others</source>
         <translation>khác</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Nhấp: chọn trên bản đồ · Ctrl+nhấp: thêm hoặc bỏ · Esc: xóa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Nhấp hoặc kéo: chọn trên bản đồ · Esc: xóa</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

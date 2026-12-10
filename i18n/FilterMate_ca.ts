@@ -6217,6 +6217,16 @@ Vols activar el servidor MCP?</translation>
         <source>others</source>
         <translation>altres</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Clic: selecciona al mapa · Ctrl+clic: afegeix o treu · Esc: esborra</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Clic o arrossegament: selecciona al mapa · Esc: esborra</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

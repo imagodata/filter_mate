@@ -6217,6 +6217,16 @@ I-on ang MCP server?</translation>
         <source>others</source>
         <translation>iba pa</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>I-click: pumili sa mapa · Ctrl+click: magdagdag o mag-alis · Esc: burahin</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>I-click o i-drag: pumili sa mapa · Esc: burahin</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -6217,6 +6217,16 @@ MCP sunucusu açılsın mı?</translation>
         <source>others</source>
         <translation>diğer</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Tıkla: haritada seç · Ctrl+tıkla: ekle veya kaldır · Esc: temizle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Tıkla veya sürükle: haritada seç · Esc: temizle</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
