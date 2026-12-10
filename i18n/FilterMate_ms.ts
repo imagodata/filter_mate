@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Peta seperti sebelum langkah ini: penapis, gaya dan lapisan yang diubah sejak itu dikembalikan. Satu langkah baharu dalam sejarah, yang akan dibatalkan oleh Buat asal di sini.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Panel berundur satu langkah pada satu masa, bermula dari langkah terakhirnya: buat asal langkah-langkah selepasnya dahulu.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Banding dengan peta yang dipin</translation>

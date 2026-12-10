@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Ang mapa gaya ng dati bago ang hakbang na ito: ang mga filter, style, at layer na binago mula noon ay ibabalik. Isang bagong hakbang sa history, na babawiin ng I-undo rito.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Isang hakbang lang ang binabalikan ng panel sa bawat pagkakataon, mula sa huli nito: i-undo muna ang mga sumunod na hakbang nito.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Ihambing sa naka-pin na mapa</translation>

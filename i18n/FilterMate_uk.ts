@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Мапа такою, якою вона була до цього кроку: фільтри, стилі та шари, змінені відтоді, повертаються назад. Новий крок історії, який «Скасувати» тут скасовує.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Панель повертається назад на один крок за раз, починаючи з останнього: спершу скасуйте її пізніші кроки.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Порівняти із закріпленою мапою</translation>

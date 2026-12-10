@@ -8272,10 +8272,29 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             shortcut.activated.connect(slot)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcuts.append(shortcut)
+        # H16: the standard Redo is Ctrl+Shift+Z under Linux, the tooltips say Ctrl+Y; a second shortcut on keys the
+        # first one already has would make both ambiguous (neither fires), so only where Redo is not Ctrl+Y
+        redo = shortcuts[-1]
+        ctrl_y = QKeySequence("Ctrl+Y")
+        if ctrl_y not in (list(redo.keys()) if hasattr(redo, "keys") else [redo.key()]):
+            widget._fm_redo_ctrl_y = QShortcut(ctrl_y, widget)
+            widget._fm_redo_ctrl_y.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            widget._fm_redo_ctrl_y.activated.connect(self._on_ctrl_y)
         widget._fm_layout_edit_shortcut = QShortcut(QKeySequence("Ctrl+Shift+E"), widget)
         widget._fm_layout_edit_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         widget._fm_layout_edit_shortcut.activated.connect(self._toggle_layout_editing)
         return shortcuts
+
+    def _on_ctrl_y(self):
+        """Ctrl+Y where the standard Redo is another key (H16): Redo, unless the focus is in a field the user types
+        in. A field there does not claim Ctrl+Y (its own Redo is Ctrl+Shift+Z): typed in the input of the chat or an
+        expression, it must not change the map."""
+        from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit, QPlainTextEdit, QTextEdit
+        focus = QApplication.focusWidget()
+        if focus is not None and (isinstance(focus, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit))
+                                  or focus.inherits("QsciScintilla")):  # QgsCodeEditor
+            return
+        self._on_redo_shortcut()
 
     def _toggle_layout_editing(self):
         editor = getattr(self, '_fm_layout_editor', None)

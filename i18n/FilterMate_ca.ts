@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>El mapa tal com era abans d'aquest pas: els filtres, els estils i les capes canviats des d'aleshores tornen enrere. Un pas nou de l'historial, que Desfés pot desfer aquí.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Un panell torna enrere un pas cada cop, a partir de l'últim: desfeu primer els seus passos següents.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Comparar amb el mapa fixat</translation>

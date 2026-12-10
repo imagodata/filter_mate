@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Kartta sellaisena kuin se oli ennen tätä vaihetta: sen jälkeen muuttuneet suodattimet, tyylit ja tasot palautuvat. Uusi vaihe historiassa, jonka Kumoa peruu tässä.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Paneeli palaa taaksepäin yhden vaiheen kerrallaan, viimeisestä alkaen: kumoa ensin sen myöhemmät vaiheet.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Vertaa kiinnitettyyn karttaan</translation>

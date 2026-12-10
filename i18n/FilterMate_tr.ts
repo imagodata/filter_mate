@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Bu adımdan önceki haliyle harita: o zamandan beri değişen filtreler, stiller ve katmanlar geri alınır. Geçmişte yeni bir adım olur; burada Geri al ile geri alınabilir.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Bir panel her seferinde bir adım geri gider, sonuncudan başlayarak: önce sonraki adımlarını geri alın.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Sabitlenen haritayla karşılaştır</translation>
