@@ -147,6 +147,25 @@ def _checked(dock) -> None:
         raise ValueError(problem)
 
 
+def _editing_problem(dock, panels) -> str:
+    """The same edit-session rule as operations, on the dock these options actually belong to."""
+    if getattr(dock, "_fm_layout_editor", None) is None:
+        return ""
+    from .operations import editing_reason
+    for panel in panels:
+        problem = editing_reason(panel, dock=dock)
+        if problem:
+            return problem
+    return ""
+
+
+def _check_editing(dock, panels) -> None:
+    problem = _editing_problem(dock, panels)
+    if problem:
+        from .exploring_drive import Rearranging
+        raise Rearranging(problem)
+
+
 def _panel(dock, target: LayerFacts) -> Dict[str, Any]:
     """Whether EXPLORING shows ``target`` now, and then its rail as an agent drives it (exploring_drive.py); else the
     layer it shows."""
@@ -202,11 +221,9 @@ def set_layer_options(dock, layers: List[Dict[str, Any]], project=None) -> Dict[
     if problems:
         raise ValueError("; ".join(problems))
     if any(_is_current(dock, target.layer_id) for target, _layer, _props, _clean in planned):
-        # The panel loads its layer again from the options: not while the user rearranges EXPLORING.
-        from .exploring_drive import Rearranging, rearranging
-        editing = rearranging()
-        if editing:
-            raise Rearranging(editing)
+        # A current-layer reload rebuilds both panels, whatever options this batch changes. Check before the
+        # first write; options of a layer not shown remain independent of the visible edit session.
+        _check_editing(dock, ("exploring", "filtering"))
     changed, shown = [], False
     for target, qgis_layer, props, clean in planned:
         keys = []
@@ -406,6 +423,7 @@ def export_options(dock, project=None) -> Dict[str, Any]:
 def set_export_options(dock, changes: Dict[str, Any], project=None) -> Dict[str, Any]:
     """Set export options of the project, all or none, as the EXPORTING panel does."""
     _checked(dock)
+    _check_editing(dock, ("exporting",))
     if not isinstance(changes, dict) or not changes:
         raise ValueError("Give one export option at least.")
     project = _project(project)
@@ -448,7 +466,7 @@ def layer_state(dock, layer_id: str) -> Any:
 
 def restore_layer_state(dock, layer_id: str, part: Dict[str, Any], project=None) -> bool:
     """Put back a part of the options of a layer (``core.agent.panel_options.state_change``) the way set_layer_options
-    writes them; False without the panel or the layer."""
+    writes them; False without the panel or layer, or while the affected panel is being edited."""
     if dock_problem(dock):
         return False
     props = (getattr(dock, "PROJECT_LAYERS", None) or {}).get(layer_id)
@@ -456,15 +474,19 @@ def restore_layer_state(dock, layer_id: str, part: Dict[str, Any], project=None)
     if not isinstance(props, dict) or layer is None:
         return False
     allowed = {"exploring": EXPLORING_KEYS, "filtering": FILTERING_KEYS}
-    keys, removed = [], []
-    for group, values in (part.get("values") or {}).items():
-        values = {key: value for key, value in values.items() if key in allowed.get(group, ())}
-        props.setdefault(group, {}).update(values)
-        keys += [(group, key) for key in values]
-    for group, key in part.get("absent") or ():
-        if key in allowed.get(group, ()) and key in props.get(group, {}):
-            del props[group][key]  # an option the turn added
-            removed.append((group, key))
+    values = {group: {key: value for key, value in entries.items() if key in allowed[group]}
+              for group, entries in (part.get("values") or {}).items() if group in allowed}
+    keys = [(group, key) for group, entries in values.items() for key in entries]
+    removed = [(group, key) for group, key in part.get("absent") or ()
+               if key in allowed.get(group, ()) and key in props.get(group, {})]
+    if _is_current(dock, layer_id):
+        panels = ("filtering",) if all(group == "filtering" for group, _key in keys + removed) else ("exploring", "filtering")
+        if _editing_problem(dock, panels):
+            return False  # the turn reports this part as left; no option or widget was touched
+    for group, entries in values.items():
+        props.setdefault(group, {}).update(entries)
+    for group, key in removed:
+        props[group].pop(key, None)  # an option the turn added
     if keys:  # an empty list would save every option of the layer
         dock.settingLayerVariable.emit(layer, keys)
     if removed:  # out of FilterMate's database and the variables of the layer too
@@ -489,8 +511,10 @@ def export_state(dock) -> Any:
 
 def restore_export_state(dock, part: Dict[str, Any]) -> bool:
     """Put back a part of the export options (``state_change`` of ``{"EXPORTING": export_state}``) the way
-    set_export_options writes them."""
+    set_export_options writes them; False while EXPORTING is being edited."""
     if dock_problem(dock):
+        return False
+    if _editing_problem(dock, ("exporting",)):
         return False
     allowed = set(EXPORT_KEYS.values())
     values = {key: value for key, value in ((part.get("values") or {}).get("EXPORTING") or {}).items() if key in allowed}

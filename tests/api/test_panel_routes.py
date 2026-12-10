@@ -1,4 +1,5 @@
 """The routes of the options of FilterMate's panels, on the in-memory accessor (2026-11-16, review: they answered 500)."""
+import pytest
 
 
 def test_layer_options_set_then_read(client, sample_layers):
@@ -13,6 +14,23 @@ def test_layer_options_set_then_read(client, sample_layers):
 def test_export_options_set_then_read(client):
     assert client.post("/panels/export", json={"changes": {"batch_zip": True}}).status_code == 200
     assert client.get("/panels/export").json()["batch_zip"] is True
+
+
+@pytest.mark.parametrize("method, path, body", [
+    ("set_layer_options", "/panels/layer", {"layers": [{"layer": "communes", "filtering": {"buffer_value": 100}}]}),
+    ("set_export_options", "/panels/export", {"changes": {"batch_zip": True}}),
+])
+def test_an_edited_panel_is_busy_with_a_retry_hint(client, accessor, monkeypatch, method, path, body):
+    from filtermate_api.accessors.main_thread import QGISBusy
+
+    def held(*_args, **_kwargs):
+        raise QGISBusy("The user is rearranging a panel of FilterMate.")
+
+    monkeypatch.setattr(accessor, method, held)
+    answer = client.post(path, json=body)
+    assert answer.status_code == 503
+    assert int(answer.headers["retry-after"]) > 0
+    assert "rearranging" in answer.json()["detail"]
 
 
 def test_an_unknown_layer_is_a_bad_request(client):

@@ -18,6 +18,62 @@ import traceback
 from types import SimpleNamespace
 
 
+def check_panel_options(dock, editor, source, project, check):
+    """Real edit sessions and layer resolution; option persistence callbacks are recorded by a small API host."""
+    import copy
+    from filter_mate.adapters.public_api import panel_options
+
+    calls = []
+    exports = {"DATATYPE_TO_EXPORT": "GPKG", "HAS_DATATYPE_TO_EXPORT": False}
+    props = {source.id(): {"exploring": {}, "filtering": {"buffer_value": 0.0}}}
+    record = lambda *args, **kwargs: calls.append((args, kwargs))
+    api = SimpleNamespace(
+        widgets_initialized=True, _fm_layout_editor=editor, isVisible=dock.isVisible,
+        current_layer=source, PROJECT_LAYERS=props, project_props={"EXPORTING": exports},
+        CONFIG_DATA={"CURRENT_PROJECT": {"EXPORTING": exports}}, widgets={},
+        settingLayerVariable=SimpleNamespace(emit=record), resettingLayerVariable=SimpleNamespace(emit=record),
+        current_layer_changed=record, _synchronize_layer_widgets=record,
+        exporting_populate_combobox=record, set_exporting_properties=record, setProjectVariablesEvent=record)
+
+    def held(call):
+        try:
+            call()
+        except ValueError as exc:
+            return getattr(exc, "busy", False) is True and "rearranging" in str(exc)
+        return False
+
+    layer_change = [{"layer": source.id(), "filtering": {"buffer_value": 100}}]
+    layer_undo = {"values": {"filtering": {"buffer_value": 0}}}
+    export_change = {"datatype_to_export": "GeoJSON"}
+    export_undo = {"values": {"EXPORTING": {"DATATYPE_TO_EXPORT": "GPKG"}}}
+    check("options: real FILTERING session starts", editor.begin_panel("filtering"))
+    before = copy.deepcopy(props)
+    check("options: current-layer reload waits for FILTERING", held(
+        lambda: panel_options.set_layer_options(api, layer_change, project=project)))
+    check("options: a refused layer call changed and saved nothing", props == before and not calls)
+    check("options: layer undo leaves the edited panel", not panel_options.restore_layer_state(
+        api, source.id(), layer_undo, project=project) and props == before and not calls)
+    changed = panel_options.set_export_options(api, export_change, project=project)
+    check("options: EXPORTING stays live during FILTERING editing", changed["changed"]["datatype_to_export"] == "GeoJSON")
+    check("options: FILTERING session finishes", editor.finish())
+    check("options: real EXPORTING session starts", editor.begin_panel("exporting"))
+    before = copy.deepcopy(exports)
+    calls.clear()
+    check("options: export changes wait for EXPORTING", held(
+        lambda: panel_options.set_export_options(api, {"batch_zip": True}, project=project)))
+    check("options: export undo leaves the edited panel", not panel_options.restore_export_state(api, export_undo)
+          and exports == before and not calls)
+    changed = panel_options.set_layer_options(api, layer_change, project=project)
+    check("options: FILTERING stays live during EXPORTING editing", changed["shown_in_panel"]
+          and props[source.id()]["filtering"]["buffer_value"] == 100)
+    check("options: reads remain available during editing", isinstance(panel_options.layer_options(api, source.id(), project), dict)
+          and isinstance(panel_options.export_options(api, project), dict))
+    check("options: EXPORTING session finishes", editor.finish())
+    changed = panel_options.set_export_options(api, {"batch_zip": True}, project=project)
+    check("options: export changes resume after Done", changed["changed"]["batch_zip"] is True)
+    dock._fm_sections.open_section("filtering")
+
+
 def main(work):
     work.mkdir(parents=True, exist_ok=True)
     for key, folder in (("QGIS_CUSTOM_CONFIG_PATH", "profile"), ("QGIS_AUTH_DB_DIR_PATH", "auth"),
@@ -34,7 +90,8 @@ def main(work):
         "ui/controllers/layout_editor.py", "ui/controllers/modules_controller.py",
         "ui/controllers/widgets_driver.py", "ui/layout/widget_rows.py", "ui/layout/exploring_layout.py",
         "ui/controllers/coverage_dock_extras.py", "ui/controllers/exploring_tool_choice.py", "ui/styles/mockup_design.py",
-        "core/modules/panel_layout.py", "adapters/modules/layout_store.py")}
+        "core/modules/panel_layout.py", "adapters/modules/layout_store.py",
+        "adapters/public_api/operations.py", "adapters/public_api/panel_options.py")}
 
     from qgis.core import Qgis, QgsApplication, QgsProject, QgsProperty, QgsPropertyDefinition, QgsVectorLayer
     from qgis.PyQt import uic
@@ -135,6 +192,7 @@ def main(work):
     window.resize(1100, 900)
     window.show()
     pump()
+    check_panel_options(dock, editor, source, project, check)
 
     spin = dock.mQgsDoubleSpinBox_filtering_buffer_value
     segments = dock.mQgsSpinBox_filtering_buffer_segments
