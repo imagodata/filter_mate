@@ -883,7 +883,7 @@ class LayoutEditor(QObject):
         if self.closed or self.restoring or self._project_changing:
             return
         if self.editing and self.editing_host in self._hidden_hosts():
-            self.finish()  # its section was turned off: nothing of it can be seen or edited (M2)
+            self.finish(say=True)  # its section was turned off: nothing of it can be seen or edited (M2)
         self._collect()
         self._apply()
 
@@ -1776,15 +1776,17 @@ class LayoutEditor(QObject):
         self.mode_label.setText(self._save_error or tr("EDIT LAYOUT") + title)
         self._pin_bar()  # the words wrap: the bar may need another height
 
-    def finish(self, say=False):
+    def finish(self, *_signal, say=False):
         """Done: end the session and keep what it did; always True (audit of 2026-12-07).
 
         A layout that cannot be saved no longer holds the session: it stays on screen, and a warning offers
         Retry; it is also written again before the project is saved. ``say``: the session ends because
-        something else happened (another panel edited, the dock hidden): it says its changes are kept.
+        something else happened (another panel edited, the dock hidden or closed, its section turned off): it says
+        its changes are kept, once they are written (a layout that could not be saved says so instead).
         """
-        if say and self.editing and self.changed():
-            self._quietly(self._say_kept)
+        kept = []
+        if say and self.editing:
+            self._quietly(lambda: self.changed() and kept.append(self._session_panels()))
         try:
             self._stop_drag()
             if self._save_error and not self._write():
@@ -1794,6 +1796,8 @@ class LayoutEditor(QObject):
             self._say_not_saved()
         finally:
             self._end_session("done")
+        if kept and not self._save_error:
+            self._quietly(lambda: self._say_kept(kept[0]))
         return True
 
     def _say_not_saved(self):
@@ -1811,6 +1815,7 @@ class LayoutEditor(QObject):
         """Retry of the message bar: a failure is said again (M8: it said nothing)."""
         if self.retry_save():
             return True
+        self._drop_save_message()  # the message bar keeps the item its Retry was clicked in
         self._say_not_saved()
         return False
 
@@ -1957,9 +1962,10 @@ class LayoutEditor(QObject):
             return tr("Discard the changes made to every panel?")
         return tr("Discard the changes made to {panels}?").format(panels=panels)
 
-    def _say_kept(self):
-        """A session ended by something else than Done says that what it did stays (friction 8)."""
-        panels = self._session_panels()
+    @staticmethod
+    def _say_kept(panels):
+        """A session ended by something else than Done says that what it did stays (friction 8); ``panels``: its
+        panels (``_session_panels``), None for every panel."""
         from ...infrastructure.feedback import show_info
         show_info(tr("Editing of every panel ended: its changes are kept.") if panels is None
                   else tr("Editing of {panels} ended: its changes are kept.").format(panels=panels))
@@ -2402,7 +2408,7 @@ class LayoutEditor(QObject):
         kind = event.type()
         if watched is self.dock:
             if kind == QEvent.Type.Close and self.editing:
-                self.finish()  # as Done: a session nobody sees would keep the actions held back
+                self.finish(say=True)  # a session nobody sees would keep the actions held back
             elif kind == QEvent.Type.Hide and self.editing:
                 # Hidden for good, as Done; floating or docking the dock hides and shows it in one go.
                 QTimer.singleShot(0, self._end_if_hidden)

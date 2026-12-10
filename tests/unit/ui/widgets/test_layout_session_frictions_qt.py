@@ -109,7 +109,7 @@ def test_a_retry_that_fails_says_so_again(layout_editor, monkeypatch):
     monkeypatch.setattr(project, "writeEntry", lambda *_args: False)
     _move_first_row_down(editor)
     assert editor.finish() and len(shown) == 1
-    editor._save_message = None  # the message bar closed it when its Retry was clicked
+    # the message bar keeps its item when Retry is clicked (infrastructure/feedback leaves it there)
     assert not editor.retry_clicked()
     assert len(shown) == 2
 
@@ -157,3 +157,54 @@ def test_discard_of_the_chip_greyed_says_why(layout_editor):
         assert menu.toolTipsVisible()
     finally:
         ctrl._feedback = None
+
+
+def test_a_session_ended_by_the_cross_of_the_dock_says_its_changes_are_kept(layout_editor, monkeypatch):
+    """Review: the cross closes the dock before it is hidden, and the Close ended the session without a word."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = _said(monkeypatch, "show_info")
+    assert editor.begin_panel("filtering")
+    _move_first_row_down(editor)
+    dock.close()
+    assert not editor.editing and said == ["Editing of FILTERING ended: its changes are kept."]
+
+
+def test_a_session_ended_by_its_section_turned_off_says_its_changes_are_kept(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = _said(monkeypatch, "show_info")
+    assert editor.begin_panel("filtering")
+    _move_first_row_down(editor)
+    monkeypatch.setattr(editor, "_hidden_hosts", lambda: ["filtering"])
+    editor.sync()
+    assert not editor.editing and said == ["Editing of FILTERING ended: its changes are kept."]
+
+
+def test_a_session_that_could_not_save_does_not_say_its_changes_are_kept(layout_editor, monkeypatch):
+    """Review: "kept" then "could not be saved" one after the other."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = _said(monkeypatch, "show_info")
+    warned = _said(monkeypatch, "show_warning_with_action")
+    assert editor.begin_panel("filtering")
+    monkeypatch.setattr(project, "writeEntry", lambda *_args: False)
+    _move_first_row_down(editor)
+    assert editor.begin_panel("module_m1")
+    assert said == [] and warned == ["The panel layout could not be saved in this project."]
+
+
+def test_a_panel_created_during_a_session_says_the_changes_are_kept(layout_editor, monkeypatch):
+    """Review: creating a panel ends the session of another one, as editing another panel does."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = _said(monkeypatch, "show_info")
+    assert editor.begin_panel("filtering")
+    _move_first_row_down(editor)
+    assert editor.may_edit() and editor.finish(say=True)
+    assert said == ["Editing of FILTERING ended: its changes are kept."]
+
+
+def test_done_clicked_says_nothing_whatever_the_signal_carries(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    said = _said(monkeypatch, "show_info")
+    assert editor.begin_panel("filtering")
+    _move_first_row_down(editor)
+    editor.finish_button.clicked.emit(True)
+    assert not editor.editing and said == []

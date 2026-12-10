@@ -439,7 +439,7 @@ class ModulesController(QObject):
                 # The dialog holds nothing back: a filter may have started, or a session may fail to end,
                 # since it opened. Asked before the panel exists, so that it is never left empty and unedited
                 # behind a message that says to wait; the dialog stays open, with what was typed.
-                if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish()):
+                if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish(say=True)):
                     raise _Refused()
             module_id = self.create(allow_empty=layout_editor is not None, **description)
             if layout_editor is not None:
