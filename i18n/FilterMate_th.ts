@@ -9372,6 +9372,16 @@ What would you like to do?</translation>
         <translation>ประวัติ: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: panel {}</source>
+        <translation>ประวัติ: แผง {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: a panel</source>
+        <translation>ประวัติ: แผงหนึ่ง</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="56"/>
         <source>Steps to undo: {}</source>
         <translation>ขั้นตอนที่เลิกทำได้: {}</translation>

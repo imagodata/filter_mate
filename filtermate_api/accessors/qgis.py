@@ -1274,6 +1274,12 @@ class QGISFilterMateAccessor:
             raise
         if peek is not None:
             action()
+        refresh = self._app_attribute("update_undo_redo_buttons")
+        if callable(refresh):  # H2: the dock shows Undo and Redo as this step left them
+            try:
+                refresh()
+            except Exception:  # noqa: BLE001 - the step is done; the buttons follow at the next refresh
+                logger.debug("Undo / Redo buttons of the dock not refreshed after an API step", exc_info=True)
 
         # If we couldn't reach any layer (no project / layer ids missing),
         # fall back to the entry's own metadata so the API still answers.
