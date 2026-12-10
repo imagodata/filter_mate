@@ -92,6 +92,7 @@ def env(monkeypatch):
     layer = types.SimpleNamespace(id=lambda: "L", subsetString=lambda: "", **{
         name: Signal() for name in ("subsetStringChanged",) + driver.CHANGES + (
             "dataChanged", "updatedFields", "geometryChanged")})
+    layer.fields = lambda: types.SimpleNamespace(lookupField=lambda name: 0, fieldOrigin=lambda index: 1)
     project.layers["L"] = layer
     row = model.make([], "range", "L", "layer", "", field="n", minimum=0, maximum=10)
     adapter.range_reading = Mock(return_value=model.read_range([1, 2, 9], 0, 10))
@@ -178,6 +179,7 @@ def test_replacing_a_layer_with_the_same_id_disconnects_and_discards_its_reading
     old = env.layer
     replacement = types.SimpleNamespace(id=lambda: "L", subsetString=lambda: "", **{
         name: Signal() for name in ("subsetStringChanged",) + env.driver.CHANGES})
+    replacement.fields = env.layer.fields
     env.project.layers["L"] = replacement
     env.project.layersAdded.emit([replacement])
     env.driver.refresh_stats()
@@ -366,6 +368,16 @@ def test_a_notification_during_a_summary_read_forces_a_new_read(env):
     env.driver.refresh_stats()
     env.driver.refresh_stats()
     assert env.adapter.stat_value.call_count == 2
+
+
+@pytest.mark.parametrize("origin, reads", [(1, 1), (3, 1), (2, 2), (4, 2), (0, 2)])
+def test_virtual_and_joined_fields_are_not_cached_as_local_data(env, origin, reads):
+    env.layer.fields = lambda: types.SimpleNamespace(lookupField=lambda name: 0,
+                                                   fieldOrigin=lambda index: types.SimpleNamespace(value=origin))
+    env.driver.add_host(Host("module", summary_rows(env), immediate=False))
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == env.adapter.chart_bars.call_count == reads
 
 
 def test_a_deleted_layer_during_summary_refresh_does_not_read_its_data(env):

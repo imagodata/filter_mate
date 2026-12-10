@@ -297,11 +297,24 @@ class WidgetsDriver(QObject):
             layer_id, subset = layer.id(), layer.subsetString() or ""
         except RuntimeError:
             return None  # a queued refresh may meet a layer whose C++ object has already gone
+        read = agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.chart_bars
+        if not (row["kind"] == STAT and row.get("aggregate") == "count"):
+            try:
+                fields = layer.fields()
+                index = fields.lookupField(row.get("field", ""))
+                origin = fields.fieldOrigin(index) if index >= 0 else None
+                # Provider (1) or edit-buffer (3) fields have the layer's change signals. Joined and virtual
+                # values can change through another layer or expression context without a signal here.
+                stored = origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
+            except (AttributeError, RuntimeError, TypeError, ValueError):
+                stored = False
+            if not stored:
+                return read(row)
         key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
                subset, self._summary_changes.get(layer_id, 0))
         used.add(key)
         if key not in self._summaries:
-            value = (agent_widgets.stat_value(row) if row["kind"] == STAT else agent_widgets.chart_bars(row))
+            value = read(row)
             if value is not None:
                 self._summaries[key] = value
         return deepcopy(self._summaries.get(key))

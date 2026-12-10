@@ -19,7 +19,10 @@ ROOT = Path(os.environ.get("FM_REPO") or Path(__file__).resolve().parents[2])
 sys.path.insert(0, str(WORK))
 sys.dont_write_bytecode = True
 
-from qgis.core import Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorLayer  # noqa: E402
+from qgis.core import (  # noqa: E402
+    Qgis, QgsApplication, QgsExpressionContextUtils, QgsFeature, QgsField, QgsGeometry, QgsPointXY, QgsProject,
+    QgsVectorLayer,
+)
 from qgis.PyQt.QtWidgets import QWidget  # noqa: E402
 
 RESULTS = []
@@ -128,6 +131,18 @@ def main():
         layer.dataChanged.emit()
         driver.refresh_stats()
         check("reload notifications invalidate the readings", counts == {key: value + 1 for key, value in before.items()})
+        field = QgsField(layer.fields().at(0))
+        field.setName("computed")
+        QgsExpressionContextUtils.setProjectVariable(project, "factor", 2)
+        layer.addExpressionField('"n" * @factor', field)
+        virtual = widgets.make([stat, chart], "stat", layer.id(), layer.name(), field="computed", aggregate="sum")
+        first.rows.append(virtual)
+        driver.refresh_stats()
+        check("virtual field is read", first.values[virtual["id"]] == number_text(28))
+        QgsExpressionContextUtils.setProjectVariable(project, "factor", 3)
+        driver.refresh_stats()
+        check("virtual values stay current when the expression context changes",
+              first.values[virtual["id"]] == number_text(42))
         driver.remove_host("first")
         driver.remove_host("second")
         check("the last host releases its cached results", not getattr(driver, "_summaries", {}) and not driver._layers)
