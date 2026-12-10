@@ -171,3 +171,13 @@ def test_a_cross_filter_task_of_the_service_is_told_apart_too(dock_task, monkeyp
     monkeypatch.setattr(service_mod, "get_cross_filter_service", lambda: service)
     assert not operations._background_tasks_running(allow_finishing=True, layer_id="wfs")
     assert operations._background_tasks_running(allow_finishing=True, layer_id="basemap")
+
+
+def test_the_pass_of_a_panel_is_busy_between_its_steps(dock_task, monkeypatch):
+    """No task is listed between two steps of a pass, yet its layers are in its own state (M3)."""
+    assert operations.busy_reason() == ""
+    running = types.SimpleNamespace(pass_running=lambda: True)
+    monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.modules.runner", running)
+    assert operations.busy_reason() == operations.BACKGROUND_BUSY
+    running.pass_running = lambda: False
+    assert operations.busy_reason() == ""

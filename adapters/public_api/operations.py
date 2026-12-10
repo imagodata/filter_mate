@@ -31,6 +31,7 @@ import json
 import logging
 import os
 import shutil
+import sys
 import tempfile
 import zipfile
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -255,6 +256,15 @@ def _background_tasks_running(allow_finishing: bool = False, layer_id: Optional[
                for task in tasks)
 
 
+def _panel_pass_running() -> bool:
+    """Whether the pass of a custom panel is under way (adapters.modules.runner), read once that module is loaded.
+
+    Between two of its steps no task of the pass is listed: the layers are in its own state all the same.
+    """
+    runner = sys.modules.get(__name__.rsplit('.', 2)[0] + '.modules.runner')
+    return bool(runner is not None and runner.pass_running())
+
+
 def busy_reason() -> str:
     """Why an operation cannot start now, "" when it can.
 
@@ -264,6 +274,8 @@ def busy_reason() -> str:
     """
     if _RUNNING:
         return f"FilterMate is already running {_RUNNING[0]}: try again when it ends"
+    if _panel_pass_running():
+        return BACKGROUND_BUSY
     try:
         from ...filtermate_core.filter.server_filter_state import server_filter_pending
     except ImportError:  # loaded outside the plugin package (unit tests)
