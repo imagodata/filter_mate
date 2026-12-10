@@ -33,7 +33,7 @@ after a pass, the agent's panel, what the runner checks of check_modules_workflo
 removed row, a canceled pass, a missing source, an editing target, rows turned off, a project changed during a
 pass), and the height of the editor of a spatial filter on its screen.
 
-Prints one PASS / FAIL / SKIP / INFO line per check; QGIS exits with 1 when one failed.
+Prints one PASS / FAIL / SKIP / XFAIL / INFO line per check; QGIS exits with 1 when one failed.
 """
 import copy
 import faulthandler
@@ -1240,10 +1240,16 @@ def s_plan():
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
-        # The project changed during a pass last: on QGIS 4.5 the engine's worker may crash QGIS there (a race of
-        # its thread with the layers the clear deletes), which would lose the steps after it.
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_agent_panel, s_runner_checks,
-                  s_editor_height, s_project_changed_during_pass]
+                  s_editor_height]
+        # On QGIS 4.5 a project cleared while a filter task runs kills QGIS (SIGSEGV in the engine's worker thread,
+        # which reads the layers the clear deletes), FILTERING's own Filter as well (FM_ONLY=switch-filtering after
+        # the steps above, 2026-12-10): known, not of the panels. FM_SWITCH=1 runs it there anyway, last.
+        if Qgis.QGIS_VERSION_INT < 40000 or os.environ.get('FM_SWITCH'):
+            steps.append(s_project_changed_during_pass)
+        else:
+            print('XFAIL  runner: a project changed during a pass (QGIS 4.5 dies in the engine\'s worker, FILTERING '
+                  'too; FM_SWITCH=1 runs it)', flush=True)
     at = STEPS.index(s_plan) + 1
     STEPS[at:at] = steps
 
