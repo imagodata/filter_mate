@@ -12161,6 +12161,16 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Lisää widget</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="189"/>
+        <source>Complete the widget settings before they can be saved.</source>
+        <translation>Täydennä pienoisohjelman asetukset ennen tallentamista.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/module_editors.py" line="234"/>
+        <source>Incomplete widget settings were not saved.</source>
+        <translation>Keskeneräisiä pienoisohjelman asetuksia ei tallennettu.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Poista widget</translation>

@@ -12161,6 +12161,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Προσθήκη στοιχείου</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="189"/>
+        <source>Complete the widget settings before they can be saved.</source>
+        <translation>Ολοκληρώστε τις ρυθμίσεις του γραφικού στοιχείου πριν τις αποθηκεύσετε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/module_editors.py" line="234"/>
+        <source>Incomplete widget settings were not saved.</source>
+        <translation>Οι ελλιπείς ρυθμίσεις των γραφικών στοιχείων δεν αποθηκεύτηκαν.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Αφαίρεση στοιχείου</translation>

@@ -12161,6 +12161,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>መቆጣጠሪያ ጨምር</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="189"/>
+        <source>Complete the widget settings before they can be saved.</source>
+        <translation>የዊጅቱን ቅንብሮች ከማስቀመጥዎ በፊት ያሟሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/module_editors.py" line="234"/>
+        <source>Incomplete widget settings were not saved.</source>
+        <translation>ያልተሟሉ የዊጅት ቅንብሮች አልተቀመጡም።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>መቆጣጠሪያ አስወግድ</translation>

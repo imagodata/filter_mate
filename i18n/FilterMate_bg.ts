@@ -12161,6 +12161,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Добави уиджет</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="189"/>
+        <source>Complete the widget settings before they can be saved.</source>
+        <translation>Попълнете настройките на уиджета, преди да ги запазите.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/module_editors.py" line="234"/>
+        <source>Incomplete widget settings were not saved.</source>
+        <translation>Непълните настройки на уиджетите не бяха запазени.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Премахни уиджета</translation>
