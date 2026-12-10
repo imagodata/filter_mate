@@ -6217,6 +6217,16 @@ Turn the MCP server on?</source>
         <source>others</source>
         <translation>άλλα</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Κλικ: επιλογή στον χάρτη · Ctrl+κλικ: προσθήκη ή αφαίρεση · Esc: εκκαθάριση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Κλικ ή σύρσιμο: επιλογή στον χάρτη · Esc: εκκαθάριση</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

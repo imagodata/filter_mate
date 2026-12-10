@@ -32,6 +32,7 @@ class ModuleTab(QWidget):
     shown = pyqtSignal()
     widget_command = pyqtSignal(str, str)
     row_dropped = pyqtSignal(object, str, int)
+    picks_changed = pyqtSignal(str)
 
     def __init__(self, module, icons, parent=None):
         super().__init__(parent)
@@ -160,6 +161,11 @@ class ModuleTab(QWidget):
                     if layer is not None:
                         row["layer_id"] = layer.id()
         return rows
+
+    def picks(self):
+        """The transient choices of the chart controls currently built in this panel."""
+        return {key: _copy(view[1].picked) for key, view in self._views.items()
+                if self._rows.get(key, {}).get("kind") == "chart" and getattr(view[1], "picked", None) is not None}
 
     def set_module(self, module):
         self._module = _copy(module)
@@ -442,6 +448,8 @@ class ModuleTab(QWidget):
         column.addWidget(error)
         if kinds.get(row.get("kind")) is not None:
             control.changed.connect(lambda value, key=row_id: self._changed(key, value))
+            if hasattr(control, "picked_changed"):
+                control.picked_changed.connect(lambda _picked, key=row_id: self.picks_changed.emit(key))
             if hasattr(control, "validity_changed"):
                 control.validity_changed.connect(lambda _valid: self.validity_changed.emit())
         button.toggled.connect(lambda on, key=row_id: self._toggled(key, on))

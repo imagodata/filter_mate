@@ -6,6 +6,7 @@ filters: their host chooses whether and when to apply the emitted state.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QRectF, Qt, QTimer, pyqtSignal
@@ -56,10 +57,15 @@ def short_number(value: float) -> str:
 class ChartView(QWidget):
     """Bars drawn by hand: one row per value (categories), or a histogram."""
 
+    picked_changed = pyqtSignal(object)
+
     def __init__(self, mode: str, parent=None) -> None:
         super().__init__(parent)
         self.mode = mode
         self.bars = []
+        self.picked = None
+        self._brush = self._brush_before = None
+        self._brush_moved = False
         self.accent = QColor("#2f6db5")
         self.muted = QColor("#5f5f5f")
         font = self.font()
@@ -67,6 +73,10 @@ class ChartView(QWidget):
             font.setPointSizeF(font.pointSizeF() * 0.85)  # a chart is small print, as the layer name beside it
             self.setFont(font)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.setMouseTracking(True)
+        self.setToolTip(_tr("Click: select on the map · Ctrl+click: add or remove · Esc: clear") if mode == CATEGORIES
+                        else _tr("Click or drag: select on the map · Esc: clear"))
         self._fit()
 
     def row(self) -> int:
@@ -74,8 +84,123 @@ class ChartView(QWidget):
 
     def set_bars(self, bars) -> None:
         self.bars = list(bars or [])
+        self._brush = None  # a redraw may reorder the bins while the mouse is held
         self._fit()
         self.update()
+
+    def set_picked(self, picked) -> None:
+        """Draw a transient choice without emitting or changing the row description."""
+        self.picked = deepcopy(picked) if picked else None
+        self.update()
+
+    def _choose(self, picked):
+        if picked != self.picked:
+            self.set_picked(picked)
+            self.picked_changed.emit(deepcopy(self.picked))
+
+    def bar_rects(self):
+        """The hit areas shared with painting: category rows, or the histogram bars themselves."""
+        if self.mode == CATEGORIES:
+            return [QRectF(0, index * self.row(), self.width(), self.row()) for index in range(len(self.bars))]
+        top = max((bar["count"] for bar in self.bars), default=0) or 1
+        step = self.width() / len(self.bars) if self.bars else 0
+        return [QRectF(index * step + 1, HISTOGRAM_HEIGHT - HISTOGRAM_HEIGHT * bar["count"] / top,
+                       max(1.0, step - 2), HISTOGRAM_HEIGHT * bar["count"] / top)
+                for index, bar in enumerate(self.bars)]
+
+    def bar_at(self, pos):
+        return next((index for index, rect in enumerate(self.bar_rects()) if rect.contains(pos)), None)
+
+    def highlighted(self):
+        """The current bars represented by the choice, matched by value or exact numeric endpoints."""
+        if self.picked is None:
+            return []
+        if self.mode == CATEGORIES:
+            return [index for index, bar in enumerate(self.bars)
+                    if (self.picked.get("others", False) if bar.get("others")
+                        else bar.get("value") in self.picked.get("values", []))]
+        return [index for index, bar in enumerate(self.bars)
+                if bar["low"] >= self.picked["low"] and bar["high"] <= self.picked["high"]]
+
+    def _category_pick(self, index, control):
+        bar = self.bars[index]
+        named = [item.get("value") for item in self.bars if not item.get("others")]
+        old = self.picked
+        if control and old:
+            values, others = list(old.get("values", [])), bool(old.get("others"))
+            frozen = list(old.get("named", named))
+            if bar.get("others"):
+                others = not others
+                if others:
+                    frozen = named
+            elif bar.get("value") in values:
+                values.remove(bar.get("value"))
+            else:
+                values.append(bar.get("value"))
+            picked = dict(values=values, others=others, named=frozen) if values or others else None
+        else:
+            picked = dict(values=[] if bar.get("others") else [bar.get("value")],
+                          others=bool(bar.get("others")), named=named)
+            if old and old.get("values") == picked["values"] and old.get("others") == picked["others"]:
+                picked = None
+        self._choose(picked)
+
+    @staticmethod
+    def _position(event):
+        return event.position() if hasattr(event, "position") else event.pos()
+
+    def _brush_pick(self):
+        first, last = self._brush
+        return dict(low=float(self.bars[first]["low"]), high=float(self.bars[last]["high"]),
+                    last=last == len(self.bars) - 1)
+
+    def _extend_brush(self, pos):
+        index = max(0, min(len(self.bars) - 1, int(pos.x() * len(self.bars) / max(1, self.width()))))
+        first, last = self._brush
+        self._brush_moved = self._brush_moved or index < first or index > last
+        self._brush = (min(first, index), max(last, index))
+
+    def mousePressEvent(self, event):  # noqa: N802 - Qt
+        if event.button() != Qt.MouseButton.LeftButton:
+            return super().mousePressEvent(event)
+        self.setFocus(Qt.FocusReason.MouseFocusReason)
+        if self.bars:
+            index = self.bar_at(self._position(event))
+            if index is None:
+                self._choose(None)
+            elif self.mode == CATEGORIES:
+                self._category_pick(index, bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier))
+            else:
+                self._brush, self._brush_before = (index, index), deepcopy(self.picked)
+                self._brush_moved = False
+                self._choose(self._brush_pick())
+        event.accept()
+
+    def mouseMoveEvent(self, event):  # noqa: N802 - Qt
+        if self._brush is None:
+            return super().mouseMoveEvent(event)
+        self._extend_brush(self._position(event))
+        self._choose(self._brush_pick())
+        event.accept()
+
+    def mouseReleaseEvent(self, event):  # noqa: N802 - Qt
+        if self._brush is None or event.button() != Qt.MouseButton.LeftButton:
+            return super().mouseReleaseEvent(event)
+        self._extend_brush(self._position(event))
+        picked = self._brush_pick()
+        if not self._brush_moved and picked == self._brush_before:
+            picked = None
+        self._brush = self._brush_before = None
+        self._choose(picked)
+        event.accept()
+
+    def keyPressEvent(self, event):  # noqa: N802 - Qt
+        if event.key() == Qt.Key.Key_Escape:
+            self._brush = None
+            self._choose(None)
+            event.accept()
+        else:
+            super().keyPressEvent(event)
 
     def _fit(self) -> None:
         if self.mode == CATEGORIES:
@@ -99,28 +224,42 @@ class ChartView(QWidget):
         top = max(bar["count"] for bar in self.bars) or 1
         width = self.width()
         metrics = self.fontMetrics()
+        rectangles = self.bar_rects()
+        highlighted = set(self.highlighted())
+
+        def color(index, bar):
+            result = QColor(self.accent if self.picked is not None else
+                            self.muted if bar.get("others") else self.accent)
+            if self.picked is not None and index not in highlighted:
+                result.setAlpha(90)
+            return result
+
         if self.mode == CATEGORIES:
             label_width = int(width * 0.38)
             count_width = metrics.horizontalAdvance("0000000")
             room = max(4, width - label_width - count_width - 8)
             line = self.row()
             for row, bar in enumerate(self.bars):
-                y = row * line
+                y = rectangles[row].y()
                 painter.setPen(self.muted if bar.get("others") else self.palette().text().color())
                 text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width - 4)
                 painter.drawText(QRectF(0, y, label_width - 4, line), int(Qt.AlignmentFlag.AlignVCenter), text)
                 length = room * bar["count"] / top
-                color = QColor(self.muted if bar.get("others") else self.accent)
-                painter.fillRect(QRectF(label_width, y + 3, max(1.0, length), line - 6), color)
+                painter.fillRect(QRectF(label_width, y + 3, max(1.0, length), line - 6), color(row, bar))
+                if row in highlighted:
+                    painter.setPen(self.accent)
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.drawRect(rectangles[row].adjusted(0.5, 0.5, -0.5, -0.5))
                 painter.setPen(self.muted)
                 painter.drawText(QRectF(label_width + length + 4, y, count_width, line),
                                  int(Qt.AlignmentFlag.AlignVCenter), number_text(bar["count"]))
         else:
-            step = width / len(self.bars)
             for index, bar in enumerate(self.bars):
-                height = HISTOGRAM_HEIGHT * bar["count"] / top
-                painter.fillRect(QRectF(index * step + 1, HISTOGRAM_HEIGHT - height, max(1.0, step - 2), height),
-                                 self.accent)
+                painter.fillRect(rectangles[index], color(index, bar))
+                if index in highlighted:
+                    painter.setPen(self.accent)
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.drawRect(rectangles[index])
             painter.setPen(self.muted)
             baseline = QRectF(0, HISTOGRAM_HEIGHT + 2, width, metrics.height())
             painter.drawText(baseline, int(Qt.AlignmentFlag.AlignLeft), short_number(self.bars[0]["low"]))
@@ -369,11 +508,18 @@ class StatControl(RowControl):
 class ChartControl(RowControl):
     """Bars supplied by the host, without reading its layer here."""
 
+    picked_changed = pyqtSignal(object)
+
     def __init__(self, widget: Dict[str, Any], parent=None) -> None:
         super().__init__(widget, parent)
         self.chart = ChartView(widget["mode"], self)
         self.chart.setObjectName("widget_agent_chart")
+        self.chart.picked_changed.connect(self.picked_changed.emit)
         self._column().addWidget(self.chart)
+
+    @property
+    def picked(self):
+        return self.chart.picked
 
 
 _BUILDERS: Dict[str, Callable[[Dict[str, Any], Any], QWidget]] = {}

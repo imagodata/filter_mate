@@ -6217,6 +6217,16 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>others</source>
         <translation>muut</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Napsautus: valitse kartalta · Ctrl+napsautus: lisää tai poista · Esc: tyhjennä</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Napsauta tai vedä: valitse kartalta · Esc: tyhjennä</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

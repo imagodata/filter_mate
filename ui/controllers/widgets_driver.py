@@ -39,6 +39,13 @@ class DashboardWidgetsHost:
     def destroyed(self):
         return self._strip.destroyed
 
+    @property
+    def picks_changed(self):
+        return self._strip.picks_changed
+
+    def picks(self):
+        return self._strip.picks()
+
     def host_id(self):
         return "agent"
 
@@ -137,6 +144,12 @@ class WidgetsDriver(QObject):
         self.remove_host(host_id)
         self._hosts[host_id] = host
         connections = self._host_slots[host_id] = []
+        signal = getattr(host, "picks_changed", None)
+        if signal is not None:
+            def slot(row_id):
+                self._picks_changed(host_id, row_id)
+            signal.connect(slot)
+            connections.append((host, "picks_changed", slot))
         if host.immediate():
             for name, slot in (("changed", lambda row: self._change(host_id, row)),
                                ("remove_requested", lambda row_id: self._remove_widget(host_id, row_id))):
@@ -150,6 +163,28 @@ class WidgetsDriver(QObject):
             signal.connect(host_destroyed)
             connections.append((host, "destroyed", host_destroyed))
         self.refresh(host_id)
+
+    def _picks_changed(self, host_id, row_id):
+        """Cross one host's live chart choices on the clicked source and write only its QGIS selection."""
+        if self._closed:
+            return
+        host = self._hosts.get(host_id)
+        if host is None:
+            return
+        rows = self._rows(host)
+        row = next((row for row in rows if row.get("id") == row_id and row.get("kind") == CHART), None)
+        if row is None:
+            return
+        from ...adapters.modules import chart_selection
+        from ...core.modules.chart_picks import selection_expression
+        try:
+            picks = host.picks()
+            charts = [(other["field"], picks.get(other["id"])) for other in rows
+                      if other.get("kind") == CHART and other.get("layer_id") == row.get("layer_id")]
+            expression = selection_expression(charts, chart_selection.quote_field, chart_selection.quote_value)
+            chart_selection.select(agent_widgets.widget_layer(row), expression)
+        except (RuntimeError, AttributeError, TypeError, ValueError):
+            logger.debug("Chart choices could not be selected", exc_info=True)
 
     def remove_host(self, host_id, host=None):
         if host is not None and self._hosts.get(host_id) is not host:

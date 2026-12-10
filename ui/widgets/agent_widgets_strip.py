@@ -5,6 +5,7 @@ Widgets only: each one says what the user changed, the controller filters the la
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any, Dict, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer, pyqtSignal
@@ -48,6 +49,7 @@ class WidgetCard(QFrame):
 
     changed = pyqtSignal(object)
     remove_requested = pyqtSignal(str)
+    picks_changed = pyqtSignal(str)
 
     def __init__(self, widget: Dict[str, Any], parent=None) -> None:
         super().__init__(parent)
@@ -55,6 +57,8 @@ class WidgetCard(QFrame):
         self.control = row_controls.build(widget, self)
         self.widget = self.control.widget
         self.control.changed.connect(self.changed)
+        if hasattr(self.control, "picked_changed"):
+            self.control.picked_changed.connect(lambda _picked: self.picks_changed.emit(self.widget["id"]))
         # Keep the card interface used by the dashboard, controller and existing Qt checks.
         for name in ("low", "high", "values", "chart", "histogram", "note", "value"):
             setattr(self, name, getattr(self.control, name))
@@ -119,6 +123,7 @@ class WidgetsStrip(QFrame):
 
     changed = pyqtSignal(object)
     remove_requested = pyqtSignal(str)
+    picks_changed = pyqtSignal(str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -175,12 +180,18 @@ class WidgetsStrip(QFrame):
                 card.set_bars(before.bars)  # until they are read again (the stat timer): no card without its bars
             card.changed.connect(self.changed)
             card.remove_requested.connect(self.remove_requested)
+            card.picks_changed.connect(self.picks_changed.emit)
             self._column.insertWidget(self._column.count() - 1, card)
             self.cards[widget["id"]] = card
         self._shape = shape
         self.setVisible(bool(widgets))
         self._fit_timer.start()
         self.refresh_look()
+
+    def picks(self):
+        """Read choices from the live controls; a rebuilt card has no retained choice."""
+        return {key: deepcopy(card.control.picked) for key, card in self.cards.items()
+                if card.widget.get("kind") == CHART and getattr(card.control, "picked", None) is not None}
 
     def _fit(self) -> None:
         """As high as the cards, up to STRIP_MAX_HEIGHT, then they scroll.

@@ -6217,6 +6217,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>others</source>
         <translation>기타</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>클릭: 지도에서 선택 · Ctrl+클릭: 추가 또는 제거 · Esc: 지우기</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>클릭 또는 드래그: 지도에서 선택 · Esc: 지우기</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
