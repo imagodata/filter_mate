@@ -15,12 +15,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
     from modules import kinds as widget_kinds
     from modules import model as module_model
-    from modules.widget_types import CHART_FORMATS, SUMMARY_SCOPES
+    from modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
     from modules.cross import PREDICATES
 else:
     from ..modules import kinds as widget_kinds
     from ..modules import model as module_model
-    from ..modules.widget_types import CHART_FORMATS, SUMMARY_SCOPES
+    from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .skills import Approved, names as skill_names, skill_list
@@ -414,9 +414,8 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Save one vector-layer widget. Range and values filter. Charts and stats follow selection "
-                     "by default. Set module for a custom panel, where cross filters targets on Filter. "
-                     "Undone with the turn. Returns widget and widgets or module."),
+        description=("Save one vector-layer widget. Set module for a custom panel. "
+                     "Range and values filter, cross filters targets on Filter. Returns widget and widgets or module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
@@ -437,6 +436,8 @@ CHAT_ONLY = (
                          "description": "In its panel, 0 the top; default last"},
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
             "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram and non-count stats"},
+            "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS value for chart or stat"},
+            "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS chart label"},
             "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "Chart format"},
             "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "Chart or stat data scope"},
             "aggregate": {"type": "string", "enum": ["count", "sum", "mean", "min", "max"], "default": "count",

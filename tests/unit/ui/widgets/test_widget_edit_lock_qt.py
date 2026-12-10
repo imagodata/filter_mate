@@ -244,9 +244,9 @@ def test_the_editor_of_a_spatial_filter_asks_its_settings_in_order(spatial_form)
 def test_changing_the_source_empties_the_choice_and_drops_it_from_the_targets(spatial_form):
     editor = spatial_form()
     editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
-    assert editor.display.currentText() == '"label"'  # what EXPLORING keeps for Zones, by the mode
+    assert editor.display.asExpression() == '"label"'  # what EXPLORING keeps for Zones, by the mode
     editor.mode.setCurrentIndex(editor.mode.findData("single_selection"))
-    editor.display.setEditText('"depth" * 2')
+    editor.display.setField('"depth" * 2')
     check(editor, "Numbers")
     check(editor, "Bare")
     editor.layer.setCurrentIndex(editor.layer.findData("Numbers"))
@@ -254,7 +254,7 @@ def test_changing_the_source_empties_the_choice_and_drops_it_from_the_targets(sp
     assert description["expression"] == '"count"'  # the single selection of EXPLORING, the mode being single
     assert description["targets"] == ["Bare"] and description["layer"] == "Numbers"
     editor.mode.setCurrentIndex(editor.mode.findData("custom_selection"))
-    editor.display.setEditText('"count" > 3')
+    editor.display.setField('"count" > 3')
     editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
     assert editor.description()["expression"] == ""  # a custom choice is its expression: emptied
     assert "Zones" not in editor.description()["targets"]
@@ -267,7 +267,7 @@ def test_description_round_trips_through_create_row(spatial_form):
     editor.title.setText("Zones")
     editor.show_title.setChecked(True)
     editor.mode.setCurrentIndex(editor.mode.findData("single_selection"))
-    editor.display.setEditText("label")
+    editor.display.setField("label")
     check(editor, "Numbers", centroid=True)
     check(editor, "Bare")
     editor.predicates.item(1).setCheckState(QtCore.Qt.CheckState.Checked)
@@ -276,7 +276,7 @@ def test_description_round_trips_through_create_row(spatial_form):
     editor.buffer.setValue(-12.5)
     editor.buffer_type.setCurrentIndex(editor.buffer_type.findData("Square"))
     editor.segments.setValue(9)
-    editor.buffer_expression.setText('"depth" * 2')
+    editor.buffer_expression.setField('"depth" * 2')
     editor.centroids.setChecked(True)
     editor.simplify.setValue(0.25)
     editor.filter_source.setChecked(False)

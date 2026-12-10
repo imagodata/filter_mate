@@ -6292,6 +6292,21 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>A hisztogramhoz numerikus mező szükséges.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>A vezérlő kifejezése túl hosszú.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>A vezérlő kifejezése érvénytelen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>A vezérlőhöz numerikus mező vagy kifejezés szükséges.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Összesítés</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Diagramfelirat</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

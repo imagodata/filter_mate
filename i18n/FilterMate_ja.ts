@@ -6292,6 +6292,21 @@ MCP サーバーをオンにしますか?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>ヒストグラムには数値フィールドが必要です。</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>ウィジェットの式が長すぎます。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>ウィジェットの式が無効です。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>このウィジェットには数値フィールドまたは数値式が必要です。</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>集計</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>グラフのラベル</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

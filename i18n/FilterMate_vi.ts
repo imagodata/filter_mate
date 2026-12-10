@@ -6292,6 +6292,21 @@ Bật máy chủ MCP?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Biểu đồ tần suất cần một trường số.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Biểu thức của tiện ích quá dài.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Biểu thức của tiện ích không hợp lệ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Tiện ích này cần trường hoặc biểu thức số.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Tổng hợp</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Nhãn biểu đồ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

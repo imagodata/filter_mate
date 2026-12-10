@@ -26,7 +26,9 @@ write code (run_pyqgis) to make a window or a panel: widgets are the interface t
      next to it when the user follows one;
    - a chart of the field that matters most. Set shape to bars, columns or pie for the eight most frequent
      values plus others, or histogram for ten numeric bins. Use scope selection to follow QGIS selection,
-     extent to follow the map extent, or layer for the whole filtered layer. The same scopes apply to stats;
+     extent to follow the map extent, or layer for the whole filtered layer. The same scopes apply to stats.
+     Use data_expression for QGIS values instead of a field and label_expression for the display label.
+     A histogram still uses numeric class boundaries when its labels come from another field;
    - a range on the key numeric field (two bounds over a histogram of that field: dragging its handles
      or typing a bound filters the layer, the bars outside the bounds stay to widen it again);
    - values on a field with few values (50 at most; unticking filters the layer).

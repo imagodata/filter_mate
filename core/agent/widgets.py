@@ -24,6 +24,7 @@ import bisect
 import json
 import math
 from array import array
+from collections import Counter
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 if __package__ == "agent":  # the offline benches load agent alone, without core/__init__ and QGIS
@@ -91,7 +92,7 @@ def new_id(widgets: Sequence[Dict[str, Any]]) -> str:
 def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name: str, title: str = "",
          field: str = "", aggregate: str = "", minimum: Any = None, maximum: Any = None, integer: bool = False,
          values: Optional[Iterable[Any]] = None, numeric: bool = False, shape: str = "",
-         scope: str = "") -> Dict[str, Any]:
+         scope: str = "", data_expression: str = "", label_expression: str = "") -> Dict[str, Any]:
     """A new widget, checked; the caller read ``minimum``/``maximum`` or ``values`` from the layer.
 
     Raises:
@@ -108,7 +109,8 @@ def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name
     entry = {"id": new_id(widgets), "kind": kind, "layer_id": layer_id, "layer_name": layer_name,
              "title": (title or "").strip()[:MAX_TITLE], "field": field}
     entry = descriptor.make(entry, aggregate=aggregate, minimum=minimum, maximum=maximum,
-                            integer=integer, values=values, numeric=numeric, shape=shape, scope=scope)
+                            integer=integer, values=values, numeric=numeric, shape=shape, scope=scope,
+                            data_expression=data_expression, label_expression=label_expression)
     cleaned = _clean(entry)
     if cleaned is None:  # make and _clean say the same thing; a difference is a bug here, not a model mistake
         raise WidgetError("This widget could not be made.")
@@ -378,6 +380,30 @@ def histogram_bars(values: Iterable[Any], bins: int = HISTOGRAM_BINS) -> List[Di
     for number in numbers:
         counts[min(bisect.bisect_right(edges, number) - 1, bins - 1)] += 1
     return [{"low": edges[index], "high": edges[index + 1], "count": count} for index, count in enumerate(counts)]
+
+
+def label_bars(bars, records, mode):
+    """Choose one display label per category or bin. Values and edges still drive selection."""
+    if not bars:
+        return bars
+    labels = [Counter() for _bar in bars]
+    if mode == CATEGORIES:
+        positions = {bar["value"]: i for i, bar in enumerate(bars) if not bar.get("others")}
+        for value, label in records:
+            i = positions.get(value)
+            if i is not None and label is not None and str(label).strip():
+                labels[i][str(label)] += 1
+    else:
+        lows = [bar["low"] for bar in bars]
+        for value, label in records:
+            number = _number(value)
+            if number is not None and label is not None and str(label).strip():
+                i = bisect.bisect_right(lows, number) - 1
+                labels[i][str(label)] += 1
+    for bar, counts in zip(bars, labels):
+        if counts:
+            bar["label"] = min(counts, key=lambda text: (-counts[text], text))
+    return bars
 
 
 def range_edges(minimum: float, maximum: float, bins: int = RANGE_BINS) -> List[float]:

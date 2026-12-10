@@ -1,5 +1,6 @@
 """Nonmodal editors for the same project descriptions used by the agent."""
-from qgis.core import QgsProject, QgsVectorLayer
+from qgis.core import QgsFieldProxyModel, QgsProject, QgsVectorLayer
+from qgis.gui import QgsFieldExpressionWidget
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QLineEdit,
@@ -11,7 +12,7 @@ from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
-from ...core.modules.widget_types import HISTOGRAM, SELECTION, chart_format
+from ...core.modules.widget_types import HISTOGRAM, MAX_WIDGET_EXPRESSION, SELECTION, chart_format
 from ...adapters.modules import store
 from ..widgets.checkable_menu import CheckableMenu
 from ..widgets.row_controls import chart_formats, summary_scopes
@@ -186,7 +187,7 @@ class ModuleEditor(_Editor):
 class WidgetEditor(_Editor):
     validity_changed = pyqtSignal(bool)
 
-    def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None):
+    def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None, fixed_source=False):
         """Args:
             row: The widget to edit, None for a new one.
             parent: The parent widget.
@@ -221,7 +222,11 @@ class WidgetEditor(_Editor):
             self.layer.addItem(layer.name(), layer.id())
         self.title = QLineEdit(self._row.get("title", ""), self)
         self.title.setMaxLength(model.MAX_ROW_TITLE)
-        self.field = QComboBox(self)
+        self.field = QgsFieldExpressionWidget(self)
+        self.field.setObjectName("widget_module_field_expression")
+        self.label_expression = QgsFieldExpressionWidget(self)
+        self.label_expression.setObjectName("widget_module_chart_label_expression")
+        self.label_expression.setAllowEmptyFieldName(True)
         self.aggregate = QComboBox(self)
         for value, text in (("count", "Count"), ("sum", "Sum"), ("mean", "Mean"), ("min", "Minimum"), ("max", "Maximum")):
             self.aggregate.addItem(_tr(text), value)
@@ -238,6 +243,7 @@ class WidgetEditor(_Editor):
         _select(self.summary_scope, self._row.get("scope", SELECTION))
         for label, control in ((_tr("Layer"), self.layer), (_tr("Field"), self.field), (_tr("Widget"), self.kind),
                                (_tr("Aggregate"), self.aggregate), (_word("AgentWidgets", "Chart format"), self.chart_format),
+                               (_tr("Chart label"), self.label_expression),
                                (_word("AgentWidgets", "Data scope"), self.summary_scope), (_tr("Title"), self.title)):
             self.form.addRow(label, control)
             control.setAccessibleName(label)
@@ -246,6 +252,10 @@ class WidgetEditor(_Editor):
         self.show_title.setObjectName("checkBox_module_show_title")
         self.show_title.setChecked(bool(self._row.get("show_title", bool(row))))
         self.form.addRow("", self.show_title)
+        if fixed_source:
+            self._visible(self.layer, False)
+            self._visible(self.kind, False)
+            self.show_title.hide()
         self.spatial = QWidget(self)
         spatial_form = self.spatial_form = QFormLayout(self.spatial)
         spatial_form.setContentsMargins(0, 0, 0, 0)
@@ -262,14 +272,9 @@ class WidgetEditor(_Editor):
             self.mode.addItem(_word("FilterMateDockWidgetBase", word), value)
         _select(self.mode, self._row.get("mode", MULTIPLE))
         ask(_tr("Choice of features"), self.mode)
-        self.display = QComboBox(self.spatial)
+        self.display = QgsFieldExpressionWidget(self.spatial)
         self.display.setObjectName("comboBox_module_display_expression")
-        self.display.setEditable(True)
-        self.display.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self.display.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.display.setMinimumContentsLength(12)
-        self.display.lineEdit().setMaxLength(MAX_EXPRESSION)
-        self.display.setEditText(self._row.get("expression", ""))
+        self.display.setAllowEmptyFieldName(True)
         self._display_label = QLabel(self.spatial)  # its words follow the mode (``_mode_words``)
         spatial_form.addRow(self._display_label, self.display)
         self.targets = QTreeWidget(self.spatial)
@@ -310,8 +315,10 @@ class WidgetEditor(_Editor):
         self.segments.setRange(1, MAX_SEGMENTS)
         self.segments.setValue(settings["buffer_segments"])
         spatial_form.addRow(_tr("Buffer segments"), self.segments)
-        self.buffer_expression = QLineEdit(settings["buffer_value_expression"], self.spatial)
-        self.buffer_expression.setMaxLength(MAX_EXPRESSION)
+        self.buffer_expression = QgsFieldExpressionWidget(self.spatial)
+        self.buffer_expression.setAllowEmptyFieldName(True)
+        self.buffer_expression.setFilters(QgsFieldProxyModel.Numeric)
+        self._initial_buffer_expression = settings["buffer_value_expression"]
         spatial_form.addRow(_tr("Buffer distance expression"), self.buffer_expression)
         self.centroids = QCheckBox(_tr("Use the centroids of the source features"), self.spatial)
         self.centroids.setChecked(settings["use_centroids_source_layer"])
@@ -342,12 +349,14 @@ class WidgetEditor(_Editor):
         self.chart_format.currentIndexChanged.connect(self._validate)
         self.layer.currentIndexChanged.connect(self._source_picked)
         self.mode.currentIndexChanged.connect(self._mode_picked)
-        self.field.currentIndexChanged.connect(self._field_changed)
+        self.field.fieldChanged[str, bool].connect(self._field_changed)
+        for picker in (self.label_expression, self.display, self.buffer_expression):
+            picker.fieldChanged[str, bool].connect(self._validate)
         self.targets.itemChanged.connect(self._validate)
         self.predicates.itemChanged.connect(self._validate)
         self._targets_menu = CheckableMenu(self.targets, self._validate, columns=(0, 1))
         self._predicates_menu = CheckableMenu(self.predicates, self._validate)
-        for control in (self.kind, self.layer, self.field, self.aggregate, self.display, self.chart_format, self.summary_scope):
+        for control in (self.kind, self.layer, self.aggregate, self.chart_format, self.summary_scope):
             control.setMinimumWidth(0)
             control.setMinimumContentsLength(12)
             control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -383,7 +392,7 @@ class WidgetEditor(_Editor):
         label = _tr("Selection expression") if custom else _tr("Display field or expression")
         self._display_label.setText(label)
         self.display.setAccessibleName(label)
-        self.display.lineEdit().setPlaceholderText(label)
+        self.display.setExpressionDialogTitle(label)
 
     def _fit_lists(self):
         """The heights of the lists of a spatial widget, from their rows as styled.
@@ -460,8 +469,8 @@ class WidgetEditor(_Editor):
         Only while no widget was chosen, by the user or by what opened the editor: a choice is kept.
         """
         layer = self._layers.get(self.layer.currentData())
-        name = self.field.currentData()
-        if self._kind_chosen or layer is None or not name:
+        name, is_expression, _valid = self.field.currentField()
+        if self._kind_chosen or layer is None or not name or is_expression:
             return
         field = next((item for item in layer.fields() if item.name() == name), None)
         wanted = "range" if field is not None and field.isNumeric() else "values"
@@ -480,8 +489,8 @@ class WidgetEditor(_Editor):
         if not self._proposing:
             self._kind_chosen = True  # by the user: the fields follow the widget from now on
         self._kind_changed()
-        if self.kind.currentData() == "spatial" and not self.display.currentText().strip():
-            self.display.setEditText(self._exploring_expression())
+        if self.kind.currentData() == "spatial" and not self.display.asExpression().strip():
+            self.display.setField(self._exploring_expression())
 
     def _mode_picked(self, *_args):
         self._mode_words()
@@ -505,6 +514,7 @@ class WidgetEditor(_Editor):
         kind = self.kind.currentData()
         self._visible(self.aggregate, kind == "stat")
         self._visible(self.chart_format, kind == "chart")
+        self._visible(self.label_expression, kind == "chart")
         self._visible(self.summary_scope, kind in ("stat", "chart"))
         self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "spatial")
@@ -513,17 +523,21 @@ class WidgetEditor(_Editor):
         if kind == "spatial" and self.isVisible():
             self._fit_lists()  # picked in a dialog laid out for a field: it grows to show the target layers
         layer = self._layers.get(self.layer.currentData())
-        previous = self.field.currentData() or self._row.get("field")
+        previous, is_expression, _valid = self.field.currentField()
+        if not previous:
+            previous = self._row.get("data_expression") or self._row.get("field", "")
+            is_expression = bool(self._row.get("data_expression"))
+        numeric = self._kind_chosen and (
+            kind == "range" or (kind == "stat" and self.aggregate.currentData() != "count")
+            or (kind == "chart" and self.chart_format.currentData() == HISTOGRAM))
         self.field.blockSignals(True)
-        self.field.clear()
-        if layer is not None:
-            # Every field while the widget follows the field; those the widget can read once it is chosen.
-            numeric = self._kind_chosen and (
-                kind == "range" or (kind == "stat" and self.aggregate.currentData() != "count"))
-            for field in layer.fields():
-                if not numeric or field.isNumeric():
-                    self.field.addItem(field.name(), field.name())
-        _select(self.field, previous)
+        self.field.setFilters(QgsFieldProxyModel.Numeric if numeric else QgsFieldProxyModel.AllTypes)
+        self.field.setLayer(layer)
+        available = [field.name() for field in layer.fields() if not numeric or field.isNumeric()] if layer else []
+        if previous not in available and not (previous and is_expression and kind in ("chart", "stat")):
+            previous = available[0] if available else ""
+        self.field.setField(previous)
+        self.field.setEnabled(layer is not None)
         self.field.blockSignals(False)
         if not self._proposing:
             self._propose_kind()  # the first field of a layer is selected without a signal
@@ -537,21 +551,19 @@ class WidgetEditor(_Editor):
         """
         self._layer_changed()
         if not self._loading and self.kind.currentData() == "spatial":
-            self.display.setEditText(self._exploring_expression())
+            self.display.setField(self._exploring_expression())
 
     def _layer_changed(self):
-        expression = self.display.currentText()
-        self.display.blockSignals(True)
-        self.display.clear()
         layer = self._layers.get(self.layer.currentData())
-        if layer is not None:
-            for field in layer.fields():
-                # The editable text is an expression, including for fields with spaces or quotes.
-                self.display.addItem('"' + field.name().replace('"', '""') + '"')
-        self.display.setCurrentIndex(-1)
-        self.display.setEditText(expression)
-        self.display.setEnabled(layer is not None)
-        self.display.blockSignals(False)
+        for picker, saved in ((self.display, self._row.get("expression", "")),
+                              (self.buffer_expression, self._initial_buffer_expression),
+                              (self.label_expression, self._row.get("label_expression", ""))):
+            expression = saved if self._loading else picker.asExpression()
+            picker.blockSignals(True)
+            picker.setLayer(layer)
+            picker.setField(expression)
+            picker.setEnabled(layer is not None)
+            picker.blockSignals(False)
         held = {self.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole):
                 (self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked,
                  self.targets.topLevelItem(n).checkState(1) == Qt.CheckState.Checked)
@@ -587,10 +599,6 @@ class WidgetEditor(_Editor):
     def _validate(self, *_args):
         kind = self.kind.currentData()
         valid = bool(self.layer.currentData())
-        if kind == "chart" and self.chart_format.currentData() == HISTOGRAM:
-            layer = self._layers.get(self.layer.currentData())
-            valid = valid and layer is not None and any(
-                field.name() == self.field.currentData() and field.isNumeric() for field in layer.fields())
         refusal = self._refusal() if kind == "spatial" else ""
         if refusal or self._refusal_shown:  # the error of a save that failed is not ours to clear
             self.show_error(refusal)
@@ -600,11 +608,26 @@ class WidgetEditor(_Editor):
             valid = valid and not refusal and any(
                 self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked
                 for n in range(self.targets.topLevelItemCount()))
+            valid = valid and all(self._valid_optional_expression(picker, MAX_EXPRESSION)
+                                  for picker in (self.display, self.buffer_expression))
         elif kind != "stat" or self.aggregate.currentData() != "count":
-            valid = valid and bool(self.field.currentData())
+            text, is_expression, field_valid = self.field.currentField()
+            valid = valid and field_valid and bool(text.strip())
+            if is_expression:
+                valid = valid and kind in ("stat", "chart") and len(text) <= MAX_WIDGET_EXPRESSION
+            elif kind in ("range", "stat") or kind == "chart" and self.chart_format.currentData() == HISTOGRAM:
+                layer = self._layers.get(self.layer.currentData())
+                valid = valid and any(field.name() == text and field.isNumeric() for field in layer.fields())
+        if kind == "chart":
+            valid = valid and self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION)
         self._valid = bool(valid)
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(self._valid)
         self.validity_changed.emit(self._valid)
+
+    @staticmethod
+    def _valid_optional_expression(picker, maximum):
+        text, _is_expression, valid = picker.currentField()
+        return not text.strip() or valid and len(picker.asExpression()) <= maximum
 
     def _refusal(self):
         """Why the source cannot be the one of a spatial filter, "" when it can: a web service lists no features."""
@@ -621,18 +644,23 @@ class WidgetEditor(_Editor):
         result = dict(kind=kind, layer=self.layer.currentData(), title=self.title.text().strip(),
                       show_title=self.show_title.isChecked())
         if kind != "spatial":
-            result["field"] = "" if kind == "stat" and self.aggregate.currentData() == "count" else self.field.currentData()
+            text, is_expression, _valid = self.field.currentField()
+            uses_field = kind != "stat" or self.aggregate.currentData() != "count"
+            result["field"] = text if uses_field and not is_expression else ""
+            if uses_field and is_expression and text.strip():
+                result["data_expression"] = text.strip()
         if kind == "stat":
             result["aggregate"] = self.aggregate.currentData()
         if kind in ("stat", "chart"):
             result["scope"] = self.summary_scope.currentData()
         if kind == "chart":
             result["shape"] = self.chart_format.currentData()
+            result["label_expression"] = self.label_expression.asExpression().strip()
         if kind == "spatial":
             checked = [self.targets.topLevelItem(n) for n in range(self.targets.topLevelItemCount())
                        if self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked]
             result.update(
-                mode=self.mode.currentData(), expression=self.display.currentText().strip(),
+                mode=self.mode.currentData(), expression=self.display.asExpression().strip(),
                 targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked],
                 centroid_targets=[t.data(0, Qt.ItemDataRole.UserRole) for t in checked
                                   if t.checkState(1) == Qt.CheckState.Checked],
@@ -643,7 +671,7 @@ class WidgetEditor(_Editor):
                     source_layer_combine_operator=self.source_operator.currentData(),
                     other_layers_combine_operator=self.other_operator.currentData(),
                     buffer_value=self.buffer.value(), buffer_type=self.buffer_type.currentData(),
-                    buffer_segments=self.segments.value(), buffer_value_expression=self.buffer_expression.text(),
+                    buffer_segments=self.segments.value(), buffer_value_expression=self.buffer_expression.asExpression().strip(),
                     use_centroids_source_layer=self.centroids.isChecked(), simplify_tolerance=self.simplify.value()),
                 filter_source=self.filter_source.isChecked())
         return result

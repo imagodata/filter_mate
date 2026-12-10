@@ -6,7 +6,7 @@ from ...core.modules import kinds, model
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
-from ..agent.agent_widgets import _plain, quote_field, quote_value
+from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions
 from .store import layer_of
 
 try:
@@ -123,18 +123,18 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
                for row in tab["rows"]):
             raise WidgetError(f"A row of this panel already filters {field!r} of this layer.")
     if kind in ("range", "stat") and (kind == "range" or args.get("aggregate") not in (None, "", "count")):
-        if definition is None or not definition.isNumeric():
+        if not (definition is not None and definition.isNumeric() or kind == "stat" and args.get("data_expression")):
             raise WidgetError("This row needs a numeric field.")
     options = dict(args)
+    if kind in ("chart", "stat"):
+        options.update(summary_expressions(target, args.get("data_expression", ""), args.get("label_expression", "")))
     if kind == "range":
         low, high = _plain(target.minimumValue(index)), _plain(target.maximumValue(index))
         options.update(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))
     elif kind == "values":
         options["values"] = [_plain(value) for value in target.uniqueValues(index, 51)]
     elif kind == "chart":
-        if definition is None:
-            raise WidgetError("A chart needs a field.")
-        options["numeric"] = definition.isNumeric()
+        options["numeric"] = definition is not None and definition.isNumeric()
     elif kind == "cross":
         from ..qgis.source_capability_probe import stable_key_for_layer
         key = stable_key_for_layer(target)

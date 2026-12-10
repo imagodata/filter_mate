@@ -24,7 +24,8 @@ def select(layer, expression: str, *, extent=None) -> bool:
         if classify_layer(layer).is_remote_service:
             logger.debug("Chart selection refused on a web service")
             return False
-        if QgsExpression(expression).hasParserError():
+        parsed = QgsExpression(expression)
+        if parsed.hasParserError():
             logger.debug("Chart selection expression could not be parsed")
             return False
         behavior = getattr(Qgis, "SelectBehavior", None)
@@ -36,7 +37,11 @@ def select(layer, expression: str, *, extent=None) -> bool:
             from qgis.core import QgsFeatureRequest
             from ..public_api.introspection import MAX_STAT_FEATURES
             request = QgsFeatureRequest().setFilterExpression(expression).setFilterRect(extent)
-            request.setFlags(QgsFeatureRequest.Flag.NoGeometry | QgsFeatureRequest.Flag.ExactIntersect)
+            flags = QgsFeatureRequest.Flag.ExactIntersect
+            if not parsed.needsGeometry():
+                flags |= QgsFeatureRequest.Flag.NoGeometry
+            request.setFlags(flags)
+            request.setExpressionContext(layer.createExpressionContext())
             request.setNoAttributes()
             request.setLimit(MAX_STAT_FEATURES + 1)
             ids = [feature.id() for feature in layer.getFeatures(request)]

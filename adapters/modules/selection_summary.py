@@ -20,7 +20,7 @@ def read(row: dict, bars=None) -> Optional[dict]:
             return dict(value=None, counts=None, limited=True)
         if row["kind"] == "stat":
             return dict(value=agent_widgets.stat_value(row, selected_only=True), counts=None, limited=False)
-        if bars is None or layer.fields().lookupField(row.get("field", "")) < 0:
+        if bars is None or (not row.get("data_expression") and layer.fields().lookupField(row.get("field", "")) < 0):
             return None
         values = agent_widgets._field_values(row, selected_only=True)
         if values is None:

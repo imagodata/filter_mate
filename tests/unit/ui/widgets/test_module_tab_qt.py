@@ -44,10 +44,55 @@ tab_module, controller_module, model, kinds, registry = _load()
 _APP = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
+class _FieldPicker(QtWidgets.QComboBox):
+    """The native picker's field/expression API for tests that replace QGIS with fake layers."""
+
+    fieldChanged = QtCore.pyqtSignal(str, bool)
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setEditable(True)
+        self._numeric = False
+        self.editTextChanged.connect(lambda text: self.fieldChanged.emit(text, bool(text)))
+
+    def setFilters(self, flags):
+        self._numeric = flags == 1
+
+    def setLayer(self, layer):
+        self.clear()
+        if layer is not None:
+            for field in layer.fields():
+                if not self._numeric or field.isNumeric():
+                    self.addItem(field.name(), field.name())
+
+    def setField(self, value):
+        candidate = value[1:-1].replace('""', '"') if value.startswith('"') and value.endswith('"') else value
+        index = self.findData(candidate)
+        self.setCurrentIndex(index)
+        if index < 0:
+            self.setEditText(value)
+
+    def currentField(self):
+        text = self.currentText()
+        return text, self.findData(text) == -1, bool(text)
+
+    def asExpression(self):
+        text, is_expression, _valid = self.currentField()
+        return text if is_expression else '"' + text.replace('"', '""') + '"'
+
+    def setAllowEmptyFieldName(self, _allow):
+        pass
+
+    def setExpressionDialogTitle(self, _title):
+        pass
+
+
 @pytest.fixture(autouse=True)
 def real_qt(monkeypatch):
     for name, value in (("QtCore", QtCore), ("QtGui", QtGui), ("QtWidgets", QtWidgets)):
         monkeypatch.setitem(sys.modules, "qgis.PyQt." + name, value)
+    monkeypatch.setattr(sys.modules["qgis.gui"], "QgsFieldExpressionWidget", _FieldPicker)
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsFieldProxyModel", types.SimpleNamespace(Numeric=1, AllTypes=2))
     yield
     _APP.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     _APP.processEvents()
@@ -1938,8 +1983,7 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     editor.field.setCurrentIndex(editor.field.findData("depth"))
     assert editor.kind.currentData() == "values"
     editor.kind.setCurrentIndex(editor.kind.findData("spatial"))
-    assert [editor.display.itemText(n) for n in range(editor.display.count())] == ['"label"', '"depth"']
-    editor.display.setCurrentIndex(0)
+    editor.display.setField("label")
     assert editor.description()["expression"] == '"label"'
     target = next(editor.targets.topLevelItem(n) for n in range(editor.targets.topLevelItemCount())
                   if editor.targets.topLevelItem(n).data(0, QtCore.Qt.ItemDataRole.UserRole) == "Cables")
@@ -1947,7 +1991,7 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     target.setCheckState(1, QtCore.Qt.CheckState.Checked)
     editor.layer.setCurrentIndex(editor.layer.findData("Chambers"))
     assert editor.description()["expression"] == ""  # a new source empties the choice: its expression is no more
-    editor.display.setEditText('"label" || \' / \' || "depth"')
+    editor.display.setField('"label" || \' / \' || "depth"')
     description = editor.description()
     assert description["targets"] == description["centroid_targets"] == ["Cables"]
     assert description["settings"]["geometric_predicates"] == ["Intersect"]

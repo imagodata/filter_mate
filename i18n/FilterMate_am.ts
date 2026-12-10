@@ -6292,6 +6292,21 @@ Turn the MCP server on?</source>
         <source>A histogram needs a numeric field.</source>
         <translation>ሂስቶግራም የቁጥር መስክ ያስፈልገዋል።</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>የመግብሩ አገላለጽ በጣም ረጅም ነው።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>የመግብሩ አገላለጽ ልክ አይደለም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>ይህ መግብር የቁጥር መስክ ወይም አገላለጽ ይፈልጋል።</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>ድምር</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>የገበታ መለያ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

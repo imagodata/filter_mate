@@ -9786,7 +9786,7 @@ def s_modules_manual():
     fields = controller._editors[-1]
     fields.layer.setCurrentIndex(fields.layer.findData(source.id()))
     fields.kind.setCurrentIndex(fields.kind.findData('range'))
-    fields.field.setCurrentIndex(fields.field.findData('fid'))
+    fields.field.setField('fid')
     fields.title.setText('Identifiant')
     fields.buttons.button(QDialogButtonBox.StandardButton.Save).click()
     pump(150)
@@ -9836,7 +9836,7 @@ def s_modules_manual():
     editor = controller.edit_widget(dashboard_id)
     editor.kind.setCurrentIndex(editor.kind.findData('chart'))
     editor.layer.setCurrentIndex(editor.layer.findData(source.id()))
-    editor.field.setCurrentIndex(editor.field.findData('name'))
+    editor.field.setField('name')
     editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
     d._fm_layout_editor.finish()  # the editor of a widget opened the session of its panel
     settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '4', seconds=5)
@@ -10672,7 +10672,94 @@ def s_chart_extent():
     return None
 
 
-CHART_SELECTION_STEPS = [s_chart_selection, s_chart_selection_reads, s_chart_extent]
+def s_chart_labels():
+    """Native pickers save independent QGIS expressions for values and labels."""
+    from qgis.core import QgsFeature
+    from qgis.gui import QgsFieldExpressionWidget
+    from qgis.PyQt.QtTest import QTest
+    editor_type = importlib.import_module(f'{PACKAGE}.ui.dialogs.module_editor').WidgetEditor
+    store = importlib.import_module(f'{PACKAGE}.adapters.agent.agent_widgets')
+    controls = importlib.import_module(f'{PACKAGE}.ui.widgets.agent_widgets_strip')
+    rows = importlib.import_module(f'{PACKAGE}.adapters.modules.rows')
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    d = dock()
+    controller, sections = d._fm_modules, d._fm_sections
+    previous = copy.deepcopy(controller.modules())
+    source = QgsVectorLayer('None?field=code:string&field=label:string&field=n:double', 'Chart labels', 'memory')
+    for values in [('a', 'Alpine', 2), ('a', 'Alpine', 2), ('a', 'Alternate', 2), ('b', 'Coastal', 8)]:
+        feature = QgsFeature(source.fields())
+        feature.setAttributes(list(values))
+        source.dataProvider().addFeatures([feature])
+    project.addMapLayer(source, False)
+    form, card = None, None
+    try:
+        module = model.make_module(previous, 'Labels from fields')
+        form = editor_type(parent=d, kind='chart')
+        form.layer.setCurrentIndex(form.layer.findData(source.id()))
+        check('chart_labels: data and labels use the native QGIS field-expression selector',
+              all(isinstance(picker, QgsFieldExpressionWidget) and picker.layer() == source
+                  for picker in (form.field, form.label_expression, form.display, form.buffer_expression)))
+        form.field.setField('upper("code")')
+        form.label_expression.setField('label')
+        form.chart_format.setCurrentIndex(form.chart_format.findData('pie'))
+        desc = form.description()
+        check('chart_labels: a field label and a QGIS category expression are stored independently',
+              form.is_valid() and desc.get('data_expression') == 'upper("code")' and desc['label_expression'] == '"label"')
+        pie_row = rows.create_row([module], module['id'], **desc)
+        module = model.with_row([module], module['id'], pie_row)[0]
+        for shape in ('bars', 'columns'):
+            series = store.chart_bars(dict(pie_row, shape=shape))
+            check(f'chart_labels: {shape} use the most frequent label per category',
+                  [(bar['value'], bar.get('label')) for bar in series] == [('A', 'Alpine'), ('B', 'Coastal')])
+        form.chart_format.setCurrentIndex(form.chart_format.findData('histogram'))
+        form.field.setField('"n" * 10')
+        form.label_expression.setField('upper("label")')
+        hist = rows.create_row([module], module['id'], **form.description())
+        module = model.with_row([module], module['id'], hist)[0]
+        bars = store.chart_bars(hist)
+        check('chart_labels: histogram bins keep their numeric boundaries and get expression labels',
+              (bars[0]['low'], bars[0]['count'], bars[0]['label'], bars[-1]['high'], bars[-1]['label'])
+              == (20, 3, 'ALPINE', 80, 'COASTAL'))
+        form.label_expression.setField('upper(')
+        check('chart_labels: invalid chart label expressions keep Save disabled', not form.is_valid())
+        form.close()
+        form = None
+        controller.save(previous + [module])
+        sections.open_section(model.section_key(module['id']))
+        tab = controller.tab(module['id'])
+        pie = tab.control(pie_row['id']).chart
+        if not check('chart_labels: real pie renders the configured labels',
+                     settles(lambda: bool(pie.bars) and pie.label(pie.bars[0]) == 'Alpine', 8.0)):
+            return None
+        _circle, _angles, legend = pie._pie_layout()
+        QTest.mouseClick(pie, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, legend[0].center().toPoint())
+        check('chart_labels: clicking a label uses the category expression to select features',
+              source.selectedFeatureCount() == 3 and {f['code'] for f in source.selectedFeatures()} == {'a'})
+        stat = dict(kind='stat', layer_id=source.id(), field='', aggregate='sum', data_expression='"n" * 10')
+        check('chart_labels: statistics also evaluate QGIS expressions in the selected rows',
+              store.stat_value(stat) == 140 and store.stat_value(stat, selected_only=True) == 60)
+        card = controls.WidgetCard(pie_row, d)
+        changed = []
+        card.changed.connect(changed.append)
+        options = card.findChild(QToolButton, 'toolButton_agent_widget_options')
+        options.menu().actions()[-1].trigger()
+        editor = card.findChild(editor_type)
+        editor.label_expression.setField('upper("label")')
+        editor.submitted.emit()
+        check('chart_labels: AGENT edits the label of an existing widget',
+              len(changed) == 1 and changed[0]['id'] == pie_row['id']
+              and changed[0].get('label_expression') == 'upper("label")')
+    finally:
+        if form is not None:
+            form.close()
+        if card is not None:
+            card.deleteLater()
+        controller.save(previous)
+        project.removeMapLayer(source.id())
+    return None
+
+
+CHART_SELECTION_STEPS = [s_chart_selection, s_chart_selection_reads, s_chart_extent, s_chart_labels]
 
 if os.environ.get('FM_ONLY') == 'chart_selection':
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *CHART_SELECTION_STEPS, s_finish]

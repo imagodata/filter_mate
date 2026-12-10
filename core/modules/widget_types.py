@@ -29,6 +29,7 @@ AGGREGATES = ("count", "sum", "mean", "min", "max")
 MAX_WIDGETS = 12
 MAX_VALUES = 50
 MAX_TITLE = 60
+MAX_WIDGET_EXPRESSION = 1000
 MAX_DECIMALS = 15  # what a float holds
 NOTHING = "1 = 0"  # every value unticked: the layer shows nothing, as the user asked
 
@@ -165,16 +166,24 @@ def summary_values(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]
     return row
 
 
-def make_stat(entry: Dict[str, Any], aggregate: str = "", scope: str = "", **_args) -> Dict[str, Any]:
+def _widget_expression(widget: Dict[str, Any], key: str) -> str:
+    value = widget.get(key)
+    if isinstance(value, str) and len(value) <= MAX_WIDGET_EXPRESSION:
+        return value.strip()
+    return ""
+
+
+def make_stat(entry: Dict[str, Any], aggregate: str = "", scope: str = "",
+              data_expression: str = "", **_args) -> Dict[str, Any]:
     """Construct the type-specific fields without changing the supplied base row."""
     entry = dict(entry)
     field = entry["field"]
     aggregate = aggregate or "count"
     if aggregate not in AGGREGATES:
         raise WidgetError(f"aggregate must be one of {', '.join(AGGREGATES)}.")
-    if aggregate != "count" and not field:
-        raise WidgetError(f"{aggregate} needs a numeric field.")
-    entry.update(aggregate=aggregate, scope=scope)
+    if aggregate != "count" and not (field or data_expression):
+        raise WidgetError(f"{aggregate} needs a numeric field or expression.")
+    entry.update(aggregate=aggregate, scope=scope, data_expression=data_expression)
     return _checked(entry, clean_stat)
 
 
@@ -182,9 +191,12 @@ def clean_stat(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[st
     """Read the fields of a stored row, or refuse a damaged description."""
     out = dict(base)
     aggregate = widget.get("aggregate") or "count"
-    if aggregate not in AGGREGATES or (aggregate != "count" and not out["field"]):
+    expression = _widget_expression(widget, "data_expression") if aggregate != "count" else ""
+    if aggregate not in AGGREGATES or (aggregate != "count" and not (out["field"] or expression)):
         return None
     out.update(aggregate=aggregate)
+    if expression:
+        out.update(field="", data_expression=expression)
     if widget.get("scope") in (LAYER, EXTENT):
         out["scope"] = widget["scope"]
     return out
@@ -192,7 +204,10 @@ def clean_stat(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[st
 
 def summary_stat(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     """The type-specific fields the model may see."""
-    return {"aggregate": widget["aggregate"], "scope": widget.get("scope", SELECTION)}
+    row = {"aggregate": widget["aggregate"], "scope": widget.get("scope", SELECTION)}
+    if widget.get("data_expression"):
+        row["data_expression"] = widget["data_expression"]
+    return row
 
 
 def chart_format(widget: Dict[str, Any]) -> str:
@@ -200,18 +215,18 @@ def chart_format(widget: Dict[str, Any]) -> str:
 
 
 def make_chart(entry: Dict[str, Any], numeric: bool = False, shape: str = "", scope: str = "",
-               **_args) -> Dict[str, Any]:
+               data_expression: str = "", label_expression: str = "", **_args) -> Dict[str, Any]:
     """Construct the type-specific fields without changing the supplied base row."""
     entry = dict(entry)
     field = entry["field"]
-    if not field:
-        raise WidgetError("A chart needs a field: the values it counts, or the numbers of a histogram.")
+    if not (field or data_expression):
+        raise WidgetError("A chart needs a field or expression.")
     if shape and shape not in CHART_FORMATS:
         raise WidgetError(f"shape must be one of {', '.join(CHART_FORMATS)}.")
-    if shape == HISTOGRAM and not numeric:
+    if shape == HISTOGRAM and not (numeric or data_expression):
         raise WidgetError("A histogram needs a numeric field.")
     mode = HISTOGRAM if shape == HISTOGRAM or (not shape and numeric) else CATEGORIES
-    entry.update(mode=mode, shape=shape, scope=scope)
+    entry.update(mode=mode, shape=shape, scope=scope, data_expression=data_expression, label_expression=label_expression)
     return _checked(entry, clean_chart)
 
 
@@ -219,11 +234,17 @@ def clean_chart(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[s
     """Read the fields of a stored row, or refuse a damaged description."""
     out = dict(base)
     mode = widget.get("mode")
-    if mode not in CHART_MODES or not out["field"]:
+    expression = _widget_expression(widget, "data_expression")
+    if mode not in CHART_MODES or not (out["field"] or expression):
         return None
     out.update(mode=mode)
+    if expression:
+        out.update(field="", data_expression=expression)
     if mode == CATEGORIES and widget.get("shape") in (COLUMNS, PIE):
         out["shape"] = widget["shape"]
+    label = _widget_expression(widget, "label_expression")
+    if label:
+        out["label_expression"] = label
     if widget.get("scope") in (LAYER, EXTENT):
         out["scope"] = widget["scope"]
     return out
@@ -231,7 +252,9 @@ def clean_chart(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[s
 
 def summary_chart(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     """The type-specific fields the model may see."""
-    return {"mode": widget["mode"], "shape": chart_format(widget), "scope": widget.get("scope", SELECTION)}
+    row = {"mode": widget["mode"], "shape": chart_format(widget), "scope": widget.get("scope", SELECTION)}
+    row.update({key: widget[key] for key in ("data_expression", "label_expression") if widget.get(key)})
+    return row
 
 
 def condition_range(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
