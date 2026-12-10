@@ -49,7 +49,7 @@
   - `pick_expression(field: str, picked: Optional[dict], quote_field: Callable[[str], str], quote_value: Callable[[Any], str]) -> str`: `""` when `picked` is None or empty.
   - `selection_expression(charts: Sequence[Tuple[str, Optional[dict]]], quote_field, quote_value) -> str`: `charts` is a list of `(field, picked)`. The result is the AND of the non-empty pick expressions, each wrapped in parentheses, or `""` when none is set.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 QF = lambda name: '"' + name.replace('"', '""') + '"'
@@ -95,15 +95,15 @@ def test_two_charts_cross():
 
 `QV` in the tests stringifies to show the quoting. The adapter passes `QgsExpression.quotedValue`, which writes numbers and booleans unquoted.
 
-- [ ] **Step 2: Run them, expect ImportError / FAIL**
+- [x] **Step 2: Run them, expect ImportError / FAIL**
 
 Run: `... -m pytest tests/unit/core/modules/test_chart_picks.py -o addopts= -p no:cacheprovider -q`
 
-- [ ] **Step 3: Implement `pick_expression` and `selection_expression` in `core/modules/chart_picks.py`.** The module is QGIS-free (core). Histogram numbers are written with `repr(float(x))`. Category values go through `quote_value`. A single part is not wrapped in parentheses; an OR of several parts is.
+- [x] **Step 3: Implement `pick_expression` and `selection_expression` in `core/modules/chart_picks.py`.** The module is QGIS-free (core). Histogram numbers are written with `repr(float(x))`. Category values go through `quote_value`. A single part is not wrapped in parentheses; an OR of several parts is.
 
-- [ ] **Step 4: Run, expect PASS**
+- [x] **Step 4: Run, expect PASS**
 
-- [ ] **Step 5: Commit** `feat(charts): the expression of a chart's choice, and choices of a layer crossed (PR 1)`
+- [x] **Step 5: Commit** `feat(charts): the expression of a chart's choice, and choices of a layer crossed (PR 1)`
 
 ---
 
