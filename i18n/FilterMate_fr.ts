@@ -6023,6 +6023,11 @@ Activer le serveur MCP ?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Clic ou glisser : sélectionner sur la carte · Échap : effacer</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>La sélection est trop volumineuse pour être affichée.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

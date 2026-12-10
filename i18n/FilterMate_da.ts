@@ -6227,6 +6227,11 @@ Slå MCP-serveren til?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Klik eller træk: vælg på kortet · Esc: ryd</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Markeringen er for stor til at blive vist.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -6227,6 +6227,11 @@ MCP sunucusu açılsın mı?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Tıkla veya sürükle: haritada seç · Esc: temizle</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Seçim görüntülenemeyecek kadar büyük.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

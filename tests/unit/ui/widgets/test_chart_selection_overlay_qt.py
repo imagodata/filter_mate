@@ -86,6 +86,17 @@ def test_silent_clear_cancels_an_active_brush_and_emits_nothing(chart):
     assert chart.picked is None and said == []
 
 
+def test_refreshing_unchanged_totals_during_selection_does_not_interrupt_a_brush(chart):
+    chart.mode = "histogram"
+    bars = [dict(low=0, high=1, count=4), dict(low=1, high=2, count=2)]
+    chart.set_bars(bars)
+    QTest.mousePress(chart, Qt.MouseButton.LeftButton, pos=chart.bar_rects()[0].center().toPoint())
+    chart.set_bars(copy.deepcopy(bars))  # the 150 ms selected-overlay refresh reuses cached total bars
+    chart.set_selection([4, 0])
+    QTest.mouseRelease(chart, Qt.MouseButton.LeftButton, pos=chart.bar_rects()[1].center().toPoint())
+    assert chart.picked == dict(low=0.0, high=2.0, last=True)
+
+
 def test_module_host_silently_clears_only_the_requested_layer(tab):
     first = hosts.chart_row("m1.w1")
     second = dict(hosts.chart_row("m1.w2"), layer_id="M")

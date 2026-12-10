@@ -84,9 +84,11 @@ class ChartView(QWidget):
         return max(CHART_ROW, self.fontMetrics().height() + 4)
 
     def set_bars(self, bars) -> None:
-        self.bars = list(bars or [])
+        bars = list(bars or [])
+        if bars != self.bars:
+            self._brush = self._brush_before = None  # changed bins may no longer match the held mouse indices
+        self.bars = bars
         self.selected = None  # selected counts belong to the preceding total layout until supplied again
-        self._brush = None  # a redraw may reorder the bins while the mouse is held
         self._fit()
         self.update()
 

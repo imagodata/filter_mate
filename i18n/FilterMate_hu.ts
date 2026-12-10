@@ -6227,6 +6227,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Kattintás vagy húzás: kijelölés a térképen · Esc: törlés</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>A kijelölés túl nagy a megjelenítéshez.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

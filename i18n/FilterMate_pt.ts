@@ -6227,6 +6227,11 @@ Ativar o servidor MCP?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Clique ou arraste: selecionar no mapa · Esc: limpar</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>A seleção é demasiado grande para ser apresentada.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -6227,6 +6227,11 @@ De MCP-server inschakelen?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Klikken of slepen: selecteren op de kaart · Esc: wissen</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>De selectie is te groot om weer te geven.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

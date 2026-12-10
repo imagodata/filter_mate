@@ -6227,6 +6227,11 @@ Zapnout server MCP?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Kliknutí nebo tažení: vybrat v mapě · Esc: vymazat</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Výběr je příliš velký pro zobrazení.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

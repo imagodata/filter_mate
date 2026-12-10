@@ -10440,6 +10440,168 @@ def s_charts_typed():
 
 CHARTS_STEPS = [s_charts, s_charts_typed]
 
+
+def s_chart_selection():
+    """The real dock follows QGIS selection, while its own click and EXPLORING echoes keep its choices."""
+    from qgis.PyQt.QtTest import QTest
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    d, source = dock(), layer('zones')
+    controller, sections, panels = d._fm_modules, d._fm_sections, d._fm_panels
+    previous, opened = copy.deepcopy(controller.modules()), [
+        key for key in sections.top_rail.sections() + sections.bottom_rail.sections() if sections.is_open(key)]
+    subset, selection, active = source.subsetString(), source.selectedFeatureIds(), iface.activeLayer()
+    peer_key, was_sync = None, None
+    try:
+        iface.setActiveLayer(source)
+        d.comboBox_filtering_current_layer.setLayer(source)
+        pump(3000)  # let the dock restore this layer's EXPLORING settings before enabling selection sync
+        was_sync = d.pushButton_checkable_exploring_selecting.isChecked()
+        d.pushButton_checkable_exploring_selecting.setChecked(True)
+        module = model.make_module(previous, 'Selection linked charts')
+        ids = {}
+        for label, kind, field, args in [('categories', 'chart', 'name', {}),
+                                          ('histogram', 'chart', 'fid', dict(numeric=True)),
+                                          ('count', 'stat', '', dict(aggregate='count')),
+                                          ('sum', 'stat', 'fid', dict(aggregate='sum'))]:
+            row_id = model.new_row_id(module)
+            base = dict(id=row_id, kind=kind, layer_id=source.id(), layer_name=source.name(), title=label, field=field)
+            module = model.with_row([module], module['id'], kinds.get(kind).make(base, **args))[0]
+            ids[label] = row_id
+        peer = model.make_module(previous + [module], 'Selection peer')
+        peer_id = model.new_row_id(peer)
+        row = dict(id=peer_id, kind='stat', layer_id=source.id(), layer_name=source.name(), title='count', field='')
+        peer = model.with_row([peer], peer['id'], kinds.get('stat').make(row, aggregate='count'))[0]
+        controller.save(previous + [module, peer])
+        sections.open_section(model.section_key(module['id']))
+        tab, other = controller.tab(module['id']), controller.tab(peer['id'])
+        categories, histogram = (tab.control(ids[key]).chart for key in ('categories', 'histogram'))
+        if not check('chart_selection: the live chart supports a separate selection overlay', hasattr(categories, 'selected')):
+            return None
+        peer_key = model.section_key(peer['id'])
+        check('chart_selection: a second panel is shown independently', panels.detach(peer_key, remember=False))
+        panel = panels.panel(peer_key)
+        panel.setFloating(True)
+        panel.resize(350, 300)
+        panel.move(20, 50)
+        panel.show()
+        sections.open_section(model.section_key(module['id']))
+        if not check('chart_selection: total bars and statistics are ready',
+                     settles(lambda: bool(categories.bars) and bool(histogram.bars)
+                             and tab.control(ids['count']).value.text() == '5', 8.0)):
+            return None
+        before, bars = copy.deepcopy(controller.modules()), copy.deepcopy(categories.bars)
+        names = {feature['name']: feature.id() for feature in source.getFeatures()}
+        index = next(i for i, bar in enumerate(categories.bars) if bar.get('value') == 'east_b')
+        QTest.mouseClick(categories, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         categories.bar_rects()[index].center().toPoint())
+        check('chart_selection: a chart click shows selected over total in both panels',
+              settles(lambda: categories.selected is not None and sum(categories.selected) == 1
+                      and tab.control(ids['count']).value.text() == '1 / 5'
+                      and other.control(peer_id).value.text() == '1 / 5', 8.0))
+        check('chart_selection: histogram and sum follow the same selection', histogram.selected is not None
+              and sum(histogram.selected) == 1 and tab.control(ids['sum']).value.text() == f"{names['east_b']} / 15")
+        check('chart_selection: EXPLORING selection sync preserves the chart choice', categories.picked is not None
+              and categories.picked['values'] == ['east_b'] and set(source.selectedFeatureIds()) == {names['east_b']})
+        source.selectByIds([names['east_b']])  # QGIS may notify again even when its IDs did not change
+        pump(300)
+        check('chart_selection: a same-ID echo preserves the choice', categories.picked is not None)
+        source.selectByIds([names['west_b']])
+        check('chart_selection: an external selection clears choices and refreshes the overlay',
+              settles(lambda: categories.picked is None and categories.selected is not None
+                      and categories.selected[next(i for i, bar in enumerate(categories.bars)
+                                                   if bar.get('value') == 'west_b')] == 1
+                      and tab.control(ids['sum']).value.text() == f"{names['west_b']} / 15", 8.0))
+        check('chart_selection: external IDs and total category order are untouched',
+              set(source.selectedFeatureIds()) == {names['west_b']} and categories.bars == bars)
+        source.removeSelection()
+        check('chart_selection: clearing QGIS selection restores plain totals and no overlay',
+              settles(lambda: categories.selected is None and histogram.selected is None
+                      and tab.control(ids['count']).value.text() == '5'
+                      and other.control(peer_id).value.text() == '5', 8.0))
+        first = next(i for i, bar in enumerate(histogram.bars) if bar['count'])
+        last = max(i for i, bar in enumerate(histogram.bars) if bar['count'])
+        QTest.mousePress(histogram, Qt.MouseButton.LeftButton,
+                         pos=histogram.bar_rects()[first].center().toPoint())
+        pump(350)  # let the first selected-overlay refresh happen while the brush is still held
+        QTest.mouseRelease(histogram, Qt.MouseButton.LeftButton,
+                           pos=histogram.bar_rects()[last].center().toPoint())
+        check('chart_selection: the overlay timer does not interrupt a histogram brush',
+              settles(lambda: set(source.selectedFeatureIds()) == set(names.values())
+                      and tab.control(ids['count']).value.text() == '5 / 5', 8.0))
+        QTest.keyClick(histogram, Qt.Key.Key_Escape)
+        check('chart_selection: Escape clears the brushed choice',
+              settles(lambda: not source.selectedFeatureIds() and histogram.selected is None, 8.0))
+        check('chart_selection: selection never filters, saves rows or records history', source.subsetString() == subset
+              and controller.modules() == before and not tab.buttons['undo'].isEnabled())
+        d.pushButton_checkable_exploring_selecting.setChecked(False)
+        reader = importlib.import_module(f'{PACKAGE}.adapters.modules.selection_summary')
+        source.setSubsetString('"fid" = ' + str(names['east_b']))
+        source.selectByIds([names['east_a'], names['east_b']])
+        count = dict(kind='stat', layer_id=source.id(), field='', aggregate='count')
+        numeric = dict(kind='stat', layer_id=source.id(), field='fid', aggregate='sum')
+        check('chart_selection: GeoPackage reads only visible selected features', reader.read(count)['value'] == 1
+              and reader.read(numeric)['value'] == names['east_b'])
+    finally:
+        if peer_key is not None:
+            panels.attach(peer_key, remember=False)
+        controller.save(previous)
+        source.setSubsetString(subset)
+        if was_sync is not None:
+            d.pushButton_checkable_exploring_selecting.setChecked(was_sync)
+        source.selectByIds(selection)
+        if active is not None:
+            iface.setActiveLayer(active)
+        for key in opened:
+            sections.open_section(key)
+        pump(100)
+        check('chart_selection: prior panels, subset and selection restored', controller.modules() == previous
+              and source.subsetString() == subset and set(source.selectedFeatureIds()) == set(selection))
+    return None
+
+
+def s_chart_selection_reads():
+    """Real memory selections obey subsets, NULL/others membership and decimal histogram boundaries."""
+    from qgis.core import QgsFeature
+    reader = importlib.import_module(f'{PACKAGE}.adapters.modules.selection_summary')
+    widgets = importlib.import_module(f'{PACKAGE}.adapters.agent.agent_widgets')
+    model = importlib.import_module(f'{PACKAGE}.core.agent.widgets')
+    source = QgsVectorLayer('None?field=n:double&field=group:string', 'selected memory', 'memory')
+    for values in [(-10, 'a'), (-9.9, 'b'), (-9, None)]:
+        feature = QgsFeature(source.fields())
+        feature.setAttributes(list(values))
+        source.dataProvider().addFeatures([feature])
+    project.addMapLayer(source, False)  # no legend item or active-layer change, but real project resolution
+    try:
+        features = list(source.getFeatures())
+        ids = [feature.id() for feature in features]
+        source.selectByIds(ids)
+        chart = dict(kind='chart', layer_id=source.id(), field='n', mode='histogram')
+        bars = widgets.chart_bars(chart)
+        check('chart_selection: real decimal overlay matches every total bin',
+              reader.read(chart, bars)['counts'] == [bar['count'] for bar in bars])
+        chart.update(field='group', mode='categories')
+        bars = model.category_bars([('a', 1), ('b', 1), (None, 1)], total=3, limit=2)
+        check('chart_selection: real NULL and others use the total membership', reader.read(chart, bars)['counts'] == [1, 1, 1])
+        source.setSubsetString('"n" >= -9.9')
+        source.selectByIds(ids[:2])
+        count = dict(kind='stat', layer_id=source.id(), field='', aggregate='count')
+        total = dict(kind='stat', layer_id=source.id(), field='n', aggregate='sum')
+        check('chart_selection: memory reads only visible selected features', reader.read(count)['value'] == 1
+              and reader.read(total)['value'] == -9.9)
+        source.setSubsetString('"n" > -9.9')
+        source.selectByIds(ids[:2])
+        check('chart_selection: selected IDs outside the subset give a zero visible count', reader.read(count)['value'] == 0)
+    finally:
+        project.removeMapLayer(source.id())
+        pump(100)
+    return None
+
+
+CHART_SELECTION_STEPS = [s_chart_selection, s_chart_selection_reads]
+
+if os.environ.get('FM_ONLY') == 'chart_selection':
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *CHART_SELECTION_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'charts':
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *CHARTS_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'stream_copy':  # the local copy of a web service layer from its button

@@ -6227,6 +6227,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Napsauta tai vedä: valitse kartalta · Esc: tyhjennä</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Valinta on liian suuri näytettäväksi.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

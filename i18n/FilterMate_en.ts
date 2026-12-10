@@ -6222,6 +6222,11 @@ Turn the MCP server on?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Click or drag: select on the map · Esc: clear</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Selection is too large to display.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

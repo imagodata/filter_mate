@@ -6227,6 +6227,11 @@ MCP serveri yoqilsinmi?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Bosish yoki sudrash: xaritada tanlash · Esc: tozalash</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Tanlov ko'rsatish uchun juda katta.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

@@ -6227,6 +6227,11 @@ Bật máy chủ MCP?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>Nhấp hoặc kéo: chọn trên bản đồ · Esc: xóa</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Vùng chọn quá lớn để hiển thị.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

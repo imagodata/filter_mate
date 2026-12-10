@@ -6227,6 +6227,11 @@ MCP सर्वर चालू करें?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>क्लिक करें या खींचें: मानचित्र पर चुनें · Esc: साफ़ करें</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>चयन प्रदर्शित करने के लिए बहुत बड़ा है।</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

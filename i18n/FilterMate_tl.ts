@@ -6227,6 +6227,11 @@ I-on ang MCP server?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>I-click o i-drag: pumili sa mapa · Esc: burahin</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>Masyadong malaki ang pinili upang maipakita.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

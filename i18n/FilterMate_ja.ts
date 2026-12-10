@@ -6227,6 +6227,11 @@ MCP サーバーをオンにしますか?</translation>
         <source>Click or drag: select on the map · Esc: clear</source>
         <translation>クリックまたはドラッグ: 地図上で選択 · Esc: クリア</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="431"/>
+        <source>Selection is too large to display.</source>
+        <translation>選択範囲が大きすぎるため表示できません。</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
