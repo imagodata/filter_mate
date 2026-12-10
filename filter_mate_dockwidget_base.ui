@@ -3632,15 +3632,6 @@
              <property name="cursor">
               <cursorShape>PointingHandCursor</cursorShape>
              </property>
-             <property name="toolTip">
-              <string>Reset</string>
-             </property>
-             <property name="statusTip">
-              <string>Reset</string>
-             </property>
-             <property name="whatsThis">
-              <string>Reset</string>
-             </property>
              <property name="autoFillBackground">
               <bool>false</bool>
              </property>

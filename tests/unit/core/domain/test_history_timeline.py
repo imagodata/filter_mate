@@ -7,7 +7,7 @@ import pytest
 
 from core.domain.compare_states import BeforeMap, BeforeState
 from core.domain.history_timeline import (
-    KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, UndoFocus, agent_item, card_target, changes_map, counts,
+    KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, UndoFocus, agent_item, can_go_back, card_target, changes_map, counts,
     cross_items, label_of, latest, link, linked_pairs, map_before, mark, states_before, timeline, vector_items, walkable,
 )
 
@@ -451,3 +451,18 @@ def test_a_filter_of_the_dock_made_while_an_undone_turn_ran_still_stops_older_tu
     # Applied, T2 owns what was done while it ran: both turns are taken, as before.
     second_applied = TimelineItem(KIND_AGENT, 40.0, "t2", applied=True, key="agent", position=1, started=30.0)
     assert agent_turns_next([first, second_applied, dock], "agent") == (2, 0)
+
+
+def test_a_step_of_a_panel_goes_back_only_from_the_last_one_applied():
+    """H10: going back before a step of a custom panel is its own Undo, one step: the button is off for the others."""
+    panel = cross_items("filtermate_module:m1", [operation(100, [(snap("roads"), snap("roads", "a"))]),
+                                                 operation(200, [(snap("roads", "a"), snap("roads", "b"))])],
+                        [operation(300, [(snap("roads", "b"), snap("roads", "c"))])], name_of)
+    layer = cross_items("dem", [operation(150, [(snap("dem"), snap("dem", "x"))]),
+                                operation(250, [(snap("dem", "x"), snap("dem", "y"))])], [], name_of)
+    items = timeline(panel, layer)
+    by_time = {item.time: item for item in items}
+    assert can_go_back(items, by_time[200]) and not can_go_back(items, by_time[100])
+    assert not can_go_back(items, by_time[300])  # undone
+    assert can_go_back(items, by_time[150]) and can_go_back(items, by_time[250])  # other histories: any step
+    assert not can_go_back(items, None)

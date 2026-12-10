@@ -72,6 +72,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget
 )
 from qgis.core import (
+    QgsApplication,
     QgsExpression,
     QgsExpressionContext,
     QgsExpressionContextUtils,
@@ -128,11 +129,35 @@ def clear_feature_picker_feature(picker) -> None:
 
     The picker keeps its feature id across ``setLayer()``: without this, the feature
     with the same id on the next layer shows up as selected, and is filtered on.
+
+    Without its signals (2026-12-08): ``featureChanged`` with no feature is the user choosing the
+    empty row of the list, which empties the choice of EXPLORING. The picker emits it at once.
     """
     try:
-        picker.setFeature(_FID_NULL)
+        blocked = picker.blockSignals(True)
+        try:
+            picker.setFeature(_FID_NULL)
+        finally:
+            picker.blockSignals(blocked)
     except (RuntimeError, TypeError, AttributeError, OverflowError) as exc:
         logger.debug(f"clear_feature_picker_feature: skipped ({exc})")
+
+
+def feature_picker_is_empty(picker) -> bool:
+    """True when a QgsFeaturePickerWidget shows the empty row of its list.
+
+    No valid feature is not enough: a feature set by program that the list has not read yet is
+    shown as ``(id)`` and has no valid feature until QGIS has read it, 100 ms later on a file,
+    much later on a slow source; a text typed that finds nothing shows no row at all.
+    """
+    try:
+        if picker.feature().isValid():
+            return False
+        combo = picker.findChild(QComboBox)
+        return combo is not None and combo.itemText(combo.currentIndex()) == QgsApplication.nullRepresentation()
+    except (RuntimeError, TypeError, AttributeError) as exc:
+        logger.debug(f"feature_picker_is_empty: skipped ({exc})")
+        return False
 
 
 logger = logging.getLogger('FilterMate.UI.Widgets.CustomWidgets')

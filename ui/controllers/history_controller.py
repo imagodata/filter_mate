@@ -33,7 +33,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeader
 
 from ...core.domain.compare_states import pin_before
 from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, TimelineItem,
-                                             effects_before, states_before,
+                                             PANEL_KEY_PREFIX, can_go_back, effects_before, states_before,
                                              UndoFocus, agent_item, agent_turns_next, counts, cross_items, label_of,
                                              link, linked_pairs, map_before, mark, timeline, vector_items, walkable)
 from ..styles.mockup_design import plugin_is_dark, tokens
@@ -164,8 +164,9 @@ class HistoryPanel(QFrame):
         changes = QHBoxLayout()
         self.back_button = QPushButton(_tr("Go back to before this step"), self)
         self.back_button.setObjectName("pushButton_fm_history_back")
-        self.back_button.setToolTip(_tr("The map as it was before this step: the filters, styles and layers changed "
-                                        "since go back. A new step of the history, that Undo here takes back."))
+        self._back_tip = _tr("The map as it was before this step: the filters, styles and layers changed "
+                             "since go back. A new step of the history, that Undo here takes back.")
+        self.back_button.setToolTip(self._back_tip)
         self.undo_back_button = QPushButton(_tr("Undo"), self)
         self.undo_back_button.setObjectName("pushButton_fm_history_undo")
         self.latest_agent: Optional[int] = None  # index of the last step of the agent's history applied
@@ -196,7 +197,11 @@ class HistoryPanel(QFrame):
         for button in (self.compare_pin_button, self.unpin_button):
             button.setVisible(pin)
         self.back_button.setVisible(not pin)
-        self.back_button.setEnabled(item is not None and item.applied)
+        goes_back = can_go_back(self.items, item)
+        self.back_button.setEnabled(goes_back)
+        # H10: a step of a custom panel goes back through the Undo of the panel, one step: say why the others cannot
+        self.back_button.setToolTip(self._back_tip if goes_back or item is None or not item.applied else _tr(
+            "A panel goes back one step at a time, from its last one: undo its later steps first."))
         # Going back is a step of the history of the agent (its turns are restored the same way): the last one
         # applied there is undone from here, whatever section of the dock is open.
         rows = self.tree.selectedItems()
@@ -293,8 +298,14 @@ class HistoryPanel(QFrame):
 
     @staticmethod
     def _tip(item: TimelineItem, marked: str, sources: dict) -> str:
-        lines = [_tr("History: {}").format(history_name(KIND_AGENT if item.kind == KIND_STEP else item.kind,
-                                                        sources.get(item.key, "") if item.kind == KIND_COVERAGE else "")),
+        if item.key.startswith(PANEL_KEY_PREFIX):  # H14: a custom panel, not the filters of the dock
+            title = sources.get(item.key, "")
+            first = _tr("History: panel {}").format(title) if title else _tr("History: a panel")
+        else:
+            first = _tr("History: {}").format(history_name(KIND_AGENT if item.kind == KIND_STEP else item.kind,
+                                                           sources.get(item.key, "") if item.kind == KIND_COVERAGE
+                                                           else ""))
+        lines = [first,
                  " ".join(part for part in (_clock(item.time), item.label) if part)]
         if item.layers:
             lines.append(", ".join(item.layers))
@@ -668,7 +679,8 @@ class HistoryController(QObject):
 
     def _fill(self, focus: UndoFocus) -> None:
         items = self.read()
-        sources = {item.key: self._name(item.key) for item in items if item.kind == KIND_COVERAGE}
+        sources = {item.key: self._name(item.key) for item in items
+                   if item.kind == KIND_COVERAGE or item.key.startswith(PANEL_KEY_PREFIX)}
         pin = getattr(self._compare, "pinned", None)
         self.panel.set_timeline(items, focus, sources, pin.taken_at if pin is not None else None,
                                 bool(getattr(self._compare, "pinned_automatically", False)))

@@ -1318,6 +1318,9 @@ def _follow_sections(dock: Any) -> None:
         manager = getattr(dock, "_action_bar_manager", None)
         if manager is not None:
             manager.sync_sections()
+        editor = getattr(dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.sync()  # a row of a panel lent to a section turned off goes home, and back (M2)
     except RuntimeError:  # the dock went away
         pass
     except Exception:

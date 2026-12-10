@@ -45,6 +45,44 @@
     </message>
 </context>
 <context>
+    <name>ActionTips</name>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="39"/>
+        <source>Filter the panel {}</source>
+        <translation>Filter panel {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="44"/>
+        <source>Filter {source} and the layers it filters: {targets}</source>
+        <translation>Filter {source} dan lapisan yang difilternya: {targets}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="46"/>
+        <source>Filter {}</source>
+        <translation>Filter {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="53"/>
+        <source>Remove the filter of the panel {}</source>
+        <translation>Hapus filter panel {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="55"/>
+        <source>Remove the filters of {}</source>
+        <translation>Hapus semua filter {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="57"/>
+        <source>Remove the filter of {}</source>
+        <translation>Hapus filter {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Choose the filters to remove: {}</source>
+        <translation>Pilih filter yang akan dihapus: {}</translation>
+    </message>
+</context>
+<context>
     <name>AgentAreaChip</name>
     <message>
         <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
@@ -9114,6 +9152,11 @@ What would you like to do?</translation>
         <translation>Filter server sedang disiapkan. Tunggu hingga selesai sebelum memulai operasi lain.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Filter sedang berjalan. Tunggu hingga selesai sebelum membatalkan atau mengulang.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Operasi API FilterMate sedang berjalan. Tunggu hingga selesai.</translation>
@@ -9172,6 +9215,16 @@ What would you like to do?</translation>
         <location filename="../filter_mate_app.py" line="456"/>
         <source>Undo filter</source>
         <translation>Urungkan filter</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2956"/>
+        <source>Filter undone on {}</source>
+        <translation>Filter pada {} diurungkan</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2957"/>
+        <source>Filter redone on {}</source>
+        <translation>Filter pada {} diulangi</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>
@@ -9367,6 +9420,16 @@ What would you like to do?</translation>
         <translation>Riwayat: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: panel {}</source>
+        <translation>Riwayat: panel {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: a panel</source>
+        <translation>Riwayat: sebuah panel</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="56"/>
         <source>Steps to undo: {}</source>
         <translation>Langkah untuk diurungkan: {}</translation>
@@ -9445,6 +9508,11 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="151"/>
         <source>The map as it was before this step: the filters, styles and layers changed since go back. A new step of the history, that Undo here takes back.</source>
         <translation>Peta seperti sebelum langkah ini: filter, gaya, dan lapisan yang diubah sejak itu dikembalikan. Langkah baru dalam riwayat, yang dibatalkan oleh Urungkan di sini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Panel mundur satu langkah setiap kali, mulai dari langkah terakhirnya: urungkan dulu langkah-langkah berikutnya.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
@@ -11547,6 +11615,31 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <translation>Buang perubahan yang dibuat pada panel ini?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Pengeditan tata letak {panels} selesai: perubahan dipertahankan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Pengeditan tata letak semua panel selesai: perubahan dipertahankan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Buang perubahan yang dibuat pada {panels}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Buang perubahan yang dibuat pada semua panel?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Pilih satu baris untuk memindahkannya. Klik kanan pada baris untuk melihat perintahnya; Alt+Up dan Alt+Down memindahkannya.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Seret alat untuk mengubah posisinya. Hapus centangnya untuk menyembunyikannya.</translation>
@@ -11721,6 +11814,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Hapus filter panel ini sebelum menghapusnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Selesaikan pengeditan tata letak (Selesai), lalu hapus panel yang difilter ini.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -17728,6 +17826,51 @@ Folder: {6}</translation>
         <location filename="../adapters/undo_redo_handler.py" line="304"/>
         <source>Cannot redo: layer invalid or source not found.</source>
         <translation>Tidak dapat mengulang: lapisan tidak valid atau sumber tidak ditemukan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Diubah sejak langkah ini, dibiarkan apa adanya: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Filter tidak dipulihkan: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Langkahnya tetap dapat dibatalkan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Langkahnya tetap dapat diulang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Batalkan lagi untuk tetap memulihkannya.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Ulangi lagi untuk tetap memulihkannya.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Batalkan lagi untuk melewatinya jika filternya ditolak lagi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Ulangi lagi untuk melewatinya jika filternya ditolak lagi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Filter masih ditolak, langkah ditinggalkan: {0}.</translation>
     </message>
     <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>

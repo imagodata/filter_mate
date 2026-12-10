@@ -15,6 +15,7 @@ from qgis.PyQt.QtWidgets import (
 
 from ...adapters.modules import layout_store
 from ...core.modules import panel_layout
+from ...core.modules.model import section_key as model_section_key
 from ..layout.exploring_layout import GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
 from ..layout.section_registry import REGISTRY
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
@@ -28,6 +29,11 @@ _KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusRea
 
 def _busy_words():
     return tr("Wait for the current operation to finish, or open a supported project.")
+
+
+def _inspector_hint():
+    """What the inspector says with no row selected: the commands of a row are hidden in a session (friction 7)."""
+    return tr("Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.")
 
 
 def _typing(widget):
@@ -269,6 +275,12 @@ class LayoutEditor(QObject):
         self._project_changing = False
         self._updating_modules = False
         self._baseline = None
+        self._to_forget = set()  # panels deleted in the session: their history goes when it ends (M10)
+        self._clean_at_start = False  # the project was saved when the session began (M7)
+        self._marked_elsewhere = False  # something other than the panels marked it modified since
+        self._start = None  # the panels and their layout when the session began, as the project file has them
+        self._dirty_watched = False
+        self._session_writable = True
         # During a session, Discard follows whether an operation runs: greyed with the reason, never refused
         # in silence (no signal says when an operation ends, hence a light check).
         self._busy_timer = QTimer(self)
@@ -384,7 +396,7 @@ class LayoutEditor(QObject):
         inspector_column = QVBoxLayout(self.inspector)
         inspector_column.setContentsMargins(6, 6, 6, 6)
         inspector_column.setSpacing(4)
-        self.selection = QLabel(tr("Move the complete row, including its button"), self.inspector)
+        self.selection = QLabel(_inspector_hint(), self.inspector)
         self.selection.setWordWrap(True)
         self.selection.setTextFormat(Qt.TextFormat.PlainText)
         inspector_column.addWidget(self.selection)
@@ -539,7 +551,34 @@ class LayoutEditor(QObject):
         return getattr(self.dock._fm_sections, "_source_row", None) is not None
 
     def positions(self):
-        return panel_layout.placements(self._state, self.owners())
+        """Where each row is shown: as the layout says, but a row lent to a section turned off goes home.
+
+        FILTERING or EXPORTING turned off hid the row of a panel placed there, and it still filtered with its
+        panel (M2). Its place stays in the layout, for the day the section comes back.
+        """
+        owners = self.owners()
+        state = self._state
+        hidden = self._hidden_hosts()
+        if hidden:
+            rows = dict(state.get("rows", {}))
+            for key in hidden:
+                if key in rows:
+                    rows[key] = [name for name in rows[key] if name in owners.get(key, ())]
+            state = dict(state, rows=rows)
+        return panel_layout.placements(state, owners)
+
+    def _section_shown(self, key):
+        shown = getattr(self.dock._fm_sections, "section_shown", None)
+        return shown(key) is not False if callable(shown) else True
+
+    def _hidden_hosts(self):
+        """FILTERING and EXPORTING when turned off: no row is shown there, none can go there."""
+        return [key for key in ("filtering", "exporting") if key in self.hosts and not self._section_shown(key)]
+
+    def destinations(self, row_id):
+        """The panels a row can be moved to from its menu: not where it is, nor a section turned off."""
+        host, hidden = self.host_of(row_id), self._hidden_hosts()
+        return [key for key in self.hosts if key != host and key not in hidden]
 
     def host_of(self, row_id):
         return next((key for key, names in self.positions().items() if row_id in names), None)
@@ -573,8 +612,10 @@ class LayoutEditor(QObject):
         try:
             layout_store.write(self._state, self.project)
             self._version = layout_store.read(self.project)[1]
-            self._save_error = ""
+            had_error, self._save_error = bool(self._save_error), ""
             self._drop_save_message()
+            if had_error and self.editing:
+                self._buttons()  # the bar of the session kept the error after a Retry that worked (M8)
             return True
         except panel_layout.LayoutError as exc:
             self._save_error = tr("The panel layout could not be saved in this project.")
@@ -650,9 +691,104 @@ class LayoutEditor(QObject):
         if gone:
             for names in state["rows"].values():
                 names[:] = [name for name in names if name not in gone]
-        if self._modules_data() != self._last_modules:
-            self._record(state)
+        now = self._modules_data()
+        if now != self._last_modules:
+            if self.editing and self._carry_live_changes(now):
+                if self._modules_data() != self._last_modules:  # the session's own part makes a step
+                    self._record(state)
+                else:
+                    self._state = panel_layout.clean(state)
+                    self._write()
+                    self._buttons()
+            else:
+                self._record(state)
         self._apply()
+
+    def _shown_in(self, row_id, module_id):
+        """The panel a row of ``module_id`` is shown in, by the layout as it stood before the change.
+
+        A row removed or added has no place in ``positions()`` any more or yet: the layout still names the
+        first, the second is at home. A row lent to a section turned off is at home too (M2).
+        """
+        hidden = self._hidden_hosts()
+        for host, names in self._state.get("rows", {}).items():
+            if row_id in names and host not in hidden and host in self.hosts:
+                return host
+        return model_section_key(module_id)
+
+    def _carry_live_changes(self, now):
+        """Take what is not the session's into every snapshot of the session; False when nothing is live.
+
+        A value set in a row is the session's when the panel the row is shown in is edited, whatever panel it
+        belongs to (a row of m1 lent to the FILTERING being edited); a row added or removed is when that panel
+        or its own is; the title, the order of rows and the other keys of a panel are when that panel is. A value set in a live panel made an Undo step that put nothing back (M4),
+        and Discard took it back with the start of the session (M1). What is live is taken into every
+        snapshot and into the state the next step starts from; the session's part, if any, still makes a step.
+        A panel added or removed is left to a step.
+        """
+        before = {module["id"]: module for module in self._last_modules}
+        after = {module["id"]: module for module in now}
+        if set(before) != set(after):
+            return False
+        changed = [key for key in after if after[key] != before[key]]
+        live = {}
+        for key in changed:
+            module_live = not self.is_editing(model_section_key(key))
+
+            def row_live(row_id, key=key):
+                return not self.is_editing(self._shown_in(row_id, key))
+            partial = self._carried(before[key], before[key], after[key], row_live, module_live)
+            if partial != before[key]:
+                live[key] = (row_live, module_live)
+        if not live:
+            return False
+        gone = set()
+        for key, (row_live, _module_live) in live.items():
+            kept = {row["id"] for row in after[key].get("rows", ())}
+            gone |= {row["id"] for row in before[key].get("rows", ())
+                     if row["id"] not in kept and live[key][1] and row_live(row["id"])}
+        for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
+            if snapshot is None:
+                continue
+            snapshot["modules"] = [self._carried(module, before[module["id"]], after[module["id"]], *live[module["id"]])
+                                   if module["id"] in live else module for module in snapshot["modules"]]
+            for names in snapshot["layout"]["rows"].values():
+                names[:] = [name for name in names if name not in gone]
+        self._last_modules = [self._carried(before[key], before[key], after[key], *live[key]) if key in live
+                              else before[key] for key in before]
+        return True
+
+    @staticmethod
+    def _carried(module, before, now, row_live, module_live):
+        """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``."""
+        out = copy.deepcopy(module)
+        for key in (set(before) | set(now)) - {"rows"}:
+            # What the panel filtered (its stamps) is no layout: no session puts it back.
+            if (module_live or key in ("applied", "applied_settings")) and before.get(key) != now.get(key):
+                if key in now:
+                    out[key] = copy.deepcopy(now[key])
+                else:
+                    out.pop(key, None)
+        old = {row["id"]: row for row in before.get("rows", ())}
+        new = {row["id"]: row for row in now.get("rows", ())}
+        rows = []
+        for row in out.get("rows", ()):
+            row_id = row["id"]
+            if row_id in old and row_id not in new and module_live and row_live(row_id):
+                continue  # removed with neither its panel nor the one showing it edited
+            rows.append(copy.deepcopy(new[row_id]) if row_id in new and old.get(row_id) != new[row_id]
+                        and row_live(row_id) else row)
+        held = {row["id"] for row in rows}
+        rows += [copy.deepcopy(row) for row in now.get("rows", ())
+                 if row["id"] not in old and row["id"] not in held and module_live and row_live(row["id"])]
+        shared = [row["id"] for row in now.get("rows", ()) if row["id"] in old]
+        if module_live and shared != [row["id"] for row in before.get("rows", ()) if row["id"] in new]:
+            # Rows put in another order in a live panel keep it; one the session removed keeps its slot.
+            rank = {row_id: index for index, row_id in enumerate(shared)}
+            slots = iter(sorted((row for row in rows if row["id"] in rank), key=lambda row: rank[row["id"]]))
+            rows = [next(slots) if row["id"] in rank else row for row in rows]
+        out["rows"] = rows
+        return out
 
     def _without_gone_rows(self, snapshot):
         """The layout of ``snapshot`` without the place of what was removed since it was taken.
@@ -746,6 +882,8 @@ class LayoutEditor(QObject):
     def sync(self):
         if self.closed or self.restoring or self._project_changing:
             return
+        if self.editing and self.editing_host in self._hidden_hosts():
+            self.finish(say=True)  # its section was turned off: nothing of it can be seen or edited (M2)
         self._collect()
         self._apply()
 
@@ -939,12 +1077,84 @@ class LayoutEditor(QObject):
         self._state = self.capture()
         self._last_modules = self._modules_data()
         self._baseline = self._snapshot()
+        self._start = self._entries()
+        self._clean_at_start = self._project_clean()
+        self._session_writable = layout_store.writable(self.project)
+        self._marked_elsewhere = False
+        self._watch_dirty(True)
         self._edited_hosts = {self.editing_host} if self.editing_host is not None else set()
+        self._selected = None  # the row of the last session, maybe of another panel, is not this one's (M9)
         self.toggle.setToolTip(tr("Edit panel layout"))
         self.history.begin(self._baseline)
         self.session += 1
         self._set_editing(True)
         return True
+
+    def _project_clean(self):
+        is_dirty = getattr(self.project, "isDirty", None)
+        return callable(is_dirty) and is_dirty() is False
+
+    def _watch_dirty(self, on):
+        """Follow what marks the project modified during a session (QgsProject.dirtySet, QGIS 3.20)."""
+        signal = getattr(self.project, "dirtySet", None)
+        if signal is None or on == self._dirty_watched:
+            return
+        try:
+            signal.connect(self._dirty_set) if on else signal.disconnect(self._dirty_set)
+            self._dirty_watched = on
+        except (TypeError, RuntimeError):
+            self._dirty_watched = False
+
+    def _dirty_set(self, *_args):
+        if not layout_store.writing():
+            self._marked_elsewhere = True
+
+    def _entries(self):
+        """The text of the project entries of the panels and their layout, as the project holds them now."""
+        from ...adapters.modules import store
+        texts = []
+        for scope, key in ((layout_store.SCOPE, layout_store.KEY), (store.SCOPE, store.KEY)):
+            try:
+                texts.append(self.project.readEntry(scope, key, "")[0])
+            except Exception:  # noqa: BLE001 - unreadable: never said saved
+                return None
+        return texts
+
+    def _back_as_saved(self):
+        """Whether Discard left the project as its file has it (M7: QGIS asked to save a project the same as its
+        file): saved at the start and not since, nothing else marked it modified, the layout written, and the
+        entries of the panels and their layout the same text as at the start."""
+        if not self._clean_at_start or self._marked_elsewhere or self._save_error or self._start is None:
+            return False
+        return self._entries() == self._start
+
+    def forget_later(self, module_ids):
+        """Keep the history of panels deleted in a session until it ends: Discard or Undo may bring them back
+        (M10). False outside a session: their history goes at once."""
+        if not self.editing or self.closed:
+            return False
+        self._to_forget.update(module_ids)
+        return True
+
+    def panels_came(self, module_ids):
+        """Panels appeared: brought back by Undo or Discard, they keep their history; made anew under the id of
+        one deleted in the session, they must not inherit it, which goes now (review of 2026-12-08)."""
+        came = set(module_ids) & self._to_forget
+        if not came:
+            return
+        self._to_forget -= came
+        if not self.restoring:
+            from ...adapters.modules.runner import forget
+            for module_id in sorted(came):
+                forget(module_id)
+
+    def _forget_deleted(self, reason):
+        """Forget the history of the panels deleted in the session that did not come back."""
+        deleted, self._to_forget = self._to_forget, set()
+        present = set() if reason == "project" else {module["id"] for module in self._modules_data()}
+        from ...adapters.modules.runner import forget
+        for module_id in sorted(deleted - present):
+            forget(module_id)
 
     def may_edit(self):
         """Whether the layout can change now; says why not where it can be read (for what opens no session)."""
@@ -1004,6 +1214,15 @@ class LayoutEditor(QObject):
     def is_editing(self, host):
         return self.editing and (self.editing_host is None or self.editing_host == host)
 
+    def section_opened(self):
+        """Another panel came into view during a session: freeze the actions of the one open now.
+
+        The actions held back are those of the panel open at the last freeze: in the session of m1, FILTERING
+        opened kept its Filter greyed, and m1 opened again under a session of FILTERING got it back (M5).
+        """
+        if self.editing and not self.closed and not self.restoring and not self._updating_modules:
+            self._freeze()
+
     def blocks_action(self, command):
         from ..layout.action_context import active_module_id
         active = active_module_id(self.dock)
@@ -1017,7 +1236,7 @@ class LayoutEditor(QObject):
             return True
         if not self._may_edit():  # before the session that is open is closed and the section opened
             return False
-        if self.editing and not self.finish():
+        if self.editing and not self.finish(say=True):
             return False
         self.dock._fm_sections.open_section(host)
         modules = getattr(self.dock, "_fm_modules", None)
@@ -1324,11 +1543,19 @@ class LayoutEditor(QObject):
 
     def _end_if_hidden(self):
         if self.editing and not self.closed and not self.dock.isVisible():
-            self.finish()
+            self.finish(say=True)
 
     def can_discard(self):
-        """Whether Discard can put the start of the session back now (no operation, a project it can write)."""
-        return not self._busy() and layout_store.writable(self.project)
+        """Whether Discard can put the start of the session back now (no operation, a project it can write).
+
+        During a session the format of the project is the one read when it began: it was read every 500 ms (M8).
+        """
+        writable = self._session_writable if self.editing else layout_store.writable(self.project)
+        return not self._busy() and writable
+
+    def discard_refusal(self):
+        """Why Discard cannot run now, or nothing."""
+        return "" if self.can_discard() else _busy_words()
 
     def _refresh_discard(self):
         if self.closed or not self.editing:
@@ -1363,6 +1590,8 @@ class LayoutEditor(QObject):
             # The parameters of a widget change only while its panel is edited: its editor goes with the session.
             lambda: getattr(self.dock, "_fm_modules", None) is not None and self.dock._fm_modules.close_widget_editors(),
             self._place_edit_ui,
+            lambda: self._watch_dirty(False),
+            lambda: self._forget_deleted(reason),
         )
         try:
             for step in steps:
@@ -1539,21 +1768,25 @@ class LayoutEditor(QObject):
             sync()  # Compare follows Undo and the pin
 
     def _buttons(self):
+        # Greyed, never hidden: shown at the first change, they moved the other buttons (friction 12).
         self.undo_button.setEnabled(bool(self.history.undo_stack))
         self.redo_button.setEnabled(bool(self.history.redo_stack))
-        self.undo_button.setVisible(bool(self.history.undo_stack))
-        self.redo_button.setVisible(bool(self.history.redo_stack))
         section = REGISTRY.get(self.editing_host)
         title = " · " + section.title if section is not None else ""
         self.mode_label.setText(self._save_error or tr("EDIT LAYOUT") + title)
         self._pin_bar()  # the words wrap: the bar may need another height
 
-    def finish(self):
+    def finish(self, *_signal, say=False):
         """Done: end the session and keep what it did; always True (audit of 2026-12-07).
 
         A layout that cannot be saved no longer holds the session: it stays on screen, and a warning offers
-        Retry; it is also written again before the project is saved.
+        Retry; it is also written again before the project is saved. ``say``: the session ends because
+        something else happened (another panel edited, the dock hidden or closed, its section turned off): it says
+        its changes are kept, once they are written (a layout that could not be saved says so instead).
         """
+        kept = []
+        if say and self.editing:
+            self._quietly(lambda: self.changed() and kept.append(self._session_panels()))
         try:
             self._stop_drag()
             if self._save_error and not self._write():
@@ -1563,6 +1796,8 @@ class LayoutEditor(QObject):
             self._say_not_saved()
         finally:
             self._end_session("done")
+        if kept and not self._save_error:
+            self._quietly(lambda: self._say_kept(kept[0]))
         return True
 
     def _say_not_saved(self):
@@ -1570,11 +1805,19 @@ class LayoutEditor(QObject):
             return  # already on the message bar; closed by its cross, it is shown again
         from ...infrastructure import feedback
         self._save_message = feedback.show_warning_with_action(
-            tr("The panel layout could not be saved in this project."), tr("Retry"), self.retry_save)
+            tr("The panel layout could not be saved in this project."), tr("Retry"), self.retry_clicked)
 
     def retry_save(self):
         """Write the layout again (Retry, the project being saved); True once it is written."""
         return bool(self._write())
+
+    def retry_clicked(self):
+        """Retry of the message bar: a failure is said again (M8: it said nothing)."""
+        if self.retry_save():
+            return True
+        self._drop_save_message()  # the message bar keeps the item its Retry was clicked in
+        self._say_not_saved()
+        return False
 
     def _drop_save_message(self):
         item, self._save_message = self._save_message, None
@@ -1587,6 +1830,8 @@ class LayoutEditor(QObject):
             logger.debug("The warning of the layout save was already gone")
 
     def _before_project_write(self, *_args):
+        if self.editing:
+            self._clean_at_start = False  # the file holds what the session did by now: Discard differs from it
         if self._save_error and not self.closed:
             self.retry_save()
 
@@ -1616,6 +1861,10 @@ class LayoutEditor(QObject):
         finally:
             self.restoring = False
         self._apply(panels=True)
+        panels = getattr(self.dock, "_fm_panels", None)
+        remember = getattr(panels, "remember_groups", None)
+        if callable(remember):
+            self._quietly(remember)  # the panels apart put back are those of the next start too (M6)
         if self._tool_dialog is not None:
             self._fill_tools()
         self._write()
@@ -1692,8 +1941,34 @@ class LayoutEditor(QObject):
                 self._say_not_saved()
         elif self._save_error and not self._write():
             self._say_not_saved()
+        saved = self._back_as_saved()
         self._end_session("discard")
+        set_dirty = getattr(self.project, "setDirty", None)
+        if saved and callable(set_dirty):
+            self._quietly(lambda: set_dirty(False))
         return True
+
+    def _session_panels(self):
+        """The titles of the panels of the session, as the rails name them; None for every panel."""
+        if self.editing_host is None:
+            return None
+        keys = [key for key in list(self.hosts) + ["exploring"] if key in self._edited_hosts]
+        return ", ".join(REGISTRY.get(key).title if REGISTRY.get(key) is not None else key for key in keys)
+
+    def discard_question(self):
+        """The question of Discard, naming what it puts back (it said "this panel" for every panel: friction 11)."""
+        panels = self._session_panels()
+        if panels is None:
+            return tr("Discard the changes made to every panel?")
+        return tr("Discard the changes made to {panels}?").format(panels=panels)
+
+    @staticmethod
+    def _say_kept(panels):
+        """A session ended by something else than Done says that what it did stays (friction 8); ``panels``: its
+        panels (``_session_panels``), None for every panel."""
+        from ...infrastructure.feedback import show_info
+        show_info(tr("Editing of every panel ended: its changes are kept.") if panels is None
+                  else tr("Editing of {panels} ended: its changes are kept.").format(panels=panels))
 
     def _discard_clicked(self, *_args):
         self.abandon(confirm=True)
@@ -1703,7 +1978,7 @@ class LayoutEditor(QObject):
         box.setObjectName("messageBox_layout_discard")
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(tr("Discard layout edits"))
-        box.setText(tr("Discard the changes made to this panel?"))
+        box.setText(self.discard_question())
         discard = box.addButton(tr("Discard"), QMessageBox.ButtonRole.DestructiveRole)
         box.setDefaultButton(box.addButton(QMessageBox.StandardButton.Cancel))
         box.exec()
@@ -1723,7 +1998,20 @@ class LayoutEditor(QObject):
         if (not self.is_editing(self.host_of(row_id)) or self._busy() or row_id not in self.rows or destination not in self.hosts
                 or not any(row_id in names for names in self.owners().values())):
             return False
-        state = panel_layout.moved_row(self._state, row_id, destination, index, self.owners())
+        if destination in self._hidden_hosts():
+            return False
+        owners = self.owners()
+        # The index is where the row is shown; the layout may still hold a row sent home (M2) elsewhere.
+        shown = [name for name in self.positions().get(destination, ()) if name != row_id]
+        stored = [name for name in panel_layout.placements(self._state, owners).get(destination, ()) if name != row_id]
+        state = self._state
+        if shown != stored:
+            # Rows sent home are placed there for good once the panel they are shown in is arranged anew.
+            state = copy.deepcopy(state)
+            for key in self._hidden_hosts():
+                if key in state["rows"]:
+                    state["rows"][key] = [name for name in state["rows"][key] if name not in shown]
+        state = panel_layout.moved_row(state, row_id, destination, index, owners)
         self._selected = row_id
         self._record(state)
         self._follow_editing(destination)
@@ -1758,7 +2046,7 @@ class LayoutEditor(QObject):
 
     def _update_inspector(self):
         row = self.rows.get(self._selected)
-        self.selection.setText(tr("Move the complete row, including its button") if row is None else
+        self.selection.setText(_inspector_hint() if row is None else
                                tr("{title} · button and widgets").format(title=row.title))
         self._refresh_handles()
 
@@ -1779,9 +2067,7 @@ class LayoutEditor(QObject):
             action.setEnabled(0 <= index + delta < len(names))
             action.triggered.connect(lambda _checked=False, step=delta: self.move_row(row_id, host, index + step))
         destinations = menu.addMenu(tr("Move the selected row to a panel"))
-        for key in self.hosts:
-            if key == host:
-                continue
+        for key in self.destinations(row_id):
             section = REGISTRY.get(key)
             action = destinations.addAction(section.title if section is not None else key)
             action.triggered.connect(lambda _checked=False, target=key:
@@ -2095,7 +2381,8 @@ class LayoutEditor(QObject):
 
     def can_drop_row(self, source, row_id, host):
         return (self.editing and not self.closed and not self._busy() and source is self.dock
-                and row_id == self._drag_row and row_id in self.rows and host in self.hosts)
+                and row_id == self._drag_row and row_id in self.rows and host in self.hosts
+                and host not in self._hidden_hosts())
 
     def accept_rail_row(self, event, key):
         row_id = RowDrag.row_id(event.mimeData())
@@ -2121,7 +2408,7 @@ class LayoutEditor(QObject):
         kind = event.type()
         if watched is self.dock:
             if kind == QEvent.Type.Close and self.editing:
-                self.finish()  # as Done: a session nobody sees would keep the actions held back
+                self.finish(say=True)  # a session nobody sees would keep the actions held back
             elif kind == QEvent.Type.Hide and self.editing:
                 # Hidden for good, as Done; floating or docking the dock hides and shows it in one go.
                 QTimer.singleShot(0, self._end_if_hidden)
@@ -2386,6 +2673,8 @@ class LayoutEditor(QObject):
             except (RuntimeError, TypeError):
                 pass
             self._write_signal = None
+        self._quietly(lambda: self._watch_dirty(False))
+        self._quietly(lambda: self._forget_deleted("project"))  # the plugin goes: nothing brings them back
         self._generation += 1
         self._stop_drag()
         self._sync_timer.stop()

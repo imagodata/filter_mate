@@ -45,6 +45,44 @@
     </message>
 </context>
 <context>
+    <name>ActionTips</name>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="39"/>
+        <source>Filter the panel {}</source>
+        <translation>Filtrar o painel {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="44"/>
+        <source>Filter {source} and the layers it filters: {targets}</source>
+        <translation>Filtrar {source} e as camadas que filtra: {targets}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="46"/>
+        <source>Filter {}</source>
+        <translation>Filtrar {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="53"/>
+        <source>Remove the filter of the panel {}</source>
+        <translation>Remover o filtro do painel {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="55"/>
+        <source>Remove the filters of {}</source>
+        <translation>Remover os filtros de {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="57"/>
+        <source>Remove the filter of {}</source>
+        <translation>Remover o filtro de {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Choose the filters to remove: {}</source>
+        <translation>Escolher os filtros a remover: {}</translation>
+    </message>
+</context>
+<context>
     <name>AgentAreaChip</name>
     <message>
         <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
@@ -9114,6 +9152,11 @@ What would you like to do?</translation>
         <translation>Está a ser preparado um filtro de servidor. Aguarde que termine antes de iniciar outra operação.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Está a decorrer um filtro. Aguarde que termine antes de anular ou refazer.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Está a decorrer uma operação da API do FilterMate. Aguarde que termine.</translation>
@@ -9172,6 +9215,16 @@ What would you like to do?</translation>
         <location filename="../filter_mate_app.py" line="456"/>
         <source>Undo filter</source>
         <translation>Anular filtro</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2956"/>
+        <source>Filter undone on {}</source>
+        <translation>Filtro anulado em {}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2957"/>
+        <source>Filter redone on {}</source>
+        <translation>Filtro refeito em {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>
@@ -9367,6 +9420,16 @@ What would you like to do?</translation>
         <translation>Histórico: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: panel {}</source>
+        <translation>Histórico: painel {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: a panel</source>
+        <translation>Histórico: um painel</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="56"/>
         <source>Steps to undo: {}</source>
         <translation>Passos a anular: {}</translation>
@@ -9445,6 +9508,11 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="151"/>
         <source>The map as it was before this step: the filters, styles and layers changed since go back. A new step of the history, that Undo here takes back.</source>
         <translation>O mapa tal como estava antes deste passo: os filtros, os estilos e as camadas alterados desde então voltam atrás. Um novo passo do histórico, que Anular desfaz aqui.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Um painel recua um passo de cada vez, a partir do último: anule primeiro os seus passos seguintes.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
@@ -11547,6 +11615,31 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <translation>Descartar as alterações feitas neste painel?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Edição da disposição de {panels} terminada: as alterações são mantidas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Edição da disposição de todos os painéis terminada: as alterações são mantidas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Descartar as alterações feitas em {panels}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Descartar as alterações feitas em todos os painéis?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Selecione uma linha para a mover. Clique com o botão direito numa linha para ver os seus comandos; Alt+Cima e Alt+Baixo movem-na.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Arraste uma ferramenta para a mudar de lugar. Desmarque-a para a ocultar.</translation>
@@ -11721,6 +11814,11 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Remova o filtro deste painel antes de o eliminar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Termine a edição da disposição (Concluir) e depois elimine este painel filtrado.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -17728,6 +17826,51 @@ Pasta: {6}</translation>
         <location filename="../adapters/undo_redo_handler.py" line="304"/>
         <source>Cannot redo: layer invalid or source not found.</source>
         <translation>Não é possível refazer: camada inválida ou fonte não encontrada.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Alteradas desde este passo, deixadas como estão: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Filtro não restaurado: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>O seu passo fica por anular.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>O seu passo fica por refazer.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Anule novamente para as restaurar mesmo assim.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Refaça novamente para as restaurar mesmo assim.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Anule novamente para as ignorar se o filtro voltar a ser recusado.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Refaça novamente para as ignorar se o filtro voltar a ser recusado.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Filtro ainda recusado, passo abandonado: {0}.</translation>
     </message>
     <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>

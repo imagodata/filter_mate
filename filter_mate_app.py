@@ -1469,7 +1469,13 @@ class FilterMateApp:
             self.appTasks[task_name].taskTerminated.connect(
                 lambda tok=freeze_token: self._unfreeze_canvas_after_task(tok)
             )
+            # 2026-12-08 (H8): Undo and Redo are greyed while the task runs (update_undo_redo_buttons), and given back
+            # once it has left the task manager, whatever its end
+            for ended in (self.appTasks[task_name].taskCompleted, self.appTasks[task_name].taskTerminated):
+                ended.connect(lambda: QTimer.singleShot(0, self.update_undo_redo_buttons))
         QgsApplication.taskManager().addTask(self.appTasks[task_name])
+        if not is_export:
+            self.update_undo_redo_buttons()
 
     # The key of a native filter launched without the dock in appTasks; its task is a 'filter' task (same
     # description: a Filter click cancels it and back, as a second click on Filter does).
@@ -1983,6 +1989,20 @@ class FilterMateApp:
             logger.warning(f"Canvas thaw failed, will retry: {exc}")
             return
         self._canvas_frozen_token = None
+
+    def forget_filter_history(self):
+        """The project closed: the steps of its vector filters go with it (audit of 2026-12-08, H1)."""
+        if self._undo_redo_handler:
+            self._undo_redo_handler.forget_project()
+        self.update_undo_redo_buttons()
+
+    def _filter_task_running(self) -> bool:
+        """True while a Filter, Unfilter or Reset task is queued or running (audit of 2026-12-08, H8)."""
+        running = {self.tasks_descriptions.get(name) for name in ('filter', 'unfilter', 'reset')} - {None}
+        try:
+            return any(task.description() in running for task in QgsApplication.taskManager().activeTasks())
+        except (RuntimeError, AttributeError):
+            return False
 
     def _cancel_conflicting_tasks(self):
         """Cancel any conflicting filter tasks that are currently running."""
@@ -2617,8 +2637,9 @@ class FilterMateApp:
             if layer_id == current_layer_id:
                 continue
 
-            # Get the actual layer object
-            layer = layer_props.get("layer")
+            # Get the actual layer object. 2026-12-08 (H12): PROJECT_LAYERS holds no "layer" key, this list was always
+            # empty: Unfilter and Reset without layers to filter left the other filtered layers as they were.
+            layer = self.PROJECT.mapLayer(layer_id) if self.PROJECT is not None else None
             if not layer or not is_valid_layer(layer):
                 continue
             # FilterMate 5: raster / point cloud layers are restored by the
@@ -2763,8 +2784,11 @@ class FilterMateApp:
                     skip_source_filter=skip_source_filter,
                     forced_backends=getattr(self.dockwidget, 'forced_backends', None) if self.dockwidget else None)
 
-                # Initialize filter history for 'filter' operation
-                if task_name == 'filter':
+                # Initialize filter history for 'filter' operation. 2026-12-08 (H6 of the audit of that day): an
+                # unfilter too, so that Undo takes it back (Simon: Unfilter removes everything, Undo is the step back)
+                if task_name in ('filter', 'unfilter'):
+                    if task_name == 'unfilter' and isinstance(task_parameters.get("task"), dict):
+                        task_parameters["task"]["history_label"] = "Unfilter"  # UndoRedoHandler.push_filter_to_history
                     self._initialize_filter_history(current_layer, layers_to_filter, task_parameters)
 
                 return task_parameters
@@ -2881,6 +2905,10 @@ class FilterMateApp:
         show_turn = getattr(self.dockwidget, 'show_agent_turn_state', None)
         if callable(show_turn):
             show_turn(undo_btn, redo_btn)
+        # 2026-12-08 (H8): nothing to take while a filter runs (_handle_undo_redo refuses it)
+        if self._filter_task_running():
+            undo_btn.setEnabled(False)
+            redo_btn.setEnabled(False)
 
     def _handle_undo_redo(self, is_undo: bool):
         """Handle undo/redo operation (delegates to UndoRedoHandler, with legacy fallback)."""
@@ -2890,6 +2918,10 @@ class FilterMateApp:
             from filtermate_core.filter.server_filter_state import server_filter_pending
         if server_filter_pending():
             show_warning(QCoreApplication.translate('FilterMateApp', 'A server filter is being prepared. Wait for it to finish before starting another operation.'))
+            return
+        # 2026-12-08 (H8): an Undo while a filter runs was overwritten by the filter and its step, read before it
+        if self._filter_task_running():
+            show_warning(QCoreApplication.translate('FilterMateApp', 'A filter is running. Wait for it to finish before Undo or Redo.'))
             return
         action_name = "undo" if is_undo else "redo"
         logger.debug(f"_handle_undo_redo: is_undo={is_undo}")
@@ -2929,8 +2961,26 @@ class FilterMateApp:
             # Try UndoRedoHandler first (v4.0 hexagonal architecture)
             if self._undo_redo_handler:
                 handler_method = self._undo_redo_handler.handle_undo if is_undo else self._undo_redo_handler.handle_redo
-                handler_method(source_layer=source_layer, layers_to_filter=layers_to_filter, use_global=button_is_checked, dockwidget=self.dockwidget)
+                taken = handler_method(source_layer=source_layer, layers_to_filter=layers_to_filter, use_global=button_is_checked, dockwidget=self.dockwidget)
                 self.update_undo_redo_buttons()
+                # 2026-12-10: the multiple selection list of EXPLORING reloads only when asked, as after Filter and
+                # Unfilter; the single selection picker follows the subset by itself
+                results = getattr(self, '_filter_result_handler', None)
+                if taken and results is not None:
+                    results.reload_exploring_after_history_step(source_layer)
+                # Friction 17: said as the panels and the agent say it, naming the layers restored only: a layer
+                # left or given up has its warning (UndoRedoHandler._tell_left), the other layers of a step undone
+                # on its source alone are still filtered
+                if taken:
+                    try:
+                        names = list(dict.fromkeys(getattr(self._undo_redo_handler, 'restored_names', None) or ()))
+                        if names:
+                            text = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
+                            show_info((QCoreApplication.translate("FilterMateApp", "Filter undone on {}") if is_undo
+                                       else QCoreApplication.translate("FilterMateApp", "Filter redone on {}"))
+                                      .format(text))
+                    except Exception:  # the step is taken: what is said of it must not report it failed
+                        logger.debug("Undo / Redo not said", exc_info=True)
             else:
                 # LEGACY FALLBACK: Direct history_manager access (v2.x behavior)
                 logger.warning(f"UndoRedoHandler unavailable - using legacy {action_name}")

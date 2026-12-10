@@ -87,3 +87,14 @@ def test_a_refused_reset_keeps_the_history(handler, history):
 def test_a_reset_that_went_through_clears_the_history(handler, history):
     _with_history(handler, history).handle_task_completion("reset", MagicMock(), _params([], applied=3))
     history.clear.assert_called_once()
+
+
+def test_an_unfilter_that_went_through_is_a_step_to_undo(handler, history):
+    """H6 (audit of 2026-12-08): Unfilter left no step, Undo could not take it back."""
+    _with_history(handler, history).handle_task_completion("unfilter", MagicMock(), _params([], applied=3))
+    history.push.assert_called_once()
+
+
+def test_an_unfilter_refused_everywhere_is_no_step(handler, history):
+    _with_history(handler, history).handle_task_completion("unfilter", MagicMock(), _params(["Cables: lost"], applied=0))
+    history.push.assert_not_called()

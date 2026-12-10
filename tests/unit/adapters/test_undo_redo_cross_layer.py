@@ -58,6 +58,7 @@ def env(monkeypatch):
     project = types.SimpleNamespace(mapLayer=layers.get)
     monkeypatch.setattr(module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
     monkeypatch.setattr(module, "is_layer_source_available", lambda layer: layer is not None)
+    monkeypatch.setattr(module, "QCoreApplication", types.SimpleNamespace(translate=lambda context, text: text))
     applied = []
 
     def restore(layer, expression, errors=None):
@@ -271,7 +272,7 @@ def test_buttons_follow_the_layers_to_filter_button(env):
         _controller_integration=None, current_layer=layers["mro"],
         PROJECT_LAYERS={"mro": {"filtering": {"layers_to_filter": []}}}, get_layers_to_filter=lambda: ["pop"],
         pushButton_checkable_filtering_layers_to_filter=targets_button)
-    app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=handler)
+    app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=handler, _filter_task_running=lambda: False)
     update = _compiled("filter_mate_app.py", "FilterMateApp", "update_undo_redo_buttons")
 
     targets_button.isChecked.return_value = False
@@ -455,8 +456,10 @@ def test_a_change_made_outside_the_dock_is_never_undone_as_a_step_of_the_dock(en
     assert handler.handle_undo(mro, ["pop"], True, None) is True
     assert pop.subsetString() == "OUTSIDE" and mro.subsetString() == MRO_EXPR
     del applied[:]
-    assert handler.handle_undo(mro, ["pop"], True, None) is True  # the state before the run: nothing changes
-    assert pop.subsetString() == "OUTSIDE" and mro.subsetString() == MRO_EXPR, applied
+    # 2026-12-08: the step before the run (no empty "Pre-filter state" between them, H3) also filtered the feeders,
+    # outside the selection: nothing is undone, POP keeps what the agent set.
+    assert handler.handle_undo(mro, ["pop"], True, None) is False
+    assert pop.subsetString() == "OUTSIDE" and mro.subsetString() == MRO_EXPR and applied == []
 
 
 def test_the_first_filter_of_a_layer_never_takes_away_a_filter_set_outside_the_dock(env):
@@ -690,3 +693,390 @@ def test_the_steps_left_to_undo_stop_at_an_entry_of_several_layers(env):
     assert undo_left("pop", ["mro", "feed"]) == 2
     assert handler.handle_undo(layers["pop"], [], False) and not handler.handle_undo(layers["pop"], [], False)
     assert applied == [("pop", "")]
+
+
+# Audit of 2026-12-08 (L2, H17): a layer filtered since the step (a panel, the agent, a favorite, the user in the
+# layer properties) was restored all the same, and its newer filter dropped without a word. Undo / Redo now leave it as
+# it is and say so, as the panels do (CrossFilterService._restore); only what was restored moves in the history, the
+# layers left keep their step.
+
+PANEL = ' AND ("zone" = 4)'
+
+
+@pytest.fixture
+def told(env):
+    """The warnings of the handler (strings as they are written: env does not translate them)."""
+    handler = env[0]
+    messages = []
+    handler._show_warning = lambda title, message: messages.append(message)
+    return messages
+
+
+def test_undo_leaves_a_layer_filtered_since_and_says_so(env, told):
+    """FILTERING filters Zones POP; a panel then adds its condition; Undo: POP keeps it, its step stays."""
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    entry = history.peek_undo()
+    layers["pop"].subsetString.return_value = POP_ALONE + PANEL
+
+    assert not handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [] and layers["pop"].subsetString() == POP_ALONE + PANEL
+    assert history.peek_undo() is entry and history.can_redo is False
+    assert len(told) == 1 and "pop" in told[0] and "Changed since" in told[0]
+
+
+def test_undo_takes_a_filter_the_provider_only_respaced(env, told):
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = "  " + POP_ALONE.replace(" AND ", "  AND\n") + " "
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [("pop", POP_EXPR)] and told == []
+
+
+def test_undo_of_a_layer_already_back_to_the_state_before_the_step(env, told):
+    """The user cleared their own condition by hand: nothing newer to lose, the step is taken."""
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = POP_EXPR
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert history.peek_redo().layer_ids == ("pop",) and told == []
+
+
+def test_redo_leaves_a_layer_filtered_since_and_says_so(env, told):
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    assert handler.handle_undo(layers["pop"], [], False)
+    pending = history.peek_redo()
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+
+    assert not handler.handle_redo(layers["pop"], [], False)
+
+    assert applied == [("pop", POP_EXPR)] and layers["pop"].subsetString() == POP_EXPR + PANEL
+    assert history.peek_redo() is pending
+    assert len(told) == 1 and "pop" in told[0] and "redo" in told[0]
+
+
+def test_filtered_undo_restores_the_others_and_keeps_the_step_of_the_layer_left(env, told):
+    """Zones MRO filtered POP and the feeders; a panel filters the feeders since. Undo with every layer: MRO and POP
+    are restored and their part moves; the feeders keep their filter and their step."""
+    handler, history, layers, applied = env
+    layers["feed"].subsetString.return_value = FEED_EXPR + PANEL
+
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert sorted(applied) == [("mro", ""), ("pop", "")]
+    assert layers["feed"].subsetString() == FEED_EXPR + PANEL
+    assert _stacks(history) == ([("feed",)], [("mro", "pop")])
+    assert len(told) == 1 and "feed" in told[0] and "mro" not in told[0] and "pop" not in told[0]
+
+    # Redo gives MRO and POP their filter back in one step; the feeders' part, still to undo, waits for the panel
+    assert handler.handle_redo(layers["mro"], ["pop", "feed"], True)
+    assert sorted(applied[2:]) == [("mro", MRO_EXPR), ("pop", POP_EXPR)]
+    assert _stacks(history) == ([("feed",), ("mro", "pop")], [])
+
+    # The panel took its condition back: the feeders' step is theirs again
+    layers["feed"].subsetString.return_value = FEED_EXPR
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    assert handler.handle_undo(layers["feed"], [], False)
+    assert applied[-1] == ("feed", "") and history.can_undo is False
+
+
+def test_filtered_undo_with_the_source_filtered_since(env, told):
+    """MRO itself changed since: the targets are restored, MRO keeps its filter and its step. What moved is no run of
+    MRO: its raster targets stay (launchTaskEvent reads ran_from)."""
+    handler, history, layers, applied = env
+    layers["mro"].subsetString.return_value = MRO_EXPR + PANEL
+
+    assert not handler.handle_undo(layers["pop"], ["mro", "feed"], True)
+
+    assert sorted(applied) == [("feed", ""), ("pop", "")]
+    assert _stacks(history) == ([("mro",)], [("pop", "feed")])
+    assert history.peek_undo().ran_from("mro") and not history.peek_redo().ran_from("mro")
+    assert len(told) == 1 and "mro" in told[0]
+
+
+def test_global_redo_leaves_a_target_filtered_since(env, told):
+    handler, history, layers, applied = env
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    del applied[:]
+    layers["pop"].subsetString.return_value = '"zone" = 4'  # filtered by a panel since the Undo
+
+    assert not handler.handle_redo(layers["mro"], ["pop", "feed"], True)
+
+    assert sorted(applied) == [("feed", FEED_EXPR), ("mro", MRO_EXPR)]
+    assert layers["pop"].subsetString() == '"zone" = 4'
+    assert _stacks(history) == ([("mro", "feed")], [("pop",)])
+    assert len(told) == 1 and "pop" in told[0]
+
+
+def test_global_undo_leaves_a_layer_filtered_since(env, told):
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+
+    assert not handler._perform_global_undo(layers["mro"], {})
+
+    assert sorted(applied) == [("feed", ""), ("mro", "")]
+    assert _stacks(history) == ([("pop",)], [("mro", "feed")])
+    assert len(told) == 1 and "pop" in told[0]
+
+
+def test_a_target_that_refuses_its_filter_keeps_its_step(env, told, monkeypatch):
+    """H17: a target whose provider refuses the filter kept that filter and lost its step; the user was not told."""
+    handler, history, layers, applied = env
+    module = _load()
+    restore = module._restore_history_subset
+    monkeypatch.setattr(module, "_restore_history_subset",
+                        lambda layer, expression, errors=None: layer.id() != "feed" and restore(layer, expression))
+
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert sorted(applied) == [("mro", ""), ("pop", "")]
+    assert _stacks(history) == ([("feed",)], [("mro", "pop")])
+    assert len(told) == 1 and "feed" in told[0] and "Changed since" not in told[0]
+
+
+def test_a_layer_gone_from_the_project_moves_with_the_step(env, told):
+    """As before: nothing to restore on a layer no longer there, its part does not hold the step back."""
+    handler, history, layers, applied = env
+    del layers["feed"]
+
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert _stacks(history) == ([], [("mro", "pop", "feed")]) and told == []
+
+
+# Review of 2026-12-08 of L2: a layer left had no way out, and some were wrongly said changed since.
+
+def test_undo_after_an_unfilter_gives_the_layer_its_step_back(env, told):
+    """Unfilter empties the layer without a step; a layer with no filter has nothing to lose: Undo restores it."""
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = ""
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [("pop", POP_EXPR)] and told == []
+
+
+def test_a_second_undo_restores_a_layer_left_anyway(env, told):
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = POP_ALONE + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    assert "Undo again" in told[0]
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [("pop", POP_EXPR)] and len(told) == 1
+    assert history.peek_undo().layer_ids == ("mro", "pop", "feed")
+
+
+def test_a_layer_changed_again_after_the_warning_is_asked_about_again(env, told):
+    handler, history, layers, applied = env
+    history.get_or_create_history("pop").push_state(POP_ALONE, 3)
+    layers["pop"].subsetString.return_value = POP_ALONE + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    layers["pop"].subsetString.return_value = POP_ALONE + PANEL + " AND (b)"
+
+    assert not handler.handle_undo(layers["pop"], [], False)
+
+    assert applied == [] and len(told) == 2
+
+
+def test_a_second_undo_of_a_step_with_targets_restores_the_layer_left(env, told):
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    assert _stacks(history) == ([("pop",)], [("mro", "feed")])
+
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert ("pop", "") in applied and _stacks(history) == ([], [("mro", "feed"), ("pop",)]) and len(told) == 1
+
+
+def test_a_second_redo_restores_a_layer_left_anyway(env, told):
+    handler, history, layers, applied = env
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    layers["pop"].subsetString.return_value = '"code" = 5'
+    assert not handler.handle_redo(layers["mro"], ["pop", "feed"], True)
+    assert "Redo again" in told[0]
+
+    assert handler.handle_redo(layers["mro"], ["pop", "feed"], True)
+
+    assert layers["pop"].subsetString() == POP_EXPR and not history.can_redo
+
+
+def test_a_target_refused_twice_gives_up_its_step(env, told, monkeypatch):
+    """H17 kept the step of a target whose provider refuses the filter: refused for good (a view dropped, a server
+    gone), it blocked the shared stack. The second Undo gives that step up and says so."""
+    handler, history, layers, applied = env
+    module = _load()
+    restore = module._restore_history_subset
+    monkeypatch.setattr(module, "_restore_history_subset",
+                        lambda layer, expression, errors=None: layer.id() != "feed" and restore(layer, expression))
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert _stacks(history) == ([], [("mro", "pop"), ("feed",)])
+    assert len(told) == 2 and "feed" in told[1] and "again" not in told[1]
+
+
+def test_the_step_holds_the_filter_a_timer_sets_after_the_run(env):
+    handler, history, layers, applied = env
+    targets = [{"layer_id": "feed"}]
+    parameters = {"infos": {}, "task": {"layers": targets}, "_deferred_subsets": {"pop": "BIG", "feed": "BIGF"}}
+
+    handler.push_filter_to_history(layers["pop"], parameters, 5, "ogr", 2)
+
+    entry = history.peek_undo()
+    assert entry.expression_for("pop") == "BIG" and entry.expression_for("feed") == "BIGF"
+
+
+def test_a_layer_changed_since_then_refused_on_the_second_click_keeps_its_step(env, told, monkeypatch):
+    """Second review: refused when forced, a layer changed since gave its step up at once, told "still refused"."""
+    handler, history, layers, applied = env
+    module = _load()
+    restore = module._restore_history_subset
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+    monkeypatch.setattr(module, "_restore_history_subset",
+                        lambda layer, expression, errors=None: layer.id() != "pop" and restore(layer, expression))
+
+    assert not handler.handle_undo(layers["mro"], ["pop", "feed"], True)
+
+    assert _stacks(history) == ([("pop",)], [("mro", "feed")]) and "skip them" in told[1]
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True)  # refused again: given up now
+    assert "still refused" in told[2]
+
+
+def test_the_warning_holds_while_other_layers_of_the_step_are_undone(env, told):
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    assert handler.handle_undo(layers["feed"], [], False)
+
+    assert handler.handle_undo(layers["pop"], [], False)
+
+    assert layers["pop"].subsetString() == "" and len(told) == 1
+
+
+def test_a_new_run_forgets_the_warning(env, told):
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+    handler.initialize_filter_history(layers["mro"], [], {"infos": {}, "task": {"layers": []}})  # then refused
+
+    assert not handler.handle_undo(layers["pop"], [], False)
+    assert len(told) == 2
+
+
+# H3 and H4 (audit of 2026-12-08). Reading the layers before a run pushed steps that change nothing: "Initial state"
+# for a layer never filtered, "Pre-filter state" for a run with targets. Two filters made six entries, one Undo in two
+# did nothing, and a run refused, cancelled or failed after its reading emptied Redo (a push empties Redo).
+
+def _single_run(handler, layer, after):
+    parameters = {"infos": {"layer_provider_type": "ogr"}, "task": {"layers": []}}
+    handler.initialize_filter_history(layer, [], parameters)
+    layer.subsetString.return_value = after
+    handler.push_filter_to_history(layer, parameters, 5, "ogr", 1)
+
+
+def test_a_filter_of_a_layer_never_filtered_is_one_step(env):
+    handler, history, layers, applied = env
+    history.clear()
+    _single_run(handler, layers["feed"], "A")
+    _single_run(handler, layers["feed"], "B")
+
+    assert [entry.expression for entry in history.get_undo_stack()] == ["A", "B"]
+
+
+def test_a_filter_with_targets_is_one_step(env, monkeypatch):
+    handler, history, layers, applied = env
+    history.clear()
+    _global_run(handler, layers, monkeypatch, ("M2", "P2"))
+
+    assert _stacks(history) == ([("mro", "pop")], [])
+
+
+def test_each_undo_of_two_filters_changes_the_layer_until_none_is_left(env):
+    handler, history, layers, applied = env
+    history.clear()
+    feed = layers["feed"]
+    feed.subsetString.return_value = ""
+    _single_run(handler, feed, "A")
+    _single_run(handler, feed, "B")
+
+    assert handler.handle_undo(feed, [], False) and feed.subsetString() == "A"
+    assert handler.handle_undo(feed, [], False) and feed.subsetString() == ""
+    assert not history.can_undo
+
+
+def test_a_run_read_and_never_recorded_keeps_redo(env, monkeypatch):
+    """A Filter refused by a guard, cancelled or failed after the layers were read: what was undone stays to redo."""
+    handler, history, layers, applied = env
+    assert handler.handle_undo(layers["mro"], ["pop", "feed"], True) and history.can_redo
+    targets = [{"layer_id": "pop", "layer_provider_type": "ogr"}]
+    monkeypatch.setattr(handler, "_get_project", lambda: types.SimpleNamespace(mapLayer=layers.get, mapLayers=lambda: layers))
+
+    handler.initialize_filter_history(layers["mro"], targets, {"infos": {"layer_provider_type": "ogr"},
+                                                               "task": {"layers": targets}})
+    handler.initialize_filter_history(layers["feed"], [], {"infos": {"layer_provider_type": "ogr"},
+                                                           "task": {"layers": []}})
+
+    assert history.can_redo and not history.can_undo
+
+
+def test_undo_takes_an_unfilter_back(env):
+    """H6: Unfilter clears the layers; its step gives them back their filters."""
+    handler, history, layers, applied = env
+    mro, pop = layers["mro"], layers["pop"]
+    targets = [{"layer_id": "pop", "layer_provider_type": "ogr"}]
+    parameters = {"infos": {"layer_provider_type": "ogr"}, "task": {"layers": targets, "history_label": "Unfilter"}}
+    handler.initialize_filter_history(mro, targets, parameters)
+    mro.subsetString.return_value = pop.subsetString.return_value = ""
+
+    handler.push_filter_to_history(mro, parameters, 9, "ogr", 2)
+
+    assert history.peek_undo().description == "Unfilter"
+    assert handler.handle_undo(mro, ["pop"], True)
+    assert mro.subsetString() == MRO_EXPR and pop.subsetString() == POP_EXPR
+
+
+def test_a_project_closed_forgets_the_warning_and_the_steps(env, told):
+    """H1: the steps of a project closed are not the next one's."""
+    handler, history, layers, applied = env
+    layers["pop"].subsetString.return_value = POP_EXPR + PANEL
+    assert not handler.handle_undo(layers["pop"], [], False)
+
+    handler.forget_project()
+
+    assert not history.can_undo and not history.can_redo and handler._left_warned is None
+
+
+def test_the_layers_restored_are_those_said(env):
+    """Friction 17: the message after an Undo names the layers restored, not the whole step (the part of the source
+    alone, H17)."""
+    handler, history, layers, applied = env
+
+    assert handler.handle_undo(layers["mro"], [], False)
+    assert handler.restored_names == [layers["mro"].name()]
+
+    assert handler.handle_redo(layers["mro"], [], False)
+    assert handler.restored_names == [layers["mro"].name()]
+
+
+def test_a_step_given_up_restores_no_layer_said(env, told, monkeypatch):
+    """The second Undo of a filter refused for good moves the history and returns True: nothing was restored."""
+    handler, history, layers, applied = env
+    monkeypatch.setattr(_load(), "_restore_history_subset", lambda *args, **kwargs: False)
+    assert not handler.handle_undo(layers["mro"], [], False)
+
+    assert handler.handle_undo(layers["mro"], [], False)
+
+    assert handler.restored_names == []

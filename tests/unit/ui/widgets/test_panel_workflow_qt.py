@@ -464,7 +464,7 @@ def test_a_panel_is_not_created_when_the_session_open_cannot_end(layout_editor):
     assert editor.begin()
     dialog = ctrl.edit_module()
     dialog.title.setText("New")
-    editor.finish = lambda: False
+    editor.finish = lambda *_args, **_kw: False
     dialog.submitted.emit()
     assert [module["id"] for module in ctrl.modules()] == ["m1"] and editor.editing_host is None
 
@@ -525,12 +525,12 @@ def test_a_session_of_every_panel_is_not_ended_to_delete_a_panel_that_filters(la
     ctrl.reload()
     editor = dock._fm_layout_editor
     assert editor.begin()
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
+    with pytest.raises(model.ModuleError, match=r"Finish editing the layout \(Done\)"):
         ctrl.delete("m1")
     assert editor.editing and ctrl.modules()
     editor.finish()
     assert editor.begin_panel("filtering")  # nor the session of another panel
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
+    with pytest.raises(model.ModuleError, match=r"Finish editing the layout \(Done\)"):
         ctrl.delete("m1")
     assert editor.editing_host == "filtering"
 

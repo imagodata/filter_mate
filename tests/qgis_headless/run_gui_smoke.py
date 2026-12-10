@@ -8297,6 +8297,103 @@ def s_untick_check():
 UNTICK_STEPS = [s_untick_begin, s_untick_tick, s_untick_all, s_untick_check]
 
 
+# --- a single picker emptied by hand is no longer the choice (FM_ONLY=clear) -----------------------------------------
+
+CLEAR = {}
+
+
+def clear_state():
+    feature = single_picker().feature()
+    return (f"picker={feature.id() if feature.isValid() else None} saved={dock()._last_single_selection_fid} "
+            f"layer={dock().current_layer.name()} chosen={chosen_ids()} told={CLEAR.get('told')}")
+
+
+def s_clear_begin():
+    leave_welcome()
+    CLEAR['added'] = layer('zones_b') is None  # a second vector layer, to choose another layer and come back
+    if CLEAR['added']:
+        project.addMapLayer(QgsVectorLayer(M['zones'] + '|layername=zones', 'zones_b', 'ogr'))
+    layer('zones').removeSelection()  # nothing selected on the map: the choice is the picker alone
+    since = time.time()
+    return lambda: registered('zones', 'zones_b') and tasks_idle() and time.time() - since > 2.5
+
+
+def s_clear_layer():
+    return pick_vector('zones')
+
+
+def s_clear_pick():
+    d = dock()
+    d.exploring_groupbox_changed('single_selection')
+    CLEAR['id'] = next(feature.id() for feature in layer('zones').getFeatures() if feature['name'] == 'east_a')
+    CLEAR['told'] = []  # each time the dock tells its controller that the picker was emptied by hand
+    controller = d._exploring_ctrl
+    said = getattr(controller, 'single_selection_emptied', None)
+    if said is not None:
+        controller.single_selection_emptied = lambda: (CLEAR['told'].append(d.current_layer.name()), said())[1]
+    single_picker().setFeature(CLEAR['id'])
+    return waits(1.0, tasks_idle)
+
+
+def s_clear_switch():
+    check('clear: the feature of the single picker is the choice', chosen_ids() == [CLEAR['id']], clear_state())
+    return pick_vector('zones_b')  # the program empties the picker: the feature of zones is none of zones_b
+
+
+def s_clear_back():
+    check('clear: another layer chosen is not the picker emptied by hand',
+          CLEAR['told'] == [] and not single_picker().feature().isValid(), clear_state())
+    return pick_vector('zones')
+
+
+def s_clear_again():
+    single_picker().setFeature(CLEAR['id'])
+    return waits(1.0, tasks_idle)
+
+
+def s_clear_empty():
+    from qgis.PyQt.QtTest import QTest
+    check('clear: the feature picked again is the choice', chosen_ids() == [CLEAR['id']] and CLEAR['told'] == [],
+          clear_state())
+    combo = single_picker().findChild(QComboBox)
+    combo.showPopup()
+    QApplication.processEvents()
+    view = combo.view()
+    QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     view.visualRect(view.model().index(0, 0)).center())  # the empty row at the top of the list
+    QApplication.processEvents()
+    if combo.currentIndex() != 0:  # the list did not take the click: the row is chosen as the list chooses it
+        combo.hidePopup()
+        combo.setCurrentIndex(0)
+    return waits(1.0, tasks_idle)
+
+
+def s_clear_check():
+    d, zones = dock(), layer('zones')
+    check('clear: the picker emptied shows no feature, and its controller is told once',
+          not single_picker().feature().isValid() and CLEAR['told'] == ['zones'], clear_state())
+    check('clear: a picker emptied is no longer what zoom, identify and filter act on', chosen_ids() == [],
+          clear_state())
+    d._reload_exploration_widgets(zones, app().PROJECT_LAYERS[zones.id()])  # what follows a filter
+    pump(600)
+    check('clear: the reload that follows a filter does not choose it again',
+          not single_picker().feature().isValid() and chosen_ids() == [], clear_state())
+    d.exploring_groupbox_changed('multiple_selection')
+    pump(400)
+    d.exploring_groupbox_changed('single_selection')
+    pump(600)
+    check('clear: nor the single group opened again', not single_picker().feature().isValid() and chosen_ids() == [],
+          clear_state())
+    vars(d._exploring_ctrl).pop('single_selection_emptied', None)  # the method of the class again
+    if CLEAR['added']:
+        project.removeMapLayer(layer('zones_b').id())
+    return settled()
+
+
+CLEAR_STEPS = [s_clear_begin, s_clear_layer, s_clear_pick, s_clear_switch, s_clear_back, s_clear_again, s_clear_empty,
+               s_clear_check]
+
+
 # --- a source filtered again by an expression its SQL cannot write (FM_ONLY=refilter) ---------------------------------
 # 2026-11-18: the first filter of the GeoPackage by bounds_width($geometry) > 60 listed the keys QGIS kept; a second
 # one replacing it read its features through that first filter, wrote no list and fell to the former conversion
@@ -8403,6 +8500,99 @@ def s_refilter_done():
         d.comboBox_filtering_current_layer.setLayer(before['current'])
     return settled()
 
+
+
+# --- Unfilter of FILTERING is a step Undo takes back (audit of 2026-12-08, H6; FM_ONLY=unfilter_undo)
+
+UNFILTER_UNDO = "\"name\" LIKE 'east%'"
+
+
+def multiple_row_ids():
+    """The fids of every row of the multiple selection list of zones, hidden ones included (the custom expression
+    of the step hides rows when the widgets are linked: what is hidden is not what was loaded)."""
+    list_widget = multiple_list_widget()
+    if list_widget is None:
+        return None
+    ids = []
+    for i in range(list_widget.count()):
+        item = list_widget.item(i)
+        try:
+            ids.append(int(item.data(3)))
+        except (TypeError, ValueError):
+            ids.append(item.data(3))
+    return sorted(ids)
+
+
+def check_list_follows(when):
+    """2026-12-10: the multiple selection list of the source layer holds what the layer holds after each step; it
+    kept the features of the filter undone after Undo."""
+    held = sorted(feature.id() for feature in layer('zones').getFeatures())
+    check(f'unfilter then undo: the multiple list follows the layer after {when}', multiple_row_ids() == held,
+          f"list={multiple_row_ids()} layer={held} list filter={multiple_filter()!r}")
+
+
+def s_unundo_setup():
+    s_refilter_setup()
+    STATE['unundo_before'] = STATE['refilter_before']
+    return pick_vector('zones')
+
+
+def s_unundo_select():
+    d = dock()
+    layer('zones').setSubsetString('')
+    for name in REFILTER_BUTTONS:
+        getattr(d, name).setChecked(False)
+    # unlinked: the custom expression of the step would filter the multiple list as the filter does
+    STATE['unundo_linked'] = d.pushButton_checkable_exploring_linking_widgets.isChecked()
+    d.pushButton_checkable_exploring_linking_widgets.setChecked(False)
+    d.mGroupBox_exploring_custom_selection.setChecked(True)
+    d.mFieldExpressionWidget_exploring_custom_selection.setExpression(UNFILTER_UNDO)
+    return waits(2.0, tasks_idle)
+
+
+def s_unundo_filter():
+    run_task('filter')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_unfilter():
+    STATE['unundo_filtered'] = layer('zones').subsetString()
+    check('unfilter then undo: FILTERING filtered the layer', STATE['unundo_filtered'] != '')
+    check_list_follows('Filter')
+    # 2026-12-08 (H8): Undo is greyed while a filter runs, and given back once the task has left the task manager
+    check('unfilter then undo: Undo is given back once the filter is done', dock().pushButton_action_undo_filter.isEnabled())
+    run_task('unfilter')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_undo():
+    check('unfilter then undo: Unfilter removed the filter', layer('zones').subsetString() == '',
+          repr(layer('zones').subsetString()[:80]))
+    check_list_follows('Unfilter')
+    run_task('undo')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_check():
+    check('unfilter then undo: Undo gives back the filter Unfilter removed',
+          STATE['unundo_filtered'] != '' and layer('zones').subsetString() == STATE['unundo_filtered'],
+          f"now={layer('zones').subsetString()[:80]!r} before={STATE['unundo_filtered'][:80]!r}")
+    check_list_follows('Undo')
+    run_task('redo')
+    return waits(3.0, tasks_idle)
+
+
+def s_unundo_redo_check():
+    check('unfilter then undo: Redo removes it again', layer('zones').subsetString() == '',
+          repr(layer('zones').subsetString()[:80]))
+    check_list_follows('Redo')
+    dock().pushButton_checkable_exploring_linking_widgets.setChecked(STATE.get('unundo_linked', False))
+    STATE['refilter_before'] = STATE['unundo_before']
+    return s_refilter_done()
+
+
+UNFILTER_UNDO_STEPS = [s_unundo_setup, s_unundo_select, s_unundo_filter, s_unundo_unfilter, s_unundo_undo,
+                       s_unundo_check, s_unundo_redo_check]
 
 REFILTER_STEPS = ([s_refilter_setup, s_refilter_source_only]
                   + [step for text, operator in REFILTERS for step in _refilter_steps(text, operator)]
@@ -9219,7 +9409,7 @@ STEPS = [s_setup, s_open_plugin, s_dock_ready, s_controllers_check, s_layout_che
          s_custom_matching_nothing, s_custom_matching_nothing_multiple, s_custom_matching_nothing_single,
          s_custom_matching_nothing_check, s_config_search, s_wheel_needs_focus, s_wheel_needs_focus_check, s_agent_panel,
          *PANEL_STEPS, *OPTION_STEPS, *SECTION_STEPS, *WELCOME_STEPS, *AUDIT_STEPS, *HEADER_STEPS, *EXPLO_STEPS,
-         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *UNTICK_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS,
+         *SWITCH_STEPS, *ROWS_STEPS, *LIKE_STEPS, *REFILTER_STEPS, *UNFILTER_UNDO_STEPS, *UNTICK_STEPS, *CLEAR_STEPS, *SIZING_STEPS, *AGENT_UNDO_STEPS,
          s_finish]
 
 
@@ -10066,10 +10256,14 @@ if os.environ.get('FM_ONLY') == 'tools':  # the tools of the EXPLORING rail chos
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *TOOLS_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'refilter':  # a source filtered again by an expression its SQL cannot write
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *REFILTER_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'unfilter_undo':  # Unfilter of FILTERING undone and redone
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *UNFILTER_UNDO_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'tools_startup':  # the dock opened with buttons of the vector rail hidden (FM_TOOLS_HIDDEN)
     STEPS = [s_setup, s_open_plugin, s_dock_ready, s_tools_startup_check, s_finish]
 if os.environ.get('FM_ONLY') == 'untick':  # features unticked in the multiple list are no longer the choice
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *UNTICK_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'clear':  # a single picker emptied by hand is no longer the choice
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *CLEAR_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'drive':  # EXPLORING driven by the agent (set_exploring), undone with the turn
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *DRIVE_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'agent_undo':  # Undo and Redo take the last turn of the agent out of its focus

@@ -123,6 +123,9 @@ class ModulesController(QObject):
         self._active = active
         self._needs_select = self._needs_select or changed
         self.update_actions()
+        layout_editor = getattr(self._dock, "_fm_layout_editor", None)
+        if changed and layout_editor is not None:
+            layout_editor.section_opened()
         if not self._syncing_actions:
             self._action_timer.start()
 
@@ -235,7 +238,11 @@ class ModulesController(QObject):
     def _remove(self, module_id):
         tab = self._tabs.pop(module_id)
         if self._active == module_id:
+            # H9: the shared buttons shown in this panel go back to the bar (a reload starts the timer itself)
             self._active = None
+            self._needs_select = True
+            if not self._loading:
+                self._action_timer.start()
         self._rendered.pop(module_id, None)
         self._stages.pop(module_id, None)
         tab.blockSignals(True)
@@ -343,7 +350,10 @@ class ModulesController(QObject):
         if not store.write_modules(checked) and store.read_modules() != checked:
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
         retired = set(previous) - {module["id"] for module in checked}
-        if retired:
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:
+            editor.panels_came({module["id"] for module in checked} - set(previous))
+        if retired and not (editor is not None and editor.forget_later(retired)):
             from ...adapters.modules.runner import forget
             for module_id in retired:
                 forget(module_id)
@@ -357,8 +367,8 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
         modules = self.modules()
-        module = (model.copy_module(modules, source_id, title, place, icon) if source_id else
-                  model.make_module(modules, title, place, icon, layout or "rows"))
+        module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
+                  else model.make_module(modules, title, place, icon, layout or "rows"))
         if layout is not None:
             module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)
@@ -377,6 +387,14 @@ class ModulesController(QObject):
         self._dock._fm_sections.open_section(model.section_key(module["id"]))
         self.section_opened(model.section_key(module["id"]))
         return module["id"]
+
+    def _shown_order(self, module_id):
+        """The rows of a panel in the order it shows them (M10): a session may have moved them."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is None:
+            return ()
+        return [name for name in editor.positions().get(model.section_key(module_id), ())
+                if name.startswith(module_id + ".")]
 
     def _flush_tabs(self):
         for tab in list(self._tabs.values()):
@@ -437,7 +455,7 @@ class ModulesController(QObject):
                 # The dialog holds nothing back: a filter may have started, or a session may fail to end,
                 # since it opened. Asked before the panel exists, so that it is never left empty and unedited
                 # behind a message that says to wait; the dialog stays open, with what was typed.
-                if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish()):
+                if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish(say=True)):
                     raise _Refused()
             module_id = self.create(allow_empty=layout_editor is not None, **description)
             if layout_editor is not None:
@@ -573,7 +591,8 @@ class ModulesController(QObject):
                 # its panel, as by Done: it ends first, so that the filter of the panel can go with it. A
                 # session of every panel is not ended for one of them.
                 if editor.editing_host != model.section_key(module_id):
-                    raise model.ModuleError(_tr("Unfilter this panel before deleting it."))
+                    # Unfilter is held back by that session too: the way out comes first (friction 13).
+                    raise model.ModuleError(_tr("Finish editing the layout (Done), then delete this filtered panel."))
                 # Asked before the session ends: a deletion refused must not have ended it.
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:

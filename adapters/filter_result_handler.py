@@ -189,7 +189,7 @@ class FilterResultHandler:
         refused = task_parameters.get('_apply_failures') or []
         nothing_applied = bool(refused) and not task_parameters.get('_apply_applied')
         perf_mark_start("post_filter_history")
-        if task_name == 'filter':
+        if task_name in ('filter', 'unfilter'):  # 2026-12-08 (H6): an unfilter is a step Undo takes back
             if self._push_filter_to_history and not nothing_applied:
                 self._push_filter_to_history(source_layer, task_parameters,
                                              feature_count if feature_count is not None else -1,
@@ -573,6 +573,21 @@ class FilterResultHandler:
             # v2.9.20: CRITICAL FIX - finally OUTSIDE if block to guarantee execution
             # This ensures signal reconnection happens even if current_layer is None
             self._finalize_filtering(current_layer_id_before_filter)
+
+    def reload_exploring_after_history_step(self, layer: QgsVectorLayer) -> None:
+        """Undo and Redo of FILTERING: the lists of EXPLORING of ``layer`` follow the filter put back, as after a
+        Filter or an Unfilter (2026-12-10: the multiple selection list kept the features of the filter undone).
+
+        The tracking zoom is held during the reload, as after a filter: a list read half way must not move the map.
+        """
+        dockwidget = self._get_dockwidget() if self._get_dockwidget else None
+        if dockwidget is None or layer is None:
+            return
+        dockwidget._suppress_tracking_zoom = True
+        try:
+            self._reload_exploring_widgets(layer, "undo / redo")
+        finally:
+            dockwidget._suppress_tracking_zoom = False
 
     def _ensure_combobox_shows_correct_layer(self, target_layer: QgsVectorLayer) -> None:
         """

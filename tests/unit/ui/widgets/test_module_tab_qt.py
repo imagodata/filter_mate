@@ -981,7 +981,8 @@ def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("module_m1")
     assert editor.exploring_button.isHidden()
-    assert editor.undo_button.isHidden() and editor.redo_button.isHidden()
+    # In place and greyed until a change (friction 12 of the audit of 2026-12-08).
+    assert not editor.undo_button.isEnabled() and not editor.redo_button.isEnabled()
     assert not editor.inspector.findChildren(QtWidgets.QPushButton)
     assert not editor.inspector.findChildren(QtWidgets.QComboBox)
     tools = ctrl.tab("m1").findChildren(QtWidgets.QWidget, "widget_module_row_tools")
@@ -1213,7 +1214,7 @@ def test_editing_blocks_module_execution_and_applied_tab_deletion(layout_editor,
     editor.begin()
     assert ctrl.run("m1", "filter") is None
     assert ctrl.run("m1", "unfilter") is None
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
+    with pytest.raises(model.ModuleError, match=r"Finish editing the layout \(Done\)"):
         ctrl.delete("m1")
     assert state.data[0]["applied"]["L"]["print"] == "before"
 
@@ -1948,3 +1949,16 @@ def test_a_widget_disabled_through_its_parent_follows_it_after_the_session(layou
     assert editor.finish()
     dock.frame_exploring.setEnabled(True)
     assert child.isEnabled() and not own.isEnabled()
+
+
+def test_deleting_the_active_panel_gives_the_action_bar_back(host):
+    """H9: the shared buttons left in the panel that is deleted go back to the bar, as a section change does."""
+    ctrl, state, project, dock, driver = host
+    ctrl.create("Second", source_id="m1")
+    assert ctrl.active_id() == "m2"
+    _APP.processEvents()
+    dock._action_bar_manager = types.SimpleNamespace(sync_sections=Mock())
+    ctrl.save([m for m in state.data if m["id"] != "m2"])
+    assert ctrl.active_id() is None
+    _APP.processEvents()
+    dock._action_bar_manager.sync_sections.assert_called_once_with()

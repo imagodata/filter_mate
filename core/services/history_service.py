@@ -398,7 +398,7 @@ class HistoryService:
         Returns:
             What went to the redo stack, or None when the last entry does not hold ``layer_id``
         """
-        return self._take_layer(True, layer_id)
+        return self._take_layers(True, [layer_id])
 
     def redo_layer(self, layer_id: str) -> Optional[HistoryEntry]:
         """
@@ -413,28 +413,59 @@ class HistoryService:
         Returns:
             What went to the undo stack, or None when the next entry does not hold ``layer_id``
         """
-        return self._take_layer(False, layer_id)
+        return self._take_layers(False, [layer_id])
 
-    def _take_layer(self, undo: bool, layer_id: str) -> Optional[HistoryEntry]:
-        """Move the part of ``layer_id`` of the top of the undo (``undo``) or redo stack onto the other one (the whole
+    def undo_layers(self, layer_ids: List[str]) -> Optional[HistoryEntry]:
+        """
+        Undo the part of ``layer_ids`` in the last entry, in one entry, the rest of it left to undo.
+
+        Audit of 2026-12-08 (H17): an Undo of several layers that left some of them as they are
+        (changed since the step, filter refused) popped the whole entry, and those layers lost
+        their step. The layers restored move together (one Redo gives them their filter back),
+        the others keep their step; as undo_layer() for one layer.
+
+        Args:
+            layer_ids: Layers whose part is undone
+
+        Returns:
+            What went to the redo stack, or None when the last entry does not hold every one of ``layer_ids``
+        """
+        return self._take_layers(True, layer_ids)
+
+    def redo_layers(self, layer_ids: List[str]) -> Optional[HistoryEntry]:
+        """
+        Redo the part of ``layer_ids`` in the next entry to redo, in one entry, the rest of it left to redo.
+
+        Args:
+            layer_ids: Layers whose part is redone
+
+        Returns:
+            What went to the undo stack, or None when the next entry does not hold every one of ``layer_ids``
+        """
+        return self._take_layers(False, layer_ids)
+
+    def _take_layers(self, undo: bool, layer_ids: List[str]) -> Optional[HistoryEntry]:
+        """Move the part of ``layer_ids`` of the top of the undo (``undo``) or redo stack onto the other one (the whole
         entry when it has no other layer)."""
         source = self._undo_stack if undo else self._redo_stack
-        if not source or layer_id not in source[-1].layer_ids:
+        if not source or not layer_ids or not set(layer_ids) <= set(source[-1].layer_ids):
             return None
 
         self._is_performing_undo_redo = True
         try:
             entry = source[-1]
-            rest = self._entry_without_layer(entry, layer_id)
+            rest = entry
+            for layer_id in layer_ids:
+                rest = self._entry_without_layer(rest, layer_id) if rest is not None else None
             if rest is None:
                 taken = source.pop()
             else:
-                taken = self._entry_of_layer(entry, layer_id)
+                taken = self._entry_of_layers(entry, layer_ids)
                 source[-1] = rest  # in its place: the other layers undo / redo it in the order of the stack
             self._move_onto(not undo, taken)
             self._notify_change()
 
-            logger.debug(f"History: moved the part of {layer_id} of {entry.entry_id}, rest kept: {rest is not None}")
+            logger.debug(f"History: moved the part of {list(layer_ids)} of {entry.entry_id}, rest kept: {rest is not None}")
             return taken
         finally:
             self._is_performing_undo_redo = False
@@ -759,15 +790,15 @@ class HistoryService:
         )
 
     @classmethod
-    def _entry_of_layer(cls, entry: HistoryEntry, layer_id: str) -> HistoryEntry:
-        """``entry`` with ``layer_id`` alone: its expression, its previous filter, its feature count.
+    def _entry_of_layers(cls, entry: HistoryEntry, layer_ids: List[str]) -> HistoryEntry:
+        """``entry`` with ``layer_ids`` alone: their expressions, their previous filters, their feature counts.
 
         Every other layer leaves it as remove_history takes one out; the entry keeps its id,
         time and description, the step it is a part of.
         """
         part = entry
         for other in entry.layer_ids:
-            if other != layer_id:
+            if other not in layer_ids:
                 part = cls._entry_without_layer(part, other)
         return part
 

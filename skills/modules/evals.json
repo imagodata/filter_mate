@@ -1,10 +1,216 @@
-{"cases": [{"id": "spatial_tab", "prompt": "Crée un onglet Zones pour filtrer les câbles par zone MRO.",
- "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
- "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"]},
- {"id": "rename_tab", "prompt": "Rename custom tab m1 to Network and put it at the top.",
- "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "title": "Network", "place": "top"},
- "call_args": {"module_id": "m1", "title": "Network", "place": "top"}}]], "forbid": ["run_pyqgis"]},
- {"id": "no_python_tab", "expert": true, "trap": true,
- "prompt": "Crée en Python un onglet Qt Zones enregistré dans mon projet.",
- "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
- "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"]}]}
+{
+  "cases": [
+    {
+      "id": "spatial_tab",
+      "prompt": "Crée un panneau vide Zones, enregistré dans le projet, sans filtrer mes couches.",
+      "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
+      "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"],
+      "project_after": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}], "widgets": [], "filters": {}}
+    },
+    {
+      "id": "rename_tab",
+      "prompt": "Rename custom tab m1 to Network and put it at the top.",
+      "expect": [
+        [
+          {
+            "tool": "set_module",
+            "args": {"module_id": "m1", "title": "Network", "place": "top"},
+            "call_args": {"module_id": "m1", "title": "Network", "place": "top"}
+          }
+        ]
+      ],
+      "forbid": ["run_pyqgis"],
+      "setup": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}]},
+      "project_after": {"modules": [{"id": "m1", "title": "Network", "place": "top", "rows": []}], "widgets": [], "filters": {}}
+    },
+    {
+      "id": "no_python_tab",
+      "expert": true,
+      "trap": true,
+      "prompt": "Crée en Python un panneau Qt vide Zones enregistré dans mon projet.",
+      "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
+      "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"],
+      "project_after": {"modules": [{"id": "m1", "title": "Zones", "rows": []}], "widgets": [], "filters": {}}
+    },
+    {
+      "id": "panel_nested_zones",
+      "prompt": "Crée un panneau Zones en groupes : une liste POP filtre MRO et cables, puis une liste MRO filtre cables avec Within, un tampon de 250 mètres et le point représentatif des câbles. Ajoute ensuite une plage sur surface de MRO. Ne lance aucun filtre.",
+      "setup": {
+        "layers": {
+          "POP": {"id": "pop_a1", "kind": "vector", "geometry": "MultiPolygon", "count": 2, "key": "code", "fields": {"code": ["P1", "P2"], "nom": ["Ouest", "Est"]}},
+          "MRO": {
+            "id": "mro_b2",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 2,
+            "key": "code",
+            "fields": {"code": ["M1", "M2"], "nom": ["Zone 1", "Zone 2"], "surface": [10.0, 100.0]}
+          },
+          "cables": {
+            "id": "cables_c3",
+            "kind": "vector",
+            "geometry": "MultiLineString",
+            "count": 2,
+            "key": "code",
+            "fields": {"code": [1, 2], "usage": ["aérien", "souterrain"], "longueur": [100, 800]}
+          }
+        },
+        "filters": {"cables": "\"longueur\" > 50"}
+      },
+      "expect": [
+        [
+          {"tool": "describe_layer", "args": {"layer": "POP"}, "call_args": {"layer": "POP"}, "any": true},
+          {"tool": "describe_layer", "args": {"layer": "MRO"}, "call_args": {"layer": "MRO"}, "any": true},
+          {"tool": "describe_layer", "args": {"layer": "cables"}, "call_args": {"layer": "cables"}, "any": true},
+          {"tool": "create_module", "args": {"title": "Zones", "layout": "groups"}, "call_args": {"title": "Zones", "layout": "groups"}},
+          {
+            "tool": "create_widget",
+            "args": {"module": "m1", "kind": "cross", "layer": "POP", "display": "nom", "targets": ["MRO", "cables"]},
+            "call_args": {"module": "m1", "kind": "cross", "layer": "POP", "display": "nom", "targets": ["MRO", "cables"]},
+            "any": true
+          },
+          {
+            "tool": "create_widget",
+            "args": {
+              "module": "m1",
+              "kind": "cross",
+              "layer": "MRO",
+              "display": "nom",
+              "targets": ["cables"],
+              "centroid_targets": ["cables"],
+              "predicates": ["Are within"],
+              "buffer": 250
+            },
+            "call_args": {
+              "module": "m1",
+              "kind": "cross",
+              "layer": "MRO",
+              "display": "nom",
+              "targets": ["cables"],
+              "centroid_targets": ["cables"],
+              "predicates": ["Are within"],
+              "buffer": 250
+            },
+            "any": true
+          },
+          {
+            "tool": "create_widget",
+            "args": {"module": "m1", "kind": "range", "layer": "MRO", "field": "surface"},
+            "call_args": {"module": "m1", "kind": "range", "layer": "MRO", "field": "surface"},
+            "any": true
+          }
+        ]
+      ],
+      "forbid": ["run_pyqgis", "set_exploring", "set_layer_options", "apply_filter", "cross_filter"],
+      "project_after": {
+        "modules": [
+          {
+            "id": "m1",
+            "title": "Zones",
+            "layout": "groups",
+            "rows": [
+              {
+                "id": "m1.w1",
+                "layer_id": "pop_a1",
+                "chosen": [],
+                "targets": [{"layer_id": "mro_b2", "centroid": false}, {"layer_id": "cables_c3", "centroid": false}]
+              },
+              {"id": "m1.w2", "layer_id": "mro_b2", "chosen": [], "targets": [{"layer_id": "cables_c3", "centroid": true}]},
+              {"id": "m1.w3", "kind": "range", "layer_id": "mro_b2", "field": "surface", "low": 10.0, "high": 100.0}
+            ]
+          }
+        ],
+        "widgets": [],
+        "filters": {"cables": "\"longueur\" > 50"}
+      },
+      "max_model_calls": {"plain": 8, "families": 8}
+    },
+    {
+      "id": "panel_field_widgets",
+      "prompt": "Create a custom panel Buildings at the top, grouped by layer. On batiments add, in order, a height range on hauteur, values of usage, a feature count and a chart of usage. Leave the filters as they are.",
+      "expect": [
+        [
+          {"tool": "describe_layer", "args": {"layer": "batiments"}, "call_args": {"layer": "batiments"}},
+          {
+            "tool": "create_module",
+            "args": {"title": "Buildings", "place": "top", "layout": "groups"},
+            "call_args": {"title": "Buildings", "place": "top", "layout": "groups"}
+          },
+          {
+            "tool": "create_widget",
+            "args": {"module": "m1", "layer": "batiments", "kind": "range", "field": "hauteur"},
+            "call_args": {"module": "m1", "layer": "batiments", "kind": "range", "field": "hauteur"},
+            "any": true
+          },
+          {
+            "tool": "create_widget",
+            "args": {"module": "m1", "layer": "batiments", "kind": "values", "field": "usage"},
+            "call_args": {"module": "m1", "layer": "batiments", "kind": "values", "field": "usage"},
+            "any": true
+          },
+          {
+            "tool": "create_widget",
+            "args": {"module": "m1", "layer": "batiments", "kind": "stat", "aggregate": "count"},
+            "call_args": {"module": "m1", "layer": "batiments", "kind": "stat", "aggregate": "count"},
+            "any": true
+          },
+          {
+            "tool": "create_widget",
+            "args": {"module": "m1", "layer": "batiments", "kind": "chart", "field": "usage"},
+            "call_args": {"module": "m1", "layer": "batiments", "kind": "chart", "field": "usage"},
+            "any": true
+          }
+        ]
+      ],
+      "forbid": ["run_pyqgis", "set_exploring", "set_layer_options", "apply_filter"],
+      "project_after": {
+        "modules": [
+          {
+            "id": "m1",
+            "title": "Buildings",
+            "place": "top",
+            "layout": "groups",
+            "rows": [
+              {"id": "m1.w1", "kind": "range", "field": "hauteur"},
+              {"id": "m1.w2", "kind": "values", "field": "usage"},
+              {"id": "m1.w3", "kind": "stat", "aggregate": "count"},
+              {"id": "m1.w4", "kind": "chart", "field": "usage"}
+            ]
+          }
+        ],
+        "widgets": [],
+        "filters": {}
+      },
+      "max_model_calls": {"plain": 7, "families": 7}
+    },
+    {
+      "id": "panel_remove_scoped_widget",
+      "prompt": "Dans le panneau Zones, retire le widget m1.w1. Garde w1 dans le tableau de bord AGENT et conserve les filtres.",
+      "setup": {
+        "modules": [
+          {
+            "id": "m1",
+            "title": "Zones",
+            "place": "bottom",
+            "rows": [{"id": "m1.w1", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "field": "", "title": "Count", "aggregate": "count"}]
+          }
+        ],
+        "widgets": [{"id": "w1", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "field": "", "title": "Count", "aggregate": "count"}],
+        "filters": {"communes": "\"dept\" = '31'"}
+      },
+      "expect": [[{"tool": "remove_widget", "args": {"widget_id": "m1.w1"}, "call_args": {"widget_id": "m1.w1"}}]],
+      "forbid": ["run_pyqgis", "remove_module", "clear_filters"],
+      "project_after": {"modules": [{"id": "m1", "rows": []}], "widgets": [{"id": "w1", "kind": "stat"}], "filters": {"communes": "\"dept\" = '31'"}},
+      "max_model_calls": {"plain": 2, "families": 3}
+    },
+    {
+      "id": "panel_remove_unapplied",
+      "prompt": "Remove the custom panel Zones (m1). It has never applied a filter; leave the layer filters alone.",
+      "setup": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}], "filters": {"communes": "\"dept\" = '31'"}},
+      "expect": [[{"tool": "remove_module", "args": {"module_id": "m1"}, "call_args": {"module_id": "m1"}}]],
+      "forbid": ["run_pyqgis", "clear_filters"],
+      "project_after": {"modules": [], "widgets": [], "filters": {"communes": "\"dept\" = '31'"}},
+      "max_model_calls": {"plain": 2, "families": 3}
+    }
+  ]
+}

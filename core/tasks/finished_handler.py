@@ -327,6 +327,9 @@ class FinishedHandler:
         # (FilterResultHandler): no "Successfully removed filters" after them.
         if isinstance(task_parameters, dict):
             task_parameters['_apply_failures'] = list(apply_failures)
+            # Review of 2026-12-08: the filters over 1 MB a timer sets after this, by layer id: the history records
+            # them (UndoRedoHandler.push_filter_to_history reads the layers before the timer).
+            task_parameters['_deferred_subsets'] = _deferred_subsets(pending_subset_requests, deferred)
             # 2026-11-18: a deferred subset counts as applied here (one refused later says so itself)
             task_parameters['_apply_applied'] = applied_count + len(deferred)
 
@@ -767,3 +770,17 @@ class FinishedHandler:
                 logger.debug(f"Cleaned up {len(layers_to_remove)} temporary safe_intersect layers")
         except (RuntimeError, AttributeError) as e:
             logger.debug(f"safe_intersect cleanup failed (non-critical): {e}")
+
+
+def _deferred_subsets(pending_subset_requests, deferred) -> dict:
+    """The subset of each layer of ``deferred`` (ids) among the requests (layer, subset): the longest when a layer has
+    several (the one over 1 MB is the one the timer sets, after the others)."""
+    subsets = {}
+    for layer, expression in pending_subset_requests or []:
+        try:
+            layer_id = layer.id()
+        except (RuntimeError, AttributeError):
+            continue
+        if layer_id and layer_id in deferred and len(expression or "") >= len(subsets.get(layer_id, "")):
+            subsets[layer_id] = expression or ""
+    return subsets

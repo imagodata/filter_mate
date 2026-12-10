@@ -30,8 +30,8 @@ puis des propositions : interface, parcours de travail, nouveaux widgets.
 
 ## 1. En bref
 
-Environ 110 constats, dont 7 P1. Quatre P1 et une douzaine de P2 et P3 ont été corrigés pendant l'audit, en
-quatre PR fusionnées le jour même (§ 2) ; trois P1 restent (§ 3). Six causes expliquent la plupart des autres.
+Environ 110 constats, dont 7 P1. Cinq P1 et une douzaine de P2 et P3 ont été corrigés pendant l'audit, en
+cinq PR fusionnées le jour même (§ 2) ; deux P1 restent (§ 3). Six causes expliquent la plupart des autres.
 
 1. **Le filtre d'une couche a neuf auteurs et trois règles d'écriture.** FILTERING remplace, les widgets de
    champ ajoutent leur condition, la liste spatiale d'un panneau remplace, Undo de FILTERING restaure sans
@@ -40,7 +40,7 @@ quatre PR fusionnées le jour même (§ 2) ; trois P1 restent (§ 3). Six causes
    la racine des problèmes de lien (§ 4).
 2. **EXPLORING agit sur des choix que l'écran ne montre plus.** Une liste entièrement décochée, un
    sélecteur vidé ou une sélection effacée sur la carte laissent l'ancien choix en mémoire : Zoom, Identify
-   et Filtrer s'en servent (§ 5.2). La liste décochée est corrigée (#812) ; le sélecteur vidé (E2) reste.
+   et Filtrer s'en servent (§ 5.2). La liste décochée (#812) et le sélecteur vidé (#816) sont corrigés.
 3. **Cinq piles d'historique derrière un seul jeu de boutons.** Undo vise tantôt le panneau qui a eu le
    focus en dernier, tantôt l'agent, tantôt FILTERING ; Unfilter suit une sixième mémoire (SQLite) que Undo
    ne connaît pas ; l'historique de FILTERING survit au changement de projet (§ 5.3).
@@ -54,7 +54,7 @@ quatre PR fusionnées le jour même (§ 2) ; trois P1 restent (§ 3). Six causes
 
 ## 2. Corrigé pendant l'audit
 
-Quatre PR, fusionnées le 8 décembre au fil de l'audit. Chacune a été vue échouer puis passer, en test unitaire
+Cinq PR, fusionnées le 8 décembre au fil de l'audit. Chacune a été vue échouer puis passer, en test unitaire
 et dans QGIS 3.44.
 
 **#814 — un panneau remplace ses propres conditions et laisse ce que les autres ont filtré**
@@ -89,6 +89,19 @@ Filtrer s'en servaient, et le rechargement après le filtre les recochait. Une l
 vide maintenant cette mémoire ; les listes que le programme vide lui-même (rechargement, synchronisation depuis
 la carte) ne sont jamais annoncées et gardent le choix.
 
+**#816 — EXPLORING : un sélecteur simple vidé à la main n'est plus le choix** (E2, P1). Le sélecteur
+du choix simple a une ligne vide en tête de liste. La choisir annonçait « aucune entité », que le dock
+abandonnait : l'entité mémorisée pour survivre à un rechargement restait le choix. Zoom, Identify et Filtrer
+allaient à l'entité que l'utilisateur venait de lâcher, le garde-fou « No entity selected » ne se déclenchait
+jamais, et le rechargement après le filtre la réaffichait (prouvé dans QGIS 3.44). Le dock prévient maintenant
+son contrôleur, qui oublie l'entité mémorisée et vide le cache. Le programme vide aussi ce sélecteur à un
+changement de couche : il le fait désormais sans signal, pour que seul un geste soit annoncé.
+
+Relu par un relecteur indépendant, qui a vérifié le comportement du sélecteur dans les sources de QGIS 3.44 :
+deux défauts de la première version ont été corrigés avant fusion (une lecture tardive sur un service web, une
+entité pas encore lue prise pour un sélecteur vide). Reste à trancher : une recherche tapée qui ne trouve rien,
+ou un filtre qui vide la couche, ne vide pas le choix.
+
 **#813 — l'agent : le mot « panneau » atteint ses outils, et leurs réponses en disent plus** (A3, A5, A6,
 A7, A8, A13, A14, une partie de A9).
 
@@ -106,9 +119,9 @@ A7, A8, A13, A14, une partie de A9).
   graphique), place un widget en tête, change la disposition, puis Filtre et Unfilter (10 contrôles).
 
 **Vérification.** Tests unitaires nouveaux dans `tests/unit/adapters/modules/test_runner_filters.py` (17),
-`tests/unit/ui/controllers/test_exploring_unticked_choice.py` (9), `tests/unit/adapters/test_modules_tools.py`
-(11 cas) et les fichiers de l'agent ; banc `check_modules_workflow.py` dans QGIS LTR, 61 contrôles passés sur
-61 le soir du 8 décembre ; jeu `FM_ONLY=untick` du banc GUI ; flake8 et archive validée pour chaque PR. La
+`tests/unit/ui/controllers/test_exploring_unticked_choice.py` (9), `tests/unit/ui/test_single_picker_emptied.py`
+(9), `tests/unit/adapters/test_modules_tools.py` (11 cas) et les fichiers de l'agent ; banc `check_modules_workflow.py` dans QGIS LTR, 61 contrôles passés sur
+61 le soir du 8 décembre ; jeux `FM_ONLY=untick` et `FM_ONLY=clear` du banc GUI ; flake8 et archive validée pour chaque PR. La
 suite unitaire entière n'a pas été rejouée sur l'arbre final (la machine manquait de mémoire, plusieurs
 sessions y travaillaient) : chaque PR a passé les tests de tous les fichiers qui nomment le code touché. Le
 banc GUI entier garde six échecs déjà présents sur `main` (menus de section, ordre du rail, chien de garde de
@@ -120,20 +133,25 @@ fait repartir sa cible de rien au lieu de l'état d'avant le panneau ; une cible
 l'ancienne liste du panneau dans cet état. Un fournisseur qui réécrit le filtre, modifié ensuite par un autre
 auteur, laisse les conditions du panneau sur la couche (« Changed since »), comme avant.
 
-## 3. Les trois P1 qui restent
+**Lot 4 — l'historique de FILTERING** (#819 à #822, fusionnées le 8 décembre au soir, lancé par Simon le même
+jour). Chaque PR a son banc dans QGIS LTR, vu échouer sur `main` puis passer.
 
-**E2 — EXPLORING, choix simple : vider le sélecteur garde l'ancienne entité** (*lu*).
-`filter_mate_dockwidget.py:5311-5338` : le relais différé abandonne une entité invalide sans prévenir le
-contrôleur, donc ni le cache ni `_last_single_selection_fid` ne sont vidés. Le garde-fou « No entity
-selected » de `task_builder.py:868-882` ne se déclenche jamais : Filtrer part avec l'ancienne entité.
-Piste : transmettre aussi l'état vide.
+| Constat | Correctif | Ce qui change |
+|---|---|---|
+| **L2** (P1) et **H17** | #819 | Une couche filtrée depuis l'étape (panneau, agent, favori) est laissée telle quelle, garde son étape et l'utilisateur est prévenu ; une cible qui refuse son filtre aussi. Un second Undo sur la même étape passe outre (sinon une couche laissée pour de bon bloquait toute la pile). Une couche sans filtre (après Unfilter) est restaurée. L'étape enregistre le filtre de plus de 1 Mo posé en différé. Deux relectures indépendantes. Banc `tests/qgis_headless/check_filtering_undo.py`. |
+| **H3**, **H4** | #820 | Un filtre est une seule étape (plus d'« Initial state » ni de « Pre-filter state ») ; un Filtrer refusé, annulé ou en échec ne vide plus Redo. Sur `main`, deux filtres faisaient six entrées. |
+| **H6**, **H12** | #821 | Unfilter est une étape qu'Undo défait (décision de Simon : Unfilter retire tout, Undo est le pas en arrière) ; sur `main`, Undo après Unfilter laissait la couche vide. Sans cible cochée, Unfilter et Reset trouvent les autres couches filtrées. Jeu GUI `FM_ONLY=unfilter_undo`. |
+| **H5** | — | **Non reproduit.** La tâche Unfilter vide toutes ses couches (`filtering_orchestrator.execute_unfiltering`) ; le chemin SQLite qui « reculait d'un pas » (`subset_management_handler.unfilter_action`) n'est plus atteint par elle. Le libellé « All filters cleared » est donc juste. |
+| **H1**, **H8**, **H11** | #822 | L'historique est vidé quand le projet est fermé ou remplacé. Undo et Redo sont grisés et refusés pendant une tâche de filtre. Comparer s'arrête de nouveau sur Filtrer, Undo et Unfilter après le premier filtre (il écoute `launchingTask`). |
 
-**L2 — Undo et Redo de FILTERING restaurent sans regarder ce que porte la couche** (*lu*).
-`adapters/undo_redo_handler.py:418-591`. Scénario : FILTERING filtre L, un panneau y ajoute sa condition,
-Undo de la barre → L revient à l'ancien filtre et la condition du panneau disparaît sans un mot, alors que le
-panneau s'en croit toujours propriétaire. Les panneaux, l'agent et les rasters font l'inverse : ils sautent
-une couche changée depuis et le disent (`core/services/cross_filter_service.py:141-168`). Piste : comparer le
-filtre courant à l'« après » de l'entrée ; s'il diffère, laisser la couche et le dire.
+Limites notées dans #819 : un filtre différé refusé plus tard laisse son texte dans l'étape en mémoire ; une
+restauration que le fournisseur réécrit (cast PostgreSQL) peut passer pour « changée depuis » (un clic de plus) ;
+Undo et Redo de l'API REST / MCP restaurent encore tout ; deux barres de message pour un refus.
+
+## 3. Le P1 qui reste
+
+**L2 — Undo et Redo de FILTERING restauraient sans regarder ce que porte la couche** : **corrigé par #819**
+(§ 2, lot 4).
 
 **L1 — La liste spatiale d'un panneau remplace tout le filtre de ses cibles** (*prouvé au niveau du
 combinateur*). `runner.apply` appelle le filtre spatial avec `operator=None`, qui veut dire « remplacer ».
@@ -238,13 +256,21 @@ sans aucun type.
 | W10 | P2 | lu | Champ supprimé, renommé ou retypé : rien n'est vérifié avant d'écrire. PostGIS et OGR refusent et tout le panneau échoue avec « The filter was refused by <couche> », sans nommer le widget ; une couche mémoire accepte et se vide sans message. | Vérifier les champs dans `_prepared` |
 | W11 | P2 | lu | Les valeurs proposées et les bornes d'une plage ne se rafraîchissent jamais : `save_widget` recopie les anciennes quand couche et champ n'ont pas changé. Une nouvelle catégorie n'est atteignable qu'en recréant le widget. | Une commande « relire les valeurs » ; relecture à l'édition |
 | W12 | P2 | sondé | `QgsExpression.quotedValue` double `\` et écrit un saut de ligne `\n` ; PostGIS, GeoPackage et Shapefile les lisent à la lettre : une valeur qui en contient ne correspond jamais (`agent_widgets.py:48-49`). L'apostrophe est correcte. | Quotage SQL pour les fournisseurs SQL |
-| W13 | P2/P3 | lu | Chaque case cochée ou borne déplacée (sans Filtrer) relance toutes les statistiques et tous les graphiques visibles, sans cache, jusqu'à 500 000 entités lues sur le fil de l'interface (`widgets_driver.py:247-260`). | Cache par couche et filtre, comme les plages |
+| W13 | P2/P3, corrigé le 10/12 | prouvé au banc | Chaque case cochée ou borne déplacée (sans Filtrer) relançait toutes les statistiques et tous les graphiques visibles, sans cache, jusqu’à 500 000 entités lues sur le fil de l’interface. | Lectures des petits résultats partagées par couche, filtre, champ et agrégat/mode ; invalidation aux changements de données et de projet. Champs joints et virtuels relus, car leur contexte peut changer sans signal de la couche. |
 | W14 | P3 | lu | Faux « Changes to apply » : `ModuleTab.widgets()` réécrit `layer_id` après une résolution par nom, et `settings()` l'inclut. | Exclure `layer_id` résolu |
 | W15 | P3 | lu | Un message d'erreur reste collé : « Left as they are: … » est posé en erreur et `refresh_status` n'écrase jamais une erreur. | L'effacer au changement d'état |
 | W16 | P3 | lu | Les messages du lanceur et de la fabrique ne sont pas traduits (`runner.py`, `WidgetError` de `rows.py`) ; la note de conception exige les 34 catalogues. | Les passer par `tr` |
 | W17 | P3 | lu | L'histogramme d'une plage est calculé sur les bornes en attente, non appliquées : des barres sont hachurées « inconnues » alors que la couche n'est pas filtrée par elles (`widgets_driver.py:301-308`). | Calculer sur le filtre appliqué |
 | W18 | P3 | lu | 200 éléments au plus dans une liste spatiale : le 201ᵉ se décoche sans message (`CrossRow._changed`) ; « Select All » sur une grande couche décoche le reste. | Le dire |
 | W19 | P3 | lu | Des avertissements « couche absente » pour des listes cochées mais sans élément choisi ; `_prepared` connaît les types par une liste en dur `("cross", "range", "values")` (`runner.py:45`). | Passer par le registre |
+
+**W13, vérification du 10 décembre.** `check_widget_summary_cache.py` passe **14/14** sous QGIS **3.44.16 LTR**
+et **4.5.0/Qt6** : deux hôtes partagent une lecture, vingt rafraîchissements ne relisent pas les données inchangées ;
+filtre, édition, champ renommé, rollback, notification de rechargement et champ virtuel restent à jour. Le même
+banc sur le code précédent passe **10/14**, les quatre écarts portant sur les nombres de lectures partagées ;
+les valeurs y étaient correctes. **237 tests ciblés** passent, dont les cas de couches remplacées ou détruites
+et de signaux pendant une lecture. Les résultats absents sont réessayés, les champs joints/virtuels ne sont pas
+mis en cache et `dataChanged` ne fait pas perdre les lectures ouvertes des plages.
 
 **Le registre des types n'est pas la seule source.** Ajouter un type demande aujourd'hui de toucher sept
 endroits : `Kind.schema` n'est jamais lu et ne correspond pas au schéma de l'outil, écrit à la main ;
@@ -258,7 +284,7 @@ n'a aucun test unitaire. C'est le préalable à tout nouveau widget (§ 8).
 | Id | Gravité | Preuve | Constat | Piste |
 |---|---|---|---|---|
 | E1 | P1, corrigé #812 | prouvé | Choix multiple : tout décocher ne vidait pas le choix (`_last_multiple_selection_fids` gardé). | Vider la mémoire sur liste vide |
-| E2 | P1 pour Filtrer | lu | Voir § 3. | Transmettre l'état vide |
+| E2 | P1 pour Filtrer, corrigé #816 | prouvé | Choix simple : vider le sélecteur (ligne vide de sa liste) gardait l'ancienne entité (`_last_single_selection_fid`). | Transmettre l'état vide |
 | E3 | P2 | lu | Deuxième clic sur Zoom (ou Zoom après Identify) sur une couche en degrés : la carte dézoome d'environ 10°. La boîte en cache est élargie d'au moins 5 unités de la couche (`filter_mate_dockwidget.py:4716-4737`), alors que le premier zoom compte en mètres (`exploring_controller.py:1888-1935`). Même défaut dans `_compute_zoom_extent_for_mode` (`:1768-1771`). | Un seul calcul de marge, en mètres ou en pixels |
 | E4 | P2 | sondé | Le tampon de zoom des points (`point_buffer_distance_m`, 50 m) est ignoré : le test `str(geometry().type()) == 'GeometryType.Point'` (`exploring_controller.py:1907`) est faux dans QGIS 3.44, où `str()` rend `'0'`. Le zoom sur un point se fait sur la boîte minimale. | Comparer aux énumérations, pas à leur texte |
 | E5 | P2 | lu | Le cache d'EXPLORING (entités, emprise, 300 s) n'est jamais vidé par une édition ni par un filtre venu d'ailleurs que FILTERING (`infrastructure/cache/exploring_cache.py`, `exploring_controller.py:1979-1994`). Déplacer une entité puis Zoom : ancienne position. | Vider sur `dataChanged`, `geometryChanged`, `subsetStringChanged` |
@@ -539,21 +565,28 @@ pas corriger à part : L1, W3, W7, L6, L8, W6 (montée de `VERSION`) et A1 (un s
 #806 sur « Edit widget » (M3) part dans une petite PR de la même session. W1, W2 et W4 ont été corrigés à part
 (#809) : `cross_row.py` vit jusqu'à la tâche 7 de la PR 3 et un plantage au chargement n'attend pas.
 
-**État au soir du 8 décembre.** Lot 1 : E1 fait (#812) ; E2 reste, à reproduire dans QGIS avant de le
-corriger. Lot 2 : fait (#813), sauf les évaluations de la skill et, pour A9, le message d'une liste
-spatiale invalide et les couches candidates. Lot 3 : W1, W2 et W4 faits (#809). Le lanceur (§ 2, #814)
+**État au soir du 8 décembre.** Lot 1 : E1 et E2 faits (#812, #816).
+Lot 2 : fait (#813), sauf les évaluations de la skill et, pour A9, le message d'une liste
+spatiale invalide et les couches candidates. Lot 3 : W1, W2 et W4 faits (#809). Lot 4 : fait (#819 à #822),
+H5 non reproduit. Le lanceur (§ 2, #814)
 n'était dans aucun lot : il a été corrigé dès que ses défauts ont été prouvés. Les autres lots attendent un
 accord (§ 10).
 
-## 10. Décisions à prendre
+## 10. Décisions
 
-1. **Nouveaux widgets** : lesquels du § 8, et maintenant ou après les panneaux composites ?
-2. **Actions carte dans les panneaux** (lot 7) : en parallèle de la PR 3 ?
-3. **Unfilter de FILTERING** (H5, H6) : reculer d'un pas (ce qu'il fait) ou tout retirer (ce qu'annonce son
-   message) ?
-4. **Reset d'EXPLORING** (E12) : doit-il remettre FILTERING à zéro ?
-5. **Lien explicite entre panneaux** : ma recommandation est de ne pas en faire (§ 4.3).
-6. **Ordre des lots 4, 5 et 6** : historique de FILTERING, mode édition, barre d'actions.
+Prises par Simon le 8 décembre au soir :
+
+1. **Nouveaux widgets** : après les panneaux composites (PR 3 à 7), dans le lot 9.
+2. **Actions carte dans les panneaux** (lot 7) : oui, après la PR 3.
+3. **Unfilter de FILTERING** (H5, H6) : il retire tout le filtre, comme l'annonce son message ; Undo reste le
+   pas en arrière.
+4. **Reset d'EXPLORING** (E12) : il ne remet qu'EXPLORING à zéro, pas FILTERING ; l'infobulle le dira.
+5. **Lien explicite entre panneaux** : oui, contre ma recommandation (§ 4.3). Sa forme reste à concevoir avec
+   Simon.
+6. **Ordre des lots** : 4 (historique de FILTERING), puis 5 (mode édition), puis 6 (barre d'actions). Le lot 4
+   est lancé.
+7. **Choix simple d'EXPLORING** : une recherche tapée sans résultat, ou un filtre qui vide la couche, ne vide
+   pas le choix (comportement de #816 gardé).
 
 Réglé entre sessions, à connaître : le correctif du § 2 laisse un panneau reprendre ses conditions de champ
 tant qu'elles sont dans le filtre, même si un autre y a ajouté les siennes, là où la note disait « Unfilter
@@ -563,7 +596,7 @@ spatiales.
 ## 11. Non vérifié
 
 - Rien n'a été cliqué dans QGIS hors du banc des panneaux : les constats *lus* d'EXPLORING, de l'historique
-  et du mode édition restent à rejouer à l'écran, en particulier E2, E3, E6, E8, H8, H9 et M2.
+  et du mode édition restent à rejouer à l'écran, en particulier E3, E6, E8, H8, H9 et M2.
 - Le comportement réel de deux listes vers une même cible (W7) et l'effet de l'ordre de deux listes en
   cascade (A1) sont déduits du code.
 - Les services web comme source (W8), les mesures de performance (W13, E9, E15), Qt6, le rendu en groupes

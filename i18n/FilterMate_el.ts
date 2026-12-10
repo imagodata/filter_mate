@@ -45,6 +45,44 @@
     </message>
 </context>
 <context>
+    <name>ActionTips</name>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="39"/>
+        <source>Filter the panel {}</source>
+        <translation>Φιλτράρισμα του πάνελ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="44"/>
+        <source>Filter {source} and the layers it filters: {targets}</source>
+        <translation>Φιλτράρισμα του {source} και των επιπέδων που φιλτράρει: {targets}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="46"/>
+        <source>Filter {}</source>
+        <translation>Φιλτράρισμα του {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="53"/>
+        <source>Remove the filter of the panel {}</source>
+        <translation>Αφαίρεση του φίλτρου του πάνελ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="55"/>
+        <source>Remove the filters of {}</source>
+        <translation>Αφαίρεση των φίλτρων του {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="57"/>
+        <source>Remove the filter of {}</source>
+        <translation>Αφαίρεση του φίλτρου του {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Choose the filters to remove: {}</source>
+        <translation>Επιλογή των φίλτρων προς αφαίρεση: {}</translation>
+    </message>
+</context>
+<context>
     <name>AgentAreaChip</name>
     <message>
         <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
@@ -9114,6 +9152,11 @@ What would you like to do?</translation>
         <translation>Ετοιμάζεται ένα φίλτρο διακομιστή. Περιμένετε να ολοκληρωθεί πριν ξεκινήσετε άλλη λειτουργία.</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="2901"/>
+        <source>A filter is running. Wait for it to finish before Undo or Redo.</source>
+        <translation>Εκτελείται ένα φίλτρο. Περιμένετε να ολοκληρωθεί πριν από αναίρεση ή επανάληψη.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="1773"/>
         <source>A FilterMate API operation is running. Wait for it to finish.</source>
         <translation>Εκτελείται μια λειτουργία του API του FilterMate. Περιμένετε να ολοκληρωθεί.</translation>
@@ -9172,6 +9215,16 @@ What would you like to do?</translation>
         <location filename="../filter_mate_app.py" line="456"/>
         <source>Undo filter</source>
         <translation>Αναίρεση φίλτρου</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2956"/>
+        <source>Filter undone on {}</source>
+        <translation>Αναιρέθηκε το φίλτρο σε {}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2957"/>
+        <source>Filter redone on {}</source>
+        <translation>Επαναλήφθηκε το φίλτρο σε {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>
@@ -9367,6 +9420,16 @@ What would you like to do?</translation>
         <translation>Ιστορικό: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: panel {}</source>
+        <translation>Ιστορικό: πάνελ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: a panel</source>
+        <translation>Ιστορικό: ένα πάνελ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="56"/>
         <source>Steps to undo: {}</source>
         <translation>Βήματα προς αναίρεση: {}</translation>
@@ -9445,6 +9508,11 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="151"/>
         <source>The map as it was before this step: the filters, styles and layers changed since go back. A new step of the history, that Undo here takes back.</source>
         <translation>Ο χάρτης όπως ήταν πριν από αυτό το βήμα: τα φίλτρα, τα στυλ και τα επίπεδα που άλλαξαν από τότε επανέρχονται. Ένα νέο βήμα του ιστορικού, που η «Αναίρεση» αναιρεί εδώ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Ένα πάνελ γυρίζει πίσω ένα βήμα τη φορά, ξεκινώντας από το τελευταίο: αναιρέστε πρώτα τα επόμενα βήματά του.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
@@ -11547,6 +11615,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Απόρριψη των αλλαγών που έγιναν σε αυτό το πάνελ;</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Η επεξεργασία της διάταξης για {panels} ολοκληρώθηκε: οι αλλαγές διατηρούνται.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Η επεξεργασία της διάταξης όλων των πάνελ ολοκληρώθηκε: οι αλλαγές διατηρούνται.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Απόρριψη των αλλαγών που έγιναν σε {panels};</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Απόρριψη των αλλαγών που έγιναν σε όλα τα πάνελ;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Επιλέξτε μια γραμμή για να τη μετακινήσετε. Κάντε δεξί κλικ σε μια γραμμή για τις εντολές της· τα Alt+Πάνω και Alt+Κάτω τη μετακινούν.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Σύρετε ένα εργαλείο για να αλλάξετε τη θέση του. Αποεπιλέξτε το για να το αποκρύψετε.</translation>
@@ -11721,6 +11814,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Αφαιρέστε το φίλτρο αυτού του πάνελ πριν το διαγράψετε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Ολοκληρώστε την επεξεργασία της διάταξης (Τέλος) και μετά διαγράψτε αυτό το φιλτραρισμένο πάνελ.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
@@ -17728,6 +17826,51 @@ Folder: {6}</source>
         <location filename="../adapters/undo_redo_handler.py" line="304"/>
         <source>Cannot redo: layer invalid or source not found.</source>
         <translation>Δεν είναι δυνατή η επανάληψη: μη έγκυρο επίπεδο ή η πηγή δεν βρέθηκε.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="544"/>
+        <source>Changed since this step, left as is: {0}.</source>
+        <translation>Άλλαξαν μετά από αυτό το βήμα, αφέθηκαν ως έχουν: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="546"/>
+        <source>Filter not restored: {0}.</source>
+        <translation>Το φίλτρο δεν επαναφέρθηκε: {0}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="548"/>
+        <source>Their step stays to undo.</source>
+        <translation>Το βήμα τους μένει για αναίρεση.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="550"/>
+        <source>Their step stays to redo.</source>
+        <translation>Το βήμα τους μένει για επανάληψη.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="593"/>
+        <source>Undo again to restore them anyway.</source>
+        <translation>Αναιρέστε ξανά για να τα επαναφέρετε έτσι κι αλλιώς.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="595"/>
+        <source>Redo again to restore them anyway.</source>
+        <translation>Επαναλάβετε ξανά για να τα επαναφέρετε έτσι κι αλλιώς.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="598"/>
+        <source>Undo again to skip them if their filter is refused again.</source>
+        <translation>Αναιρέστε ξανά για να τα παραλείψετε αν το φίλτρο τους απορριφθεί ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="600"/>
+        <source>Redo again to skip them if their filter is refused again.</source>
+        <translation>Επαναλάβετε ξανά για να τα παραλείψετε αν το φίλτρο τους απορριφθεί ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="602"/>
+        <source>Filter still refused, step given up: {0}.</source>
+        <translation>Το φίλτρο εξακολουθεί να απορρίπτεται, το βήμα εγκαταλείφθηκε: {0}.</translation>
     </message>
     <message>
         <location filename="../adapters/undo_redo_handler.py" line="64"/>

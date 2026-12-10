@@ -1184,6 +1184,10 @@ class FilterMate:
                 self.app._add_layers_queue.clear()
                 self.app._pending_add_layers_tasks = 0
 
+            # 2026-12-08 (H1): the steps of the vector filters of the project closed are not the next one's
+            if hasattr(self.app, 'forget_filter_history'):
+                self.app.forget_filter_history()
+
             # Clear PROJECT_LAYERS
             if hasattr(self.app, 'PROJECT_LAYERS'):
                 self.app.PROJECT_LAYERS = {}

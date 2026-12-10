@@ -85,7 +85,8 @@ from qgis.utils import iface
 
 import webbrowser
 from .ui.widgets import QgsCheckableComboBoxFeaturesListPickerWidget
-from .ui.widgets.custom_widgets import apply_feature_picker_fetch_limit, clear_feature_picker_feature
+from .ui.widgets.custom_widgets import (
+    apply_feature_picker_fetch_limit, clear_feature_picker_feature, feature_picker_is_empty)
 from .ui.widgets.wheel_guard import guard_input_wheel
 
 # Object safety and layer utilities (migrated to infrastructure)
@@ -5308,17 +5309,25 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         on QgsFeaturePickerWidget. Select/Track demos must be captured manually.
         """
         from qgis.core import QgsFeature
+        emptied = None
         if isinstance(input, QgsFeature):
             try:
                 if input.isValid():
                     self._pending_feature_change_fid = input.id()
                 else:
                     self._pending_feature_change_fid = None
+                    # 2026-12-08: no feature may be the empty row of the list, chosen by hand: kept with the
+                    # layer it was said for. Not during a sync from the map, which sets the picker by
+                    # program, nor while another group is the active one.
+                    if (self.current_exploring_groupbox == 'single_selection'
+                            and not getattr(self, '_syncing_from_qgis', False)):
+                        emptied = self.current_layer
             except RuntimeError:
                 # C++ object already deleted
                 self._pending_feature_change_fid = None
         else:
             self._pending_feature_change_fid = None
+        self._pending_feature_emptied_layer = emptied
         self._feature_picker_debounce_timer.start()
 
     def _execute_debounced_feature_change(self):
@@ -5328,11 +5337,25 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         fresh, valid C++ object.
         """
         fid = getattr(self, '_pending_feature_change_fid', None)
-        self._pending_feature_change_fid = None
+        emptied = getattr(self, '_pending_feature_emptied_layer', None)
+        self._pending_feature_change_fid = self._pending_feature_emptied_layer = None
         # 2026-11-22: the single picker chooses the features only while its group is the active one. With
         # another group active its feature is set by program (the first of the features the map synced,
         # a reload of the widgets), and 300 ms later, out of the sync, it replaced the selection of the map
         # with that one feature, the layer signals blocked: 5 features selected with sync on fell to 1.
+        if fid is None and emptied is not None:
+            # 2026-12-08: the picker on the empty row of its list once the delay is over, on the same layer, was
+            # emptied by hand. Dropped here, the feature saved for a reload stayed the choice, and zoom, identify
+            # and filter went to the feature the user had just let go. A feature the list has still to read (set
+            # by program, announced as no feature at first) is not the empty row.
+            picker = getattr(self, 'mFeaturePickerWidget_exploring_single_selection', None)
+            if (emptied is self.current_layer and self._is_layer_valid() and picker is not None
+                    and feature_picker_is_empty(picker) and self._exploring_ctrl):
+                reading = getattr(self, '_debounced_feature_query', None)
+                if reading is not None:
+                    reading.cancel()  # the feature picked just before, still read on a web service
+                self._exploring_ctrl.single_selection_emptied()
+            return
         if self.current_exploring_groupbox in ('multiple_selection', 'custom_selection'):
             return
         if fid is not None and self._is_layer_valid():
@@ -7668,6 +7691,14 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         except Exception:
             logger.warning("Unfilter menu not set up", exc_info=True)
             self._unfilter_menu = None
+        # Frictions 14 and 15: Filter and Unfilter say what a click acts on, read when their tooltip shows. Once for
+        # the dock: the buttons are its own, whatever bar or panel holds them.
+        if getattr(self, '_action_tips', None) is None:
+            try:
+                from .ui.controllers.action_tips import ActionTips
+                self._action_tips = ActionTips(self)
+            except Exception:
+                logger.warning("Tooltips of Filter and Unfilter not set up", exc_info=True)
 
     def on_unfilter_clicked(self, state=False) -> None:
         """The user clicked Unfilter: its controller takes the click (one layer, the bubble, nothing to unfilter), or
@@ -8249,10 +8280,29 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             shortcut.activated.connect(slot)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcuts.append(shortcut)
+        # H16: the standard Redo is Ctrl+Shift+Z under Linux, the tooltips say Ctrl+Y; a second shortcut on keys the
+        # first one already has would make both ambiguous (neither fires), so only where Redo is not Ctrl+Y
+        redo = shortcuts[-1]
+        ctrl_y = QKeySequence("Ctrl+Y")
+        if ctrl_y not in (list(redo.keys()) if hasattr(redo, "keys") else [redo.key()]):
+            widget._fm_redo_ctrl_y = QShortcut(ctrl_y, widget)
+            widget._fm_redo_ctrl_y.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            widget._fm_redo_ctrl_y.activated.connect(self._on_ctrl_y)
         widget._fm_layout_edit_shortcut = QShortcut(QKeySequence("Ctrl+Shift+E"), widget)
         widget._fm_layout_edit_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         widget._fm_layout_edit_shortcut.activated.connect(self._toggle_layout_editing)
         return shortcuts
+
+    def _on_ctrl_y(self):
+        """Ctrl+Y where the standard Redo is another key (H16): Redo, unless the focus is in a field the user types
+        in. A field there does not claim Ctrl+Y (its own Redo is Ctrl+Shift+Z): typed in the input of the chat or an
+        expression, it must not change the map."""
+        from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit, QPlainTextEdit, QTextEdit
+        focus = QApplication.focusWidget()
+        if focus is not None and (isinstance(focus, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit))
+                                  or focus.inherits("QsciScintilla")):  # QgsCodeEditor
+            return
+        self._on_redo_shortcut()
 
     def _toggle_layout_editing(self):
         editor = getattr(self, '_fm_layout_editor', None)

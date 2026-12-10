@@ -2605,6 +2605,31 @@ class ExploringController(BaseController, LayerSelectionMixin):
         )
         logger.info(f"Async evaluation started for layer {self.current_layer.name()}")
 
+    def single_selection_emptied(self):
+        """The single picker shows the empty row of its list: the feature that was chosen there no longer is.
+
+        2026-12-08: the feature saved to survive a reload of the widgets was kept, and read as the choice
+        of an empty picker by zoom, identify, filter and the reload that follows a filter.
+
+        The empty choice is handled as any other (the selection of the map follows it) only when a feature
+        was chosen: QGIS selects the empty row by itself when it first reads a list, which is no gesture.
+        """
+        dw = self._dockwidget
+        layer = dw.current_layer
+        if layer is None:
+            return []
+        chosen = (getattr(dw, '_last_single_selection_fid', None) is not None
+                  and getattr(dw, '_last_single_selection_layer_id', None) == layer.id())
+        if chosen:
+            dw._last_single_selection_fid = None
+            dw._last_single_selection_layer_id = None
+        cache = getattr(dw, '_exploring_cache', None)
+        if cache is not None:  # here too: exploring_features_changed drops an empty choice after a sync
+            cache.invalidate(layer.id(), 'single_selection')
+        if not chosen or dw.current_exploring_groupbox != 'single_selection':
+            return []
+        return self.exploring_features_changed([])
+
     def exploring_features_changed(self, input=[], identify_by_primary_key_name=False, custom_expression=None, preserve_filter_if_empty=False):
         """
         Handle feature selection changes in exploration widgets.

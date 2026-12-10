@@ -6,6 +6,7 @@ other hosts own their edits and apply them through their own Filter action.
 """
 import logging
 import time
+from copy import deepcopy
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
@@ -82,6 +83,9 @@ class WidgetsDriver(QObject):
     # dataChanged also fires on subset changes: it must not invalidate wide-open range readings.
     CHANGES = ("featureAdded", "featuresDeleted", "attributeValueChanged", "afterRollBack", "afterCommitChanges",
                "dataSourceChanged")
+    # These can change a statistic without editing a stored attribute (reloads, virtual fields, field renames).
+    # dataChanged also fires on subset changes; keep it separate from the wide-open range readings.
+    SUMMARY_CHANGES = ("dataChanged", "updatedFields", "geometryChanged")
 
     def __init__(self, dock, public_api):
         super().__init__(dock)
@@ -90,6 +94,7 @@ class WidgetsDriver(QObject):
         self._hosts, self._host_slots = {}, {}
         self._layers, self._layer_slots, self._layer_changes = {}, {}, {}
         self._readings, self._opened = {}, {}
+        self._summaries, self._summary_changes = {}, {}
         self._writing, self._waiting = set(), set()
         self._closed = False
         self._stat_timer = QTimer(self)
@@ -182,6 +187,8 @@ class WidgetsDriver(QObject):
                 self._disconnect(self._layer_slots.pop(layer_id))
                 del self._layers[layer_id]
                 self._layer_changes.pop(layer_id, None)
+                self._forget_summaries(layer_id)
+                self._summary_changes.pop(layer_id, None)
                 self._readings = {key: value for key, value in self._readings.items() if key[0] != layer_id}
                 self._opened = {key: value for key, value in self._opened.items() if value[0][0] != layer_id}
         for layer_id, layer in wanted.items():
@@ -195,10 +202,14 @@ class WidgetsDriver(QObject):
 
             def subset(*_args, key=layer_id):
                 self._on_subset_changed(key)
-            for name in ("subsetStringChanged",) + self.CHANGES:
+
+            def summary(*_args, key=layer_id):
+                self._forget_summaries(key)
+                self._stat_timer.start()
+            for name in ("subsetStringChanged",) + self.CHANGES + self.SUMMARY_CHANGES:
                 signal = getattr(layer, name, None)
                 if signal is not None:
-                    slot = subset if name == "subsetStringChanged" else changed
+                    slot = subset if name == "subsetStringChanged" else summary if name in self.SUMMARY_CHANGES else changed
                     signal.connect(slot)
                     slots.append((layer, name, slot))
         self._opened = {key: value for key, value in self._opened.items() if key in ids}
@@ -215,9 +226,12 @@ class WidgetsDriver(QObject):
         self._readings.clear()
         self._opened.clear()
         self._layer_changes.clear()
+        self._summaries.clear()
+        self._summary_changes.clear()
         self.refresh()
 
     def _on_subset_changed(self, layer_id):
+        self._forget_summaries(layer_id)
         if layer_id not in self._writing:
             layer = self._layers.get(layer_id)
             for host_id, host in list(self._hosts.items()):
@@ -236,6 +250,7 @@ class WidgetsDriver(QObject):
         self._stat_timer.start()
 
     def _on_layer_changed(self, layer_id):
+        self._forget_summaries(layer_id)
         self._layer_changes[layer_id] = self._layer_changes.get(layer_id, 0) + 1
         self.layer_changed.emit(layer_id)
         self._stat_timer.start()
@@ -247,7 +262,7 @@ class WidgetsDriver(QObject):
     def refresh_stats(self):
         if self._closed:
             return
-        started, used = time.monotonic(), set()
+        started, used, summaries = time.monotonic(), set(), set()
         for host_id, host in list(self._hosts.items()):
             if not host.in_view():
                 self._waiting.add(host_id)
@@ -255,14 +270,54 @@ class WidgetsDriver(QObject):
             self._waiting.discard(host_id)
             for row in self._rows(host):
                 if row["kind"] == STAT:
-                    host.set_value(row["id"], number_text(agent_widgets.stat_value(row)))
+                    host.set_value(row["id"], number_text(self._summary(row, summaries)))
                 elif row["kind"] == CHART:
-                    host.set_bars(row["id"], agent_widgets.chart_bars(row))
+                    host.set_bars(row["id"], self._summary(row, summaries))
                 elif row["kind"] == RANGE:
                     host.set_bars(row["id"], self._range_bars(host_id, row, used))
         self._readings = {key: value for key, value in self._readings.items() if key in used}
+        self._summaries = {key: value for key, value in self._summaries.items() if key in summaries}
         if not self._stat_timer.isActive():
             self._stat_timer.setInterval(min(10_000, max(300, int((time.monotonic() - started) * 3000))))
+
+    def _forget_summaries(self, layer_id):
+        self._summaries = {key: value for key, value in self._summaries.items() if key[0] != layer_id}
+        self._summary_changes[layer_id] = self._summary_changes.get(layer_id, 0) + 1
+
+    def _summary(self, row, used):
+        """Share visible stats and charts until their layer view or data changes, independent of pending criteria.
+
+        Only small results are kept (a number or chart bins), never the features read. Missing results are retried;
+        a notification during a read prevents its result from being reused on the next refresh.
+        """
+        layer = agent_widgets.widget_layer(row)
+        if layer is None:
+            return None
+        try:
+            layer_id, subset = layer.id(), layer.subsetString() or ""
+        except RuntimeError:
+            return None  # a queued refresh may meet a layer whose C++ object has already gone
+        read = agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.chart_bars
+        if not (row["kind"] == STAT and row.get("aggregate") == "count"):
+            try:
+                fields = layer.fields()
+                index = fields.lookupField(row.get("field", ""))
+                origin = fields.fieldOrigin(index) if index >= 0 else None
+                # Provider (1) or edit-buffer (3) fields have the layer's change signals. Joined and virtual
+                # values can change through another layer or expression context without a signal here.
+                stored = origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
+            except (AttributeError, RuntimeError, TypeError, ValueError):
+                stored = False
+            if not stored:
+                return read(row)
+        key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
+               subset, self._summary_changes.get(layer_id, 0))
+        used.add(key)
+        if key not in self._summaries:
+            value = read(row)
+            if value is not None:
+                self._summaries[key] = value
+        return deepcopy(self._summaries.get(key))
 
     def _range_bars(self, host_id, widget, used):
         """The bars of a range widget: its field on its layer filtered by everything but itself, so that the bars
@@ -370,3 +425,5 @@ class WidgetsDriver(QObject):
         self._stat_timer.stop()
         self._readings.clear()
         self._opened.clear()
+        self._summaries.clear()
+        self._summary_changes.clear()

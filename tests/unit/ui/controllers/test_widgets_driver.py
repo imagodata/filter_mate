@@ -90,7 +90,9 @@ def env(monkeypatch):
     model = importlib.import_module(PKG + ".core.agent.widgets")
     driver = module.WidgetsDriver(Object(), lambda: "api")
     layer = types.SimpleNamespace(id=lambda: "L", subsetString=lambda: "", **{
-        name: Signal() for name in ("subsetStringChanged",) + driver.CHANGES})
+        name: Signal() for name in ("subsetStringChanged",) + driver.CHANGES + (
+            "dataChanged", "updatedFields", "geometryChanged")})
+    layer.fields = lambda: types.SimpleNamespace(lookupField=lambda name: 0, fieldOrigin=lambda index: 1)
     project.layers["L"] = layer
     row = model.make([], "range", "L", "layer", "", field="n", minimum=0, maximum=10)
     adapter.range_reading = Mock(return_value=model.read_range([1, 2, 9], 0, 10))
@@ -177,6 +179,7 @@ def test_replacing_a_layer_with_the_same_id_disconnects_and_discards_its_reading
     old = env.layer
     replacement = types.SimpleNamespace(id=lambda: "L", subsetString=lambda: "", **{
         name: Signal() for name in ("subsetStringChanged",) + env.driver.CHANGES})
+    replacement.fields = env.layer.fields
     env.project.layers["L"] = replacement
     env.project.layersAdded.emit([replacement])
     env.driver.refresh_stats()
@@ -238,6 +241,155 @@ def test_project_reset_drops_even_readings_of_matching_layer_ids(env):
     env.project.cleared.emit()
     env.driver.refresh_stats()
     assert env.adapter.range_reading.call_count == 2
+
+
+def summary_rows(env):
+    stat = env.model.make([], "stat", "L", "layer", field="n", aggregate="sum")
+    chart = env.model.make([stat], "chart", "L", "layer", field="n", numeric=True)
+    return [stat, chart]
+
+
+def test_summaries_are_shared_between_hosts_and_not_reread_for_pending_controls(env):
+    rows = summary_rows(env)
+    first, second = Host("first", rows, immediate=False), Host("second", rows, immediate=False)
+    env.adapter.chart_bars.return_value = [{"low": 0, "high": 10, "count": 2}]
+    env.driver.add_host(first)
+    env.driver.add_host(second)
+    env.driver.refresh_stats()
+    first.rows = rows + [dict(env.row, id="pending", low=5)]  # prepared, but no Filter: the layer has not changed
+    env.driver.refresh("first")
+    env.driver.refresh_stats()
+    env.adapter.stat_value.assert_called_once()
+    env.adapter.chart_bars.assert_called_once()
+    assert first.set_value.call_count == second.set_value.call_count == 2
+
+
+@pytest.mark.parametrize("signal", [
+    "subsetStringChanged", "featureAdded", "featuresDeleted", "attributeValueChanged", "afterRollBack",
+    "afterCommitChanges", "dataSourceChanged", "dataChanged", "updatedFields", "geometryChanged",
+])
+def test_summaries_are_reread_after_filter_data_or_schema_changes(env, signal):
+    env.driver.add_host(Host("module", summary_rows(env), immediate=False))
+    env.adapter.chart_bars.return_value = []
+    env.driver.refresh_stats()
+    env.adapter.stat_value.return_value = 7
+    getattr(env.layer, signal).emit()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == env.adapter.chart_bars.call_count == 2
+
+
+def test_data_changed_invalidates_summaries_without_losing_wide_open_range_readings(env):
+    env.driver.add_host(Host("module", summary_rows(env) + [env.row], immediate=False))
+    env.driver.refresh_stats()
+    env.layer.dataChanged.emit()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 2
+    env.adapter.range_reading.assert_called_once()
+
+
+def test_summary_cache_separates_fields_aggregates_modes_and_subsets(env):
+    stat, chart = summary_rows(env)
+    host = Host("module", [stat, dict(stat, id="sum-other", field="other"),
+                           dict(stat, id="mean", aggregate="mean"), chart,
+                           dict(chart, id="categories", mode="categories")], immediate=False)
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 3 and env.adapter.chart_bars.call_count == 2
+    # Even a subset changed without a signal cannot reuse the previous layer view.
+    env.layer.subsetString = lambda: '"n" > 5'
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 6 and env.adapter.chart_bars.call_count == 4
+
+
+def test_missing_summaries_are_retried_and_empty_charts_are_cached(env):
+    env.driver.add_host(Host("module", summary_rows(env), immediate=False))
+    env.adapter.stat_value.return_value = env.adapter.chart_bars.return_value = None
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == env.adapter.chart_bars.call_count == 2
+    env.adapter.stat_value.return_value, env.adapter.chart_bars.return_value = 0, []
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == env.adapter.chart_bars.call_count == 3
+
+
+def test_hosts_cannot_modify_each_others_cached_chart_bars(env):
+    _stat, chart = summary_rows(env)
+    first, second = Host("first", [chart]), Host("second", [chart], immediate=False)
+    env.adapter.chart_bars.return_value = [{"low": 0, "high": 10, "count": 2}]
+    first.set_bars.side_effect = lambda _id, bars: bars[0].update(count=99)
+    env.driver.add_host(first)
+    env.driver.add_host(second)
+    env.driver.refresh_stats()
+    assert second.set_bars.call_args.args[1][0]["count"] == 2
+
+
+def test_summary_cache_is_dropped_on_project_reset_layer_replacement_and_last_host_removal(env):
+    host = Host("module", summary_rows(env), immediate=False)
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    env.project.cleared.emit()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 2
+    replacement = types.SimpleNamespace(id=lambda: "L", subsetString=lambda: "", **{
+        name: Signal() for name in ("subsetStringChanged",) + env.driver.CHANGES})
+    env.project.layers["L"] = replacement
+    env.project.layersAdded.emit([replacement])
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 3
+    assert not env.layer.dataChanged.slots
+    env.driver.remove_host("module")
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 4
+
+
+def test_hidden_widgets_hold_no_old_summary_reads(env):
+    host = Host("module", summary_rows(env), immediate=False)
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    host.visible = False
+    env.driver.refresh_stats()
+    host.visible = True
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 2
+
+
+def test_a_notification_during_a_summary_read_forces_a_new_read(env):
+    stat, _chart = summary_rows(env)
+    env.driver.add_host(Host("module", [stat], immediate=False))
+
+    def read(_row):
+        env.layer.dataChanged.emit()
+        return 4
+
+    env.adapter.stat_value.side_effect = read
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == 2
+
+
+@pytest.mark.parametrize("origin, reads", [(1, 1), (3, 1), (2, 2), (4, 2), (0, 2)])
+def test_virtual_and_joined_fields_are_not_cached_as_local_data(env, origin, reads):
+    env.layer.fields = lambda: types.SimpleNamespace(lookupField=lambda name: 0,
+                                                   fieldOrigin=lambda index: types.SimpleNamespace(value=origin))
+    env.driver.add_host(Host("module", summary_rows(env), immediate=False))
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert env.adapter.stat_value.call_count == env.adapter.chart_bars.call_count == reads
+
+
+def test_a_deleted_layer_during_summary_refresh_does_not_read_its_data(env):
+    env.driver.add_host(Host("module", summary_rows(env), immediate=False))
+
+    def deleted():
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+
+    env.layer.subsetString = deleted
+    env.driver.refresh_stats()
+    env.adapter.stat_value.assert_not_called()
+    env.adapter.chart_bars.assert_not_called()
 
 
 def test_removing_an_immediate_widget_releases_only_its_conditions(env):
