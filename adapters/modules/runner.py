@@ -26,6 +26,7 @@ STATUS_CUTS = 50000  # characters of a filter the state of a panel cuts at its A
 _ACTIVE = False  # a pass of a panel is under way (PanelPass); Unfilter, Undo and Redo run at once
 _METADATA = {}  # op_id -> (applied before, applied after); layer history lives in the dock service
 _SETTINGS = {}  # op_id -> (criteria before, criteria after)
+_PASSES = {}  # op_id -> (stages, replaced) of the pass: what Undo and Redo hand back to the rows of the panel
 
 
 def pass_running():
@@ -40,7 +41,8 @@ class RunReport:
     error: str = ""
     applied: dict = field(default_factory=dict)
     settings: object = None
-    stages: dict = field(default_factory=dict)  # row id -> the subset its source had just before its step
+    # row id -> the subset its source had just before its step; None after an Undo or a Redo that cannot say it
+    stages: object = field(default_factory=dict)
     replaced: dict = field(default_factory=dict)  # row id -> the names of the layers where a later filter replaced it
 
 
@@ -118,6 +120,7 @@ def record_pass(module, before, layers, applied, report):
         _METADATA[operation.op_id] = (model._copy(module.get("applied", {})), model._copy(applied))
         previous = module if module.get("applied") else dict(module, rows=[])
         _SETTINGS[operation.op_id] = (module.get("applied_settings", settings(previous)), report.settings)
+        _PASSES[operation.op_id] = (dict(report.stages or {}), model._copy(report.replaced or {}))
         get_cross_filter_service().history.push(operation)
         history = get_cross_filter_service().history
         kept = {op.op_id for key in history.sources() for op in history.undo_stack(key) + history.redo_stack(key)}
@@ -125,6 +128,15 @@ def record_pass(module, before, layers, applied, report):
             if key not in kept:
                 del _METADATA[key]
                 _SETTINGS.pop(key, None)
+                _PASSES.pop(key, None)
+
+
+def carried(module, project=None):
+    """The ids of the layers that still hold what the panel left on them (``_carried``)."""
+    project = project if project is not None else QgsProject.instance()
+    applied = module.get("applied", {})
+    return {key for key in applied
+            if project.mapLayer(key) is not None and _carried(project.mapLayer(key), applied[key])}
 
 
 def unfilter_refusal(module, project=None):
@@ -183,6 +195,7 @@ def _replay(module_id, redo, project):
         stored = next((m for m in read_modules(project) if m["id"] == module_id), {})
         report.applied = stored.get("applied", {})
         report.settings = stored.get("applied_settings")
+        report.stages = None
         return report
     operation = stack[-1]
     changed = (service.redo if redo else service.undo)(key, project)
@@ -198,6 +211,12 @@ def _replay(module_id, redo, project):
             if layer_id in held:
                 report.applied[layer_id] = model._copy(held[layer_id])
     report.settings = _SETTINGS.get(operation.op_id, (None, None))[bool(redo)]
+    # What the sources held before their steps: those of the pass now applied again (Redo), or of the pass the
+    # Undo goes back to; None when a layer was left as it is, or the pass is not known (the panel works it out).
+    shown = operation if redo else next(iter(service.history.undo_stack(key)[-1:]), None)
+    report.stages, report.replaced = (
+        _PASSES.get(shown.op_id, (None, {})) if shown is not None and not service.last_skipped_ids
+        else (None, {}))
     return report
 
 
@@ -225,3 +244,4 @@ def forget(module_id):
     for step in steps:
         _METADATA.pop(step.op_id, None)
         _SETTINGS.pop(step.op_id, None)
+        _PASSES.pop(step.op_id, None)

@@ -519,6 +519,22 @@ def test_stages_hold_the_source_before_each_step(env):
     assert report.stages == {first: '("a" = 1) AND ("t" IN (\'a\'))', second: '("h" > 1) AND ("near" = \'Z\')'}
 
 
+def test_undo_and_redo_hand_back_the_stages_of_the_pass_they_go_to(env):
+    """A Redo puts the result of a pass back: its rows propose again what its sources held before its steps (I2)."""
+    zones, buildings = Layer("Z", subset=USER), Layer("B")
+    project = Project(zones, buildings)
+    tab, first = _again(env, _panel(env), project, _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"))
+    tab, second = _again(env, tab, project, _spatial(env, "Z", "B"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    assert first.stages == {tab["id"] + ".w2": f'({USER}) AND ("t" IN (\'a\'))'}
+    assert second.stages == {tab["id"] + ".w1": USER}
+
+    assert env.runner.undo(tab["id"], project).stages == first.stages  # back to the result of the first pass
+    assert env.runner.undo(tab["id"], project).stages is None  # before the panel: nothing to say
+    assert env.runner.redo(tab["id"], project).stages == first.stages
+    assert env.runner.redo(tab["id"], project).stages == second.stages
+
+
 # --- the rulings: the choice's key, nothing leaks from FILTERING ------------------------------------------------
 
 def test_the_choice_reads_the_key_of_the_row(env):

@@ -626,6 +626,47 @@ def test_a_spatial_filter_replaced_on_a_target_names_it_on_its_row(world, reques
     assert ctrl.tab("m1").row_error("m1.w3").text() == "Replaced on Roads by a later filter of this panel."
 
 
+def _filtered_panel(world, request, monkeypatch):
+    """A panel whose spatial filter left its source on the key chosen, from a source that had "id" < 10 before."""
+    panel = request.getfixturevalue("passes")
+    world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3)')
+    monkeypatch.setattr(panel.project, "mapLayer", lambda key: world.layers.get(key))
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    module = panel.state.data[0]
+    module["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
+    module["applied"] = {"L": {"print": runner.fingerprint('"id" IN (3)'), "conditions": [], "spatial": True,
+                               "base": '"id" < 10'}}
+    return panel, runner
+
+
+def test_a_project_opened_again_proposes_the_source_before_the_step_of_its_filter(world, request, monkeypatch):
+    """No stage is known after a reopen: it is worked out from what the panel holds, so the choice can be made
+    again (spec §3, anti-goal 5). Before, the list showed the one key chosen."""
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    panel.project.readProject.emit()  # the project read again: nothing of this session explains the source
+    control = panel.ctrl.tab("m1").control("m1.w3")
+    assert control.control.shown_keys() == list(range(1, 10)) and control.widget["chosen"] == [3]
+    world.layers["L"].setSubsetString('"id" IN (3, 4)')  # changed since: the layer is read as it is
+    panel.ctrl.reload()
+    control = panel.ctrl.tab("m1").control("m1.w3")
+    assert control.control.shown_keys() == [3, 4]
+
+
+def test_a_redo_hands_back_the_stages_and_notes_of_its_pass(world, request, monkeypatch):
+    panel, runner = _filtered_panel(world, request, monkeypatch)
+    panel.ctrl.reload()
+    redone = runner.RunReport(applied=panel.state.data[0]["applied"], stages={"m1.w3": '"id" < 5'},
+                              replaced={"m1.w3": ["Roads"]})
+    monkeypatch.setattr(runner, "redo", lambda module_id, project=None: redone)
+    panel.ctrl.run("m1", "redo")
+    tab = panel.ctrl.tab("m1")
+    assert tab.control("m1.w3").control.shown_keys() == [1, 2, 3, 4]
+    assert tab.row_error("m1.w3").text() == "Replaced on Roads by a later filter of this panel."
+    redone.stages, redone.replaced = None, {}  # its pass is gone: worked out
+    panel.ctrl.run("m1", "redo")
+    assert tab.control("m1.w3").control.shown_keys() == list(range(1, 10)) and tab.row_error("m1.w3").isHidden()
+
+
 class NullFeature(FakeFeature):
     def isValid(self):  # noqa: N802 - QGIS name
         return False

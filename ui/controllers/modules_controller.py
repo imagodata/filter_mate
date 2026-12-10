@@ -276,6 +276,10 @@ class ModulesController(QObject):
             self._action_timer.start()
             if editor is not None:
                 editor.project_reloaded()
+        for module_id in list(self._tabs):
+            # No pass of this session explains the sources of the project read: worked out from what it holds
+            # (a choice made before saving can be made again after the project is opened, spec §3).
+            self._hand_stages(module_id, None)
 
     def _sync(self, modules):
         editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -718,17 +722,22 @@ class ModulesController(QObject):
         generation = self._generation
         self._feedback = QgsFeedback()
         self._set_busy()
-        result = None
+        result, handed = None, False
         try:
             result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
-            self._set_stages(module_id, None)  # what its sources held before its steps is no longer what they hold
-            self._set_notes(module_id, None)
             self._apply_report(module_id, tab, result)
+            handed = not result.error
             return result
         finally:
             self._release()
+            if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
+                # What the sources held before their steps: of the pass Undo or Redo went to, else worked out
+                # from what the panel holds now (None); Unfilter put the layers back, they are read as they are.
+                stages = None if command == "unfilter" else getattr(result, "stages", None)
+                self._set_notes(module_id, None if command == "unfilter" else getattr(result, "replaced", None))
+                self._hand_stages(module_id, stages)
 
     def _slow_targets(self, module):
         """The names of the targets of the spatial filters that run, holding more features than ``SLOW_KEPT``.
@@ -839,12 +848,16 @@ class ModulesController(QObject):
         finally:
             self._release()
         if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
-            # The panel is free again: a key the stage no longer proposes is unchecked, and that is saved.
-            self._handing_stages = module_id
-            try:
-                self._set_stages(module_id, self._stages.get(module_id))
-            finally:
-                self._handing_stages = None
+            self._hand_stages(module_id, self._stages.get(module_id))
+
+    def _hand_stages(self, module_id, stages):
+        """Hand the stages to the spatial filters of a panel that is free again (``_set_stages``): a key the stage no
+        longer proposes is unchecked, and that is saved without offering « Changes to apply »."""
+        self._handing_stages = module_id
+        try:
+            self._set_stages(module_id, stages)
+        finally:
+            self._handing_stages = None
 
     def _set_notes(self, module_id, replaced):
         """Say on the rows of a panel which of their filters a later filter of the pass replaced (« — »).
@@ -881,15 +894,31 @@ class ModulesController(QObject):
         """Keep what the sources of a panel held before their steps, and hand it to its spatial filters.
 
         Args:
-            stages: ``{row id: subset}`` of the pass that just ended; None when no pass explains the sources any more.
+            stages: ``{row id: subset}`` of the pass that just ended; None when no pass of this session explains the
+                sources (a project opened again, an Undo or a Redo whose pass is not known): worked out from what
+                the panel holds (``pass_state.derived_stages``), so that a choice can always be made again.
         """
         if stages is None:
-            self._stages.pop(module_id, None)
-        else:
+            stages = self._derived_stages(module_id)
+        if stages:
             self._stages[module_id] = dict(stages)
+        else:
+            self._stages.pop(module_id, None)
         tab = self._tabs.get(module_id)
         if tab is not None:
             tab.set_stages(self._stages.get(module_id))
+
+    def _derived_stages(self, module_id):
+        """The stages of a panel worked out from its ``applied``, for the sources that still hold it."""
+        from ...adapters.modules import runner
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        held = runner.carried(module, self._project) if module is not None else set()
+        if not held:
+            return {}
+        from ...adapters.agent import agent_widgets
+        from ...core.modules.pass_state import derived_stages
+        return derived_stages(module, agent_widgets.quote_field, agent_widgets.quote_value, held,
+                              order=self._displayed_order(module))
 
     def _end_pass(self, restore):
         """The pass under way ends at once: its task is canceled, and the panel and the runner are free again.

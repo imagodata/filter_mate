@@ -115,3 +115,33 @@ def test_a_spatial_filter_no_longer_held_verbatim_is_left_and_said():
     older = entry(left, conditions=['"t" = 1'], spatial=True, base="")  # no "left": kept before 5.2
     assert pass_state.starting_point(left + ' AND ("x" = 1)', older) == (
         left + ' AND ("x" = 1)', ('"t" = 1',), True)
+
+
+def _quote(value):
+    return '"' + value + '"' if not isinstance(value, (int, float)) else repr(value)
+
+
+def test_the_stage_of_a_spatial_filter_is_worked_out_from_the_base_and_the_widgets_before_it():
+    """No pass of the session says it (a project opened again, a Redo): the state before the panel of its source,
+    with the conditions of the field widgets placed before it on that layer (I2)."""
+    from core.modules import kinds, model
+    tab = model.make_module([], "Zones")
+    values = dict(kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="Z", layer_name="Z", field="t",
+                                                title=""), values=["a", "b"]), chosen=["a"])
+    first = dict(id="m1.w2", kind="spatial", layer_id="Z", on=True)
+    later = dict(kinds.get("values").make(dict(id="m1.w3", kind="values", layer_id="Z", layer_name="Z", field="u",
+                                               title=""), values=["x", "y"]), chosen=["x"])
+    second = dict(id="m1.w4", kind="spatial", layer_id="B", on=True)
+    gone = dict(id="m1.w5", kind="spatial", layer_id="C", on=True)
+    off = dict(id="m1.w6", kind="spatial", layer_id="Z", on=False)
+    tab = dict(tab, rows=[values, first, later, second, gone, off],
+               applied={"Z": {"print": "p", "conditions": [], "base": USER},
+                        "B": {"print": "q", "conditions": [], "spatial": True, "base": ""},
+                        "C": {"print": "r", "conditions": [], "base": "x"}})
+
+    found = pass_state.derived_stages(tab, _quote, _quote, {"Z", "B"})
+
+    assert found == {"m1.w2": f'({USER}) AND ("t" IN ("a"))', "m1.w4": ""}  # C changed since: read as it is
+    shown = pass_state.derived_stages(tab, _quote, _quote, {"Z"}, order=["m1.w3", "m1.w2", "m1.w1"])
+    assert shown == {"m1.w2": f'({USER}) AND ("u" IN ("x"))'}
+

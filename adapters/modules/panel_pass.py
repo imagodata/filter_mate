@@ -335,6 +335,7 @@ class PanelPass:
                 # What the native engine left, taken out if the layer changed since: its conditions by their
                 # fingerprints, not the text (a list of thousands of ids, rewritten at every save of the project).
                 applied[key].update(spatial=True, left=[fingerprint(part) for part in conjuncts(held)])
+        self._report.stages, self._report.replaced = self._said()  # kept with the step of Undo (Redo hands them)
         runner.record_pass(self._module, self._before, self._layers, applied, self._report)
         self._end()
 
@@ -357,6 +358,9 @@ class PanelPass:
         self._waiting = None
         self._project.cleared.disconnect(self._reset)
         self._project.readProject.disconnect(self._reset)
-        self._report.stages = dict(self.stages)
-        self._report.replaced = {row_id: names for row_id, names in self.replaced.items() if names}
+        self._report.stages, self._report.replaced = self._said()
         self._on_done(self._report)
+
+    def _said(self):
+        """What the pass says of its rows: the stages of their sources, and where a later filter replaced them."""
+        return dict(self.stages), {row_id: list(names) for row_id, names in self.replaced.items() if names}

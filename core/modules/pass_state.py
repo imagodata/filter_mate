@@ -2,6 +2,8 @@
 from typing import Mapping, Optional, Sequence, Tuple
 
 from ..agent.widgets import conjuncts, recomposed
+from . import kinds
+from .apply_plan import _ordered
 from .cross import fingerprint
 from .model import left_prints
 
@@ -93,3 +95,39 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
             return recomposed(current, left, conjuncts(base), unique=True), (), False
         return words, own, True
     return words, own, not _holds(words, own)
+
+
+def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Optional[Sequence[str]] = None
+                   ) -> dict:
+    """What the source of each spatial filter held just before its step, worked out from what the panel recorded:
+    for a panel no pass of this session explains (a project opened again, an Undo or a Redo whose pass is gone).
+
+    The state before the panel (``base``) of a source that still holds what the panel left there, with the
+    conditions the field widgets placed before the filter wrote on that layer: what the pass wrote before the
+    first spatial step on a layer. A spatial filter run before it on its source (a cascade) is not in it: the list
+    proposes more then, never less, and the choice can always be made again (spec §3).
+
+    Args:
+        module: The panel, with its ``applied``.
+        quote_field: Quotes a field name, as for ``apply_plan.steps``.
+        quote_value: Quotes a value, as for ``apply_plan.steps``.
+        carried: The ids of the layers that still hold what the panel left there.
+        order: The ids of the rows in the order the panel shows them (None: the order of the panel).
+
+    Returns:
+        ``{row id: subset}`` for the active spatial filters whose source the panel holds; the others read the
+        layer as it is.
+    """
+    applied, placed, found = module.get("applied") or {}, {}, {}
+    for row in _ordered(module.get("rows", ()), order):
+        kind = kinds.get(row.get("kind"))
+        if kind is None or not row.get("on", True):
+            continue
+        layer_id = row.get("layer_id")
+        if kind.role == kinds.FIELD and kind.condition is not None:
+            placed.setdefault(layer_id, []).extend(conjuncts(kind.condition(row, quote_field, quote_value)))
+        elif kind.role == kinds.SPATIAL and layer_id in carried:
+            base = (applied.get(layer_id) or {}).get("base")
+            if isinstance(base, str):
+                found[row["id"]] = recomposed(base, (), placed.get(layer_id, ()))
+    return found
