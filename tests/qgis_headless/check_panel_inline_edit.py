@@ -7,9 +7,9 @@ import copy
 import os
 import runpy
 
-from qgis.PyQt.QtCore import QPoint
+from qgis.PyQt.QtCore import QPoint, Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QCheckBox, QLineEdit, QScrollArea, QStyle, QStyleOptionGroupBox
+from qgis.PyQt.QtWidgets import QApplication, QCheckBox, QLineEdit, QScrollArea, QStyle, QStyleOptionGroupBox, QToolButton
 
 os.environ['FM_ONLY'] = 'inline'
 REPO = os.environ.get('FM_REPO', '/src')
@@ -162,7 +162,11 @@ def s_edit_widgets():
     require('inline: the group header sits above its controls',
             title_rect(expanded).bottom() < control.geometry().top(),
             (title_rect(expanded), control.geometry(), expanded.contentsRect()))
-    first.setCollapsed(True)
+    arrow = first.findChild(QToolButton, 'collapseButton')
+    require('inline: the group has a visible collapse button',
+            arrow is not None and arrow.isVisible() and not arrow.icon().isNull()
+            and first.rect().contains(arrow.geometry().center()))
+    QTest.mouseClick(arrow, Qt.MouseButton.LeftButton)
     yield H['later'](.2)
     require('inline: a named group remembers its collapsed state',
             H['row_of'](pid).get('collapsed') and first.title())

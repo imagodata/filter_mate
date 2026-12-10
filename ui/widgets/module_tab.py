@@ -9,7 +9,7 @@ except ImportError:
 
 from ...core.modules import kinds, model
 from ...core.modules.model import _copy
-from ..layout.mockup_layout import COLLAPSE_BUTTON_HEIGHT, RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin
+from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
 from .module_rows_drag import RowDrag
 
@@ -243,6 +243,9 @@ class ModuleTab(QWidget):
             holder.setTitle(title if grouped else "")
             collapsed = False
             if hasattr(holder, "setCollapsed"):
+                arrow = _collapse_button(holder)
+                if arrow is not None:
+                    arrow.setVisible(grouped and not row_editing)
                 collapsed = grouped and not row_editing and row.get("collapsed", False)
                 holder.setCollapsed(collapsed)
             holder.setProperty("fm_row_group", grouped)
@@ -410,13 +413,10 @@ class ModuleTab(QWidget):
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         holder = _GroupBox(self.values)
         holder.setObjectName("groupBox_module_row_" + suffix)
-        arrow = _collapse_button(holder)
-        if arrow is not None:
-            # QGIS uses the arrow height to place the title on the first show.
-            arrow.setFixedHeight(COLLAPSE_BUTTON_HEIGHT)
         if hasattr(holder, "setSaveCollapsedState"):
             holder.setSaveCollapsedState(False)  # Collapse belongs to the project, not global QGIS settings.
         if hasattr(holder, "collapsedStateChanged"):
+            fit_group(holder)  # Size and tint the native disclosure button before QGIS lays out the title.
             holder.collapsedStateChanged.connect(lambda value, key=row_id: self._collapsed(key, value))
         holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         column = QVBoxLayout(holder)

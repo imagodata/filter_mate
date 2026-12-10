@@ -257,6 +257,9 @@
     border: none;
     color: {fm_text_muted};
 }
+#dockWidgetContents QToolBox QgsCollapsibleGroupBox[fm_row_group="true"] > QToolButton#collapseButton {
+    padding: 0px;
+}
 #dockWidgetContents QgsCollapsibleGroupBox QWidget {
     font-weight: normal;
 }
