@@ -73,6 +73,7 @@ SOURCES = \
     ../core/export/layer_exporter.py \
     ../adapters/agent/settings.py \
     ../adapters/qgis/coverage_layers/point_cloud_footprint.py \
+    ../ui/controllers/action_tips.py \
     ../ui/controllers/agent_chat_controller.py \
     ../ui/controllers/widgets_driver.py \
     ../ui/controllers/modules_controller.py \
