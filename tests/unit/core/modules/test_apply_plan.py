@@ -80,6 +80,20 @@ def _tab(*rows):
     return dict(model.make_module([], "Zones"), rows=list(rows))
 
 
+def test_each_field_step_uses_the_quote_function_of_its_layer():
+    from filtermate_core.filter.pk_formatter import qgis_string_literal, sql_string_literal
+    rows = []
+    for index, layer_id in enumerate(("sql", "expression"), 1):
+        row = kinds.get("values").make(dict(id=f"m1.w{index}", kind="values", layer_id=layer_id, field="name"),
+                                       values=[r"a\b", "other"])
+        row["chosen"] = [r"a\b"]
+        rows.append(row)
+    found = steps(_tab(*rows), '"{}"'.format, repr,
+                  quote_value_for_layer=lambda key: sql_string_literal if key == "sql" else qgis_string_literal)
+    assert found == (FieldStep("sql", '"name" IN (' + sql_string_literal(r"a\b") + ')'),
+                     FieldStep("expression", '"name" IN (' + qgis_string_literal(r"a\b") + ')'))
+
+
 def test_steps_follow_the_order_of_the_widgets():
     number, spatial = _range(), _spatial(chosen=[7])
     values = kinds.get("values").make(dict(id="m1.w3", kind="values", layer_id="poles", field="t"), values=["a", "b"])

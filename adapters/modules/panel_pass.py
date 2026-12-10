@@ -125,7 +125,8 @@ class PanelPass:
         report = self._report = runner.RunReport(applied=model._copy(module.get("applied", {})),
                                                  settings=settings(module))
         prepared = _prepared(module, project, report)
-        self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order)
+        self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
+                            quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key)))
         touched = []
         for step in self._steps:
             if isinstance(step, FieldStep):

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsExpression, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, Qt
@@ -47,6 +47,19 @@ def quote_field(name: str) -> str:
 
 def quote_value(value: Any) -> str:
     return QgsExpression.quotedValue(value)
+
+
+def value_quoter(layer) -> Callable[[Any], str]:
+    """Quote values for this layer's subset dialect; feature requests still use ``quote_value`` (QGIS).
+
+    SQL string literals preserve backslashes and literal newlines/tabs. Memory and service subsets use QGIS
+    expressions, which interpret backslashes as escapes. Use the same dialect policy as the filter backends.
+    """
+    from ...filtermate_core.domain.source_capability import classify_layer
+    from ...filtermate_core.filter.pk_formatter import sql_string_literal
+    if layer is None or classify_layer(layer).subset_is_qgis_expression:
+        return quote_value
+    return lambda value: sql_string_literal(value) if isinstance(value, str) else quote_value(value)
 
 
 def widget_layer(widget: Dict[str, Any]) -> Optional[QgsVectorLayer]:
@@ -153,8 +166,9 @@ def apply_layer(before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]
     if not isinstance(layer, QgsVectorLayer):
         return _tr("The layer of this widget is no longer in the project.")
     current = filter_of(layer)
-    expression = recomposed(current, layer_conditions(before, layer_id, quote_field, quote_value),
-                            layer_conditions(after, layer_id, quote_field, quote_value), unique)
+    quote = value_quoter(layer)
+    expression = recomposed(current, layer_conditions(before, layer_id, quote_field, quote),
+                            layer_conditions(after, layer_id, quote_field, quote), unique)
     if expression == current:
         return ""
     if layer.isEditable():
@@ -181,7 +195,7 @@ def release_layer(layer_id: str, project=None) -> bool:
     if not isinstance(layer, QgsVectorLayer):
         return False
     widgets = read_widgets(project)
-    now = reflected(widgets, layer_id, filter_of(layer), quote_field, quote_value)
+    now = reflected(widgets, layer_id, filter_of(layer), quote_field, value_quoter(layer))
     if now == widgets:
         return False
     write_widgets(now, project)
@@ -261,4 +275,4 @@ def other_filters(widget: Dict[str, Any]) -> Tuple[str, ...]:
     widget's own, in a fixed order (its other widgets, the user, the agent)."""
     layer = widget_layer(widget)
     subset = filter_of(layer) if layer is not None else ""
-    return rest_of_filter(subset, widget_conditions(widget, quote_field, quote_value))
+    return rest_of_filter(subset, widget_conditions(widget, quote_field, value_quoter(layer)))
