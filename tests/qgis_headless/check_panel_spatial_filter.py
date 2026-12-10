@@ -1173,7 +1173,7 @@ def s_filtering_changed_during_task():
 
 
 def s_editor_height():
-    """Item 6: the editor of a spatial filter (13 rows) keeps Save on its screen."""
+    """PR 4: the embedded spatial form scrolls with the panel, whose Done remains on screen."""
     names_needed = ['pop_gpkg', 'bat_gpkg']
     if any(layer(name) is None for name in names_needed):
         print('SKIP   editor height: the GeoPackage layers are not loaded', flush=True)
@@ -1185,17 +1185,17 @@ def s_editor_height():
     yield later(1.0)
     screen = dialog.screen() if hasattr(dialog, 'screen') else QApplication.primaryScreen()
     room = screen.availableGeometry()
-    save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
+    editor = dock()._fm_layout_editor
+    save = editor.finish_button
     bottom = save.mapToGlobal(QPoint(0, save.height())).y()
-    top = dialog.mapToGlobal(QPoint(0, 0)).y()
+    top = save.mapToGlobal(QPoint(0, 0)).y()
     info(f'editor height: screen {screen.geometry().width()}x{screen.geometry().height()}, available {room.height()} '
          f'from {room.top()}; dialog {dialog.width()}x{dialog.height()} at {top}, minimum hint '
          f'{dialog.minimumSizeHint().height()}, Save bottom {bottom}')
-    check('editor height: the editor of a spatial filter keeps Save on its screen',
-          dialog.isVisible() and save.isVisible() and room.top() <= top and bottom <= room.bottom() + 1,
+    check('editor height: the spatial form stays in the panel and Done stays on its screen',
+          not dialog.isWindow() and dialog.buttons.isHidden() and dialog.isVisible()
+          and save.isVisible() and room.top() <= top and bottom <= room.bottom() + 1,
           (top, bottom, room.top(), room.bottom(), dialog.height()))
-    dialog.close()
-    editor = dock()._fm_layout_editor
     if editor.editing:
         editor.abandon()
     yield later(0.5)
