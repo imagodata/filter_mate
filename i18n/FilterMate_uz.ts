@@ -6217,6 +6217,16 @@ MCP serveri yoqilsinmi?</translation>
         <source>others</source>
         <translation>boshqalar</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="78"/>
+        <source>Click: select on the map · Ctrl+click: add or remove · Esc: clear</source>
+        <translation>Bosish: xaritada tanlash · Ctrl+bosish: qo'shish yoki olib tashlash · Esc: tozalash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="79"/>
+        <source>Click or drag: select on the map · Esc: clear</source>
+        <translation>Bosish yoki sudrash: xaritada tanlash · Esc: tozalash</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>

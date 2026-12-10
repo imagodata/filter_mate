@@ -413,14 +413,25 @@ class TestChart:
         assert histogram_bars([3, 3]) == [{"low": 3.0, "high": 3.0, "count": 2}]
         assert histogram_bars([None]) == []
 
-    @pytest.mark.parametrize("values, low, high", [
-        ([-1.7e308, 1.7e308], -1.7e308, 1.7e308),  # high - low beyond the largest float
-        ([0, 5e-324], 0, 5e-324),  # a tenth of the span below the smallest float
-        ([10 ** 400, 1, 2, float("inf"), float("nan")], 1, 2),  # not finite, or beyond a float: left out
+    @pytest.mark.parametrize("values", [
+        [-10, -9.9, -9], [0, 5e-324], [-1.7e308, 0, 1.7e308], [1e15, 1e15 + 1, 1e15 + 2],
     ])
-    def test_histogram_of_extreme_numbers(self, values, low, high):
+    def test_histogram_counts_match_the_intervals_a_click_selects(self, values):
         bars = histogram_bars(values)
-        assert [bar["count"] for bar in bars] == [1] + [0] * 8 + [1]
+        expected = [sum(bar["low"] <= value and (value < bar["high"] or
+                        index == len(bars) - 1 and value <= bar["high"]) for value in values)
+                    for index, bar in enumerate(bars)]
+        assert [bar["count"] for bar in bars] == expected
+        assert sum(expected) == len(values)
+
+    @pytest.mark.parametrize("values, low, high, counts", [
+        ([-1.7e308, 1.7e308], -1.7e308, 1.7e308, [1] + [0] * 8 + [1]),  # span beyond the largest float
+        ([0, 5e-324], 0, 5e-324, [0] * 5 + [1] + [0] * 3 + [1]),  # coincident edges: empty half-open bins
+        ([10 ** 400, 1, 2, float("inf"), float("nan")], 1, 2, [1] + [0] * 8 + [1]),  # not finite: left out
+    ])
+    def test_histogram_of_extreme_numbers(self, values, low, high, counts):
+        bars = histogram_bars(values)
+        assert [bar["count"] for bar in bars] == counts
         assert bars[0]["low"] == low and bars[-1]["high"] == high
         assert all(math.isfinite(bar[key]) for bar in bars for key in ("low", "high"))
 

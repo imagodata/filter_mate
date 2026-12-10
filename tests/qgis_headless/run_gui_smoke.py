@@ -10316,6 +10316,132 @@ def s_stream_copy_source_change():
 STREAM_COPY_STEPS = [s_stream_copy_begin, s_stream_copy_click, s_stream_copy_check, s_stream_copy_end,
                      s_stream_copy_source_change]
 
+
+def s_charts():
+    """Real chart controls select across a panel, leaving filters, history and saved rows alone."""
+    from qgis.PyQt.QtTest import QTest
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    d, source = dock(), layer('zones')
+    controller, sections = d._fm_modules, d._fm_sections
+    previous = copy.deepcopy(controller.modules())
+    previous_open = [key for key in sections.top_rail.sections() + sections.bottom_rail.sections()
+                     if sections.is_open(key)]
+    previous_subset, previous_selection = source.subsetString(), source.selectedFeatureIds()
+    try:
+        module = model.make_module(previous, 'Clickable charts')
+        ids = []
+        for field, numeric in [('name', False), ('fid', True)]:
+            row_id = model.new_row_id(module)
+            base = dict(id=row_id, kind='chart', layer_id=source.id(), layer_name=source.name(), title=field, field=field)
+            row = kinds.get('chart').make(base, field=field, numeric=numeric)
+            module = model.with_row([module], module['id'], row)[0]
+            ids.append(row_id)
+        controller.save(previous + [module])
+        sections.open_section(model.section_key(module['id']))
+        tab = controller.tab(module['id'])
+        categories, histogram = (tab.control(row_id).chart for row_id in ids)
+        if not check('charts: the live chart exposes the painted bar hit areas',
+                     hasattr(categories, 'bar_rects') and hasattr(histogram, 'bar_rects')):
+            return None
+        if not check('charts: both live charts read their source',
+                     settles(lambda: bool(categories.bars) and bool(histogram.bars), 5.0)):
+            return None
+        pump(200)
+        names = {feature['name']: feature.id() for feature in source.getFeatures()}
+        rows_before = copy.deepcopy(controller.modules())
+        subset = source.subsetString()
+        undo = tab.buttons['undo']
+        check('charts: a new panel has nothing to undo', not undo.isEnabled())
+
+        def verify(label, expected):
+            check('charts: ' + label, settles(lambda: set(source.selectedFeatureIds()) == expected),
+                  str(source.selectedFeatureIds()))
+            check('charts: ' + label + ' never filters or records', source.subsetString() == subset
+                  and not undo.isEnabled() and controller.modules() == rows_before)
+
+        def category(name, modifiers=Qt.KeyboardModifier.NoModifier):
+            index = next(i for i, bar in enumerate(categories.bars) if bar.get('value') == name)
+            QTest.mouseClick(categories, Qt.MouseButton.LeftButton, modifiers,
+                             categories.bar_rects()[index].center().toPoint())
+
+        category('east_a')
+        verify('a category selects its features', {names['east_a']})
+        category('east_b', Qt.KeyboardModifier.ControlModifier)
+        verify('Ctrl adds a second category', {names['east_a'], names['east_b']})
+        fid = names['east_b']
+        index = next(i for i, bar in enumerate(histogram.bars)
+                     if bar['low'] <= fid and (fid < bar['high']
+                                              or i == len(histogram.bars) - 1 and fid <= bar['high']))
+        QTest.mouseClick(histogram, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         histogram.bar_rects()[index].center().toPoint())
+        verify('two charts cross their choices', {fid})
+        QTest.keyClick(categories, Qt.Key.Key_Escape)
+        verify('Escape leaves the other chart choice', {fid})
+        QTest.keyClick(histogram, Qt.Key.Key_Escape)
+        verify('the last Escape clears the selection', set())
+    finally:
+        controller.save(previous)
+        source.setSubsetString(previous_subset)
+        source.selectByIds(previous_selection)
+        for key in previous_open:
+            sections.open_section(key)
+        pump(100)
+        check('charts: previous panels, subset and selection restored', controller.modules() == previous
+              and source.subsetString() == previous_subset and set(source.selectedFeatureIds()) == set(previous_selection))
+    return None
+
+
+def s_charts_typed():
+    """QGIS parses actual typed literals, including NULL, quoted text and the frozen others complement."""
+    from qgis.core import QgsFeature, QgsField
+    selection = importlib.import_module(f'{PACKAGE}.adapters.modules.chart_selection')
+    picks = importlib.import_module(f'{PACKAGE}.core.modules.chart_picks')
+    source = QgsVectorLayer('None?field=id:integer&field=text:string&field=n:double', 'typed charts', 'memory')
+    if Qgis.QGIS_VERSION_INT >= 33800:
+        from qgis.PyQt.QtCore import QMetaType
+        bool_type = QMetaType.Type.Bool
+    else:
+        from qgis.PyQt.QtCore import QVariant
+        bool_type = QVariant.Type.Bool
+    source.dataProvider().addAttributes([QgsField('flag', bool_type)])
+    source.updateFields()
+    for values in ([1, "O'Brien", 3.0, True], [2, None, 2.5, False], [3, 'other', 0.0, False]):
+        feature = QgsFeature(source.fields())
+        feature.setAttributes(values)
+        source.dataProvider().addFeatures([feature])
+    keys = {feature['id']: feature.id() for feature in source.getFeatures()}
+    cases = [
+        ('quote', 'text', dict(values=["O'Brien"], others=False, named=[]), {1}),
+        ('NULL', 'text', dict(values=[None], others=False, named=[]), {2}),
+        ('others', 'text', dict(values=[], others=True, named=["O'Brien", None]), {3}),
+        ('boolean', 'flag', dict(values=[True], others=False, named=[]), {1}),
+        ('integer', 'n', dict(values=[3], others=False, named=[]), {1}),
+        ('float', 'n', dict(values=[2.5], others=False, named=[]), {2}),
+    ]
+    for label, field, picked, expected in cases:
+        expression = picks.pick_expression(field, picked, selection.quote_field, selection.quote_value)
+        check('charts: QGIS selects the exact ' + label + ' category', selection.select(source, expression)
+              and set(source.selectedFeatureIds()) == {keys[key] for key in expected}, expression)
+    histogram = importlib.import_module(f'{PACKAGE}.core.agent.widgets').histogram_bars
+    decimals = QgsVectorLayer('None?field=n:double', 'decimal charts', 'memory')
+    for value in [-10, -9.9, -9]:
+        feature = QgsFeature(decimals.fields())
+        feature.setAttributes([value])
+        decimals.dataProvider().addFeatures([feature])
+    bars = histogram([feature['n'] for feature in decimals.getFeatures()])
+    for index, bar in enumerate(bars):
+        picked = dict(low=bar['low'], high=bar['high'], last=index == len(bars) - 1)
+        expression = picks.pick_expression('n', picked, selection.quote_field, selection.quote_value)
+        check(f'charts: decimal bin {index} selects exactly its displayed count', selection.select(decimals, expression)
+              and decimals.selectedFeatureCount() == bar['count'], f'{expression}: {bar["count"]}')
+    return None
+
+
+CHARTS_STEPS = [s_charts, s_charts_typed]
+
+if os.environ.get('FM_ONLY') == 'charts':
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *CHARTS_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'stream_copy':  # the local copy of a web service layer from its button
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *STREAM_COPY_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'panels':  # the steps of the panels alone, after the plugin is up
