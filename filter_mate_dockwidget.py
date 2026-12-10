@@ -7691,6 +7691,14 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         except Exception:
             logger.warning("Unfilter menu not set up", exc_info=True)
             self._unfilter_menu = None
+        # Frictions 14 and 15: Filter and Unfilter say what a click acts on, read when their tooltip shows. Once for
+        # the dock: the buttons are its own, whatever bar or panel holds them.
+        if getattr(self, '_action_tips', None) is None:
+            try:
+                from .ui.controllers.action_tips import ActionTips
+                self._action_tips = ActionTips(self)
+            except Exception:
+                logger.warning("Tooltips of Filter and Unfilter not set up", exc_info=True)
 
     def on_unfilter_clicked(self, state=False) -> None:
         """The user clicked Unfilter: its controller takes the click (one layer, the bubble, nothing to unfilter), or
