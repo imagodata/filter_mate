@@ -3,6 +3,7 @@ from typing import Mapping, Optional, Sequence, Tuple
 
 from ..agent.widgets import conjuncts, recomposed
 from .cross import fingerprint
+from .model import left_prints
 
 
 def _before_it(current: str, entry: Mapping, words: Optional[str]) -> str:
@@ -47,6 +48,18 @@ def _holds(text: str, parts: Sequence[str]) -> bool:
     return all(held.count(part) >= parts.count(part) for part in parts)
 
 
+def _found(text: str, prints: Sequence[str]) -> Optional[Tuple[str, ...]]:
+    """The conditions of ``text`` whose fingerprints are ``prints``, each as many times; None when one is missing."""
+    held, found = conjuncts(text), []
+    for printed in prints:
+        part = next((item for item in held if fingerprint(item) == printed), None)
+        if part is None:
+            return None
+        held.remove(part)
+        found.append(part)
+    return tuple(found)
+
+
 def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] = None
                    ) -> Tuple[str, Tuple[str, ...], bool]:
     """Where a pass of the panel starts on a layer whose subset is ``current``: ``(text, own, left)``.
@@ -56,8 +69,9 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
     the panel's conditions where they stood among what others added. ``left`` is True when the layer changed since
     and the panel cannot take out all it wrote there: the pass builds on it.
 
-    The filter a spatial pass left (``left`` of the entry) is taken out of a layer that still holds it, condition by
-    condition: what the panel replaced (its ``base``) goes back in its place, what others added since stays.
+    The filter a spatial pass left (``left`` of the entry, its conditions by their fingerprints) is taken out of a
+    layer that still holds it, condition by condition: what the panel replaced (its ``base``) goes back in its place,
+    what others added since stays.
 
     Args:
         current: The subset of the layer.
@@ -72,9 +86,10 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
         return subset, (), False
     own = _own(entry)
     if entry.get("spatial"):
-        left = entry.get("left")
-        if isinstance(left, str) and left and _holds(current, conjuncts(left)):
+        prints = left_prints(entry.get("left"))
+        left = _found(current, prints) if prints else None
+        if left is not None:
             base = entry["base"] if isinstance(entry.get("base"), str) else ""
-            return recomposed(current, conjuncts(left), conjuncts(base), unique=True), (), False
+            return recomposed(current, left, conjuncts(base), unique=True), (), False
         return words, own, True
     return words, own, not _holds(words, own)

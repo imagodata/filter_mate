@@ -307,7 +307,9 @@ class PanelPass:
             applied[key] = dict(print=fingerprint(held), conditions=list(self._conditions.get(key, ())),
                                 base=self._bases[key])
             if key in self._spatial:
-                applied[key].update(spatial=True, left=held)  # what the native engine left: taken out if changed
+                # What the native engine left, taken out if the layer changed since: its conditions by their
+                # fingerprints, not the text (a list of thousands of ids, rewritten at every save of the project).
+                applied[key].update(spatial=True, left=[fingerprint(part) for part in conjuncts(held)])
         runner.record_pass(self._module, self._before, self._layers, applied, self._report)
         self._end()
 

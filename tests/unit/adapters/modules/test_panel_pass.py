@@ -648,6 +648,26 @@ def test_a_target_changed_since_loses_the_old_list_of_the_panel(env):
     assert target.subset == f'({USER}) AND ("x" = 1)'  # no old fid list of the panel put back
 
 
+def test_the_panel_keeps_what_the_engine_left_by_fingerprints_and_takes_it_out_when_changed(env):
+    """The subset a spatial step left is not stored (a list of thousands of ids, written at every save, read twice
+    a second): the fingerprints of its conditions are, and a relaunch on a target changed since still finds it."""
+    zones, target = Layer("Z"), Layer("T", subset=USER)
+    project = Project(zones, target)
+    rows = (_spatial(env, "Z", "T"),)
+    tab, _report = _again(env, _panel(env), project, *rows)
+    held = target.subset
+    assert held == f'({USER}) AND ("near" = \'Z\')'
+    entry = tab["applied"]["T"]
+    assert entry["left"] == [env.fingerprint(USER), env.fingerprint('"near" = \'Z\'')]
+    assert '"near"' not in env.model.dumps([tab])
+    target.setSubsetString(held + ' AND ("x" = 1)')  # FILTERING added its own since
+
+    tab, report = _again(env, tab, project, *rows)
+
+    assert not report.skipped and tab["applied"]["T"]["base"] == f'({USER}) AND ("x" = 1)'
+    assert target.subset == f'(({USER}) AND ("x" = 1)) AND ("near" = \'Z\')'
+
+
 def test_a_target_changed_beyond_recognition_is_left_and_said(env):
     _held, entry = _left_by_a_list(env, '"fid" IN (1, 2)')
     rewritten = '"fid" IN (1, 2) OR "x" = 1'
