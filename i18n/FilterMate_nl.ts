@@ -45,6 +45,44 @@
     </message>
 </context>
 <context>
+    <name>ActionTips</name>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="39"/>
+        <source>Filter the panel {}</source>
+        <translation>Het paneel {} filteren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="44"/>
+        <source>Filter {source} and the layers it filters: {targets}</source>
+        <translation>{source} en de lagen die het filtert filteren: {targets}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="46"/>
+        <source>Filter {}</source>
+        <translation>{} filteren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="53"/>
+        <source>Remove the filter of the panel {}</source>
+        <translation>Het filter van het paneel {} verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="55"/>
+        <source>Remove the filters of {}</source>
+        <translation>De filters van {} verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="57"/>
+        <source>Remove the filter of {}</source>
+        <translation>Het filter van {} verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Choose the filters to remove: {}</source>
+        <translation>De te verwijderen filters kiezen: {}</translation>
+    </message>
+</context>
+<context>
     <name>AgentAreaChip</name>
     <message>
         <location filename="../ui/widgets/agent_area_menu.py" line="80"/>
@@ -9177,6 +9215,16 @@ What would you like to do?</translation>
         <location filename="../filter_mate_app.py" line="456"/>
         <source>Undo filter</source>
         <translation>Filter ongedaan maken</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2956"/>
+        <source>Undone: {}</source>
+        <translation>Ongedaan gemaakt: {}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="2957"/>
+        <source>Redone: {}</source>
+        <translation>Opnieuw uitgevoerd: {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>
