@@ -9367,6 +9367,16 @@ What would you like to do?</translation>
         <translation>History: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: panel {}</source>
+        <translation>History: panel {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: a panel</source>
+        <translation>History: a panel</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="56"/>
         <source>Steps to undo: {}</source>
         <translation>Steps to undo: {}</translation>

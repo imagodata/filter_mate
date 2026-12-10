@@ -9372,6 +9372,16 @@ What would you like to do?</translation>
         <translation>Istoric: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: panel {}</source>
+        <translation>Istoric: panoul {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: a panel</source>
+        <translation>Istoric: un panou</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="56"/>
         <source>Steps to undo: {}</source>
         <translation>Pași de anulat: {}</translation>

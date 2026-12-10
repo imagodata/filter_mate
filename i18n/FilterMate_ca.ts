@@ -9372,6 +9372,16 @@ What would you like to do?</translation>
         <translation>Historial: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: panel {}</source>
+        <translation>Historial: plafó {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="303"/>
+        <source>History: a panel</source>
+        <translation>Historial: un plafó</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="56"/>
         <source>Steps to undo: {}</source>
         <translation>Passos per desfer: {}</translation>
@@ -9454,7 +9464,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
-        <translation>Un panell torna enrere un pas cada cop, a partir de l'últim: desfeu primer els seus passos següents.</translation>
+        <translation>Un plafó torna enrere un pas cada cop, a partir de l'últim: desfeu primer els seus passos següents.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
