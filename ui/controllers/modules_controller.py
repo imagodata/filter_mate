@@ -489,6 +489,7 @@ class ModulesController(QObject):
 
     def save_widget(self, module_id, description, row_id=""):
         from ...adapters.modules.rows import create_row
+        from ...core.modules.domains import refreshed_domain
         self._flush_tabs()
         modules = self.modules()
         old = model.find_row(modules, row_id)[1] if row_id else None
@@ -497,10 +498,8 @@ class ModulesController(QObject):
         if old is not None:
             row.update(id=old["id"], on=old.get("on", True), icon=old.get("icon", row.get("icon")))
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
-                if row["kind"] == "range":
-                    row.update({key: old[key] for key in ("minimum", "maximum", "integer", "low", "high")})
-                elif row["kind"] == "values":
-                    row.update(values=model._copy(old["values"]), chosen=model._copy(old["chosen"]))
+                if row["kind"] in ("range", "values"):
+                    row = refreshed_domain(old, row)
                 elif row["kind"] == "spatial" and old.get("key") == row["key"]:
                     # The same source and key: what the user chose, and what the layer selector keeps, stay.
                     row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
