@@ -14,7 +14,8 @@ from ...core.agent.widgets import (
     widget_conditions,
 )
 from ...core.modules import kinds
-from ...core.modules.widget_types import MAX_WIDGET_EXPRESSION, _number
+from ...core.modules.domains import refreshed_domain
+from ...core.modules.widget_types import MAX_TITLE, MAX_WIDGET_EXPRESSION, _number
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -38,10 +39,9 @@ def write_widgets(widgets: Sequence[Dict[str, Any]], project=None) -> None:
     project = project or QgsProject.instance()
     if list(widgets) == read_widgets(project):
         return
-    if widgets:
-        project.writeEntry(SCOPE, KEY, dumps(widgets))
-    else:
-        project.removeEntry(SCOPE, KEY)
+    saved = project.writeEntry(SCOPE, KEY, dumps(widgets)) if widgets else project.removeEntry(SCOPE, KEY)
+    if saved is False:
+        raise WidgetError(_tr("The dashboard could not be saved in the project."))
 
 
 def quote_field(name: str) -> str:
@@ -112,11 +112,16 @@ def _vector(reference: str) -> QgsVectorLayer:
 def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: str = "",
            shape: str = "", scope: str = "", data_expression: str = "",
            label_expression: str = "") -> Dict[str, Any]:
-    """A widget read from the layer as it shows now, added to the project; what the model is told of it.
+    """Create and store a widget for the Agent tool."""
+    widgets = read_widgets()
+    widget = prepare_widget(widgets, kind, layer, field, title, aggregate, shape, scope, data_expression, label_expression)
+    write_widgets(widgets + [widget])
+    return widget
 
-    Raises:
-        WidgetError: With what the model should do instead.
-    """
+
+def prepare_widget(widgets, kind, layer, field="", title="", aggregate="", shape="", scope="",
+                   data_expression="", label_expression=""):
+    """Read the current layer and validate a dashboard widget before storing it."""
     target = _vector(layer)
     index = target.fields().lookupField(field) if field else -1
     if field and index < 0:
@@ -127,23 +132,23 @@ def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: s
     if definition is not None and kind in (RANGE, STAT) and (kind == RANGE or aggregate not in ("", "count")) \
             and not definition.isNumeric():
         raise WidgetError(f"{field!r} is not numeric: use a values widget, or count.")
-    widgets = read_widgets()
-    options: Dict[str, Any] = {}
-    if kind == RANGE:
-        low, high = _plain(target.minimumValue(index)), _plain(target.maximumValue(index))
-        # Whole numbers come back as int from an integer field, whatever the provider calls its type.
-        options = dict(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))
-    elif kind == VALUES:
-        options = dict(values=[_plain(value) for value in target.uniqueValues(index, MAX_VALUES + 1)])
-    elif kind == CHART:
-        options = dict(numeric=definition is not None and definition.isNumeric())
+    options = _field_options(kind, target, index)
+    if kind == CHART:
+        options["numeric"] = definition is not None and definition.isNumeric()
     if kind in (CHART, STAT):
         options.update(summary_expressions(target, data_expression, label_expression if kind == CHART else ""))
-    widget = make(widgets, kind, target.id(), target.name(), title=title,
-                  field=definition.name() if definition is not None else "", aggregate=aggregate,
-                  shape=shape, scope=scope, **options)
-    write_widgets(widgets + [widget])
-    return widget
+    return make(widgets, kind, target.id(), target.name(), title=title,
+                field=definition.name() if definition is not None else "", aggregate=aggregate,
+                shape=shape, scope=scope, **options)
+
+
+def _field_options(kind, layer, index):
+    if kind == RANGE:
+        low, high = _plain(layer.minimumValue(index)), _plain(layer.maximumValue(index))
+        return dict(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))
+    if kind == VALUES:
+        return dict(values=[_plain(value) for value in layer.uniqueValues(index, MAX_VALUES + 1)])
+    return {}
 
 
 def summary_expressions(layer, data_expression="", label_expression=""):
@@ -182,8 +187,42 @@ def edit_summary(row, description):
         raise WidgetError(_tr("This widget needs a numeric field or expression."))
     base = {key: row[key] for key in ("id", "kind", "layer_id", "layer_name")}
     base.update(title=description["title"], field=definition.name() if definition is not None else "")
-    return kinds.get(row["kind"]).make(base, numeric=numeric, aggregate=description.get("aggregate", ""),
-                                      shape=description.get("shape", ""), scope=description.get("scope", ""), **options)
+    updated = kinds.get(row["kind"]).make(base, numeric=numeric, aggregate=description.get("aggregate", ""),
+                                         shape=description.get("shape", ""), scope=description.get("scope", ""), **options)
+    if row.get("applied_pick"):
+        if updated["field"] != row["field"]:
+            raise WidgetError(_tr("Clear this widget's filter before changing its field."))
+        updated["applied_pick"] = row["applied_pick"]
+    return updated
+
+
+def edit_widget(widgets, row, description):
+    """Edit a dashboard card while retaining its identity and the compatible filter choice."""
+    if row["kind"] in (CHART, STAT):
+        return edit_summary(row, description)
+    title = description["title"].strip()[:MAX_TITLE]
+    if description["field"] == row["field"]:
+        return dict(row, title=title)
+    updated = prepare_widget([item for item in widgets if item["id"] != row["id"]],
+                             row["kind"], row["layer_id"], field=description["field"], title=title)
+    return dict(updated, id=row["id"])
+
+
+def refresh_widget_domain(row):
+    """Update a range or list from today's visible data and retain its known options."""
+    layer = widget_layer(row)
+    index = layer.fields().lookupField(row["field"]) if layer is not None else -1
+    if index < 0:
+        raise WidgetError(_tr("The widget field is no longer available."))
+    if row["kind"] == RANGE and not layer.fields().at(index).isNumeric():
+        raise WidgetError(_tr("This widget needs a numeric field or expression."))
+    options = _field_options(row["kind"], layer, index)
+    if row["kind"] == RANGE:
+        low, high = _number(options["minimum"]), _number(options["maximum"])
+        if low is None or high is None:
+            return row
+        options.update(minimum=low, maximum=high)
+    return refreshed_domain(row, dict(row, **options))
 
 
 # The last filter a widget wrote on a layer: {layer id: (what it asked, what the layer then held)}. A backend may hand

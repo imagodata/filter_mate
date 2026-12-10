@@ -7,6 +7,7 @@ import pytest
 from . import test_module_tab_qt as support
 
 QtCore, QtWidgets = support.QtCore, support.QtWidgets
+QtGui = importlib.import_module(support.BINDING + ".QtGui")
 QTest = importlib.import_module(support.BINDING + ".QtTest").QTest
 controls = importlib.import_module(support.PKG + ".ui.widgets.row_controls")
 real_qt = support.real_qt
@@ -49,6 +50,21 @@ def test_a_click_picks_a_category_and_says_so(view):
 def test_category_label_is_part_of_the_click_target(view):
     QTest.mouseClick(view, LEFT, pos=QtCore.QPoint(2, view.row() // 2))
     assert view.picked["values"] == ["a"]
+
+
+@pytest.mark.parametrize("shape", ["bars", "columns", "histogram", "pie"])
+def test_tooltip_hit_testing_supports_integer_qt_points(view, shape):
+    view.shape = shape
+    if shape == "histogram":
+        histogram(view)
+    view._fit()
+    if shape == "pie":
+        pos = view._pie_layout()[2][0].center().toPoint()
+    else:
+        pos = view.bar_rects()[0].center().toPoint()
+    event = QtGui.QHelpEvent(QtCore.QEvent.Type.ToolTip, pos, view.mapToGlobal(pos))
+    assert view.bar_at(pos) == 0
+    assert QtWidgets.QApplication.sendEvent(view, event)
 
 
 def test_ctrl_click_adds_then_removes(view):

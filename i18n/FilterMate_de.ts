@@ -6178,11 +6178,6 @@ MCP-Server einschalten?</translation>
         <translation>Keine</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_widgets_strip.py" line="80"/>
-        <source>Remove this widget; the filter it set stays until you change it</source>
-        <translation>Dieses Widget entfernen; der von ihm gesetzte Filter bleibt bestehen, bis Sie ihn ändern</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Sum</source>
         <translation>Summe</translation>
@@ -6281,6 +6276,211 @@ MCP-Server einschalten?</translation>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="95"/>
         <source>Widget options</source>
         <translation>Widget-Optionen</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
+        <source>Filter a numeric field between two bounds.</source>
+        <translation>Filter a numeric field between two bounds.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
+        <source>Filter a field by ticking the values to keep.</source>
+        <translation>Filter a field by ticking the values to keep.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
+        <source>Show a count or a numeric summary.</source>
+        <translation>Show a count or a numeric summary.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
+        <source>Explore the distribution of a field or expression.</source>
+        <translation>Explore the distribution of a field or expression.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
+        <source>Preview</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
+        <source>The dashboard is full. Remove a widget to add another.</source>
+        <translation>The dashboard is full. Remove a widget to add another.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
+        <source>Add a vector layer to the project to create a widget.</source>
+        <translation>Add a vector layer to the project to create a widget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
+        <source>Choose a local layer or make a local copy of this service.</source>
+        <translation>Choose a local layer or make a local copy of this service.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
+        <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
+        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
+        <source>Choose a numeric field for the range.</source>
+        <translation>Choose a numeric field for the range.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
+        <source>Check the chart field and any expressions in Widget options.</source>
+        <translation>Check the chart field and any expressions in Widget options.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
+        <source>Choose a field or a valid expression.</source>
+        <translation>Choose a field or a valid expression.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
+        <source>Choose a field.</source>
+        <translation>Choose a field.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
+        <source>Preview data is unavailable.</source>
+        <translation>Preview data is unavailable.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="44"/>
+        <source>The dashboard could not be saved in the project.</source>
+        <translation>The dashboard could not be saved in the project.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="194"/>
+        <source>Clear this widget's filter before changing its field.</source>
+        <translation>Clear this widget's filter before changing its field.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="216"/>
+        <source>The widget field is no longer available.</source>
+        <translation>The widget field is no longer available.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="684"/>
+        <source>The dashboard could not be saved or its filter restored.</source>
+        <translation>The dashboard could not be saved or its filter restored.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="782"/>
+        <source>Direct filtering is available for field charts outside the map extent scope.</source>
+        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="785"/>
+        <source>The chart field is no longer available.</source>
+        <translation>The chart field is no longer available.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="788"/>
+        <source>This chart choice cannot be saved as a filter.</source>
+        <translation>This chart choice cannot be saved as a filter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="823"/>
+        <source>This widget changed. Open its settings again.</source>
+        <translation>This widget changed. Open its settings again.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="494"/>
+        <source>Chart data is unavailable.</source>
+        <translation>Chart data is unavailable.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="496"/>
+        <source>No data in this scope.</source>
+        <translation>No data in this scope.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
+        <source>Remove this widget and its filter</source>
+        <translation>Remove this widget and its filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
+        <source>Refresh range bounds</source>
+        <translation>Refresh range bounds</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
+        <source>Refresh available values</source>
+        <translation>Refresh available values</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
+        <source>Clear this widget's filter</source>
+        <translation>Clear this widget's filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
+        <source>Filter this choice</source>
+        <translation>Filter this choice</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
+        <source>Filter applied</source>
+        <translation>Filter applied</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
+        <source>{} values</source>
+        <translation>{} values</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
+        <source>Dashboard</source>
+        <translation>Dashboard</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
+        <source>Undo dashboard change</source>
+        <translation>Undo dashboard change</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
+        <source>Expand dashboard</source>
+        <translation>Expand dashboard</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
+        <source>Collapse dashboard</source>
+        <translation>Collapse dashboard</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
+        <source>Zoom to selected features</source>
+        <translation>Zoom to selected features</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
+        <source>Clear</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
+        <source>Clear map selection</source>
+        <translation>Clear map selection</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
+        <source>Map selection · {} on {}</source>
+        <translation>Map selection · {} on {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="640"/>
+        <source>Find a value</source>
+        <translation>Find a value</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>

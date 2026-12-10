@@ -2828,21 +2828,14 @@ class AgentChatController(QObject):
             if protected is not None:
                 raise ToolFailure(PROTECTED_REFUSAL.format(repr(protected))
                                   + " The user can take this widget away with its cross.")
-        agent_widgets.write_widgets(widgets)
-        problem = self._release_filter(before, widgets, widget_id)
-        self._refresh_widgets()
-        answer = {"widgets": widget_summary(widgets, share_values=share_values)}
-        if problem:  # the widget is gone, its conditions are still in the filter of its layer
-            answer["note"] = f"The filter of its layer was left as it is: {problem}"
-        return answer
+        problem = self._widgets_driver.remove_dashboard_widget(self._widgets_host, before, widgets, widget_id, remember=False)
+        if problem:
+            raise ToolFailure(problem)
+        return {"widgets": widget_summary(widgets, share_values=share_values)}
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
         return ModuleTools(self._parent_widget, self._protection).run(name, arguments, share_values)
-
-    def _release_filter(self, before, after, widget_id: str) -> str:
-        """The layer of a widget taken away loses the conditions of that widget, and only them; "" when done, else why not."""
-        return self._widgets_driver.release_filter(before, after, widget_id)
 
     # --- recipes ----------------------------------------------------------------
 

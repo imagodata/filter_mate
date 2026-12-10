@@ -10679,7 +10679,6 @@ def s_chart_labels():
     from qgis.PyQt.QtTest import QTest
     editor_type = importlib.import_module(f'{PACKAGE}.ui.dialogs.module_editor').WidgetEditor
     store = importlib.import_module(f'{PACKAGE}.adapters.agent.agent_widgets')
-    controls = importlib.import_module(f'{PACKAGE}.ui.widgets.agent_widgets_strip')
     rows = importlib.import_module(f'{PACKAGE}.adapters.modules.rows')
     model = importlib.import_module(f'{PACKAGE}.core.modules.model')
     d = dock()
@@ -10691,7 +10690,9 @@ def s_chart_labels():
         feature.setAttributes(list(values))
         source.dataProvider().addFeatures([feature])
     project.addMapLayer(source, False)
-    form, card = None, None
+    form = None
+    driver = d._fm_widgets_driver
+    previous_widgets = store.read_widgets()
     try:
         module = model.make_module(previous, 'Labels from fields')
         form = editor_type(parent=d, kind='chart')
@@ -10738,22 +10739,26 @@ def s_chart_labels():
         stat = dict(kind='stat', layer_id=source.id(), field='', aggregate='sum', data_expression='"n" * 10')
         check('chart_labels: statistics also evaluate QGIS expressions in the selected rows',
               store.stat_value(stat) == 140 and store.stat_value(stat, selected_only=True) == 60)
-        card = controls.WidgetCard(pie_row, d)
-        changed = []
-        card.changed.connect(changed.append)
+        widget = store.create('chart', source.id(), shape='pie', data_expression='upper("code")',
+                              label_expression='"label"')
+        sections.open_section('agent')
+        driver.refresh('agent')
+        dashboard = driver._hosts['agent'].strip
+        card = dashboard.cards[widget['id']]
         options = card.findChild(QToolButton, 'toolButton_agent_widget_options')
-        options.menu().actions()[-1].trigger()
-        editor = card.findChild(editor_type)
+        next(action for action in options.menu().actions() if action.objectName() == 'action_agent_widget_edit').trigger()
+        editor = driver._dashboard_editor
         editor.label_expression.setField('upper("label")')
         editor.submitted.emit()
-        check('chart_labels: AGENT edits the label of an existing widget',
-              len(changed) == 1 and changed[0]['id'] == pie_row['id']
-              and changed[0].get('label_expression') == 'upper("label")')
+        saved = next(row for row in store.read_widgets() if row['id'] == widget['id'])
+        check('chart_labels: the dashboard saves the new label from the card menu',
+              saved.get('label_expression') == 'upper("label")')
     finally:
         if form is not None:
             form.close()
-        if card is not None:
-            card.deleteLater()
+        driver._close_dashboard_editor()
+        store.write_widgets(previous_widgets)
+        driver.refresh('agent')
         controller.save(previous)
         project.removeMapLayer(source.id())
     return None

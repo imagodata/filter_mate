@@ -53,6 +53,7 @@ class WidgetCard(QFrame):
     changed = pyqtSignal(object)
     remove_requested = pyqtSignal(str)
     picks_changed = pyqtSignal(str)
+    action_requested = pyqtSignal(str, str)
 
     def __init__(self, widget: Dict[str, Any], parent=None) -> None:
         super().__init__(parent)
@@ -61,7 +62,7 @@ class WidgetCard(QFrame):
         self.widget = self.control.widget
         self.control.changed.connect(self.changed)
         if hasattr(self.control, "picked_changed"):
-            self.control.picked_changed.connect(lambda _picked: self.picks_changed.emit(self.widget["id"]))
+            self.control.picked_changed.connect(self._picked)
         # Keep the card interface used by the dashboard, controller and existing Qt checks.
         for name in ("low", "high", "values", "chart", "histogram", "note", "value"):
             setattr(self, name, getattr(self.control, name))
@@ -82,33 +83,60 @@ class WidgetCard(QFrame):
         remove.setObjectName("toolButton_agent_widget_remove")
         remove.setText("✕")
         remove.setAutoRaise(True)
-        remove.setToolTip(_tr("Remove this widget; the filter it set stays until you change it"))
+        remove.setToolTip(_tr("Remove this widget and its filter"))
+        remove.setAccessibleName(remove.toolTip())
         remove.clicked.connect(lambda: self.remove_requested.emit(self.widget["id"]))
         head.addWidget(self.title)
         head.addWidget(self.layer, 1)
         if self.control.inline:
             head.addWidget(self.control)
+        options = QToolButton(self)
+        options.setObjectName("toolButton_agent_widget_options")
+        options.setText("⋯")
+        options.setAutoRaise(True)
+        options.setToolTip(_tr("Widget options"))
+        options.setAccessibleName(_tr("Widget options"))
+        options.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(options)
+        options.setMenu(menu)
+        self._filter_action = None
+        if widget["kind"] == CHART:
+            self._add_options(menu.addMenu(_tr("Chart format")), row_controls.chart_formats(),
+                              chart_format(widget), self._change_format)
         if widget["kind"] in (CHART, STAT):
-            options = QToolButton(self)
-            options.setObjectName("toolButton_agent_widget_options")
-            options.setText("⋯")
-            options.setAutoRaise(True)
-            options.setToolTip(_tr("Widget options"))
-            options.setAccessibleName(_tr("Widget options"))
-            options.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-            menu = QMenu(options)
-            options.setMenu(menu)
-            if widget["kind"] == CHART:
-                self._add_options(menu.addMenu(_tr("Chart format")), row_controls.chart_formats(),
-                                  chart_format(widget), self._change_format)
             self._add_options(menu.addMenu(_tr("Data scope")), row_controls.summary_scopes(),
-                              widget.get("scope", SELECTION), self._change_scope)
-            menu.addAction(QCoreApplication.translate("Modules", "Edit widget"), self._edit_summary)
-            head.addWidget(options)
+                              widget.get("scope") or SELECTION, self._change_scope)
+        edit = menu.addAction(QCoreApplication.translate("Modules", "Edit widget"), lambda: self._request("edit"))
+        edit.setObjectName("action_agent_widget_edit")
+        if widget["kind"] in (RANGE, VALUES):
+            label = _tr("Refresh range bounds") if widget["kind"] == RANGE else _tr("Refresh available values")
+            refresh = menu.addAction(label, lambda: self._request("domain"))
+            refresh.setObjectName("action_agent_widget_refresh_domain")
+        self._reset_action = menu.addAction(_tr("Clear this widget's filter"), lambda: self._request("reset"))
+        head.addWidget(options)
         head.addWidget(remove)
         layout.addLayout(head)
+        if widget["kind"] in (CHART, STAT):
+            scopes = dict(row_controls.summary_scopes())
+            scope = QLabel(scopes.get(widget.get("scope"), scopes[SELECTION]), self)
+            scope.setObjectName("label_agent_widget_note")
+            scope.setWordWrap(True)
+            layout.addWidget(scope)
+        self._status = QLabel(self)
+        self._status.setTextFormat(Qt.TextFormat.PlainText)
+        self._status.setWordWrap(True)
+        self._status.setObjectName("label_agent_widget_note")
+        layout.addWidget(self._status)
+        self.set_filter_state(widget)
         if not self.control.inline:
             layout.addWidget(self.control)
+        if widget["kind"] == CHART:
+            self._filter_action = QToolButton(self)
+            self._filter_action.setObjectName("toolButton_agent_widget_filter_choice")
+            self._filter_action.setText(_tr("Filter this choice"))
+            self._filter_action.clicked.connect(lambda: self._request("filter"))
+            self._filter_action.hide()
+            layout.addWidget(self._filter_action, 0, Qt.AlignmentFlag.AlignLeft)
         self.error = QLabel(self)
         self.error.setObjectName("label_agent_widget_error")
         self.error.setWordWrap(True)
@@ -116,24 +144,38 @@ class WidgetCard(QFrame):
         self.error.hide()
         layout.addWidget(self.error)
 
-    def _edit_summary(self):
-        from ...adapters.agent import agent_widgets
-        from ...core.modules.errors import WidgetError
-        from ..dialogs.module_editor import WidgetEditor
+    def _request(self, action):
+        self.action_requested.emit(action, self.widget["id"])
 
-        editor = WidgetEditor(self.widget, self, fixed_source=True)
+    def _picked(self, picked):
+        self._filter_action.setVisible(bool(picked))
+        criterion = self._criterion(dict(self.widget, applied_pick=picked))
+        self._filter_action.setToolTip(plain_tooltip(criterion) if criterion else "")
+        self.picks_changed.emit(self.widget["id"])
 
-        def save():
-            try:
-                row = agent_widgets.edit_summary(self.widget, editor.description())
-            except WidgetError as exc:
-                editor.show_error(str(exc))
-                return
-            editor.close()
-            self.changed.emit(row)
+    def set_filter_state(self, row):
+        criterion = self._criterion(row)
+        self._status.setText(_tr("Filter applied") + " · " + criterion if criterion else "")
+        self._status.setVisible(bool(criterion))
+        self._reset_action.setVisible(bool(criterion))
 
-        editor.submitted.connect(save)
-        editor.show()
+    @staticmethod
+    def _criterion(row):
+        if row["kind"] == RANGE:
+            return " · ".join(text for text in (
+                "≥ " + short_number(row["low"]) if row["low"] > row["minimum"] else "",
+                "≤ " + short_number(row["high"]) if row["high"] < row["maximum"] else "",
+            ) if text)
+        if row["kind"] == VALUES and len(row["chosen"]) < len(row["values"]):
+            return _tr("{} values").format(len(row["chosen"]))
+        pick = row.get("applied_pick")
+        if pick and "low" in pick:
+            upper = "≤" if pick["last"] else "<"
+            return f"{short_number(pick['low'])} ≤ {row['field']} {upper} {short_number(pick['high'])}"
+        if pick:
+            values = [value_text(value) for value in pick["values"]]
+            return ", ".join(values + ([_tr("others")] if pick["others"] else []))
+        return ""
 
     @staticmethod
     def _add_options(menu, options, current, on_change):
@@ -186,17 +228,19 @@ class WidgetCard(QFrame):
 
 
 class WidgetsStrip(QFrame):
-    """The cards of the widgets of the project; hidden when there is none."""
+    """Dashboard actions and cards for the current project."""
 
     changed = pyqtSignal(object)
     remove_requested = pyqtSignal(str)
     picks_changed = pyqtSignal(str)
+    action_requested = pyqtSignal(str, str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("frame_agent_widgets")
         self.cards: Dict[str, WidgetCard] = {}
-        self._shape = ()
+        self._expanded = False
+        self._selection_layer = ""
         self._area = QScrollArea(self)
         self._area.setWidgetResizable(True)
         self._area.setFrameShape(QFrame.Shape.NoFrame)
@@ -210,6 +254,34 @@ class WidgetsStrip(QFrame):
         self._area.setMaximumHeight(STRIP_MAX_HEIGHT)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
+        header = QHBoxLayout()
+        header.addWidget(QLabel(_tr("Dashboard"), self), 1)
+        header.addWidget(self._button("+", QCoreApplication.translate("Modules", "Add widget"),
+                                      "toolButton_agent_widget_add", lambda: self.action_requested.emit("add", "")))
+        self._undo = self._button("↶", _tr("Undo dashboard change"), "toolButton_agent_widget_undo",
+                                  lambda: self.action_requested.emit("undo", ""))
+        self._undo.setEnabled(False)
+        header.addWidget(self._undo)
+        self._expand_button = self._button("↕", _tr("Expand dashboard"), "toolButton_agent_widget_expand", self._expand)
+        self._expand_button.setCheckable(True)
+        self._expand_button.hide()
+        header.addWidget(self._expand_button)
+        layout.addLayout(header)
+        self._selection = QWidget(self)
+        selection = QHBoxLayout(self._selection)
+        selection.setContentsMargins(0, 0, 0, 0)
+        self._selected_label = QLabel(self._selection)
+        self._selected_label.setTextFormat(Qt.TextFormat.PlainText)
+        self._selected_label.setWordWrap(True)
+        selection.addWidget(self._selected_label, 1)
+        self._zoom = self._button(_tr("Zoom"), _tr("Zoom to selected features"), "toolButton_agent_widget_zoom",
+                                  lambda: self.action_requested.emit("zoom", self._selection_layer))
+        selection.addWidget(self._zoom)
+        selection.addWidget(self._button(_tr("Clear"), _tr("Clear map selection"), "toolButton_agent_widget_clear",
+                                         lambda: self.action_requested.emit("clear", self._selection_layer)))
+        layout.addWidget(self._selection)
+        self._selection.hide()
         layout.addWidget(self._area)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         # The height of new cards is known once they are shown, on the next turn of the event loop (see _fit). A
@@ -218,40 +290,72 @@ class WidgetsStrip(QFrame):
         self._fit_timer.setSingleShot(True)
         self._fit_timer.setInterval(0)
         self._fit_timer.timeout.connect(self._fit)
-        self.hide()
+        self._area.hide()
+
+    def _button(self, text, label, name, action):
+        button = QToolButton(self)
+        button.setObjectName(name)
+        button.setText(text)
+        button.setToolTip(label)
+        button.setAccessibleName(label)
+        button.clicked.connect(action)
+        return button
+
+    def _expand(self):
+        self._expanded = self._expand_button.isChecked()
+        label = _tr("Collapse dashboard") if self._expanded else _tr("Expand dashboard")
+        self._expand_button.setToolTip(label)
+        self._expand_button.setAccessibleName(label)
+        self._fit_timer.start()
+
+    def set_dashboard_state(self, undo, layer_id, name, count, can_zoom):
+        self._undo.setEnabled(undo)
+        self._selection_layer = layer_id
+        self._selected_label.setText(_tr("Map selection · {} on {}").format(number_text(count), name))
+        self._zoom.setEnabled(can_zoom)
+        self._selection.setVisible(bool(count))
 
     def set_widgets(self, widgets: Sequence[Dict[str, Any]]) -> None:
         """Draw ``widgets``; a card the user is moving is not drawn again when only its state changed."""
-        shape = tuple(_shape(widget) for widget in widgets)
-        states = {widget["id"]: widget for widget in widgets}
-        if shape == self._shape and all(card.widget == states.get(key) for key, card in self.cards.items()):
+        if list(self.cards) == [row["id"] for row in widgets] and all(
+                self.cards[row["id"]].widget == row or self.cards[row["id"]].applied == row for row in widgets):
+            for row in widgets:
+                self.cards[row["id"]].set_filter_state(row)
+            self._fit_timer.start()
             return
-        # What was typed or ticked in the last moments is applied before its card goes, and drawn again as it is
-        # now (``widgets`` was read before), unless its widget was removed or changed meanwhile (✕, an undo): its
-        # filter stays as it was.
-        flushed = {key: card for key, card in self.cards.items() if states.get(key) == card.applied and card.flush()}
-        drawn = dict(self.cards)
-        for card in self.cards.values():
-            self._column.removeWidget(card)  # deleteLater alone leaves it in the column, measured, until it goes
-            card.blockSignals(True)  # what hiding it commits is not applied
-            card.hide()
-            card.deleteLater()
+        # Commit pending edits on unchanged rows before changing the layout. A refusal can redraw the
+        # row synchronously, so use the card the driver left behind.
+        rows = []
+        for row in widgets:
+            old = self.cards.get(row["id"])
+            if old is not None and old.applied == row and old.flush():
+                row = self.cards.get(row["id"], old).widget
+            rows.append(row)
+        drawn = self.cards
+        for card in drawn.values():
+            self._column.removeWidget(card)
         self.cards = {}
-        for widget in widgets:
-            old = flushed.get(widget["id"])
-            card = WidgetCard(old.widget if old is not None else widget, self._inner)
-            if old is not None:  # with what applying it answered, said to the card that went
-                card.set_error(old.error.text())
-            before = drawn.get(widget["id"])
-            if before is not None and before.bars is not None and _shape(before.widget) == _shape(widget):
-                card.set_bars(before.bars)  # until they are read again (the stat timer): no card without its bars
-            card.changed.connect(self.changed)
-            card.remove_requested.connect(self.remove_requested)
-            card.picks_changed.connect(self.picks_changed.emit)
+        for widget in rows:
+            old = drawn.get(widget["id"])
+            if old is not None and (old.widget == widget or old.applied == widget):
+                card = drawn.pop(widget["id"])
+            else:
+                card = WidgetCard(widget, self._inner)
+                if old is not None and old.bars is not None and _shape(old.widget) == _shape(widget):
+                    card.set_bars(old.bars)
+                card.changed.connect(self.changed)
+                card.remove_requested.connect(self.remove_requested)
+                card.picks_changed.connect(self.picks_changed.emit)
+                card.action_requested.connect(self.action_requested.emit)
             self._column.insertWidget(self._column.count() - 1, card)
             self.cards[widget["id"]] = card
-        self._shape = shape
-        self.setVisible(bool(widgets))
+            card.set_filter_state(widget)
+        for card in drawn.values():
+            card.blockSignals(True)
+            card.hide()
+            card.deleteLater()
+        self._area.setVisible(bool(rows))
+        self._expand_button.setVisible(bool(rows))
         self._fit_timer.start()
         self.refresh_look()
 
@@ -265,6 +369,7 @@ class WidgetsStrip(QFrame):
             if (card.widget.get("kind") == CHART and (layer_id is None or card.widget.get("layer_id") == layer_id)
                     and (scope is None or card.widget.get("scope") == scope)):
                 card.control.clear_pick()
+                card._filter_action.hide()
 
     def set_selection(self, row_id, counts=None, note=""):
         card = self.cards.get(row_id)
@@ -282,7 +387,10 @@ class WidgetsStrip(QFrame):
         width = self._area.viewport().width()
         column = self._column
         height = column.totalHeightForWidth(width) if column.hasHeightForWidth() else self._inner.sizeHint().height()
-        self._area.setFixedHeight(min(height, STRIP_MAX_HEIGHT))
+        limit = STRIP_MAX_HEIGHT
+        if self._expanded and self.parentWidget() is not None:
+            limit = max(limit, min(480, self.parentWidget().height() - 200))
+        self._area.setFixedHeight(min(height, limit))
         self.updateGeometry()
 
     def set_value(self, widget_id: str, text: str) -> None:

@@ -82,6 +82,7 @@ SOURCES = \
     ../ui/layout/widget_rows.py \
     ../ui/widgets/module_tab.py \
     ../ui/dialogs/module_editor.py \
+    ../ui/dialogs/dashboard_widget_creator.py \
     ../ui/widgets/spatial_row.py \
     ../ui/controllers/agent_error_texts.py \
     ../ui/controllers/agent_look.py \

@@ -5974,11 +5974,6 @@ Activer le serveur MCP ?</translation>
         <translation>Aucun</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_widgets_strip.py" line="80"/>
-        <source>Remove this widget; the filter it set stays until you change it</source>
-        <translation>Retirer ce widget ; le filtre qu'il a posé reste jusqu'à ce que vous le changiez</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Sum</source>
         <translation>Somme</translation>
@@ -6077,6 +6072,211 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="95"/>
         <source>Widget options</source>
         <translation>Options du widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
+        <source>Filter a numeric field between two bounds.</source>
+        <translation>Filtrer un champ numérique entre deux bornes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
+        <source>Filter a field by ticking the values to keep.</source>
+        <translation>Filtrer un champ en cochant les valeurs à conserver.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
+        <source>Show a count or a numeric summary.</source>
+        <translation>Afficher un effectif ou une statistique numérique.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
+        <source>Explore the distribution of a field or expression.</source>
+        <translation>Explorer la répartition des valeurs d’un champ ou d’une expression.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
+        <source>Preview</source>
+        <translation>Aperçu</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
+        <source>The dashboard is full. Remove a widget to add another.</source>
+        <translation>Le tableau de bord est plein. Retirez un widget pour en ajouter un autre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
+        <source>Add a vector layer to the project to create a widget.</source>
+        <translation>Ajoutez une couche vectorielle au projet pour créer un widget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
+        <source>Choose a local layer or make a local copy of this service.</source>
+        <translation>Choisissez une couche locale ou créez une copie locale de ce service.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
+        <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
+        <translation>Ce champ a déjà un widget de filtrage. Choisissez un autre champ, un graphique ou un indicateur.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
+        <source>Choose a numeric field for the range.</source>
+        <translation>Choisissez un champ numérique pour la plage.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
+        <source>Check the chart field and any expressions in Widget options.</source>
+        <translation>Vérifiez le champ du graphique et les expressions dans les options du widget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
+        <source>Choose a field or a valid expression.</source>
+        <translation>Choisissez un champ ou saisissez une expression valide.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
+        <source>Choose a field.</source>
+        <translation>Choisissez un champ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
+        <source>Preview data is unavailable.</source>
+        <translation>Les données de l’aperçu sont indisponibles.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="44"/>
+        <source>The dashboard could not be saved in the project.</source>
+        <translation>Impossible d’enregistrer le tableau de bord dans le projet.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="194"/>
+        <source>Clear this widget's filter before changing its field.</source>
+        <translation>Effacez le filtre de ce widget avant de changer son champ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="216"/>
+        <source>The widget field is no longer available.</source>
+        <translation>Le champ du widget est indisponible.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="684"/>
+        <source>The dashboard could not be saved or its filter restored.</source>
+        <translation>Impossible d’enregistrer le tableau de bord ou de rétablir son filtre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="781"/>
+        <source>Direct filtering is available for field charts outside the map extent scope.</source>
+        <translation>Pour filtrer ce choix, utilisez un graphique basé sur un champ, avec la portée Sélection ou Couche filtrée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="785"/>
+        <source>The chart field is no longer available.</source>
+        <translation>Le champ du graphique est indisponible.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="788"/>
+        <source>This chart choice cannot be saved as a filter.</source>
+        <translation>Impossible d’enregistrer ce choix comme filtre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="823"/>
+        <source>This widget changed. Open its settings again.</source>
+        <translation>Le widget a changé. Rouvrez ses réglages.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="494"/>
+        <source>Chart data is unavailable.</source>
+        <translation>Les données du graphique sont indisponibles.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="496"/>
+        <source>No data in this scope.</source>
+        <translation>Aucune donnée dans ce périmètre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
+        <source>Remove this widget and its filter</source>
+        <translation>Retirer ce widget et son filtre</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="111"/>
+        <source>Refresh range bounds</source>
+        <translation>Actualiser les bornes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="111"/>
+        <source>Refresh available values</source>
+        <translation>Actualiser les valeurs disponibles</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="114"/>
+        <source>Clear this widget's filter</source>
+        <translation>Effacer le filtre de ce widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="135"/>
+        <source>Filter this choice</source>
+        <translation>Filtrer ce choix</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="157"/>
+        <source>Filter applied</source>
+        <translation>Filtre appliqué</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="169"/>
+        <source>{} values</source>
+        <translation>{} valeurs</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="258"/>
+        <source>Dashboard</source>
+        <translation>Tableau de bord</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="261"/>
+        <source>Undo dashboard change</source>
+        <translation>Annuler la dernière modification du tableau de bord</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="265"/>
+        <source>Expand dashboard</source>
+        <translation>Agrandir le tableau de bord</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="305"/>
+        <source>Collapse dashboard</source>
+        <translation>Réduire le tableau de bord</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="277"/>
+        <source>Zoom</source>
+        <translation>Zoomer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="277"/>
+        <source>Zoom to selected features</source>
+        <translation>Zoomer sur les entités sélectionnées</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="280"/>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="280"/>
+        <source>Clear map selection</source>
+        <translation>Effacer la sélection sur la carte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_widgets_strip.py" line="313"/>
+        <source>Map selection · {} on {}</source>
+        <translation>Sélection carte · {} sur {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="640"/>
+        <source>Find a value</source>
+        <translation>Rechercher une valeur</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>

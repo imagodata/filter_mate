@@ -70,7 +70,8 @@ class _Editor(QDialog):
         self.buttons.rejected.connect(self.close)
         self.column.addWidget(self.buttons)
         self.buttons.setVisible(not embedded)
-        self.buttons.button(QDialogButtonBox.StandardButton.Save).setDefault(not embedded)
+        self._save = self.buttons.button(QDialogButtonBox.StandardButton.Save)
+        self._save.setDefault(not embedded)
         self.resize(440, 220)
 
     def show_error(self, text):
@@ -169,7 +170,7 @@ class ModuleEditor(_Editor):
     def _validate(self):
         source = self._modules.get(self.source.currentData())
         ready = self._allow_empty or bool(source and source["rows"]) or self.widget_editor.is_valid()
-        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(bool(self.title.text().strip()) and ready)
+        self._save.setEnabled(bool(self.title.text().strip()) and ready)
 
     def description(self):
         chosen = self.source.currentData()
@@ -187,7 +188,8 @@ class ModuleEditor(_Editor):
 class WidgetEditor(_Editor):
     validity_changed = pyqtSignal(bool)
 
-    def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None, fixed_source=False):
+    def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None, fixed_source=False,
+                 dashboard=False, default_layer=""):
         """Args:
             row: The widget to edit, None for a new one.
             parent: The parent widget.
@@ -196,6 +198,9 @@ class WidgetEditor(_Editor):
             kind: The kind a new widget starts with (``cross``, the spatial list of 5.1.5, is a ``spatial`` one).
             exploring: ``layer_id -> {option: value}``, the EXPLORING options the project keeps for a layer; a spatial
                 filter takes its display expression from them when its source changes.
+            fixed_source: Only the widget properties, including its field, are editable.
+            dashboard: Offer the widget types supported by the dashboard.
+            default_layer: The preferred layer ID for a new widget.
         """
         super().__init__(_tr("Edit widget") if row else _tr("Add widget"), parent, embedded)
         self.setObjectName("dialog_module_widget_editor")
@@ -213,7 +218,8 @@ class WidgetEditor(_Editor):
         self.kind = QComboBox(self)
         for name, title in (("range", "Numeric range"), ("values", "Values"), ("spatial", "Spatial filter"),
                             ("stat", "Statistic"), ("chart", "Chart")):
-            if kinds.get(name) is not None:
+            descriptor = kinds.get(name)
+            if descriptor is not None and (not dashboard or descriptor.dashboard):
                 self.kind.addItem(_tr(title), name)
         _select(self.kind, self._row.get("kind"))
         self.layer = QComboBox(self)
@@ -255,6 +261,7 @@ class WidgetEditor(_Editor):
         if fixed_source:
             self._visible(self.layer, False)
             self._visible(self.kind, False)
+        if fixed_source or dashboard:
             self.show_title.hide()
         self.spatial = QWidget(self)
         spatial_form = self.spatial_form = QFormLayout(self.spatial)
@@ -367,6 +374,8 @@ class WidgetEditor(_Editor):
         found = store.layer_of(self._row, self._project) if row else None
         if found is not None:
             _select(self.layer, found.id())
+        elif default_layer:
+            _select(self.layer, default_layer)
         self._layer_changed()
         self._loading = False
         if not embedded:
@@ -621,7 +630,7 @@ class WidgetEditor(_Editor):
         if kind == "chart":
             valid = valid and self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION)
         self._valid = bool(valid)
-        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(self._valid)
+        self._save.setEnabled(self._valid)
         self.validity_changed.emit(self._valid)
 
     @staticmethod
