@@ -183,8 +183,9 @@ class ModuleEditor(_Editor):
 
 class WidgetEditor(_Editor):
     validity_changed = pyqtSignal(bool)
+    edited = pyqtSignal()
 
-    def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None):
+    def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None, default_layer=""):
         """Args:
             row: The widget to edit, None for a new one.
             parent: The parent widget.
@@ -193,6 +194,7 @@ class WidgetEditor(_Editor):
             kind: The kind a new widget starts with (``cross``, the spatial list of 5.1.5, is a ``spatial`` one).
             exploring: ``layer_id -> {option: value}``, the EXPLORING options the project keeps for a layer; a spatial
                 filter takes its display expression from them when its source changes.
+            default_layer: The current layer proposed for a new widget, without changing the dock's layer.
         """
         super().__init__(_tr("Edit widget") if row else _tr("Add widget"), parent, embedded)
         self.setObjectName("dialog_module_widget_editor")
@@ -343,10 +345,37 @@ class WidgetEditor(_Editor):
         found = store.layer_of(self._row, self._project) if row else None
         if found is not None:
             _select(self.layer, found.id())
+        elif row and row.get("layer_id") in self._layers:
+            _select(self.layer, row["layer_id"])
+        elif not row and default_layer:
+            _select(self.layer, default_layer)
         self._layer_changed()
         self._loading = False
+        # One notification for all parameters, including text and buffer settings. Hosts may debounce valid
+        # edits; the form itself neither writes the project nor starts a filter.
+        for control in self.findChildren(QComboBox):
+            control.currentIndexChanged.connect(self._edited)
+            if control.isEditable():
+                control.editTextChanged.connect(self._edited)
+        for control in self.findChildren(QLineEdit):
+            control.textChanged.connect(self._edited)
+        for control in self.findChildren(QCheckBox):
+            control.toggled.connect(self._edited)
+        for control in self.findChildren(QDoubleSpinBox) + self.findChildren(QSpinBox):
+            control.valueChanged.connect(self._edited)
+        self.targets.itemChanged.connect(self._edited)
+        self.predicates.itemChanged.connect(self._edited)
+        if embedded:
+            from ..layout.mockup_layout import ROW_GAP
+            self.column.setContentsMargins(0, 0, 0, 0)
+            self.column.setSpacing(ROW_GAP)
+            self.form.setVerticalSpacing(ROW_GAP)
         if not embedded:
             self.resize(460, self.height())
+
+    def _edited(self, *_args):
+        if not self._loading:
+            self.edited.emit()
 
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)  # styled first: the rows of the lists have the height they are shown with

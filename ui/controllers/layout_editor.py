@@ -983,6 +983,10 @@ class LayoutEditor(QObject):
         finally:
             self.restoring = False
 
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None:
+            modules._inline.refresh()
+
     def _restore_panels(self):
         panels = getattr(self.dock, "_fm_panels", None)
         if panels is None:
@@ -1617,6 +1621,7 @@ class LayoutEditor(QObject):
         if modules is not None:
             for tab in modules._tabs.values():
                 tab._configure()
+            modules._inline.refresh()
 
     def _set_editing(self, enabled):
         if not enabled:
@@ -1785,6 +1790,9 @@ class LayoutEditor(QObject):
         its changes are kept, once they are written (a layout that could not be saved says so instead).
         """
         kept = []
+        modules = getattr(self.dock, "_fm_modules", None)
+        if modules is not None and self.editing:
+            self._quietly(lambda: modules._inline.flush(say=True))
         if say and self.editing:
             self._quietly(lambda: self.changed() and kept.append(self._session_panels()))
         try:
@@ -1831,6 +1839,9 @@ class LayoutEditor(QObject):
 
     def _before_project_write(self, *_args):
         if self.editing:
+            modules = getattr(self.dock, "_fm_modules", None)
+            if modules is not None:
+                self._quietly(lambda: modules._inline.flush(say=True))
             self._clean_at_start = False  # the file holds what the session did by now: Discard differs from it
         if self._save_error and not self.closed:
             self.retry_save()
@@ -1987,10 +1998,16 @@ class LayoutEditor(QObject):
         return answer
 
     def undo(self):
+        modules = getattr(self.dock, "_fm_modules", None)
+        if self.editing and modules is not None and not self._busy():
+            modules._inline.flush()
         if self.editing and self.history.undo_stack and not self._busy():
             self._restore_snapshot(self.history.undo(self._snapshot()))
 
     def redo(self):
+        modules = getattr(self.dock, "_fm_modules", None)
+        if self.editing and modules is not None and not self._busy():
+            modules._inline.flush()
         if self.editing and self.history.redo_stack and not self._busy():
             self._restore_snapshot(self.history.redo(self._snapshot()))
 

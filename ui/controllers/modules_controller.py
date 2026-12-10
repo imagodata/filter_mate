@@ -64,6 +64,8 @@ class ModulesController(QObject):
         self._application = QApplication.instance()
         self._application.focusChanged.connect(self._focus_changed)
         self._project = QgsProject.instance()
+        from .module_editors import ModuleEditors
+        self._inline = ModuleEditors(self)
         self._project.cleared.connect(self.reload)
         self._project.readProject.connect(self.reload)
         driver.layer_changed.connect(self._layer_changed)
@@ -218,6 +220,7 @@ class ModulesController(QObject):
         Called when the session ends and when it follows a row moved to another panel: a Save there would be
         refused, and what was typed lost without a word.
         """
+        self._inline.close_inactive()
         for editor in list(self._editors):
             try:
                 if _edits_widget(editor) and not self._editing(editor.property("fm_host") or ""):
@@ -227,6 +230,7 @@ class ModulesController(QObject):
                     self._editors.remove(editor)
 
     def _close_menus(self):
+        self._inline.close_all()
         for editor in list(self._editors):
             editor.close()
         self._editors.clear()
@@ -295,6 +299,7 @@ class ModulesController(QObject):
         finally:
             if editor is not None:
                 editor.modules_changed()
+            self._inline.refresh()
 
     def _sync_modules(self, modules):
         wanted = {module["id"] for module in modules}
@@ -492,19 +497,26 @@ class ModulesController(QObject):
         host = self._widget_host(module_id, row_id if row is not None else "")
         if layout_editor is not None and not layout_editor.is_editing(host) and not layout_editor.begin_panel(host):
             return None
-        from ..dialogs.module_editor import WidgetEditor
-        editor = WidgetEditor(row, self._dock, kind=kind, exploring=self._exploring_of)
-        editor.setProperty("fm_host", host)
-        return self._edit(editor, lambda description: self.save_widget(module_id, description, row_id), module_id)
+        if layout_editor is None:
+            self.tab(module_id).set_editing(True)
+        return self._inline.open(module_id, row_id if row is not None else "", kind)
 
-    def save_widget(self, module_id, description, row_id=""):
+    def _prepared_widget(self, module_id, description, row_id=""):
+        """Validate settings through the same row factory, keeping a widget's runtime choices when possible."""
         from ...adapters.modules.rows import create_row
         from ...core.modules.domains import refreshed_domain
         self._flush_tabs()
         modules = self.modules()
         old = model.find_row(modules, row_id)[1] if row_id else None
+        form = self._inline.form(row_id)
+        if old is not None and form is not None:
+            parameters = lambda data: {name: value for name, value in data.items() if name not in ("title", "show_title")}
+            if parameters(description) == parameters(form._saved_description):
+                # Naming a widget does not reread distinct values/extrema from its source.
+                return modules, dict(old, title=description.get("title", ""),
+                                     show_title=bool(description.get("show_title", False)))
         candidates = model.without_row(modules, row_id) if old else modules
-        row = create_row(candidates, module_id, **description)
+        row = create_row(candidates, module_id, project=self._project, **description)
         if old is not None:
             row.update(id=old["id"], on=old.get("on", True), icon=old.get("icon", row.get("icon")))
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
@@ -513,7 +525,12 @@ class ModulesController(QObject):
                 elif row["kind"] == "spatial" and old.get("key") == row["key"]:
                     # The same source and key: what the user chose, and what the layer selector keeps, stay.
                     row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
+        return modules, row
+
+    def save_widget(self, module_id, description, row_id=""):
+        modules, row = self._prepared_widget(module_id, description, row_id)
         self.save(model.with_row(modules, module_id, row))
+        return row
 
     def widget_command(self, generation, tab, command, row_id):
         if self._closed or generation != self._generation or self.tab(tab.module_id()) is not tab:
@@ -523,6 +540,8 @@ class ModulesController(QObject):
             if editor is not None and editor.handle_widget_command(command, row_id):
                 return
             tab.flush()
+            if command == "options":
+                return self._inline.menu(row_id)
             if command == "edit":
                 return self.edit_widget(tab.module_id(), row_id)
             if command == "add" or command.startswith("add:"):  # "add:values": a kind the empty panel offered
