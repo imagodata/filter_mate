@@ -61,11 +61,9 @@ REMOVED = {"notes": "The notes of this project were all removed.",
            "widgets": "The widgets of the panel were all removed.",
            "modules": "The custom tabs of this project were all removed.",
            "recipes": "No recipe is kept in this project any more.",
-           "protected": "No layer is protected from the agent any more.",
-           "level": ("Mode chosen by the user: Act again. The tools that change the project run as usual, so act "
-                     "when asked instead of only describing the steps; the user confirms what needs it.")}
-# Sent again only when they changed; the state of the project (summary) and the settings decided are the caller's.
-_REPEATED = ("notes", "memory", "widgets", "modules", "recipes", "protected", "level")
+           "protected": "No layer is protected from the agent any more."}
+# The mode accompanies every request, including after a change within the previous request or a history rewrite.
+_REPEATED = ("notes", "memory", "widgets", "modules", "recipes", "protected")
 
 
 class ContextMemory:

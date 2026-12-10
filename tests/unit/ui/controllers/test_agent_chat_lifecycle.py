@@ -403,14 +403,15 @@ def test_waiting_activity_does_not_overwrite_stop_or_a_new_conversation(controll
     assert activity_state["phase"] == "thinking"
 
 
-def _engine(ctrl_module, controller, handler):
+def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False):
     """A real conversation engine on a transport the test feeds, with one tool that changes something."""
     chat_engine = sys.modules[f"{_PKG}.core.agent.chat_engine"]
     session_module = sys.modules[f"{_PKG}.core.agent.session"]
     providers = sys.modules[f"{_PKG}.core.agent.providers"]
     catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
     executor = sys.modules[f"{_PKG}.core.agent.tool_executor"]
-    write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}})
+    write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}},
+                             destructive=destructive)
     session = session_module.AgentSession(providers.create_provider(providers.ProviderConfig("anthropic", "m")),
                                           [write], "S")
 
@@ -424,7 +425,7 @@ def _engine(ctrl_module, controller, handler):
 
     transport = Transport()
     engine = chat_engine.ChatEngine(session, executor.ToolExecutor([write], {"write": handler}), transport,
-                                    controller, controller._checkpoint)
+                                    controller, controller._checkpoint, policy=policy)
     controller._engine = engine
     return engine, transport
 
@@ -1866,7 +1867,7 @@ def test_a_project_saved_for_the_first_time_shows_and_resumes_its_last_exchange(
     FakeQgsProject.project.fileNameChanged.emit('/p/p.qgz')
     controller._restore_transcript()
     engine = ask('bonjour', 'bonjour à toi')
-    assert [message.text for message in engine.session.messages][:4] == [
+    assert [message.parts[0].text for message in engine.session.messages[:4]] == [
         'plus de 2000', '40 communes.', 'plus de 2000', 'encore']  # the conversation of the unsaved project
     assert transcripts['saved'][-1]['text'] == 'bonjour à toi'
     assert (controller._conversation_project, controller._conversation_id) == unsaved  # it went with the file
@@ -1876,7 +1877,7 @@ def test_a_project_saved_for_the_first_time_shows_and_resumes_its_last_exchange(
         'plus de 2000', '40 communes.', 'plus de 2000', 'encore', 'bonjour', 'bonjour à toi']
     assert controller._resume_available()  # so no note "the agent starts afresh" under the thread
     engine = ask('suite', 'x')
-    assert [message.text for message in engine.session.messages] == [
+    assert [message.parts[0].text for message in engine.session.messages] == [
         'plus de 2000', '40 communes.', 'plus de 2000', 'encore', 'bonjour', 'bonjour à toi', 'suite', 'x']
 
 
@@ -1958,7 +1959,7 @@ def test_a_removal_is_told_after_a_request_that_left_the_conversation(ctrl_modul
     controller._on_posture_changed("act")
     controller._protection.names = lambda: []
     controller._on_send("second")
-    assert any("Act again" in text for text in _sent_texts(engine))
+    assert any("for this request: Act." in text for text in _sent_texts(engine))
     if how == "stop":
         engine.cancel()
     elif how == "refusal":
@@ -1966,10 +1967,10 @@ def test_a_removal_is_told_after_a_request_that_left_the_conversation(ctrl_modul
                                                    messages.STOP_REFUSAL))
     else:
         transport.starts[-1](_failure(ctrl_module))
-    assert not any("Act again" in text for text in _sent_texts(engine))
+    assert not any("for this request: Act." in text for text in _sent_texts(engine))
     controller._on_send("third")
     last = _sent_texts(engine)[-1]
-    assert "Act again" in last and "No layer is protected" in last
+    assert "for this request: Act." in last and "No layer is protected" in last
 
 
 def test_a_request_taken_out_after_a_compaction_sends_everything_again(ctrl_module, controller):

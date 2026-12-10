@@ -42,6 +42,7 @@ NO_RETRY_ABOVE = 120.0  # a Retry-After beyond this is not a busy moment: the fa
 # the timing of set_subset; a slow tool elsewhere left nothing.
 SLOW_TOOL_MS = 250
 PUSH_NOT_RUN = "Not run: a new user message arrived. Reconsider this call using the latest instructions."
+CONTEXT_NOT_RUN = "Not run: the request's mode changed. Reconsider this call using the new mode."
 
 
 def worth_retrying(error: ProviderError) -> bool:
@@ -149,6 +150,7 @@ class ChatEngine:
         self._tries = 0  # new tries of the current model turn
         self._streamed = False  # text of the current model turn was shown
         self._pushed: list[str] = []
+        self._context_update = ""
         self._partial_answer: list[str] = []
 
     @property
@@ -248,6 +250,23 @@ class ChatEngine:
         if not self._busy or self._cancelled or not text.strip():
             return False
         self._pushed.append(text.strip())
+        self._steer_model()
+        return True
+
+    def update_context(self, note: str) -> bool:
+        """Send the latest mode to the next model turn and reconsider calls from the earlier mode."""
+        if not self._busy or self._cancelled or not note:
+            return False
+        self._context_update = note
+        self._steer_model()
+        return True
+
+    def _steering_reason(self) -> str:
+        if self._context_update:
+            return CONTEXT_NOT_RUN
+        return PUSH_NOT_RUN if self._pushed else ""
+
+    def _steer_model(self) -> None:
         if self._handle is not None and not self._running_tools:
             handle, self._handle = self._handle, None
             self._generation += 1  # abort may emit a final event: it belongs to the old answer
@@ -257,7 +276,6 @@ class ChatEngine:
             self._partial_answer = []
             handle.abort()
             self._defer(lambda: self._request_model(generation))
-        return True
 
     def _notify(self, callback: Callable[..., None], *args: Any) -> None:
         """What the interface does with an event must not stop the request."""
@@ -272,6 +290,9 @@ class ChatEngine:
         pushed, self._pushed = self._pushed, []
         for text in pushed:
             self._session.add_followup_text(text)
+        if self._context_update:
+            note, self._context_update = self._context_update, ""
+            self._session.add_followup_text(note)
         self._streamed = False
         self._partial_answer = []
         self._executor.sent()
@@ -289,6 +310,9 @@ class ChatEngine:
             error = ProviderError(ERROR_STREAM, "The request could not be sent.")
         if not self._busy or generation != self._generation:
             return
+        if self._context_update:  # the provider opened an event loop while building the old request
+            self._defer(lambda: self._request_model(generation))
+            return
         if error is not None:
             self._interrupt(OUTCOME_FAILED, CAUSE_FAILED, error=error)
             return
@@ -302,9 +326,11 @@ class ChatEngine:
             return
         if self._busy and generation == self._generation:
             self._handle = handle
+            if self._context_update:
+                self._steer_model()
 
     def _on_event(self, generation: int, event: StreamEvent) -> None:
-        if not self._busy or generation != self._generation:
+        if not self._busy or generation != self._generation or self._context_update:
             return
         if isinstance(event, TextDelta):
             self._streamed = True
@@ -345,7 +371,7 @@ class ChatEngine:
         if decision.status == STATUS_RUN_TOOLS:
             self._defer(lambda: self._run_tools(generation, decision.calls))
         elif decision.status == STATUS_DONE:
-            if self._pushed:
+            if self._steering_reason():
                 self._defer(lambda: self._request_model(generation))
             else:
                 self._finish(ChatOutcome(OUTCOME_DONE))
@@ -356,17 +382,18 @@ class ChatEngine:
         if not self._busy or generation != self._generation:
             return
         offered = (self._executor.offer_called(calls, self._auto_offer)
-                   if self._auto_offer is not None and not self._pushed else {})
+                   if self._auto_offer is not None and not self._steering_reason() else {})
         # Typed now for the question of the turn; again by _run_one, for a tool use_tools or load_skill of this turn offers.
         calls = tuple(self._executor.typed(call) for call in calls)
         self._running_tools = True
         answers = []
         try:
-            answered = {} if self._pushed else self._confirm_together(calls)
+            answered = {} if self._steering_reason() else self._confirm_together(calls)
             for position, call in enumerate(calls):
                 if self._cancelled:
                     break
-                answer = (ToolResultPart(call.call_id, PUSH_NOT_RUN, is_error=True) if self._pushed
+                reason = self._steering_reason()
+                answer = (ToolResultPart(call.call_id, reason, is_error=True) if reason
                           else self._run_one(call, answered.get(position)))
                 if call.name in offered and not answer.is_error:  # what use_tools would have said of it, once
                     answer = skill_noted(answer, offered.pop(call.name))
@@ -377,7 +404,7 @@ class ChatEngine:
             self._interrupt(OUTCOME_CANCELLED, CAUSE_STOPPED, answers)
             return
         self._session.add_tool_results(answers)
-        if requested and any(answer.is_error for answer in answers):
+        if requested and not self._context_update and any(answer.is_error for answer in answers):
             self._interrupt(OUTCOME_FAILED, CAUSE_FAILED,
                             error=ProviderError(ERROR_BAD_REQUEST, 'The requested skill could not be loaded.'))
             return
@@ -438,16 +465,18 @@ class ChatEngine:
             answered = None
         # A No given on the card of the batch stays a No: "allow the rest of this request", answered since on the card
         # of another call, turns the verdict of this one into RUN, and its answer was then never read (5.1.4).
-        if answered is False or (verdict == ASK and not (answered if answered is not None
-                                                          else self._confirmed_as_it_runs(call))):
+        if verdict == ASK and answered is None:
+            answered = self._confirmed_as_it_runs(call)
+        if self._cancelled or generation != self._generation:
+            return ToolResultPart(call.call_id, NOT_RUN, is_error=True)
+        reason = self._steering_reason()
+        if reason:
+            return ToolResultPart(call.call_id, reason, is_error=True)
+        if answered is False:
             refuse = getattr(self._policy, "refuse", None)
             if refuse is not None:
                 refuse(call.name, call.arguments)
             return self._executor.declined(call, self._policy)
-        if self._cancelled or generation != self._generation:
-            return ToolResultPart(call.call_id, NOT_RUN, is_error=True)
-        if self._pushed:
-            return ToolResultPart(call.call_id, PUSH_NOT_RUN, is_error=True)
         verdict_now = self._executor.verdict(call, self._policy)
         if verdict_now in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)
@@ -461,10 +490,11 @@ class ChatEngine:
                 return ToolResultPart(call.call_id, _NO_UNDO_POINT, is_error=True)
         self._notify(self._listener.on_tool_start, call)
         stale = self._cancelled or generation != self._generation
-        if stale or self._pushed:
+        reason = NOT_RUN if stale else self._steering_reason()
+        if reason:
             # Stopped or steered while the card appeared: the undo point begun is closed all the same, or the layers
             # loaded from now on (the user's) would be taken as the turn's and removed by its undo (audit L13).
-            result = ToolResultPart(call.call_id, NOT_RUN if stale else PUSH_NOT_RUN, is_error=True)
+            result = ToolResultPart(call.call_id, reason, is_error=True)
             if began:
                 self._end_call(call, result)
             return result
@@ -499,7 +529,7 @@ class ChatEngine:
         while it waited (Install clicked meanwhile): that yes was given to a question without its warning."""
         before = self._runs_agent_script(call)
         yes = self._confirmed(call)
-        if yes and not before and self._runs_agent_script(call):
+        if yes and not self._steering_reason() and not before and self._runs_agent_script(call):
             yes = self._confirmed(call)
         return yes
 
@@ -520,6 +550,7 @@ class ChatEngine:
 
     def _finish(self, outcome: ChatOutcome) -> None:
         pending, self._pushed = tuple(self._pushed), []
+        self._context_update = ""
         self._busy = False
         self._handle = None
         self._generation += 1

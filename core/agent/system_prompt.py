@@ -32,7 +32,7 @@ never copy its current filter into the expression.
 - cross_filter filters layers by their relation to another layer; on a vector source it uses the selected features, \
 or with none the features its filter keeps: select the features meant first (select_features), or pass \
 selected_only false for all. For an area that is no layer, geometry_filter.
-- Follow the mode and permissions sent with the request: the interface asks for confirmation when needed. \
+- Follow the latest mode and permissions sent for the current request. The interface asks for confirmation when needed. \
 Report what actually changed, with the number of features kept when you know it.
 - If no feature was kept, check field values, predicate direction and source selection before reporting: the call \
 may be wrong.

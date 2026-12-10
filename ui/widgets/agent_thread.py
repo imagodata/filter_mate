@@ -328,7 +328,7 @@ class ConfirmCard(QFrame):
     ``__init__``). What the controller gives in ``texts``: ``chip``, ``heading``, ``layers`` (names), ``reversibility``,
     ``no``, ``yes``, ``more`` ("Yes, and…"), ``options`` (a list of ``{"key", "title", "note"}``, ``key`` one of the
     options above, in the order shown), and the words that freeze the card: ``allowed``, ``allowed_rest``,
-    ``allowed_always``, ``allowed_standing``, ``refused``.
+    ``allowed_always``, ``allowed_standing``, ``refused``, ``unanswered``.
 
     Widgets: ``chip``, ``heading``, ``body``, ``reversibility``, ``no_button``, ``yes_button``, ``more_button`` (None
     without options), ``options_frame``, ``option_buttons`` and ``option_notes`` (by key), ``result``.
@@ -338,7 +338,7 @@ class ConfirmCard(QFrame):
     finished = pyqtSignal(str)  # answered, or closed by the controller (Stop): what the transcription keeps
 
     _RESULT_WORDS = {ANSWER_ONCE: "allowed", ANSWER_REST: "allowed_rest", ANSWER_CONVERSATION: "allowed_always",
-                     ANSWER_ALWAYS: "allowed_standing"}
+                     ANSWER_ALWAYS: "allowed_standing", "unanswered": "unanswered"}
 
     def __init__(self, texts: dict, text: str, with_conversation: bool, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)

@@ -44,7 +44,53 @@ def test_each_mode_runs_at_its_level_and_tells_the_model(ctrl_module, controller
     assert controller._policy.level == level and controller._policy.posture == posture
     assert controller._request_posture == posture
     assert controller._level_part() == _postures().posture_note(posture)
-    assert (controller._level_part() == "") == (posture == "act")
+
+
+def test_switching_to_auto_restarts_the_model_and_runs_with_auto_permissions(ctrl_module, controller):
+    writes = []
+    engine, transport = _engine(ctrl_module, controller, lambda arguments: writes.append(arguments) or {},
+                                policy=controller._policy, destructive=True)
+    controller.panel.input.text.return_value = ""
+    controller._on_send("export the map")
+    assert controller._policy.posture == "act"
+
+    controller._on_posture_changed("auto")
+    assert controller._policy.posture == "auto" and controller._policy.level == "autonomous"
+    controller.panel.set_running_posture.assert_called_with("auto")
+    assert len(transport.starts) == 2
+    assert engine.session.messages[-1].text.startswith(_postures().AUTO_NOTE)
+    transport.starts[0](_tool_turn(ctrl_module))  # the old stream can still signal on abort
+    assert writes == []
+    transport.starts[1](_tool_turn(ctrl_module))
+    assert writes == [{}]
+
+
+def test_switching_mode_dismisses_a_waiting_confirmation_and_rejudges_the_action(ctrl_module, controller, monkeypatch):
+    writes, asked = [], []
+    controller._on_posture_changed("auto")
+    engine, transport = _engine(ctrl_module, controller, lambda arguments: writes.append(arguments) or {},
+                                policy=controller._policy, destructive=True)
+    controller._on_send("export the map")
+    transport.starts[0](_tool_turn(ctrl_module))
+    assert writes == [{}]  # a completed step remains in the request
+
+    controller._on_posture_changed("propose")
+
+    def wait_for_confirmation(call):
+        asked.append(call)
+        with controller._permission_wait(lambda: None, lambda: asked.append("dismissed")):
+            controller._on_posture_changed("respond")
+        return False
+
+    monkeypatch.setattr(controller, "confirm", wait_for_confirmation)
+    transport.starts[-1](_tool_turn(ctrl_module))
+    assert len(asked) == 2 and asked[-1] == "dismissed"
+    assert writes == [{}]
+    assert engine.session.messages[-1].text.startswith(_postures().posture_note("respond"))
+    assert "mode changed" in engine.session.messages[-2].parts[0].content
+    transport.starts[-1](_tool_turn(ctrl_module))
+    assert writes == [{}] and len(asked) == 2
+    assert engine.session.messages[-1].parts[0].is_error
 
 
 def test_auto_is_said_beside_the_model(ctrl_module, controller, saved):  # noqa: F811
@@ -146,15 +192,16 @@ def test_continue_after_a_paused_auto_request_follows_the_mode_picked_since(  # 
     assert controller._request_posture == expected
 
 
-def test_continue_keeps_any_other_mode_of_the_paused_request(ctrl_module, controller):  # noqa: F811
+@pytest.mark.parametrize("picked, expected", [("propose", "propose"), ("auto", "auto")])
+def test_continue_applies_a_mode_picked_after_the_pause(ctrl_module, controller, picked, expected):  # noqa: F811
     controller._on_posture_changed("propose")
     _send(ctrl_module, controller, "map every school")
     controller._offer_to_go_on()
     go_on = controller.panel.add_link.call_args[0][1]
-    controller._on_posture_changed("auto")
+    controller._on_posture_changed(picked)
     _engine(ctrl_module, controller, lambda arguments: {})
     go_on()
-    assert controller._request_posture == "propose"
+    assert controller._request_posture == expected
 
 
 @pytest.mark.parametrize("now, expected", [("auto", "auto"), ("act", "act")])

@@ -36,6 +36,8 @@ PROPOSE_NOTE = ("Mode chosen by the user for this request: Propose. Read what th
                 "change before calling its tool, and let the confirmation card ask the user for each action. "
                 "A refusal changes nothing: respect it and do not try another tool to do the same thing. "
                 "Do not wait for a separate Go: each change is approved separately before it runs.")
+ACT_NOTE = ("Mode chosen by the user for this request: Act. Make the requested changes and use enabled data sources. "
+            "The interface asks for confirmation where required.")
 AUTO_NOTE = ("Mode chosen by the user for this request: Auto. Data of the network, exports, removals and deletions "
              "run without a question; only code, the settings of FilterMate and connectors are confirmed. Say what "
              "you downloaded, wrote, removed or deleted.")
@@ -105,12 +107,14 @@ def posture_level(posture: str) -> str:
 
 
 def posture_note(posture: str) -> str:
-    """What the model is told of the mode of the request; "" for Act, the usual mode."""
+    """What the model is told of the mode of the request."""
     posture = posture_or_default(posture)
     if posture == PROPOSE:
         return PROPOSE_NOTE
     if posture == AUTO:
         return AUTO_NOTE
+    if posture == ACT:
+        return ACT_NOTE
     return mode_note(posture_to_mode(posture))
 
 

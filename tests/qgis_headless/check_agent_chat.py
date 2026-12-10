@@ -1148,6 +1148,10 @@ def check_chat(provider, layer, authcfg, work):
         check_card_in_view(chat, provider, settings, ask, layer)
         host.close()
         return
+    if os.environ.get("FM_ONLY") == "permissions":
+        check_permission_cards(chat, provider, settings, ask, layer)
+        host.close()
+        return
     if os.environ.get("FM_ONLY") == "widgets":  # the widgets and what undoes them, to run them alone
         check_widgets(chat, provider, settings, ask, layer)
         check_widget_composition(chat, provider, settings, ask, layer)
@@ -2328,6 +2332,31 @@ def check_permission_cards(chat, provider, settings, ask, layer):
         stopped = next(item.widget for item in reversed(panel.thread._items) if isinstance(item.widget, ConfirmCard))
         check("permission card: Stop answers No and closes the card", stopped.done and stopped.answer == "no"
               and layer.subsetString() == '"pop" > 3000', (stopped.answer, layer.subsetString()))
+
+        call = {"layer_name": "communes", "expression": '"pop" > 4500'}
+        provider.reset((200, {}, tool_turn("apply_filter", call)), (200, {}, tool_turn("apply_filter", call)),
+                       (200, {}, text_turn("ok")))
+        old_cards = []
+
+        def enable_auto(card):
+            old_cards.append(card)
+            confirm = panel.ask_confirmation
+            panel.ask_confirmation = lambda *_args: True
+            try:
+                panel._mode_actions["auto"][0].trigger()
+            finally:
+                panel.ask_confirmation = confirm
+
+        when_card(enable_auto)
+        finished = ask("filtre en cours")
+        check("permission card: selecting Auto closes the question and applies the filter in the same request",
+              finished and len(old_cards) == 1 and old_cards[0].answer == "unanswered"
+              and layer.subsetString() == '"pop" > 4500' and not dialogs)
+        check("permission card: the next model turn receives Auto and the result of the skipped call",
+              len(provider.requests) == 3 and all(
+                  words in json.dumps(provider.requests[1]["body"])
+                  for words in ("for this request: Auto", "mode changed")))
+
         # Nothing runs: a question (removing a recipe) is a dialog, as before.
         check("permission card: a question outside a turn is a dialog", chat._ask_yes_no("t", "Remove?") is False
               and len(dialogs) == 1, dialogs)

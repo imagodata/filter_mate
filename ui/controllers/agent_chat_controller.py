@@ -343,6 +343,7 @@ class AgentChatController(QObject):
         # The questions of the permissions are cards of the thread during a turn of the chat (2026-11-24), dialogs
         # otherwise (another application asks, the panel is out of view, nothing runs): see _ask_in_thread.
         self._asking_external = False
+        self._dismiss_permission = None
         self._ask_user = ask_user or self._ask_yes_no
         if ask_choice is None:  # a yes / no given alone answers the questions with three answers too
             ask_choice = ((lambda title, text: ANSWER_ONCE if self._ask_user(title, text) else ANSWER_NO) if ask_user
@@ -1203,10 +1204,10 @@ class AgentChatController(QObject):
             self.panel.show_thread()
             self._on_send(text, queued=self.panel.input.text().strip() != text.strip())
 
-    def _retry_failed(self, text: str, posture: str, request: int, generation: int) -> None:
+    def _retry_failed(self, text: str, posture: str, request: int, generation: int, selected: str = "") -> None:
         if generation != self._memory_generation or request != self._memory_request:
             return
-        self._on_send(text, self._posture_again(posture), queued=self.panel.input.text().strip() != text.strip(),
+        self._on_send(text, self._posture_again(posture, selected), queued=self.panel.input.text().strip() != text.strip(),
                       continues=True)
 
     def _on_project_cleared(self) -> None:
@@ -3946,11 +3947,18 @@ class AgentChatController(QObject):
     # --- what the user does -----------------------------------------------------
 
     def _on_posture_changed(self, posture: str) -> None:
-        """The mode picked under the line: for the next requests (one under way keeps the mode it was sent with).
-        Auto comes only from here, the menu of the mode button."""
+        """Apply the mode picked under the line to the next step of the running chat as well as future requests."""
         self._posture = posture_or_default(posture)
         self._mode = posture_to_mode(self._posture)
         write_posture(self._posture)
+        engine = self._engine
+        if engine is not None and engine.busy and not self._abandoned and self._posture != self._request_posture:
+            self._set_request_posture(self._posture)
+            self.panel.set_running_posture(self._request_posture)
+            engine.update_context(self._level_part() + " Apply this mode to the rest of the current request. "
+                                  "Continue from the steps already completed.")
+            if self._dismiss_permission is not None:
+                self._dismiss_permission()
         self._refresh_ready()  # Auto is said beside the model
 
     def _on_mode_changed(self, mode: str) -> None:
@@ -3961,12 +3969,21 @@ class AgentChatController(QObject):
             return  # Auto stays Auto: its legacy mode is Act
         self._on_posture_changed(as_posture(mode))
 
-    def _posture_again(self, posture: str) -> str:
-        """The mode a request sent again runs in (Continue, Send it again, a message of the queue): the one it was
-        sent with, except Auto once the user picked another mode under the line since: Auto never comes back on its
-        own."""
+    def _posture_again(self, posture: str, selected: str = "") -> str:
+        """Use a mode picked since the retry or continue card appeared, or the request's original mode.
+
+        Queued messages keep their mode. Auto only runs while it is still selected.
+        """
         posture = as_posture(posture)
-        return self._posture if posture == AUTO and self._posture != AUTO else posture
+        if (selected and selected != self._posture) or (posture == AUTO and self._posture != AUTO):
+            return self._posture
+        return posture
+
+    def _set_request_posture(self, posture: str) -> None:
+        self._request_posture = posture
+        self._request_mode = posture_to_mode(posture)
+        self._policy.set_level(posture_level(posture))
+        self._policy.set_posture(posture)
 
     def _on_queued_send(self, text: str, posture: str) -> None:
         """A message of the queue goes in the mode it was typed in, except Auto once the user left it
@@ -4057,11 +4074,7 @@ class AgentChatController(QObject):
             return False
         values = load_settings()  # however the settings were saved
         # An explicit mode (a message queued, the Go of a plan) carries its posture; otherwise the one under the line.
-        self._request_posture = as_posture(mode) if mode else self._posture
-        self._request_mode = posture_to_mode(self._request_posture)
-        # Answer reads only, Propose shows each change first, Act and Auto run at their own level.
-        self._policy.set_level(posture_level(self._request_posture))
-        self._policy.set_posture(self._request_posture)
+        self._set_request_posture(as_posture(mode) if mode else self._posture)
         self._policy.rules = values.rules
         self._policy.standing = self._standing_of(values)
         # "The rest of this request" ends with its request; a Continue or a Send it again goes on with the same one.
@@ -4079,12 +4092,10 @@ class AgentChatController(QObject):
                 self._building = False
         if self._engine is None:
             return False
-        # Building the engine may have opened the settings dialog (first use, consent withdrawn) and saved it:
-        # and the tool rules may have changed. The request goes in the mode it was sent with (audit of 2026-11-24:
-        # it went as standard with an Ask note).
+        # Building the engine may have opened the settings dialog. Refresh settings and the selected mode before
+        # sending, keeping any mode explicitly assigned to this request.
         values = load_settings()
-        self._policy.set_level(posture_level(self._request_posture))
-        self._policy.set_posture(self._request_posture)
+        self._set_request_posture(self._request_posture if mode else self._posture)
         self._policy.rules = values.rules
         self._policy.standing = self._standing_of(values)
         self._offer_local_copy(values)
@@ -4238,7 +4249,7 @@ class AgentChatController(QObject):
             full))
 
     def _level_part(self) -> str:
-        """What the model is told of the mode of the request: Answer, Propose and Auto have a note, Act none."""
+        """The current mode of the request as an instruction to the model."""
         return posture_note(getattr(self, "_request_posture", "") or as_posture(self._request_mode))
 
     @staticmethod
@@ -5117,6 +5128,18 @@ class AgentChatController(QObject):
         return card_texts.scope_line(card_texts.scope_of(
             grant_key(call.name, call.arguments), call.name, self._connector_labels.get(call.name, "")))
 
+    @contextmanager
+    def _permission_wait(self, stop, dismiss=None):
+        previous, self._dismiss_permission = self._dismiss_permission, dismiss or stop
+        with owned_by(CHAT_WAITS):
+            forget = on_abort(stop)
+        try:
+            with self._activity('confirming'):
+                yield
+        finally:
+            self._dismiss_permission = previous
+            forget()
+
     def _ask_in_thread(self, title: str, text: str, with_conversation: bool, call=None) -> Optional[str]:
         """A question of the permissions as a card of the thread, while the chat runs a request or a recipe: QGIS
         stays usable and the thread readable while it waits (a dialog of the system stopped both).
@@ -5142,7 +5165,8 @@ class AgentChatController(QObject):
                      "layers": self._confirm_layers(call) if call is not None else [],
                      "reversibility": reversibility,
                      "yes": _tr("Yes"), "no": _tr("No"),  # The words of the dialog it replaces, already translated.
-                     "more": card_texts.more_label(), "options": options, **card_texts.result_words()}
+                     "more": card_texts.more_label(), "options": options, "unanswered": _tr("No answer"),
+                     **card_texts.result_words()}
             card = self.panel.add_confirm_card(texts, shown, bool(options))
         except RuntimeError:  # the panel is gone: the dialog asks
             return None
@@ -5157,25 +5181,18 @@ class AgentChatController(QObject):
             outcome.setdefault("answer", ANSWER_NO)
             loop.quit()
 
-        def stopped() -> None:
+        def stopped(answer: str = ANSWER_NO) -> None:
             try:
-                card.finish(ANSWER_NO)
+                card.finish(answer)
             except RuntimeError:  # the card went with the panel
                 pass
             refused()
 
         card.answered.connect(answered)
         card.destroyed.connect(lambda *_args: refused())
-        # A wait of the chat: its Stop ends it (abort_active(CHAT_WAITS)). The engine asks outside of the waits of its
-        # tools, which are the ones owned by the chat otherwise: unowned, Stop would not reach the card.
-        with owned_by(CHAT_WAITS):
-            forget = on_abort(stopped)
-        try:
-            with self._activity('confirming'):
-                if "answer" not in outcome and not card.done:
-                    loop.exec()
-        finally:
-            forget()
+        with self._permission_wait(stopped, lambda: stopped("unanswered")):
+            if "answer" not in outcome and not card.done:
+                loop.exec()
         return outcome.get("answer", ANSWER_NO)
 
     # The layers the title of a filter names (``_describe``), by tool: told there, so not again in the detail.
@@ -5394,14 +5411,9 @@ class AgentChatController(QObject):
         card.answered.connect(answered)
         card.declined.connect(declined)
         card.destroyed.connect(lambda *_args: declined())
-        with owned_by(CHAT_WAITS):
-            forget = on_abort(stopped)
-        try:
-            with self._activity('confirming'):
-                if "each" not in outcome and not card.done:
-                    loop.exec()
-        finally:
-            forget()
+        with self._permission_wait(stopped):
+            if "each" not in outcome and not card.done:
+                loop.exec()
         return outcome.get("each")
 
     def confirm(self, call: ToolCallPart) -> bool:
@@ -5972,6 +5984,7 @@ class AgentChatController(QObject):
             can_retry = not fix and (not kept or known)
             action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
+            selected = self._posture
             if words.action == DOWNLOAD:  # the Provider tab downloads the model into Ollama
                 self.panel.show_error(message, detail, False, _tr("Download the model…"),
                                       lambda: self.open_settings(tab="provider"))
@@ -5979,7 +5992,7 @@ class AgentChatController(QObject):
                 # Sending again may work, and where to act is a click away: both in the card.
                 second = words.settings_too and can_retry
                 self.panel.show_error(message, detail, fix, action,
-                                      (lambda: self._retry_failed(retry, posture, request, generation))
+                                      (lambda: self._retry_failed(retry, posture, request, generation, selected))
                                       if can_retry else None,
                                       QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
                                       self.open_settings if second else None)
@@ -6326,10 +6339,7 @@ class AgentChatController(QObject):
         self.panel.add_note(_tr("The agent paused after many steps, before the end of the request. What it changed "
                                 "stays and can be undone."))
         clicked = []
-        # In the mode of the paused request: after the Go of a plan that is Act (going on in Plan would write
-        # more plan instead of carrying it out, audit of 2026-11-24), after a paused plan that is Plan; Auto only
-        # while Auto is still the mode picked (_posture_again).
-        posture = self._request_posture
+        posture, selected = self._request_posture, self._posture
         request, generation = self._memory_request, self._memory_generation
 
         def go_on() -> None:
@@ -6341,7 +6351,8 @@ class AgentChatController(QObject):
                 self.panel.set_status(_tr("A request is already running: wait for its end, or stop it."))
                 return
             clicked.append(True)
-            self._on_send(_tr("Go on with what is left of the request."), self._posture_again(posture), continues=True)
+            self._on_send(_tr("Go on with what is left of the request."), self._posture_again(posture, selected),
+                          continues=True)
 
         self.panel.add_link(_tr("Continue"), go_on)
 

@@ -443,10 +443,10 @@ handlers accept, and their kind):
   mode, Auto included.
 - Auto is picked only by the user, in the menu of the mode button, after a question the first time (what it does
   without asking, what it still asks; refused, the mode does not change; agreed once, it is not asked again): never by default, never by the model, never by a
-  migration except from Act at the autonomous level. A request sent again (*Send it again*) or continued
-  (*Continue*) keeps the mode it was sent with, except Auto once another mode is picked under the line
-  (`AgentChatController._posture_again`); so does a message of the queue, which otherwise keeps the mode it was
-  typed in; a push in another mode waits in the queue instead of joining the request under way.
+  migration except from Act at the autonomous level. Changing the mode in the chat also updates a running request.
+  An action already executing finishes, then the model continues under the new mode and reconsiders pending calls.
+  *Send it again* and *Continue* follow a mode picked since the card appeared. A queued message keeps the mode it
+  was typed in. Auto requests require Auto to still be selected.
 - What is saved (`adapters/agent/settings.read_posture` / `write_posture`) is the pair an older version reads: the
   legacy mode (`filter_mate/agent/mode`: `ask`, `plan`, `act`) and the level (`filter_mate/agent/autonomy`), the level
   being no setting of its own any more, only what tells Act from Auto. A profile of 5.1.3 migrates by what its pair did,
@@ -455,8 +455,8 @@ handlers accept, and their kind):
   saved is Act. The same pair always reads the same mode. Back in 5.1.3: Auto is read as Act at the autonomous level,
   Act as Act at standard, Answer and Propose as Ask and Plan (their level stays standard, so an Act picked there runs
   as before); a mode changed in 5.1.3 is read by 5.1.4 the same way again.
-- The level each mode runs at is told to the model with each request when it changes (`postures.posture_note`): the
-  note of Ask for Answer, `PROPOSE_NOTE`, `AUTO_NOTE`; Act has none, and going back to it says so once.
+- The model receives the mode in effect for each request and receives an update when the user changes it mid-request
+  (`postures.posture_note`).
 - Recipes run at the level of the mode picked, never past standard and without the sources of the chat: what reaches
   outside is asked in a recipe whatever the mode. A live recipe runs by itself in Act and Auto only.
 - The native MCP server runs at the level of the mode picked under the line now, never past standard, without the

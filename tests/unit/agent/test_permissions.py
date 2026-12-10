@@ -126,7 +126,7 @@ class TestLevels:
     def test_the_note_of_each_mode(self):
         from core.agent.postures import ACT as POSTURE_ACT, AUTO, AUTO_NOTE, PROPOSE, PROPOSE_NOTE, RESPOND, posture_note
 
-        assert posture_note(POSTURE_ACT) == "" and posture_note("anything") == ""
+        assert "Act." in posture_note(POSTURE_ACT) and posture_note("anything") == posture_note(POSTURE_ACT)
         assert "Answer" in posture_note(RESPOND) and posture_note(PROPOSE) == PROPOSE_NOTE
         assert posture_note(AUTO) == AUTO_NOTE and "Auto" in AUTO_NOTE and "code" in AUTO_NOTE
 
