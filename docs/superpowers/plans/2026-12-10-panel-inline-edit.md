@@ -26,3 +26,20 @@ Base: main `f2a8ea7f5` (PR 3 complete, #846). Worktree: `.claude/worktrees/codex
 5. Test targeted UI/session behavior, then core/adapters/UI/remaining unit/top-level suites separately (one pytest at a time).
 6. Exercise real editing, Done/Discard, moved rows, narrow docks and groups in a dedicated QGIS bench on 3.22, LTR and latest, one container at a time after checking available memory and running containers.
 7. Compile translations, validate the archive including flake8, review the final diff, push/open/merge the PR, and update the project memory. Simon has authorized merging as work is completed.
+
+## Checkpoint — 2026-12-10
+
+Implementation and regression tests committed through `844c29854`. Main's clickable charts (#845) are integrated.
+The five forms are embedded, valid edits join the layout history, pending settings are flushed before session
+boundaries/moves, and refused writes keep valid input for Retry. Missing fields remain invalid until repaired.
+The two new messages are translated and compiled in all 34 catalogs.
+
+Completed verification: 354 focused integration tests; a further 23 lifecycle/i18n checks; core 3,889 passed
+with the nine known main failures. A preliminary real-QGIS LTR bench passed 36 checks; the final committed
+bench adds pending settings before a move and is running. The plugin ZIP is built.
+
+Before merging: finish adapters/UI, then remaining unit and top-level suites separately; finish the final inline
+bench on LTR/latest/3.22 and inspect group screenshots; run spatial parity LTR/latest; finish strict ZIP validation;
+fetch/integrate main if needed, review the diff, open/merge the PR and update the panel audit memory.
+Run only one pytest and one QGIS container at a time; coordinate the QGIS slot with the charts PR2 session.
+The ignored ledger `.superpowers/sdd/2026-12-10-panel-inline-edit/progress.md` holds local log paths and commands.
