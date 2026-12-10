@@ -12051,6 +12051,66 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>대상 레이어가 더 이상 프로젝트에 하나도 없습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>바꾸기</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>다른 레이어: {others}, 소스: {source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>이 패널의 이후 필터가 {names}에서 대체했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>이 패널의 이후 필터가 대체했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>선택으로 읽히지 않습니다. 필터를 건너뜁니다. starts_with(&quot;name&quot;, 'A') = true 같은 비교를 작성하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>취소되었습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>필터링 중에 프로젝트 레이어가 변경되었습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>필터링하기 전에 이 레이어들의 편집을 저장하거나 취소하세요: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>FilterMate가 아직 레이어 {}을(를) 읽지 않았습니다. 잠시 후 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>레이어 {}이(가) 필터를 거부했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>FilterMate가 사용 중입니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>이 필터를 제거하기 전에 레이어 편집을 저장하거나 취소하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>숫자 범위</translation>

@@ -2,7 +2,11 @@
 from typing import Mapping, Optional, Sequence, Tuple
 
 from ..agent.widgets import conjuncts, recomposed
+from . import kinds
+from .apply_plan import _ordered
 from .cross import fingerprint
+from .model import left_prints
+from .spatial import chooses
 
 
 def _before_it(current: str, entry: Mapping, words: Optional[str]) -> str:
@@ -47,6 +51,18 @@ def _holds(text: str, parts: Sequence[str]) -> bool:
     return all(held.count(part) >= parts.count(part) for part in parts)
 
 
+def _found(text: str, prints: Sequence[str]) -> Optional[Tuple[str, ...]]:
+    """The conditions of ``text`` whose fingerprints are ``prints``, each as many times; None when one is missing."""
+    held, found = conjuncts(text), []
+    for printed in prints:
+        part = next((item for item in held if fingerprint(item) == printed), None)
+        if part is None:
+            return None
+        held.remove(part)
+        found.append(part)
+    return tuple(found)
+
+
 def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] = None
                    ) -> Tuple[str, Tuple[str, ...], bool]:
     """Where a pass of the panel starts on a layer whose subset is ``current``: ``(text, own, left)``.
@@ -56,8 +72,9 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
     the panel's conditions where they stood among what others added. ``left`` is True when the layer changed since
     and the panel cannot take out all it wrote there: the pass builds on it.
 
-    The filter a spatial pass left (``left`` of the entry) is taken out of a layer that still holds it, condition by
-    condition: what the panel replaced (its ``base``) goes back in its place, what others added since stays.
+    The filter a spatial pass left (``left`` of the entry, its conditions by their fingerprints) is taken out of a
+    layer that still holds it, condition by condition: what the panel replaced (its ``base``) goes back in its place,
+    what others added since stays.
 
     Args:
         current: The subset of the layer.
@@ -72,9 +89,55 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
         return subset, (), False
     own = _own(entry)
     if entry.get("spatial"):
-        left = entry.get("left")
-        if isinstance(left, str) and left and _holds(current, conjuncts(left)):
+        prints = left_prints(entry.get("left"))
+        left = _found(current, prints) if prints else None
+        if left is not None:
             base = entry["base"] if isinstance(entry.get("base"), str) else ""
-            return recomposed(current, conjuncts(left), conjuncts(base), unique=True), (), False
+            return recomposed(current, left, conjuncts(base), unique=True), (), False
         return words, own, True
     return words, own, not _holds(words, own)
+
+
+def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Optional[Sequence[str]] = None,
+                   *, quote_value_for_layer=None
+                   ) -> dict:
+    """What the source of each spatial filter held just before its step, worked out from what the panel recorded:
+    for a panel no pass of this session explains (a project opened again, an Undo or a Redo whose pass is gone).
+
+    The state before the panel (``base``) of a source that still holds what the panel left there, with the
+    conditions the field widgets placed before the filter wrote on that layer: what the pass wrote before the
+    first spatial step on a layer. Exact only there: a source an earlier spatial filter of the panel filtered (as
+    a target, or as its source) held that filter at its step, or held none of the conditions before it when its
+    « — » replaced them. Such a source gets no stage: its list reads the layer as it is, and keeps the choice
+    (a stage would uncheck what it does not propose, spec §3).
+
+    Args:
+        module: The panel, with its ``applied``.
+        quote_field: Quotes a field name, as for ``apply_plan.steps``.
+        quote_value: Quotes a value, as for ``apply_plan.steps``.
+        carried: The ids of the layers that still hold what the panel left there.
+        order: The ids of the rows in the order the panel shows them (None: the order of the panel).
+        quote_value_for_layer: Optional resolver of a value-quoting function by layer id, as in the pass.
+
+    Returns:
+        ``{row id: subset}`` for the active spatial filters whose source the panel holds and no spatial filter
+        before them filtered; the others read the layer as it is.
+    """
+    applied, placed, found, filtered = module.get("applied") or {}, {}, {}, set()
+    for row in _ordered(module.get("rows", ()), order):
+        kind = kinds.get(row.get("kind"))
+        if kind is None or not row.get("on", True):
+            continue
+        layer_id = row.get("layer_id")
+        if kind.role == kinds.FIELD and kind.condition is not None:
+            quote = quote_value_for_layer(layer_id) if quote_value_for_layer is not None else quote_value
+            placed.setdefault(layer_id, []).extend(conjuncts(kind.condition(row, quote_field, quote)))
+        elif kind.role == kinds.SPATIAL:
+            base = (applied.get(layer_id) or {}).get("base")
+            if layer_id in carried and layer_id not in filtered and isinstance(base, str):
+                found[row["id"]] = recomposed(base, (), placed.get(layer_id, ()))
+            if chooses(row):
+                filtered.update(target.get("layer_id") for target in row.get("targets", ()))
+                if row.get("filter_source", True):
+                    filtered.add(layer_id)
+    return found

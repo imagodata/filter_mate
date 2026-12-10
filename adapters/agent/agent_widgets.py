@@ -55,8 +55,12 @@ def value_quoter(layer) -> Callable[[Any], str]:
     SQL string literals preserve backslashes and literal newlines/tabs. Memory and service subsets use QGIS
     expressions, which interpret backslashes as escapes. Use the same dialect policy as the filter backends.
     """
-    from ...filtermate_core.domain.source_capability import classify_layer
-    from ...filtermate_core.filter.pk_formatter import sql_string_literal
+    try:
+        from ...filtermate_core.domain.source_capability import classify_layer
+        from ...filtermate_core.filter.pk_formatter import sql_string_literal
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import classify_layer
+        from filtermate_core.filter.pk_formatter import sql_string_literal
     if layer is None or classify_layer(layer).subset_is_qgis_expression:
         return quote_value
     return lambda value: sql_string_literal(value) if isinstance(value, str) else quote_value(value)

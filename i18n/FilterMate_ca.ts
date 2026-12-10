@@ -12051,6 +12051,66 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <translation>Cap de les seves capes de destinació és ja al projecte.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>substitueix</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>altres capes: {others}, origen: {source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>Substituït a {names} per un filtre posterior d'aquest plafó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>Substituït per un filtre posterior d'aquest plafó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>No es llegeix com a selecció: s'omet el filtre. Escriviu una comparació, com ara starts_with(&quot;name&quot;, 'A') = true.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>Cancel·lat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>Les capes del projecte han canviat durant el filtratge.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>Deseu o descarteu les edicions d'aquestes capes abans de filtrar: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>FilterMate encara no ha llegit la capa {}: torneu a filtrar d'aquí a un moment.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>La capa {} ha rebutjat el filtre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>FilterMate està ocupat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>Deseu o descarteu les edicions de la capa abans de suprimir aquest filtre.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Interval numèric</translation>

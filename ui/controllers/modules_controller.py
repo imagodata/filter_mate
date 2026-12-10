@@ -10,6 +10,7 @@ from ...adapters.modules import store
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
+from ...core.modules.spatial import chooses
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
 from ..widgets.module_tab import ModuleTab
@@ -280,6 +281,10 @@ class ModulesController(QObject):
             self._action_timer.start()
             if editor is not None:
                 editor.project_reloaded()
+        for module_id in list(self._tabs):
+            # No pass of this session explains the sources of the project read: worked out from what it holds
+            # (a choice made before saving can be made again after the project is opened, spec §3).
+            self._hand_stages(module_id, None)
 
     def _sync(self, modules):
         editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -600,12 +605,12 @@ class ModulesController(QObject):
                 # Asked before the session ends: a deletion refused must not have ended it.
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:
-                    raise model.ModuleError(refusal)
+                    raise model.ModuleError(self._words(refusal))
                 editor.finish()  # always ends; a layout not saved is said with Retry
                 module = next(item for item in self.modules() if item["id"] == module_id)
             result = runner.unfilter(module)
             if result.error:
-                raise model.ModuleError(result.error)
+                raise model.ModuleError(self._words(result.error, result.reason))
         self.save(model.without_module(self.modules(), module_id))
 
     def cancel(self):
@@ -648,11 +653,17 @@ class ModulesController(QObject):
             return False
 
     def _launch(self, parameters, on_finished):
-        """Start a native filter task for the pass: never while FILTERING works, and without its history."""
+        """Start a native filter task for the pass: never while FILTERING works, and without its history.
+
+        Returns:
+            True when the task started; else why not, as FilterMateApp says it (``native_filter_refusal``), or False.
+        """
         app = self._app()
         if app is None or self._filtering_busy(scan=False):
             return False
-        return app.run_native_filter(dict(parameters, _skip_history=True), on_finished)
+        if app.run_native_filter(dict(parameters, _skip_history=True), on_finished) is True:
+            return True
+        return getattr(app, "native_filter_refusal", "") or False
 
     def _environment(self):
         """What native_filter_parameters reads from the plugin, as it is when a step starts."""
@@ -721,23 +732,32 @@ class ModulesController(QObject):
         generation = self._generation
         self._feedback = QgsFeedback()
         self._set_busy()
-        result = None
+        result, handed = None, False
         try:
             result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
-            self._set_stages(module_id, None)  # what its sources held before its steps is no longer what they hold
             self._apply_report(module_id, tab, result)
+            handed = not result.error
             return result
         finally:
             self._release()
+            if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
+                # What the sources held before their steps: of the pass Undo or Redo went to, else worked out
+                # from what the panel holds now (None); Unfilter put the layers back, they are read as they are.
+                stages = None if command == "unfilter" else getattr(result, "stages", None)
+                self._set_notes(module_id, None if command == "unfilter" else getattr(result, "replaced", None))
+                self._hand_stages(module_id, stages)
 
     def _slow_targets(self, module):
-        """The names of the targets of the active spatial filters that hold more features than ``SLOW_KEPT``."""
+        """The names of the targets of the spatial filters that run, holding more features than ``SLOW_KEPT``.
+
+        A filter runs when it is on and its choice selects (``spatial.chooses``): the display expression of a list
+        with nothing checked is no choice.
+        """
         from ...adapters.modules import runner
         targets = [store.layer_of(target) for row in module["rows"] if row.get("kind") == "spatial"
-                   and row.get("on", True) and (row.get("chosen") or row.get("expression"))
-                   for target in row["targets"]]
+                   and row.get("on", True) and chooses(row) for target in row["targets"]]
         return [layer.name() for layer in targets if layer is not None and layer.featureCount() > runner.SLOW_KEPT]
 
     def _set_busy(self):
@@ -777,14 +797,49 @@ class ModulesController(QObject):
                 self.save(model.with_module(self.modules(), updated))
             finally:
                 self._saving_result = False
-        from ...adapters.modules.panel_pass import REFUSED
+        from ...adapters.modules.panel_pass import CANCELED, REFUSED
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
-        text = report.error
+        text, reason = report.error, getattr(report, "reason", None) or (report.error,)
         if text and text.startswith(REFUSED):  # the reasons are the provider's
             text = _tr("The filter was refused: {reasons}").format(reasons=text[len(REFUSED):])
+        elif text:
+            text = self._words(text, reason)
         if left:
             text = (text + " " if text else "") + _tr("Left as they are: {names}").format(names=", ".join(left))
-        tab.set_status(text, bool(text))
+        # A cancel (the user's: Cancel, the dialog of the layers in edit mode) is said, not as an error.
+        tab.set_status(text, bool(text) and (bool(left) or reason[0] != CANCELED))
+
+    @staticmethod
+    def _words(error, reason=()):
+        """An error of a pass, an Unfilter, an Undo or a Redo in the words of the panel.
+
+        Args:
+            error: The error, in English.
+            reason: ``(message, *values)`` when it is one of the panel's (``runner.Said``); else the error is read
+                as such a message, without values.
+
+        Returns:
+            The message translated, with its values; ``error`` as it is when it is not one of the panel's.
+        """
+        from ...adapters.modules import panel_pass, runner
+        message, *values = reason or (error,)
+        said = {
+            panel_pass.CANCELED: _tr("Canceled."),
+            panel_pass.LAYERS_CHANGED: _tr("The project layers changed during filtering."),
+            panel_pass.EDITING: _tr("Save or discard the edits of these layers before filtering: {}"),
+            panel_pass.NOT_READY: _tr("FilterMate has not read the layer {} yet: filter again in a moment."),
+            panel_pass.WEB_SERVICE_SOURCE: QCoreApplication.translate("Modules", panel_pass.WEB_SERVICE_SOURCE),
+            panel_pass.KEEPS_NOTHING: QCoreApplication.translate("SourceSelection", panel_pass.KEEPS_NOTHING),
+            runner.REFUSED_BY: _tr("The filter was refused by {}."),
+            runner.BUSY: _tr("FilterMate is busy."),
+            runner.EDITS_FIRST: _tr("Save or discard layer edits before removing this filter."),
+        }.get(message)
+        if said is None:
+            return error
+        try:
+            return said.format(*values)
+        except (IndexError, KeyError, ValueError):  # a translation that lost its place for a value
+            return error
 
     def _start_pass(self, module, tab):
         """Filtrer: the pass starts and the panel stays busy until it reports (``_pass_done``)."""
@@ -830,6 +885,7 @@ class ModulesController(QObject):
                 if not report.error:
                     self._stages[module_id] = dict(getattr(report, "stages", None) or {})
                     handed = True
+                    self._set_notes(module_id, getattr(report, "replaced", None))
                 try:
                     self._apply_report(module_id, tab, report, built_on=(CHANGED,))
                 except (model.ModuleError, WidgetError) as exc:
@@ -837,12 +893,35 @@ class ModulesController(QObject):
         finally:
             self._release()
         if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
-            # The panel is free again: a key the stage no longer proposes is unchecked, and that is saved.
-            self._handing_stages = module_id
-            try:
-                self._set_stages(module_id, self._stages.get(module_id))
-            finally:
-                self._handing_stages = None
+            self._hand_stages(module_id, self._stages.get(module_id))
+
+    def _hand_stages(self, module_id, stages):
+        """Hand the stages to the spatial filters of a panel that is free again (``_set_stages``): a key the stage no
+        longer proposes is unchecked, and that is saved without offering « Changes to apply »."""
+        self._handing_stages = module_id
+        try:
+            self._set_stages(module_id, stages)
+        finally:
+            self._handing_stages = None
+
+    def _set_notes(self, module_id, replaced):
+        """Say on the rows of a panel which of their filters a later filter of the pass replaced (« — »).
+
+        Args:
+            replaced: ``{row id: names of the layers}`` of the pass that just ended; None or {}: nothing to say.
+        """
+        tab = self._tabs.get(module_id)
+        if tab is None:
+            return
+        rows = {row["id"]: row for row in tab.widgets()}
+        notes = {}
+        for row_id, names in (replaced or {}).items():
+            if rows.get(row_id, {}).get("kind") == "spatial":
+                notes[row_id] = _tr("Replaced on {names} by a later filter of this panel.").format(
+                    names=", ".join(names))
+            elif row_id in rows:
+                notes[row_id] = _tr("Replaced by a later filter of this panel.")
+        tab.set_notes(notes)
 
     def _keep_applied(self, modules, module_id):
         """The panel that was applied as it stood stays applied after a choice is pruned by its own pass.
@@ -860,15 +939,34 @@ class ModulesController(QObject):
         """Keep what the sources of a panel held before their steps, and hand it to its spatial filters.
 
         Args:
-            stages: ``{row id: subset}`` of the pass that just ended; None when no pass explains the sources any more.
+            stages: ``{row id: subset}`` of the pass that just ended; None when no pass of this session explains the
+                sources (a project opened again, an Undo or a Redo whose pass is not known): worked out from what
+                the panel holds (``pass_state.derived_stages``), so that a choice can always be made again.
         """
         if stages is None:
-            self._stages.pop(module_id, None)
-        else:
+            stages = self._derived_stages(module_id)
+        if stages:
             self._stages[module_id] = dict(stages)
+        else:
+            self._stages.pop(module_id, None)
         tab = self._tabs.get(module_id)
         if tab is not None:
             tab.set_stages(self._stages.get(module_id))
+
+    def _derived_stages(self, module_id):
+        """The stages of a panel worked out from its ``applied``, for the sources that still hold it."""
+        from ...adapters.modules import panel_pass, runner
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        held = runner.carried(module, self._project) if module is not None else set()
+        if not held:
+            return {}
+        from ...adapters.agent import agent_widgets
+        from ...core.modules.pass_state import derived_stages
+        # The layers of the rows found as the pass finds them (by id, else by a name alone in the project)
+        prepared = panel_pass._prepared(module, self._project, runner.RunReport())
+        return derived_stages(prepared, agent_widgets.quote_field, agent_widgets.quote_value, held,
+                              order=self._displayed_order(module),
+                              quote_value_for_layer=lambda key: agent_widgets.value_quoter(self._project.mapLayer(key)))
 
     def _end_pass(self, restore):
         """The pass under way ends at once: its task is canceled, and the panel and the runner are free again.

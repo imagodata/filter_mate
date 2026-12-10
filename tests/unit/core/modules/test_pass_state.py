@@ -115,3 +115,96 @@ def test_a_spatial_filter_no_longer_held_verbatim_is_left_and_said():
     older = entry(left, conditions=['"t" = 1'], spatial=True, base="")  # no "left": kept before 5.2
     assert pass_state.starting_point(left + ' AND ("x" = 1)', older) == (
         left + ' AND ("x" = 1)', ('"t" = 1',), True)
+
+
+def _quote(value):
+    return '"' + value + '"' if not isinstance(value, (int, float)) else repr(value)
+
+
+def test_the_stage_of_a_spatial_filter_is_worked_out_from_the_base_and_the_widgets_before_it():
+    """No pass of the session says it (a project opened again, a Redo): the state before the panel of its source,
+    with the conditions of the field widgets placed before it on that layer (I2)."""
+    from core.modules import kinds, model
+    tab = model.make_module([], "Zones")
+    values = dict(kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="Z", layer_name="Z", field="t",
+                                                title=""), values=["a", "b"]), chosen=["a"])
+    first = dict(id="m1.w2", kind="spatial", layer_id="Z", on=True)
+    later = dict(kinds.get("values").make(dict(id="m1.w3", kind="values", layer_id="Z", layer_name="Z", field="u",
+                                               title=""), values=["x", "y"]), chosen=["x"])
+    second = dict(id="m1.w4", kind="spatial", layer_id="B", on=True)
+    gone = dict(id="m1.w5", kind="spatial", layer_id="C", on=True)
+    off = dict(id="m1.w6", kind="spatial", layer_id="Z", on=False)
+    tab = dict(tab, rows=[values, first, later, second, gone, off],
+               applied={"Z": {"print": "p", "conditions": [], "base": USER},
+                        "B": {"print": "q", "conditions": [], "spatial": True, "base": ""},
+                        "C": {"print": "r", "conditions": [], "base": "x"}})
+
+    found = pass_state.derived_stages(tab, _quote, _quote, {"Z", "B"})
+
+    assert found == {"m1.w2": f'({USER}) AND ("t" IN ("a"))', "m1.w4": ""}  # C changed since: read as it is
+    shown = pass_state.derived_stages(tab, _quote, _quote, {"Z"}, order=["m1.w3", "m1.w2", "m1.w1"])
+    assert shown == {"m1.w2": f'({USER}) AND ("u" IN ("x"))'}
+
+
+def test_no_stage_is_worked_out_for_a_source_an_earlier_spatial_filter_filtered():
+    """B1: the base and the widgets before it are what a source held at its step only while no spatial filter of
+    the panel filtered it before: a cascade (its target), a « — » that replaced the widgets before it, or a source
+    the step itself filtered. Those read the layer as it is; the first step keeps its stage."""
+    from core.modules import kinds, model
+    tab = model.make_module([], "Zones")
+
+    def spatial(row_id, layer_id, targets, **more):
+        return dict(id=row_id, kind="spatial", layer_id=layer_id, on=True, key="id", chosen=[3],
+                    targets=[dict(layer_id=key) for key in targets], **more)
+    on_z = dict(kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="Z", layer_name="Z", field="t",
+                                              title=""), values=["a", "b"]), chosen=["a"])
+    applied = {"Y": {"print": "p", "conditions": [], "base": "y"}, "Z": {"print": "q", "conditions": [], "base": "z"},
+               "B": {"print": "r", "conditions": [], "base": "b"}}
+    carried = {"Y", "Z", "B"}
+
+    cascade = dict(tab, rows=[spatial("m1.w2", "Y", ["Z"]), spatial("m1.w3", "Z", ["B"])], applied=applied)
+    assert pass_state.derived_stages(cascade, _quote, _quote, carried) == {"m1.w2": "y"}
+    replaced = dict(tab, rows=[on_z, spatial("m1.w2", "Y", ["Z"]), spatial("m1.w3", "Z", ["B"])], applied=applied)
+    assert pass_state.derived_stages(replaced, _quote, _quote, carried) == {"m1.w2": "y"}
+    first = dict(tab, rows=[on_z, spatial("m1.w3", "Z", ["B"])], applied=applied)
+    assert pass_state.derived_stages(first, _quote, _quote, carried) == {"m1.w3": '(z) AND ("t" IN ("a"))'}
+    twice = dict(tab, rows=[spatial("m1.w2", "Z", ["B"]), spatial("m1.w3", "Z", ["Y"])], applied=applied)
+    assert pass_state.derived_stages(twice, _quote, _quote, carried) == {"m1.w2": "z"}
+    kept = dict(tab, rows=[spatial("m1.w2", "Z", ["B"], filter_source=False), spatial("m1.w3", "Z", ["Y"])],
+                applied=applied)
+    assert pass_state.derived_stages(kept, _quote, _quote, carried) == {"m1.w2": "z", "m1.w3": "z"}
+
+
+def test_an_empty_spatial_choice_does_not_hide_the_exact_stage_of_a_later_filter():
+    """An empty earlier choice runs no step, so the later list can still propose the source before its filter."""
+    from core.modules import model
+    empty = dict(id="m1.w1", kind="spatial", layer_id="Y", on=True, key="id", chosen=[],
+                 targets=[dict(layer_id="Z")])
+    later = dict(id="m1.w2", kind="spatial", layer_id="Z", on=True, key="id", chosen=[3],
+                 targets=[dict(layer_id="B")])
+    tab = dict(model.make_module([], "Zones"), rows=[empty, later],
+               applied={"Z": {"print": "p", "conditions": [], "base": '"id" IN (3, 4)'}})
+
+    assert pass_state.derived_stages(tab, _quote, _quote, {"Z"}) == {"m1.w2": '"id" IN (3, 4)'}
+
+
+@pytest.mark.parametrize("text", [r"a\b", "a\nb", "a\tb", "L'Isle"])
+def test_derived_field_conditions_keep_the_subset_dialect_of_their_layer(text):
+    """The stage must read the same value as the pass, including SQL backslashes, newlines and apostrophes."""
+    import sqlite3
+    from core.modules import kinds, model
+    from filtermate_core.filter.pk_formatter import qgis_string_literal, sql_string_literal
+
+    values = dict(kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="Z", layer_name="Z", field="name",
+                                                title=""), values=[text, "other"]), chosen=[text])
+    spatial = dict(id="m1.w2", kind="spatial", layer_id="Z", on=True, key="id", chosen=[3],
+                   targets=[dict(layer_id="B")])
+    tab = dict(model.make_module([], "Zones"), rows=[values, spatial],
+               applied={"Z": {"print": "p", "conditions": [], "base": ""}})
+    shown = pass_state.derived_stages(tab, _quote, qgis_string_literal, {"Z"},
+                                     quote_value_for_layer=lambda key: sql_string_literal if key == "Z" else _quote)
+
+    with sqlite3.connect(":memory:") as db:
+        db.execute("CREATE TABLE source (name TEXT)")
+        db.executemany("INSERT INTO source VALUES (?)", [(text,), ("other",)])
+        assert db.execute("SELECT name FROM source WHERE " + shown["m1.w2"]).fetchall() == [(text,)]

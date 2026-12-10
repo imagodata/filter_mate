@@ -193,6 +193,21 @@ def test_done_writes_applied_and_the_stages(passes):
     assert ctrl.tab("m1")._status.text() == "" or "Left" not in ctrl.tab("m1")._status.text()
 
 
+def test_a_row_whose_filter_a_later_one_replaced_says_so_until_the_next_pass(passes):
+    """I3: the pass replaced what the range wrote (« — » of a later spatial filter): its row says why."""
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[0].finish(applied={"L": {"print": "p", "conditions": [], "base": ""}}, replaced={"m1.w2": ["Layer"]})
+    tab = ctrl.tab("m1")
+    assert tab.row_error("m1.w2").text() == "Replaced by a later filter of this panel."
+    assert not tab.row_error("m1.w2").isHidden() and tab.row_error("m1.w1").isHidden()
+    tab.set_module(dict(tab._module, title="Renamed"))  # drawn again: still said
+    assert tab.row_error("m1.w2").text() == "Replaced by a later filter of this panel."
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[1].finish(applied={"L": {"print": "p", "conditions": ["x"], "base": ""}})
+    assert tab.row_error("m1.w2").text() == "" and tab.row_error("m1.w2").isHidden()
+
+
 def test_a_failed_pass_writes_nothing_and_says_why(passes):
     ctrl, state = passes.ctrl, passes.state
     ctrl.run("m1", "filter", confirmed=True)
@@ -213,6 +228,32 @@ def test_a_filter_a_provider_refused_is_said_in_the_words_of_the_panel(passes, m
     tab = ctrl.tab("m1")
     assert tab._status.text() == "Le filtre a été refusé : bat: the data provider refused the filter"
     assert tab._status.property("error")
+
+
+def test_the_errors_of_a_pass_are_said_in_the_words_of_the_panel(passes, monkeypatch):
+    """I5: the errors of the pass were shown in English; a cancel is no error (M4)."""
+    ctrl = passes.ctrl
+    controller = sys.modules[type(ctrl).__module__]
+    words = {"The filter was refused by {}.": "Le filtre a été refusé par {}.", "Canceled.": "Annulé.",
+             "Save or discard the edits of these layers before filtering: {}":
+                 "Enregistrez ou annulez les modifications de ces couches avant de filtrer : {}"}
+    monkeypatch.setattr(controller, "_tr", lambda text: words.get(text, text))
+    tab = ctrl.tab("m1")
+    for number, (more, said, error) in enumerate([
+            (dict(error="The filter was refused by Zones.", reason=("The filter was refused by {}.", "Zones")),
+             "Le filtre a été refusé par Zones.", True),
+            (dict(error="Save or discard the edits of these layers before filtering: A, B",
+                  reason=("Save or discard the edits of these layers before filtering: {}", "A, B")),
+             "Enregistrez ou annulez les modifications de ces couches avant de filtrer : A, B", True),
+            # A cancel is no error: the status line says again what the layers carry (here nothing) at once.
+            (dict(error="Canceled."), "", False),
+            (dict(error="The selection of 'Zones' keeps no feature: nothing was filtered.",
+                  reason=("The selection of '{0}' keeps no feature: nothing was filtered.", "Zones")),
+             "The selection of 'Zones' keeps no feature: nothing was filtered.", True),
+            (dict(error="worker failed"), "worker failed", True)]):
+        ctrl.run("m1", "filter", confirmed=True)
+        passes.made[number].finish(**more)
+        assert tab._status.text() == said and bool(tab._status.property("error")) is error
 
 
 def test_a_layer_built_on_although_changed_is_not_a_warning_but_a_layer_gone_is(passes):
@@ -355,11 +396,18 @@ def test_the_confirmation_counts_the_targets_of_the_active_spatial_rows(passes, 
         name=lambda: row["layer_id"], featureCount=lambda: sizes[row["layer_id"]]))
 
     def row(name, **more):
-        return dict(dict(id="m1." + name, kind="spatial", on=True, chosen=["1"], expression="",
-                         targets=[dict(layer_id=name)]), **more)
+        return dict(dict(id="m1." + name, kind="spatial", on=True, mode="multiple_selection", key="id",
+                         chosen=["1"], expression="", targets=[dict(layer_id=name)]), **more)
     rows = [row("big"), row("small"), row("off", on=False), row("none", chosen=[]),
             dict(id="m1.r", kind="range", on=True, chosen=["1"], targets=[dict(layer_id="big")])]
     assert ctrl._slow_targets(dict(rows=rows)) == ["big"]
+    # Its display expression is no choice: a list with nothing checked filters nothing, so it is not counted.
+    sizes["shown"] = sizes["custom"] = 500000
+    rows = [row("shown", chosen=[], expression='"name"'),
+            row("custom", mode="custom_selection", chosen=[], expression='"name"')]
+    assert ctrl._slow_targets(dict(rows=rows)) == []
+    rows.append(row("custom", mode="custom_selection", chosen=[], expression='"n" > 3'))
+    assert ctrl._slow_targets(dict(rows=rows)) == ["custom"]
 
 
 def test_a_filter_asked_again_after_the_confirmation_menu_starts_the_pass(passes, monkeypatch):
@@ -1915,9 +1963,10 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     menu.deleteLater()
     menu = editor._predicates_menu.menu()
     menu.actions()[1].trigger()
-    assert not editor.is_valid() and editor.description()["settings"]["geometric_predicates"] == []
+    # None checked is Intersect (spec §2): Save is not refused.
+    assert editor.is_valid() and editor.description()["settings"]["geometric_predicates"] == []
     menu.actions()[0].trigger()
-    assert editor.is_valid()
+    assert editor.is_valid() and editor.description()["settings"]["geometric_predicates"] != []
     menu.deleteLater()
     editor.close()
 

@@ -10,7 +10,13 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from . import kinds
+from .cross import fingerprint
 from .widget_types import MAX_TITLE as MAX_ROW_TITLE
+
+if __package__ == "modules":  # standalone evaluation imports core/ as its root
+    from agent.widgets import conjuncts
+else:
+    from ..agent.widgets import conjuncts
 
 VERSION = 1
 MAX_MODULES, MAX_ROWS, MAX_TITLE = 8, 12, 24
@@ -114,13 +120,27 @@ def _row(value, module_id):
     return _copy(cleaned)
 
 
+def left_prints(left) -> Optional[List[str]]:
+    """What a spatial pass left on a layer (``left`` of ``applied``): the fingerprints of its conditions, in order.
+
+    The text itself was kept before 10/12/2026 (a list of thousands of ids, rewritten at every save and parsed
+    twice a second): it is read the same, cut at its ANDs. None when there is nothing to read.
+    """
+    if isinstance(left, str):
+        return [fingerprint(part) for part in conjuncts(left)] or None
+    if isinstance(left, list) and left and all(isinstance(part, str) and re.fullmatch(r"[0-9a-f]{16}", part)
+                                               for part in left):
+        return list(left)
+    return None
+
+
 def _applied(value):
     if not isinstance(value, dict):
         return {}
     return {layer_id: {"print": stamp["print"], "conditions": list(stamp["conditions"])}
             | ({"spatial": True} if stamp.get("spatial") is True else {})
             | ({"base": stamp["base"]} if isinstance(stamp.get("base"), str) else {})
-            | ({"left": stamp["left"]} if isinstance(stamp.get("left"), str) else {})
+            | ({"left": left_prints(stamp.get("left"))} if left_prints(stamp.get("left")) else {})
             for layer_id, stamp in value.items()
             if isinstance(layer_id, str) and layer_id and isinstance(stamp, dict)
             and isinstance(stamp.get("print"), str) and isinstance(stamp.get("conditions"), list)

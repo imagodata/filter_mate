@@ -60,7 +60,7 @@ def _setting(**change):
 @pytest.mark.parametrize("stored", [
     _stored(mode="all"),
     _setting(geometric_predicates=["Near"]),
-    _setting(geometric_predicates=[]),
+    _setting(geometric_predicates="Intersect"),
     _setting(source_layer_combine_operator="XOR"),
     _setting(other_layers_combine_operator="NAND"),
     _setting(buffer_type="Pointy"),
@@ -84,6 +84,13 @@ def test_the_edges_are_accepted_and_make_raises():
     assert PREDICATE_LABELS[0] and set(COMBINE_OPERATORS) and set(BUFFER_TYPES)
     with pytest.raises(WidgetError):
         make_spatial(BASE, targets=[])
+
+
+def test_no_predicate_checked_is_intersect():
+    """Spec §2: « aucun prédicat coché = Intersect ». The editor saves none checked, the row keeps Intersect."""
+    assert clean_spatial(_setting(geometric_predicates=[]), BASE)["settings"]["geometric_predicates"] == ["Intersect"]
+    row = make_spatial(BASE, targets=TARGETS, settings=dict(geometric_predicates=[]))
+    assert row["settings"]["geometric_predicates"] == ["Intersect"]
 
 
 def test_chosen_keys_are_bounded_and_unique():
@@ -161,6 +168,22 @@ def test_filtering_settings_deduce_has_keys():
     assert expression["has_buffer_type"] is True
     assert _filtering(settings=dict(other_layers_combine_operator="OR"))["has_combine_operator"] is True
     assert _filtering(settings=dict(source_layer_combine_operator="AND"))["has_combine_operator"] is True
+
+
+def test_a_side_with_replace_beside_an_operator_is_read_as_and_by_the_engine():
+    """« — » on one side, an operator on the other: FILTERING's engine reads « — » as AND then, the pass clears
+    the layers of that side (``replacing``); the settings say AND there rather than leave it to the engine (I1)."""
+    mixed = _filtering(settings=dict(source_layer_combine_operator="", other_layers_combine_operator="OR"))
+    assert mixed["has_combine_operator"] is True
+    assert (mixed["source_layer_combine_operator"], mixed["other_layers_combine_operator"]) == ("AND", "OR")
+    other = _filtering(settings=dict(source_layer_combine_operator="AND NOT", other_layers_combine_operator=""))
+    assert (other["source_layer_combine_operator"], other["other_layers_combine_operator"]) == ("AND NOT", "AND")
+    plain = _filtering()
+    assert plain["has_combine_operator"] is False
+    assert (plain["source_layer_combine_operator"], plain["other_layers_combine_operator"]) == ("", "")
+    row = make_spatial(BASE, targets=TARGETS, settings=dict(other_layers_combine_operator="OR"))
+    assert spatial.replacing(row) == (True, False)
+    assert spatial.replacing(make_spatial(BASE, targets=TARGETS)) == (True, True)
 
 
 def test_filtering_settings_list_only_the_targets_given_and_their_centroids():

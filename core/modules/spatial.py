@@ -86,9 +86,10 @@ def _clean_settings(stored):
         return None
     own = dict(DEFAULT_SETTINGS, **{key: value for key, value in stored.items() if key in SETTING_KEYS})
     predicates = own["geometric_predicates"]
-    if not isinstance(predicates, (list, tuple)) or not predicates or any(
+    if not isinstance(predicates, (list, tuple)) or any(
             not isinstance(p, str) or p not in PREDICATE_LABELS for p in predicates):
         return None
+    predicates = predicates or ["Intersect"]  # none checked is Intersect (spec §2), as FILTERING reads it
     for key in ("source_layer_combine_operator", "other_layers_combine_operator"):
         if not isinstance(own[key], str) or own[key] not in ("",) + COMBINE_OPERATORS:
             return None
@@ -207,6 +208,16 @@ def make_converted_cross(entry, **args):
     return convert_cross(make_cross(entry, **args), entry)  # make_cross refuses what convert_cross would drop
 
 
+def replacing(row):
+    """Which filters a spatial row replaces at its step: ``(the source's, the targets')``.
+
+    The combination « — » (no operator) replaces the filter a layer had before the step; an operator combines the
+    new filter with it.
+    """
+    own = row.get("settings") or {}
+    return not own.get("source_layer_combine_operator"), not own.get("other_layers_combine_operator")
+
+
 def filtering_settings(row, target_ids):
     """The settings of a spatial row in the form FILTERING keeps them, which native_filter_parameters reads.
 
@@ -217,10 +228,15 @@ def filtering_settings(row, target_ids):
     Returns:
         The stored settings, ``layers_to_filter``, ``centroid_layers`` and the ``has_*`` flags FILTERING deduces
         from the widgets: a buffer is on when its value is not 0 or it is an expression; no predicate checked
-        is Intersect.
+        is Intersect. With « — » on one side and an operator on the other, the « — » side is AND: FILTERING's
+        engine reads it so once the other side has an operator, and the pass clears the layers of that side
+        before the step (``replacing``, panel_pass.PanelPass._filter), so that AND keeps the new filter alone.
     """
     own = dict(DEFAULT_SETTINGS, **{key: value for key, value in (row.get("settings") or {}).items()
                                     if key in SETTING_KEYS})
+    if len(set(replacing(row))) == 2:
+        for key in ("source_layer_combine_operator", "other_layers_combine_operator"):
+            own[key] = own[key] or "AND"
     ids = list(target_ids)
     centroids = [target["layer_id"] for target in row.get("targets", ()) if target.get("centroid")]
     centroid_layers = [layer_id for layer_id in ids if layer_id in centroids]

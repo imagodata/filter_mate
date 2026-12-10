@@ -2,6 +2,7 @@
 import importlib
 import re
 import types
+from unittest.mock import Mock
 
 import pytest
 
@@ -340,7 +341,7 @@ def test_the_choice_is_emitted_as_the_row_with_the_keys_chosen(world):
 
 def test_the_summary_names_targets_predicates_operator_and_buffer(world):
     settings = dict(make_row()["settings"], geometric_predicates=["Are within", "Intersect"],
-                    other_layers_combine_operator="AND", buffer_value=50.0)
+                    other_layers_combine_operator="AND", source_layer_combine_operator="AND", buffer_value=50.0)
     control = world.build(make_row(settings=settings))
     text = control.summary.full_text()
     assert text == "Roads, Plots · Intersect, Are within · AND · buffer 50 m"
@@ -350,6 +351,21 @@ def test_the_summary_names_targets_predicates_operator_and_buffer(world):
     assert plain.summary.full_text() == "Roads, Plots · Intersect · source kept"
     assert world.build(make_row(settings=dict(settings, buffer_value=0.0, buffer_value_expression="1 + 1"))
                        ).summary.full_text().endswith("buffer by expression")
+
+
+def test_the_summary_names_each_side_when_one_replaces_and_the_other_combines(world):
+    """« — » beside an operator: « AND » alone read as combining both sides (I1)."""
+    def summary(source, others, **more):
+        settings = dict(make_row()["settings"], source_layer_combine_operator=source,
+                        other_layers_combine_operator=others)
+        return world.build(make_row(settings=settings, **more)).summary.full_text()
+    assert summary("", "AND") == "Roads, Plots · Intersect · other layers: AND, source: replace"
+    assert summary("OR", "") == "Roads, Plots · Intersect · other layers: replace, source: OR"
+    assert summary("", "") == "Roads, Plots · Intersect"
+    assert summary("AND", "OR") == "Roads, Plots · Intersect · OR / AND"
+    # The source kept: its operator does nothing, the summary says how the other layers combine only.
+    assert summary("", "AND", filter_source=False) == "Roads, Plots · Intersect · AND · source kept"
+    assert summary("OR", "", filter_source=False) == "Roads, Plots · Intersect · source kept"
 
 
 def test_the_summary_is_one_line_cut_to_the_room_it_has(world):
@@ -519,6 +535,16 @@ def test_a_web_service_source_cannot_filter_and_says_why(world):
     assert control.error.objectName() == "label_spatial_error"
 
 
+def test_an_expression_read_as_a_display_says_the_filter_is_skipped(world):
+    """M1: starts_with(...) filters, yet the rule EXPLORING shares reads it as a display: no step, said on the row."""
+    control = world.build(make_row("custom_selection", expression='starts_with("name", \'A\')'))
+    assert control.is_valid() and not control.error.isHidden()
+    assert control.error.text().startswith("Not read as a selection: the filter is skipped.")
+    for expression in ('"id" < 4', ""):  # a selection; nothing typed yet (an empty choice is no step, as said)
+        control.set_widget(make_row("custom_selection", expression=expression))
+        assert control.error.isHidden() and control.error.text() == ""
+
+
 def test_the_list_is_as_high_as_its_rows_from_three_to_eight(world):
     control = world.build(make_row(chosen=[]))
     listing = control.control.list_widgets["Z"]
@@ -597,6 +623,125 @@ def test_a_pass_hands_each_spatial_filter_the_source_before_its_step(world, requ
     assert ctrl._stages["m1"] == {"m1.w3": '"id" < 10'}
     ctrl._set_stages("m1", None)  # what its sources held is no longer what they hold
     assert control.control.layer is world.layers["L"] and "m1" not in ctrl._stages
+
+
+def test_a_spatial_filter_replaced_on_a_target_names_it_on_its_row(world, request):
+    """I3: a later spatial filter of the pass replaced its filter of Roads (« — »)."""
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
+    world.layers["L"] = FakeLayer("Zones", "L")
+    state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
+    ctrl.reload()
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    panel.made[0].finish(applied={"L": {"print": "p", "conditions": [], "base": ""}}, replaced={"m1.w3": ["Roads"]})
+    assert ctrl.tab("m1").row_error("m1.w3").text() == "Replaced on Roads by a later filter of this panel."
+
+
+def _filtered_panel(world, request, monkeypatch):
+    """A panel whose spatial filter left its source on the key chosen, from a source that had "id" < 10 before."""
+    panel = request.getfixturevalue("passes")
+    world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3)')
+    monkeypatch.setattr(panel.project, "mapLayer", lambda key: world.layers.get(key))
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")  # the layers found as the pass finds them
+    monkeypatch.setattr(panel_pass, "layer_of", lambda row, project=None: world.layers.get(row.get("layer_id")))
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    module = panel.state.data[0]
+    module["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
+    module["applied"] = {"L": {"print": runner.fingerprint('"id" IN (3)'), "conditions": [], "spatial": True,
+                               "base": '"id" < 10'}}
+    return panel, runner
+
+
+def test_a_project_opened_again_proposes_the_source_before_the_step_of_its_filter(world, request, monkeypatch):
+    """No stage is known after a reopen: it is worked out from what the panel holds, so the choice can be made
+    again (spec §3, anti-goal 5). Before, the list showed the one key chosen."""
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    panel.project.readProject.emit()  # the project read again: nothing of this session explains the source
+    control = panel.ctrl.tab("m1").control("m1.w3")
+    assert control.control.shown_keys() == list(range(1, 10)) and control.widget["chosen"] == [3]
+    world.layers["L"].setSubsetString('"id" IN (3, 4)')  # changed since: the layer is read as it is
+    panel.ctrl.reload()
+    control = panel.ctrl.tab("m1").control("m1.w3")
+    assert control.control.shown_keys() == [3, 4]
+
+
+def test_a_cascade_opened_again_keeps_the_choice_of_its_later_filter(world, request, monkeypatch):
+    """B1: [Spatial Y→L, Spatial L→…] with « — »: the first step replaced what L had before the panel, so the base of
+    L is not what the second filter's source held. No stage is handed: the list reads L as it is, the keys chosen
+    stay and nothing is saved. The first filter still gets its stage."""
+    panel, runner = _filtered_panel(world, request, monkeypatch)
+    world.layers["Y"] = FakeLayer("Ys", "Y", subset='"id" IN (2)')
+    world.layers["L"].setSubsetString('"id" IN (3, 11)')
+    module = panel.state.data[0]
+    later = module["rows"].pop()
+    module["rows"] += [make_row(id="m1.w4", layer_id="Y", layer_name="Ys", chosen=[2], targets=targets("L")),
+                       dict(later, chosen=[3, 11])]
+    module["applied"] = {
+        "Y": {"print": runner.fingerprint('"id" IN (2)'), "conditions": [], "spatial": True, "base": '"id" < 5'},
+        "L": {"print": runner.fingerprint('"id" IN (3, 11)'), "conditions": [], "spatial": True, "base": '"id" < 10'}}
+    writes = panel.state.writes
+    panel.project.readProject.emit()
+    tab = panel.ctrl.tab("m1")
+    assert tab.control("m1.w3").widget["chosen"] == [3, 11] and tab.control("m1.w3").control.shown_keys() == [3, 11]
+    assert panel.ctrl._stages.get("m1") == {"m1.w4": '"id" < 5'}  # the first step: exact
+    assert tab.control("m1.w4").control.shown_keys() == [1, 2, 3, 4]
+    assert panel.state.writes == writes and panel.state.data[0]["rows"][-1]["chosen"] == [3, 11]
+
+
+def test_an_empty_earlier_choice_keeps_the_later_list_open_after_reopen(world, request, monkeypatch):
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    world.layers["Y"] = FakeLayer("Ys", "Y")
+    module = panel.state.data[0]
+    module["rows"].insert(-1, make_row(id="m1.w4", layer_id="Y", layer_name="Ys", chosen=[], targets=targets("L")))
+    writes = panel.state.writes
+
+    panel.project.readProject.emit()
+
+    assert panel.ctrl.tab("m1").control("m1.w3").control.shown_keys() == list(range(1, 10))
+    assert panel.ctrl.tab("m1").control("m1.w3").widget["chosen"] == [3]
+    assert panel.state.writes == writes
+
+
+def test_the_source_of_a_stage_is_found_as_the_pass_finds_it(world, request, monkeypatch):
+    """B1: a row whose layer id changed (found again by its name, as the pass does) gets the stage of its layer."""
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    monkeypatch.setattr(panel_pass, "layer_of", lambda row, project=None: world.layers.get(
+        "L" if row.get("layer_id") == "L-before" else row.get("layer_id")))
+    panel.state.data[0]["rows"][-1]["layer_id"] = "L-before"
+    panel.project.readProject.emit()
+    assert panel.ctrl._stages.get("m1") == {"m1.w3": '"id" < 10'}
+
+
+def test_derived_stages_use_the_value_quoter_of_the_resolved_layer(world, request, monkeypatch):
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    panel.state.data[0]["rows"] = [dict(id="m1.w5", kind="values", layer_id="L", field="id", on=True,
+                                      values=[3, 4], chosen=[3]), panel.state.data[0]["rows"][-1]]
+    agent_widgets = importlib.import_module(PKG + ".adapters.agent.agent_widgets")
+    monkeypatch.setattr(agent_widgets, "quote_field", lambda name: '"' + name + '"')
+    monkeypatch.setattr(agent_widgets, "quote_value", repr)
+    quote = Mock(return_value="3")
+    resolver = Mock(return_value=quote)
+    monkeypatch.setattr(agent_widgets, "value_quoter", resolver)
+
+    assert panel.ctrl._derived_stages("m1") == {"m1.w3": '("id" < 10) AND ("id" IN (3))'}
+    resolver.assert_called_once_with(world.layers["L"])
+    quote.assert_called_once_with(3)
+
+
+def test_a_redo_hands_back_the_stages_and_notes_of_its_pass(world, request, monkeypatch):
+    panel, runner = _filtered_panel(world, request, monkeypatch)
+    panel.ctrl.reload()
+    redone = runner.RunReport(applied=panel.state.data[0]["applied"], stages={"m1.w3": '"id" < 5'},
+                              replaced={"m1.w3": ["Roads"]})
+    monkeypatch.setattr(runner, "redo", lambda module_id, project=None: redone)
+    panel.ctrl.run("m1", "redo")
+    tab = panel.ctrl.tab("m1")
+    assert tab.control("m1.w3").control.shown_keys() == [1, 2, 3, 4]
+    assert tab.row_error("m1.w3").text() == "Replaced on Roads by a later filter of this panel."
+    redone.stages, redone.replaced = None, {}  # its pass is gone: worked out
+    panel.ctrl.run("m1", "redo")
+    assert tab.control("m1.w3").control.shown_keys() == list(range(1, 10)) and tab.row_error("m1.w3").isHidden()
 
 
 class NullFeature(FakeFeature):
@@ -718,6 +863,16 @@ def test_a_widget_the_picker_makes_later_is_watched_too(world):
     key(late)
     control.control.pick(3)
     assert sent[-1]["chosen"] == [3]
+
+
+def test_a_combo_of_the_picker_polished_again_is_listened_to_once(world):
+    """ChildPolished comes at every polish of a child: its ``activated`` was connected once more each time."""
+    control = world.build(make_row("single_selection", chosen=[4]))
+    combo = control.control.combo
+    heard = combo.receivers(combo.activated)
+    for _ in range(3):
+        control.eventFilter(control.control, QtCore.QChildEvent(QtCore.QEvent.Type.ChildPolished, combo))
+    assert combo.receivers(combo.activated) == heard == 1
 
 
 def test_a_row_edited_to_another_layer_does_not_get_the_stage_of_the_first(world):

@@ -11,6 +11,13 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 logger = logging.getLogger("FilterMate.NativeFilter")
 
+# Why FilterMateApp.run_native_filter launched no task (its ``native_filter_refusal``); the choice that keeps nothing
+# once the edits are saved is choice.REFUSED_KEEPS_NOTHING.
+NOT_LAUNCHED_CLOSING = "closing"  # the plugin unloads, or every layer of the project is being removed
+NOT_LAUNCHED_BUSY = "busy"  # an operation of the API or a server filter runs
+NOT_LAUNCHED_GONE = "gone"  # the source is no longer in the project
+NOT_LAUNCHED_EDITS = "edits"  # the dialog of the layers in edit mode was canceled: the user's own choice
+
 # A selection expression holds one of these; an expression without any is a display expression (a field).
 _COMPARISON_OPERATORS = ('=', '>', '<', '!=', '<>', ' IN ', ' LIKE ', ' ILIKE ', ' IS NULL', ' IS NOT NULL',
                          ' BETWEEN ', ' NOT ', '~')

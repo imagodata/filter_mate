@@ -12051,6 +12051,66 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Κανένα από τα επίπεδα στόχου δεν υπάρχει πλέον στο έργο.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>αντικατάσταση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>άλλα επίπεδα: {others}, προέλευση: {source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>Αντικαταστάθηκε στο {names} από μεταγενέστερο φίλτρο αυτού του πίνακα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>Αντικαταστάθηκε από μεταγενέστερο φίλτρο αυτού του πίνακα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>Δεν διαβάζεται ως επιλογή: το φίλτρο παραλείπεται. Γράψτε μια σύγκριση, όπως starts_with(&quot;name&quot;, 'A') = true.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>Ακυρώθηκε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>Τα επίπεδα του έργου άλλαξαν κατά το φιλτράρισμα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>Αποθηκεύστε ή απορρίψτε τις αλλαγές αυτών των επιπέδων πριν από το φιλτράρισμα: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>Το FilterMate δεν έχει διαβάσει ακόμη το επίπεδο {}: φιλτράρετε ξανά σε λίγο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>Το επίπεδο {} απέρριψε το φίλτρο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>Το FilterMate είναι απασχολημένο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>Αποθηκεύστε ή απορρίψτε τις αλλαγές του επιπέδου πριν αφαιρέσετε αυτό το φίλτρο.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Αριθμητικό εύρος</translation>

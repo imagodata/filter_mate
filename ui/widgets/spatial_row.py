@@ -16,7 +16,7 @@ from ...adapters.modules.rows import WEB_SERVICE_SOURCE
 from ...adapters.modules.store import layer_of
 from ...adapters.native_filter.choice import key_expression
 from ...core.modules.cross import MAX_CHOSEN
-from ...core.modules.spatial import CUSTOM, SINGLE
+from ...core.modules.spatial import CUSTOM, SINGLE, is_display_expression
 from .custom_widgets import (
     QgsCheckableComboBoxFeaturesListPickerWidget, apply_feature_picker_fetch_limit, clear_feature_picker_feature,
 )
@@ -34,6 +34,7 @@ LIST_ROWS = (3, 8)  # the fewest and the most features the list of a spatial wid
 APPLY_DELAY_MS = 400  # the pause after the last key of a typed expression
 SEPARATOR = " · "
 LOCK = "\U0001F512 "
+WATCHED = "_fm_spatial_watched"  # the property of a widget of the picker whose signals the row listens to
 
 
 def _tr(text):
@@ -60,9 +61,7 @@ def summary_text(row):
     parts = [", ".join(name for name in names if name)]
     predicates = sorted(set(settings.get("geometric_predicates") or ["Intersect"]), key=_catalog_rank)
     parts.append(", ".join(QCoreApplication.translate("ComboboxPopulationManager", name) for name in predicates))
-    operators = list(dict.fromkeys(name for name in (settings.get("other_layers_combine_operator"),
-                                                     settings.get("source_layer_combine_operator")) if name))
-    parts.append(" / ".join(QCoreApplication.translate("FilterMateDockWidgetBase", name) for name in operators))
+    parts.append(_operators(row, settings))
     if settings.get("buffer_value_expression"):
         parts.append(_tr("buffer by expression"))
     elif settings.get("buffer_value"):
@@ -70,6 +69,21 @@ def summary_text(row):
     if not row.get("filter_source", True):
         parts.append(_tr("source kept"))
     return SEPARATOR.join(part for part in parts if part)
+
+
+def _operators(row, settings):
+    """How the filter combines with the filters the layers had: nothing when it replaces them all (« — »).
+
+    The operator of the source says nothing when the source is kept. With « — » on one side and an operator on the
+    other, each side is named: « AND » alone read as combining both.
+    """
+    def word(name):
+        return QCoreApplication.translate("FilterMateDockWidgetBase", name) if name else _tr("replace")
+    others = settings.get("other_layers_combine_operator") or ""
+    source = (settings.get("source_layer_combine_operator") or "") if row.get("filter_source", True) else others
+    if bool(others) == bool(source):
+        return " / ".join(word(name) for name in dict.fromkeys((others, source)) if name)
+    return _tr("other layers: {others}, source: {source}").format(others=word(others), source=word(source))
 
 
 def _scalar(value):
@@ -426,7 +440,10 @@ class SpatialRow(QWidget):
         Widgets the picker makes later are watched as they come (``ChildPolished``).
         """
         for each in [widget, *widget.findChildren(QWidget)]:
-            each.installEventFilter(self)
+            each.installEventFilter(self)  # once, however often: Qt keeps one filter per object
+            if each.property(WATCHED):
+                continue  # polished again (ChildPolished comes at every polish): its signals are connected already
+            each.setProperty(WATCHED, True)
             if isinstance(each, QComboBox):
                 each.activated.connect(self._acted)
                 self._watch_view(each.view())
@@ -483,4 +500,9 @@ class SpatialRow(QWidget):
             return False, _tr("Its key field is no longer in the layer: edit the widget to choose another.")
         if not any(layer_of(target, self._project) is not None for target in self.widget.get("targets", ())):
             return False, _tr("None of its target layers is in the project any more.")
+        expression = (self.widget.get("expression") or "").strip()
+        if self.widget.get("mode") == CUSTOM and expression and is_display_expression(expression):
+            # The rule EXPLORING shares (spatial.chooses) reads it as a display: no step, which was said nowhere.
+            return True, _tr("Not read as a selection: the filter is skipped. Write a comparison, such as "
+                             "starts_with(\"name\", 'A') = true.")
         return True, ""
