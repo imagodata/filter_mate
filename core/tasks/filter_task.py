@@ -1346,7 +1346,10 @@ class FilterEngineTask(QgsTask):
             logger.error(f"{'=' * 60}")
             return False
         finally:
-            self._discard_skipped_history()  # whatever happened: finished() deletes the rows of canceled tasks only
+            try:
+                self._discard_skipped_history()  # whatever happened: finished() deletes the rows of canceled tasks only
+            except Exception as e:  # catch-all safety net: the worker's connections are released all the same
+                logger.warning(f"FilterEngineTask.run(): the history rows of the panel were not deleted: {e}")
             # In the worker thread that opened them (2026-10-17: cancel() did it on the main thread)
             self._release_worker_resources()
 

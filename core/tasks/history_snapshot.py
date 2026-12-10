@@ -19,6 +19,7 @@ newer task, refused, does not write them back from its snapshot (taken before th
 import logging
 import os
 import sqlite3
+import threading
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,9 @@ _DISCARDED_ROW_IDS: Set[str] = set()
 _DISCARD_TIMEOUT = 0.2
 _MAX_PENDING_DISCARDS = 50
 _PENDING_DISCARDS: List[Tuple[str, str, List[str], Optional[List[str]]]] = []
+# 2026-12-10: the task of a panel deletes its rows from its worker thread (FilterEngineTask._discard_skipped_history)
+# while finished() retries on the main thread: the list changes under this lock only.
+_PENDING_LOCK = threading.Lock()
 
 
 def take_history_snapshot(db_path: Optional[str], project_uuid: Optional[str],
@@ -108,10 +112,16 @@ def discard_history_rows(db_path: Optional[str], project_uuid: Optional[str], ro
         return 0
     removed = _delete_rows(db_path, project_uuid, row_ids, layer_list)
     if removed is None:  # locked or unreadable: later
-        _PENDING_DISCARDS.append((db_path, project_uuid, row_ids, layer_list))
-        del _PENDING_DISCARDS[:-_MAX_PENDING_DISCARDS]
+        _keep_pending((db_path, project_uuid, row_ids, layer_list))
         return 0
     return removed
+
+
+def _keep_pending(entry: Tuple[str, str, List[str], Optional[List[str]]]) -> None:
+    """Keep rows to delete at the next finished(), the newest ``_MAX_PENDING_DISCARDS`` only."""
+    with _PENDING_LOCK:
+        _PENDING_DISCARDS.append(entry)
+        del _PENDING_DISCARDS[:-_MAX_PENDING_DISCARDS]
 
 
 def _delete_rows(db_path: str, project_uuid: str, row_ids: List[str],
@@ -142,15 +152,16 @@ def retry_pending_discards() -> int:
     """Delete again the rows a locked file kept (call it from finished()); the number deleted."""
     if not _PENDING_DISCARDS:
         return 0
-    pending = _PENDING_DISCARDS[:]
-    del _PENDING_DISCARDS[:]
+    with _PENDING_LOCK:  # taken whole: an entry a worker adds meanwhile waits for the next finished()
+        pending = _PENDING_DISCARDS[:]
+        del _PENDING_DISCARDS[:]
     removed = 0
     for db_path, project_uuid, row_ids, layer_list in pending:
         if not os.path.isfile(db_path):
             continue
         done = _delete_rows(db_path, project_uuid, row_ids, layer_list)
         if done is None:
-            _PENDING_DISCARDS.append((db_path, project_uuid, row_ids, layer_list))
+            _keep_pending((db_path, project_uuid, row_ids, layer_list))
         else:
             removed += done
     return removed
