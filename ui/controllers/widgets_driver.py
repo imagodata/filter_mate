@@ -240,7 +240,7 @@ class WidgetsDriver(QObject):
                 try:
                     before = self._rows(host)
                     after = reflected(before, layer_id, agent_widgets.filter_of(layer),
-                                      agent_widgets.quote_field, agent_widgets.quote_value)
+                                      agent_widgets.quote_field, agent_widgets.value_quoter(layer))
                     if before != after:
                         host.save_widgets(after)
                         self.refresh(host_id)

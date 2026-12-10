@@ -255,7 +255,7 @@ sans aucun type.
 | W9 | P2 | lu | Une liste spatiale cassée (source ou toutes ses cibles absentes) bloque tout le panneau : sa case est désactivée, donc on ne peut pas la décocher, et `ModulesController.run` sort sans rien dire. | Laisser décocher ; dire quelle ligne bloque |
 | W10 | P2 | lu | Champ supprimé, renommé ou retypé : rien n'est vérifié avant d'écrire. PostGIS et OGR refusent et tout le panneau échoue avec « The filter was refused by <couche> », sans nommer le widget ; une couche mémoire accepte et se vide sans message. | Vérifier les champs dans `_prepared` |
 | W11 | P2, corrigé le 10/12 | prouvé au banc | L'enregistrement de l'éditeur jetait les catégories et extrêmes qu'il venait de relire. | Le domaine connu est étendu par la relecture des entités visibles, sans perdre les choix ni libérer un critère si la couche est déjà filtrée. Les bornes libres suivent les nouveaux extrêmes ; une sélection partielle ne coche pas les nouvelles catégories. |
-| W12 | P2 | sondé | `QgsExpression.quotedValue` double `\` et écrit un saut de ligne `\n` ; PostGIS, GeoPackage et Shapefile les lisent à la lettre : une valeur qui en contient ne correspond jamais (`agent_widgets.py:48-49`). L'apostrophe est correcte. | Quotage SQL pour les fournisseurs SQL |
+| W12 | P2, corrigé le 10/12 | prouvé au banc | Les littéraux QGIS des widgets ajoutaient des échappements lus à la lettre dans les subsets SQL. | Le tableau de bord et les étapes de panneau utilisent le dialecte du fournisseur, selon la politique existante des backends. Le formateur SQL existant conserve antislashs, sauts de ligne et tabulations ; les subsets QGIS et les requêtes d'entités gardent leur quotage QGIS. |
 | W13 | P2/P3, corrigé le 10/12 | prouvé au banc | Chaque case cochée ou borne déplacée (sans Filtrer) relançait toutes les statistiques et tous les graphiques visibles, sans cache, jusqu’à 500 000 entités lues sur le fil de l’interface. | Lectures des petits résultats partagées par couche, filtre, champ et agrégat/mode ; invalidation aux changements de données et de projet. Champs joints et virtuels relus, car leur contexte peut changer sans signal de la couche. |
 | W14 | P3 | lu | Faux « Changes to apply » : `ModuleTab.widgets()` réécrit `layer_id` après une résolution par nom, et `settings()` l'inclut. | Exclure `layer_id` résolu |
 | W15 | P3 | lu | Un message d'erreur reste collé : « Left as they are: … » est posé en erreur et `refresh_status` n'écrase jamais une erreur. | L'effacer au changement d'état |
@@ -283,6 +283,17 @@ et le critère choisi. Aucun filtre de couche n'est réécrit pendant ces enregi
 **635 tests ciblés** passent, dont **21 cas de rafraîchissement** ; **12 échouaient** avant la correction.
 Le domaine de valeurs conserve la limite de 50 : un dépassement refuse l'enregistrement avant toute écriture,
 sans tronquer les choix. Le rafraîchissement a lieu à l'enregistrement de l'éditeur ; il lit les entités visibles.
+
+**W12, vérification du 10 décembre.** `check_widget_provider_literals.py` passe **38/38** sous QGIS **3.44.16 LTR**
+et **4.5.0/Qt6** : couches mémoire, GeoPackage, Shapefile et PostGIS réel dans une base éphémère isolée.
+Le même banc sur le code précédent passe **22/38**. Les huit valeurs comprennent apostrophe, antislash,
+saut de ligne, texte `\\n`, tabulation, combinaison antislash/apostrophe, accent et texte ressemblant à du SQL.
+Chaque cas vérifie le tableau de bord via la vraie API, la conservation de son choix, le retrait du widget,
+une passe de panneau, son état appliqué, Unfilter et une `QgsFeatureRequest` toujours en dialecte QGIS.
+Une passe unique mélange aussi mémoire et GeoPackage. Le banc utilise des passes de champs, sans lancer
+le moteur spatial ni charger le dock complet. **716 tests ciblés** passent après intégration de H7 (#842),
+dont les dialectes du formateur, la compilation par couche et la réflexion du driver ; **21 écarts** étaient
+reproduits avant correction. Les filtres testés sont nouvellement écrits à partir des valeurs des widgets.
 
 **W13, vérification du 10 décembre.** `check_widget_summary_cache.py` passe **14/14** sous QGIS **3.44.16 LTR**
 et **4.5.0/Qt6** : deux hôtes partagent une lecture, vingt rafraîchissements ne relisent pas les données inchangées ;
