@@ -26,7 +26,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import replace
-from typing import Dict, FrozenSet, List, Optional
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
@@ -37,9 +37,10 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeader
 from ...core.domain.compare_states import pin_before
 from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, TimelineItem,
                                              PANEL_KEY_PREFIX, back_first, can_go_back, changed_layers,
-                                             effects_before, gone_back_over, states_before, UndoFocus, agent_item,
-                                             agent_turns_next, counts, cross_items, label_of, link, linked_pairs,
-                                             map_before, mark, timeline, vector_items, walkable, went_back)
+                                             effects_before, gone_back_over, holding, last_of_panel, states_before,
+                                             step_key, UndoFocus, agent_item, agent_turns_next, counts, cross_items,
+                                             label_of, link, linked_pairs, map_before, mark, timeline, vector_items,
+                                             walkable, went_back)
 from ..styles.mockup_design import plugin_is_dark, tokens
 from .compare_controller import PIN_COLOUR, pin_label
 from .history_tips import button_tip, history_name
@@ -75,25 +76,47 @@ def _short(label: str) -> str:
     return text if len(text) <= LABEL_LENGTH else text[:LABEL_LENGTH - 1].rstrip() + "…"
 
 
-def refusal(items: List[TimelineItem], refs, undo: bool, name_of) -> str:
+def refusal(items: List[TimelineItem], refs, undo: bool, name_of, first: bool = False, elsewhere=(),
+            layers: Optional[FrozenSet[str]] = None) -> str:
     """Why Undo (``undo``) or Redo refuses ``refs``, what its history would take next: one of them changed a layer that
     a go-back of this panel, done after it and still applied, set back (``gone_back_over``, H7); "" when it does not.
-    ``name_of``: the name of a layer from its id."""
-    for ref in refs:
-        back = gone_back_over(items, ref)
+    Then what Undo must take back first (``_undo_first``). ``name_of``: the name of a layer, or of a custom panel,
+    from its id; ``first``: Undo takes a go-back first; ``elsewhere``: what the API recorded (``back_first``);
+    ``layers``: the layers the first of ``refs`` would restore, when only a part of it."""
+    for index, ref in enumerate(refs):
+        part = layers if index == 0 and layers else None
+        back = gone_back_over(items, ref, part)
         if back is None:
             continue
         names = []
-        for layer_id in sorted(changed_layers(ref) & changed_layers(back.ref)):
+        for layer_id in sorted((part or changed_layers(ref)) & changed_layers(back.ref)):
             name = name_of(layer_id) or layer_id
             if name not in names:
                 names.append(name)
-        text = (_tr("Undo refused: {} changed {}, set back since by the go-back to before: {}. Undo the go-back first.")
-                if undo else
-                _tr("Redo refused: {} changed {}, set back since by the go-back to before: {}. Undo the go-back first."))
-        return text.format(_short(label_of(ref)) or "—", ", ".join(names),
+        text = (_tr("Undo refused: {} changed {}, set back since by the go-back to before: {}.") if undo else
+                _tr("Redo refused: {} changed {}, set back since by the go-back to before: {}."))
+        text = text.format(_short(label_of(ref)) or "—", ", ".join(names),
                            _short(getattr(back.ref, "went_back_before", "")) or "—")
+        return text + " " + _undo_first(items, back, first, elsewhere, name_of)
     return ""
+
+
+def _undo_first(items: List[TimelineItem], back: TimelineItem, first: bool, elsewhere, name_of) -> str:
+    """What Undo must take back so that the go-back ``back`` no longer freezes the step refused: the go-back itself
+    when Undo takes it first (``first``); else the newest change that keeps it from being first (``holding``: a step
+    of a custom panel, a filter of the dock...), in the history it is undone from, which gives it its place again;
+    else the last step of the history of the agent, over it (a turn of the agent; the go-back itself when what holds
+    it is what the API recorded, which the dock does not undo)."""
+    if first:
+        return _tr("Undo the go-back first.")
+    holder = holding(items, back, back.key, elsewhere)
+    if holder is None or not any(holder is item for item in items):
+        holder = max((item for item in items if item.kind == KIND_AGENT and item.key == back.key and item.applied),
+                     key=lambda item: item.position)
+    source = (name_of(holder.key) if holder.kind == KIND_COVERAGE or holder.key.startswith(PANEL_KEY_PREFIX)
+              else "")
+    return _tr("Undo first: {} ({}).").format(_short(label_of(holder.ref)) or "—",
+                                              history_name(holder.kind, source))
 
 
 def origin_icon(kind: str, colour: QColor, size: int = 16) -> QIcon:
@@ -137,6 +160,9 @@ class HistoryPanel(QFrame):
         self.setObjectName(PANEL_NAME)
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.items: List[TimelineItem] = []
+        # Why "go back" refuses a step of a custom panel under a go-back (H7), set by the controller: the Undo of the
+        # panel would say it (HistoryController._refusal)
+        self.refusal: Optional[Callable[[Any], str]] = None
         self.pinned_at: Optional[float] = None  # when the pin listed first was taken; None: no pin
         self.pin_automatic = False  # that pin was taken by itself, before a request of the agent
         self._dark: Optional[bool] = None  # the theme of the sheet set
@@ -225,9 +251,9 @@ class HistoryPanel(QFrame):
         goes_back = can_go_back(self.items, item)
         self.back_button.setEnabled(goes_back)
         # H10: a step of a custom panel goes back through the Undo of the panel, one step: say why the others cannot;
-        # H7: nor from under a go-back that set back one of its layers since
-        refused = (refusal(self.items, (item.ref,), True, HistoryController._name) if not goes_back and item is not None
-                   and item.applied and item.key.startswith(PANEL_KEY_PREFIX) else "")
+        # H7: nor its last one from under a go-back that set back one of its layers since
+        refused = (self.refusal(item.ref) if not goes_back and item is not None and item.applied and callable(
+            self.refusal) and item.key.startswith(PANEL_KEY_PREFIX) and last_of_panel(self.items, item) else "")
         self.back_button.setToolTip(self._back_tip if goes_back or item is None or not item.applied else refused or _tr(
             "A panel goes back one step at a time, from its last one: undo its later steps first."))
         # Going back is a step of the history of the agent (its turns are restored the same way): the last one
@@ -384,8 +410,8 @@ class HistoryController(QObject):
         self._integration = integration
         self._compare = compare
         self.panel: Optional[HistoryPanel] = None  # made when first opened
-        # By ``id`` of a go-back undone, what the other histories had undone when it was (``_with_go_back``, H7)
-        self._undone_with: Dict[int, FrozenSet[int]] = {}
+        # By ``step_key`` of a go-back undone, what the other histories had undone when it was (``_with_go_back``, H7)
+        self._undone_with: Dict[Any, FrozenSet[Any]] = {}
         self._connections = []
         self._timer = QTimer(self)  # the buttons set first: their tooltips once their state is final
         self._timer.setSingleShot(True)
@@ -521,7 +547,8 @@ class HistoryController(QObject):
 
     def _elsewhere(self) -> List[TimelineItem]:
         """What the API recorded beside the turns of the agent (an Unfilter of the bubble of the Unfilter button, a
-        filter of a script): not listed (H14), but a change all the same for a go-back (``back_first``)."""
+        filter of a script; what a turn did there too, which ``back_first`` leaves to that turn): not listed (H14), but
+        a change all the same for a go-back (``back_first``)."""
         from ...adapters.agent.turn_checkpoint import HISTORY_KEY
         from ...adapters.public_api.operations import _api_service
         history = _api_service().history
@@ -550,10 +577,11 @@ class HistoryController(QObject):
         (``_with_agent_turns``). A go-back of this panel first, whatever is open (``_with_go_back``). The rule of the
         buttons, of their tooltips, of a click and of Ctrl+Z / Ctrl+Y (``FilterMateDockWidget.undo_walks_agent``,
         ``take_first``)."""
-        return self._with_go_back(self._section_focus())
+        return self._with_go_back(*self._section_focus())
 
-    def _section_focus(self) -> UndoFocus:
-        """What Undo and Redo take in the section open (``focus``), a go-back aside."""
+    def _section_focus(self) -> Tuple[UndoFocus, bool]:
+        """What Undo and Redo take in the section open (``focus``), a go-back aside; and whether a turn of the agent
+        may follow there (``_with_agent_turns``)."""
         dock = self._dock
         modules = getattr(dock, "_fm_modules", None)
         owns = getattr(modules, "owns_actions", None)
@@ -565,15 +593,15 @@ class HistoryController(QObject):
             key = history_key(module_id)
             undo, redo = history.undo_stack(key), history.redo_stack(key)
             title = next((tab["title"] for tab in modules.modules() if tab["id"] == module_id), module_id)
-            return UndoFocus(KIND_VECTOR, undo[-1:], redo[-1:], len(undo), len(redo), title)
+            return UndoFocus(KIND_VECTOR, undo[-1:], redo[-1:], len(undo), len(redo), title), False
         agent_focus = getattr(dock, "agent_has_focus", None)
         if callable(agent_focus) and agent_focus():
-            return self._agent_focus()
+            return self._agent_focus(), False
         own = self._own_focus()
         may = getattr(dock, "agent_turn_may_follow", None)
         if callable(may) and may() is True:
-            return self._with_agent_turns(own)
-        return own
+            return self._with_agent_turns(own), True
+        return own, False
 
     def agent_walk(self) -> tuple:
         """For Undo and Redo (``focus``): None when it walks another history than the turns of the agent, else whether
@@ -645,10 +673,10 @@ class HistoryController(QObject):
             redo, redo_left = (redo_stack[-1:], redo_left) if can_redo else ((), 0)
         else:
             redo, redo_left = own.redo, own.redo_left
-        return UndoFocus(KIND_AGENT if take_undo else own.kind, undo, redo, undo_left, redo_left, own.source,
-                         KIND_AGENT if take_redo else own.history_of(False))
+        return replace(own, kind=KIND_AGENT if take_undo else own.kind, undo=undo, redo=redo, undo_left=undo_left,
+                       redo_left=redo_left, redo_kind=KIND_AGENT if take_redo else own.history_of(False))
 
-    def _with_go_back(self, focus: UndoFocus) -> UndoFocus:
+    def _with_go_back(self, focus: UndoFocus, follows: bool = False) -> UndoFocus:
         """``focus``, with a go-back of this panel taken first (``back_first``), and a step of another history refused
         when a go-back set back one of its layers since (``refusal``).
 
@@ -660,8 +688,10 @@ class HistoryController(QObject):
         after it touches one of its layers. The other histories are frozen on those layers only: a step on other
         layers stays undoable.
 
-        A go-back the history of the section takes itself (AGENT open: the turns of the agent) keeps the count of that
-        history. Nothing to take while the agent works, as with AGENT open (``undo_state``).
+        A step refused is no dead end: where a turn of the agent may follow (``follows``), Undo (Redo) takes the turn
+        of the agent the rules of its turns give, a turn done over the go-back; else the refusal names what to undo
+        first (``refusal``). A go-back the history of the section takes itself (AGENT open: the turns of the agent)
+        keeps the count of that history. Nothing to take while the agent works, as with AGENT open (``undo_state``).
         """
         from ...adapters.agent.turn_checkpoint import HISTORY_KEY
         from ...adapters.public_api.operations import _api_service
@@ -670,38 +700,60 @@ class HistoryController(QObject):
         if not any(went_back(operation) for operation in undo_stack) and not (redo_stack and went_back(redo_stack[-1])):
             return focus  # the common case: no go-back applied, nor one next to redo
         # A go-back just undone: what the other histories had undone then, before a click undoes more of them (every
-        # click on Undo or Redo asks here first, take_first), so that Redo puts back what was undone last first.
-        undone_with, waiting = self._undone_with, {id(operation) for operation in redo_stack if went_back(operation)}
+        # click on Undo or Redo asks here first, take_first), so that Redo puts back what was undone last first. By
+        # their keys: an operation is rebuilt when a layer is forgotten, and Python gives the id of an object again.
+        undone_with = self._undone_with
+        waiting = {step_key(operation) for operation in redo_stack if went_back(operation)}
         for known in [known for known in undone_with if known not in waiting]:
             del undone_with[known]
-        if redo_stack and went_back(redo_stack[-1]) and id(redo_stack[-1]) not in undone_with:
-            undone_with[id(redo_stack[-1])] = frozenset(
-                id(item.ref) for item in self._memo("items", list)
+        if redo_stack and went_back(redo_stack[-1]) and step_key(redo_stack[-1]) not in undone_with:
+            undone_with[step_key(redo_stack[-1])] = frozenset(
+                step_key(item.ref) for item in self._memo("items", list)
                 if not item.applied and not (item.kind == KIND_AGENT and item.key == HISTORY_KEY))
         first = self._backs_first()
-        chat = self._chat()
-        state = chat.undo_state() if chat is not None else None
+        states = []  # what the chat says, asked once and only when needed
+
+        def free(undo: bool) -> bool:
+            if not states:
+                chat = self._chat()
+                states.append(chat.undo_state() if chat is not None else None)
+            return states[0] is None or bool(states[0]["can_undo" if undo else "can_redo"])
         sides = []
-        for undo, stack, left in ((True, undo_stack, first[0]), (False, redo_stack, first[1])):
+        for side, (undo, stack, left) in enumerate(((True, undo_stack, first[0]), (False, redo_stack, first[1]))):
             kind, refs = focus.history_of(undo), focus.undo if undo else focus.redo
             steps, refused = focus.undo_left if undo else focus.redo_left, ""
             if left and not (kind == KIND_AGENT and refs and refs[0] is stack[-1]):
                 kind = KIND_AGENT
-                free = state is None or bool(state["can_undo" if undo else "can_redo"])
-                refs, steps = (stack[-1:], left) if free else ((), 0)
+                refs, steps = (stack[-1:], left) if free(undo) else ((), 0)
             elif not left and refs and kind != KIND_AGENT:
-                refused = refusal(self._memo("items", list), refs, undo, self._name)
+                refused = self._refusal(refs, undo, focus.parts[side])
                 if refused:
                     refs, steps = (), 0
-            sides.append((kind, tuple(refs), steps, refused))
-        (kind, undo, undo_left, undo_refused), (redo_kind, redo, redo_left, redo_refused) = sides
-        return UndoFocus(kind, undo, redo, undo_left, redo_left, focus.source,
-                         None if redo_kind == kind else redo_kind, (undo_refused, redo_refused))
+                if refused and follows:
+                    turns = self._with_agent_turns(replace(focus, **({"undo": (), "undo_left": 0} if undo else {
+                        "redo": (), "redo_left": 0})))
+                    if turns.history_of(undo) == KIND_AGENT:
+                        kind, refused = KIND_AGENT, ""
+                        refs, steps = (turns.undo, turns.undo_left) if undo else (turns.redo, turns.redo_left)
+            sides.append((kind, tuple(refs), steps, refused, bool(left) and kind == KIND_AGENT))
+        (kind, undo, undo_left, undo_refused, undo_first), (redo_kind, redo, redo_left, redo_refused, redo_first) = sides
+        return replace(focus, kind=kind, undo=undo, redo=redo, undo_left=undo_left, redo_left=redo_left,
+                       redo_kind=None if redo_kind == kind else redo_kind, refused=(undo_refused, redo_refused),
+                       first=(undo_first, redo_first))
 
     def _backs_first(self) -> tuple:
         """``back_first`` of the whole timeline, what the API recorded with it, kept until a stack changes."""
         from ...adapters.agent.turn_checkpoint import HISTORY_KEY
-        return self._memo("backs", lambda items: back_first(items, HISTORY_KEY, self._elsewhere(), self._undone_with))
+        return self._memo("backs", lambda items: back_first(items, HISTORY_KEY, self._api_items(), self._undone_with))
+
+    def _api_items(self) -> List[TimelineItem]:
+        """``_elsewhere``, kept until a stack changes (``_memo``)."""
+        return self._memo("elsewhere", lambda _items: self._elsewhere())
+
+    def _refusal(self, refs, undo: bool, layers: Optional[FrozenSet[str]] = None) -> str:
+        """``refusal`` of ``refs`` over the whole timeline (``focus``, the go-back of the history panel)."""
+        return refusal(self._memo("items", list), refs, undo, self._name, self._backs_first()[0] > 0,
+                       self._api_items(), layers or None)
 
     def take_first(self, undo: bool) -> bool:
         """A click on Undo (``undo``) or Redo, or Ctrl+Z / Ctrl+Y, before the section open takes it
@@ -721,7 +773,7 @@ class HistoryController(QObject):
         if focus.history_of(undo) != KIND_AGENT:
             return False
         if not refs:  # the go-back first, nothing to take while the agent works: the click takes nothing either
-            if not self._backs_first()[0 if undo else 1]:
+            if not focus.first[0 if undo else 1]:
                 return False  # the turns of the agent: their own way (FilterMateDockWidget.launchTaskEvent)
             self._say(self._busy() or _agent_tr("The agent is working: wait until it is done."), warning=True)
             return True
@@ -798,7 +850,11 @@ class HistoryController(QObject):
                         redo += (operation,)
             except (AttributeError, RuntimeError):
                 pass
-        return UndoFocus(KIND_VECTOR, undo, redo, undo_left, redo_left)
+        # Without layers to filter, the current layer's part alone of a filter of several layers: a go-back refuses it
+        # on what it restores (``_with_go_back``)
+        parts = tuple(frozenset({current_id}) if taken and not whole(taken[0]) else frozenset()
+                      for taken in (undo, redo))
+        return UndoFocus(KIND_VECTOR, undo, redo, undo_left, redo_left, parts=parts)
 
     # --- the tooltips and the panel -----------------------------------------------------
 
@@ -831,7 +887,8 @@ class HistoryController(QObject):
                 button.setToolTip(button_tip(undo, label_of(refs[0]) if refs else "", focus.history_of(undo),
                                              focus.undo_left if undo else focus.redo_left, focus.source,
                                              available=bool(refs), went_back=back,
-                                             refused=focus.refused[0 if undo else 1]))
+                                             refused=focus.refused[0 if undo else 1],
+                                             first=focus.first[0 if undo else 1]))
             except RuntimeError:  # the dock is being deleted
                 return
 
@@ -852,6 +909,7 @@ class HistoryController(QObject):
             self.panel.unpin_button.clicked.connect(self.remove_pin)
             self.panel.back_button.clicked.connect(self.go_back_selected)
             self.panel.undo_back_button.clicked.connect(self.undo_latest_agent)
+            self.panel.refusal = lambda ref: self._refusal((ref,), True)
         return self.panel
 
     def _open_from_compare(self, *_args) -> None:
@@ -1040,7 +1098,7 @@ class HistoryController(QObject):
             stack = get_cross_filter_service().history.undo_stack(item.key)
             if not stack or stack[-1] is not item.ref:
                 return None
-            refused = refusal(self.panel.items, (item.ref,), True, self._name)  # H7: as the Undo of the panel would
+            refused = self._refusal((item.ref,), True)  # H7: as the Undo of the panel would
             if refused:
                 self._say(refused, warning=True)
                 return None

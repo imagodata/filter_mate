@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import time
 import copy
+import dataclasses
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsProject
@@ -501,9 +502,21 @@ class TurnCheckpoint:
             return names, left
         gone, not_gone = apply_effects(effects, undo=True, presence=True, coming=False)
         more, not_more = apply_effects(effects, undo=True, presence=False, edits=False)
+        # Its layers are those it set back (H7: Undo and Redo of the action bar freeze them, ``changed_layers``): a
+        # layer left as it is (changed meanwhile) is none of them, nor put back when it is undone. A layer leaving the
+        # project keeps its filter of then, for the day this operation is undone.
+        set_back = tuple(pair for pair in pairs if pair[0].layer_id in going or self._holds(project, pair[1]))
+        if len(set_back) != len(pairs):
+            operation = dataclasses.replace(operation, changes=set_back)
         if names or done or gone or more:
             history.push(operation)
         return _merged(names, done + gone + more), _merged(left, not_done + not_gone + not_more)
+
+    def _holds(self, project, target: LayerSnapshot) -> bool:
+        """Whether the layer of ``target`` is in the project, in that state."""
+        layer = project.mapLayer(target.layer_id)
+        now = self._snapshot(layer, LayerKind(target.kind)) if layer is not None else None
+        return now is not None and now.same_state(target)
 
     @staticmethod
     def _settings_back_to(effects, step: int):

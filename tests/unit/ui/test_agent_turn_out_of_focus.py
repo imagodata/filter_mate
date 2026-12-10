@@ -13,15 +13,17 @@ import ast
 import pathlib
 import sys
 import types
+from dataclasses import replace
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, FrozenSet, List, Optional, Tuple
 from unittest.mock import MagicMock
 
 import pytest
 
-from core.domain.history_timeline import (KIND_AGENT, KIND_VECTOR, TimelineItem, UndoFocus,
-                                          agent_turns_next, back_first, changed_layers, cross_items, gone_back_over,
-                                          label_of, timeline, vector_items, went_back)
+from core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_VECTOR, PANEL_KEY_PREFIX, TimelineItem,
+                                          UndoFocus, agent_turns_next, back_first, changed_layers, cross_items,
+                                          gone_back_over, holding, label_of, step_key, timeline, vector_items,
+                                          went_back)
 
 pytestmark = pytest.mark.unit
 
@@ -29,9 +31,9 @@ _ROOT = pathlib.Path(__file__).resolve().parents[3]
 _PKG = "fm_agent_turn_out_of_focus_test"
 KEY = "agent-key"
 _DOCK = ("agent_has_focus", "agent_turn_may_follow", "undo_walks_agent", "_agent_turn_walk", "show_agent_turn_state",
-         "launchTaskEvent", "_step_agent_from_dock", "undo_refused")
+         "launchTaskEvent", "_step_agent_from_dock", "undo_refused", "_history_takes_first")
 _HISTORY = ("focus", "_section_focus", "agent_walk", "_with_agent_turns", "_agent_focus", "agent_turns_left", "_memo",
-            "_with_go_back", "_backs_first", "take_first")
+            "_with_go_back", "_backs_first", "_api_items", "_refusal", "take_first")
 
 
 def _functions(file_name, class_name, names, extra=(), **globals_):
@@ -44,6 +46,17 @@ def _functions(file_name, class_name, names, extra=(), **globals_):
     exec(compile(ast.fix_missing_locations(ast.Module(body=module_level + wanted, type_ignores=[])), file_name,
                  "exec"), namespace)
     return namespace
+
+
+_REFUSAL = ("refusal", "_undo_first", "_short")
+
+
+def _refusal_globals():
+    """What ``refusal`` and ``_undo_first`` of history_controller.py read."""
+    return dict(gone_back_over=gone_back_over, changed_layers=changed_layers, holding=holding, label_of=label_of,
+                history_name=_tips().history_name, KIND_AGENT=KIND_AGENT, KIND_COVERAGE=KIND_COVERAGE,
+                PANEL_KEY_PREFIX=PANEL_KEY_PREFIX, LABEL_LENGTH=40, _tr=lambda text: text, List=List, Any=Any,
+                FrozenSet=FrozenSet, Optional=Optional, TimelineItem=TimelineItem)
 
 
 same_revision = _functions("ui/controllers/history_controller.py", "HistoryController", ("focus",),
@@ -103,19 +116,17 @@ class World:
                              show_info=lambda text: self.messages.append(("info", text)),
                              show_warning=lambda text: self.messages.append(("warning", text)))
         history_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _HISTORY,
-                                extra=("refusal", "_short"), UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT,
-                                KIND_VECTOR=KIND_VECTOR,
-                                agent_turns_next=agent_turns_next, same_revision=same_revision, back_first=back_first,
-                                went_back=went_back, gone_back_over=gone_back_over, changed_layers=changed_layers,
-                                label_of=label_of, LABEL_LENGTH=40, _tr=lambda text: text, List=List,
-                                TimelineItem=TimelineItem,
-                                _agent_tr=lambda text: text, __package__=f"{_PKG}.ui.controllers")
+                                extra=_REFUSAL, **_refusal_globals(), UndoFocus=UndoFocus,
+                                KIND_VECTOR=KIND_VECTOR, agent_turns_next=agent_turns_next,
+                                same_revision=same_revision, back_first=back_first, went_back=went_back,
+                                step_key=step_key, replace=replace, Tuple=Tuple, _agent_tr=lambda text: text,
+                                __package__=f"{_PKG}.ui.controllers")
         sections = types.SimpleNamespace(detached=set(apart), is_open=lambda key: key == open_above,
                                          bottom_key=lambda: {0: "filtering", 1: "exporting", 2: "configuration", 3: "module_m1"}.get(tab))
         self.chat = types.SimpleNamespace(_on_undo=MagicMock(), _on_redo=MagicMock(), undo_state=lambda: {
             "can_undo": bool(api.undo) and not busy, "can_redo": bool(api.redo) and not busy})
         self.dock = dock = types.SimpleNamespace(_fm_sections=sections, _agent_chat=self.chat,
-                                                 tabTools_current_index=tab)
+                                                 tabTools_current_index=tab, widgets_initialized=True)
         self.vector = list(vector)
         self.vector_redo = []  # the filters of the dock undone, the next to redo last
         self.cross = {}  # the cross histories (a raster, a custom panel): key -> (undo stack, redo stack)
@@ -125,10 +136,11 @@ class World:
         self.reads = 0
         self.changed = 0
 
-        def read():
+        def read():  # a step of a custom panel is a vector step, as HistoryController.read lists it
             self.reads += 1
-            return timeline(vector_items(self.vector, self.vector_redo, lambda layer_id: layer_id),
-                            *(cross_items(key, undo, redo, str) for key, (undo, redo) in self.cross.items()),
+            cross = [[replace(item, kind=KIND_VECTOR) if key.startswith(PANEL_KEY_PREFIX) else item
+                      for item in cross_items(key, undo, redo, str)] for key, (undo, redo) in self.cross.items()]
+            return timeline(vector_items(self.vector, self.vector_redo, lambda layer_id: layer_id), *cross,
                             cross_items(KEY, api.undo, api.redo, lambda layer_id: layer_id, agent=True))
         history.read = read
         history.stacks_revision = lambda: (("vector", *self.vector, "|", *self.vector_redo), (KEY, *api.undo),
@@ -136,7 +148,8 @@ class World:
                                            *((key, *undo, "|", *redo) for key, (undo, redo) in self.cross.items()),
                                            ("elsewhere", *self.elsewhere))
         history._elsewhere = lambda: cross_items("api", self.elsewhere, (), str)
-        history._name = lambda layer_id: layer_id.capitalize()
+        history._name = lambda layer_id: ("Panel " + layer_id.rsplit(":", 1)[1] if layer_id.startswith(PANEL_KEY_PREFIX)
+                                          else layer_id.capitalize())
         history._say = lambda text, warning=False: self.messages.append(("warning" if warning else "info", text))
         history._busy = lambda: ""
         history._after_change = lambda: setattr(self, "changed", self.changed + 1)
@@ -608,8 +621,12 @@ def test_an_undo_back_to_here_leaves_the_filters_of_the_dock_the_hand(api):
 @pytest.mark.parametrize("later", ["filter", "unfilter", "panel", "bubble"])
 def test_a_change_on_a_layer_of_the_go_back_gives_undo_back_to_the_section(api, monkeypatch, later):
     """Rule 4: a new filter, an Unfilter (of FILTERING, or of the bubble of the button: the API), a step of a panel on
-    roads, after the go-back: Undo walks FILTERING again, and takes that change. Undone, the go-back is first again."""
+    roads, after the go-back: it is no longer first. A filter of the dock is undone there, and the go-back is first
+    again. The third filter, under the go-back, on roads, is refused, and the refusal names what to undo first: the
+    step of the panel, which gives the go-back its place again once undone. Nothing on the dock undoes what the API
+    recorded: the go-back is then the last turn of the agent, taken by the rules of its turns."""
     world, filters = three_filters(api)
+    back = api.undo[-1]
     change = filter_on(500, "F4") if later in ("filter", "unfilter") else step_on(500, "after", "roads")
     if later in ("filter", "unfilter"):
         world.vector.append(change)
@@ -619,16 +636,23 @@ def test_a_change_on_a_layer_of_the_go_back_gives_undo_back_to_the_section(api, 
     else:
         world.elsewhere.append(change)
     focus = world.history.focus()
-    assert focus.history_of(True) == KIND_VECTOR
     if later in ("filter", "unfilter"):
-        assert focus.undo == (change,) and took_back(world, api) is False
+        assert focus.history_of(True) == KIND_VECTOR and focus.undo == (change,) and took_back(world, api) is False
         world.vector.pop()  # what the dock did
         world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(filters[-1],), undo_left=3)
-        assert world.history.focus().undo == (api.undo[-1],)
-    else:  # the third filter, under the go-back, on roads: refused, and said why
-        assert focus.undo == () and focus.refused[0].startswith("Undo refused: F3 changed Roads")
-        assert took_back(world, api) is False and world.messages[-1][0] == "warning"
+        assert world.history.focus().undo == (back,)
+    elif later == "panel":
+        assert focus.history_of(True) == KIND_VECTOR and focus.undo == () and focus.refused[0] == (
+            "Undo refused: F3 changed Roads, set back since by the go-back to before: F1. Undo first: after "
+            "(Panel m1).")
+        assert took_back(world, api) is False and world.messages[-1] == ("warning", focus.refused[0])
         assert not world.dock._controller_integration.delegate_point_cloud_task.called
+        world.cross["filtermate_module:m1"] = ([], [change])  # the step of the panel undone, from the panel
+        focus = world.history.focus()
+        assert focus.undo == (back,) and focus.first[0] and focus.refused == ("", "")
+    else:
+        assert focus.history_of(True) == KIND_AGENT and focus.undo == (back,) and focus.first == (False, False)
+        assert focus.refused == ("", "") and took_back(world, api) is True
 
 
 def test_a_change_on_another_layer_leaves_the_go_back_first(api):
@@ -655,9 +679,9 @@ def test_under_the_go_back_a_step_of_a_panel_is_frozen_only_on_its_layers(api, m
     if refused:
         assert focus.undo == focus.redo == () and focus.undo_left == focus.redo_left == 0
         assert focus.refused == (
-            "Undo refused: tab Panel changed Roads, set back since by the go-back to before: F1. Undo the go-back "
-            "first.", "Redo refused: tab Panel 2 changed Roads, set back since by the go-back to before: F1. Undo the "
-                      "go-back first.")
+            "Undo refused: tab Panel changed Roads, set back since by the go-back to before: F1. Undo first: F4 "
+            "(vector filters of the dock).", "Redo refused: tab Panel 2 changed Roads, set back since by the go-back "
+                                             "to before: F1. Undo first: F4 (vector filters of the dock).")
         assert not run.called and [kind for kind, _text in world.messages] == ["warning", "warning"]
         assert world.dock.undo_refused() == focus.refused[0] and world.dock.undo_refused(redo=True) == focus.refused[1]
     else:
@@ -790,10 +814,9 @@ def test_the_history_panel_records_what_it_went_back_before_and_refuses_a_panel_
         sys.modules[_PKG + suffix].__dict__.setdefault("layer_kind",
                                                        lambda layer: types.SimpleNamespace(value="vector"))
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("go_back_selected",),
-                           extra=("refusal", "_short"), QgsProject=MagicMock(), states_before=states_before,
-                           effects_before=effects_before, gone_back_over=gone_back_over, changed_layers=changed_layers,
-                           label_of=label_of, LABEL_LENGTH=40, _tr=lambda text: text, _agent_tr=lambda text: text,
-                           List=List, TimelineItem=TimelineItem, __package__=f"{_PKG}.ui.controllers")
+                           extra=("_short",), QgsProject=MagicMock(), states_before=states_before,
+                           effects_before=effects_before, label_of=label_of, LABEL_LENGTH=40,
+                           _agent_tr=lambda text: text, __package__=f"{_PKG}.ui.controllers")
     items = world.history.read()
     world.history.panel = types.SimpleNamespace(items=items)
     world.history._selected = lambda: next(item for item in items if item.key == "filtermate_module:m1")
@@ -828,3 +851,154 @@ def test_redo_puts_back_first_what_undo_took_last(api, chat):
     focus = world.history.focus()
     assert focus.history_of(False) == KIND_AGENT and focus.redo == (back,)
     assert took_back(world, api, undo=False) is True and api.undo == [back]
+
+
+# --- review of H7 (2026-12-10): no dead end, the layers a go-back really changed, keys that last ---------------------
+
+@pytest.mark.parametrize("chat", [True, False])
+def test_a_turn_over_the_go_back_is_undone_before_the_step_it_froze(api, chat):
+    """An ordinary turn of the agent over the go-back, FILTERING open: the third filter is refused, and Undo takes
+    the turn instead of nothing (the rules of the turns: it is the newest change). Without the chat no turn is taken
+    out of the focus of the agent (``agent_turn_may_follow``): the refusal names the turn to undo first. Undone, the
+    go-back is first."""
+    world, _filters = three_filters(api, chat=chat)
+    back = api.undo[-1]
+    later = turn(500, "turn")
+    api.undo.append(later)
+    focus = world.history.focus()
+    assert focus.first == (False, False)
+    if chat:
+        assert focus.history_of(True) == KIND_AGENT and focus.undo == (later,) and focus.refused == ("", "")
+        assert took_back(world, api) is True and api.redo == [later]
+    else:
+        assert focus.undo == () and focus.refused[0] == (
+            "Undo refused: F3 changed Roads, set back since by the go-back to before: F1. Undo first: turn (turns of "
+            "the agent).")
+        api.redo.append(api.undo.pop())  # the turn undone from the agent
+    focus = world.history.focus()
+    assert focus.undo == (back,) and focus.first == (True, False)
+
+
+def test_from_a_panel_the_refusal_names_the_turn_over_the_go_back(api, monkeypatch):
+    """A custom panel open, its step older than the go-back on roads, a turn of the agent over the go-back: the panel
+    takes no turn; the refusal says to undo that turn first, from the turns of the agent."""
+    world, _filters = three_filters(api, tab=3, own=UndoFocus())
+    _panel_open(world, monkeypatch)
+    world.cross["filtermate_module:m1"] = ([step_on(350, "tab Panel", "roads")], [])
+    api.undo.append(turn(500, "turn"))
+    assert world.history.focus().refused[0] == (
+        "Undo refused: tab Panel changed Roads, set back since by the go-back to before: F1. Undo first: turn (turns "
+        "of the agent).")
+
+
+def test_a_go_back_that_changed_no_layer_gives_way_to_the_next_change(api):
+    """Back before a step that only changed the layer tree: Undo takes it first until any other change is made, on
+    whatever layer; a step older than it is never refused (no layer of it was set back)."""
+    world, filters = three_filters(api)
+    back = api.undo[-1]
+    back.changes, back.effects = (), (("tree", "", "after", "before"),)
+    assert world.history.focus().undo == (back,)
+    towns = filter_on(500, "T", "towns")
+    world.vector.append(towns)
+    world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(towns,), undo_left=4)
+    focus = world.history.focus()
+    assert focus.history_of(True) == KIND_VECTOR and focus.undo == (towns,) and focus.first == (False, False)
+    world.vector.pop()
+    world.cross["filtermate_module:m1"] = ([step_on(500, "after", "towns")], [])
+    world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(filters[-1],), undo_left=3)
+    focus = world.history.focus()
+    assert focus.undo == (filters[-1],) and focus.refused == ("", "")
+
+
+@pytest.mark.parametrize("seconds, first", [(480, True), (520, False)])
+def test_what_a_turn_recorded_through_the_api_is_that_turns(api, seconds, first):
+    """A turn of the agent after the go-back filtered roads through the API (a vector source: recorded apart, and
+    left there once the turn is undone): undone, the turn set it back, and the go-back is first again. A change the
+    API recorded out of any turn (the bubble of Unfilter) ends its place."""
+    world, _filters = three_filters(api)
+    back = api.undo[-1]
+    later = turn(500, "turn")
+    later.started = 450
+    api.redo.append(later)
+    world.elsewhere.append(step_on(seconds, "cross filter", "roads"))
+    focus = world.history.focus()
+    assert focus.first[0] is first and focus.undo == (back,)
+
+
+@pytest.mark.parametrize("parts, refused", [(frozenset({"towns"}), False), (frozenset({"roads"}), True),
+                                            (frozenset(), True)])
+def test_a_part_of_a_filter_is_refused_on_the_layers_it_restores(api, parts, refused):
+    """Without layers to filter, Undo of a filter of roads and towns restores the part of the current layer alone:
+    with towns current, a go-back on roads (no longer first) does not freeze it."""
+    world, _filters = three_filters(api)
+    world.cross["filtermate_module:m1"] = ([step_on(500, "after", "roads")], [])  # the go-back no longer first
+    both = filter_on(300, "F3")
+    both.layer_ids, both.previous_filters = ("roads", "towns"), (("roads", ""), ("towns", ""))
+    world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(both,), undo_left=1, parts=(parts, frozenset()))
+    focus = world.history.focus()
+    assert bool(focus.refused[0]) is refused and (focus.undo == ()) is refused
+    if refused:
+        assert focus.refused[0].startswith("Undo refused: F3 changed Roads,")
+
+
+@pytest.mark.parametrize("chat", [True, False])
+@pytest.mark.parametrize("seconds", [300, 500])
+def test_redo_puts_back_first_what_undo_took_last_on_another_layer(api, chat, seconds):
+    """The go-back on roads, a filter of the dock on towns before it or after it (first all the same: another
+    layer): Undo takes the go-back, then the filter; Redo puts the filter back first, then the go-back."""
+    towns = filter_on(seconds, "T", "towns")
+    api.undo, api.redo = [gone_back(400)], []
+    back = api.undo[-1]
+    world = World(api, tab=0, vector=[towns], own=UndoFocus(KIND_VECTOR, undo=(towns,), undo_left=1))
+    if not chat:
+        world.dock._agent_chat = None
+    assert took_back(world, api) is True and api.redo == [back]
+    assert took_back(world, api) is False  # the filter on towns: the dock takes it
+    world.vector_redo.append(world.vector.pop())
+    world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, redo=(towns,), redo_left=1)
+    focus = world.history.focus()
+    assert focus.history_of(False) == KIND_VECTOR and focus.redo == (towns,)
+    assert took_back(world, api, undo=False) is False
+    world.vector.append(world.vector_redo.pop())
+    world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(towns,), undo_left=1)
+    focus = world.history.focus()
+    assert focus.history_of(False) == KIND_AGENT and focus.redo == (back,) and focus.first[1]
+    assert took_back(world, api, undo=False) is True and api.undo == [back]
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_with_agent_open_the_tooltip_says_the_go_back_comes_first_only_when_it_does(api, held):
+    """AGENT open, the go-back on top of its history: Undo takes it either way; once a filter of roads made after it
+    holds it, it is one of the steps of the agent, and the tooltip no longer says it comes first."""
+    tips = _tips()
+    world, _filters = three_filters(api, open_above="agent", tab=-1)
+    if held:
+        world.vector.append(filter_on(500, "F4"))
+    shown = []
+    button = types.SimpleNamespace(setToolTip=shown.append)
+    world.dock.pushButton_action_undo_filter, world.dock.pushButton_action_redo_filter = button, button
+    namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("_show_tips",),
+                           UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
+                           REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
+                           label_of=label_of, went_back=went_back)
+    focus = world.history.focus()
+    assert focus.undo == (api.undo[-1],)
+    namespace["_show_tips"](world.history, focus)
+    tip = shown[0].split("\n")
+    assert tip[0] == "Undo the go-back to before: F1"
+    assert (tip[1] == "A go-back comes first, whatever section is open.") is not held
+    assert (tip[1] == "History: turns of the agent") is held
+
+
+@pytest.mark.parametrize("flag", ["", "_initializing_project", "_loading_new_project", "widgets"])
+def test_the_go_back_is_not_taken_first_while_a_project_is_set_up(api, flag):
+    """The guards of launchTaskEvent: no history read while the dock or a project is being set up."""
+    world, _filters = three_filters(api)
+    take_first = MagicMock(return_value=True)
+    world.history.take_first = take_first
+    world.dock.app = types.SimpleNamespace(_initializing_project=flag == "_initializing_project",
+                                           _loading_new_project=flag == "_loading_new_project")
+    world.dock.widgets_initialized = flag != "widgets"
+    assert world.dock._history_takes_first("undo") is (flag == "")
+    assert take_first.called is (flag == "")
+    assert world.dock._history_takes_first("filter") is False

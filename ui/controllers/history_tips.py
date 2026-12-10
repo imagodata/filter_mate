@@ -39,7 +39,7 @@ def history_name(kind: str, source: str = "") -> str:
 
 def button_tip(undo: bool, label: str = "", kind: str = "", left: int = 0, source: str = "",
                available: Optional[bool] = None, right_click: bool = True, went_back: Optional[str] = None,
-               refused: str = "") -> str:
+               refused: str = "", first: bool = False) -> str:
     """The tooltip of Undo (``undo``) or Redo.
 
     Args:
@@ -50,10 +50,12 @@ def button_tip(undo: bool, label: str = "", kind: str = "", left: int = 0, sourc
         source: The layer of a raster / point cloud history.
         available: Whether the click would do something (default: a ``label`` is given).
         right_click: A right-click opens the history of the project (the history panel is set up).
-        went_back: What the click takes is a "go back to before this step" of the history panel, taken first whatever
-            section is open: the step it went back before (H7); None otherwise.
+        went_back: What the click takes is a "go back to before this step" of the history panel: the step it went
+            back before (H7); None otherwise.
         refused: Why the click refuses the step its history would take (a go-back set back one of its layers since,
             H7), said instead of it; "" when it does not.
+        first: The go-back is taken first, whatever section is open (``back_first``); else the history of the section
+            takes it (AGENT open: one of the steps of the agent).
     """
     available = bool(label) if available is None else available
     name = history_name(kind, source)
@@ -61,8 +63,10 @@ def button_tip(undo: bool, label: str = "", kind: str = "", left: int = 0, sourc
         lines = [refused]
     elif available and went_back is not None:
         lines = [(_tr("Undo the go-back to before: {}") if undo else _tr("Redo the go-back to before: {}")).format(
-            _short(went_back) or "—"), _tr("A go-back comes first, whatever section is open.")]
-        name = ""  # recorded with the turns of the agent, but none of them
+            _short(went_back) or "—")]
+        if first:
+            lines.append(_tr("A go-back comes first, whatever section is open."))
+            name = ""  # recorded with the turns of the agent, but none of them
     elif available and label:
         lines = [(_tr("Undo: {}") if undo else _tr("Redo: {}")).format(_short(label))]
     elif available:

@@ -87,7 +87,7 @@ class TestDockwidgetHooks:
         if first is not hook:
             # Whatever reads the chat and the rule of the buttons (``undo_walks_agent``, 2026-11-29), then the one
             # ``if`` that hands Undo / Redo to the agent: nothing else may precede the delegation. H7 (2026-12-10): a
-            # go-back of the history panel is taken first, from the history controller (``take_first``).
+            # go-back of the history panel is taken first, from the history controller (``_history_takes_first``).
             before = statements[:statements.index(hook)]
             # The common layout session blocks every task before any business dispatch.
             if isinstance(before[0], ast.Assign) and "_fm_layout_editor" in ast.unparse(before[0]):
@@ -98,10 +98,10 @@ class TestDockwidgetHooks:
             agent_only = all(
                 (isinstance(node, ast.Assign)
                  and any(name in ast.unparse(node) for name in ("_agent_chat", "undo_walks_agent", "_fm_modules",
-                                                               "history_controller")))
+                                                               "_history_takes_first")))
                 or (isinstance(node, ast.If) and any(name in ast.unparse(node) for name in
                                                     ("chat._on_undo", "_step_agent_from_dock", "dispatch(task_name)",
-                                                     "take_first")))
+                                                     "takes_first(task_name)")))
                 for node in before)
             assert before and agent_only, \
                 "only the active custom tab and the agent's undo may precede the point cloud delegation"

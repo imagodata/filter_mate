@@ -399,6 +399,30 @@ def test_a_go_back_of_the_history_panel_keeps_the_step_it_went_back_before(monke
     assert pushed.went_back_before == "F1" and pushed.effects_reversed and pushed.description == "Back to before: F1"
 
 
+
+def test_a_go_back_keeps_only_the_layers_it_set_back(monkeypatch, checkpoint_module):
+    """H7: the layers of a go-back are what Undo and Redo of the action bar freeze; a layer it could not set back
+    (changed meanwhile: skipped) is not one of them, nor undone with it."""
+    filter_state = importlib.import_module("filtermate_core.domain.filter_state")
+    holder, service = checkpoint_module._test_holder, checkpoint_module._test_service
+    roads, towns = Layer("roads", subset="c"), Layer("towns", subset="t")
+    holder.project = Project([roads, towns])
+    monkeypatch.setattr(checkpoint_module, "apply_effects", lambda *args, **kwargs: ([], []))
+
+    def restore(pairs, use_before, project=None):
+        for _before, after in pairs:
+            if after.layer_id == "roads":
+                roads.subset = after.subset
+        service.last_skipped = ["towns"]
+        return ["roads"]
+    service._restore, service.last_skipped = restore, []
+    targets = {layer_id: filter_state.LayerSnapshot(layer_id, "vector", subset="") for layer_id in ("roads", "towns")}
+    names, left = checkpoint_module.TurnCheckpoint().back_to(targets, (), "Back to before: F1", went_back_before="F1")
+    assert names == ["roads"] and left == ["towns"]
+    pushed = service.history.undo_stack(checkpoint_module.HISTORY_KEY)[-1]
+    assert [before.layer_id for before, _after in pushed.changes] == ["roads"]
+    assert [(before.subset, after.subset) for before, after in pushed.changes] == [("c", "")]
+
 # --- 2026-11-13 (review of 5.1.0): an Undo a layer refuses leaves the layers the turn added as they are -----------
 
 ADDED = ("added", "made", "<definition/>", ((), 0), "made")

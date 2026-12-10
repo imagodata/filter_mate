@@ -7727,6 +7727,24 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             return
         self.launchTaskEvent(state, 'unfilter')
 
+    def _history_takes_first(self, task_name: str) -> bool:
+        """H7: Undo (Redo) takes a go-back of the history panel first, whatever section is open and with or without
+        the chat; a step a go-back set back a layer of is refused, said why (HistoryController.take_first). True when
+        the click was taken there.
+
+        Before the section, so that no section takes the click first; but not while the dock or a project is being
+        set up (the guards of ``launchTaskEvent`` further down): the histories are not those of the project yet.
+        """
+        if task_name not in ('undo', 'redo') or getattr(self, 'widgets_initialized', False) is not True:
+            return False
+        app = getattr(self, 'filter_mate_app', None) or getattr(self, 'app', None)
+        if any(getattr(app, name, False) is True for name in ('_initializing_project', '_loading_new_project')):
+            return False
+        history_controller = getattr(self, '_history_controller', None)
+        history = history_controller() if callable(history_controller) else None
+        take_first = getattr(history, 'take_first', None)
+        return callable(take_first) and take_first(task_name == 'undo') is True
+
     def launchTaskEvent(self, state: str, task_name: str) -> None:
         """Emit signal to launch a FilterMate task.
 
@@ -7746,11 +7764,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         layout_editor = getattr(self, '_fm_layout_editor', None)
         if layout_editor is not None and layout_editor.blocks_action(task_name) is True:
             return
-        # H7: a go-back of the history panel first, whatever section is open and with or without the chat; a step a
-        # go-back set back a layer of is refused, said why (HistoryController.take_first)
-        history_controller = getattr(self, '_history_controller', None) if task_name in ('undo', 'redo') else None
-        history = history_controller() if callable(history_controller) else None
-        if callable(getattr(history, 'take_first', None)) and history.take_first(task_name == 'undo') is True:
+        takes_first = getattr(self, '_history_takes_first', None)  # H7: a go-back of the history panel first
+        if callable(takes_first) and takes_first(task_name) is True:
             return
         dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
         if callable(dispatch) and dispatch(task_name) is True:

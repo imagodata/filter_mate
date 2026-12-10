@@ -573,15 +573,76 @@ def test_redo_is_the_mirror_of_undo_after_a_step_undone_since_the_go_back():
     """The go-back undone, then the third filter of the dock (roads): Redo puts the filter back first, then the
     go-back. A step undone before the go-back was (a filter undone before going back, a filter made after it and
     undone first) leaves the go-back first."""
-    from core.domain.history_timeline import back_first
+    from core.domain.history_timeline import back_first, step_key
     back = gone_back(400, [(snap("roads", "c"), snap("roads"))])
     third, later = entry(300, ["roads"], [("roads", "b")], "F3"), entry(500, ["roads"], [("roads", "")], "F4")
-    for undone, known, expected in (([third], set(), (0, 0)), ([third], {id(third)}, (0, 1)),
-                                    ([later], {id(later)}, (0, 1)), ([later], set(), (0, 0)),
+    for undone, known, expected in (([third], [], (0, 0)), ([third], [third], (0, 1)),
+                                    ([later], [later], (0, 1)), ([later], [], (0, 0)),
                                     ([third], None, (0, 1))):
         items = timeline(vector_items([], undone, name_of), cross_items("agent", [], [back], name_of, agent=True))
-        assert back_first(items, "agent", (), None if known is None else {id(back): frozenset(known)}) == expected
-    # On another layer: the go-back stays first.
+        undone_with = None if known is None else {step_key(back): frozenset(step_key(ref) for ref in known)}
+        assert back_first(items, "agent", (), undone_with) == expected
+
+
+def test_redo_puts_back_first_what_undo_took_last_on_other_layers():
+    """The go-back on roads undone, then a filter of the dock on towns: Undo took the go-back, then the filter; Redo
+    puts the filter back first, then the go-back (the mirror, whatever the layers)."""
+    from core.domain.history_timeline import back_first, step_key
+    back = gone_back(400, [(snap("roads", "c"), snap("roads"))])
     towns = entry(300, ["towns"], [("towns", "")], "T")
-    items = timeline(vector_items([], [towns], name_of), cross_items("agent", [], [back], name_of, agent=True))
-    assert back_first(items, "agent", (), {id(back): frozenset()}) == (0, 1)
+    agent = cross_items("agent", [], [back], name_of, agent=True)
+    undone_with = {step_key(back): frozenset()}
+    assert back_first(timeline(vector_items([], [towns], name_of), agent), "agent", (), undone_with) == (0, 0)
+    assert back_first(timeline(vector_items([towns], [], name_of), agent), "agent", (), undone_with) == (0, 1)
+
+
+def test_the_steps_are_known_by_their_ids_while_they_are_kept():
+    """An operation is known by its op_id (a layer forgotten rebuilds it with the same one), a filter of the dock by
+    its entry_id: not by the object, whose id Python gives again to another."""
+    from core.domain.history_timeline import step_key
+    assert step_key(SimpleNamespace(op_id="o1", entry_id=None)) == step_key(SimpleNamespace(op_id="o1"))
+    assert step_key(SimpleNamespace(entry_id="e1")) == ("entry_id", "e1")
+    assert step_key(SimpleNamespace(op_id="o1")) != step_key(SimpleNamespace(op_id="o2"))
+
+
+def test_a_go_back_that_changed_no_layer_loses_its_place_at_the_next_change():
+    """A go-back that only set back the layer tree, the themes, the CRS of the project...: nothing tells what touches
+    it, so the next change of any history after it (a filter of the dock, a raster step...) ends its place."""
+    from core.domain.history_timeline import back_first
+    back = gone_back(400, [], effects=(("tree", "", "after", "before"),))
+    agent = cross_items("agent", [back], [], name_of, agent=True)
+    assert back_first(timeline(vector_items([], [], name_of), agent), "agent") == (1, 0)
+    older = entry(300, ["roads"], [("roads", "")], "F1")
+    assert back_first(timeline(vector_items([older], [], name_of), agent), "agent") == (1, 0)
+    newer = entry(500, ["towns"], [("towns", "")], "F2")
+    assert back_first(timeline(vector_items([older, newer], [], name_of), agent), "agent") == (0, 0)
+
+
+def test_the_layers_of_the_widgets_a_go_back_set_back_are_its_layers():
+    """A go-back that set back the widgets of the panel re-filtered their layers (agent_widgets.apply_layer): a filter
+    on one of them after it ends its place, one on another layer does not."""
+    import json
+    from core.domain.history_timeline import back_first, changed_layers
+    widgets = ("widgets", "", json.dumps([{"layer_id": "roads", "kind": "check"}]), json.dumps([]))
+    back = gone_back(400, [], effects=(widgets,))
+    assert changed_layers(back) == frozenset({"roads"})
+    agent = cross_items("agent", [back], [], name_of, agent=True)
+    towns = entry(500, ["towns"], [("towns", "")], "T")
+    assert back_first(timeline(vector_items([towns], [], name_of), agent), "agent") == (1, 0)
+    roads = entry(500, ["roads"], [("roads", "")], "R")
+    assert back_first(timeline(vector_items([roads], [], name_of), agent), "agent") == (0, 0)
+
+
+def test_holding_is_the_newest_change_that_keeps_the_go_back_from_being_first():
+    """What Undo must take back before the go-back: the newest change after it on one of its layers."""
+    from core.domain.history_timeline import holding
+    back = gone_back(400, [(snap("roads", "c"), snap("roads"))])
+    panel = cross_items("filtermate_module:m1", [operation(500, [(snap("roads"), snap("roads", "p"))], "P")], [],
+                        name_of)
+    towns = cross_items("filtermate_module:m2", [operation(600, [(snap("towns"), snap("towns", "p"))], "Q")], [],
+                        name_of)
+    items = timeline(panel, towns, cross_items("agent", [back], [], name_of, agent=True))
+    agent_item = next(item for item in items if item.key == "agent")
+    assert holding(items, agent_item, "agent").key == "filtermate_module:m1"
+    assert holding(timeline(towns, cross_items("agent", [back], [], name_of, agent=True)),
+                   agent_item, "agent") is None
