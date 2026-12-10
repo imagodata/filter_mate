@@ -78,6 +78,7 @@ def env(monkeypatch):
     adapter.apply_layer, adapter.stat_value, adapter.chart_bars = Mock(return_value=""), Mock(return_value=4), Mock()
     adapter.filter_of = lambda layer: layer.subsetString()
     adapter.quote_field, adapter.quote_value = lambda text: '"' + text + '"', repr
+    adapter.value_quoter = lambda layer: adapter.quote_value
     monkeypatch.setitem(sys.modules, adapter.__name__, adapter)
     controls = types.ModuleType(PKG + ".ui.widgets.row_controls")
     controls.number_text = str
@@ -144,6 +145,21 @@ def test_external_filter_changes_reflect_only_immediate_hosts_and_emit_layer_id(
     module.save_widgets.assert_not_called()
     env.adapter.apply_layer.assert_not_called()
     changed.assert_called_once_with("L")
+
+
+def test_reflection_keeps_a_sql_widgets_choice_when_its_provider_filter_still_holds_it(env):
+    from filtermate_core.filter.pk_formatter import qgis_string_literal, sql_string_literal
+    row = env.model.make([], "values", "L", "layer", field="n", values=[r"a\b", "other"])
+    row["chosen"] = [r"a\b"]
+    host = Host("agent", [row])
+    env.adapter.quote_value = qgis_string_literal
+    env.adapter.value_quoter = Mock(return_value=sql_string_literal)
+    env.layer.subsetString = lambda: '"n" IN (' + sql_string_literal(r"a\b") + ')'
+    env.driver.add_host(host)
+    env.layer.subsetStringChanged.emit()
+    assert host.rows[0]["chosen"] == [r"a\b"]
+    host.save_widgets.assert_not_called()
+    env.adapter.value_quoter.assert_called_once_with(env.layer)
 
 
 def test_hidden_host_is_not_read_and_resumes_when_shown(env):
