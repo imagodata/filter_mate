@@ -60,7 +60,7 @@ def _setting(**change):
 @pytest.mark.parametrize("stored", [
     _stored(mode="all"),
     _setting(geometric_predicates=["Near"]),
-    _setting(geometric_predicates=[]),
+    _setting(geometric_predicates="Intersect"),
     _setting(source_layer_combine_operator="XOR"),
     _setting(other_layers_combine_operator="NAND"),
     _setting(buffer_type="Pointy"),
@@ -84,6 +84,13 @@ def test_the_edges_are_accepted_and_make_raises():
     assert PREDICATE_LABELS[0] and set(COMBINE_OPERATORS) and set(BUFFER_TYPES)
     with pytest.raises(WidgetError):
         make_spatial(BASE, targets=[])
+
+
+def test_no_predicate_checked_is_intersect():
+    """Spec §2: « aucun prédicat coché = Intersect ». The editor saves none checked, the row keeps Intersect."""
+    assert clean_spatial(_setting(geometric_predicates=[]), BASE)["settings"]["geometric_predicates"] == ["Intersect"]
+    row = make_spatial(BASE, targets=TARGETS, settings=dict(geometric_predicates=[]))
+    assert row["settings"]["geometric_predicates"] == ["Intersect"]
 
 
 def test_chosen_keys_are_bounded_and_unique():

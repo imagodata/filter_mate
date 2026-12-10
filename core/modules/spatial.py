@@ -86,9 +86,10 @@ def _clean_settings(stored):
         return None
     own = dict(DEFAULT_SETTINGS, **{key: value for key, value in stored.items() if key in SETTING_KEYS})
     predicates = own["geometric_predicates"]
-    if not isinstance(predicates, (list, tuple)) or not predicates or any(
+    if not isinstance(predicates, (list, tuple)) or any(
             not isinstance(p, str) or p not in PREDICATE_LABELS for p in predicates):
         return None
+    predicates = predicates or ["Intersect"]  # none checked is Intersect (spec §2), as FILTERING reads it
     for key in ("source_layer_combine_operator", "other_layers_combine_operator"):
         if not isinstance(own[key], str) or own[key] not in ("",) + COMBINE_OPERATORS:
             return None

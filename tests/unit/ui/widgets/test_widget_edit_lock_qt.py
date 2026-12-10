@@ -290,6 +290,22 @@ def test_description_round_trips_through_create_row(spatial_form):
     reopened.close()
 
 
+def test_no_predicate_checked_saves_an_intersect(spatial_form):
+    """Spec §2: no predicate checked is Intersect; Save is not refused for it."""
+    editor = spatial_form()
+    editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
+    check(editor, "Numbers")
+    for n in range(editor.predicates.count()):
+        editor.predicates.item(n).setCheckState(QtCore.Qt.CheckState.Unchecked)
+    save = editor.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Save)
+    assert editor.is_valid() and save.isEnabled()
+    description = editor.description()
+    editor.close()
+    assert description["settings"]["geometric_predicates"] == []
+    row = spatial_form.rows.create_row([model.make_module([], "Zones")], "m1", project=object(), **description)
+    assert row["settings"]["geometric_predicates"] == ["Intersect"]
+
+
 def test_a_web_service_source_cannot_be_saved(spatial_form, widget_dialogs, monkeypatch):
     remote = types.SimpleNamespace(is_remote_service=True)
     local = types.SimpleNamespace(is_remote_service=False)
