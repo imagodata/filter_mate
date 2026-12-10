@@ -965,7 +965,8 @@ class ModulesController(QObject):
         # The layers of the rows found as the pass finds them (by id, else by a name alone in the project)
         prepared = panel_pass._prepared(module, self._project, runner.RunReport())
         return derived_stages(prepared, agent_widgets.quote_field, agent_widgets.quote_value, held,
-                              order=self._displayed_order(module))
+                              order=self._displayed_order(module),
+                              quote_value_for_layer=lambda key: agent_widgets.value_quoter(self._project.mapLayer(key)))
 
     def _end_pass(self, restore):
         """The pass under way ends at once: its task is canceled, and the panel and the runner are free again.

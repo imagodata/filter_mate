@@ -186,3 +186,25 @@ def test_an_empty_spatial_choice_does_not_hide_the_exact_stage_of_a_later_filter
                applied={"Z": {"print": "p", "conditions": [], "base": '"id" IN (3, 4)'}})
 
     assert pass_state.derived_stages(tab, _quote, _quote, {"Z"}) == {"m1.w2": '"id" IN (3, 4)'}
+
+
+@pytest.mark.parametrize("text", [r"a\b", "a\nb", "a\tb", "L'Isle"])
+def test_derived_field_conditions_keep_the_subset_dialect_of_their_layer(text):
+    """The stage must read the same value as the pass, including SQL backslashes, newlines and apostrophes."""
+    import sqlite3
+    from core.modules import kinds, model
+    from filtermate_core.filter.pk_formatter import qgis_string_literal, sql_string_literal
+
+    values = dict(kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="Z", layer_name="Z", field="name",
+                                                title=""), values=[text, "other"]), chosen=[text])
+    spatial = dict(id="m1.w2", kind="spatial", layer_id="Z", on=True, key="id", chosen=[3],
+                   targets=[dict(layer_id="B")])
+    tab = dict(model.make_module([], "Zones"), rows=[values, spatial],
+               applied={"Z": {"print": "p", "conditions": [], "base": ""}})
+    shown = pass_state.derived_stages(tab, _quote, qgis_string_literal, {"Z"},
+                                     quote_value_for_layer=lambda key: sql_string_literal if key == "Z" else _quote)
+
+    with sqlite3.connect(":memory:") as db:
+        db.execute("CREATE TABLE source (name TEXT)")
+        db.executemany("INSERT INTO source VALUES (?)", [(text,), ("other",)])
+        assert db.execute("SELECT name FROM source WHERE " + shown["m1.w2"]).fetchall() == [(text,)]

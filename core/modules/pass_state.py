@@ -98,7 +98,8 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
     return words, own, not _holds(words, own)
 
 
-def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Optional[Sequence[str]] = None
+def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Optional[Sequence[str]] = None,
+                   *, quote_value_for_layer=None
                    ) -> dict:
     """What the source of each spatial filter held just before its step, worked out from what the panel recorded:
     for a panel no pass of this session explains (a project opened again, an Undo or a Redo whose pass is gone).
@@ -116,6 +117,7 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
         quote_value: Quotes a value, as for ``apply_plan.steps``.
         carried: The ids of the layers that still hold what the panel left there.
         order: The ids of the rows in the order the panel shows them (None: the order of the panel).
+        quote_value_for_layer: Optional resolver of a value-quoting function by layer id, as in the pass.
 
     Returns:
         ``{row id: subset}`` for the active spatial filters whose source the panel holds and no spatial filter
@@ -128,7 +130,8 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
             continue
         layer_id = row.get("layer_id")
         if kind.role == kinds.FIELD and kind.condition is not None:
-            placed.setdefault(layer_id, []).extend(conjuncts(kind.condition(row, quote_field, quote_value)))
+            quote = quote_value_for_layer(layer_id) if quote_value_for_layer is not None else quote_value
+            placed.setdefault(layer_id, []).extend(conjuncts(kind.condition(row, quote_field, quote)))
         elif kind.role == kinds.SPATIAL:
             base = (applied.get(layer_id) or {}).get("base")
             if layer_id in carried and layer_id not in filtered and isinstance(base, str):

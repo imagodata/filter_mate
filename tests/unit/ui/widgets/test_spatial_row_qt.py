@@ -2,6 +2,7 @@
 import importlib
 import re
 import types
+from unittest.mock import Mock
 
 import pytest
 
@@ -710,6 +711,22 @@ def test_the_source_of_a_stage_is_found_as_the_pass_finds_it(world, request, mon
     panel.state.data[0]["rows"][-1]["layer_id"] = "L-before"
     panel.project.readProject.emit()
     assert panel.ctrl._stages.get("m1") == {"m1.w3": '"id" < 10'}
+
+
+def test_derived_stages_use_the_value_quoter_of_the_resolved_layer(world, request, monkeypatch):
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    panel.state.data[0]["rows"] = [dict(id="m1.w5", kind="values", layer_id="L", field="id", on=True,
+                                      values=[3, 4], chosen=[3]), panel.state.data[0]["rows"][-1]]
+    agent_widgets = importlib.import_module(PKG + ".adapters.agent.agent_widgets")
+    monkeypatch.setattr(agent_widgets, "quote_field", lambda name: '"' + name + '"')
+    monkeypatch.setattr(agent_widgets, "quote_value", repr)
+    quote = Mock(return_value="3")
+    resolver = Mock(return_value=quote)
+    monkeypatch.setattr(agent_widgets, "value_quoter", resolver)
+
+    assert panel.ctrl._derived_stages("m1") == {"m1.w3": '("id" < 10) AND ("id" IN (3))'}
+    resolver.assert_called_once_with(world.layers["L"])
+    quote.assert_called_once_with(3)
 
 
 def test_a_redo_hands_back_the_stages_and_notes_of_its_pass(world, request, monkeypatch):
