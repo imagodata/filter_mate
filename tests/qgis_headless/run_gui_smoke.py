@@ -8591,6 +8591,117 @@ def s_unundo_redo_check():
     return s_refilter_done()
 
 
+# --- Undo after "go back to before this step" (audit of 2026-12-08, H7; FM_ONLY=go_back) ----------------------------
+# Three filters of FILTERING, back to before the first from the history panel: Undo with FILTERING open undid the
+# third filter and applied the second. It now undoes the go-back (the third filter again), Redo puts it back, and
+# once the go-back is undone Undo takes the filters of the dock again.
+
+GO_BACK_FILTERS = ('"fid" > 0', '"fid" > 1', '"fid" > 2')
+
+
+def s_goback_setup():
+    s_refilter_setup()
+    STATE['goback_before'] = STATE['refilter_before']
+    STATE['goback_subsets'] = []
+    return pick_vector('zones')
+
+
+def s_goback_select():
+    d = dock()
+    layer('zones').setSubsetString('')
+    for name in REFILTER_BUTTONS:
+        getattr(d, name).setChecked(False)
+    STATE['goback_linked'] = d.pushButton_checkable_exploring_linking_widgets.isChecked()
+    d.pushButton_checkable_exploring_linking_widgets.setChecked(False)
+    d.mGroupBox_exploring_custom_selection.setChecked(True)
+    return waits(1.0, tasks_idle)
+
+
+def _goback_filter(index):
+    def step():
+        if index:
+            STATE['goback_subsets'].append(layer('zones').subsetString())
+        dock().mFieldExpressionWidget_exploring_custom_selection.setExpression(GO_BACK_FILTERS[index])
+        pump(300)
+        run_task('filter')
+        return waits(3.0, tasks_idle)
+    step.__name__ = f's_goback_filter_{index + 1}'
+    return step
+
+
+def s_goback_back():
+    from filter_mate.core.domain.history_timeline import KIND_VECTOR
+    from filter_mate.ui.controllers.history_controller import INDEX_ROLE
+    from qgis.PyQt.QtCore import QPoint
+    from qgis.PyQt.QtGui import QContextMenuEvent
+    STATE['goback_subsets'].append(layer('zones').subsetString())
+    subsets = STATE['goback_subsets']
+    check('go back: three filters of FILTERING, three maps', len(set(subsets)) == 3 and '' not in subsets,
+          repr([subset[:60] for subset in subsets]))
+    d = dock()
+    controller = d._controller_integration.history_controller
+    undo = d.pushButton_action_undo_filter
+    QApplication.sendEvent(undo, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(4, 4),
+                                                   undo.mapToGlobal(QPoint(4, 4))))
+    QApplication.processEvents()
+    panel = controller.panel
+    if not check('go back: the history panel opens', panel is not None and panel.isVisible()):
+        return None
+    vector = [(index, item) for index, item in enumerate(panel.items) if item.kind == KIND_VECTOR and item.applied]
+    rows = {panel.tree.topLevelItem(i).data(0, INDEX_ROLE): panel.tree.topLevelItem(i)
+            for i in range(panel.tree.topLevelItemCount())}
+    if not check('go back: the three filters are listed', len(vector) >= 3,
+                 repr([item.label for _index, item in vector])):
+        controller.close_panel()
+        return None
+    panel.tree.setCurrentItem(rows[vector[-1][0]])  # newest first: the first filter is the last
+    done = controller.go_back_selected()
+    controller.close_panel()
+    controller.refresh()
+    check('go back: before the first filter, the layer has no filter', done is not None
+          and layer('zones').subsetString() == '', f"done={done} subset={layer('zones').subsetString()[:80]!r}")
+    check('go back: the tooltip of Undo says it undoes the go-back',
+          undo.isEnabled() and undo.toolTip().startswith('Undo the go-back to before'), undo.toolTip())
+    run_task('undo')
+    return waits(3.0, tasks_idle)
+
+
+def s_goback_undo_check():
+    check('go back: Undo with FILTERING open undoes the go-back, the third filter again',
+          layer('zones').subsetString() == STATE['goback_subsets'][2],
+          f"now={layer('zones').subsetString()[:80]!r}")
+    check('go back: Redo says it puts the go-back back',
+          dock().pushButton_action_redo_filter.toolTip().startswith('Redo the go-back to before'),
+          dock().pushButton_action_redo_filter.toolTip())
+    run_task('redo')
+    return waits(3.0, tasks_idle)
+
+
+def s_goback_redo_check():
+    check('go back: Redo sets the map back again', layer('zones').subsetString() == '',
+          f"now={layer('zones').subsetString()[:80]!r}")
+    run_task('undo')
+    return waits(3.0, tasks_idle)
+
+
+def s_goback_dock_undo():
+    check('go back: undone again, the third filter', layer('zones').subsetString() == STATE['goback_subsets'][2])
+    run_task('undo')
+    return waits(3.0, tasks_idle)
+
+
+def s_goback_dock_check():
+    check('go back: once the go-back is undone, Undo takes the filters of the dock again (the second one)',
+          layer('zones').subsetString() == STATE['goback_subsets'][1],
+          f"now={layer('zones').subsetString()[:80]!r}")
+    dock().pushButton_checkable_exploring_linking_widgets.setChecked(STATE.get('goback_linked', False))
+    STATE['refilter_before'] = STATE['goback_before']
+    return s_refilter_done()
+
+
+GO_BACK_STEPS = [s_goback_setup, s_goback_select, *[_goback_filter(index) for index in range(3)], s_goback_back,
+                 s_goback_undo_check, s_goback_redo_check, s_goback_dock_undo, s_goback_dock_check]
+
 UNFILTER_UNDO_STEPS = [s_unundo_setup, s_unundo_select, s_unundo_filter, s_unundo_unfilter, s_unundo_undo,
                        s_unundo_check, s_unundo_redo_check]
 
@@ -10256,6 +10367,8 @@ if os.environ.get('FM_ONLY') == 'tools':  # the tools of the EXPLORING rail chos
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *TOOLS_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'refilter':  # a source filtered again by an expression its SQL cannot write
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *REFILTER_STEPS, s_finish]
+if os.environ.get('FM_ONLY') == 'go_back':  # Undo after a go-back of the history panel (H7)
+    STEPS = [s_setup, s_open_plugin, s_dock_ready, *GO_BACK_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'unfilter_undo':  # Unfilter of FILTERING undone and redone
     STEPS = [s_setup, s_open_plugin, s_dock_ready, *UNFILTER_UNDO_STEPS, s_finish]
 if os.environ.get('FM_ONLY') == 'tools_startup':  # the dock opened with buttons of the vector rail hidden (FM_TOOLS_HIDDEN)

@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>다시 실행: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>이전 상태로 되돌리기 실행 취소: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>이전 상태로 되돌리기 다시 실행: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>어느 섹션이 열려 있든 이전 상태로 되돌리기가 먼저 적용됩니다.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>실행 취소할 항목이 없습니다.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>패널은 마지막 단계부터 한 번에 한 단계씩 되돌립니다. 먼저 이후 단계를 실행 취소하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>실행 취소 거부됨: {}이(가) {}을(를) 변경했으며, 그 후 이전 상태로 되돌리기로 되돌려졌습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>다시 실행 거부됨: {}이(가) {}을(를) 변경했으며, 그 후 이전 상태로 되돌리기로 되돌려졌습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>먼저 되돌리기를 실행 취소하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>먼저 실행 취소하세요: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>이전 상태로 되돌리기가 유지되는 동안에는 다시 실행할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>먼저 프로젝트 기록에서 실행 취소하세요: {} (실행 취소를 오른쪽 클릭).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

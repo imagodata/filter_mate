@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>ทำซ้ำ: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>เลิกทำการกลับไปก่อน: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>ทำซ้ำการกลับไปก่อน: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>การกลับไปก่อนหน้าจะมาก่อน ไม่ว่าส่วนใดจะเปิดอยู่</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>ไม่มีสิ่งที่ต้องเลิกทำ</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>แผงย้อนกลับได้ทีละหนึ่งขั้นตอน โดยเริ่มจากขั้นตอนสุดท้าย: โปรดเลิกทำขั้นตอนหลังจากนั้นก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>ปฏิเสธการเลิกทำ: {} ได้เปลี่ยน {} ซึ่งต่อมาถูกย้อนกลับโดยการกลับไปก่อน: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>ปฏิเสธการทำซ้ำ: {} ได้เปลี่ยน {} ซึ่งต่อมาถูกย้อนกลับโดยการกลับไปก่อน: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>โปรดเลิกทำการกลับไปก่อนนั้นก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>โปรดเลิกทำรายการนี้ก่อน: {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>ไม่สามารถทำซ้ำได้ตราบใดที่การกลับไปก่อนยังมีผลอยู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>โปรดเลิกทำรายการนี้ก่อน: {} ในประวัติของโปรเจกต์ (คลิกขวาที่ เลิกทำ)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

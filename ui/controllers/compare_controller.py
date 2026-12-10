@@ -281,6 +281,17 @@ class CompareController(QObject):
     def last_operation(self) -> BeforeMap:
         """The map Undo would bring back now, from the history it reads, for the layers it restores."""
         dock = self._dock
+        # The history Undo walks (FilterMateDockWidget.undo_walks_agent): AGENT open, its last turn the newest change,
+        # or a go-back of the history panel, which Undo takes first, from a custom panel too (H7).
+        agent_focus = getattr(dock, "undo_walks_agent", None) or getattr(dock, "agent_has_focus", None)
+        if callable(agent_focus) and agent_focus():
+            from ...adapters.agent.turn_checkpoint import HISTORY_KEY
+            from ...adapters.public_api.operations import _api_service
+            stack = _api_service().history.undo_stack(HISTORY_KEY)
+            return map_from_operation(stack[-1]) if stack else BeforeMap()
+        refused = getattr(dock, "undo_refused", None)
+        if callable(refused) and refused():  # H7: Undo refuses the step of its history, the map stays as it is
+            return BeforeMap()
         modules = getattr(dock, "_fm_modules", None)
         owns = getattr(modules, "owns_actions", None)
         if callable(owns) and owns() is True:
@@ -289,14 +300,6 @@ class CompareController(QObject):
             from ...core.services.cross_filter_service import get_cross_filter_service
             operation = get_cross_filter_service().history.peek_undo(history_key(module_id))
             return map_from_operation(operation) if operation is not None else BeforeMap()
-        # The history Undo walks (FilterMateDockWidget.undo_walks_agent): AGENT open, or its last turn the newest
-        # change.
-        agent_focus = getattr(dock, "undo_walks_agent", None) or getattr(dock, "agent_has_focus", None)
-        if callable(agent_focus) and agent_focus():
-            from ...adapters.agent.turn_checkpoint import HISTORY_KEY
-            from ...adapters.public_api.operations import _api_service
-            stack = _api_service().history.undo_stack(HISTORY_KEY)
-            return map_from_operation(stack[-1]) if stack else BeforeMap()
         coverage = getattr(self._integration, "coverage_controller", None) if self._integration is not None else None
         layer = getattr(coverage, "active_layer", None) if coverage is not None else None
         if layer is not None:

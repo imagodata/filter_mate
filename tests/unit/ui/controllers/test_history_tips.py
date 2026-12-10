@@ -64,3 +64,31 @@ def test_a_step_without_words_is_still_said_to_be_undoable(tips):
 def test_no_right_click_line_without_the_history_panel(tips):
     assert tips.button_tip(True, "Turn", KIND_AGENT, 1, right_click=False).split("\n") == [
         "Undo: Turn", "History: turns of the agent", "Steps to undo: 1"]
+
+
+def test_a_go_back_is_named_as_what_the_click_undoes_not_as_a_turn_of_the_agent(tips):
+    """H7: Undo and Redo take a go-back of the history panel first, whatever section is open: the tooltip says so,
+    and does not name it a turn of the agent, which it is not."""
+    assert tips.button_tip(True, "Back to before: F1", KIND_AGENT, 1, available=True, went_back="F1",
+                           first=True).split("\n") == [
+        "Undo the go-back to before: F1", "A go-back comes first, whatever section is open.", "Steps to undo: 1",
+        "Right-click: the history of the project"]
+    assert tips.button_tip(False, "Back to before: F1", KIND_AGENT, 2, went_back="F1", first=True).split("\n")[:3] == [
+        "Redo the go-back to before: F1", "A go-back comes first, whatever section is open.", "Steps to redo: 2"]
+    # Nothing to take (the agent at work): said as for any history.
+    assert tips.button_tip(True, "", KIND_AGENT, 0, available=False, went_back="F1", first=True).split("\n")[0] == \
+        "Nothing to undo."
+
+
+def test_a_go_back_that_is_not_first_is_a_step_of_the_agent_like_the_others(tips):
+    """AGENT open, the go-back no longer first (a change on one of its layers since): the turns of the agent take it
+    as one of their steps, and the tooltip does not say it comes first whatever section is open."""
+    assert tips.button_tip(True, "Back to before: F1", KIND_AGENT, 1, available=True, went_back="F1").split("\n") == [
+        "Undo the go-back to before: F1", "History: turns of the agent", "Steps to undo: 1",
+        "Right-click: the history of the project"]
+
+
+def test_a_refused_step_says_why_instead_of_what_it_is(tips):
+    why = "Undo refused: F3 changed Roads, set back since by the go-back to before: F1. Undo the go-back first."
+    assert tips.button_tip(True, "", KIND_VECTOR, 0, available=False, refused=why).split("\n") == [
+        why, "History: vector filters of the dock", "Right-click: the history of the project"]

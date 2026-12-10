@@ -176,8 +176,13 @@ class ModulesController(QObject):
                 or self._panel_editing(model.section_key(module_id)))
         can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial")
                                                       for row in module["rows"])
+        # H7: right after a go-back of the history panel, Undo and Redo take it, whatever the panel holds
+        # (HistoryController.focus): on while they have it to take. None: they walk the history of the panel.
+        walk = getattr(self._dock, "_agent_turn_walk", None)
+        undo_walk, redo_walk = walk() if callable(walk) else (None, None)
         return dict(filter=not busy and can_filter and self._tabs[module_id].is_valid(),
-                    undo=not busy and runner.can_undo(module_id), redo=not busy and runner.can_redo(module_id),
+                    undo=not busy and (runner.can_undo(module_id) if undo_walk is None else undo_walk),
+                    redo=not busy and (runner.can_redo(module_id) if redo_walk is None else redo_walk),
                     unfilter=not busy and bool(module.get("applied")))
 
     def update_actions(self):
