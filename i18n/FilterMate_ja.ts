@@ -11552,6 +11552,31 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>このパネルに加えた変更を破棄しますか?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>{panels} のレイアウト編集を終了しました。変更は保持されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>すべてのパネルのレイアウト編集を終了しました。変更は保持されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>{panels} に加えた変更を破棄しますか?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>すべてのパネルに加えた変更を破棄しますか?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>行を選択して移動します。行を右クリックするとそのコマンドが表示されます。Alt+Up と Alt+Down でも移動できます。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>ツールをドラッグして位置を変更します。非表示にするにはチェックを外します。</translation>
@@ -11726,6 +11751,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>このパネルを削除する前にフィルタを解除してください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>レイアウトの編集を終了し(完了)、このフィルタ適用済みのパネルを削除してください。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

@@ -11552,6 +11552,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ละทิ้งการเปลี่ยนแปลงที่ทำกับแผงนี้หรือไม่</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>การแก้ไขเค้าโครงของ {panels} สิ้นสุดแล้ว: เก็บการเปลี่ยนแปลงไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>การแก้ไขเค้าโครงของแผงทั้งหมดสิ้นสุดแล้ว: เก็บการเปลี่ยนแปลงไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>ละทิ้งการเปลี่ยนแปลงที่ทำกับ {panels} หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>ละทิ้งการเปลี่ยนแปลงที่ทำกับแผงทั้งหมดหรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>เลือกแถวเพื่อย้าย คลิกขวาที่แถวเพื่อดูคำสั่ง กด Alt+Up และ Alt+Down เพื่อย้ายแถว</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>ลากเครื่องมือเพื่อเปลี่ยนตำแหน่ง ยกเลิกการเลือกเพื่อซ่อน</translation>
@@ -11726,6 +11751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>ยกเลิกตัวกรองของแผงนี้ก่อนลบแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>แก้ไขเค้าโครงให้เสร็จ (เสร็จสิ้น) แล้วลบแผงที่กรองอยู่นี้</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

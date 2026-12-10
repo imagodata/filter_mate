@@ -11552,6 +11552,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Απόρριψη των αλλαγών που έγιναν σε αυτό το πάνελ;</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Η επεξεργασία της διάταξης για {panels} ολοκληρώθηκε: οι αλλαγές διατηρούνται.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Η επεξεργασία της διάταξης όλων των πάνελ ολοκληρώθηκε: οι αλλαγές διατηρούνται.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Απόρριψη των αλλαγών που έγιναν σε {panels};</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Απόρριψη των αλλαγών που έγιναν σε όλα τα πάνελ;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Επιλέξτε μια γραμμή για να τη μετακινήσετε. Κάντε δεξί κλικ σε μια γραμμή για τις εντολές της· τα Alt+Πάνω και Alt+Κάτω τη μετακινούν.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Σύρετε ένα εργαλείο για να αλλάξετε τη θέση του. Αποεπιλέξτε το για να το αποκρύψετε.</translation>
@@ -11726,6 +11751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Αφαιρέστε το φίλτρο αυτού του πάνελ πριν το διαγράψετε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Ολοκληρώστε την επεξεργασία της διάταξης (Τέλος) και μετά διαγράψτε αυτό το φιλτραρισμένο πάνελ.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

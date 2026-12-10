@@ -11552,6 +11552,31 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Hylätäänkö tähän paneeliin tehdyt muutokset?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Paneelien {panels} asettelun muokkaus päättyi: muutokset säilytetään.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Kaikkien paneelien asettelun muokkaus päättyi: muutokset säilytetään.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Hylätäänkö paneeleihin {panels} tehdyt muutokset?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Hylätäänkö kaikkiin paneeleihin tehdyt muutokset?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Valitse rivi siirtääksesi sen. Napsauta riviä hiiren kakkospainikkeella nähdäksesi sen komennot; Alt+Ylös ja Alt+Alas siirtävät sitä.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Siirrä työkalua vetämällä. Piilota se poistamalla valinta.</translation>
@@ -11726,6 +11751,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Poista tämän paneelin suodatin ennen paneelin poistamista.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Lopeta asettelun muokkaus (Valmis) ja poista sitten tämä suodatettu paneeli.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

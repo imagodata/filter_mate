@@ -11552,6 +11552,31 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Bỏ các thay đổi đã thực hiện trên bảng này?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Đã kết thúc chỉnh sửa bố cục của {panels}: các thay đổi được giữ lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Đã kết thúc chỉnh sửa bố cục của tất cả các bảng: các thay đổi được giữ lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Bỏ các thay đổi đã thực hiện trên {panels}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Bỏ các thay đổi đã thực hiện trên tất cả các bảng?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Chọn một hàng để di chuyển. Nhấp chuột phải vào hàng để xem các lệnh của hàng; Alt+Up và Alt+Down sẽ di chuyển hàng.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Kéo một công cụ để đổi vị trí. Bỏ chọn để ẩn công cụ đó.</translation>
@@ -11726,6 +11751,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Bỏ bộ lọc của bảng này trước khi xóa bảng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Hãy kết thúc chỉnh sửa bố cục (Hoàn tất), rồi xóa bảng đã lọc này.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

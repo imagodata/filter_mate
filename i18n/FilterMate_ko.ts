@@ -11552,6 +11552,31 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>이 패널에서 변경한 내용을 버리시겠습니까?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>{panels}의 레이아웃 편집이 끝났습니다. 변경 사항은 유지됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>모든 패널의 레이아웃 편집이 끝났습니다. 변경 사항은 유지됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>{panels}에서 변경한 내용을 버리시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>모든 패널에서 변경한 내용을 버리시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>행을 선택하여 이동하세요. 행을 마우스 오른쪽 버튼으로 클릭하면 명령이 표시되며, Alt+Up과 Alt+Down으로 이동할 수 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>도구를 끌어 위치를 바꿉니다. 숨기려면 선택을 해제하세요.</translation>
@@ -11726,6 +11751,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>이 패널을 삭제하기 전에 필터를 해제하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>레이아웃 편집을 마치고(완료) 필터가 적용된 이 패널을 삭제하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>
