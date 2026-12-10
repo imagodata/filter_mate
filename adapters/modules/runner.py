@@ -27,11 +27,23 @@ _ACTIVE = False  # a pass of a panel is under way (PanelPass); Unfilter, Undo an
 _METADATA = {}  # op_id -> (applied before, applied after); layer history lives in the dock service
 _SETTINGS = {}  # op_id -> (criteria before, criteria after)
 _PASSES = {}  # op_id -> (stages, replaced) of the pass: what Undo and Redo hand back to the rows of the panel
+# What the panel says, in its words (ModulesController._words translates them, with their values).
+BUSY = "FilterMate is busy."
+EDITS_FIRST = "Save or discard layer edits before removing this filter."
+REFUSED_BY = "The filter was refused by {}."
 
 
 def pass_running():
     """Whether a pass of a panel is under way: FILTERING must not start meanwhile (filter_mate_app.manage_task)."""
     return _ACTIVE
+
+
+class Said(ValueError):
+    """An error said by a message the panel translates and the values it is said with (``RunReport.reason``)."""
+
+    def __init__(self, message, *values):
+        super().__init__(message.format(*values) if values else message)
+        self.reason = (message, *values)
 
 
 @dataclass
@@ -44,6 +56,7 @@ class RunReport:
     # row id -> the subset its source had just before its step; None after an Undo or a Redo that cannot say it
     stages: object = field(default_factory=dict)
     replaced: dict = field(default_factory=dict)  # row id -> the names of the layers where a later filter replaced it
+    reason: tuple = ()  # the message of ``error`` and its values, when it is one of the panel's (``Said``)
 
 
 def snapshot(layer):
@@ -105,7 +118,7 @@ def state_of(module, project=None):
 def write(layer, expression):
     """Write a filter in the widgets' words, kept to read it back in them (agent_widgets.filter_of)."""
     if expression != agent_widgets.filter_of(layer) and not layer.setSubsetString(expression):
-        raise ValueError(f"The filter was refused by {layer.name()}.")
+        raise Said(REFUSED_BY, layer.name())
     agent_widgets._WRITTEN[layer.id()] = (expression, layer.subsetString() or "")
 
 
@@ -143,10 +156,10 @@ def unfilter_refusal(module, project=None):
     """Why the filter of ``module`` cannot be removed now; empty when it can be tried."""
     project = project if project is not None else QgsProject.instance()
     if _ACTIVE or operations.busy_reason():
-        return "FilterMate is busy."
+        return BUSY
     layers = [project.mapLayer(key) for key in module.get("applied", {}) if project.mapLayer(key) is not None]
     if any(layer.isEditable() for layer in layers):
-        return "Save or discard layer edits before removing this filter."
+        return EDITS_FIRST
     return ""
 
 
@@ -176,7 +189,7 @@ def unfilter(module, project=None):
             write(layer, expression)
         record_pass(module, before, layers, {}, report)
     except Exception as exc:
-        report.error = str(exc)
+        report.error, report.reason = str(exc), getattr(exc, "reason", ())
         for key, taken in before.items():
             if project.mapLayer(key) is layers[key]:
                 restore_snapshot(layers[key], taken)
@@ -186,7 +199,7 @@ def unfilter(module, project=None):
 def _replay(module_id, redo, project):
     report = RunReport()
     if _ACTIVE or operations.busy_reason():
-        report.error = "FilterMate is busy."
+        report.error = BUSY
         return report
     project = project if project is not None else QgsProject.instance()
     service, key = get_cross_filter_service(), model.history_key(module_id)

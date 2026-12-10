@@ -601,12 +601,12 @@ class ModulesController(QObject):
                 # Asked before the session ends: a deletion refused must not have ended it.
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:
-                    raise model.ModuleError(refusal)
+                    raise model.ModuleError(self._words(refusal))
                 editor.finish()  # always ends; a layout not saved is said with Retry
                 module = next(item for item in self.modules() if item["id"] == module_id)
             result = runner.unfilter(module)
             if result.error:
-                raise model.ModuleError(result.error)
+                raise model.ModuleError(self._words(result.error, result.reason))
         self.save(model.without_module(self.modules(), module_id))
 
     def cancel(self):
@@ -649,11 +649,17 @@ class ModulesController(QObject):
             return False
 
     def _launch(self, parameters, on_finished):
-        """Start a native filter task for the pass: never while FILTERING works, and without its history."""
+        """Start a native filter task for the pass: never while FILTERING works, and without its history.
+
+        Returns:
+            True when the task started; else why not, as FilterMateApp says it (``native_filter_refusal``), or False.
+        """
         app = self._app()
         if app is None or self._filtering_busy(scan=False):
             return False
-        return app.run_native_filter(dict(parameters, _skip_history=True), on_finished)
+        if app.run_native_filter(dict(parameters, _skip_history=True), on_finished) is True:
+            return True
+        return getattr(app, "native_filter_refusal", "") or False
 
     def _environment(self):
         """What native_filter_parameters reads from the plugin, as it is when a step starts."""
@@ -787,14 +793,49 @@ class ModulesController(QObject):
                 self.save(model.with_module(self.modules(), updated))
             finally:
                 self._saving_result = False
-        from ...adapters.modules.panel_pass import REFUSED
+        from ...adapters.modules.panel_pass import CANCELED, REFUSED
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
-        text = report.error
+        text, reason = report.error, getattr(report, "reason", None) or (report.error,)
         if text and text.startswith(REFUSED):  # the reasons are the provider's
             text = _tr("The filter was refused: {reasons}").format(reasons=text[len(REFUSED):])
+        elif text:
+            text = self._words(text, reason)
         if left:
             text = (text + " " if text else "") + _tr("Left as they are: {names}").format(names=", ".join(left))
-        tab.set_status(text, bool(text))
+        # A cancel (the user's: Cancel, the dialog of the layers in edit mode) is said, not as an error.
+        tab.set_status(text, bool(text) and (bool(left) or reason[0] != CANCELED))
+
+    @staticmethod
+    def _words(error, reason=()):
+        """An error of a pass, an Unfilter, an Undo or a Redo in the words of the panel.
+
+        Args:
+            error: The error, in English.
+            reason: ``(message, *values)`` when it is one of the panel's (``runner.Said``); else the error is read
+                as such a message, without values.
+
+        Returns:
+            The message translated, with its values; ``error`` as it is when it is not one of the panel's.
+        """
+        from ...adapters.modules import panel_pass, runner
+        message, *values = reason or (error,)
+        said = {
+            panel_pass.CANCELED: _tr("Canceled."),
+            panel_pass.LAYERS_CHANGED: _tr("The project layers changed during filtering."),
+            panel_pass.EDITING: _tr("Save or discard the edits of these layers before filtering: {}"),
+            panel_pass.NOT_READY: _tr("FilterMate has not read the layer {} yet: filter again in a moment."),
+            panel_pass.WEB_SERVICE_SOURCE: QCoreApplication.translate("Modules", panel_pass.WEB_SERVICE_SOURCE),
+            panel_pass.KEEPS_NOTHING: QCoreApplication.translate("SourceSelection", panel_pass.KEEPS_NOTHING),
+            runner.REFUSED_BY: _tr("The filter was refused by {}."),
+            runner.BUSY: _tr("FilterMate is busy."),
+            runner.EDITS_FIRST: _tr("Save or discard layer edits before removing this filter."),
+        }.get(message)
+        if said is None:
+            return error
+        try:
+            return said.format(*values)
+        except (IndexError, KeyError, ValueError):  # a translation that lost its place for a value
+            return error
 
     def _start_pass(self, module, tab):
         """Filtrer: the pass starts and the panel stays busy until it reports (``_pass_done``)."""

@@ -19,7 +19,9 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.source_capability import classify_layer
 from ..agent import agent_widgets
 from ..native_filter.choice import REFUSED_KEEPS_NOTHING, REFUSED_WEB_SERVICE, read_choice
-from ..native_filter.parameters import native_filter_parameters
+from ..native_filter.parameters import (
+    NOT_LAUNCHED_CLOSING, NOT_LAUNCHED_EDITS, NOT_LAUNCHED_GONE, native_filter_parameters,
+)
 from ..public_api import operations
 from ..qgis.coverage_layers.snapshots import restore_snapshot
 from . import runner
@@ -30,13 +32,20 @@ logger = logging.getLogger("FilterMate.Modules")
 
 GONE = "Its layer is no longer in the project."
 CHANGED = "Changed since, left as is."
+# The errors of a pass, translated where they are shown (ModulesController._words).
 CANCELED = "Canceled."
 LAYERS_CHANGED = "The project layers changed during filtering."
+EDITING = "Save or discard the edits of these layers before filtering: {}"
+NOT_READY = "FilterMate has not read the layer {} yet: filter again in a moment."
 # A provider kept the filter a layer had: the reasons follow, translated where they are shown (ModulesController).
 REFUSED = "The filter was refused: "
 # Why a choice cannot filter, in the words the panel and FILTERING already say it with.
-REFUSALS = {REFUSED_WEB_SERVICE: WEB_SERVICE_SOURCE,
-            REFUSED_KEEPS_NOTHING: "The selection of '{0}' keeps no feature: nothing was filtered."}
+KEEPS_NOTHING = "The selection of '{0}' keeps no feature: nothing was filtered."
+REFUSALS = {REFUSED_WEB_SERVICE: WEB_SERVICE_SOURCE, REFUSED_KEEPS_NOTHING: KEEPS_NOTHING}
+# Why FilterMateApp.run_native_filter launched no step (its ``native_filter_refusal``); FilterMate is busy otherwise.
+# The dialog of the layers in edit mode canceled is the user's own choice: said as a cancel, not an error.
+NOT_LAUNCHED = {NOT_LAUNCHED_CLOSING: CANCELED, NOT_LAUNCHED_EDITS: CANCELED, NOT_LAUNCHED_GONE: LAYERS_CHANGED,
+                REFUSED_KEEPS_NOTHING: KEEPS_NOTHING}
 
 
 def _held(parts, text):
@@ -86,8 +95,9 @@ class PanelPass:
     Args:
         module: The panel (never written: the result is in the report).
         project: The QgsProject of its layers.
-        launch: ``launch(task_parameters, on_finished) -> bool`` starts a native filter task and calls
-            ``on_finished({"status": ...})`` once it is over (FilterMateApp.run_native_filter).
+        launch: ``launch(task_parameters, on_finished)`` starts a native filter task and calls
+            ``on_finished({"status": ...})`` once it is over (FilterMateApp.run_native_filter). It returns True,
+            else why it did not (a key of ``NOT_LAUNCHED``), or False.
         environment: The keyword arguments of native_filter_parameters but source, choice, settings and project
             (``project_layers``, ``config_data``, ``options``, ``session_id``, ``db_file_path``, ``project_uuid``,
             ``forced_backends``), read when each spatial step starts.
@@ -139,7 +149,8 @@ class PanelPass:
                         if project.mapLayer(key) is not None}
         editing = [layer.name() for layer in self._layers.values() if layer.isEditable()]
         if editing:
-            report.error = "Save or discard the edits of these layers before filtering: " + ", ".join(editing)
+            report.reason = (EDITING, ", ".join(editing))
+            report.error = EDITING.format(report.reason[1])
         elif any(isinstance(step, SpatialStep) and classify_layer(self._layers[step.row["layer_id"]]).is_remote_service
                  for step in self._steps):
             report.error = WEB_SERVICE_SOURCE
@@ -153,7 +164,7 @@ class PanelPass:
         try:
             self._start_layers()
         except Exception as exc:
-            self._fail(str(exc))
+            self._fail(exc)
             return True
         self._next()
         return True
@@ -223,7 +234,7 @@ class PanelPass:
         except Exception as exc:
             if not self.running:
                 raise  # from on_done
-            self._fail(str(exc))
+            self._fail(exc)
         finally:
             self._looping = False
 
@@ -254,7 +265,9 @@ class PanelPass:
         if choice.empty:
             return
         if choice.refusal:
-            raise ValueError(REFUSALS.get(choice.refusal, choice.refusal).format(source.name()))
+            raise runner.Said(REFUSALS.get(choice.refusal, choice.refusal), source.name())
+        if source.id() not in (environment.get("project_layers") or {}):
+            raise runner.Said(NOT_READY, source.name())  # right after a project opens, before FilterMate read it
         targets = [target["layer_id"] for target in row["targets"]]
         source_replaced, targets_replaced = replacing(row)
         if source_replaced != targets_replaced:
@@ -266,9 +279,9 @@ class PanelPass:
         parameters = native_filter_parameters(source, choice, filtering_settings(row, targets), **environment)
         token = self._waiting = object()
         launched = self._launch(parameters, lambda outcome: self._finished(token, row, outcome))
-        if not launched and self._waiting is token:
+        if launched is not True and self._waiting is token:
             self._waiting = None
-            raise ValueError("FilterMate is busy.")
+            raise runner.Said(NOT_LAUNCHED.get(launched, runner.BUSY), source.name())
 
     def _finished(self, token, row, outcome):
         """The native task of ``row`` is over: the next step, or the layers put back."""
@@ -283,7 +296,7 @@ class PanelPass:
                 raise ValueError(LAYERS_CHANGED)
             source = self._layer(row["layer_id"])
             if status != "completed":
-                raise ValueError(f"The filter was refused by {source.name()}.")
+                raise runner.Said(runner.REFUSED_BY, source.name())
             refused = (outcome or {}).get("refused") or []
             if refused:  # a provider kept the filter a layer had (a target made editable meanwhile): not by halves
                 raise ValueError(REFUSED + "; ".join(str(item) for item in refused[:3]))
@@ -305,9 +318,9 @@ class PanelPass:
             else:  # the source keeps the subset it had before the step
                 stage = self.stages[row["id"]]
                 if (source.subsetString() or "") != stage and not source.setSubsetString(stage):
-                    raise ValueError(f"The filter was refused by {source.name()}.")
+                    raise runner.Said(runner.REFUSED_BY, source.name())
         except Exception as exc:
-            self._fail(str(exc))
+            self._fail(exc)
             return
         self._next()
 
@@ -340,9 +353,10 @@ class PanelPass:
         self._end()
 
     def _fail(self, error):
+        """The pass failed with ``error`` (a text, or the exception: a ``runner.Said`` is said in the panel's words)."""
         if not self.running:
             return
-        self._report.error = error
+        self._report.error, self._report.reason = str(error), getattr(error, "reason", ())
         if not self._closed:
             for key, taken in self._before.items():
                 layer = self._layers[key]

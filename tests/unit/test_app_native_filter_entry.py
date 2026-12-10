@@ -99,7 +99,9 @@ def _extract():
                  "QgsApplication": types.SimpleNamespace(taskManager=lambda: manager), "QgsProject": _Project,
                  "sip": types.SimpleNamespace(isdeleted=lambda obj: getattr(obj, "deleted", False) is True),
                  "features_matching": lambda layer, expression: list(_STATE["matching"]),
-                 "with_features": _real_parameters().with_features}
+                 "with_features": _real_parameters().with_features, "REFUSED_KEEPS_NOTHING": "keeps_nothing",
+                 **{name: getattr(_real_parameters(), name) for name in (
+                     "NOT_LAUNCHED_BUSY", "NOT_LAUNCHED_CLOSING", "NOT_LAUNCHED_EDITS", "NOT_LAUNCHED_GONE")}}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_APP), "exec"), namespace)
     namespace["manager"] = manager
     return namespace
@@ -144,8 +146,9 @@ def _run(app, outcomes=None):
     return launched, app.appTasks.get("native_filter")
 
 
-@pytest.mark.parametrize("guard", ["_unloading", "_removing_all_layers", "api", "server", "no_source"])
-def test_entry_launches_behind_the_guards(app, guard):
+@pytest.mark.parametrize("guard, reason", [("_unloading", "closing"), ("_removing_all_layers", "closing"),
+                                           ("api", "busy"), ("server", "busy"), ("no_source", "gone")])
+def test_entry_launches_behind_the_guards(app, guard, reason):
     if guard in ("api", "server"):
         _STATE[guard] = True
     elif guard == "no_source":
@@ -155,6 +158,7 @@ def test_entry_launches_behind_the_guards(app, guard):
     launched, task = _run(app)
     assert launched is False and task is None
     app.manager.addTask.assert_not_called()
+    assert app.native_filter_refusal == reason  # what the panel says, rather than « FilterMate is busy. » (M4)
 
 
 def test_entry_in_edit_mode_canceled_launches_nothing(app):
@@ -163,6 +167,7 @@ def test_entry_in_edit_mode_canceled_launches_nothing(app):
     launched, task = _run(app)
     assert launched is False and task is None
     assert app._handle_edit_mode_before_task.call_args.args[0] == [_Project.layers["roads"]]
+    assert app.native_filter_refusal == "edits"  # the user's own cancel: not an error of the panel
 
 
 class _Feature:
@@ -195,6 +200,7 @@ def test_entry_edited_source_that_keeps_nothing_launches_nothing(app):
     launched = app.run_native_filter(_edited_source_parameters())
     assert launched is False and "native_filter" not in app.appTasks
     app.manager.addTask.assert_not_called()
+    assert app.native_filter_refusal == "keeps_nothing"
 
 
 def test_entry_source_not_edited_keeps_its_features(app):
@@ -204,8 +210,9 @@ def test_entry_source_not_edited_keeps_its_features(app):
 
 
 def test_entry_launch_leaves_the_dock_alone(app):
+    app.native_filter_refusal = "busy"  # of a launch before
     launched, task = _run(app)
-    assert launched is True
+    assert launched is True and app.native_filter_refusal == ""
     app.manager.addTask.assert_called_once_with(task)
     assert task.task_name == "filter" and task.description_ == "Filter"  # a Filter click cancels it, and back
     assert task.dependent_layers == [_Project.layers["zones"]]

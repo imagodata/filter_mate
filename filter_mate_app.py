@@ -91,8 +91,11 @@ logger = get_app_logger()
 # Provides access to new architecture while maintaining backward compatibility
 HEXAGONAL_AVAILABLE = False
 # The one construction of the parameters of a native filter task (standard library only: never in the way)
-from .adapters.native_filter.parameters import build_filter_task_parameters, with_features  # noqa: E402
-from .adapters.native_filter.choice import features_matching  # noqa: E402
+from .adapters.native_filter.parameters import (  # noqa: E402
+    NOT_LAUNCHED_BUSY, NOT_LAUNCHED_CLOSING, NOT_LAUNCHED_EDITS, NOT_LAUNCHED_GONE, build_filter_task_parameters,
+    with_features,
+)
+from .adapters.native_filter.choice import REFUSED_KEEPS_NOTHING, features_matching  # noqa: E402
 
 try:
     logger.debug("Loading hexagonal services...")
@@ -1494,14 +1497,18 @@ class FilterMateApp:
                 "ignored", "source_layer_id", "feature_count", "refused", "task_parameters"}``.
 
         Returns:
-            Whether the task was launched.
+            Whether the task was launched. When it was not, ``native_filter_refusal`` says why (a NOT_LAUNCHED_*
+            code of adapters/native_filter/parameters.py, or choice.REFUSED_KEEPS_NOTHING).
         """
+        self.native_filter_refusal = ""
         if getattr(self, '_unloading', False) or getattr(self, '_removing_all_layers', False):
+            self.native_filter_refusal = NOT_LAUNCHED_CLOSING
             return False
         if _api_operation_running():
             iface.messageBar().pushWarning(
                 "FilterMate", QCoreApplication.translate(
                     "FilterMateApp", "A FilterMate API operation is running. Wait for it to finish."))
+            self.native_filter_refusal = NOT_LAUNCHED_BUSY
             return False
         try:
             from .filtermate_core.filter.server_filter_state import server_filter_pending
@@ -1509,15 +1516,18 @@ class FilterMateApp:
             from filtermate_core.filter.server_filter_state import server_filter_pending
         if server_filter_pending():
             show_warning(QCoreApplication.translate('FilterMateApp', 'A server filter is being prepared. Wait for it to finish before starting another operation.'))
+            self.native_filter_refusal = NOT_LAUNCHED_BUSY
             return False
         source_id = (task_parameters.get("infos") or {}).get("layer_id") or ""
         source_layer = QgsProject.instance().mapLayer(source_id)
         if source_layer is None:
             logger.warning(f"run_native_filter: source layer {source_id} is not in the project")
+            self.native_filter_refusal = NOT_LAUNCHED_GONE
             return False
         target_ids = [info.get("layer_id") for info in task_parameters["task"].get("layers", [])]
         edit_layers = self._edit_mode_layers(source_layer, target_ids)
         if edit_layers and not self._handle_edit_mode_before_task(edit_layers, 'filter'):
+            self.native_filter_refusal = NOT_LAUNCHED_EDITS
             return False
         expression = task_parameters["task"].get("expression")
         if expression and any(layer is source_layer for layer in edit_layers):
@@ -1525,6 +1535,7 @@ class FilterMateApp:
             features = features_matching(source_layer, expression)
             if not features:
                 logger.info("run_native_filter: the choice keeps nothing once the edits are saved or discarded")
+                self.native_filter_refusal = REFUSED_KEEPS_NOTHING
                 return False
             task_parameters = dict(task_parameters, task=with_features(task_parameters["task"], features))
         targets = [layer for layer in (QgsProject.instance().mapLayer(layer_id) for layer_id in target_ids)

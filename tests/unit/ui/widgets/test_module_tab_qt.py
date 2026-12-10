@@ -230,6 +230,32 @@ def test_a_filter_a_provider_refused_is_said_in_the_words_of_the_panel(passes, m
     assert tab._status.property("error")
 
 
+def test_the_errors_of_a_pass_are_said_in_the_words_of_the_panel(passes, monkeypatch):
+    """I5: the errors of the pass were shown in English; a cancel is no error (M4)."""
+    ctrl = passes.ctrl
+    controller = sys.modules[type(ctrl).__module__]
+    words = {"The filter was refused by {}.": "Le filtre a été refusé par {}.", "Canceled.": "Annulé.",
+             "Save or discard the edits of these layers before filtering: {}":
+                 "Enregistrez ou annulez les modifications de ces couches avant de filtrer : {}"}
+    monkeypatch.setattr(controller, "_tr", lambda text: words.get(text, text))
+    tab = ctrl.tab("m1")
+    for number, (more, said, error) in enumerate([
+            (dict(error="The filter was refused by Zones.", reason=("The filter was refused by {}.", "Zones")),
+             "Le filtre a été refusé par Zones.", True),
+            (dict(error="Save or discard the edits of these layers before filtering: A, B",
+                  reason=("Save or discard the edits of these layers before filtering: {}", "A, B")),
+             "Enregistrez ou annulez les modifications de ces couches avant de filtrer : A, B", True),
+            # A cancel is no error: the status line says again what the layers carry (here nothing) at once.
+            (dict(error="Canceled."), "", False),
+            (dict(error="The selection of 'Zones' keeps no feature: nothing was filtered.",
+                  reason=("The selection of '{0}' keeps no feature: nothing was filtered.", "Zones")),
+             "The selection of 'Zones' keeps no feature: nothing was filtered.", True),
+            (dict(error="worker failed"), "worker failed", True)]):
+        ctrl.run("m1", "filter", confirmed=True)
+        passes.made[number].finish(**more)
+        assert tab._status.text() == said and bool(tab._status.property("error")) is error
+
+
 def test_a_layer_built_on_although_changed_is_not_a_warning_but_a_layer_gone_is(passes):
     ctrl = passes.ctrl
     ctrl.run("m1", "filter", confirmed=True)

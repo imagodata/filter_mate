@@ -626,6 +626,58 @@ def test_a_launch_refused_puts_every_layer_back(env):
     assert buildings.subset == USER and not env.runner._ACTIVE
 
 
+@pytest.mark.parametrize("why, error", [
+    ("edits", "Canceled."),  # the dialog of the layers in edit mode canceled: the user's own choice
+    ("closing", "Canceled."),
+    ("gone", "The project layers changed during filtering."),
+    ("keeps_nothing", "The selection of 'Z' keeps no feature: nothing was filtered."),
+    ("busy", "FilterMate is busy."),
+    (False, "FilterMate is busy."),
+])
+def test_a_launch_refused_says_why(env, why, error):
+    """M4: every launch refused was « FilterMate is busy. »."""
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+
+    done = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine=lambda *_args: why)
+
+    assert done.reports[0].error == error and buildings.subset == USER
+    assert done.reports[0].reason[0] == error.replace("'Z'", "'{0}'")
+
+
+def test_the_errors_of_a_pass_carry_their_message_and_values(env):
+    """I5: the panel says them in its words, with the names they hold."""
+    zones, buildings = Layer("Z"), Layer("B")
+    buildings.editable = True
+    project = Project(zones, buildings)
+    edited = _run(env, _panel(env, _spatial(env, "Z", "B")), project).reports[0]
+    assert edited.reason == (env.panel_pass.EDITING, "B")
+    buildings.editable = False
+    engine = Engine(project)
+    engine.statuses = ["failed"]
+    refused = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine).reports[0]
+    assert refused.error == "The filter was refused by Z." and refused.reason == (env.runner.REFUSED_BY, "Z")
+    zones.keeps = []
+    empty = _run(env, _panel(env, _spatial(env, "Z", "B")), project).reports[0]
+    assert empty.reason == (env.panel_pass.KEEPS_NOTHING, "Z")
+
+
+def test_a_source_filtermate_has_not_read_yet_is_said_plainly(env):
+    """Right after a project opens: « Layer x is not in PROJECT_LAYERS » was shown as it is (I5)."""
+    zones, buildings = Layer("Z", name="Zones"), Layer("B")
+    project = Project(zones, buildings)
+    reports = []
+
+    def environment():
+        return dict(_environment(env, project)(), project_layers={"B": {}})
+    run = env.panel_pass.PanelPass(_panel(env, _spatial(env, "Z", "B")), project=project, launch=Engine(project),
+                                   environment=environment, on_done=reports.append)
+    run.start()
+
+    assert reports[0].error == "FilterMate has not read the layer Zones yet: filter again in a moment."
+    assert reports[0].reason == (env.panel_pass.NOT_READY, "Zones") and zones.subset == ""
+
+
 def test_cancel_puts_every_layer_back_once_the_task_is_over(env):
     zones, buildings = Layer("Z"), Layer("B", subset=USER)
     project = Project(zones, buildings)
