@@ -152,6 +152,16 @@ def test_on_a_tall_screen_the_spatial_form_is_shown_whole(widget_dialogs, monkey
     form.close()
 
 
+def test_on_a_tall_screen_the_editor_takes_the_height_of_its_form_not_its_room(widget_dialogs, monkeypatch):
+    """The hints of the scroll area are its own (virtual): read through QWidget's, the area counted twice and the
+    dialog grew to its room, blank under the form (review of Task 9)."""
+    form = shown_form(widget_dialogs, monkeypatch, 3000)
+    blank = form._spatial_area.viewport().height() - form.spatial.sizeHint().height()
+    assert 0 <= blank < 40, (blank, form.height())
+    assert form.height() < 2000
+    form.close()
+
+
 class FieldList(list):
     def lookupField(self, name):  # noqa: N802 - QGIS name
         return next((n for n, field in enumerate(self) if field.name() == name), -1)
@@ -330,3 +340,4 @@ def test_the_editor_reads_what_exploring_keeps_for_a_layer_without_writing_it(ho
     assert ctrl._exploring_of("other") == {}
     del dock.PROJECT_LAYERS
     assert ctrl._exploring_of("L") == {}
+

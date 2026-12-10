@@ -319,6 +319,7 @@ class WidgetEditor(_Editor):
             area = self._spatial_area = QScrollArea(self)
             area.setFrameShape(QFrame.Shape.NoFrame)
             area.setWidgetResizable(True)
+            area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # its width: _fit_lists
             area.setWidget(self.spatial)
             self.column.insertWidget(1, area, 1)
         self.kind.currentIndexChanged.connect(self._kind_picked)
@@ -389,15 +390,18 @@ class WidgetEditor(_Editor):
         room = self._room()
         rows = TARGET_ROWS
         targets.setMinimumHeight(rows * row + chrome)
-        while room and rows > 3 and self._whole(QWidget.minimumSizeHint) > room:
+        while room and rows > 3 and self._whole("minimumSizeHint") > room:
             rows -= 1
             targets.setMinimumHeight(rows * row + chrome)
         shown = predicates.count()
-        while room and shown > 4 and self._whole(QWidget.minimumSizeHint) > room:
+        while room and shown > 4 and self._whole("minimumSizeHint") > room:
             shown -= 1  # then the predicates, down to four in view and a scroll bar
             predicates.setMinimumHeight(every - (predicates.count() - shown) * row)
         if not self._embedded:  # still too tall: the spatial form scrolls
-            wanted = max(self.height(), self._whole(QWidget.sizeHint), self._whole(QWidget.minimumSizeHint))
+            area = self._spatial_area  # as wide as its form, a scroll bar beside it: only the height scrolls
+            area.setMinimumWidth(self.spatial.minimumSizeHint().width() + area.verticalScrollBar().sizeHint().width())
+            self.layout().activate()  # the hints below at that width
+            wanted = max(self.height(), self._whole("sizeHint"), self._whole("minimumSizeHint"))
             self.resize(self.width(), min(wanted, room) if room else wanted)
             self._keep_on_screen()
 
@@ -413,10 +417,15 @@ class WidgetEditor(_Editor):
             self.move(self.x(), self.y() + top - frame.top())
 
     def _whole(self, hint):
-        """The height ``hint`` (QWidget.sizeHint or minimumSizeHint) of the window with its spatial form unscrolled."""
-        height = hint(self.window()).height()
+        """The height ``hint`` ("sizeHint" or "minimumSizeHint") of the window with its spatial form unscrolled.
+
+        Each widget's own hint, called bound: ``QWidget.sizeHint(area)`` would skip QScrollArea's (no layout: -1).
+        """
+        def height_of(widget):
+            return getattr(widget, hint)().height()
+        height = height_of(self.window())
         if self._spatial_area is not None and self._spatial_area.isVisible():
-            height += hint(self.spatial).height() - hint(self._spatial_area).height()
+            height += height_of(self.spatial) - height_of(self._spatial_area)
         return height
 
     def _room(self):
