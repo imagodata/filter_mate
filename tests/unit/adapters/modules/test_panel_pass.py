@@ -344,6 +344,24 @@ def test_a_source_kept_with_replace_on_its_side_gets_its_filter_back(env):
     assert (zones.subset, buildings.subset) == (USER, '("h" > 1) AND ("near" = \'Z\')')
 
 
+def test_a_source_kept_is_not_cleared_by_the_replace_of_its_side(env):
+    """B2: the source kept (filter_source off), « — » on its side, AND on the targets: the engine reads the choice
+    through the filter the source has, which stays, and the panel records nothing on it."""
+    zones, buildings = Layer("Z", subset=USER), Layer("B", subset='"h" > 1')
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    engine.by_settings = True
+    tab = _panel(env, _spatial(env, "Z", "B", settings=_operators("", "AND"), filter_source=False))
+
+    done = _run(env, tab, project, engine)
+    at_launch = zones.subset
+    engine.drain()
+
+    assert at_launch == USER
+    assert not done.reports[0].error and zones.subset == USER
+    assert "Z" not in done.reports[0].applied
+
+
 def test_two_spatial_filters_on_one_target_with_replace_keep_the_last_and_the_first_says_so(env):
     """Both « — »: the second replaces the filter the first left on B; the first is told (I3, the old runner check)."""
     zones, other, buildings = Layer("Z"), Layer("Y"), Layer("B", subset=USER)

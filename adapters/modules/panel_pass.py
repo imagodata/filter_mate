@@ -273,8 +273,11 @@ class PanelPass:
         if source_replaced != targets_replaced:
             # « — » on one side, an operator on the other: the engine combines both sides (filtering_settings
             # gives the « — » side AND). The layers of that side start the step with no filter: AND with nothing
-            # is the new filter alone, what « — » means. The choice was read before; the source only widens.
-            for key in [source.id()] if source_replaced else targets:
+            # is the new filter alone, what « — » means. The choice was read before; the source only widens. A
+            # source kept (filter_source off) is not filtered by the step: the engine reads the choice through the
+            # filter it has, which stays.
+            kept = not row.get("filter_source", True)
+            for key in ([] if kept else [source.id()]) if source_replaced else targets:
                 runner.write(self._layer(key), "")
         parameters = native_filter_parameters(source, choice, filtering_settings(row, targets), **environment)
         token = self._waiting = object()
