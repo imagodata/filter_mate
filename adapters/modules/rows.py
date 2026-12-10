@@ -1,11 +1,22 @@
 """Resolve tab row descriptions against actual project layers."""
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsProject
 
+from ...core.agent.panel_options import LayerFacts, check_layer_changes
 from ...core.modules import kinds, model
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
+from ...core.modules.spatial import CUSTOM, SETTING_KEYS
 from ..agent.agent_widgets import _plain, quote_field, quote_value
 from .store import layer_of
+
+try:
+    from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from ...filtermate_core.domain.source_capability import classify_layer
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.filter_options import PREDICATE_LABELS
+    from filtermate_core.domain.source_capability import classify_layer
+
+WEB_SERVICE_SOURCE = "A web service layer cannot be the source of a spatial filter: use a local copy of it."
 
 
 def _layer(reference, project):
@@ -13,6 +24,71 @@ def _layer(reference, project):
     if layer is None:
         raise WidgetError(f"No unambiguous vector layer {reference!r} in the project.")
     return layer
+
+
+def _spatial_options(source, project, args):
+    """The key, choice, targets and settings of a spatial filter of ``source``, checked as the panel options are.
+
+    The settings FILTERING keeps by layer go through ``check_layer_changes`` (the agent's panel options); the
+    others (buffer expression, centroids of the source, simplify tolerance) are bounded by ``make_spatial``.
+
+    Raises:
+        WidgetError: A web service source, a source without key field for a choice by keys, an invalid expression
+            or a setting out of its bounds.
+    """
+    if classify_layer(source).is_remote_service:
+        raise WidgetError(WEB_SERVICE_SOURCE)
+    mode, expression = args.get("mode", "multiple_selection"), args.get("expression") or ""
+    settings, targets_asked = args.get("settings") or {}, args.get("targets") or []
+    if not isinstance(expression, str) or not isinstance(settings, dict) or not isinstance(targets_asked, list):
+        raise WidgetError("A spatial filter takes a text expression, settings and a list of targets.")
+    unknown = sorted(str(name) for name in settings if name not in SETTING_KEYS)
+    if unknown:
+        raise WidgetError("Unknown settings of a spatial filter: " + ", ".join(unknown))
+    from ..qgis.source_capability_probe import stable_key_for_layer
+    key = stable_key_for_layer(source)
+    if mode != CUSTOM and not key.is_field:
+        raise WidgetError(f"{source.name()} has no unique key field: its features cannot be listed.")
+    names = [field.name() for field in source.fields()]
+
+    def problem(text):
+        return "not a valid expression" if QgsExpression(text).hasParserError() else ""
+
+    expression = expression.strip()
+    if expression and mode != CUSTOM:
+        if source.fields().lookupField(expression) >= 0:
+            expression = quote_field(source.fields().at(source.fields().lookupField(expression)).name())
+        if problem(expression):
+            raise WidgetError("The display expression is invalid.")
+    centroid_refs = args.get("centroid_targets") or []
+    targets = []
+    for ref in targets_asked:
+        resolved = _layer(ref, project)
+        targets.append(dict(layer_id=resolved.id(), layer_name=resolved.name(),
+                            centroid=resolved.id() in centroid_refs or resolved.name() in centroid_refs))
+    if any(ref not in {value for t in targets for value in (t["layer_id"], t["layer_name"])}
+           for ref in centroid_refs):
+        raise WidgetError("A centroid target must belong to this row's targets.")
+    filtering = {name: settings[name] for name in ("geometric_predicates", "buffer_value", "buffer_type",
+                                                   "buffer_segments") if name in settings}
+    for name in ("source_layer_combine_operator", "other_layers_combine_operator"):
+        if name in settings and settings[name] != "":  # "" replaces the filter of before: no operator to check
+            filtering[name] = settings[name]
+    filtering["layers_to_filter"] = [t["layer_id"] for t in targets]
+    facts = [LayerFacts(source.id(), source.name(), True)] + [
+        LayerFacts(t["layer_id"], t["layer_name"], True) for t in targets]
+    _, problems = check_layer_changes(
+        {"custom_selection_expression": expression} if mode == CUSTOM and expression else {}, filtering,
+        layer=facts[0], layers=facts, predicates=PREDICATE_LABELS, expression_problem=problem, fields=names)
+    wanted = settings.get("buffer_value_expression")
+    if isinstance(wanted, str) and wanted.strip() and problem(wanted):
+        problems.append("buffer_value_expression: not a valid expression")
+    if problems:
+        raise WidgetError("; ".join(problems))
+    definition = source.fields().at(source.fields().lookupField(key.name)) if key.is_field else None
+    return dict(mode=mode, expression=expression, key=key.name if key.is_field else "",
+                key_numeric=definition.isNumeric() if definition is not None else True, targets=targets,
+                settings=dict(settings), filter_source=args.get("filter_source", True))
 
 
 def create_row(modules, module_id, kind, layer="", title="", project=None, **args):
@@ -74,6 +150,8 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
                for ref in centroid_refs):
             raise WidgetError("A centroid target must belong to this row's targets.")
         options.update(key=key.name, display=display, targets=targets)
+    elif kind == "spatial":
+        options.update(_spatial_options(target, project, args))
     base = dict(id=model.new_row_id(tab), kind=kind, layer_id=target.id(), layer_name=target.name(),
                 field=field, title=title, show_title=bool(args.get("show_title", False)))
     return model.with_row(modules, module_id, descriptor.make(base, **options))[

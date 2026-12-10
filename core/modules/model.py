@@ -120,6 +120,7 @@ def _applied(value):
     return {layer_id: {"print": stamp["print"], "conditions": list(stamp["conditions"])}
             | ({"spatial": True} if stamp.get("spatial") is True else {})
             | ({"base": stamp["base"]} if isinstance(stamp.get("base"), str) else {})
+            | ({"left": stamp["left"]} if isinstance(stamp.get("left"), str) else {})
             for layer_id, stamp in value.items()
             if isinstance(layer_id, str) and layer_id and isinstance(stamp, dict)
             and isinstance(stamp.get("print"), str) and isinstance(stamp.get("conditions"), list)

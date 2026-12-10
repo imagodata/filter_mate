@@ -207,6 +207,25 @@ def _api_operation_running():
     return bool(getattr(operations, '_RUNNING', None))
 
 
+def _panel_pass_running():
+    """Whether a pass of a custom panel is under way (adapters.modules.runner), read only once that module is loaded.
+
+    A pass leaves FILTERING's layers in its own state until it ends or puts them back: a Filter, Unfilter or Reset
+    started meanwhile would build on that state, and read the history rows of the pass.
+    """
+    package = __name__.rpartition('.')[0]
+    runner = sys.modules.get(package + '.adapters.modules.runner')
+    return bool(runner is not None and runner.pass_running())
+
+
+def _refuse_during_panel_pass(task_name):
+    """Warn and return True when ``task_name`` must wait for the pass of a panel to end."""
+    if task_name in ('filter', 'unfilter', 'reset') and _panel_pass_running():
+        show_warning(QCoreApplication.translate("Modules", "Wait for filtering to finish."))
+        return True
+    return False
+
+
 class FilterMateApp:
     """
     FilterMate Application Orchestrator (Legacy).
@@ -1347,6 +1366,8 @@ class FilterMateApp:
                 "FilterMate", QCoreApplication.translate(
                     "FilterMateApp", "A FilterMate API operation is running. Wait for it to finish."))
             return
+        if _refuse_during_panel_pass(task_name):
+            return
         from .core.tasks import FilterEngineTask
 
         logger.info(f"⚙️ _execute_filter_task CALLED: task_name={task_name}")
@@ -2007,6 +2028,8 @@ class FilterMateApp:
             iface.messageBar().pushWarning(
                 "FilterMate", QCoreApplication.translate(
                     "FilterMateApp", "A FilterMate API operation is running. Wait for it to finish."))
+            return
+        if _refuse_during_panel_pass(task_name):
             return
         if task_name == 'remove_all_layers':
             self._handle_remove_all_layers()

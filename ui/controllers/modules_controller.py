@@ -1,5 +1,7 @@
 """Project tabs in the dock; their edits are saved without applying filters."""
-from qgis.core import QgsApplication, QgsFeedback, QgsProject, QgsProxyProgressTask
+import logging
+
+from qgis.core import QgsApplication, QgsFeedback, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
@@ -12,6 +14,8 @@ from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
 from ..widgets.module_tab import ModuleTab
 from ..widgets.section_rail import RAIL_HEIGHT
+
+logger = logging.getLogger("FilterMate.Modules")
 
 
 def _tr(text):
@@ -46,6 +50,9 @@ class ModulesController(QObject):
         self._editors = []
         self._generation, self._loading, self._closed = 0, False, False
         self._feedback = None
+        self._pass = None  # the PanelPass under way (adapters/modules/panel_pass.py): the panel is busy meanwhile
+        self._stages = {}  # panel id -> {row id: the subset its source had just before its step}, in memory only
+        self._handing_stages = None  # the panel whose stages are being handed to its rows right after its pass
         self._active = None
         self._syncing_actions = False
         self._needs_select = False
@@ -76,8 +83,10 @@ class ModulesController(QObject):
     def _layer_changed(self, layer_id):
         for tab in list(self._tabs.values()):
             for row in tab.widgets():
-                if row.get("kind") == "cross" and row.get("layer_id") == layer_id:
-                    tab.control(row["id"]).refill()
+                if row.get("kind") == "spatial" and row.get("layer_id") == layer_id:
+                    refill = getattr(tab.control(row["id"]), "refill", None)
+                    if callable(refill):
+                        refill()
         self.refresh_status()
 
     def tab(self, module_id):
@@ -165,7 +174,7 @@ class ModulesController(QObject):
                 or getattr(self._dock, "_filtering_in_progress", False) is True
                 or getattr(self._dock, "_plugin_busy", False) is True
                 or self._panel_editing(model.section_key(module_id)))
-        can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "cross")
+        can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial")
                                                       for row in module["rows"])
         return dict(filter=not busy and can_filter and self._tabs[module_id].is_valid(),
                     undo=not busy and runner.can_undo(module_id), redo=not busy and runner.can_redo(module_id),
@@ -235,6 +244,7 @@ class ModulesController(QObject):
             if not self._loading:
                 self._action_timer.start()
         self._rendered.pop(module_id, None)
+        self._stages.pop(module_id, None)
         tab.blockSignals(True)
         self._driver.remove_host(tab.host_id())
         self._dock._fm_sections.remove_section(tab.host_id())
@@ -249,10 +259,12 @@ class ModulesController(QObject):
             editor.before_project_change()
         self._generation += 1
         self._action_timer.stop()
-        if self._feedback is not None:
-            self._feedback.cancel()
         self._loading = True
         try:
+            self._end_pass(restore=False)  # the layers of the old project are not put back into the next one
+            if self._feedback is not None:
+                self._feedback.cancel()
+            self._stages.clear()
             self._close_menus()
             for module_id in list(self._tabs):
                 self._remove(module_id)
@@ -436,7 +448,7 @@ class ModulesController(QObject):
             return None
         from ..dialogs.module_editor import ModuleEditor
         editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
-                              allow_empty=layout_editor is not None)
+                              allow_empty=layout_editor is not None, exploring=self._exploring_of)
 
         def create(description):
             if layout_editor is not None:
@@ -450,6 +462,11 @@ class ModulesController(QObject):
                 layout_editor.begin_panel(model.section_key(module_id))
 
         return self._edit(editor, create, source_id)
+
+    def _exploring_of(self, layer_id):
+        """The options of EXPLORING the project keeps for a layer (read only: a panel never writes them)."""
+        layers = getattr(self._dock, "PROJECT_LAYERS", None)
+        return dict(((layers or {}).get(layer_id) or {}).get("exploring") or {})
 
     def edit_widget(self, module_id, row_id="", kind=""):
         """The editor of the widget ``row_id``, or of a new one (of ``kind`` when the panel offered one).
@@ -466,7 +483,7 @@ class ModulesController(QObject):
         if layout_editor is not None and not layout_editor.is_editing(host) and not layout_editor.begin_panel(host):
             return None
         from ..dialogs.module_editor import WidgetEditor
-        editor = WidgetEditor(row, self._dock, kind=kind)
+        editor = WidgetEditor(row, self._dock, kind=kind, exploring=self._exploring_of)
         editor.setProperty("fm_host", host)
         return self._edit(editor, lambda description: self.save_widget(module_id, description, row_id), module_id)
 
@@ -484,8 +501,9 @@ class ModulesController(QObject):
                     row.update({key: old[key] for key in ("minimum", "maximum", "integer", "low", "high")})
                 elif row["kind"] == "values":
                     row.update(values=model._copy(old["values"]), chosen=model._copy(old["chosen"]))
-                elif row["kind"] == "cross" and old["key"] == row["key"]:
-                    row["chosen"] = model._copy(old["chosen"])
+                elif row["kind"] == "spatial" and old.get("key") == row["key"]:
+                    # The same source and key: what the user chose, and what the layer selector keeps, stay.
+                    row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
         self.save(model.with_row(modules, module_id, row))
 
     def widget_command(self, generation, tab, command, row_id):
@@ -514,7 +532,10 @@ class ModulesController(QObject):
         if self._closed or self._loading or generation != self._generation or self._tabs.get(tab.module_id()) is not tab:
             return
         try:
-            self.save(model.replaced_row(self.modules(), row))
+            modules = model.replaced_row(self.modules(), row)
+            if self._handing_stages == tab.module_id():
+                modules = self._keep_applied(modules, tab.module_id())
+            self.save(modules)
         except model.ModuleError as exc:
             saved = next((module for module in self.modules() if module["id"] == tab.module_id()), None)
             if saved is not None:
@@ -587,6 +608,70 @@ class ModulesController(QObject):
         if self._feedback is not None:
             self._feedback.cancel()
 
+    def _app(self):
+        return getattr(self._dock, "filter_mate_app", None) or getattr(self._dock, "app", None)
+
+    def _native_task(self):
+        """The native task the pass has under way (FilterMateApp.run_native_filter), if any."""
+        app = self._app()
+        return (getattr(app, "appTasks", None) or {}).get(getattr(app, "NATIVE_FILTER_TASK", "native_filter"))
+
+    def _cancel_native(self):
+        task = self._native_task()
+        if task is not None:
+            try:
+                task.cancel()
+            except RuntimeError:  # deleted with the task manager
+                pass
+
+    def _filtering_busy(self, scan=True):
+        """Whether FILTERING (or an operation of the dock) works: run_native_filter would cancel its task.
+
+        Args:
+            scan: Whether to look for a task of FILTERING in the task manager too (its flags only otherwise: the
+                task of the step before, which the manager may still list, is the pass's own).
+        """
+        dock = self._dock
+        if getattr(dock, "_filtering_in_progress", False) is True or getattr(dock, "_plugin_busy", False) is True:
+            return True
+        if not scan:
+            return False
+        descriptions = getattr(self._app(), "tasks_descriptions", None) or {}
+        names = {descriptions.get(key) for key in ("filter", "unfilter", "reset")} - {None}
+        try:
+            return any(task.description() in names for task in QgsApplication.taskManager().activeTasks())
+        except Exception:  # a task manager already gone, or deleted tasks
+            return False
+
+    def _launch(self, parameters, on_finished):
+        """Start a native filter task for the pass: never while FILTERING works, and without its history."""
+        app = self._app()
+        if app is None or self._filtering_busy(scan=False):
+            return False
+        return app.run_native_filter(dict(parameters, _skip_history=True), on_finished)
+
+    def _environment(self):
+        """What native_filter_parameters reads from the plugin, as it is when a step starts."""
+        app, dock = self._app(), self._dock
+        return dict(project_layers=getattr(app, "PROJECT_LAYERS", None) or {},
+                    config_data=getattr(app, "CONFIG_DATA", None) or {},
+                    options=(getattr(dock, "project_props", None) or {}).get("OPTIONS", {}),
+                    session_id=getattr(app, "session_id", "") or "",
+                    db_file_path=getattr(app, "db_file_path", "") or "",
+                    project_uuid=getattr(app, "project_uuid", "") or "",
+                    forced_backends=getattr(dock, "forced_backends", None))
+
+    def _displayed_order(self, module):
+        """The ids of the rows of ``module`` in the order the dock shows them (its own panel first)."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is None:
+            return None
+        placed = editor.positions()
+        key = model.section_key(module["id"])
+        hosts = [key] + [host for host in placed if host != key]
+        ids = {row["id"] for row in module["rows"]}
+        return [name for host in hosts for name in placed.get(host, ()) if name in ids]
+
     def refresh_status(self):
         if self._closed or self._feedback is not None:
             return
@@ -623,64 +708,178 @@ class ModulesController(QObject):
         if command == "filter" and not tab.is_valid():
             return None
         module = next(item for item in self.modules() if item["id"] == module_id)
-        if command == "filter" and not confirmed:
-            targets = [store.layer_of(target) for row in module["rows"] if row.get("kind") == "cross"
-                       and row.get("on", True) and row.get("chosen") for target in row["targets"]]
-            slow = [layer.name() for layer in targets if layer is not None and layer.featureCount() > runner.SLOW_KEPT]
+        if command == "filter":
+            slow = [] if confirmed else self._slow_targets(module)
             if slow:
                 self._confirm_filter(module_id, slow)
                 return None
+            return self._start_pass(module, tab)
         generation = self._generation
-        feedback = QgsFeedback()
-        self._feedback = feedback
+        self._feedback = QgsFeedback()
+        self._set_busy()
+        result = None
+        try:
+            result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
+            if self._closed or generation != self._generation or self.tab(module_id) is not tab:
+                return result
+            self._set_stages(module_id, None)  # what its sources held before its steps is no longer what they hold
+            self._apply_report(module_id, tab, result)
+            return result
+        finally:
+            self._release()
+
+    def _slow_targets(self, module):
+        """The names of the targets of the active spatial filters that hold more features than ``SLOW_KEPT``."""
+        from ...adapters.modules import runner
+        targets = [store.layer_of(target) for row in module["rows"] if row.get("kind") == "spatial"
+                   and row.get("on", True) and (row.get("chosen") or row.get("expression"))
+                   for target in row["targets"]]
+        return [layer.name() for layer in targets if layer is not None and layer.featureCount() > runner.SLOW_KEPT]
+
+    def _set_busy(self):
         self.update_actions()
         self.create_button.setEnabled(False)
         for page in self._tabs.values():
             page.set_busy(True)
-        activity, result = None, None
+
+    def _release(self):
+        """The operation of the panel is over: the panel is free again."""
+        self._pass = self._feedback = None
+        if self._closed or self._loading:
+            return
+        self.create_button.setEnabled(store.writable() and len(self.modules()) < model.MAX_MODULES)
+        for page in self._tabs.values():
+            page.set_busy(False)
+        self.refresh_status()
+        request = getattr(self._dock, "undoRedoStateRequested", None)
+        if request is not None:
+            request.emit()
+
+    def _apply_report(self, module_id, tab, report, built_on=()):
+        """Save what an operation of the panel left (its ``applied``, its settings) and say how it went.
+
+        Args:
+            built_on: The reasons in ``report.skipped`` of layers the operation did filter: not a warning.
+        """
+        if not report.error:
+            current = next((item for item in self.modules() if item["id"] == module_id), None)
+            if current is None:
+                return
+            self._saving_result = True
+            try:
+                updated = dict(current, applied=report.applied)
+                if getattr(report, "settings", None) is not None:
+                    updated["applied_settings"] = report.settings
+                self.save(model.with_module(self.modules(), updated))
+            finally:
+                self._saving_result = False
+        from ...adapters.modules.panel_pass import REFUSED
+        left = [name for name, reason in report.skipped.items() if reason not in built_on]
+        text = report.error
+        if text and text.startswith(REFUSED):  # the reasons are the provider's
+            text = _tr("The filter was refused: {reasons}").format(reasons=text[len(REFUSED):])
+        if left:
+            text = (text + " " if text else "") + _tr("Left as they are: {names}").format(names=", ".join(left))
+        tab.set_status(text, bool(text))
+
+    def _start_pass(self, module, tab):
+        """Filtrer: the pass starts and the panel stays busy until it reports (``_pass_done``)."""
+        from ...adapters.modules import panel_pass
+        if self._filtering_busy():  # run_native_filter would cancel the task of FILTERING
+            tab.set_status(_tr("Wait for filtering to finish."), True)
+            return None
+        module_id, generation, run, error = module["id"], self._generation, None, None
+        self._feedback = QgsFeedback()
         try:
-            # Use QGIS's existing task status and cancellation, shared with the native panels.
-            # The proxy only reports activity; the runner still owns its main-thread writes.
-            activity = QgsProxyProgressTask("FilterMate · " + module["title"], True)
-            activity.canceled.connect(feedback.cancel)
-            feedback.progressChanged.connect(activity.setProxyProgress)
-            QgsApplication.taskManager().addTask(activity)
-            if command == "filter":
-                result = runner.apply(module, feedback=feedback)
-            elif command == "unfilter":
-                result = runner.unfilter(module)
-            else:
-                result = getattr(runner, command)(module_id)
-            if self._closed or generation != self._generation or self.tab(module_id) is not tab:
-                return result
-            if not result.error:
-                self._saving_result = True
+            run = panel_pass.PanelPass(
+                module, project=self._project, launch=self._launch, environment=self._environment,
+                on_done=lambda report: self._pass_done(run, generation, module_id, tab, report),
+                order=self._displayed_order(module))
+            self._pass = run
+            self._feedback.canceled.connect(lambda: self._cancel_pass(run))
+            self._set_busy()
+            tab.set_status("", False)
+            started = run.start()
+        except Exception as exc:  # before the pass was active: layers read, steps, snapshots
+            logger.warning(f"Panel '{module['title']}' not filtered: {exc}", exc_info=True)
+            started, error = False, str(exc) or exc.__class__.__name__
+            if run is not None and run.running:
+                run.abort()
+        if not started:
+            self._release()
+            tab.set_status(error or _tr("Wait for filtering to finish."), error is not None)
+        return None
+
+    def _cancel_pass(self, run):
+        run.cancel()
+        if run.running:  # waiting for its task: it ends the pass when it is over
+            self._cancel_native()
+
+    def _pass_done(self, run, generation, module_id, tab, report):
+        """The pass reported: its result is applied to the panel, which is free again."""
+        from ...adapters.modules.panel_pass import CHANGED
+        if self._pass is not run:
+            return
+        handed = False
+        try:
+            if not (self._closed or generation != self._generation or self.tab(module_id) is not tab):
+                if not report.error:
+                    self._stages[module_id] = dict(getattr(report, "stages", None) or {})
+                    handed = True
                 try:
-                    updated = dict(module, applied=result.applied)
-                    if getattr(result, "settings", None) is not None:
-                        updated["applied_settings"] = result.settings
-                    self.save(model.with_module(self.modules(), updated))
-                finally:
-                    self._saving_result = False
-            text = result.error
-            if result.skipped:
-                text = (text + " " if text else "") + _tr("Left as they are: {names}").format(
-                    names=", ".join(result.skipped))
-            tab.set_status(text, bool(text))
-            return result
+                    self._apply_report(module_id, tab, report, built_on=(CHANGED,))
+                except (model.ModuleError, WidgetError) as exc:
+                    tab.set_status(str(exc), True)
         finally:
-            if activity is not None:
-                feedback.progressChanged.disconnect(activity.setProxyProgress)
-                activity.finalize(result is not None and not result.error)
-            self._feedback = None
-            if not self._closed:
-                self.create_button.setEnabled(store.writable() and len(self.modules()) < model.MAX_MODULES)
-                for page in self._tabs.values():
-                    page.set_busy(False)
-                self.refresh_status()
-                request = getattr(self._dock, "undoRedoStateRequested", None)
-                if request is not None:
-                    request.emit()
+            self._release()
+        if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
+            # The panel is free again: a key the stage no longer proposes is unchecked, and that is saved.
+            self._handing_stages = module_id
+            try:
+                self._set_stages(module_id, self._stages.get(module_id))
+            finally:
+                self._handing_stages = None
+
+    def _keep_applied(self, modules, module_id):
+        """The panel that was applied as it stood stays applied after a choice is pruned by its own pass.
+
+        A key the stage does not propose was not in the source before the step of its filter: the pass did the same
+        as it would have with the choice pruned, so the panel is not offered "Changes to apply".
+        """
+        before = next((item for item in self.modules() if item["id"] == module_id), None)
+        after = next((item for item in modules if item["id"] == module_id), None)
+        if before is None or after is None or before.get("applied_settings") != settings(before):
+            return modules
+        return model.with_module(modules, dict(after, applied_settings=settings(after)))
+
+    def _set_stages(self, module_id, stages):
+        """Keep what the sources of a panel held before their steps, and hand it to its spatial filters.
+
+        Args:
+            stages: ``{row id: subset}`` of the pass that just ended; None when no pass explains the sources any more.
+        """
+        if stages is None:
+            self._stages.pop(module_id, None)
+        else:
+            self._stages[module_id] = dict(stages)
+        tab = self._tabs.get(module_id)
+        if tab is not None:
+            tab.set_stages(self._stages.get(module_id))
+
+    def _end_pass(self, restore):
+        """The pass under way ends at once: its task is canceled, and the panel and the runner are free again.
+
+        The pass reports nothing more once the plugin unloads or the project changes while it waits for a task.
+        """
+        run = self._pass
+        if run is None:
+            return
+        self._cancel_native()
+        try:
+            run.abort() if restore else run.close()
+        finally:
+            if self._pass is run:
+                self._release()
 
     def _confirm_filter(self, module_id, names):
         generation = self._generation
@@ -816,7 +1015,9 @@ class ModulesController(QObject):
         self._closed, self._loading = True, True
         self._action_timer.stop()
         self._application.focusChanged.disconnect(self._focus_changed)
+        self._end_pass(restore=True)
         self.cancel()
+        self._stages.clear()
         self._status_timer.stop()
         self._generation += 1
         self._driver.layer_changed.disconnect(self._layer_changed)

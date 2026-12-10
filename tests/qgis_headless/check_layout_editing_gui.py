@@ -71,6 +71,18 @@ def idle():
                 if task.description().startswith("FilterMate")]
 
 
+def filtered(controller, module_id):
+    """Filtrer of a panel, to its end: the pass runs on the native engine and reports when its tasks are over.
+
+    Returns:
+        The words of the panel once the pass is over, and whether they are an error.
+    """
+    controller.run(module_id, "filter", confirmed=True)
+    until(lambda: controller._pass is None and controller._feedback is None and idle())
+    tab = controller.tab(module_id)
+    return (tab._status.text(), bool(tab._status.property("error"))) if tab is not None else ("panel gone", True)
+
+
 def widget_ux(dock, editor, controller):
     """Exercise the editor forms, icons and shared task surface with real QGIS/Qt."""
     from filter_mate.core.domain.exploring_tools import DEFAULT_HIDDEN
@@ -93,10 +105,10 @@ def widget_ux(dock, editor, controller):
     form.kind.setCurrentIndex(form.kind.findData("range"))
     check("numeric widgets offer numeric fields only", form.field.count() == 1 and form.field.currentData() == "depth",
           f"{form.field.count()} {form.field.currentData()}")
-    form.kind.setCurrentIndex(form.kind.findData("cross"))
+    form.kind.setCurrentIndex(form.kind.findData("spatial"))
     form.display.setCurrentIndex(0)
     check("display expression offers quoted source fields", form.display.count() == 2
-          and form.description()["display"] == '"label"')
+          and form.description()["expression"] == '"label"')
     form.display.setEditText('"label" || \' / \' || "depth"')
     menu = form._targets_menu.menu()
     menu.actions()[0].menu().actions()[0].trigger()
@@ -110,7 +122,7 @@ def widget_ux(dock, editor, controller):
     check("deselecting every predicate disables Save", not form.is_valid())
     menu.actions()[0].trigger()
     check("selecting predicates restores validity and keeps the expression", form.is_valid()
-          and form.description()["display"] == '"label" || \' / \' || "depth"')
+          and form.description()["expression"] == '"label" || \' / \' || "depth"')
     menu.deleteLater()
     form.show()
     QTest.qWait(100)
@@ -162,8 +174,8 @@ def linked_panel_checks(dock, source):
         ids.append(module["id"])
     first, second = [controller.tab(key) for key in ids]
     a, b = [tab.control(tab.widgets()[0]["id"]) for tab in (first, second)]
-    require("spatial source choices populate", until(lambda: a.picker.getCheckedFeatureIds() == [source_key]
-                                                    and b.picker.getCheckedFeatureIds() == [source_key]))
+    require("spatial source choices populate", until(lambda: a.control.getCheckedFeatureIds() == [source_key]
+                                                    and b.control.getCheckedFeatureIds() == [source_key]))
     dock._fm_sections.open_section(first.host_id())
     controller.section_opened(first.host_id())
     check("at use time a spatial list offers no setting", a.findChild(QPushButton, "pushButton_cross_options") is None
@@ -188,17 +200,17 @@ def linked_panel_checks(dock, source):
     check("target edits stay in their own panel", first.widgets()[0]["targets"][0]["layer_id"] == targets[1].id()
           and second.widgets()[0]["targets"][0]["layer_id"] == targets[0].id())
     a = first.control(first.widgets()[0]["id"])
-    result = controller.run(ids[0], "filter", confirmed=True)
-    require("linked panel filters only its chosen target", result is not None and not result.error
-            and targets[1].featureCount() == 1 and targets[0].featureCount() == 5, result)
+    words, error = filtered(controller, ids[0])
+    require("linked panel filters only its chosen target", not error
+            and targets[1].featureCount() == 1 and targets[0].featureCount() == 5, words)
     dialog = controller.edit_widget(ids[0], row_id)
     dialog.buffer.setValue(1000)
     dialog.submitted.emit()
     editor.finish()
     a = first.control(first.widgets()[0]["id"])
-    result = controller.run(ids[0], "filter", confirmed=True)
-    require("buffer edit reaches spatial engine without changing the other panel", result is not None
-            and not result.error and targets[1].featureCount() == 5 and second.widgets()[0]["buffer"] == 0, result)
+    words, error = filtered(controller, ids[0])
+    require("buffer edit reaches spatial engine without changing the other panel", not error
+            and targets[1].featureCount() == 5 and second.widgets()[0]["settings"]["buffer_value"] == 0, words)
     dialog = controller.edit_widget(ids[0], row_id)
     editor.finish()
     check("the end of the session closes the editor of a widget", not dialog.isVisible())
@@ -222,10 +234,12 @@ def linked_panel_checks(dock, source):
           and editor.toolbar.parentWidget() in (first, first.parentWidget())
           and editor.inspector.parentWidget() is first,
           (a.isEnabled(), b.isEnabled(), editor.toolbar.parentWidget(), editor.inspector.parentWidget()))
-    controller.save(model.replaced_row(controller.modules(), dict(second.widgets()[0], buffer=250)))
+    kept = second.widgets()[0]
+    controller.save(model.replaced_row(controller.modules(), dict(kept, settings=dict(kept["settings"],
+                                                                                     buffer_value=250))))
     dock._fm_sections._on_dropped_in(second.host_id(), 0, "top")
     editor.abandon()
-    check("discard keeps unrelated values and free panel moves", second.widgets()[0]["buffer"] == 250
+    check("discard keeps unrelated values and free panel moves", second.widgets()[0]["settings"]["buffer_value"] == 250
           and controller.modules()[-1]["place"] == "top")
     controller.menu_command(ids[0], "layout_rows")
     check("panel style changes retain the same source control", first.control(first.widgets()[0]["id"]) is a
@@ -239,18 +253,18 @@ def linked_panel_checks(dock, source):
     from filter_mate.adapters.modules import store
     stored = {module["id"]: module for module in store.read_modules(snapshot)}
     check("each panel retains its type, targets, predicates and buffer on disk",
-          stored[ids[0]]["layout"] == "groups" and stored[ids[0]]["rows"][0]["buffer"] == 1000
-          and stored[ids[1]]["rows"][0]["buffer"] == 250
+          stored[ids[0]]["layout"] == "groups" and stored[ids[0]]["rows"][0]["settings"]["buffer_value"] == 1000
+          and stored[ids[1]]["rows"][0]["settings"]["buffer_value"] == 250
           and stored[ids[0]]["rows"][0]["targets"][0]["layer_id"] == targets[1].id())
     check("panel style undo restores groups and values", first._module.get("layout") == "groups"
-          and first.widgets()[0]["buffer"] == 1000 and first.control(first.widgets()[0]["id"]) is a)
+          and first.widgets()[0]["settings"]["buffer_value"] == 1000 and first.control(first.widgets()[0]["id"]) is a)
     editor.begin_panel(first.host_id())
     QTest.qWait(150)
     first.grab().save(str(WORK / "custom-panel-groups-edit.png"))
     editor.finish()
     project.removeMapLayer(target_ids[1])
     require("removing the selected target invalidates the linked panel", until(lambda: not first.is_valid()))
-    check("a stale target cannot launch a filter", controller.run(ids[0], "filter") is None)
+    check("a stale target cannot launch a filter", controller.run(ids[0], "filter") is None and controller._pass is None)
     for module_id in ids:
         controller.delete(module_id)
     require("linked operations settle", until(idle))
@@ -309,7 +323,7 @@ def main():
                  "ui/dialogs/module_editor.py", "ui/widgets/checkable_menu.py", "ui/widgets/module_tab.py",
                  "ui/styles/editor_style.py", "ui/styles/mockup_design.py", "resources/styles/mockup.qss",
                  "core/domain/exploring_tools.py", "config/config.default.json", "core/modules/model.py",
-                 "core/modules/apply_plan.py", "ui/widgets/cross_row.py", "ui/widgets/section_rail.py"):
+                 "core/modules/apply_plan.py", "ui/widgets/spatial_row.py", "ui/widgets/section_rail.py"):
         HASHES[name] = hashlib.sha256((SOURCE / "filter_mate" / name).read_bytes()).hexdigest()
     manifest = json.loads((Path(os.environ["FM_FIXTURES"]) / "manifest.json").read_text(encoding="utf-8"))
     project = QgsProject.instance()

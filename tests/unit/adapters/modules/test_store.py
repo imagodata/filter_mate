@@ -208,3 +208,18 @@ def test_failed_project_writes_are_reported(store):
     project.entries[store.SCOPE, store.KEY] = model.dumps([model.make_module([], "Zones")])
     project.removeEntry = lambda *args: False
     assert store.write_modules([], project) is False
+
+
+def test_a_converted_row_is_written_as_spatial(store):
+    cross = dict(id="m1.w1", kind="cross", layer_id="zones", layer_name="Zones", title="", field="", key="id",
+                 display="", chosen=[1], targets=[dict(layer_id="cables", layer_name="Cables")],
+                 predicates=["Intersect"], buffer=0.0)
+    stored = json.dumps({"version": 1, "modules": [{"id": "m1", "title": "Zones", "rows": [cross]}]})
+    project = FakeProject({(store.SCOPE, store.KEY): stored})
+    modules = store.read_modules(project)
+    assert modules[0]["rows"][0]["kind"] == "spatial"
+    assert store.write_modules([model.make_module([], "Other")], project) is True
+    assert store.write_modules(modules, project) is True
+    written = json.loads(project.entries[store.SCOPE, store.KEY])
+    assert [row["kind"] for row in written["modules"][0]["rows"]] == ["spatial"]
+    assert "cross" not in project.entries[store.SCOPE, store.KEY]

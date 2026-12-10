@@ -181,7 +181,7 @@ def test_an_empty_panel_says_what_to_do_and_offers_the_widgets_that_filter(layou
     assert editor.inspector.isHidden()  # nothing to say about rows where there is none
     kinds_offered = [button.objectName() for button in tab.starters.findChildren(QtWidgets.QPushButton)]
     assert kinds_offered == ["pushButton_module_start_values", "pushButton_module_start_range",
-                             "pushButton_module_start_cross"]
+                             "pushButton_module_start_spatial"]
     opened = []
     ctrl.edit_widget = lambda module_id, row_id="", kind="": opened.append((module_id, row_id, kind))
     tab.findChild(QtWidgets.QPushButton, "pushButton_module_start_range").click()
@@ -192,9 +192,10 @@ def test_an_empty_panel_says_what_to_do_and_offers_the_widgets_that_filter(layou
 def test_the_editor_of_a_new_widget_starts_with_the_kind_it_was_asked(monkeypatch):
     editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     project = types.SimpleNamespace(mapLayers=lambda: {})
-    for kind in ("values", "cross"):
+    for kind in ("values", "spatial", "cross"):  # a spatial list of 5.1.5 starts as a spatial filter
         editor = editor_module.WidgetEditor(project=project, kind=kind)
-        assert editor.kind.currentData() == kind and editor.windowTitle() == "Add widget"
+        assert editor.kind.currentData() == ("spatial" if kind == "cross" else kind)
+        assert editor.windowTitle() == "Add widget"
         editor.deleteLater()
     plain = editor_module.WidgetEditor(project=project)
     assert plain.kind.currentIndex() == 0

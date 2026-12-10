@@ -81,7 +81,6 @@ def runner(monkeypatch):
                  take_snapshot=lambda layer, kind: types.SimpleNamespace(
                      layer_id=layer.id(), subset=layer.subsetString(), same_state=lambda other: False),
                  restore_snapshot=MagicMock()),
-             ".adapters.modules.rows": types.SimpleNamespace(chosen_features=MagicMock()),
              ".adapters.modules.store": types.SimpleNamespace(layer_of=MagicMock(), read_modules=MagicMock()),
              ".core.services.cross_filter_service": types.SimpleNamespace(
                  CrossFilterService=MagicMock, get_cross_filter_service=MagicMock())}
@@ -127,54 +126,3 @@ def test_unfilter_of_an_entry_of_5_1_5_still_recomposes(runner):
     old = {"S": {"print": fingerprint('"id" IN (1)'), "conditions": []}}
     cross = dict(kind="cross", targets=[{"layer_id": "S"}])
     assert runner.unfilter(module_with(old, [cross]), FakeProject(sparse)).error == "" and sparse.subset == ""
-
-
-@pytest.fixture
-def pass_of(runner, monkeypatch):
-    """``apply`` of a panel that writes one condition into layer L, its records in hand."""
-    condition = '"pop" >= 10'
-    monkeypatch.setattr(runner, "plan", lambda *_args: types.SimpleNamespace(
-        cross=(), conditions={"L": (condition,)}, layers=["L"]))
-    monkeypatch.setattr(runner, "_prepared", lambda module, _project, _report: module)
-    monkeypatch.setattr(runner, "_record", lambda _module, _before, _layers, applied, report: setattr(
-        report, "applied", applied))
-    feedback = MagicMock()
-    feedback.isCanceled.return_value = False
-    return lambda module, layer: runner.apply(module, FakeProject(layer), feedback)
-
-
-def test_the_first_pass_records_the_subset_the_layer_had_before_it(runner, pass_of):
-    layer = FakeLayer("L", USER)
-    report = pass_of(module_with({}), layer)
-    assert report.error == "" and layer.subset == f'({USER}) AND ("pop" >= 10)'
-    assert report.applied["L"]["base"] == USER
-    assert report.applied["L"]["print"] == fingerprint(layer.subset)
-
-
-def test_a_later_pass_keeps_the_base_of_the_first_one(runner, pass_of):
-    printed = f'({USER}) AND ("pop" >= 5)'
-    layer = FakeLayer("L", printed)
-    stored = {"L": {"print": fingerprint(printed), "conditions": ['"pop" >= 5'], "base": USER}}
-    assert pass_of(module_with(stored), layer).applied["L"]["base"] == USER
-
-
-def test_a_pass_after_a_change_of_the_layer_takes_the_new_state_as_base(runner, pass_of):
-    layer = FakeLayer("L", '"other" = 2')
-    stored = {"L": {"print": fingerprint("before"), "conditions": ['"pop" >= 5'], "base": USER}}
-    assert pass_of(module_with(stored), layer).applied["L"]["base"] == '"other" = 2'
-
-
-def test_a_pass_after_5_1_5_works_out_the_base_of_an_entry_without_one(runner, pass_of):
-    printed = f'({USER}) AND ("pop" >= 5)'
-    layer = FakeLayer("L", printed)
-    stored = {"L": {"print": fingerprint(printed), "conditions": ['"pop" >= 5']}}
-    assert pass_of(module_with(stored), layer).applied["L"]["base"] == USER
-
-
-def test_a_pass_after_5_1_5_reads_the_entry_in_the_words_of_the_widgets(runner, pass_of):
-    rewritten = '("a"=1) AND ("pop">=5)'  # the provider answered with its own spelling
-    layer = FakeLayer("L", rewritten)
-    sys.modules["fm_runner_unfilter_test.adapters.agent"].agent_widgets._WRITTEN["L"] = (
-        f'({USER}) AND ("pop" >= 5)', rewritten)
-    stored = {"L": {"print": fingerprint(rewritten), "conditions": ['"pop" >= 5']}}
-    assert pass_of(module_with(stored), layer).applied["L"]["base"] == USER

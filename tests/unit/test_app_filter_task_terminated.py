@@ -87,7 +87,7 @@ def _extract():
     sys.modules[state.__name__] = state
     namespace = {"__package__": _PKG, "__name__": _PKG + ".filter_mate_app", "logger": MagicMock(),
                  "iface": MagicMock(), "QCoreApplication": MagicMock(), "perf_mark_start": lambda name: None,
-                 "_api_operation_running": lambda: False,
+                 "_api_operation_running": lambda: False, "_refuse_during_panel_pass": lambda name: False,
                  "QgsApplication": MagicMock(), "QgsProject": _Project,
                  "QTimer": types.SimpleNamespace(singleShot=lambda delay, slot: slot()),
                  "sip": types.SimpleNamespace(isdeleted=lambda obj: getattr(obj, "deleted", False) is True)}

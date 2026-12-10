@@ -260,3 +260,11 @@ def test_model_keeps_the_base_of_applied():
     assert model.parse(model.dumps(modules)) == (modules, 1)
     odd = dict(applied, L=dict(applied["L"], base=3))
     assert "base" not in model.parse(model.dumps([dict(tab(), applied=odd)]))[0][0]["applied"]["L"]
+
+
+def test_model_keeps_what_a_spatial_pass_left():
+    applied = {"T": {"print": "abc", "conditions": [], "spatial": True, "base": "", "left": '"fid" IN (1, 2)'}}
+    modules = [dict(tab(), applied=applied)]
+    assert model.parse(model.dumps(modules)) == (modules, 1)
+    odd = dict(applied, T=dict(applied["T"], left=["x"]))
+    assert "left" not in model.parse(model.dumps([dict(tab(), applied=odd)]))[0][0]["applied"]["T"]

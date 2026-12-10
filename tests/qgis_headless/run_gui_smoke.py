@@ -10036,9 +10036,16 @@ def s_modules_workflow():
     source = QgsVectorLayer(M['zones'] + '|layername=zones', 'tab zones', 'ogr')
     target = QgsVectorLayer(M['zones'] + '|layername=zones', 'tab targets', 'ogr')
     project.addMapLayers([source, target])
+    # A pass filters on the native engine, which reads PROJECT_LAYERS: the layers once FilterMate registered them
+    settles(lambda: source.id() in app().PROJECT_LAYERS and target.id() in app().PROJECT_LAYERS and tasks_idle(), 30.0)
     controller = dock()._fm_modules
     first = next(source.getFeatures())
     key_field = 'fid'
+
+    def filtered():
+        """Filtrer runs a pass on the native engine: the panel is free again once its tasks are over."""
+        tab.buttons['filter'].click()
+        return settles(lambda: controller._pass is None and controller._feedback is None and tasks_idle(), 60.0)
     modules = [model.make_module([], 'Spatial')]
     row = rows.create_row(modules, 'm1', 'cross', layer=source.id(), targets=[target.id()], centroid_targets=[target.id()])
     modules = model.with_row(modules, 'm1', dict(row, chosen=[first[key_field]]))
@@ -10047,10 +10054,10 @@ def s_modules_workflow():
     dock()._fm_sections.open_section('module_m1')
     pump(300)
     before = target.featureCount()
-    tab.buttons['filter'].click()
-    pump(100)
-    check('modules workflow: Filter applies a spatial row', bool(target.subsetString()) and target.featureCount() < before,
-          (target.subsetString(), target.featureCount(), before, tab._status.text()))
+    ended = filtered()
+    check('modules workflow: Filter applies a spatial row', ended and bool(target.subsetString())
+          and target.featureCount() < before, (ended, target.subsetString(), target.featureCount(), before,
+                                               tab._status.text()))
     check('modules workflow: row choices stay saved', store.read_modules()[0]['rows'][0]['chosen'] == [first[key_field]])
     check('modules workflow: Undo is available', tab.buttons['undo'].isEnabled())
     tab.buttons['undo'].click()
@@ -10062,10 +10069,10 @@ def s_modules_workflow():
     check('modules workflow: Undo preserves external filter and names it', target.subsetString() == '"fid" = 9999'
           and target.name() in tab._status.text(), tab._status.text())
     target.setSubsetString('')
-    tab.buttons['filter'].click()
+    filtered()
     tab.buttons['unfilter'].click()
     check('modules workflow: Unfilter restores the target', target.subsetString() == '')
-    tab.buttons['filter'].click()
+    filtered()
     controller.delete('m1')
     check('modules workflow: deleting the tab releases its filter', not target.subsetString() and not controller.modules())
     project.clear()

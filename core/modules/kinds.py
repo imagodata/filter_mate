@@ -60,10 +60,8 @@ for _name, _role, _icon in (
         dashboard=True,
     ))
 
-from .cross import clean_cross, make_cross, summary_cross  # noqa: E402
+from .spatial import clean_spatial, convert_cross, make_converted_cross, make_spatial, summary_spatial  # noqa: E402
 
-register(Kind("cross", CROSS, "layers.png", make_cross, clean_cross, summary_cross))
-
-from .spatial import clean_spatial, make_spatial, summary_spatial  # noqa: E402
-
+# A spatial list of 5.1.5 is kept as a reader only: it opens, and is made, as a spatial filter.
+register(Kind("cross", CROSS, "layers.png", make_converted_cross, convert_cross, summary_spatial))
 register(Kind("spatial", SPATIAL, "layers.png", make_spatial, clean_spatial, summary_spatial))
