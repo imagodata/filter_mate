@@ -574,6 +574,21 @@ class FilterResultHandler:
             # This ensures signal reconnection happens even if current_layer is None
             self._finalize_filtering(current_layer_id_before_filter)
 
+    def reload_exploring_after_history_step(self, layer: QgsVectorLayer) -> None:
+        """Undo and Redo of FILTERING: the lists of EXPLORING of ``layer`` follow the filter put back, as after a
+        Filter or an Unfilter (2026-12-10: the multiple selection list kept the features of the filter undone).
+
+        The tracking zoom is held during the reload, as after a filter: a list read half way must not move the map.
+        """
+        dockwidget = self._get_dockwidget() if self._get_dockwidget else None
+        if dockwidget is None or layer is None:
+            return
+        dockwidget._suppress_tracking_zoom = True
+        try:
+            self._reload_exploring_widgets(layer, "undo / redo")
+        finally:
+            dockwidget._suppress_tracking_zoom = False
+
     def _ensure_combobox_shows_correct_layer(self, target_layer: QgsVectorLayer) -> None:
         """
         Ensure combobox still shows the current layer after filtering.
