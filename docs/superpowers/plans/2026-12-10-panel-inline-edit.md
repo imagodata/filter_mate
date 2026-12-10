@@ -29,17 +29,24 @@ Base: main `f2a8ea7f5` (PR 3 complete, #846). Worktree: `.claude/worktrees/codex
 
 ## Checkpoint — 2026-12-10
 
-Implementation and regression tests committed through `844c29854`. Main's clickable charts (#845) are integrated.
+The branch includes the clickable charts from main (#845).
 The five forms are embedded, valid edits join the layout history, pending settings are flushed before session
 boundaries/moves, and refused writes keep valid input for Retry. Missing fields remain invalid until repaired.
 The two new messages are translated and compiled in all 34 catalogs.
 
-Completed verification: 354 focused integration tests; a further 23 lifecycle/i18n checks; core 3,889 passed
-with the nine known main failures. A preliminary real-QGIS LTR bench passed 36 checks; the final committed
-bench adds pending settings before a move and is running. The plugin ZIP is built.
+The latest follow-up commits, `e4549ead2` and `b703b43de`, keep group titles above their controls, reuse the native
+disclosure button and restore the saved fold after editing. The dock bench exercises the actual collapse click and
+verifies that folded rows hide their controls. All 40 checks passed in QGIS 3.22.16, 3.44.15 and 4.3.0.
 
-Before merging: finish adapters/UI, then remaining unit and top-level suites separately; finish the final inline
-bench on LTR/latest/3.22 and inspect group screenshots; run spatial parity LTR/latest; finish strict ZIP validation;
-fetch/integrate main if needed, review the diff, open/merge the PR and update the panel audit memory.
-Run only one pytest and one QGIS container at a time; coordinate the QGIS slot with the charts PR2 session.
-The ignored ledger `.superpowers/sdd/2026-12-10-panel-inline-edit/progress.md` holds local log paths and commands.
+The focused suite passed 175 tests on Qt5 and the widget tests passed 163 on Qt6. The adapters suite passed 3,343
+tests and skipped 40. The remaining unit suite passed 5,734 and skipped four. The complete UI suite passed 3,734
+with the same two failures reproduced on main `b256323d7`. The top-level suite passed 1,499 with the stand-alone
+core import check for `adapters/modules/chart_selection.py` failing on main as well. The charts branch fixes that
+import. The previous checkpoint records 3,889 passing core tests and nine main failures.
+
+Plugin lint and strict ZIP validation passed. The 40 affected packaged files match the checkout byte for byte.
+
+The spatial parity bench passed 105 checks on LTR across GeoPackage and SpatiaLite. QGIS 4.3.0 passed 103 checks
+before a native crash while switching projects during a filter. The same scenario also crashed on an archive of
+main `b256323d7`. The branch and main traces both showed a filter worker reading QGIS state during project
+clearance. The grouped layout was inspected in a narrow dock with the final stylesheet.
