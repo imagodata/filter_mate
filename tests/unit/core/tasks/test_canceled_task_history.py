@@ -9,6 +9,7 @@ imported), with the real history modules and a real sqlite file.
 import ast
 import importlib.util
 import sqlite3
+import sys
 import threading
 import types
 import typing
@@ -24,7 +25,8 @@ pytestmark = pytest.mark.unit
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[4]
 _METHODS = ("_insert_subset_history", "_execute_geometric_filtering_recorded", "_discard_canceled_history",
-            "_discard_refused_source_history", "_discard_own_history_of")
+            "_discard_refused_source_history", "_discard_own_history_of",
+            "_discard_skipped_history")
 
 
 def _load(name, relative):
@@ -183,3 +185,77 @@ def test_a_deferred_refusal_of_another_layer_leaves_the_row(env):
     _insert(env, task, "cables", "FA")
     task._discard_own_history_of(["conduits"])
     assert _all(env) == [("cables", "F0"), ("cables", "FA")]
+
+
+# 2026-12-08: a panel's native filter is FILTERING's engine without FILTERING's history: Unfilter / Undo of
+# FILTERING must not walk back through the steps of a panel (``_skip_history``, set by the panel's launch).
+
+def test_a_filter_of_a_panel_leaves_no_row_in_the_history_of_filtering(env):
+    task = env.task()
+    task.task_parameters = {"_skip_history": True}
+    _insert(env, task, "cables", "F1")
+    _insert(env, task, "zones", "F2")
+    assert _all(env) == [("cables", "F0"), ("cables", "F1"), ("zones", "F2")]
+    task._discard_skipped_history()
+    assert _all(env) == [("cables", "F0")]
+
+
+def test_a_filter_of_filtering_keeps_its_rows(env):
+    task = env.task()
+    task.task_parameters = {}
+    _insert(env, task, "cables", "F1")
+    task._discard_skipped_history()
+    assert _all(env) == [("cables", "F0"), ("cables", "F1")]
+
+
+@pytest.mark.parametrize("raises", [False, True])
+def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, monkeypatch, raises):
+    """run() itself, with the orchestration replaced: the rows a panel's task wrote are gone on both paths."""
+    tree = ast.parse((PLUGIN_ROOT / "core" / "tasks" / "filter_task.py").read_text(encoding="utf-8"))
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterEngineTask")
+    wanted = ("run", "_discard_skipped_history", "_discard_canceled_history")
+    methods = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
+    holder = ast.ClassDef(name="_Run", bases=[], keywords=[], body=methods, decorator_list=[])
+    package = "fm_run_history_test"
+    monkeypatch.setitem(sys.modules, "qgis.core", MagicMock())  # run() logs to QgsMessageLog: whatever else loaded
+    orchestrator = types.ModuleType(package + ".core.services.task_run_orchestrator")
+    for name in ("", ".core", ".core.tasks", ".core.services"):
+        module = types.ModuleType(package + name)
+        module.__path__ = []
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+
+    def execute_task_run(**_kwargs):
+        conn = sqlite3.connect(env.db)  # recorded by the recording run() set up around this call
+        try:
+            repo.HistoryRepository(conn, conn.cursor()).insert("p", "cables", "F1", 2, "zones")
+        finally:
+            conn.close()
+        if raises:
+            raise RuntimeError("the orchestration crashed")
+        return types.SimpleNamespace(success=True, exception=None, warning_messages=[], context=None)
+
+    orchestrator.execute_task_run = execute_task_run
+    monkeypatch.setitem(sys.modules, orchestrator.__name__, orchestrator)
+    repo = _load("fm_run_history_repo", "adapters/repositories/history_repository.py")
+    snapshot = _load("fm_run_history_snapshot", "core/tasks/history_snapshot.py")
+    namespace = {"__package__": package + ".core.tasks", "__name__": package + ".core.tasks.filter_task",
+                 "logger": MagicMock(), "POSTGRESQL_AVAILABLE": False, "PSYCOPG2_AVAILABLE": False,
+                 "name_of": lambda layer: "layer", "take_history_snapshot": lambda *_args: None,
+                 "recording_history_inserts": repo.recording_history_inserts,
+                 "discard_history_rows": snapshot.discard_history_rows, "id_of": id_of}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[holder], type_ignores=[])), "filter_task.py", "exec"),
+         namespace)
+    task = namespace["_Run"]()
+    task.task_parameters = {"_skip_history": True, "task": {}}
+    task.task_action, task.layers_count, task.db_file_path, task.project_uuid = "filter", 1, env.db, "p"
+    task._history_layer_ids = lambda _params: []
+    task._release_worker_resources = MagicMock()
+    for name in ("_initialize_source_layer", "_configure_metric_crs", "_organize_layers_to_filter",
+                 "_log_backend_info", "_execute_task_action", "_get_contextual_performance_warning", "isCanceled",
+                 "setProgress"):
+        setattr(task, name, MagicMock())
+
+    outcome = task.run()
+    assert outcome is (not raises), getattr(task, "exception", None)
+    assert _all(env) == [("cables", "F0")]
+    task._release_worker_resources.assert_called_once()

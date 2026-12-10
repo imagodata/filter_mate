@@ -1,4 +1,7 @@
-"""What a panel writes into the filter of a layer: its own conditions replaced, the rest kept."""
+"""What a panel writes into the filter of a layer: its own conditions replaced, the rest kept.
+
+The passes run through PanelPass (adapters/modules/panel_pass.py): no spatial step runs here.
+"""
 import importlib
 from pathlib import Path
 import sys
@@ -16,14 +19,6 @@ class FakeSignal:
         pass
 
     def disconnect(self, _slot):
-        pass
-
-
-class FakeFeedback:
-    def isCanceled(self):  # noqa: N802 - QGIS name
-        return False
-
-    def cancel(self):
         pass
 
 
@@ -70,7 +65,7 @@ def _quote_value(value):
 
 @pytest.fixture
 def env(monkeypatch):
-    """The runner on plain layers: no spatial step runs here, only what it writes into the filters."""
+    """The runner and the pass on plain layers: no spatial step runs here, only what they write into the filters."""
     for suffix in ("", ".adapters", ".adapters.modules", ".core"):
         package = types.ModuleType(PKG + suffix)
         package.__path__ = [str(ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(ROOT)]
@@ -79,16 +74,17 @@ def env(monkeypatch):
         if name.count(".") > 1 and name not in (PKG + ".adapters.modules",):
             monkeypatch.delitem(sys.modules, name, raising=False)
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
     snapshots = importlib.import_module(PKG + ".filtermate_core.domain.filter_state")
     monkeypatch.setattr(runner.operations, "busy_reason", lambda *_args, **_kwargs: "")
-    monkeypatch.setattr(runner, "layer_of", lambda row, project=None: project.mapLayer(row.get("layer_id")))
-    monkeypatch.setattr(runner, "_snapshot",
+    monkeypatch.setattr(panel_pass, "layer_of", lambda row, project=None: project.mapLayer(row.get("layer_id")))
+    monkeypatch.setattr(runner, "snapshot",
                         lambda layer: snapshots.LayerSnapshot(layer.id(), "vector", subset=layer.subsetString()))
     monkeypatch.setattr(runner.agent_widgets, "quote_field", lambda name: '"' + name + '"')
     monkeypatch.setattr(runner.agent_widgets, "quote_value", _quote_value)
     monkeypatch.setattr(runner.agent_widgets, "_WRITTEN", {})
     return types.SimpleNamespace(
-        runner=runner, kinds=importlib.import_module(PKG + ".core.modules.kinds"),
+        runner=runner, panel_pass=panel_pass, kinds=importlib.import_module(PKG + ".core.modules.kinds"),
         model=importlib.import_module(PKG + ".core.modules.model"))
 
 
@@ -119,9 +115,15 @@ def _cross(env, source, target, chosen=()):
 def _filtered(env, tab, project, *rows):
     """Filter the panel again with other rows, holding what its last pass left."""
     again = dict(_panel(env, *rows), applied=tab["applied"])
-    report = env.runner.apply(again, project, FakeFeedback())
-    assert not report.error
-    return dict(again, applied=report.applied)
+    reports = []
+
+    def launch(_parameters, _on_finished):
+        raise AssertionError("no spatial step runs here")
+
+    started = env.panel_pass.PanelPass(again, project=project, launch=launch, environment=dict,
+                                       on_done=reports.append).start()
+    assert started and len(reports) == 1 and not reports[0].error
+    return dict(again, applied=reports[0].applied)
 
 
 def test_a_range_set_again_replaces_both_its_bounds(env):
@@ -348,7 +350,7 @@ def test_the_state_of_a_panel_reads_a_very_long_filter_without_cutting_it(env, m
 
 def test_undo_tells_apart_two_layers_of_the_same_name(env, monkeypatch):
     snapshots = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.snapshots")
-    monkeypatch.setattr(snapshots, "take_snapshot", lambda layer, _kind: env.runner._snapshot(layer))
+    monkeypatch.setattr(snapshots, "take_snapshot", lambda layer, _kind: env.runner.snapshot(layer))
     monkeypatch.setattr(snapshots, "restore_snapshot",
                         lambda layer, snapshot: layer.setSubsetString(snapshot.subset))
     first, second = FakeLayer("A", "communes"), FakeLayer("B", "communes")
@@ -361,3 +363,26 @@ def test_undo_tells_apart_two_layers_of_the_same_name(env, monkeypatch):
 
     assert (first.subsetString(), second.subsetString()) == ("", '"dep" = 38')
     assert set(report.applied) == {"B"}  # A was put back: the panel holds nothing there any more
+
+
+def test_undo_says_a_layer_it_could_not_put_back_and_keeps_hold_of_it(env, monkeypatch):
+    snapshots = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.snapshots")
+    monkeypatch.setattr(snapshots, "take_snapshot", lambda layer, _kind: env.runner.snapshot(layer))
+
+    def restore(layer, snapshot):
+        if layer.id() == "B":
+            raise RuntimeError("The saved source could not be opened")
+        return layer.setSubsetString(snapshot.subset)
+
+    monkeypatch.setattr(snapshots, "restore_snapshot", restore)
+    first, second = FakeLayer("A", "communes"), FakeLayer("B", "routes")
+    project = FakeProject(first, second)
+    tab = _filtered(env, _panel(env), project, _range(env, 10, 20, layer="A"), _range(env, 10, 20, layer="B"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    left = second.subsetString()
+
+    report = env.runner.undo(tab["id"], project)
+
+    assert (first.subsetString(), second.subsetString()) == ("", left)
+    assert report.skipped == {"routes": "Changed since, left as is."}
+    assert report.applied == {"B": tab["applied"]["B"]}  # not put back: the panel still holds it

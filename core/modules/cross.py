@@ -71,10 +71,5 @@ def clean_cross(stored, base):
                 buffer=float(buffer), filter_source=filter_source, chosen=keys)
 
 
-def summary_cross(row, share_values):
-    return dict(display=row["display"], targets=[t["layer_name"] for t in row["targets"]],
-                chosen=list(row["chosen"]) if share_values else len(row["chosen"]))
-
-
 def fingerprint(subset):
     return hashlib.sha256(subset.encode("utf-8")).hexdigest()[:16] if subset else ""

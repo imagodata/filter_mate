@@ -25,8 +25,7 @@
 #dockWidgetContents #widget_layout_edit_bar QPushButton,
 #dockWidgetContents #widget_layout_row_inspector QPushButton,
 #dockWidgetContents #widget_module_row_tools QPushButton,
-#dockWidgetContents QPushButton#pushButton_module_configure,
-#dockWidgetContents QPushButton#pushButton_cross_selection,
+#dockWidgetContents QPushButton#pushButton_spatial_selection,
 #dockWidgetContents QPushButton#pushButton_module_add_widget,
 #dockWidgetContents #widget_module_starters QPushButton,
 #dockWidgetContents QPushButton#pushButton_module_create {
@@ -77,6 +76,15 @@
 }
 #dockWidgetContents QWidget#widget_module_starters {
     background-color: {fm_bg};
+}
+/* The spatial filter at use time: its locked summary under the choice, and why it cannot filter. */
+#dockWidgetContents QLabel#label_spatial_summary {
+    color: {fm_text_muted};
+    margin-left: 8px;
+}
+#dockWidgetContents QLabel#label_spatial_error {
+    color: {fm_danger};
+    margin-left: 8px;
 }
 #dockWidgetContents QLabel#label_layout_mode {
     font-weight: 600;

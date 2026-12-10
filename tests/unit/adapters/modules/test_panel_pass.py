@@ -1,0 +1,728 @@
+"""Filtrer runs the widgets of a panel in their order, spatial filters on FILTERING's native engine, in one pass."""
+import importlib
+from pathlib import Path
+import sys
+import types
+
+import pytest
+
+pytestmark = pytest.mark.unit
+ROOT = Path(__file__).resolve().parents[4]
+PKG = "fm_panel_pass_test"
+USER = '"a" = 1'
+
+
+class Signal:
+    def __init__(self):
+        self.slots = []
+
+    def connect(self, slot):
+        self.slots.append(slot)
+
+    def disconnect(self, slot):
+        self.slots.remove(slot)
+
+    def emit(self, *args):
+        for slot in list(self.slots):
+            slot(*args)
+
+
+class Feature:
+    def __init__(self, fid):
+        self._fid = fid
+
+    def id(self):
+        return self._fid
+
+
+class Layer:
+    """A vector layer: its filter, the features a choice keeps (``keeps``), its fields."""
+
+    def __init__(self, layer_id, name=None, subset="", keeps=(1,), remote=False):
+        self._id, self._name, self.subset = layer_id, name or layer_id, subset
+        self.keeps, self.remote, self.editable, self.writes = list(keeps), remote, False, []
+
+    def id(self):
+        return self._id
+
+    def name(self):
+        return self._name
+
+    def isValid(self):  # noqa: N802 - QGIS name
+        return True
+
+    def isEditable(self):  # noqa: N802 - QGIS name
+        return self.editable
+
+    def subsetString(self):  # noqa: N802 - QGIS name
+        return self.subset
+
+    def setSubsetString(self, expression):  # noqa: N802 - QGIS name
+        self.subset = expression
+        self.writes.append(expression)
+        return True
+
+    def fields(self):
+        return types.SimpleNamespace(indexOf=lambda name: 0 if name in ("fid", "code") else -1)
+
+    def getFeatures(self, _request):  # noqa: N802 - QGIS name
+        return iter([Feature(fid) for fid in self.keeps])
+
+
+class Project:
+    def __init__(self, *layers):
+        self.layers = {layer.id(): layer for layer in layers}
+        self.cleared, self.readProject = Signal(), Signal()
+        self.entries = {}
+
+    def readEntry(self, scope, key, default=""):  # noqa: N802 - QGIS name
+        return self.entries.get((scope, key), default), (scope, key) in self.entries
+
+    def mapLayer(self, layer_id):  # noqa: N802 - QGIS name
+        return self.layers.get(layer_id)
+
+
+def _and(layer, condition):
+    old = layer.subsetString()
+    layer.setSubsetString(f"({old}) AND ({condition})" if old else condition)
+
+
+class Engine:
+    """FILTERING's native engine: the source filtered on the choice, each target on the source (AND)."""
+
+    def __init__(self, project, sync=True):
+        self.project, self.sync = project, sync
+        self.launched, self.pending, self.statuses, self.accept = [], [], [], True
+        self.replace = False  # the combination « — »: each target takes the filter of the step alone
+        self.refused = {}  # the index of a task -> the layers whose provider refused its filter (left as they were)
+
+    def __call__(self, parameters, on_finished):
+        if not self.accept:
+            return False
+        self.launched.append(parameters)
+        self.pending.append((parameters, on_finished))
+        if self.sync:
+            self.finish()
+        return True
+
+    def finish(self):
+        parameters, on_finished = self.pending.pop(0)
+        status = self.statuses.pop(0) if self.statuses else "completed"
+        source = self.project.mapLayer(parameters["infos"]["layer_id"])
+        refused = self.refused.get(len(self.launched) - len(self.pending) - 1, ())
+        if status == "completed":
+            _and(source, parameters["task"]["expression"])
+            for info in parameters["task"]["layers"]:
+                target, condition = self.project.mapLayer(info["layer_id"]), f"\"near\" = '{source.id()}'"
+                if target.id() not in refused:
+                    target.setSubsetString(condition) if self.replace else _and(target, condition)
+        on_finished({"status": status, "source_layer_id": source.id(), "feature_count": None,
+                     "refused": [f"{name}: the data provider refused the filter" for name in refused],
+                     "task_parameters": parameters})
+
+    def drain(self):
+        while self.pending:
+            self.finish()
+
+
+@pytest.fixture
+def env(monkeypatch):
+    """The pass on fake layers: the real runner, choice reading and parameters; the engine is ``Engine``."""
+    for suffix in ("", ".adapters", ".adapters.modules", ".core"):
+        package = types.ModuleType(PKG + suffix)
+        package.__path__ = [str(ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(ROOT)]
+        monkeypatch.setitem(sys.modules, package.__name__, package)
+    for name in [name for name in sys.modules if name.startswith(PKG + ".")]:
+        if name.count(".") > 1 and name not in (PKG + ".adapters.modules",):
+            monkeypatch.delitem(sys.modules, name, raising=False)
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    choice = importlib.import_module(PKG + ".adapters.native_filter.choice")
+    parameters = importlib.import_module(PKG + ".adapters.native_filter.parameters")
+    filter_state = importlib.import_module(PKG + ".filtermate_core.domain.filter_state")
+    snapshots = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.snapshots")
+    monkeypatch.setattr(runner.operations, "busy_reason", lambda *_args, **_kwargs: "")
+    monkeypatch.setattr(runner, "_ACTIVE", False)
+    monkeypatch.setattr(panel_pass, "layer_of", lambda row, project=None: project.mapLayer(row.get("layer_id")))
+    monkeypatch.setattr(panel_pass, "classify_layer", lambda layer: types.SimpleNamespace(
+        is_remote_service=layer.remote))
+
+    def snapshot(layer, _kind=None):
+        return filter_state.LayerSnapshot(layer.id(), "vector", subset=layer.subsetString())
+
+    def restore(layer, taken):
+        layer.setSubsetString(taken.subset)
+        return True
+
+    monkeypatch.setattr(runner, "snapshot", snapshot)
+    monkeypatch.setattr(panel_pass, "restore_snapshot", restore)
+    monkeypatch.setattr(snapshots, "take_snapshot", snapshot)  # Undo / Redo of the cross filter service
+    monkeypatch.setattr(snapshots, "restore_snapshot", restore)
+    monkeypatch.setattr(runner.agent_widgets, "quote_field", lambda name: '"' + name + '"')
+    monkeypatch.setattr(runner.agent_widgets, "quote_value",
+                        lambda value: "'" + value + "'" if isinstance(value, str) else repr(value))
+    monkeypatch.setattr(runner.agent_widgets, "_WRITTEN", {})
+    monkeypatch.setattr(choice, "QgsFeatureRequest", lambda: types.SimpleNamespace(
+        setFilterExpression=lambda expression: types.SimpleNamespace(expression=expression)))
+    monkeypatch.setattr(choice, "_with_layer_context", lambda request, _layer: request)
+    monkeypatch.setattr(choice, "_is_web_service", lambda layer: layer.remote)
+    monkeypatch.setattr(choice, "_in_list_max", lambda _layer: None)
+    monkeypatch.setattr(parameters, "_targets", lambda _source, layer_ids, project_layers, _project: [
+        dict(project_layers[layer_id]["infos"]) for layer_id in layer_ids])
+    read = []
+    real_read = panel_pass.read_choice
+
+    def read_choice(layer, infos, mode, expression="", keys=()):
+        read.append(dict(layer=layer.id(), infos=infos, mode=mode, expression=expression, keys=list(keys),
+                         subset=layer.subsetString()))
+        return real_read(layer, infos, mode, expression, keys)
+
+    monkeypatch.setattr(panel_pass, "read_choice", read_choice)
+    return types.SimpleNamespace(
+        panel_pass=panel_pass, runner=runner, choice=choice, read=read, filtering={},
+        kinds=importlib.import_module(PKG + ".core.modules.kinds"),
+        model=importlib.import_module(PKG + ".core.modules.model"),
+        fingerprint=importlib.import_module(PKG + ".core.modules.cross").fingerprint,
+        service=importlib.import_module(PKG + ".core.services.cross_filter_service").get_cross_filter_service)
+
+
+def _environment(env, project):
+    def environment():
+        layers = {key: {"infos": {"layer_id": key, "layer_name": layer.name(), "primary_key_name": "fid",
+                                  "primary_key_is_numeric": True},
+                        "exploring": {}, "filtering": dict(env.filtering.get(key, {}))}
+                  for key, layer in project.layers.items()}
+        return dict(project_layers=layers, config_data={"APP": {}}, options={}, session_id="s", db_file_path="",
+                    project_uuid="u", forced_backends=None)
+    return environment
+
+
+def _panel(env, *rows, applied=None):
+    tab = env.model.make_module([], "Zones")
+    tab["rows"] = [dict(row, id=f"{tab['id']}.w{number}") for number, row in enumerate(rows, 1)]
+    if applied is not None:
+        tab["applied"] = applied
+    return tab
+
+
+def _range(env, low, high, layer="L"):
+    row = env.kinds.get("range").make(dict(id="w", kind="range", layer_id=layer, layer_name=layer, field="pop",
+                                           title=""), minimum=0, maximum=100)
+    return dict(row, low=float(low), high=float(high))
+
+
+def _values(env, chosen, layer="L"):
+    row = env.kinds.get("values").make(dict(id="w", kind="values", layer_id=layer, layer_name=layer, field="t",
+                                            title=""), values=["a", "b", "c"])
+    return dict(row, chosen=list(chosen))
+
+
+def _spatial(env, source, *targets, chosen=(3,), **more):
+    row = env.kinds.get("spatial").make(dict(id="w", kind="spatial", layer_id=source, layer_name=source, title=""),
+                                        key=more.pop("key", "code"), targets=[dict(layer_id=t, layer_name=t)
+                                                                               for t in targets], **more)
+    return dict(row, chosen=list(chosen))
+
+
+def _run(env, tab, project, engine=None, **more):
+    """Start a pass of ``tab``; its reports (one, or none while it runs) and the pass."""
+    reports = []
+    engine = engine if engine is not None else Engine(project)
+    run = env.panel_pass.PanelPass(tab, project=project, launch=engine, environment=_environment(env, project),
+                                   on_done=reports.append, **more)
+    started = run.start()
+    return types.SimpleNamespace(reports=reports, run=run, started=started, engine=engine)
+
+
+def _again(env, tab, project, *rows, **more):
+    """Filter the panel with ``rows``, holding what the last pass left; the panel as the controller saves it."""
+    again = dict(_panel(env, *rows), id=tab["id"], applied=tab.get("applied", {}))
+    done = _run(env, again, project, **more)
+    assert len(done.reports) == 1 and not done.reports[0].error, done.reports
+    return dict(again, applied=done.reports[0].applied), done.reports[0]
+
+
+# --- the brief ---------------------------------------------------------------------------------------------------
+
+def test_steps_run_in_order_one_task_at_a_time(env):
+    zones, buildings, cables = Layer("Z"), Layer("B"), Layer("C")
+    project = Project(zones, buildings, cables)
+    engine = Engine(project, sync=False)
+    tab = _panel(env, _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"), _range(env, 1, 5, layer="B"),
+                 _spatial(env, "B", "C"))
+
+    done = _run(env, tab, project, engine)
+
+    assert done.started and done.run.running and done.reports == []
+    assert zones.subset == '"t" IN (\'a\')' and len(engine.launched) == 1
+    assert engine.launched[0]["infos"]["layer_id"] == "Z" and buildings.subset == ""
+    engine.finish()  # Z -> B done: the range of B, then B -> C
+    assert len(engine.launched) == 2 and engine.launched[1]["infos"]["layer_id"] == "B"
+    assert buildings.subset == '("near" = \'Z\') AND ("pop" >= 1.0) AND ("pop" <= 5.0)'
+    assert done.reports == []
+    engine.finish()
+    assert not done.run.running and len(done.reports) == 1 and not done.reports[0].error
+    assert [step["layer"] for step in env.read] == ["Z", "B"]
+    assert set(done.reports[0].applied) == {"Z", "B", "C"}
+    assert done.reports[0].applied["C"]["spatial"] is True and done.reports[0].applied["C"]["base"] == ""
+    assert not env.runner._ACTIVE
+
+
+@pytest.mark.parametrize("replace, recorded", [(True, []), (False, ['"pop" >= 1.0', '"pop" <= 5.0'])])
+def test_a_target_records_the_conditions_it_still_holds_after_a_spatial_step(env, replace, recorded):
+    """A range on B, then a spatial filter of B: with « — » the engine replaces the filter of B, the range with it,
+    and the panel records on B none of its conditions; with AND B holds both, and the range is recorded."""
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.replace = replace
+    tab = _panel(env, _range(env, 1, 5, layer="B"), _spatial(env, "Z", "B"))
+
+    done = _run(env, tab, project, engine)
+
+    assert not done.reports[0].error
+    entry = done.reports[0].applied["B"]
+    assert entry["spatial"] is True and entry["conditions"] == recorded
+    assert (buildings.subset == "\"near\" = 'Z'") is replace
+
+
+def test_relaunching_starts_from_the_state_before_the_panel(env):
+    zones, buildings = Layer("Z", subset='"dep" = 38'), Layer("B", subset='"h" > 1')
+    project = Project(zones, buildings)
+    rows = (_spatial(env, "Z", "B"),)
+    tab, _report = _again(env, _panel(env), project, *rows)
+    first = (zones.subset, buildings.subset)
+    assert first == ('("dep" = 38) AND ("code" IN (3))', '("h" > 1) AND ("near" = \'Z\')')
+
+    tab, _report = _again(env, tab, project, *rows)
+
+    assert (zones.subset, buildings.subset) == first  # from the state before the panel, not from its own result
+    assert env.read[-1]["subset"] == '"dep" = 38'
+    assert tab["applied"]["B"]["base"] == '"h" > 1' and tab["applied"]["Z"]["base"] == '"dep" = 38'
+
+
+def test_a_failed_second_step_puts_every_layer_back(env):
+    zones, buildings, cables = Layer("Z", subset=USER), Layer("B"), Layer("C", subset='"k" = 2')
+    project = Project(zones, buildings, cables)
+    engine = Engine(project)
+    engine.statuses = ["completed", "failed"]
+    tab = _panel(env, _spatial(env, "Z", "B"), _values(env, ["b"], layer="C"), _spatial(env, "B", "C"))
+
+    done = _run(env, tab, project, engine)
+
+    assert len(done.reports) == 1 and done.reports[0].error == "The filter was refused by B."
+    assert (zones.subset, buildings.subset, cables.subset) == (USER, "", '"k" = 2')
+    assert done.reports[0].applied == {}
+    assert not env.runner.can_undo(tab["id"]) and not env.runner._ACTIVE
+
+
+def test_a_target_whose_provider_refused_the_filter_puts_every_layer_back(env):
+    """The task of a step completes, but the provider of a target refused its filter (the target was made editable
+    meanwhile): the pass is not applied by halves (seen in the bench of Task 9: "Filter applied" with B unfiltered)."""
+    zones, buildings, cables = Layer("Z", subset=USER), Layer("B"), Layer("C")
+    project = Project(zones, buildings, cables)
+    engine = Engine(project)
+    engine.refused = {1: ("C",)}
+    tab = _panel(env, _spatial(env, "Z", "B"), _spatial(env, "B", "C"))
+
+    done = _run(env, tab, project, engine)
+
+    assert len(done.reports) == 1
+    assert done.reports[0].error == "The filter was refused: C: the data provider refused the filter"
+    assert (zones.subset, buildings.subset, cables.subset) == (USER, "", "")
+    assert done.reports[0].applied == {} and not env.runner.can_undo(tab["id"]) and not env.runner._ACTIVE
+
+
+def test_a_project_change_stops_the_pass_and_writes_nothing(env):
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    tab = _panel(env, _spatial(env, "Z", "B"), _spatial(env, "B", "Z"))
+    done = _run(env, tab, project, engine)
+    writes = (list(zones.writes), list(buildings.writes))
+
+    project.cleared.emit()
+
+    assert len(done.reports) == 1 and done.reports[0].error == "Canceled."
+    assert (zones.writes, buildings.writes) == writes  # nothing put back into the layers of another project
+    assert project.cleared.slots == [] and project.readProject.slots == []
+    engine.finish()  # the task of the old project ends later: nothing more
+    assert len(done.reports) == 1 and len(engine.launched) == 1
+    assert not env.runner.can_undo(tab["id"]) and not env.runner._ACTIVE
+
+
+def test_an_empty_choice_is_skipped_and_a_choice_keeping_nothing_refuses(env, monkeypatch):
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    reading = env.choice.ChoiceReading(empty=True)
+    real = env.panel_pass.read_choice
+    monkeypatch.setattr(env.panel_pass, "read_choice", lambda *args: reading)
+    tab = _panel(env, _spatial(env, "Z", "B"), _values(env, ["a"], layer="B"))
+
+    done = _run(env, tab, project)
+
+    assert not done.reports[0].error and done.engine.launched == []
+    assert buildings.subset == '"t" IN (\'a\')'
+    monkeypatch.setattr(env.panel_pass, "read_choice", real)
+    zones.keeps = []
+
+    done = _run(env, dict(tab, applied=done.reports[0].applied), project)
+
+    assert done.reports[0].error == "The selection of 'Z' keeps no feature: nothing was filtered."
+    assert done.engine.launched == [] and buildings.subset == '"t" IN (\'a\')'
+
+
+def test_filter_source_off_gives_the_source_its_subset_back(env):
+    zones, buildings = Layer("Z", subset=USER), Layer("B")
+    project = Project(zones, buildings)
+
+    tab, report = _again(env, _panel(env), project, _spatial(env, "Z", "B", filter_source=False))
+
+    assert zones.subset == USER and buildings.subset == '"near" = \'Z\''
+    assert set(report.applied) == {"B"}
+
+
+def test_a_web_service_source_is_refused_with_its_reason(env):
+    zones, buildings = Layer("Z", remote=True), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+
+    done = _run(env, _panel(env, _values(env, ["a"], layer="B"), _spatial(env, "Z", "B")), project)
+
+    assert done.started and len(done.reports) == 1
+    assert done.reports[0].error == env.panel_pass.WEB_SERVICE_SOURCE
+    assert (zones.writes, buildings.writes, done.engine.launched) == ([], [], [])
+
+
+def test_one_pass_is_one_undo_step(env):
+    zones, buildings = Layer("Z", subset=USER), Layer("B")
+    project = Project(zones, buildings)
+    tab, _report = _again(env, _panel(env), project, _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"),
+                          _range(env, 1, 2, layer="B"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    history = env.service().history
+    assert len(history.undo_stack(env.model.history_key(tab["id"]))) == 1
+
+    report = env.runner.undo(tab["id"], project)
+
+    assert not report.error and not report.skipped
+    assert (zones.subset, buildings.subset) == (USER, "")
+    assert report.applied == {}
+
+
+def test_stages_hold_the_source_before_each_step(env):
+    zones, buildings, cables = Layer("Z", subset=USER), Layer("B", subset='"h" > 1'), Layer("C")
+    project = Project(zones, buildings, cables)
+    tab = _panel(env, _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"), _spatial(env, "B", "C"))
+
+    report = _run(env, tab, project).reports[0]
+
+    first, second = tab["rows"][1]["id"], tab["rows"][2]["id"]
+    assert report.stages == {first: '("a" = 1) AND ("t" IN (\'a\'))', second: '("h" > 1) AND ("near" = \'Z\')'}
+
+
+# --- the rulings: the choice's key, nothing leaks from FILTERING ------------------------------------------------
+
+def test_the_choice_reads_the_key_of_the_row(env):
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+
+    done = _run(env, _panel(env, _spatial(env, "Z", "B", chosen=["x7", "x9"], key="code", key_numeric=False)),
+                project)
+
+    assert not done.reports[0].error
+    infos = env.read[0]["infos"]
+    assert infos["primary_key_name"] == "code" and infos["primary_key_is_numeric"] is False
+    assert env.read[0]["keys"] == ["x7", "x9"]
+    assert done.engine.launched[0]["task"]["expression"] == '"code" IN (\'x7\', \'x9\')'
+
+
+def test_the_settings_of_filtering_on_the_source_do_not_leak_into_the_pass(env):
+    zones, buildings, other = Layer("Z"), Layer("B"), Layer("O")
+    project = Project(zones, buildings, other)
+    tab = _panel(env, _spatial(env, "Z", "B"))
+    plain = _run(env, tab, project).engine.launched[0]["filtering"]
+    zones.subset = buildings.subset = ""
+    env.filtering["Z"] = dict(  # what FILTERING keeps for Z: another filter altogether
+        has_layers_to_filter=True, layers_to_filter=["O"], has_geometric_predicates=True,
+        geometric_predicates=["Touches", "Within"], has_buffer_value=True, buffer_value=50.0,
+        buffer_value_property=True, buffer_value_expression='"w" * 2', has_buffer_type=True, buffer_type="Flat",
+        buffer_segments=20, has_combine_operator=True, source_layer_combine_operator="OR",
+        other_layers_combine_operator="AND NOT", use_centroids_source_layer=True,
+        use_centroids_distant_layers=True, centroid_layers=["O", "B"], has_simplify_tolerance=True,
+        simplify_tolerance=3.0)
+
+    loaded = _run(env, tab, project).engine.launched[0]["filtering"]
+
+    assert loaded == plain
+    assert loaded["layers_to_filter"] == ["B"] and loaded["buffer_value"] == 0.0
+    assert loaded["geometric_predicates"] == ["Intersect"] and loaded["has_combine_operator"] is False
+
+
+# --- refusals, cancel, launch ------------------------------------------------------------------------------------
+
+def test_a_busy_filtermate_starts_nothing(env, monkeypatch):
+    project = Project(Layer("L"))
+    tab = _panel(env, _range(env, 1, 2))
+    monkeypatch.setattr(env.runner, "_ACTIVE", True)
+    assert _run(env, tab, project).started is False
+    monkeypatch.setattr(env.runner, "_ACTIVE", False)
+    monkeypatch.setattr(env.runner.operations, "busy_reason", lambda: "FilterMate is busy.")
+    done = _run(env, tab, project)
+    assert done.started is False and done.reports == [] and project.layers["L"].writes == []
+    monkeypatch.setattr(env.runner.operations, "busy_reason", lambda: "")
+    done = _run(env, tab, project)
+    assert done.started and done.run.start() is False and len(done.reports) == 1  # once
+
+
+def test_a_layer_in_edit_mode_refuses_the_pass(env):
+    zones, buildings = Layer("Z"), Layer("B")
+    buildings.editable = True
+    project = Project(zones, buildings)
+
+    done = _run(env, _panel(env, _spatial(env, "Z", "B")), project)
+
+    assert done.reports[0].error == "Save or discard the edits of these layers before filtering: B"
+    assert (zones.writes, buildings.writes, done.engine.launched) == ([], [], [])
+
+
+def test_a_layer_gone_is_named_and_its_step_left_out(env):
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    tab = _panel(env, _spatial(env, "Z", "gone"), _spatial(env, "Z", "B", "lost"), _range(env, 1, 2, layer="away"))
+
+    done = _run(env, tab, project)
+
+    assert not done.reports[0].error
+    assert done.reports[0].skipped == {name: "Its layer is no longer in the project."
+                                       for name in ("gone", "lost", "away")}
+    assert buildings.subset == '"near" = \'Z\''
+    assert [parameters["filtering"]["layers_to_filter"] for parameters in done.engine.launched] == [["B"]]
+
+
+def test_a_launch_refused_puts_every_layer_back(env):
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.accept = False
+
+    done = _run(env, _panel(env, _values(env, ["a"], layer="B"), _spatial(env, "Z", "B")), project, engine)
+
+    assert done.reports[0].error == "FilterMate is busy."
+    assert buildings.subset == USER and not env.runner._ACTIVE
+
+
+def test_cancel_puts_every_layer_back_once_the_task_is_over(env):
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    done = _run(env, _panel(env, _spatial(env, "Z", "B"), _spatial(env, "B", "Z")), project, engine)
+
+    done.run.cancel()
+    assert done.reports == [] and done.run.running  # the task of FILTERING's engine is not stopped from here
+    engine.finish()
+
+    assert len(done.reports) == 1 and done.reports[0].error == "Canceled."
+    assert (zones.subset, buildings.subset) == ("", USER) and len(engine.launched) == 1
+    done.run.cancel()
+    assert len(done.reports) == 1
+
+
+def test_abort_ends_a_pass_waiting_for_its_task_and_puts_the_layers_back(env):
+    """The controller's teardown: the plugin unloads while a native task is under way and never reports."""
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    done = _run(env, _panel(env, _spatial(env, "Z", "B"), _spatial(env, "B", "Z")), project, engine)
+    assert done.run.running and env.runner._ACTIVE
+
+    done.run.abort()
+
+    assert len(done.reports) == 1 and done.reports[0].error == "Canceled."
+    assert not done.run.running and not env.runner._ACTIVE
+    assert (zones.subset, buildings.subset) == ("", USER)
+    assert project.cleared.slots == [] and project.readProject.slots == []
+    engine.finish()  # the task reports late: nothing more
+    assert len(done.reports) == 1 and len(engine.launched) == 1
+    done.run.abort()
+    assert len(done.reports) == 1
+
+
+def test_the_runner_says_a_pass_is_running_until_it_ends(env):
+    zones = Layer("Z")
+    project = Project(zones, Layer("B"))
+    engine = Engine(project, sync=False)
+    assert env.runner.pass_running() is False
+    done = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine)
+    assert env.runner.pass_running() is True
+    engine.finish()
+    assert len(done.reports) == 1 and env.runner.pass_running() is False
+
+
+def test_close_ends_a_pass_waiting_for_its_task_without_touching_the_layers(env):
+    """The controller's reload: the project changed, its layers are not put back into the next one."""
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    done = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine)
+    writes = (list(zones.writes), list(buildings.writes))
+
+    done.run.close()
+
+    assert len(done.reports) == 1 and done.reports[0].error == "Canceled."
+    assert not done.run.running and not env.runner._ACTIVE
+    assert (zones.writes, buildings.writes) == writes
+    done.run.close()
+    assert len(done.reports) == 1
+
+
+@pytest.mark.parametrize("status, error", [("canceled", "Canceled."),
+                                           ("ignored", "The project layers changed during filtering.")])
+def test_a_task_canceled_or_ignored_puts_every_layer_back(env, status, error):
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.statuses = [status]
+
+    done = _run(env, _panel(env, _values(env, ["a"], layer="B"), _spatial(env, "Z", "B")), project, engine)
+
+    assert buildings.writes == [f'({USER}) AND ("t" IN (\'a\'))', USER]  # written, then put back
+    assert done.reports[0].error == error and (zones.subset, buildings.subset) == ("", USER)
+
+
+def test_the_order_shown_is_the_order_run(env):
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    tab = _panel(env, _spatial(env, "Z", "B"), _spatial(env, "B", "Z"))
+
+    done = _run(env, tab, project, order=[tab["rows"][1]["id"], tab["rows"][0]["id"]])
+
+    assert [parameters["infos"]["layer_id"] for parameters in done.engine.launched] == ["B", "Z"]
+
+
+# --- the limits #814 handed to PR 3 ------------------------------------------------------------------------------
+
+def _left_by_a_list(env, target_subset='"near" = \'Z\'', base=USER, conditions=()):
+    """What a spatial list of the panel left on T: the list ran from ``base``."""
+    held = f"({base}) AND ({target_subset})" if base else target_subset
+    for condition in conditions:
+        held = f"({held}) AND ({condition})"
+    return held, dict(print=env.fingerprint(held), conditions=list(conditions), spatial=True, base=base, left=held)
+
+
+def test_a_list_that_no_longer_runs_gives_its_targets_their_base_back(env):
+    held, entry = _left_by_a_list(env)
+    zones, target = Layer("Z"), Layer("T", subset=held)
+    project = Project(zones, target)
+    off = dict(_spatial(env, "Z", "T"), on=False)
+
+    tab, report = _again(env, _panel(env, applied={"T": entry}), project, off)
+
+    assert target.subset == USER and tab["applied"] == {}
+    assert not report.skipped
+
+
+def test_conditions_on_a_former_target_start_from_its_base(env):
+    held, entry = _left_by_a_list(env)
+    target = Layer("T", subset=held)
+    project = Project(Layer("Z"), target)
+
+    tab, _report = _again(env, _panel(env, applied={"T": entry}), project, _values(env, ["b"], layer="T"))
+
+    assert target.subset == f'({USER}) AND ("t" IN (\'b\'))'
+    assert tab["applied"]["T"]["base"] == USER and "spatial" not in tab["applied"]["T"]
+    env.runner.unfilter(tab, project)
+    assert target.subset == USER
+
+
+def test_a_target_changed_since_loses_the_old_list_of_the_panel(env):
+    held, entry = _left_by_a_list(env, '"fid" IN (1, 2)')
+    zones, target = Layer("Z"), Layer("T", subset=held + ' AND ("x" = 1)')  # FILTERING added its own since
+    project = Project(zones, target)
+
+    tab, report = _again(env, _panel(env, applied={"T": entry}), project, _spatial(env, "Z", "T"))
+
+    assert not report.skipped
+    assert tab["applied"]["T"]["base"] == f'({USER}) AND ("x" = 1)'
+    assert target.subset == f'(({USER}) AND ("x" = 1)) AND ("near" = \'Z\')'
+    env.runner.unfilter(tab, project)
+    assert target.subset == f'({USER}) AND ("x" = 1)'  # no old fid list of the panel put back
+
+
+def test_a_target_changed_beyond_recognition_is_left_and_said(env):
+    _held, entry = _left_by_a_list(env, '"fid" IN (1, 2)')
+    rewritten = '"fid" IN (1, 2) OR "x" = 1'
+    zones, target = Layer("Z"), Layer("T", subset=rewritten)
+    project = Project(zones, target)
+
+    tab, report = _again(env, _panel(env, applied={"T": entry}), project, _spatial(env, "Z", "T"))
+
+    assert report.skipped == {"T": "Changed since, left as is."}
+    assert tab["applied"]["T"]["base"] == rewritten
+
+
+def test_a_changed_list_without_its_step_is_taken_out_or_said(env):
+    held, entry = _left_by_a_list(env, '"fid" IN (1, 2)')
+    target, other = Layer("T", subset=held + ' AND ("x" = 1)'), Layer("U", subset='"fid" IN (5) OR "y" = 2')
+    project = Project(Layer("Z"), target, other)
+    applied = {"T": entry, "U": dict(entry, print=env.fingerprint("before"), left='"fid" IN (5)', base="")}
+
+    tab, report = _again(env, _panel(env, applied=applied), project, _range(env, 1, 2, layer="Z"))
+
+    assert target.subset == f'({USER}) AND ("x" = 1)' and "T" not in tab["applied"]  # taken out
+    assert other.subset == '"fid" IN (5) OR "y" = 2' and "U" not in tab["applied"]  # could not be: said
+    assert report.skipped == {"U": "Changed since, left as is."}
+
+
+# --- the passes of #814 (test_runner_unfilter.py), ported -------------------------------------------------------
+
+@pytest.fixture
+def pass_of(env, monkeypatch):
+    """A pass of a panel that writes one condition into layer L."""
+    step = env.panel_pass.FieldStep("L", '"pop" >= 10')
+    monkeypatch.setattr(env.panel_pass, "steps", lambda *_args, **_kwargs: (step,))
+
+    def run(module, layer):
+        done = _run(env, module, Project(layer))
+        assert len(done.reports) == 1
+        return done.reports[0]
+    return run
+
+
+def _module(env, applied):
+    return dict(env.model.make_module([], "Zones"), id="m1", applied=applied)
+
+
+def test_the_first_pass_records_the_subset_the_layer_had_before_it(env, pass_of):
+    layer = Layer("L", subset=USER)
+    report = pass_of(_module(env, {}), layer)
+    assert report.error == "" and layer.subset == f'({USER}) AND ("pop" >= 10)'
+    assert report.applied["L"]["base"] == USER
+    assert report.applied["L"]["print"] == env.fingerprint(layer.subset)
+
+
+def test_a_later_pass_keeps_the_base_of_the_first_one(env, pass_of):
+    printed = f'({USER}) AND ("pop" >= 5)'
+    layer = Layer("L", subset=printed)
+    stored = {"L": {"print": env.fingerprint(printed), "conditions": ['"pop" >= 5'], "base": USER}}
+    assert pass_of(_module(env, stored), layer).applied["L"]["base"] == USER
+
+
+def test_a_pass_after_a_change_of_the_layer_takes_the_new_state_as_base(env, pass_of):
+    layer = Layer("L", subset='"other" = 2')
+    stored = {"L": {"print": env.fingerprint("before"), "conditions": ['"pop" >= 5'], "base": USER}}
+    assert pass_of(_module(env, stored), layer).applied["L"]["base"] == '"other" = 2'
+
+
+def test_a_pass_after_5_1_5_works_out_the_base_of_an_entry_without_one(env, pass_of):
+    printed = f'({USER}) AND ("pop" >= 5)'
+    layer = Layer("L", subset=printed)
+    stored = {"L": {"print": env.fingerprint(printed), "conditions": ['"pop" >= 5']}}
+    assert pass_of(_module(env, stored), layer).applied["L"]["base"] == USER
+
+
+def test_a_pass_after_5_1_5_reads_the_entry_in_the_words_of_the_widgets(env, pass_of):
+    rewritten = '("a"=1) AND ("pop">=5)'  # the provider answered with its own spelling
+    layer = Layer("L", subset=rewritten)
+    env.runner.agent_widgets._WRITTEN["L"] = (f'({USER}) AND ("pop" >= 5)', rewritten)
+    stored = {"L": {"print": env.fingerprint(rewritten), "conditions": ['"pop" >= 5']}}
+    assert pass_of(_module(env, stored), layer).applied["L"]["base"] == USER

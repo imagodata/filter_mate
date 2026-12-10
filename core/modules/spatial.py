@@ -2,14 +2,16 @@
 import math
 
 try:
+    from ...filtermate_core.domain.expression_kind import is_filter_expression
     from ...filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS, PREDICATE_LABELS
 except ImportError:  # standalone evaluation imports core/ as its root, unit tests the repository root
+    from filtermate_core.domain.expression_kind import is_filter_expression
     from filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS, PREDICATE_LABELS
 if __package__ == "modules":
     from agent.panel_options import MAX_BUFFER
 else:
     from ..agent.panel_options import MAX_BUFFER
-from .cross import MAX_CHOSEN, MAX_TARGETS
+from .cross import MAX_CHOSEN, MAX_TARGETS, clean_cross, make_cross
 from .errors import WidgetError
 
 SPATIAL = "spatial"
@@ -21,9 +23,40 @@ SETTING_KEYS = ("geometric_predicates", "source_layer_combine_operator", "other_
                 "buffer_value", "buffer_type", "buffer_segments", "buffer_value_expression",
                 "use_centroids_source_layer", "simplify_tolerance")
 MAX_EXPRESSION, MAX_SEGMENTS = 1000, 100
+MAX_BY_LAYER, MAX_BY_LAYER_KEY = 50, 200  # the entries of by_layer and the length of a layer id in it
 DEFAULT_SETTINGS = dict(geometric_predicates=["Intersect"], source_layer_combine_operator="",
                         other_layers_combine_operator="", buffer_value=0.0, buffer_type="Round", buffer_segments=5,
                         buffer_value_expression="", use_centroids_source_layer=False, simplify_tolerance=0.0)
+
+
+def is_display_expression(expression):
+    """Whether an expression selects nothing by itself: empty, a field or a display function.
+
+    The rule EXPLORING applies to the custom selection (adapters/native_filter/choice), without QGIS: anything
+    that is not a boolean filter expression is a display expression.
+
+    Args:
+        expression: The custom expression of a choice.
+
+    Returns:
+        True for an empty expression, a field name, a function such as COALESCE or an arithmetic expression.
+    """
+    return not is_filter_expression(expression or "")
+
+
+def chooses(row):
+    """Whether a spatial row holds a choice of source features, so that the filter is a step of the pass.
+
+    Args:
+        row: A row of kind ``spatial``.
+
+    Returns:
+        True for one or several keys chosen with the field that holds them, or for a custom expression that
+        selects (not an empty one, nor only a field).
+    """
+    if row.get("mode") == CUSTOM:
+        return not is_display_expression(row.get("expression") or "")
+    return bool(row.get("chosen")) and bool(row.get("key"))
 
 
 def make_spatial(entry, *, mode=MULTIPLE, expression="", key="", key_numeric=True, targets=(), settings=None,
@@ -109,6 +142,19 @@ def _clean_chosen(chosen):
     return keys
 
 
+def _clean_by_layer(stored):
+    """What the layer selector will keep per layer, bounded: its contents are not read here."""
+    if not isinstance(stored, dict):
+        return {}
+    kept = {}
+    for key, value in stored.items():
+        if isinstance(key, str) and len(key) <= MAX_BY_LAYER_KEY and isinstance(value, dict):
+            kept[key] = value
+            if len(kept) == MAX_BY_LAYER:
+                break
+    return kept
+
+
 def clean_spatial(stored, base):
     mode, expression, key = stored.get("mode", MULTIPLE), stored.get("expression", ""), stored.get("key", "")
     key_numeric, filter_source = stored.get("key_numeric", True), stored.get("filter_source", True)
@@ -123,13 +169,66 @@ def clean_spatial(stored, base):
     chosen = stored.get("chosen", [])
     if targets is None or settings is None or not isinstance(chosen, list):
         return None
-    by_layer = stored.get("by_layer")
     return dict(base, mode=mode, expression=expression, key=key, key_numeric=key_numeric,
                 chosen=_clean_chosen(chosen), targets=targets, settings=settings, filter_source=filter_source,
-                by_layer=by_layer if isinstance(by_layer, dict) else {})
+                by_layer=_clean_by_layer(stored.get("by_layer")))
 
 
 def summary_spatial(row, share_values):
     return dict(mode=row["mode"], expression=row["expression"] if share_values else "",
                 targets=[t["layer_name"] for t in row["targets"]],
                 chosen=list(row["chosen"]) if share_values else len(row["chosen"]))
+
+
+def convert_cross(stored, base):
+    """Read a spatial list stored by 5.1.5 (a ``cross`` row) as the spatial filter it has become.
+
+    Args:
+        stored: The row as the project holds it.
+        base: Its identity: id, layer, title and field.
+
+    Returns:
+        The row of kind ``spatial`` (a choice of several features, the same key, targets and filter_source), or
+        None when the stored row is damaged.
+    """
+    cross = clean_cross(stored, base)
+    if cross is None:
+        return None
+    settings = dict(geometric_predicates=cross["predicates"], buffer_value=cross["buffer"])
+    numeric = all(isinstance(key, (int, float)) and not isinstance(key, bool) for key in cross["chosen"])
+    row = dict(base, kind=SPATIAL, mode=MULTIPLE, expression=cross["display"], key=cross["key"],
+               key_numeric=numeric, chosen=cross["chosen"], targets=cross["targets"], settings=settings,
+               filter_source=cross["filter_source"])
+    return clean_spatial(row, dict(base, kind=SPATIAL))
+
+
+def make_converted_cross(entry, **args):
+    """What the agent's ``cross`` rows come out as: a spatial filter choosing several features."""
+    return convert_cross(make_cross(entry, **args), entry)  # make_cross refuses what convert_cross would drop
+
+
+def filtering_settings(row, target_ids):
+    """The settings of a spatial row in the form FILTERING keeps them, which native_filter_parameters reads.
+
+    Args:
+        row: A row of kind ``spatial``.
+        target_ids: The ids of the layers to filter, those of its targets that are still in the project.
+
+    Returns:
+        The stored settings, ``layers_to_filter``, ``centroid_layers`` and the ``has_*`` flags FILTERING deduces
+        from the widgets: a buffer is on when its value is not 0 or it is an expression; no predicate checked
+        is Intersect.
+    """
+    own = dict(DEFAULT_SETTINGS, **{key: value for key, value in (row.get("settings") or {}).items()
+                                    if key in SETTING_KEYS})
+    ids = list(target_ids)
+    centroids = [target["layer_id"] for target in row.get("targets", ()) if target.get("centroid")]
+    centroid_layers = [layer_id for layer_id in ids if layer_id in centroids]
+    own["geometric_predicates"] = list(own["geometric_predicates"] or ["Intersect"])
+    buffered = own["buffer_value"] != 0 or bool(own["buffer_value_expression"])
+    return dict(own, layers_to_filter=ids, centroid_layers=centroid_layers,
+                use_centroids_distant_layers=bool(centroid_layers), has_layers_to_filter=bool(ids),
+                has_geometric_predicates=True,
+                has_combine_operator=bool(own["source_layer_combine_operator"] or own["other_layers_combine_operator"]),
+                has_buffer_value=buffered, buffer_value_property=bool(own["buffer_value_expression"]),
+                has_buffer_type=buffered, has_simplify_tolerance=own["simplify_tolerance"] > 0)

@@ -1,0 +1,145 @@
+"""The agent keeps creating "cross" rows: they come out as spatial filters."""
+import importlib
+from pathlib import Path
+import sys
+import types
+from unittest.mock import MagicMock
+
+import pytest
+
+from core.modules import model
+from core.modules.errors import WidgetError
+
+pytestmark = pytest.mark.unit
+
+
+class FakeField:
+    def __init__(self, name, type_name="Integer"):
+        self._name, self._type = name, type_name
+
+    def name(self):
+        return self._name
+
+    def typeName(self):
+        return self._type
+
+    def isNumeric(self):
+        return self._type == "Integer"
+
+
+class FakeFields(list):
+    def lookupField(self, name):
+        return next((n for n, field in enumerate(self) if field.name().lower() == name.lower()), -1)
+
+    def at(self, index):
+        return self[index]
+
+
+class FakeLayer:
+    def __init__(self, layer_id, name, fields=()):
+        self._id, self._name, self._fields = layer_id, name, FakeFields(fields)
+
+    def id(self):
+        return self._id
+
+    def name(self):
+        return self._name
+
+    def fields(self):
+        return self._fields
+
+
+ZONES = FakeLayer("zones", "Zones", [FakeField("id"), FakeField("Name", "String")])
+CABLES = FakeLayer("cables", "Cables", [FakeField("gid")])
+
+
+@pytest.fixture
+def rows(monkeypatch):
+    root = Path(__file__).resolve().parents[4]
+    name = "fm_rows_test"
+    for suffix in ("", ".adapters", ".adapters.modules", ".adapters.agent", ".adapters.qgis", ".core", ".core.modules"):
+        package = types.ModuleType(name + suffix)
+        package.__path__ = [str(root.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(root)]
+        monkeypatch.setitem(sys.modules, package.__name__, package)
+    for real in ("core.modules.model", "core.modules.kinds", "core.modules.cross", "core.modules.errors",
+                 "core.modules.spatial", "core.agent.panel_options"):
+        monkeypatch.setitem(sys.modules, f"{name}.{real}", importlib.import_module(real))
+    layers = {layer.id(): layer for layer in (ZONES, CABLES)}
+    stubs = {".adapters.agent.agent_widgets": types.SimpleNamespace(
+                 _plain=lambda value: value, quote_field=lambda field: '"' + field + '"', quote_value=repr),
+             ".adapters.modules.store": types.SimpleNamespace(
+                 layer_of=lambda row, project=None: layers.get(row["layer_id"]) or next(
+                     (layer for layer in layers.values() if layer.name() == row["layer_name"]), None)),
+             ".adapters.qgis.source_capability_probe": types.SimpleNamespace(
+                 stable_key_for_layer=lambda layer: types.SimpleNamespace(is_field=True, name="id"))}
+    for suffix, stub in stubs.items():
+        monkeypatch.setitem(sys.modules, name + suffix, stub)
+    module = importlib.import_module(name + ".adapters.modules.rows")
+    monkeypatch.setattr(module, "QgsExpression", lambda text: types.SimpleNamespace(hasParserError=lambda: False))
+    return module
+
+
+def test_create_row_cross_makes_a_spatial_row(rows):
+    modules = [model.make_module([], "Zones")]
+    row = rows.create_row(modules, "m1", "cross", layer="zones", display="Name", targets=["Cables"],
+                          centroid_targets=["Cables"], project=MagicMock())
+    assert row["kind"] == "spatial" and row["mode"] == "multiple_selection"
+    assert row["key"] == "id" and row["expression"] == '"Name"' and row["chosen"] == []
+    assert row["targets"] == [dict(layer_id="cables", layer_name="Cables", centroid=True)]
+    assert row["settings"]["geometric_predicates"] == ["Intersect"] and row["filter_source"] is True
+    assert row["id"] == "m1.w1" and row["layer_id"] == "zones"
+
+
+def spatial(rows, **args):
+    modules = [model.make_module([], "Zones")]
+    return rows.create_row(modules, "m1", "spatial", layer="zones", targets=["Cables"], project=MagicMock(), **args)
+
+
+def test_create_row_spatial_keeps_the_choice_and_the_settings(rows):
+    settings = dict(geometric_predicates=["Intersect", "BBOX"], source_layer_combine_operator="AND NOT",
+                    other_layers_combine_operator="", buffer_value=-12.5, buffer_type="Flat", buffer_segments=8,
+                    buffer_value_expression="", use_centroids_source_layer=True, simplify_tolerance=0.5)
+    row = spatial(rows, mode="custom_selection", expression="\"id\" > 3", settings=settings, filter_source=False,
+                  centroid_targets=["cables"])
+    assert row["kind"] == "spatial" and row["layer_id"] == "zones" and row["field"] == ""
+    assert (row["mode"], row["expression"], row["key"], row["chosen"]) == ("custom_selection", '"id" > 3', "id", [])
+    assert row["targets"] == [dict(layer_id="cables", layer_name="Cables", centroid=True)]
+    assert row["settings"] == settings and row["filter_source"] is False and row["key_numeric"] is True
+
+
+def test_create_row_spatial_quotes_a_field_as_the_display_expression(rows):
+    assert spatial(rows, mode="multiple_selection", expression="Name")["expression"] == '"Name"'
+    assert spatial(rows, expression="")["expression"] == ""
+    assert spatial(rows)["settings"]["geometric_predicates"] == ["Intersect"]  # the defaults of FILTERING
+
+
+@pytest.mark.parametrize("settings", [
+    dict(buffer_type="Pointy"), dict(geometric_predicates=["Nearby"]), dict(source_layer_combine_operator="XOR"),
+    dict(buffer_value=float("nan")), dict(buffer_value=2_000_000), dict(buffer_segments=0),
+    dict(buffer_segments=101), dict(simplify_tolerance=-1), dict(use_centroids_source_layer="yes"),
+    dict(has_buffer_value=True)])
+def test_create_row_spatial_refuses_what_the_panel_options_refuse(rows, settings):
+    with pytest.raises(WidgetError):
+        spatial(rows, settings=settings)
+
+
+def test_create_row_spatial_refuses_its_source_among_the_targets_and_a_bad_expression(rows, monkeypatch):
+    modules = [model.make_module([], "Zones")]
+    with pytest.raises(WidgetError):
+        rows.create_row(modules, "m1", "spatial", layer="zones", targets=["Zones"], project=MagicMock())
+    with pytest.raises(WidgetError):
+        rows.create_row(modules, "m1", "spatial", layer="zones", targets=[], project=MagicMock())
+    monkeypatch.setattr(rows, "QgsExpression", lambda text: types.SimpleNamespace(hasParserError=lambda: True))
+    with pytest.raises(WidgetError):
+        spatial(rows, expression="1 +")
+    with pytest.raises(WidgetError):
+        spatial(rows, mode="custom_selection", expression="1 +")
+    with pytest.raises(WidgetError):
+        spatial(rows, settings=dict(buffer_value_expression="1 +"))
+
+
+def test_create_row_spatial_refuses_a_web_service_source_with_its_reason(rows, monkeypatch):
+    remote = types.SimpleNamespace(is_remote_service=True)
+    monkeypatch.setattr(rows, "classify_layer", lambda layer: remote)
+    with pytest.raises(WidgetError, match="web service"):
+        spatial(rows)
