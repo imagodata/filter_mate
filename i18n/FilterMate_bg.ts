@@ -11552,6 +11552,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Отхвърляне на промените, направени в този панел?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Редактирането на подредбата на {panels} приключи: промените се запазват.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Редактирането на подредбата на всички панели приключи: промените се запазват.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Отхвърляне на промените, направени в {panels}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Отхвърляне на промените, направени във всички панели?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Изберете ред, за да го преместите. Щракнете с десния бутон върху ред за командите му; Alt+Up и Alt+Down го преместват.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Плъзнете инструмент, за да промените мястото му. Махнете отметката, за да го скриете.</translation>
@@ -11726,6 +11751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Премахнете филтъра на този панел, преди да го изтриете.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Завършете редактирането на подредбата (Готово), след което изтрийте този филтриран панел.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

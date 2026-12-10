@@ -749,7 +749,8 @@ def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("module_m1")
     assert editor.exploring_button.isHidden()
-    assert editor.undo_button.isHidden() and editor.redo_button.isHidden()
+    # In place and greyed until a change (friction 12 of the audit of 2026-12-08).
+    assert not editor.undo_button.isEnabled() and not editor.redo_button.isEnabled()
     assert not editor.inspector.findChildren(QtWidgets.QPushButton)
     assert not editor.inspector.findChildren(QtWidgets.QComboBox)
     tools = ctrl.tab("m1").findChildren(QtWidgets.QWidget, "widget_module_row_tools")
@@ -981,7 +982,7 @@ def test_editing_blocks_module_execution_and_applied_tab_deletion(layout_editor,
     editor.begin()
     assert ctrl.run("m1", "filter") is None
     assert ctrl.run("m1", "unfilter") is None
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
+    with pytest.raises(model.ModuleError, match=r"Finish editing the layout \(Done\)"):
         ctrl.delete("m1")
     assert state.data[0]["applied"]["L"]["print"] == "before"
 

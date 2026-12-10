@@ -439,7 +439,7 @@ class ModulesController(QObject):
                 # The dialog holds nothing back: a filter may have started, or a session may fail to end,
                 # since it opened. Asked before the panel exists, so that it is never left empty and unedited
                 # behind a message that says to wait; the dialog stays open, with what was typed.
-                if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish()):
+                if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish(say=True)):
                     raise _Refused()
             module_id = self.create(allow_empty=layout_editor is not None, **description)
             if layout_editor is not None:
@@ -566,7 +566,8 @@ class ModulesController(QObject):
                 # its panel, as by Done: it ends first, so that the filter of the panel can go with it. A
                 # session of every panel is not ended for one of them.
                 if editor.editing_host != model.section_key(module_id):
-                    raise model.ModuleError(_tr("Unfilter this panel before deleting it."))
+                    # Unfilter is held back by that session too: the way out comes first (friction 13).
+                    raise model.ModuleError(_tr("Finish editing the layout (Done), then delete this filtered panel."))
                 # Asked before the session ends: a deletion refused must not have ended it.
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:

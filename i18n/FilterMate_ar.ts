@@ -11552,6 +11552,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>هل تريد تجاهل التغييرات التي أُجريت على هذه اللوحة؟</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>انتهى تحرير تخطيط {panels}: تم الاحتفاظ بتغييراتها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>انتهى تحرير تخطيط جميع اللوحات: تم الاحتفاظ بتغييراتها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>هل تريد تجاهل التغييرات التي أُجريت على {panels}؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>هل تريد تجاهل التغييرات التي أُجريت على جميع اللوحات؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>حدّد صفًّا لنقله. انقر بزر الماوس الأيمن على صف لعرض أوامره؛ يقوم Alt+Up وAlt+Down بنقله.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>اسحب أداة لتغيير موضعها. ألغِ تحديدها لإخفائها.</translation>
@@ -11726,6 +11751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>أزل مرشح هذه اللوحة قبل حذفها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>أنهِ تحرير التخطيط (تم)، ثم احذف هذه اللوحة التي عليها مرشح.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

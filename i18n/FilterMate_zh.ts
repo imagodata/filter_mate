@@ -11552,6 +11552,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>放弃对此面板所做的更改？</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>已结束 {panels} 的布局编辑：更改已保留。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>已结束所有面板的布局编辑：更改已保留。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>放弃对 {panels} 所做的更改？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>放弃对所有面板所做的更改？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>选择一行即可移动它。右键单击某一行可查看其命令；Alt+向上键 和 Alt+向下键 可移动该行。</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>拖动工具可更改其位置。取消勾选可将其隐藏。</translation>
@@ -11726,6 +11751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>删除此面板前请先取消其筛选。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>请先结束布局编辑（完成），再删除此已筛选的面板。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

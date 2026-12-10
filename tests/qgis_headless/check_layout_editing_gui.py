@@ -344,7 +344,8 @@ def main():
         require("scoped EXPLORING editing starts", editor.begin_panel("exploring"))
         check("EXPLORING page and exit controls stay enabled", dock.frame_exploring.isEnabled()
               and editor.finish_button.isEnabled() and editor.abandon_button.isEnabled())
-        check("fresh edit session shows only Done and Discard", editor.undo_button.isHidden() and editor.redo_button.isHidden())
+        check("fresh edit session greys Undo and Redo in place", not editor.undo_button.isHidden()
+              and not editor.undo_button.isEnabled() and not editor.redo_button.isEnabled())
         QTest.mouseClick(getattr(editor, button_name), Qt.MouseButton.LeftButton)
         check(f"real click on {button_name} exits scoped editing", not editor.editing)
 

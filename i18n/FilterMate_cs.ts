@@ -11545,6 +11545,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Zahodit změny provedené v tomto panelu?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Úpravy rozložení {panels} skončily: změny byly zachovány.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Úpravy rozložení všech panelů skončily: změny byly zachovány.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Zahodit změny provedené v {panels}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Zahodit změny provedené ve všech panelech?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Vyberte řádek, který chcete přesunout. Kliknutím pravým tlačítkem na řádek zobrazíte jeho příkazy; přesunete jej také klávesami Alt+Nahoru a Alt+Dolů.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Přetažením změníte umístění nástroje. Zrušením zaškrtnutí jej skryjete.</translation>
@@ -11719,6 +11744,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Před odstraněním tohoto panelu zrušte jeho filtr.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Dokončete úpravu rozložení (Hotovo) a poté tento filtrovaný panel odstraňte.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

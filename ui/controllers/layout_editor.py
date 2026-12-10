@@ -31,6 +31,11 @@ def _busy_words():
     return tr("Wait for the current operation to finish, or open a supported project.")
 
 
+def _inspector_hint():
+    """What the inspector says with no row selected: the commands of a row are hidden in a session (friction 7)."""
+    return tr("Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.")
+
+
 def _typing(widget):
     """Whether ``widget`` is a field the user types in (Escape there is not a way out of the session)."""
     return isinstance(widget, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit))
@@ -275,6 +280,7 @@ class LayoutEditor(QObject):
         self._marked_elsewhere = False  # something other than the panels marked it modified since
         self._start = None  # the panels and their layout when the session began, as the project file has them
         self._dirty_watched = False
+        self._session_writable = True
         # During a session, Discard follows whether an operation runs: greyed with the reason, never refused
         # in silence (no signal says when an operation ends, hence a light check).
         self._busy_timer = QTimer(self)
@@ -390,7 +396,7 @@ class LayoutEditor(QObject):
         inspector_column = QVBoxLayout(self.inspector)
         inspector_column.setContentsMargins(6, 6, 6, 6)
         inspector_column.setSpacing(4)
-        self.selection = QLabel(tr("Move the complete row, including its button"), self.inspector)
+        self.selection = QLabel(_inspector_hint(), self.inspector)
         self.selection.setWordWrap(True)
         self.selection.setTextFormat(Qt.TextFormat.PlainText)
         inspector_column.addWidget(self.selection)
@@ -606,8 +612,10 @@ class LayoutEditor(QObject):
         try:
             layout_store.write(self._state, self.project)
             self._version = layout_store.read(self.project)[1]
-            self._save_error = ""
+            had_error, self._save_error = bool(self._save_error), ""
             self._drop_save_message()
+            if had_error and self.editing:
+                self._buttons()  # the bar of the session kept the error after a Retry that worked (M8)
             return True
         except panel_layout.LayoutError as exc:
             self._save_error = tr("The panel layout could not be saved in this project.")
@@ -875,7 +883,7 @@ class LayoutEditor(QObject):
         if self.closed or self.restoring or self._project_changing:
             return
         if self.editing and self.editing_host in self._hidden_hosts():
-            self.finish()  # its section was turned off: nothing of it can be seen or edited (M2)
+            self.finish(say=True)  # its section was turned off: nothing of it can be seen or edited (M2)
         self._collect()
         self._apply()
 
@@ -1071,6 +1079,7 @@ class LayoutEditor(QObject):
         self._baseline = self._snapshot()
         self._start = self._entries()
         self._clean_at_start = self._project_clean()
+        self._session_writable = layout_store.writable(self.project)
         self._marked_elsewhere = False
         self._watch_dirty(True)
         self._edited_hosts = {self.editing_host} if self.editing_host is not None else set()
@@ -1227,7 +1236,7 @@ class LayoutEditor(QObject):
             return True
         if not self._may_edit():  # before the session that is open is closed and the section opened
             return False
-        if self.editing and not self.finish():
+        if self.editing and not self.finish(say=True):
             return False
         self.dock._fm_sections.open_section(host)
         modules = getattr(self.dock, "_fm_modules", None)
@@ -1534,11 +1543,19 @@ class LayoutEditor(QObject):
 
     def _end_if_hidden(self):
         if self.editing and not self.closed and not self.dock.isVisible():
-            self.finish()
+            self.finish(say=True)
 
     def can_discard(self):
-        """Whether Discard can put the start of the session back now (no operation, a project it can write)."""
-        return not self._busy() and layout_store.writable(self.project)
+        """Whether Discard can put the start of the session back now (no operation, a project it can write).
+
+        During a session the format of the project is the one read when it began: it was read every 500 ms (M8).
+        """
+        writable = self._session_writable if self.editing else layout_store.writable(self.project)
+        return not self._busy() and writable
+
+    def discard_refusal(self):
+        """Why Discard cannot run now, or nothing."""
+        return "" if self.can_discard() else _busy_words()
 
     def _refresh_discard(self):
         if self.closed or not self.editing:
@@ -1751,21 +1768,25 @@ class LayoutEditor(QObject):
             sync()  # Compare follows Undo and the pin
 
     def _buttons(self):
+        # Greyed, never hidden: shown at the first change, they moved the other buttons (friction 12).
         self.undo_button.setEnabled(bool(self.history.undo_stack))
         self.redo_button.setEnabled(bool(self.history.redo_stack))
-        self.undo_button.setVisible(bool(self.history.undo_stack))
-        self.redo_button.setVisible(bool(self.history.redo_stack))
         section = REGISTRY.get(self.editing_host)
         title = " · " + section.title if section is not None else ""
         self.mode_label.setText(self._save_error or tr("EDIT LAYOUT") + title)
         self._pin_bar()  # the words wrap: the bar may need another height
 
-    def finish(self):
+    def finish(self, *_signal, say=False):
         """Done: end the session and keep what it did; always True (audit of 2026-12-07).
 
         A layout that cannot be saved no longer holds the session: it stays on screen, and a warning offers
-        Retry; it is also written again before the project is saved.
+        Retry; it is also written again before the project is saved. ``say``: the session ends because
+        something else happened (another panel edited, the dock hidden or closed, its section turned off): it says
+        its changes are kept, once they are written (a layout that could not be saved says so instead).
         """
+        kept = []
+        if say and self.editing:
+            self._quietly(lambda: self.changed() and kept.append(self._session_panels()))
         try:
             self._stop_drag()
             if self._save_error and not self._write():
@@ -1775,6 +1796,8 @@ class LayoutEditor(QObject):
             self._say_not_saved()
         finally:
             self._end_session("done")
+        if kept and not self._save_error:
+            self._quietly(lambda: self._say_kept(kept[0]))
         return True
 
     def _say_not_saved(self):
@@ -1782,11 +1805,19 @@ class LayoutEditor(QObject):
             return  # already on the message bar; closed by its cross, it is shown again
         from ...infrastructure import feedback
         self._save_message = feedback.show_warning_with_action(
-            tr("The panel layout could not be saved in this project."), tr("Retry"), self.retry_save)
+            tr("The panel layout could not be saved in this project."), tr("Retry"), self.retry_clicked)
 
     def retry_save(self):
         """Write the layout again (Retry, the project being saved); True once it is written."""
         return bool(self._write())
+
+    def retry_clicked(self):
+        """Retry of the message bar: a failure is said again (M8: it said nothing)."""
+        if self.retry_save():
+            return True
+        self._drop_save_message()  # the message bar keeps the item its Retry was clicked in
+        self._say_not_saved()
+        return False
 
     def _drop_save_message(self):
         item, self._save_message = self._save_message, None
@@ -1917,6 +1948,28 @@ class LayoutEditor(QObject):
             self._quietly(lambda: set_dirty(False))
         return True
 
+    def _session_panels(self):
+        """The titles of the panels of the session, as the rails name them; None for every panel."""
+        if self.editing_host is None:
+            return None
+        keys = [key for key in list(self.hosts) + ["exploring"] if key in self._edited_hosts]
+        return ", ".join(REGISTRY.get(key).title if REGISTRY.get(key) is not None else key for key in keys)
+
+    def discard_question(self):
+        """The question of Discard, naming what it puts back (it said "this panel" for every panel: friction 11)."""
+        panels = self._session_panels()
+        if panels is None:
+            return tr("Discard the changes made to every panel?")
+        return tr("Discard the changes made to {panels}?").format(panels=panels)
+
+    @staticmethod
+    def _say_kept(panels):
+        """A session ended by something else than Done says that what it did stays (friction 8); ``panels``: its
+        panels (``_session_panels``), None for every panel."""
+        from ...infrastructure.feedback import show_info
+        show_info(tr("Editing of every panel ended: its changes are kept.") if panels is None
+                  else tr("Editing of {panels} ended: its changes are kept.").format(panels=panels))
+
     def _discard_clicked(self, *_args):
         self.abandon(confirm=True)
 
@@ -1925,7 +1978,7 @@ class LayoutEditor(QObject):
         box.setObjectName("messageBox_layout_discard")
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(tr("Discard layout edits"))
-        box.setText(tr("Discard the changes made to this panel?"))
+        box.setText(self.discard_question())
         discard = box.addButton(tr("Discard"), QMessageBox.ButtonRole.DestructiveRole)
         box.setDefaultButton(box.addButton(QMessageBox.StandardButton.Cancel))
         box.exec()
@@ -1993,7 +2046,7 @@ class LayoutEditor(QObject):
 
     def _update_inspector(self):
         row = self.rows.get(self._selected)
-        self.selection.setText(tr("Move the complete row, including its button") if row is None else
+        self.selection.setText(_inspector_hint() if row is None else
                                tr("{title} · button and widgets").format(title=row.title))
         self._refresh_handles()
 
@@ -2355,7 +2408,7 @@ class LayoutEditor(QObject):
         kind = event.type()
         if watched is self.dock:
             if kind == QEvent.Type.Close and self.editing:
-                self.finish()  # as Done: a session nobody sees would keep the actions held back
+                self.finish(say=True)  # a session nobody sees would keep the actions held back
             elif kind == QEvent.Type.Hide and self.editing:
                 # Hidden for good, as Done; floating or docking the dock hides and shows it in one go.
                 QTimer.singleShot(0, self._end_if_hidden)

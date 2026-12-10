@@ -11552,6 +11552,31 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <translation>Die Änderungen an diesem Bedienfeld verwerfen?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1965"/>
+        <source>Editing of {panels} ended: its changes are kept.</source>
+        <translation>Die Bearbeitung der Anordnung von {panels} ist beendet: Die Änderungen bleiben erhalten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1964"/>
+        <source>Editing of every panel ended: its changes are kept.</source>
+        <translation>Die Bearbeitung der Anordnung aller Bedienfelder ist beendet: Die Änderungen bleiben erhalten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1958"/>
+        <source>Discard the changes made to {panels}?</source>
+        <translation>Die Änderungen an {panels} verwerfen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1957"/>
+        <source>Discard the changes made to every panel?</source>
+        <translation>Die Änderungen an allen Bedienfeldern verwerfen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="36"/>
+        <source>Select a row to move it. Right-click a row for its commands; Alt+Up and Alt+Down move it.</source>
+        <translation>Wählen Sie eine Zeile aus, um sie zu verschieben. Rechtsklick auf eine Zeile zeigt ihre Befehle; Alt+Pfeil hoch und Alt+Pfeil runter verschieben sie.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1173"/>
         <source>Drag a tool to change its place. Untick it to hide it.</source>
         <translation>Ziehen Sie ein Werkzeug, um es zu verschieben. Entfernen Sie das Häkchen, um es auszublenden.</translation>
@@ -11726,6 +11751,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/controllers/modules_controller.py" line="465"/>
         <source>Unfilter this panel before deleting it.</source>
         <translation>Entfernen Sie den Filter dieses Bedienfelds, bevor Sie es löschen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="570"/>
+        <source>Finish editing the layout (Done), then delete this filtered panel.</source>
+        <translation>Beenden Sie die Bearbeitung der Anordnung (Fertig) und löschen Sie dann dieses gefilterte Bedienfeld.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="131"/>

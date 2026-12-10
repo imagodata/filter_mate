@@ -127,7 +127,7 @@ def test_a_new_session_selects_no_row_of_the_last_one(layout_editor):
     assert editor.finish()
     assert editor.begin_panel("filtering")
     assert editor._selected is None
-    assert editor.selection.text() == "Move the complete row, including its button"
+    assert editor.selection.text().startswith("Select a row to move it.")
 
 
 def test_a_row_lent_to_a_section_turned_off_goes_home_until_it_comes_back(layout_editor):
