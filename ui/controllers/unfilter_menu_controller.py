@@ -275,12 +275,21 @@ class UnfilterMenuController(QObject):
         except Exception as exc:
             logger.debug(f"Unfilter button not refreshed: {exc}")
 
+    def _decision(self):
+        rows = self._rows()
+        opened = self._filtering_open()
+        return decide(opened, opened and self._target_filtered(rows), rows), rows
+
+    def choice(self):
+        """What a click would do now and the names of the filtered layers, nothing done (the tooltip of the button,
+        friction 15)."""
+        mode, rows = self._decision()
+        return mode, [row.name for row in rows]
+
     def handle_click(self) -> bool:
         """True when the click is taken here; False leaves the historical Unfilter task to run."""
         try:
-            rows = self._rows()
-            opened = self._filtering_open()
-            mode = decide(opened, opened and self._target_filtered(rows), rows)
+            mode, rows = self._decision()
         except Exception:  # never in the way of the historical path
             logger.warning("Unfilter choice not made, the historical path runs", exc_info=True)
             return False

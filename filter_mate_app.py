@@ -2945,6 +2945,19 @@ class FilterMateApp:
                 results = getattr(self, '_filter_result_handler', None)
                 if taken and results is not None:
                     results.reload_exploring_after_history_step(source_layer)
+                # Friction 17: said as the panels and the agent say it, naming the layers restored only: a layer
+                # left or given up has its warning (UndoRedoHandler._tell_left), the other layers of a step undone
+                # on its source alone are still filtered
+                if taken:
+                    try:
+                        names = list(dict.fromkeys(getattr(self._undo_redo_handler, 'restored_names', None) or ()))
+                        if names:
+                            text = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
+                            show_info((QCoreApplication.translate("FilterMateApp", "Filter undone on {}") if is_undo
+                                       else QCoreApplication.translate("FilterMateApp", "Filter redone on {}"))
+                                      .format(text))
+                    except Exception:  # the step is taken: what is said of it must not report it failed
+                        logger.debug("Undo / Redo not said", exc_info=True)
             else:
                 # LEGACY FALLBACK: Direct history_manager access (v2.x behavior)
                 logger.warning(f"UndoRedoHandler unavailable - using legacy {action_name}")

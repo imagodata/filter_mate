@@ -142,6 +142,20 @@ def test_legacy_case_lets_the_task_run(ctrl):  # FILTERING open, target filtered
     assert ctrl.handle_click() is False
 
 
+def test_the_choice_of_a_click_is_read_without_acting(ctrl, ops, monkeypatch):
+    """Friction 15: the tooltip says what a click would do; reading it does nothing."""
+    opened = []
+    monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
+    assert ctrl.choice() == (module.UnfilterMode.LEGACY, [ROW1.name, ROW2.name])
+    ctrl.state.open = False
+    assert ctrl.choice() == (module.UnfilterMode.MENU, [ROW1.name, ROW2.name])
+    ctrl.state.rows = [ROW1]
+    assert ctrl.choice() == (module.UnfilterMode.DIRECT, [ROW1.name])
+    ctrl.state.rows = []
+    assert ctrl.choice() == (module.UnfilterMode.NONE, [])
+    assert opened == [] and not ops.clear_filters.called
+
+
 def test_single_layer_unfilters_directly(ctrl, ops):  # 1 layer, FILTERING closed
     ctrl.state.rows, ctrl.state.open, ctrl.state.target = [ROW1], False, False
     assert ctrl.handle_click() is True
