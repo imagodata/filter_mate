@@ -16,7 +16,7 @@ from ...adapters.modules.rows import WEB_SERVICE_SOURCE
 from ...adapters.modules.store import layer_of
 from ...adapters.native_filter.choice import key_expression
 from ...core.modules.cross import MAX_CHOSEN
-from ...core.modules.spatial import CUSTOM, SINGLE
+from ...core.modules.spatial import CUSTOM, SINGLE, is_display_expression
 from .custom_widgets import (
     QgsCheckableComboBoxFeaturesListPickerWidget, apply_feature_picker_fetch_limit, clear_feature_picker_feature,
 )
@@ -500,4 +500,9 @@ class SpatialRow(QWidget):
             return False, _tr("Its key field is no longer in the layer: edit the widget to choose another.")
         if not any(layer_of(target, self._project) is not None for target in self.widget.get("targets", ())):
             return False, _tr("None of its target layers is in the project any more.")
+        expression = (self.widget.get("expression") or "").strip()
+        if self.widget.get("mode") == CUSTOM and expression and is_display_expression(expression):
+            # The rule EXPLORING shares (spatial.chooses) reads it as a display: no step, which was said nowhere.
+            return True, _tr("Not read as a selection: the filter is skipped. Write a comparison, such as "
+                             "starts_with(\"name\", 'A') = true.")
         return True, ""

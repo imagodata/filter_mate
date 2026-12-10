@@ -534,6 +534,16 @@ def test_a_web_service_source_cannot_filter_and_says_why(world):
     assert control.error.objectName() == "label_spatial_error"
 
 
+def test_an_expression_read_as_a_display_says_the_filter_is_skipped(world):
+    """M1: starts_with(...) filters, yet the rule EXPLORING shares reads it as a display: no step, said on the row."""
+    control = world.build(make_row("custom_selection", expression='starts_with("name", \'A\')'))
+    assert control.is_valid() and not control.error.isHidden()
+    assert control.error.text().startswith("Not read as a selection: the filter is skipped.")
+    for expression in ('"id" < 4', ""):  # a selection; nothing typed yet (an empty choice is no step, as said)
+        control.set_widget(make_row("custom_selection", expression=expression))
+        assert control.error.isHidden() and control.error.text() == ""
+
+
 def test_the_list_is_as_high_as_its_rows_from_three_to_eight(world):
     control = world.build(make_row(chosen=[]))
     listing = control.control.list_widgets["Z"]
