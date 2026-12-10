@@ -9846,6 +9846,8 @@ def s_modules_workflow():
     source = QgsVectorLayer(M['zones'] + '|layername=zones', 'tab zones', 'ogr')
     target = QgsVectorLayer(M['zones'] + '|layername=zones', 'tab targets', 'ogr')
     project.addMapLayers([source, target])
+    # A pass filters on the native engine, which reads PROJECT_LAYERS: the layers once FilterMate registered them
+    settles(lambda: source.id() in app().PROJECT_LAYERS and target.id() in app().PROJECT_LAYERS and tasks_idle(), 30.0)
     controller = dock()._fm_modules
     first = next(source.getFeatures())
     key_field = 'fid'
