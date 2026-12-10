@@ -406,7 +406,15 @@ Neuf de ces constats ont été rejoués par des tests jetables sur les fixtures 
 | A12 | P3 | lu | Les outils n'attendent pas les réglages temporisés des widgets avant d'écrire : une valeur en attente peut être écrasée (pas de `_flush_tabs`). | L'appeler |
 | A13 | P3, corrigé #813 | lu | `remove_widget("w1")` vise le tableau de bord AGENT ; un modèle qui abrège `m1.w1` supprime le mauvais widget. | Le dire dans la description ; refuser un id ambigu |
 | A14 | P3, corrigé #813 | lu | La skill `modules` est en retard : elle dit « tabs » et « chip menu », ne parle ni de `position`, ni de `predicates`, ni de `buffer` (en mètres), ni de la disposition, ni de `show_title` et `filter_source` (#806) ; le schéma ne décrit pas ces paramètres. | La réécrire avec le schéma |
-| A15 | P3 | lu | `set_export_options` n'a pas de garde de session d'édition ; `set_layer_options` ne vérifie que la session d'EXPLORING (`adapters/public_api/panel_options.py:204-209`, `406-420`). | Même garde partout |
+| A15 | P3, corrigé le 10/12 | prouvé au banc | Les options d'export n'avaient pas de garde d'édition ; recharger les options de la couche courante ne vérifiait qu'EXPLORING. L'annulation d'un tour pouvait aussi réécrire ces options pendant une session. | Même règle que les opérations, appliquée avant les écritures et les restaurations : EXPORTING pour l'export ; EXPLORING et FILTERING pour le rechargement courant. Les autres panneaux et les couches non affichées restent indépendants. |
+
+**A15, vérification du 10 décembre.** **309 tests ciblés** passent, dont les réponses REST occupées
+(HTTP 503 avec Retry-After) et la reprise de l'annulation après la fin de session. La recette
+`check_layout_editing.py` passe **49/49** sous QGIS **3.44.16 LTR** et **4.5.0/Qt6**, sans exception :
+contrôles natifs et vrai éditeur de disposition, hôte de test pour la persistance des options. Elle vérifie
+le refus sans écriture ni sauvegarde, l'annulation laissée de côté, l'autre panneau encore utilisable,
+les lectures toujours possibles et la reprise après Terminer. La règle commune conserve aussi le cas du
+dock masqué ; ce dernier et les sessions globales sont couverts par les tests unitaires.
 
 **Ce que le banc prouve depuis #813** : l'agent crée dans QGIS, par ses outils seuls, un panneau et un
 widget de chaque type, avec les options d'une liste spatiale (affichage, centroïdes, prédicats, tampon),
