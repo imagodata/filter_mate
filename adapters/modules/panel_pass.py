@@ -12,7 +12,7 @@ from ...core.modules import kinds, model
 from ...core.modules.apply_plan import FieldStep, SpatialStep, settings, steps
 from ...core.modules.cross import fingerprint
 from ...core.modules.pass_state import starting_point
-from ...core.modules.spatial import filtering_settings
+from ...core.modules.spatial import filtering_settings, replacing
 try:
     from ...filtermate_core.domain.source_capability import classify_layer
 except ImportError:  # loaded outside the plugin package (unit tests)
@@ -253,6 +253,13 @@ class PanelPass:
         if choice.refusal:
             raise ValueError(REFUSALS.get(choice.refusal, choice.refusal).format(source.name()))
         targets = [target["layer_id"] for target in row["targets"]]
+        source_replaced, targets_replaced = replacing(row)
+        if source_replaced != targets_replaced:
+            # « — » on one side, an operator on the other: the engine combines both sides (filtering_settings
+            # gives the « — » side AND). The layers of that side start the step with no filter: AND with nothing
+            # is the new filter alone, what « — » means. The choice was read before; the source only widens.
+            for key in [source.id()] if source_replaced else targets:
+                runner.write(self._layer(key), "")
         parameters = native_filter_parameters(source, choice, filtering_settings(row, targets), **environment)
         token = self._waiting = object()
         launched = self._launch(parameters, lambda outcome: self._finished(token, row, outcome))

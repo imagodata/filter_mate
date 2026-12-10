@@ -340,7 +340,7 @@ def test_the_choice_is_emitted_as_the_row_with_the_keys_chosen(world):
 
 def test_the_summary_names_targets_predicates_operator_and_buffer(world):
     settings = dict(make_row()["settings"], geometric_predicates=["Are within", "Intersect"],
-                    other_layers_combine_operator="AND", buffer_value=50.0)
+                    other_layers_combine_operator="AND", source_layer_combine_operator="AND", buffer_value=50.0)
     control = world.build(make_row(settings=settings))
     text = control.summary.full_text()
     assert text == "Roads, Plots · Intersect, Are within · AND · buffer 50 m"
@@ -350,6 +350,21 @@ def test_the_summary_names_targets_predicates_operator_and_buffer(world):
     assert plain.summary.full_text() == "Roads, Plots · Intersect · source kept"
     assert world.build(make_row(settings=dict(settings, buffer_value=0.0, buffer_value_expression="1 + 1"))
                        ).summary.full_text().endswith("buffer by expression")
+
+
+def test_the_summary_names_each_side_when_one_replaces_and_the_other_combines(world):
+    """« — » beside an operator: « AND » alone read as combining both sides (I1)."""
+    def summary(source, others, **more):
+        settings = dict(make_row()["settings"], source_layer_combine_operator=source,
+                        other_layers_combine_operator=others)
+        return world.build(make_row(settings=settings, **more)).summary.full_text()
+    assert summary("", "AND") == "Roads, Plots · Intersect · other layers: AND, source: replace"
+    assert summary("OR", "") == "Roads, Plots · Intersect · other layers: replace, source: OR"
+    assert summary("", "") == "Roads, Plots · Intersect"
+    assert summary("AND", "OR") == "Roads, Plots · Intersect · OR / AND"
+    # The source kept: its operator does nothing, the summary says how the other layers combine only.
+    assert summary("", "AND", filter_source=False) == "Roads, Plots · Intersect · AND · source kept"
+    assert summary("OR", "", filter_source=False) == "Roads, Plots · Intersect · source kept"
 
 
 def test_the_summary_is_one_line_cut_to_the_room_it_has(world):
