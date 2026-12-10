@@ -1915,9 +1915,10 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
     menu.deleteLater()
     menu = editor._predicates_menu.menu()
     menu.actions()[1].trigger()
-    assert not editor.is_valid() and editor.description()["settings"]["geometric_predicates"] == []
+    # None checked is Intersect (spec §2): Save is not refused.
+    assert editor.is_valid() and editor.description()["settings"]["geometric_predicates"] == []
     menu.actions()[0].trigger()
-    assert editor.is_valid()
+    assert editor.is_valid() and editor.description()["settings"]["geometric_predicates"] != []
     menu.deleteLater()
     editor.close()
 
