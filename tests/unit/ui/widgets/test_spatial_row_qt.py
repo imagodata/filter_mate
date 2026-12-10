@@ -687,6 +687,20 @@ def test_a_cascade_opened_again_keeps_the_choice_of_its_later_filter(world, requ
     assert panel.state.writes == writes and panel.state.data[0]["rows"][-1]["chosen"] == [3, 11]
 
 
+def test_an_empty_earlier_choice_keeps_the_later_list_open_after_reopen(world, request, monkeypatch):
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    world.layers["Y"] = FakeLayer("Ys", "Y")
+    module = panel.state.data[0]
+    module["rows"].insert(-1, make_row(id="m1.w4", layer_id="Y", layer_name="Ys", chosen=[], targets=targets("L")))
+    writes = panel.state.writes
+
+    panel.project.readProject.emit()
+
+    assert panel.ctrl.tab("m1").control("m1.w3").control.shown_keys() == list(range(1, 10))
+    assert panel.ctrl.tab("m1").control("m1.w3").widget["chosen"] == [3]
+    assert panel.state.writes == writes
+
+
 def test_the_source_of_a_stage_is_found_as_the_pass_finds_it(world, request, monkeypatch):
     """B1: a row whose layer id changed (found again by its name, as the pass does) gets the stage of its layer."""
     panel, _runner = _filtered_panel(world, request, monkeypatch)

@@ -6,6 +6,7 @@ from . import kinds
 from .apply_plan import _ordered
 from .cross import fingerprint
 from .model import left_prints
+from .spatial import chooses
 
 
 def _before_it(current: str, entry: Mapping, words: Optional[str]) -> str:
@@ -132,7 +133,8 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
             base = (applied.get(layer_id) or {}).get("base")
             if layer_id in carried and layer_id not in filtered and isinstance(base, str):
                 found[row["id"]] = recomposed(base, (), placed.get(layer_id, ()))
-            filtered.update(target.get("layer_id") for target in row.get("targets", ()))
-            if row.get("filter_source", True):
-                filtered.add(layer_id)
+            if chooses(row):
+                filtered.update(target.get("layer_id") for target in row.get("targets", ()))
+                if row.get("filter_source", True):
+                    filtered.add(layer_id)
     return found

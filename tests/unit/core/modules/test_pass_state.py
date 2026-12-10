@@ -146,7 +146,6 @@ def test_the_stage_of_a_spatial_filter_is_worked_out_from_the_base_and_the_widge
     assert shown == {"m1.w2": f'({USER}) AND ("u" IN ("x"))'}
 
 
-
 def test_no_stage_is_worked_out_for_a_source_an_earlier_spatial_filter_filtered():
     """B1: the base and the widgets before it are what a source held at its step only while no spatial filter of
     the panel filtered it before: a cascade (its target), a « — » that replaced the widgets before it, or a source
@@ -155,7 +154,7 @@ def test_no_stage_is_worked_out_for_a_source_an_earlier_spatial_filter_filtered(
     tab = model.make_module([], "Zones")
 
     def spatial(row_id, layer_id, targets, **more):
-        return dict(id=row_id, kind="spatial", layer_id=layer_id, on=True,
+        return dict(id=row_id, kind="spatial", layer_id=layer_id, on=True, key="id", chosen=[3],
                     targets=[dict(layer_id=key) for key in targets], **more)
     on_z = dict(kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="Z", layer_name="Z", field="t",
                                               title=""), values=["a", "b"]), chosen=["a"])
@@ -174,3 +173,16 @@ def test_no_stage_is_worked_out_for_a_source_an_earlier_spatial_filter_filtered(
     kept = dict(tab, rows=[spatial("m1.w2", "Z", ["B"], filter_source=False), spatial("m1.w3", "Z", ["Y"])],
                 applied=applied)
     assert pass_state.derived_stages(kept, _quote, _quote, carried) == {"m1.w2": "z", "m1.w3": "z"}
+
+
+def test_an_empty_spatial_choice_does_not_hide_the_exact_stage_of_a_later_filter():
+    """An empty earlier choice runs no step, so the later list can still propose the source before its filter."""
+    from core.modules import model
+    empty = dict(id="m1.w1", kind="spatial", layer_id="Y", on=True, key="id", chosen=[],
+                 targets=[dict(layer_id="Z")])
+    later = dict(id="m1.w2", kind="spatial", layer_id="Z", on=True, key="id", chosen=[3],
+                 targets=[dict(layer_id="B")])
+    tab = dict(model.make_module([], "Zones"), rows=[empty, later],
+               applied={"Z": {"print": "p", "conditions": [], "base": '"id" IN (3, 4)'}})
+
+    assert pass_state.derived_stages(tab, _quote, _quote, {"Z"}) == {"m1.w2": '"id" IN (3, 4)'}
