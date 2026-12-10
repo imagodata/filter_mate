@@ -524,12 +524,12 @@ def test_a_session_of_every_panel_is_not_ended_to_delete_a_panel_that_filters(la
     ctrl.reload()
     editor = dock._fm_layout_editor
     assert editor.begin()
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
+    with pytest.raises(model.ModuleError, match=r"Finish editing the layout \(Done\)"):
         ctrl.delete("m1")
     assert editor.editing and ctrl.modules()
     editor.finish()
     assert editor.begin_panel("filtering")  # nor the session of another panel
-    with pytest.raises(model.ModuleError, match="Unfilter this panel"):
+    with pytest.raises(model.ModuleError, match=r"Finish editing the layout \(Done\)"):
         ctrl.delete("m1")
     assert editor.editing_host == "filtering"
 

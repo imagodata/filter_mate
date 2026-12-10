@@ -2428,6 +2428,8 @@ class SectionPanels:
                     action.setObjectName("action_section_edit_" + name)
                     if name == "discard":
                         action.setEnabled(editor.can_discard())  # greyed during an operation, as on the bar
+                        action.setToolTip(editor.discard_refusal() or action.text())  # and says why (M8)
+                        menu.setToolTipsVisible(True)
                     action.triggered.connect(lambda _checked=False, run=callback: run())
             else:
                 action = menu.addAction(_tr("Edit panel layout…"))

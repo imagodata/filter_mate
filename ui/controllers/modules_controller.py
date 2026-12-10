@@ -566,7 +566,8 @@ class ModulesController(QObject):
                 # its panel, as by Done: it ends first, so that the filter of the panel can go with it. A
                 # session of every panel is not ended for one of them.
                 if editor.editing_host != model.section_key(module_id):
-                    raise model.ModuleError(_tr("Unfilter this panel before deleting it."))
+                    # Unfilter is held back by that session too: the way out comes first (friction 13).
+                    raise model.ModuleError(_tr("Finish editing the layout (Done), then delete this filtered panel."))
                 # Asked before the session ends: a deletion refused must not have ended it.
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:
