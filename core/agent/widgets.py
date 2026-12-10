@@ -370,16 +370,12 @@ def histogram_bars(values: Iterable[Any], bins: int = HISTOGRAM_BINS) -> List[Di
     low, high = min(numbers), max(numbers)
     if low == high:
         return [{"low": low, "high": high, "count": len(numbers)}]
-    # Each number by its place between low and high, never by a width: a tenth of the span may be below the smallest
-    # float (0 to 5e-324), and the span beyond the largest one (-1.7e308 to 1.7e308): then in halves, which fit.
-    halves = math.isinf(high - low)
-    span = high / 2 - low / 2 if halves else high - low
+    # Count against the exact edges a chart click selects. A normalized position can round a number into the
+    # preceding bin (e.g. -9.9 in [-10, -9]), or count a zero-width bin when subnormal edges coincide.
+    edges = range_edges(low, high, bins)
     counts = [0] * bins
     for number in numbers:
-        place = (number / 2 - low / 2 if halves else number - low) / span
-        counts[min(int(place * bins), bins - 1)] += 1
-    # An edge is a weighted mean of low and high: it never goes beyond them.
-    edges = [low * (1 - index / bins) + high * (index / bins) for index in range(bins + 1)]
+        counts[min(bisect.bisect_right(edges, number) - 1, bins - 1)] += 1
     return [{"low": edges[index], "high": edges[index + 1], "count": count} for index, count in enumerate(counts)]
 
 

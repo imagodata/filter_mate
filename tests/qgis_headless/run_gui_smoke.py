@@ -10423,6 +10423,18 @@ def s_charts_typed():
         expression = picks.pick_expression(field, picked, selection.quote_field, selection.quote_value)
         check('charts: QGIS selects the exact ' + label + ' category', selection.select(source, expression)
               and set(source.selectedFeatureIds()) == {keys[key] for key in expected}, expression)
+    histogram = importlib.import_module(f'{PACKAGE}.core.agent.widgets').histogram_bars
+    decimals = QgsVectorLayer('None?field=n:double', 'decimal charts', 'memory')
+    for value in [-10, -9.9, -9]:
+        feature = QgsFeature(decimals.fields())
+        feature.setAttributes([value])
+        decimals.dataProvider().addFeatures([feature])
+    bars = histogram([feature['n'] for feature in decimals.getFeatures()])
+    for index, bar in enumerate(bars):
+        picked = dict(low=bar['low'], high=bar['high'], last=index == len(bars) - 1)
+        expression = picks.pick_expression('n', picked, selection.quote_field, selection.quote_value)
+        check(f'charts: decimal bin {index} selects exactly its displayed count', selection.select(decimals, expression)
+              and decimals.selectedFeatureCount() == bar['count'], f'{expression}: {bar["count"]}')
     return None
 
 
