@@ -9451,6 +9451,11 @@ What would you like to do?</translation>
         <translation>Mapa tak, jak vypadala před tímto krokem: filtry, styly a vrstvy změněné od té doby se vrátí zpět. Nový krok historie, který zde lze vrátit pomocí Vrátit.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Panel se vrací o jeden krok zpět, počínaje posledním: nejprve vraťte jeho pozdější kroky.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Porovnat s připnutou mapou</translation>

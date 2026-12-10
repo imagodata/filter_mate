@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Mapa taka, jaka była przed tym krokiem: filtry, style i warstwy zmienione od tego czasu zostają przywrócone. Nowy krok historii, który Cofnij może tutaj cofnąć.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Panel cofa się o jeden krok naraz, od ostatniego: najpierw cofnij jego późniejsze kroki.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Porównaj z przypiętą mapą</translation>

@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Bản đồ như trước bước này: các bộ lọc, kiểu và lớp đã thay đổi kể từ đó sẽ được hoàn lại. Một bước mới trong lịch sử, mà Hoàn tác tại đây có thể hoàn tác.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Một bảng quay lại từng bước một, bắt đầu từ bước cuối cùng: hãy hoàn tác các bước sau của nó trước.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>So sánh với bản đồ đã ghim</translation>

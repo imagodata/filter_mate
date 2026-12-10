@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Ο χάρτης όπως ήταν πριν από αυτό το βήμα: τα φίλτρα, τα στυλ και τα επίπεδα που άλλαξαν από τότε επανέρχονται. Ένα νέο βήμα του ιστορικού, που η «Αναίρεση» αναιρεί εδώ.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Ένα πάνελ γυρίζει πίσω ένα βήμα τη φορά, ξεκινώντας από το τελευταίο: αναιρέστε πρώτα τα επόμενα βήματά του.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Σύγκριση με τον καρφιτσωμένο χάρτη</translation>

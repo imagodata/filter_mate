@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>แผนที่ตามที่เป็นก่อนขั้นตอนนี้: ตัวกรอง สไตล์ และเลเยอร์ที่เปลี่ยนไปนับแต่นั้นจะย้อนกลับ เป็นขั้นตอนใหม่ในประวัติ ซึ่ง «เลิกทำ» ที่นี่สามารถยกเลิกได้</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>แผงย้อนกลับได้ทีละหนึ่งขั้นตอน โดยเริ่มจากขั้นตอนสุดท้าย: โปรดเลิกทำขั้นตอนหลังจากนั้นก่อน</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>เปรียบเทียบกับแผนที่ที่ปักหมุดไว้</translation>

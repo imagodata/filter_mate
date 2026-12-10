@@ -9253,6 +9253,11 @@ What would you like to do?</translation>
         <translation>La carte telle qu'elle était avant cette étape : les filtres, les styles et les couches changés depuis reviennent en arrière. Une nouvelle étape de l'historique, qu'Annuler reprend ici.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Un panneau revient en arrière une étape à la fois, en partant de la dernière : annulez d'abord ses étapes suivantes.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Comparer avec l'épingle</translation>

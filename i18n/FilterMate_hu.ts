@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>A térkép olyan, amilyen e lépés előtt volt: az azóta módosított szűrők, stílusok és rétegek visszaállnak. Az előzmények új lépése, amelyet a Visszavonás itt visszavon.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Egy panel egyszerre egy lépést megy vissza, az utolsótól kezdve: először vonja vissza a későbbi lépéseit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Összehasonlítás a rögzített térképpel</translation>

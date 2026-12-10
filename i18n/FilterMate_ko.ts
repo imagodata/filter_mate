@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>이 단계 이전의 지도입니다. 그 이후 변경된 필터, 스타일, 레이어가 되돌려집니다. 기록의 새 단계로 추가되며, 여기서 실행 취소로 다시 되돌릴 수 있습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>패널은 마지막 단계부터 한 번에 한 단계씩 되돌립니다. 먼저 이후 단계를 실행 취소하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>고정한 지도와 비교</translation>

@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Zemljevid, kakršen je bil pred tem korakom: filtri, slogi in plasti, spremenjeni od takrat, se povrnejo. Nov korak zgodovine, ki ga Razveljavi tukaj razveljavi.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Plošča se vrača korak za korakom, od zadnjega: najprej razveljavite njene poznejše korake.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Primerjaj s pripetim zemljevidom</translation>
