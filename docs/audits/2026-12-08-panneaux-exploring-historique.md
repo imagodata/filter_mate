@@ -256,13 +256,21 @@ sans aucun type.
 | W10 | P2 | lu | Champ supprimé, renommé ou retypé : rien n'est vérifié avant d'écrire. PostGIS et OGR refusent et tout le panneau échoue avec « The filter was refused by <couche> », sans nommer le widget ; une couche mémoire accepte et se vide sans message. | Vérifier les champs dans `_prepared` |
 | W11 | P2 | lu | Les valeurs proposées et les bornes d'une plage ne se rafraîchissent jamais : `save_widget` recopie les anciennes quand couche et champ n'ont pas changé. Une nouvelle catégorie n'est atteignable qu'en recréant le widget. | Une commande « relire les valeurs » ; relecture à l'édition |
 | W12 | P2 | sondé | `QgsExpression.quotedValue` double `\` et écrit un saut de ligne `\n` ; PostGIS, GeoPackage et Shapefile les lisent à la lettre : une valeur qui en contient ne correspond jamais (`agent_widgets.py:48-49`). L'apostrophe est correcte. | Quotage SQL pour les fournisseurs SQL |
-| W13 | P2/P3 | lu | Chaque case cochée ou borne déplacée (sans Filtrer) relance toutes les statistiques et tous les graphiques visibles, sans cache, jusqu'à 500 000 entités lues sur le fil de l'interface (`widgets_driver.py:247-260`). | Cache par couche et filtre, comme les plages |
+| W13 | P2/P3, corrigé le 10/12 | prouvé au banc | Chaque case cochée ou borne déplacée (sans Filtrer) relançait toutes les statistiques et tous les graphiques visibles, sans cache, jusqu’à 500 000 entités lues sur le fil de l’interface. | Lectures des petits résultats partagées par couche, filtre, champ et agrégat/mode ; invalidation aux changements de données et de projet. Champs joints et virtuels relus, car leur contexte peut changer sans signal de la couche. |
 | W14 | P3 | lu | Faux « Changes to apply » : `ModuleTab.widgets()` réécrit `layer_id` après une résolution par nom, et `settings()` l'inclut. | Exclure `layer_id` résolu |
 | W15 | P3 | lu | Un message d'erreur reste collé : « Left as they are: … » est posé en erreur et `refresh_status` n'écrase jamais une erreur. | L'effacer au changement d'état |
 | W16 | P3 | lu | Les messages du lanceur et de la fabrique ne sont pas traduits (`runner.py`, `WidgetError` de `rows.py`) ; la note de conception exige les 34 catalogues. | Les passer par `tr` |
 | W17 | P3 | lu | L'histogramme d'une plage est calculé sur les bornes en attente, non appliquées : des barres sont hachurées « inconnues » alors que la couche n'est pas filtrée par elles (`widgets_driver.py:301-308`). | Calculer sur le filtre appliqué |
 | W18 | P3 | lu | 200 éléments au plus dans une liste spatiale : le 201ᵉ se décoche sans message (`CrossRow._changed`) ; « Select All » sur une grande couche décoche le reste. | Le dire |
 | W19 | P3 | lu | Des avertissements « couche absente » pour des listes cochées mais sans élément choisi ; `_prepared` connaît les types par une liste en dur `("cross", "range", "values")` (`runner.py:45`). | Passer par le registre |
+
+**W13, vérification du 10 décembre.** `check_widget_summary_cache.py` passe **14/14** sous QGIS **3.44.16 LTR**
+et **4.5.0/Qt6** : deux hôtes partagent une lecture, vingt rafraîchissements ne relisent pas les données inchangées ;
+filtre, édition, champ renommé, rollback, notification de rechargement et champ virtuel restent à jour. Le même
+banc sur le code précédent passe **10/14**, les quatre écarts portant sur les nombres de lectures partagées ;
+les valeurs y étaient correctes. **237 tests ciblés** passent, dont les cas de couches remplacées ou détruites
+et de signaux pendant une lecture. Les résultats absents sont réessayés, les champs joints/virtuels ne sont pas
+mis en cache et `dataChanged` ne fait pas perdre les lectures ouvertes des plages.
 
 **Le registre des types n'est pas la seule source.** Ajouter un type demande aujourd'hui de toucher sept
 endroits : `Kind.schema` n'est jamais lu et ne correspond pas au schéma de l'outil, écrit à la main ;
