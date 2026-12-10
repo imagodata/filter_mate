@@ -12006,6 +12006,66 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Uning maqsadli qatlamlaridan hech biri endi loyihada yo‘q.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>almashtirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>boshqa qatlamlar: {others}, manba: {source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>{names} da ushbu panelning keyingi filtri bilan almashtirildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>Ushbu panelning keyingi filtri bilan almashtirildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>Tanlov sifatida o‘qilmadi: filtr o‘tkazib yuboriladi. starts_with(&quot;name&quot;, 'A') = true kabi taqqoslash yozing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>Bekor qilindi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>Filtrlash vaqtida loyiha qatlamlari o‘zgardi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>Filtrlashdan oldin ushbu qatlamlardagi tahrirlarni saqlang yoki bekor qiling: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>FilterMate {} qatlamini hali o‘qimagan: birozdan keyin qayta filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>{} qatlami filtrni rad etdi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>FilterMate band.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>Ushbu filtrni olib tashlashdan oldin qatlam tahrirlarini saqlang yoki bekor qiling.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Sonli oraliq</translation>

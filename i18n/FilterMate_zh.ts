@@ -12006,6 +12006,66 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>其目标图层已都不在项目中。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>替换</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>其他图层：{others}，源：{source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>在 {names} 上已被此面板的后续过滤器替换。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>已被此面板的后续过滤器替换。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>未被读作选择：已跳过该过滤器。请写一个比较，例如 starts_with(&quot;name&quot;, 'A') = true。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>已取消。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>筛选期间项目图层发生了变化。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>筛选前请保存或放弃这些图层的编辑：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>FilterMate 尚未读取图层 {}：请稍后再筛选。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>图层 {} 拒绝了该过滤器。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>FilterMate 正忙。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>移除此过滤器前请保存或放弃图层编辑。</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>数值范围</translation>
