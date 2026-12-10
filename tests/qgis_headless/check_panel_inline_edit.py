@@ -7,9 +7,9 @@ import copy
 import os
 import runpy
 
-from qgis.PyQt.QtCore import QPoint, Qt
+from qgis.PyQt.QtCore import QPoint
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QCheckBox, QLineEdit, QScrollArea
+from qgis.PyQt.QtWidgets import QApplication, QCheckBox, QLineEdit, QScrollArea, QStyle, QStyleOptionGroupBox
 
 os.environ['FM_ONLY'] = 'inline'
 REPO = os.environ.get('FM_REPO', '/src')
@@ -34,6 +34,18 @@ def capture(name, widget=None):
     folder = os.environ.get('FM_INLINE_CAPTURE')
     if folder:
         (widget or H['dock']()).grab().save(os.path.join(folder, name + '.png'))
+
+
+def title_rect(group):
+    option = QStyleOptionGroupBox()
+    option.initFrom(group)
+    option.text = group.title()
+    option.subControls = QStyle.SubControl.SC_GroupBoxLabel | QStyle.SubControl.SC_GroupBoxCheckBox
+    title = group.style().subControlRect(QStyle.ComplexControl.CC_GroupBox, option,
+                                         QStyle.SubControl.SC_GroupBoxLabel, group)
+    check = group.style().subControlRect(QStyle.ComplexControl.CC_GroupBox, option,
+                                         QStyle.SubControl.SC_GroupBoxCheckBox, group)
+    return title.united(check)
 
 
 def s_edit_widgets():
@@ -144,10 +156,19 @@ def s_edit_widgets():
     c.menu_command(pid, 'layout_groups')
     e.finish()
     first = e.rows[ids[0]].holder
+    expanded = e.rows[ids[1]].holder
+    yield H['later'](.2)
+    control = tab.control(ids[1])
+    require('inline: the group header sits above its controls',
+            title_rect(expanded).bottom() < control.geometry().top(),
+            (title_rect(expanded), control.geometry(), expanded.contentsRect()))
     first.setCollapsed(True)
     yield H['later'](.2)
     require('inline: a named group remembers its collapsed state',
             H['row_of'](pid).get('collapsed') and first.title())
+    require('inline: a collapsed group shows its whole title and hides its control',
+            first.rect().contains(title_rect(first)) and tab.control(ids[0]).isHidden(),
+            (first.rect(), title_rect(first), tab.control(ids[0]).isHidden()))
     scroll_to(first)
     capture('groups-collapsed')
     capture('first-group-collapsed', first)

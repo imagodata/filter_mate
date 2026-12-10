@@ -9,11 +9,11 @@ except ImportError:
 
 from ...core.modules import kinds, model
 from ...core.modules.model import _copy
-from ..layout.mockup_layout import _ColumnAligner, _ScrollBarMargin, RAIL_GAP, ROW_GAP
+from ..layout.mockup_layout import COLLAPSE_BUTTON_HEIGHT, RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin
 from . import row_controls
 from .module_rows_drag import RowDrag
 
-_GroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
+_NativeGroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
 KEYS_NAME = "widget_module_keys"
 # The widgets an empty panel offers at once: those that filter, named as the editor of a widget names them.
@@ -24,6 +24,17 @@ BAR_NAME = "frame_actions"
 
 def _tr(text):
     return QCoreApplication.translate("Modules", text)
+
+
+class _GroupBox(_NativeGroupBox):
+    def showEvent(self, event):  # noqa: N802 - Qt override
+        style = self.styleSheet()
+        super().showEvent(event)
+        if hasattr(self, "isCollapsed") and self.styleSheet() != style:
+            # QGIS adds a local title rule on its first show. The dock stylesheet owns the title band.
+            self.setStyleSheet(style)
+            if self.isCollapsed():
+                self.setCollapsed(True)
 
 
 class ModuleTab(QWidget):
@@ -230,8 +241,10 @@ class ModuleTab(QWidget):
             holder.setCheckable(grouped and not row_editing)
             holder.setChecked(bool(row.get("on", True)))
             holder.setTitle(title if grouped else "")
+            collapsed = False
             if hasattr(holder, "setCollapsed"):
-                holder.setCollapsed(grouped and not row_editing and row.get("collapsed", False))
+                collapsed = grouped and not row_editing and row.get("collapsed", False)
+                holder.setCollapsed(collapsed)
             holder.setProperty("fm_row_group", grouped)
             holder.setAccessibleName(title)
             # Native group styling supplies the title band and insets; adding layout margins doubles them.
@@ -245,7 +258,8 @@ class ModuleTab(QWidget):
             available = self.layer_resolver is None or self.layer_resolver(row) is not None
             holder.setEnabled(available or (row_editing and row_id in self._forms))
             control.setEnabled(not row_editing and available and bool(row.get("on", True)))
-            control.setVisible(row_id not in self._forms)
+            control.setVisible(not collapsed and row_id not in self._forms)
+            error.setVisible(not collapsed and bool(error.text()))
             holder.style().unpolish(holder)
             holder.style().polish(holder)
 
@@ -396,6 +410,10 @@ class ModuleTab(QWidget):
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         holder = _GroupBox(self.values)
         holder.setObjectName("groupBox_module_row_" + suffix)
+        arrow = _collapse_button(holder)
+        if arrow is not None:
+            # QGIS uses the arrow height to place the title on the first show.
+            arrow.setFixedHeight(COLLAPSE_BUTTON_HEIGHT)
         if hasattr(holder, "setSaveCollapsedState"):
             holder.setSaveCollapsedState(False)  # Collapse belongs to the project, not global QGIS settings.
         if hasattr(holder, "collapsedStateChanged"):
@@ -585,7 +603,7 @@ class ModuleTab(QWidget):
         if row_id in self._views:
             label = self.row_error(row_id)
             label.setText(text)
-            label.setVisible(bool(text))
+            label.setVisible(bool(text) and not label.parentWidget().property("collapsed"))
             self._aligner.reset()
 
     def set_value(self, row_id, value):
