@@ -103,34 +103,90 @@ def test_a_failing_reading_leaves_the_tooltip_of_the_button(tips, monkeypatch):
     assert shown == []
 
 
-def test_the_filter_of_filtering_names_what_the_task_takes(tips):
-    """The targets are those the task builds (FilterMateApp._build_layers_to_filter), not the combo box."""
-    source = types.SimpleNamespace(name=lambda: "communes", id=lambda: "c")
-    app = types.SimpleNamespace(_build_layers_to_filter=lambda layer: [{"layer_name": "roads"}, {"layer_name": "dem"}],
-                                _build_all_filtered_layers=lambda layer: [])
-    dock = types.SimpleNamespace(current_layer=source, filter_mate_app=app, _fm_modules=None)
+class _Combo:
+    def __init__(self, ids):
+        self.ids = ids
+
+    def count(self):
+        return len(self.ids)
+
+    def itemCheckState(self, index):  # noqa: N802 - Qt name
+        return QtCore.Qt.CheckState.Checked
+
+    def itemData(self, index, role):  # noqa: N802 - Qt name
+        return {"layer_id": self.ids[index]}
+
+
+def _filtering_dock(tips, checked=(), predicates=("intersects",), predicates_on=True, filtered=(), kinds=None,
+                    unfilter=None):
+    kinds = kinds or {}
+    names = {"c": "communes", "r": "roads", "d": "dem", "b": "buildings"}
+    project_layers = {layer_id: {"infos": {"layer_name": name, "layer_provider_type": kinds.get(layer_id, "ogr")}}
+                      for layer_id, name in names.items()}
+    layers = {layer_id: types.SimpleNamespace(subsetString=lambda f=layer_id in filtered: '"a" = 1' if f else "")
+              for layer_id in names}
+    return types.SimpleNamespace(
+        current_layer=types.SimpleNamespace(name=lambda: "communes", id=lambda: "c"), _fm_modules=None,
+        PROJECT_LAYERS=project_layers, PROJECT=types.SimpleNamespace(mapLayer=layers.get),
+        widgets={"FILTERING": {"LAYERS_TO_FILTER": {"WIDGET": _Combo(list(checked))}}},
+        pushButton_checkable_filtering_geometric_predicates=types.SimpleNamespace(isChecked=lambda: predicates_on),
+        comboBox_filtering_geometric_predicates=types.SimpleNamespace(checkedItems=lambda: list(predicates)),
+        _unfilter_menu=types.SimpleNamespace(choice=lambda: unfilter or (tips.UnfilterMode.LEGACY, [])))
+
+
+def _watcher(tips, dock):
     watcher = tips.ActionTips.__new__(tips.ActionTips)
     watcher._dock = dock
-    assert watcher.text_for("pushButton_action_filter") == "Filter communes and the layers it filters: roads, dem"
+    return watcher
 
 
-def test_unfilter_from_filtering_names_the_source_and_what_the_task_unfilters(tips):
-    source = types.SimpleNamespace(name=lambda: "communes", id=lambda: "c")
-    app = types.SimpleNamespace(_build_layers_to_filter=lambda layer: [],
-                                _build_all_filtered_layers=lambda layer: [{"layer_name": "roads"}])
-    menu = types.SimpleNamespace(choice=lambda: (tips.UnfilterMode.LEGACY, []))
-    dock = types.SimpleNamespace(current_layer=source, filter_mate_app=app, _fm_modules=None, _unfilter_menu=menu)
-    watcher = tips.ActionTips.__new__(tips.ActionTips)
-    watcher._dock = dock
-    assert watcher.text_for("pushButton_action_unfilter") == "Remove the filters of communes, roads"
-    dock._unfilter_menu = types.SimpleNamespace(choice=lambda: (tips.UnfilterMode.MENU, ["roads", "dem"]))
-    assert watcher.text_for("pushButton_action_unfilter") == "Choose the filters to remove: roads, dem"
+def test_the_filter_of_filtering_names_the_layers_checked_as_the_click_reads_them(tips):
+    """The layers checked in the combo box (the task syncs it before it runs), raster targets too (the coverage
+    controller clips them)."""
+    dock = _filtering_dock(tips, checked=("r", "d"), kinds={"d": "raster"})
+    assert _watcher(tips, dock).text_for("pushButton_action_filter") == \
+        "Filter communes and the layers it filters: roads, dem"
 
 
-def test_a_panel_that_has_the_buttons_is_named(tips, monkeypatch):
+def test_without_geometric_predicates_filter_names_the_source_alone(tips):
+    """Review of lot 6c: the task filters the targets only with the predicates on and one predicate at least."""
+    watcher = _watcher(tips, _filtering_dock(tips, checked=("r",), predicates_on=False))
+    assert watcher.text_for("pushButton_action_filter") == "Filter communes"
+    watcher = _watcher(tips, _filtering_dock(tips, checked=("r",), predicates=()))
+    assert watcher.text_for("pushButton_action_filter") == "Filter communes"
+
+
+def test_a_raster_source_keeps_the_tooltip_of_the_buttons(tips):
+    """Its Filter and Unfilter go to the coverage controller, not to the vector task."""
+    watcher = _watcher(tips, _filtering_dock(tips, checked=("r",), kinds={"c": "raster"}, filtered=("c",)))
+    assert watcher.text_for("pushButton_action_filter") == ""
+    assert watcher.text_for("pushButton_action_unfilter") == ""
+
+
+def test_unfilter_from_filtering_names_the_layers_that_hold_a_filter(tips):
+    """The source and its vector targets, or every filtered vector layer when none is checked; a layer without a
+    filter is not named."""
+    dock = _filtering_dock(tips, checked=("r", "b", "d"), filtered=("c", "r", "d"), kinds={"d": "raster"})
+    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == "Remove the filters of communes, roads"
+    dock = _filtering_dock(tips, filtered=("b",))
+    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == "Remove the filters of buildings"
+    dock = _filtering_dock(tips)
+    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == ""
+    dock = _filtering_dock(tips, unfilter=(tips.UnfilterMode.MENU, ["roads", "dem"]))
+    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == "Choose the filters to remove: roads, dem"
+
+
+def test_a_panel_that_has_the_buttons_is_named(tips):
     modules = types.SimpleNamespace(active_id=lambda: "m1", modules=lambda: [{"id": "m1", "title": "Zones"}])
-    dock = types.SimpleNamespace(current_layer=None, filter_mate_app=None, _fm_modules=modules)
-    watcher = tips.ActionTips.__new__(tips.ActionTips)
-    watcher._dock = dock
+    dock = types.SimpleNamespace(current_layer=None, _fm_modules=modules)
+    watcher = _watcher(tips, dock)
     assert watcher.text_for("pushButton_action_filter") == "Filter the panel Zones"
     assert watcher.text_for("pushButton_action_unfilter") == "Remove the filter of the panel Zones"
+    dock._fm_modules = types.SimpleNamespace(active_id=lambda: "m3", modules=lambda: [{"id": "m3", "title": ""}])
+    assert watcher.text_for("pushButton_action_filter") == ""  # never the internal id
+
+
+def test_a_click_the_layout_editor_holds_keeps_the_tooltip_of_the_buttons(tips):
+    dock = _filtering_dock(tips, checked=("r",))
+    dock._fm_layout_editor = types.SimpleNamespace(blocks_action=lambda command: True)
+    assert _watcher(tips, dock).text_for("pushButton_action_filter") == ""

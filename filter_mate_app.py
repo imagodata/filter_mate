@@ -2938,9 +2938,6 @@ class FilterMateApp:
             # Try UndoRedoHandler first (v4.0 hexagonal architecture)
             if self._undo_redo_handler:
                 handler_method = self._undo_redo_handler.handle_undo if is_undo else self._undo_redo_handler.handle_redo
-                history = getattr(self, 'history_manager', None)
-                peek = getattr(history, 'peek_undo' if is_undo else 'peek_redo', None)
-                step = peek() if callable(peek) else None
                 taken = handler_method(source_layer=source_layer, layers_to_filter=layers_to_filter, use_global=button_is_checked, dockwidget=self.dockwidget)
                 self.update_undo_redo_buttons()
                 # 2026-12-10: the multiple selection list of EXPLORING reloads only when asked, as after Filter and
@@ -2948,13 +2945,19 @@ class FilterMateApp:
                 results = getattr(self, '_filter_result_handler', None)
                 if taken and results is not None:
                     results.reload_exploring_after_history_step(source_layer)
-                # Friction 17: said as the panels and the agent say it; a step that stayed (a layer refused) has
-                # its warning (UndoRedoHandler._tell_left)
-                if taken and step is not None and peek() is not step:
-                    label = (getattr(step, 'description', '') or getattr(step, 'expression', '') or '').strip()
-                    if label:
-                        show_info((QCoreApplication.translate("FilterMateApp", "Undone: {}") if is_undo else
-                                   QCoreApplication.translate("FilterMateApp", "Redone: {}")).format(label[:120]))
+                # Friction 17: said as the panels and the agent say it, naming the layers restored only: a layer
+                # left or given up has its warning (UndoRedoHandler._tell_left), the other layers of a step undone
+                # on its source alone are still filtered
+                if taken:
+                    try:
+                        names = list(dict.fromkeys(getattr(self._undo_redo_handler, 'restored_names', None) or ()))
+                        if names:
+                            text = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
+                            show_info((QCoreApplication.translate("FilterMateApp", "Filter undone on {}") if is_undo
+                                       else QCoreApplication.translate("FilterMateApp", "Filter redone on {}"))
+                                      .format(text))
+                    except Exception:  # the step is taken: what is said of it must not report it failed
+                        logger.debug("Undo / Redo not said", exc_info=True)
             else:
                 # LEGACY FALLBACK: Direct history_manager access (v2.x behavior)
                 logger.warning(f"UndoRedoHandler unavailable - using legacy {action_name}")

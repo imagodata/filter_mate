@@ -25,18 +25,7 @@ def _handle(said):
     return namespace["_handle_undo_redo"]
 
 
-class History:
-    def __init__(self, undo, redo):
-        self.undo, self.redo = list(undo), list(redo)
-
-    def peek_undo(self):
-        return self.undo[-1] if self.undo else None
-
-    def peek_redo(self):
-        return self.redo[-1] if self.redo else None
-
-
-def _app(history, moves):
+def _app(taken, restored):
     layer = MagicMock()
     layer.id.return_value = "communes"
     dock = MagicMock()
@@ -46,27 +35,38 @@ def _app(history, moves):
     handler = MagicMock()
 
     def undo(**_kw):
-        if moves:
-            history.redo.append(history.undo.pop())
-        return moves
+        handler.restored_names = list(restored)
+        return taken
     handler.handle_undo.side_effect = undo
+    handler.handle_redo.side_effect = undo
     return types.SimpleNamespace(_filter_task_running=lambda: False, _undo_redo_handler=handler, dockwidget=dock,
-                                 update_undo_redo_buttons=MagicMock(), _filter_result_handler=None,
-                                 history_manager=history)
+                                 update_undo_redo_buttons=MagicMock(), _filter_result_handler=None)
 
 
-def test_an_undo_that_worked_says_what_it_undid():
+def test_an_undo_that_worked_names_the_layers_it_restored():
     said = []
-    entry = types.SimpleNamespace(description="Roads in towns", expression='"type" = 1')
-    _handle(said)(_app(History([entry], []), True), True)
-    assert said == ["Undone: Roads in towns"]
+    _handle(said)(_app(True, ["communes", "roads"]), True)
+    assert said == ["Filter undone on communes, roads"]
+    said.clear()
+    _handle(said)(_app(True, ["communes"]), False)
+    assert said == ["Filter redone on communes"]
 
 
-def test_an_undo_whose_step_stayed_says_nothing_more():
+def test_a_step_given_up_says_only_its_warning():
+    """A filter refused again on the second click: the handler moves the history and returns True
+    (UndoRedoHandler._perform_layer_undo, "skipped"), but restored nothing."""
     said = []
-    entry = types.SimpleNamespace(description="", expression='"type" = 1')
-    history = History([entry], [])
-    app = _app(history, False)
-    app._undo_redo_handler.handle_undo.side_effect = lambda **_kw: True  # taken, but a layer refused: the step stays
-    _handle(said)(app, True)
+    _handle(said)(_app(True, []), True)
     assert said == []
+
+
+def test_a_step_left_says_nothing_more():
+    said = []
+    _handle(said)(_app(False, []), True)
+    assert said == []
+
+
+def test_long_lists_are_cut():
+    said = []
+    _handle(said)(_app(True, ["a", "b", "c", "d"]), True)
+    assert said == ["Filter undone on a, b, c, …"]
