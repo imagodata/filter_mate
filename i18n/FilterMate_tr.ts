@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>Yinele: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>Geri al — şu adımdan önceye dönüş: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>Yinele — şu adımdan önceye dönüş: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>Hangi bölüm açık olursa olsun önce geri dönüş gelir.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>Geri alınacak bir şey yok.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>Bir panel her seferinde bir adım geri gider, sonuncudan başlayarak: önce sonraki adımlarını geri alın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Geri alma reddedildi: {} şunları değiştirdi: {}; o zamandan beri şu adımdan önceye dönüş bunları geri aldı: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Yineleme reddedildi: {} şunları değiştirdi: {}; o zamandan beri şu adımdan önceye dönüş bunları geri aldı: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>Önce dönüşü geri alın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>Önce şunu geri alın: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>Dönüş geçerli olduğu sürece yinelenemez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>Önce şunu geri alın: {}, projenin geçmişinde (Geri al'a sağ tıklayın).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

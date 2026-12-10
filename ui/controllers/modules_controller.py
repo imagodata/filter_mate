@@ -177,8 +177,13 @@ class ModulesController(QObject):
                 or self._panel_editing(model.section_key(module_id)))
         can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial")
                                                       for row in module["rows"])
+        # H7: right after a go-back of the history panel, Undo and Redo take it, whatever the panel holds
+        # (HistoryController.focus): on while they have it to take. None: they walk the history of the panel.
+        walk = getattr(self._dock, "_agent_turn_walk", None)
+        undo_walk, redo_walk = walk() if callable(walk) else (None, None)
         return dict(filter=not busy and can_filter and self._tabs[module_id].is_valid(),
-                    undo=not busy and runner.can_undo(module_id), redo=not busy and runner.can_redo(module_id),
+                    undo=not busy and (runner.can_undo(module_id) if undo_walk is None else undo_walk),
+                    redo=not busy and (runner.can_redo(module_id) if redo_walk is None else redo_walk),
                     unfilter=not busy and bool(module.get("applied")))
 
     def update_actions(self):
@@ -494,6 +499,7 @@ class ModulesController(QObject):
 
     def save_widget(self, module_id, description, row_id=""):
         from ...adapters.modules.rows import create_row
+        from ...core.modules.domains import refreshed_domain
         self._flush_tabs()
         modules = self.modules()
         old = model.find_row(modules, row_id)[1] if row_id else None
@@ -502,10 +508,8 @@ class ModulesController(QObject):
         if old is not None:
             row.update(id=old["id"], on=old.get("on", True), icon=old.get("icon", row.get("icon")))
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
-                if row["kind"] == "range":
-                    row.update({key: old[key] for key in ("minimum", "maximum", "integer", "low", "high")})
-                elif row["kind"] == "values":
-                    row.update(values=model._copy(old["values"]), chosen=model._copy(old["chosen"]))
+                if row["kind"] in ("range", "values"):
+                    row = refreshed_domain(old, row)
                 elif row["kind"] == "spatial" and old.get("key") == row["key"]:
                     # The same source and key: what the user chose, and what the layer selector keeps, stay.
                     row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))

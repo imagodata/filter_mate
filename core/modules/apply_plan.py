@@ -43,7 +43,8 @@ def _ordered(rows, order):
     return sorted(rows, key=lambda row: first.get(row.get("id"), len(order)))  # stable: the others keep their order
 
 
-def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = None) -> Tuple[Step, ...]:
+def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = None,
+          quote_value_for_layer=None) -> Tuple[Step, ...]:
     """The steps of the pass of a panel: its active widgets that filter, in the order they run.
 
     Args:
@@ -52,6 +53,8 @@ def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = 
         quote_value: Quotes a value for the expression of a field condition.
         order: The ids of the rows in the order the panel shows them. Rows it does not name follow, in the order
             of the panel; None is the order of the panel.
+        quote_value_for_layer: Optional resolver of a value-quoting function by layer id, for mixed subset dialects.
+            Without it, every field condition uses ``quote_value``.
 
     Returns:
         A FieldStep for a field widget with a condition, a SpatialStep for a spatial filter that chooses features
@@ -65,7 +68,8 @@ def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = 
         if kind.role == kinds.SPATIAL and chooses(row):
             found.append(SpatialStep(row))
         elif kind.role == kinds.FIELD and kind.condition is not None:
-            condition = kind.condition(row, quote_field, quote_value)
+            quote = quote_value_for_layer(row["layer_id"]) if quote_value_for_layer is not None else quote_value
+            condition = kind.condition(row, quote_field, quote)
             if condition:
                 found.append(FieldStep(row["layer_id"], condition, row.get("id", "")))
     return tuple(found)

@@ -6,6 +6,8 @@ Checks: forbidden file types, size ceilings, mandatory metadata.txt keys (and th
 Python 3.8 grammar and unscoped Qt enums in the Python files of the archive.
 """
 import configparser
+import json
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -125,3 +127,82 @@ def test_the_metadata_of_the_plugin_can_be_read():
     parser = configparser.ConfigParser()
     parser.read(Path(__file__).resolve().parents[1] / "metadata.txt", encoding="utf-8")
     assert parser["general"]["version"] and parser["general"]["changelog"]
+
+
+@pytest.fixture
+def scanners(monkeypatch):
+    """Scanner processes, including their exit codes, as the archive validation observes them."""
+    replies = {
+        "bandit": subprocess.CompletedProcess([], 0, json.dumps({"results": [], "errors": []}), ""),
+        "detect_secrets": subprocess.CompletedProcess([], 0, json.dumps({"results": {}}), ""),
+        "flake8": subprocess.CompletedProcess([], 0, "", ""),
+    }
+    monkeypatch.setattr(publish_qgis, "_scanner_command", lambda module, args, tools: ([module], None))
+
+    def run(command, **kwargs):
+        reply = replies[command[0]]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(publish_qgis.subprocess, "run", run)
+    return replies
+
+
+def test_security_scanners_must_return_complete_clean_reports(tmp_path, scanners):
+    assert publish_qgis.validate(_build(tmp_path), security=True) == "5.0.2"
+
+
+@pytest.mark.parametrize("scanner, code, output", [
+    ("bandit", 2, '{"results": []}'),
+    ("bandit", -9, '{"results": []}'),
+    ("bandit", 0, ""),
+    ("bandit", 0, "not JSON"),
+    ("bandit", 0, "{}"),
+    ("bandit", 0, '{"results": {}}'),
+    ("bandit", 0, '{"results": [], "errors": [{"filename": "a.py", "reason": "parse failed"}]}'),
+    ("bandit", 1, '{"results": []}'),
+    ("detect_secrets", 1, '{"results": {}}'),
+    ("detect_secrets", 0, ""),
+    ("detect_secrets", 0, "not JSON"),
+    ("detect_secrets", 0, "{}"),
+    ("detect_secrets", 0, "[]"),
+    ("detect_secrets", 0, '{"results": []}'),
+    ("flake8", 2, ""),
+    ("flake8", 1, ""),
+])
+def test_a_failed_or_incomplete_scanner_rejects_the_archive(tmp_path, scanners, scanner, code, output):
+    scanners[scanner] = subprocess.CompletedProcess([], code, output, "scanner diagnostic")
+    with pytest.raises(ValueError, match={"bandit": "Bandit", "detect_secrets": "detect-secrets", "flake8": "flake8"}[scanner]):
+        publish_qgis.validate(_build(tmp_path), security=True)
+
+
+@pytest.mark.parametrize("scanner", ["bandit", "detect_secrets", "flake8"])
+@pytest.mark.parametrize("error", [FileNotFoundError("scanner unavailable"), subprocess.TimeoutExpired("scanner", 600)])
+def test_a_scanner_that_cannot_finish_rejects_the_archive(tmp_path, scanners, scanner, error):
+    scanners[scanner] = error
+    with pytest.raises(ValueError, match="could not complete"):
+        publish_qgis.validate(_build(tmp_path), security=True)
+
+
+@pytest.mark.parametrize("scanner, output, reason", [
+    ("bandit", '{"results": [{"test_id": "B314", "filename": "a.py", "line_number": 1, "issue_text": "XML"}]}', "B314"),
+    ("flake8", "filter_mate/a.py:1:1: F821 undefined name 'x'", "F821"),
+])
+def test_a_scanners_findings_exit_status_keeps_the_findings(tmp_path, scanners, scanner, output, reason):
+    scanners[scanner] = subprocess.CompletedProcess([], 1, output, "")
+    with pytest.raises(ValueError, match=reason):
+        publish_qgis.validate(_build(tmp_path), security=True)
+
+
+def test_bandits_accepted_subprocess_import_does_not_block_the_archive(tmp_path, scanners):
+    report = {"results": [{"test_id": "B404", "filename": "a.py", "line_number": 1, "issue_text": "import subprocess"}]}
+    scanners["bandit"] = subprocess.CompletedProcess([], 1, json.dumps(report), "")
+    assert publish_qgis.validate(_build(tmp_path), security=True) == "5.0.2"
+
+
+def test_detect_secrets_findings_in_a_successful_scan_still_reject_the_archive(tmp_path, scanners):
+    report = {"results": {"a.py": [{"type": "Secret Keyword", "line_number": 3}]}}
+    scanners["detect_secrets"] = subprocess.CompletedProcess([], 0, json.dumps(report), "")
+    with pytest.raises(ValueError, match="Secret Keyword"):
+        publish_qgis.validate(_build(tmp_path), security=True)

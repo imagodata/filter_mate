@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>Tee uudelleen: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>Kumoa paluu ennen vaihetta: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>Tee uudelleen paluu ennen vaihetta: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>Paluu taaksepäin tulee ensin, olipa mikä tahansa osio auki.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>Ei mitään kumottavaa.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>Paneeli palaa taaksepäin yhden vaiheen kerrallaan, viimeisestä alkaen: kumoa ensin sen myöhemmät vaiheet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Kumoaminen hylätty: {} muutti kohdetta {}, jonka on sittemmin palauttanut paluu ennen vaihetta: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Uudelleen tekeminen hylätty: {} muutti kohdetta {}, jonka on sittemmin palauttanut paluu ennen vaihetta: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>Kumoa ensin paluu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>Kumoa ensin: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>Sitä ei voi tehdä uudelleen niin kauan kuin paluu on voimassa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>Kumoa ensin: {}, projektin historiassa (hiiren oikea painike Kumoa-painikkeessa).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

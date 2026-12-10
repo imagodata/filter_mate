@@ -16,8 +16,9 @@ be drawn as it was before any of them, whatever history it comes from (:func:`st
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
 
 from .compare_states import (UNSHOWN_EFFECTS, BeforeMap, BeforeState, Effects, from_cross_operation, from_history_entry,
                              map_with_effects)
@@ -174,13 +175,159 @@ PANEL_KEY_PREFIX = "filtermate_module:"
 
 def can_go_back(items: Iterable[TimelineItem], item: Optional[TimelineItem]) -> bool:
     """Whether "go back to before this step" can take ``item`` back: a step the map still holds; a step of a custom
-    panel only when it is the last one applied of that panel, as going back there is the Undo of the panel (H10)."""
+    panel only when it is the last one applied of that panel, as going back there is the Undo of the panel (H10), and
+    not from under a go-back that changed one of its layers since, as that Undo would be (H7, :func:`gone_back_over`)."""
     if item is None or not item.applied:
         return False
     if not item.key.startswith(PANEL_KEY_PREFIX):
         return True
+    items = list(items)
+    return last_of_panel(items, item) and gone_back_over(items, item.ref) is None
+
+
+def last_of_panel(items: Iterable[TimelineItem], item: TimelineItem) -> bool:
+    """Whether ``item``, a step of a custom panel, is the last one applied of its panel (its Undo takes it, H10)."""
     return not any(other.key == item.key and other.applied and other.kind != KIND_STEP
                    and other.position > item.position for other in items)
+
+
+def went_back(operation: Any) -> bool:
+    """Whether an operation of the history of the agent is a "go back to before this step" of the history panel: it
+    keeps the step it went back before (``went_back_before``, TurnCheckpoint.back_to).
+
+    Not a turn, nor an "undo back to here" of the agent: that one takes back steps of the last turn of the agent, an
+    ordinary step of its history, which the rules of its turns take (:func:`agent_turns_next`). A go-back sets back
+    what any history did since the step (:func:`states_before`), and leaves their stacks as they are (H7).
+    """
+    return getattr(operation, "went_back_before", None) is not None
+
+
+def step_key(ref: Any) -> Any:
+    """What an entry or an operation is known by while it is kept: its ``op_id`` (an operation, rebuilt with the same
+    one when a layer is forgotten); its ``entry_id`` and its layers (a filter of the dock: split in two parts when a
+    layer leaves its scope, both keep the ``entry_id``); else the object itself."""
+    op_id = getattr(ref, "op_id", None)
+    if op_id is not None:
+        return ("op_id", op_id)
+    entry_id = getattr(ref, "entry_id", None)
+    if entry_id is not None:
+        return ("entry_id", entry_id, tuple(sorted(str(layer_id) for layer_id in getattr(ref, "layer_ids", ()) or ())))
+    return ("object", id(ref))
+
+
+def changed_layers(ref: Any) -> FrozenSet[str]:
+    """The ids of the layers whose filter or source an entry or an operation changed: those of its entry (a filter of
+    the dock), of its changes (an operation; a go-back keeps those it set back, TurnCheckpoint.back_to), and the
+    layers of the widgets it changed, whose conditions filter them (``agent_widgets.apply_layer``). Not what it did
+    beside them (a style, a selection, the visibility, the edits...): the freeze of H7 keeps a filter or a source from
+    coming back over a go-back, nothing else."""
+    changes = getattr(ref, "changes", None)
+    if changes is not None:
+        ids = {before.layer_id for before, _after in changes}
+    else:
+        ids = {str(layer_id) for layer_id in getattr(ref, "layer_ids", ()) or ()}
+    for effect in getattr(ref, "effects", ()) or ():
+        if effect and effect[0] == "widgets" and len(effect) > 3:
+            ids.update(_widget_layers(effect[2], effect[3]))
+    return frozenset(ids)
+
+
+def _widget_layers(before: Any, after: Any) -> Set[str]:
+    """The layers of the widgets that differ between two states of the widgets of the panel (JSON lists)."""
+    lists = []
+    for stored in (before, after):
+        try:
+            value = json.loads(stored) if stored else []
+        except (TypeError, ValueError, RecursionError):
+            value = []
+        lists.append([widget for widget in value if isinstance(widget, dict)] if isinstance(value, list) else [])
+    first, second = lists
+    return {str(widget.get("layer_id")) for widget in first + second
+            if widget.get("layer_id") and (widget not in first or widget not in second)}
+
+
+def gone_back_over(items: Iterable[TimelineItem], ref: Any, layers: Optional[FrozenSet[str]] = None
+                   ) -> Optional[TimelineItem]:
+    """The go-back still applied (:func:`went_back`) that ``ref`` would be taken over; None when there is none.
+
+    ``ref``: the next entry or operation Undo or Redo would take in another history (a filter of the dock, a raster /
+    point cloud step, a step of a custom panel); ``layers``: the layers it would restore, when only a part of it (the
+    current layer of a filter of the dock of several layers); all those it changed otherwise. It is taken over a
+    go-back done after it that changed one of those layers: it would put back on that layer a state the go-back set
+    back, a map nobody asked for (H7: three filters, back to before the first, and Undo of the dock applied the result
+    of the second). By the layers, not by the date alone (rule of 2026-12-10): a step older than a go-back that changed
+    none of its layers stays undoable. The newest such go-back.
+    """
+    when = _seconds(getattr(ref, "timestamp", 0))
+    layers = changed_layers(ref) if layers is None else layers
+    found = [item for item in items if item.kind == KIND_AGENT and item.applied and went_back(item.ref)
+             and item.time > when and layers & changed_layers(item.ref)]
+    return max(found, key=lambda item: item.time) if found else None
+
+
+def _holds(other: TimelineItem, back: TimelineItem, layers: FrozenSet[str]) -> bool:
+    """Whether ``other``, a change of another history applied, keeps the go-back ``back`` from being taken first: done
+    after it, on one of the layers it changed (``layers``), or on any layer for a go-back that changed none (the
+    layer tree, the themes, the CRS of the project: nothing to tell what touches it)."""
+    return other.applied and other.time > back.time and (not layers or bool(layers & changed_layers(other.ref)))
+
+
+def holding(items: Iterable[TimelineItem], back: TimelineItem, key: str, elsewhere: Iterable[TimelineItem] = ()
+            ) -> Optional[TimelineItem]:
+    """The newest change applied of another history than the history of the agent ``key`` that keeps the go-back
+    ``back`` from being taken first (:func:`back_first`, ``elsewhere`` the same): what Undo must take back before it;
+    None when there is none."""
+    items = list(items)
+    layers = changed_layers(back.ref)
+    found = [item for item in items + _outside_turns(items, key, elsewhere) if item.kind != KIND_STEP
+             and not (item.kind == KIND_AGENT and item.key == key) and _holds(item, back, layers)]
+    return max(found, key=lambda item: item.time) if found else None
+
+
+def _outside_turns(items: List[TimelineItem], key: str, elsewhere: Iterable[TimelineItem]) -> List[TimelineItem]:
+    """``elsewhere`` (what the API recorded, not listed) but what an operation of the history of the agent ``key``
+    did while it ran (a filter of a vector source by a turn, :func:`agent_turns_next`): that turn undone set it back,
+    though the API still holds it."""
+    runs = [(item.begun, item.time) for item in items if item.kind == KIND_AGENT and item.key == key]
+    return [item for item in elsewhere if not any(begun <= item.time <= ended for begun, ended in runs)]
+
+
+def back_first(items: Iterable[TimelineItem], key: str, elsewhere: Iterable[TimelineItem] = (),
+               undone_with: Optional[Dict[Any, FrozenSet[Any]]] = None) -> Tuple[int, int]:
+    """``(undo, redo)``: how many go-backs of the history panel (:func:`went_back`) of the history of the agent ``key``
+    Undo and Redo of the action bar take first, one after the other, whatever section is open (H7, rule of
+    2026-12-10).
+
+    Undo takes the last operation applied of that history when it is a go-back, Redo the next one undone; and so on
+    for the one under it. A go-back loses its place as soon as a change of another history done after it, applied,
+    changed one of the layers it changed (a filter of the dock, an Unfilter, a raster / point cloud step, a step of a
+    custom panel; ``elsewhere``: what the API recorded, not listed, an Unfilter of the bubble...): Undo and Redo walk
+    the section open again. A change after it on other layers leaves it first. A go-back that changed no layer (the
+    layer tree, the themes...) loses it at the next change of any layer. A turn of the agent done after it is on top
+    of it: the rules of the turns apply.
+
+    Redo is the mirror of Undo: a go-back undone loses its place once a step of another history was undone after it,
+    which Redo puts back first. ``undone_with``: for a go-back undone (by :func:`step_key`), the keys of the entries
+    and operations of the other histories already undone when it was; a go-back it does not know is taken on the
+    changes applied alone. What the API recorded while an operation of the history of the agent ran is that
+    operation's (:func:`_outside_turns`).
+    """
+    items = list(items)
+    turns = sorted((item for item in items if item.kind == KIND_AGENT and item.key == key),
+                   key=lambda item: item.position)
+    others = [item for item in items + _outside_turns(items, key, elsewhere) if item.kind != KIND_STEP
+              and not (item.kind == KIND_AGENT and item.key == key)]
+
+    def takes(turn: TimelineItem) -> bool:
+        if not went_back(turn.ref):
+            return False
+        layers = changed_layers(turn.ref)
+        if any(_holds(other, turn, layers) for other in others):
+            return False
+        known = (undone_with or {}).get(step_key(turn.ref)) if not turn.applied else None
+        return known is None or not any(not other.applied and step_key(other.ref) not in known for other in others)
+    return (walkable([turn for turn in turns if turn.applied], takes),
+            walkable([turn for turn in turns if not turn.applied], takes))
 
 
 def _step_times(operation: Any) -> Tuple[float, ...]:
@@ -435,7 +582,13 @@ class UndoFocus:
         redo_left: How many steps Redo can take.
         source: The name of the layer whose raster / point cloud history they walk.
         redo_kind: The history Redo walks when it is not ``kind`` (None: ``kind``). Out of the focus of the agent,
-            either button alone can take a turn of the agent (:func:`agent_turns_next`).
+            either button alone can take a turn of the agent (:func:`agent_turns_next`), or a go-back
+            (:func:`back_first`).
+        refused: Why Undo, and Redo, refuse the step their history would take (it changed a layer a go-back set back
+            since, :func:`gone_back_over`); "" when they do not. ``undo`` (``redo``) is empty then.
+        parts: The layers Undo, and Redo, would restore of the filter of the dock they take when only a part of it
+            (the current layer, without layers to filter); empty: all those it changed.
+        first: Whether Undo, and Redo, take a go-back first, whatever section is open (:func:`back_first`).
     """
 
     kind: str = ""
@@ -445,6 +598,9 @@ class UndoFocus:
     redo_left: int = 0
     source: str = ""
     redo_kind: Optional[str] = None
+    refused: Tuple[str, str] = ("", "")
+    parts: Tuple[FrozenSet[str], FrozenSet[str]] = (frozenset(), frozenset())
+    first: Tuple[bool, bool] = (False, False)
 
     def history_of(self, undo: bool) -> str:
         """The history Undo (``undo``) or Redo walks."""

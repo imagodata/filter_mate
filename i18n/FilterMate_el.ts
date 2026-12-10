@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>Επανάληψη: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>Αναίρεση της επιστροφής πριν από: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>Επανάληψη της επιστροφής πριν από: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>Μια επιστροφή προηγείται, όποια ενότητα κι αν είναι ανοιχτή.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>Τίποτα για αναίρεση.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>Ένα πάνελ γυρίζει πίσω ένα βήμα τη φορά, ξεκινώντας από το τελευταίο: αναιρέστε πρώτα τα επόμενα βήματά του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Η αναίρεση απορρίφθηκε: {} άλλαξε {}, που επανήλθαν έκτοτε με την επιστροφή πριν από: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Η επανάληψη απορρίφθηκε: {} άλλαξε {}, που επανήλθαν έκτοτε με την επιστροφή πριν από: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>Αναιρέστε πρώτα την επιστροφή.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>Αναιρέστε πρώτα: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>Δεν μπορεί να επαναληφθεί όσο ισχύει η επιστροφή.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>Αναιρέστε πρώτα: {}, στο ιστορικό του έργου (δεξί κλικ στην Αναίρεση).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

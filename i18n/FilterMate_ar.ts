@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>إعادة: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>تراجع عن العودة إلى ما قبل: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>إعادة العودة إلى ما قبل: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>العودة إلى الخلف تأتي أولًا، أيًّا كان القسم المفتوح.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>لا شيء للتراجع عنه.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>تعود اللوحة إلى الخلف خطوة واحدة في كل مرة، بدءًا من آخر خطوة فيها: تراجع أولًا عن خطواتها اللاحقة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>رُفض التراجع: {} غيّر {}، وقد أُرجع منذ ذلك الحين بالعودة إلى ما قبل: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>رُفضت الإعادة: {} غيّر {}، وقد أُرجع منذ ذلك الحين بالعودة إلى ما قبل: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>تراجع عن العودة أولًا.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>تراجع أولًا عن: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>لا يمكن إعادته ما دامت العودة قائمة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>تراجع أولًا عن: {}، في سجل المشروع (انقر بزر الماوس الأيمن على «تراجع»).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>

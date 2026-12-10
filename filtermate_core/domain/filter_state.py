@@ -131,6 +131,9 @@ class CrossOperation:
     # began, in the same order (empty when not known): an operation done during the turn is placed among its steps.
     started: float = 0.0
     step_times: Tuple[float, ...] = ()
+    # A "go back to before this step" of the history panel of the dock: the label of that step; None for any other
+    # operation. Undo and Redo of the action bar take it first, whatever section is open (H7).
+    went_back_before: Optional[str] = None
 
     @property
     def layer_ids(self) -> Tuple[str, ...]:

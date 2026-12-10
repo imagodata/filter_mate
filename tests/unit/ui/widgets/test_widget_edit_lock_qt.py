@@ -187,7 +187,8 @@ def spatial_form(widget_dialogs, monkeypatch):
     monkeypatch.setattr(rows, "quote_field", lambda name: '"' + name + '"')  # QGIS is a stub here
     monkeypatch.setitem(
         sys.modules, PKG + ".adapters.qgis.source_capability_probe", types.SimpleNamespace(
-            stable_key_for_layer=lambda layer: types.SimpleNamespace(is_field=True, name=layer.fields()[0].name())))
+            stable_key_for_layer=lambda layer: types.SimpleNamespace(is_field=True, name=layer.fields()[0].name()),
+            capability_for_layer=lambda layer: None))  # create_row's web service guard: a local layer
     exploring = {"Zones": dict(multiple_selection_expression="label", single_selection_expression="depth"),
                  "Numbers": dict(multiple_selection_expression="name", single_selection_expression="count")}
 

@@ -9405,6 +9405,21 @@ What would you like to do?</translation>
         <translation>Qayta bajarish: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Undo the go-back to before: {}</source>
+        <translation>Bekor qilish — quyidagidan oldingi holatga qaytish: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="65"/>
+        <source>Redo the go-back to before: {}</source>
+        <translation>Qayta bajarish — quyidagidan oldingi holatga qaytish: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_tips.py" line="68"/>
+        <source>A go-back comes first, whatever section is open.</source>
+        <translation>Qaysi bo'lim ochiq bo'lishidan qat'i nazar, orqaga qaytish birinchi bajariladi.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_tips.py" line="51"/>
         <source>Nothing to undo.</source>
         <translation>Bekor qilinadigan narsa yo'q.</translation>
@@ -9513,6 +9528,36 @@ What would you like to do?</translation>
         <location filename="../ui/controllers/history_controller.py" line="203"/>
         <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
         <translation>Panel bir vaqtda bitta qadam orqaga qaytadi, oxirgisidan boshlab: avval uning keyingi qadamlarini bekor qiling.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="96"/>
+        <source>Undo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Bekor qilish rad etildi: {} quyidagilarni o'zgartirgan: {}; shundan beri ular quyidagidan oldingi holatga qaytish bilan orqaga qaytarilgan: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="97"/>
+        <source>Redo refused: {} changed {}, set back since by the go-back to before: {}.</source>
+        <translation>Qayta bajarish rad etildi: {} quyidagilarni o'zgartirgan: {}; shundan beri ular quyidagidan oldingi holatga qaytish bilan orqaga qaytarilgan: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="111"/>
+        <source>Undo the go-back first.</source>
+        <translation>Avval qaytishni bekor qiling.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="118"/>
+        <source>Undo first: {} ({}).</source>
+        <translation>Avval buni bekor qiling: {} ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="102"/>
+        <source>It cannot be redone while the go-back stands.</source>
+        <translation>Qaytish amalda ekan, uni qayta bajarib bo'lmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="124"/>
+        <source>Undo first: {}, in the history of the project (right-click on Undo).</source>
+        <translation>Avval buni bekor qiling: {}, loyiha tarixida (Bekor qilish tugmasini o'ng tugma bilan bosing).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
