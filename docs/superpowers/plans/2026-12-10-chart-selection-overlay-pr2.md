@@ -41,11 +41,11 @@
 - Adapter `read(row, bars=None) -> Optional[dict]`: None means no active selection/unavailable layer; otherwise `{"value": Optional[float], "counts": Optional[List[int]], "limited": bool}`. Counts apply to charts, value to stats; limited True refuses reads above cap before enumerating IDs.
 - `agent_widgets._field_values(widget, selected_only=False)` and `stat_value(widget, selected_only=False)` preserve default behavior. Selected requests use setFilterFids, NoGeometry, one field (none for count), current subset and bounded iteration. Reuse public layer_statistics for matching numeric-stat semantics.
 
-- [ ] **Step 1: Add failing pure projection tests**: a,b,NULL,others total keeps order and projects b/NULL/unknown to [0,1,1,1]; histogram [-10,-9.9,-9] gives [1,1,0…1], endpoints and subnormal duplicates count exactly once; empty/no bins returns appropriate zeros/empty list.
-- [ ] **Step 2: Run** `pytest -q -o addopts= tests/unit/core/modules/test_selection_summary.py -p no:cacheprovider`; expected missing module FAIL.
-- [ ] **Step 3: Add failing adapter tests**: no selection means no request; selection request fids+single attribute+NoGeometry+limit; small selection bypasses full count; oversized selection returns limited without getFeatures/selected IDs; web service/missing field/deleted layer safe; stats count0 and mean/min/max/sum route selected_only correctly.
-- [ ] **Step 4: Implement interfaces, then run all three named test files** using the test venv/offscreen/no bytecode; expect PASS.
-- [ ] **Step 5: Commit** `feat(charts): bounded selected summaries on the total chart layout`.
+- [x] **Step 1: Add failing pure projection tests**: a,b,NULL,others total keeps order and projects b/NULL/unknown to [0,1,1,1]; histogram [-10,-9.9,-9] gives [1,1,0…1], endpoints and subnormal duplicates count exactly once; empty/no bins returns appropriate zeros/empty list.
+- [x] **Step 2: Run** `pytest -q -o addopts= tests/unit/core/modules/test_selection_summary.py -p no:cacheprovider`; expected missing module FAIL.
+- [x] **Step 3: Add failing adapter tests**: no selection means no request; selection request fids+single attribute+NoGeometry+limit; small selection bypasses full count; oversized selection returns limited without getFeatures/selected IDs; web service/missing field/deleted layer safe; stats count0 and mean/min/max/sum route selected_only correctly.
+- [x] **Step 4: Implement interfaces, then run all three named test files** using the test venv/offscreen/no bytecode; expect PASS.
+- [x] **Step 5: Commit** `feat(charts): bounded selected summaries on the total chart layout`.
 
 ### Task 2: Selection overlays and silent host choice clearing
 
