@@ -12028,6 +12028,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Jätetty ennalleen: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>Suodatin hylättiin: {reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>Tämä voi kestää tasoilla {names}. Suodatetaanko?</translation>

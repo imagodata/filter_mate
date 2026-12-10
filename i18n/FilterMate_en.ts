@@ -12023,6 +12023,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>Left as they are: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>The filter was refused: {reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>This may take a while on {names}. Filter?</translation>

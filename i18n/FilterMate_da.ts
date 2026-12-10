@@ -12028,6 +12028,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Bevaret uændret: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>Filteret blev afvist: {reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>Dette kan tage tid for {names}. Filtrér?</translation>

@@ -754,8 +754,11 @@ class ModulesController(QObject):
                 self.save(model.with_module(self.modules(), updated))
             finally:
                 self._saving_result = False
+        from ...adapters.modules.panel_pass import REFUSED
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
         text = report.error
+        if text and text.startswith(REFUSED):  # the reasons are the provider's
+            text = _tr("The filter was refused: {reasons}").format(reasons=text[len(REFUSED):])
         if left:
             text = (text + " " if text else "") + _tr("Left as they are: {names}").format(names=", ".join(left))
         tab.set_status(text, bool(text))

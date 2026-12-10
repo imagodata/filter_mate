@@ -12028,6 +12028,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>बिना बदलाव छोड़ी गईं: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>फ़िल्टर अस्वीकार कर दिया गया: {reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>{names} पर इसमें समय लग सकता है। फ़िल्टर करें?</translation>

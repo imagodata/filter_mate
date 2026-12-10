@@ -12028,6 +12028,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>保持原样：{names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>过滤器被拒绝：{reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>筛选 {names} 可能需要一些时间。是否继续？</translation>

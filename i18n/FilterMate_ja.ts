@@ -12028,6 +12028,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>変更せずに維持：{names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>フィルターが拒否されました: {reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>{names} の処理には時間がかかる場合があります。フィルターしますか？</translation>

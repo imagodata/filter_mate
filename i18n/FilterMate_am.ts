@@ -12028,6 +12028,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>እንዳሉ የቀሩ፦ {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>ማጣሪያው ተቀባይነት አላገኘም፦ {reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>በ{names} ላይ ይህ ጊዜ ሊወስድ ይችላል። ይጣራ?</translation>

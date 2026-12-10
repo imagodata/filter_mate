@@ -203,6 +203,18 @@ def test_a_failed_pass_writes_nothing_and_says_why(passes):
     assert ctrl._feedback is None and tab.values.isEnabled()
 
 
+def test_a_filter_a_provider_refused_is_said_in_the_words_of_the_panel(passes, monkeypatch):
+    ctrl = passes.ctrl
+    controller = sys.modules[type(ctrl).__module__]
+    monkeypatch.setattr(controller, "_tr", lambda text: {
+        "The filter was refused: {reasons}": "Le filtre a été refusé : {reasons}"}.get(text, text))
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[0].finish(error="The filter was refused: bat: the data provider refused the filter")
+    tab = ctrl.tab("m1")
+    assert tab._status.text() == "Le filtre a été refusé : bat: the data provider refused the filter"
+    assert tab._status.property("error")
+
+
 def test_a_layer_built_on_although_changed_is_not_a_warning_but_a_layer_gone_is(passes):
     ctrl = passes.ctrl
     ctrl.run("m1", "filter", confirmed=True)

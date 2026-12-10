@@ -12028,6 +12028,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Оставени без промяна: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="761"/>
+        <source>The filter was refused: {reasons}</source>
+        <translation>Филтърът беше отхвърлен: {reasons}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>This may take a while on {names}. Filter?</source>
         <translation>Това може да отнеме време за {names}. Филтриране?</translation>

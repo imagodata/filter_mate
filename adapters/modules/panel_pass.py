@@ -32,6 +32,8 @@ GONE = "Its layer is no longer in the project."
 CHANGED = "Changed since, left as is."
 CANCELED = "Canceled."
 LAYERS_CHANGED = "The project layers changed during filtering."
+# A provider kept the filter a layer had: the reasons follow, translated where they are shown (ModulesController).
+REFUSED = "The filter was refused: "
 # Why a choice cannot filter, in the words the panel and FILTERING already say it with.
 REFUSALS = {REFUSED_WEB_SERVICE: WEB_SERVICE_SOURCE,
             REFUSED_KEEPS_NOTHING: "The selection of '{0}' keeps no feature: nothing was filtered."}
@@ -274,7 +276,7 @@ class PanelPass:
                 raise ValueError(f"The filter was refused by {source.name()}.")
             refused = (outcome or {}).get("refused") or []
             if refused:  # a provider kept the filter a layer had (a target made editable meanwhile): not by halves
-                raise ValueError("The filter was refused: " + "; ".join(str(item) for item in refused[:3]))
+                raise ValueError(REFUSED + "; ".join(str(item) for item in refused[:3]))
             targets = [target["layer_id"] for target in row["targets"]]
             for key in targets:
                 self._layer(key)
