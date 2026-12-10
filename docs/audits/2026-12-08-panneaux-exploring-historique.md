@@ -251,7 +251,7 @@ sans aucun type.
 | W5 | P2 | lu | Supprimer un panneau ignore les couches sautées par son Unfilter (`ModulesController.delete`, `adapters/agent/modules_tools.py:41-43`) : la condition reste sur la couche, sans panneau, après un dialogue qui annonçait « Its filter is removed from the layers ». | Refuser, ou retirer par conditions et le dire |
 | W6 | P2 | lu | Une version plus ancienne efface les clés qu'elle ne connaît pas : `model._row` reconstruit la ligne depuis les seules clés connues, et tout Filtrer réécrit le projet. #806 a ajouté `show_title` et `filter_source` sans monter `VERSION` : un projet touché par une 5.1.4 perd `filter_source=False`, et la source est de nouveau filtrée au retour. | Garder les clés inconnues des types connus, ou monter `VERSION` |
 | W7 | P2 | lu | Deux listes spatiales vers une même cible : la seconde remplace la première (même cause que L1). Le test « lower cross row narrows » ne départage pas, sa petite zone étant incluse dans la grande. | PR 3 |
-| W8 | P2 | lu | Une couche de service web (WFS, OGC API) n'est pas refusée comme source d'un widget de panneau, contrairement au tableau de bord : `minimumValue` et `uniqueValues` lisent alors la couche distante sur le fil de l'interface (`rows.py:28-47`). | Même refus que le tableau de bord (décision du 07/12) |
+| W8 | P2, corrigé le 10/12 | prouvé au banc | Une source de service web pouvait être lue sur le fil de l'interface pendant la création d'un widget de panneau. | Même refus que le tableau de bord, avant toute lecture de champs ou de valeurs. L'erreur conserve l'indication `local_copy` ; les services restent acceptés comme cibles spatiales. |
 | W9 | P2 | lu | Une liste spatiale cassée (source ou toutes ses cibles absentes) bloque tout le panneau : sa case est désactivée, donc on ne peut pas la décocher, et `ModulesController.run` sort sans rien dire. | Laisser décocher ; dire quelle ligne bloque |
 | W10 | P2 | lu | Champ supprimé, renommé ou retypé : rien n'est vérifié avant d'écrire. PostGIS et OGR refusent et tout le panneau échoue avec « The filter was refused by <couche> », sans nommer le widget ; une couche mémoire accepte et se vide sans message. | Vérifier les champs dans `_prepared` |
 | W11 | P2 | lu | Les valeurs proposées et les bornes d'une plage ne se rafraîchissent jamais : `save_widget` recopie les anciennes quand couche et champ n'ont pas changé. Une nouvelle catégorie n'est atteignable qu'en recréant le widget. | Une commande « relire les valeurs » ; relecture à l'édition |
@@ -263,6 +263,15 @@ sans aucun type.
 | W17 | P3 | lu | L'histogramme d'une plage est calculé sur les bornes en attente, non appliquées : des barres sont hachurées « inconnues » alors que la couche n'est pas filtrée par elles (`widgets_driver.py:301-308`). | Calculer sur le filtre appliqué |
 | W18 | P3 | lu | 200 éléments au plus dans une liste spatiale : le 201ᵉ se décoche sans message (`CrossRow._changed`) ; « Select All » sur une grande couche décoche le reste. | Le dire |
 | W19 | P3 | lu | Des avertissements « couche absente » pour des listes cochées mais sans élément choisi ; `_prepared` connaît les types par une liste en dur `("cross", "range", "values")` (`runner.py:45`). | Passer par le registre |
+
+**W8, vérification du 10 décembre.** `check_widget_web_sources.py` passe **27/27** sous QGIS **3.44.16 LTR**
+et **4.5.0/Qt6** avec un vrai fournisseur WFS et un serveur local instrumenté, sans réseau externe.
+Pour les six entrées de création (dont `spatial` et l’ancien `cross`), l'outil de l'agent reçoit le refus sans requête `GetFeature`, sans sauvegarde
+et sans rendre le projet modifié. Les créations locales et le WFS comme cible restent possibles.
+**637 tests ciblés** passent après intégration du lot spatial, dont **47 cas de fabrique** : WFS, OAPIF, ArcGIS Feature Service et leurs URI OGR
+sont refusés avant même `fields()` ; mémoire, GeoPackage et PostGIS restent acceptés. Les **25 cas de refus**
+échouaient avant la correction. Les services OAPIF et ArcGIS sont couverts par le classificateur réel en test
+unitaire, pas par un serveur réel dans ce banc.
 
 **W13, vérification du 10 décembre.** `check_widget_summary_cache.py` passe **14/14** sous QGIS **3.44.16 LTR**
 et **4.5.0/Qt6** : deux hôtes partagent une lecture, vingt rafraîchissements ne relisent pas les données inchangées ;
@@ -276,8 +285,9 @@ mis en cache et `dataChanged` ne fait pas perdre les lectures ouvertes des plage
 endroits : `Kind.schema` n'est jamais lu et ne correspond pas au schéma de l'outil, écrit à la main ;
 listes en dur dans l'éditeur (`module_editor.py`), les boutons de départ (`STARTERS`), `runner._prepared`,
 `ModulesController.action_states`, `widgets_driver.refresh_stats`, la lecture des options dans
-`rows.create_row`, la reprise d'état de `save_widget`, les clés exclues de `settings()`. `rows.create_row`
-n'a aucun test unitaire. C'est le préalable à tout nouveau widget (§ 8).
+`rows.create_row`, la reprise d'état de `save_widget`, les clés exclues de `settings()`. Les tests de
+`rows.create_row` ajoutés pour W8 couvrent la politique des sources ; le registre reste à unifier avant
+un nouveau widget (§ 8).
 
 ### 5.2 EXPLORING : le choix et les boutons d'action
 
@@ -607,8 +617,8 @@ spatiales.
   et du mode édition restent à rejouer à l'écran, en particulier E3, E6, E8, H8, H9 et M2.
 - Le comportement réel de deux listes vers une même cible (W7) et l'effet de l'ordre de deux listes en
   cascade (A1) sont déduits du code.
-- Les services web comme source (W8), les mesures de performance (W13, E9, E15), Qt6, le rendu en groupes
-  et le panneau détaché.
+- Les mesures de performance d'EXPLORING (E9, E15), le rendu en groupes et le panneau détaché.
+  Les bancs W8 et W13 couvrent désormais leur périmètre sous Qt6, sans valider toute l'interface.
 - La réouverture d'un projet par une version plus ancienne (W6), au-delà de la lecture de `model._row`.
 - Le comportement d'un petit modèle (Haiku, qwen) sur les schémas de panneau : aucune évaluation n'est
   jouable aujourd'hui (§ 5.5).
