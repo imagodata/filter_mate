@@ -575,11 +575,10 @@ class WidgetEditor(_Editor):
             self.show_error(refusal)
             self._refusal_shown = bool(refusal)
         if kind == "spatial":
+            # No predicate checked is Intersect (spec §2): the summary says it, the row stores it.
             valid = valid and not refusal and any(
                 self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked
                 for n in range(self.targets.topLevelItemCount()))
-            valid = valid and any(self.predicates.item(n).checkState() == Qt.CheckState.Checked
-                                  for n in range(self.predicates.count()))
         elif kind != "stat" or self.aggregate.currentData() != "count":
             valid = valid and bool(self.field.currentData())
         self._valid = bool(valid)

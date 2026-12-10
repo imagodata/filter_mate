@@ -12061,6 +12061,66 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <translation>Keiner seiner Ziellayer ist mehr im Projekt.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>ersetzen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>andere Layer: {others}, Quelle: {source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>Auf {names} durch einen späteren Filter dieses Bedienfelds ersetzt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>Durch einen späteren Filter dieses Bedienfelds ersetzt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>Nicht als Auswahl gelesen: Der Filter wird übersprungen. Schreiben Sie einen Vergleich, etwa starts_with(&quot;name&quot;, 'A') = true.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>Abgebrochen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>Die Projektlayer haben sich während der Filterung geändert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>Speichern oder verwerfen Sie vor dem Filtern die Bearbeitungen dieser Layer: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>FilterMate hat den Layer {} noch nicht gelesen: Filtern Sie gleich noch einmal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>Der Layer {} hat den Filter abgelehnt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>FilterMate ist beschäftigt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>Speichern oder verwerfen Sie die Layerbearbeitungen, bevor Sie diesen Filter entfernen.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>Zahlenbereich</translation>

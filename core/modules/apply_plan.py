@@ -1,5 +1,5 @@
 """Compile an enabled tab to the steps of its pass (field conditions and spatial filters), without QGIS."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from typing import Optional, Sequence, Tuple, Union
 
@@ -14,6 +14,7 @@ class FieldStep:
 
     layer_id: str
     condition: str
+    row_id: str = field(default="", compare=False)  # the widget that writes it: what the pass says of it
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,7 @@ def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = 
             quote = quote_value_for_layer(row["layer_id"]) if quote_value_for_layer is not None else quote_value
             condition = kind.condition(row, quote_field, quote)
             if condition:
-                found.append(FieldStep(row["layer_id"], condition))
+                found.append(FieldStep(row["layer_id"], condition, row.get("id", "")))
     return tuple(found)
 
 

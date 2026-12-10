@@ -208,9 +208,16 @@ def test_a_filter_of_filtering_keeps_its_rows(env):
     assert _all(env) == [("cables", "F0"), ("cables", "F1")]
 
 
-@pytest.mark.parametrize("raises", [False, True])
-def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, monkeypatch, raises):
-    """run() itself, with the orchestration replaced: the rows a panel's task wrote are gone on both paths."""
+def _failing_discard(*_args, **_kwargs):
+    raise sqlite3.OperationalError("disk I/O error")
+
+
+@pytest.mark.parametrize("raises, discard_fails", [(False, False), (True, False), (False, True)])
+def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, monkeypatch, raises, discard_fails):
+    """run() itself, with the orchestration replaced: the rows a panel's task wrote are gone on both paths.
+
+    A deletion that raises leaves its rows, and the worker's connections are released all the same (M5).
+    """
     tree = ast.parse((PLUGIN_ROOT / "core" / "tasks" / "filter_task.py").read_text(encoding="utf-8"))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterEngineTask")
     wanted = ("run", "_discard_skipped_history", "_discard_canceled_history")
@@ -242,7 +249,8 @@ def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, mo
                  "logger": MagicMock(), "POSTGRESQL_AVAILABLE": False, "PSYCOPG2_AVAILABLE": False,
                  "name_of": lambda layer: "layer", "take_history_snapshot": lambda *_args: None,
                  "recording_history_inserts": repo.recording_history_inserts,
-                 "discard_history_rows": snapshot.discard_history_rows, "id_of": id_of}
+                 "discard_history_rows": _failing_discard if discard_fails else snapshot.discard_history_rows,
+                 "id_of": id_of}
     exec(compile(ast.fix_missing_locations(ast.Module(body=[holder], type_ignores=[])), "filter_task.py", "exec"),
          namespace)
     task = namespace["_Run"]()
@@ -257,5 +265,5 @@ def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, mo
 
     outcome = task.run()
     assert outcome is (not raises), getattr(task, "exception", None)
-    assert _all(env) == [("cables", "F0")]
+    assert _all(env) == ([("cables", "F0"), ("cables", "F1")] if discard_fails else [("cables", "F0")])
     task._release_worker_resources.assert_called_once()

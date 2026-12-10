@@ -82,9 +82,10 @@ class Project:
         return self.layers.get(layer_id)
 
 
-def _and(layer, condition):
+def _and(layer, condition, operator="AND"):
+    """``condition`` combined with the filter of ``layer`` by ``operator``; None replaces it."""
     old = layer.subsetString()
-    layer.setSubsetString(f"({old}) AND ({condition})" if old else condition)
+    layer.setSubsetString(f"({old}) {operator} ({condition})" if old and operator else condition)
 
 
 class Engine:
@@ -94,6 +95,9 @@ class Engine:
         self.project, self.sync = project, sync
         self.launched, self.pending, self.statuses, self.accept = [], [], [], True
         self.replace = False  # the combination « — »: each target takes the filter of the step alone
+        # The operators as FILTERING's engine reads them (filter_config_builder): none at all replaces on both
+        # sides; else each side combines by its own, AND when it has none.
+        self.by_settings = False
         self.refused = {}  # the index of a task -> the layers whose provider refused its filter (left as they were)
 
     def __call__(self, parameters, on_finished):
@@ -110,12 +114,20 @@ class Engine:
         status = self.statuses.pop(0) if self.statuses else "completed"
         source = self.project.mapLayer(parameters["infos"]["layer_id"])
         refused = self.refused.get(len(self.launched) - len(self.pending) - 1, ())
+        filtering = parameters.get("filtering") or {}
+        if not self.by_settings:
+            source_operator, other_operator = "AND", None if self.replace else "AND"
+        elif filtering.get("has_combine_operator"):
+            source_operator = filtering.get("source_layer_combine_operator") or "AND"
+            other_operator = filtering.get("other_layers_combine_operator") or "AND"
+        else:
+            source_operator = other_operator = None
         if status == "completed":
-            _and(source, parameters["task"]["expression"])
+            _and(source, parameters["task"]["expression"], source_operator)
             for info in parameters["task"]["layers"]:
                 target, condition = self.project.mapLayer(info["layer_id"]), f"\"near\" = '{source.id()}'"
                 if target.id() not in refused:
-                    target.setSubsetString(condition) if self.replace else _and(target, condition)
+                    _and(target, condition, other_operator)
         on_finished({"status": status, "source_layer_id": source.id(), "feature_count": None,
                      "refused": [f"{name}: the data provider refused the filter" for name in refused],
                      "task_parameters": parameters})
@@ -286,6 +298,111 @@ def test_a_target_records_the_conditions_it_still_holds_after_a_spatial_step(env
     assert (buildings.subset == "\"near\" = 'Z'") is replace
 
 
+def _operators(source="", others=""):
+    return dict(geometric_predicates=["Intersect"], source_layer_combine_operator=source,
+                other_layers_combine_operator=others)
+
+
+@pytest.mark.parametrize("source, others, expected", [
+    ("", "AND", ('"code" IN (3)', '("h" > 1) AND ("near" = \'Z\')')),
+    ("AND", "", (f'({USER}) AND ("code" IN (3))', '"near" = \'Z\'')),
+    ("", "", ('"code" IN (3)', '"near" = \'Z\'')),
+    ("AND", "OR", (f'({USER}) AND ("code" IN (3))', '("h" > 1) OR ("near" = \'Z\')')),
+])
+def test_the_combination_of_each_side_is_the_one_set_even_when_the_other_is_replace(env, source, others, expected):
+    """« — » replaces the filter of a layer, an operator combines with it, each side by its own (I1).
+
+    FILTERING's engine reads a « — » side as AND as soon as the other side has an operator: the pass clears the
+    layers of the « — » side first, so that the step leaves its new filter alone there.
+    """
+    zones, buildings = Layer("Z", subset=USER), Layer("B", subset='"h" > 1')
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.by_settings = True
+    tab = _panel(env, _spatial(env, "Z", "B", settings=_operators(source, others)))
+
+    done = _run(env, tab, project, engine)
+
+    assert not done.reports[0].error, done.reports[0].error
+    assert (zones.subset, buildings.subset) == expected
+    assert env.read[0]["subset"] == USER  # the choice is read on the source as it was before the step
+    assert done.reports[0].stages == {tab["rows"][0]["id"]: USER}
+    env.runner.undo(tab["id"], project)
+    assert (zones.subset, buildings.subset) == (USER, '"h" > 1')
+
+
+def test_a_source_kept_with_replace_on_its_side_gets_its_filter_back(env):
+    zones, buildings = Layer("Z", subset=USER), Layer("B", subset='"h" > 1')
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.by_settings = True
+    tab = _panel(env, _spatial(env, "Z", "B", settings=_operators("", "AND"), filter_source=False))
+
+    done = _run(env, tab, project, engine)
+
+    assert not done.reports[0].error
+    assert (zones.subset, buildings.subset) == (USER, '("h" > 1) AND ("near" = \'Z\')')
+
+
+def test_a_source_kept_is_not_cleared_by_the_replace_of_its_side(env):
+    """B2: the source kept (filter_source off), « — » on its side, AND on the targets: the engine reads the choice
+    through the filter the source has, which stays, and the panel records nothing on it."""
+    zones, buildings = Layer("Z", subset=USER), Layer("B", subset='"h" > 1')
+    project = Project(zones, buildings)
+    engine = Engine(project, sync=False)
+    engine.by_settings = True
+    tab = _panel(env, _spatial(env, "Z", "B", settings=_operators("", "AND"), filter_source=False))
+
+    done = _run(env, tab, project, engine)
+    at_launch = zones.subset
+    engine.drain()
+
+    assert at_launch == USER
+    assert not done.reports[0].error and zones.subset == USER
+    assert "Z" not in done.reports[0].applied
+
+
+def test_two_spatial_filters_on_one_target_with_replace_keep_the_last_and_the_first_says_so(env):
+    """Both « — »: the second replaces the filter the first left on B; the first is told (I3, the old runner check)."""
+    zones, other, buildings = Layer("Z"), Layer("Y"), Layer("B", subset=USER)
+    project = Project(zones, other, buildings)
+    engine = Engine(project)
+    engine.by_settings = True
+    tab = _panel(env, _spatial(env, "Z", "B"), _spatial(env, "Y", "B"))
+
+    done = _run(env, tab, project, engine)
+
+    first, second = (row["id"] for row in tab["rows"])
+    assert not done.reports[0].error and buildings.subset == "\"near\" = 'Y'"
+    assert done.reports[0].replaced == {first: ["B"]}
+    both = _operators("AND", "AND")  # AND on B: both stay, nothing replaced
+    tab = dict(_panel(env, _spatial(env, "Z", "B", settings=both), _spatial(env, "Y", "B", settings=both)),
+               applied=done.reports[0].applied)
+    done = _run(env, tab, project, engine)
+    assert buildings.subset == f"(({USER}) AND (\"near\" = 'Z')) AND (\"near\" = 'Y')"
+    assert done.reports[0].replaced == {}
+
+
+def test_a_field_widget_whose_condition_a_later_replace_took_off_says_so(env):
+    """[Range on B, Spatial Z→B] with « — »: B holds the spatial filter alone, the range row is told (I3)."""
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.by_settings = True
+    tab = _panel(env, _range(env, 1, 5, layer="B"), _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"))
+
+    done = _run(env, tab, project, engine)
+
+    field, values, spatial = (row["id"] for row in tab["rows"])
+    assert buildings.subset == "\"near\" = 'Z'" and zones.subset == '"code" IN (3)'
+    assert done.reports[0].replaced == {field: ["B"], values: ["Z"]}  # the values on Z went with the source too
+    assert done.reports[0].applied["B"]["conditions"] == []
+    tab = _panel(env, _range(env, 1, 5, layer="B"), _spatial(env, "Z", "B",
+                                                              settings=_operators("AND", "AND")))
+    zones.subset = buildings.subset = ""
+    assert _run(env, tab, project, engine).reports[0].replaced == {}
+
+
 def test_relaunching_starts_from_the_state_before_the_panel(env):
     zones, buildings = Layer("Z", subset='"dep" = 38'), Layer("B", subset='"h" > 1')
     project = Project(zones, buildings)
@@ -420,6 +537,22 @@ def test_stages_hold_the_source_before_each_step(env):
     assert report.stages == {first: '("a" = 1) AND ("t" IN (\'a\'))', second: '("h" > 1) AND ("near" = \'Z\')'}
 
 
+def test_undo_and_redo_hand_back_the_stages_of_the_pass_they_go_to(env):
+    """A Redo puts the result of a pass back: its rows propose again what its sources held before its steps (I2)."""
+    zones, buildings = Layer("Z", subset=USER), Layer("B")
+    project = Project(zones, buildings)
+    tab, first = _again(env, _panel(env), project, _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"))
+    tab, second = _again(env, tab, project, _spatial(env, "Z", "B"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    assert first.stages == {tab["id"] + ".w2": f'({USER}) AND ("t" IN (\'a\'))'}
+    assert second.stages == {tab["id"] + ".w1": USER}
+
+    assert env.runner.undo(tab["id"], project).stages == first.stages  # back to the result of the first pass
+    assert env.runner.undo(tab["id"], project).stages is None  # before the panel: nothing to say
+    assert env.runner.redo(tab["id"], project).stages == first.stages
+    assert env.runner.redo(tab["id"], project).stages == second.stages
+
+
 # --- the rulings: the choice's key, nothing leaks from FILTERING ------------------------------------------------
 
 def test_the_choice_reads_the_key_of_the_row(env):
@@ -509,6 +642,58 @@ def test_a_launch_refused_puts_every_layer_back(env):
 
     assert done.reports[0].error == "FilterMate is busy."
     assert buildings.subset == USER and not env.runner._ACTIVE
+
+
+@pytest.mark.parametrize("why, error", [
+    ("edits", "Canceled."),  # the dialog of the layers in edit mode canceled: the user's own choice
+    ("closing", "Canceled."),
+    ("gone", "The project layers changed during filtering."),
+    ("keeps_nothing", "The selection of 'Z' keeps no feature: nothing was filtered."),
+    ("busy", "FilterMate is busy."),
+    (False, "FilterMate is busy."),
+])
+def test_a_launch_refused_says_why(env, why, error):
+    """M4: every launch refused was « FilterMate is busy. »."""
+    zones, buildings = Layer("Z"), Layer("B", subset=USER)
+    project = Project(zones, buildings)
+
+    done = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine=lambda *_args: why)
+
+    assert done.reports[0].error == error and buildings.subset == USER
+    assert done.reports[0].reason[0] == error.replace("'Z'", "'{0}'")
+
+
+def test_the_errors_of_a_pass_carry_their_message_and_values(env):
+    """I5: the panel says them in its words, with the names they hold."""
+    zones, buildings = Layer("Z"), Layer("B")
+    buildings.editable = True
+    project = Project(zones, buildings)
+    edited = _run(env, _panel(env, _spatial(env, "Z", "B")), project).reports[0]
+    assert edited.reason == (env.panel_pass.EDITING, "B")
+    buildings.editable = False
+    engine = Engine(project)
+    engine.statuses = ["failed"]
+    refused = _run(env, _panel(env, _spatial(env, "Z", "B")), project, engine).reports[0]
+    assert refused.error == "The filter was refused by Z." and refused.reason == (env.runner.REFUSED_BY, "Z")
+    zones.keeps = []
+    empty = _run(env, _panel(env, _spatial(env, "Z", "B")), project).reports[0]
+    assert empty.reason == (env.panel_pass.KEEPS_NOTHING, "Z")
+
+
+def test_a_source_filtermate_has_not_read_yet_is_said_plainly(env):
+    """Right after a project opens: « Layer x is not in PROJECT_LAYERS » was shown as it is (I5)."""
+    zones, buildings = Layer("Z", name="Zones"), Layer("B")
+    project = Project(zones, buildings)
+    reports = []
+
+    def environment():
+        return dict(_environment(env, project)(), project_layers={"B": {}})
+    run = env.panel_pass.PanelPass(_panel(env, _spatial(env, "Z", "B")), project=project, launch=Engine(project),
+                                   environment=environment, on_done=reports.append)
+    run.start()
+
+    assert reports[0].error == "FilterMate has not read the layer Zones yet: filter again in a moment."
+    assert reports[0].reason == (env.panel_pass.NOT_READY, "Zones") and zones.subset == ""
 
 
 def test_cancel_puts_every_layer_back_once_the_task_is_over(env):
@@ -646,6 +831,26 @@ def test_a_target_changed_since_loses_the_old_list_of_the_panel(env):
     assert target.subset == f'(({USER}) AND ("x" = 1)) AND ("near" = \'Z\')'
     env.runner.unfilter(tab, project)
     assert target.subset == f'({USER}) AND ("x" = 1)'  # no old fid list of the panel put back
+
+
+def test_the_panel_keeps_what_the_engine_left_by_fingerprints_and_takes_it_out_when_changed(env):
+    """The subset a spatial step left is not stored (a list of thousands of ids, written at every save, read twice
+    a second): the fingerprints of its conditions are, and a relaunch on a target changed since still finds it."""
+    zones, target = Layer("Z"), Layer("T", subset=USER)
+    project = Project(zones, target)
+    rows = (_spatial(env, "Z", "T"),)
+    tab, _report = _again(env, _panel(env), project, *rows)
+    held = target.subset
+    assert held == f'({USER}) AND ("near" = \'Z\')'
+    entry = tab["applied"]["T"]
+    assert entry["left"] == [env.fingerprint(USER), env.fingerprint('"near" = \'Z\'')]
+    assert '"near"' not in env.model.dumps([tab])
+    target.setSubsetString(held + ' AND ("x" = 1)')  # FILTERING added its own since
+
+    tab, report = _again(env, tab, project, *rows)
+
+    assert not report.skipped and tab["applied"]["T"]["base"] == f'({USER}) AND ("x" = 1)'
+    assert target.subset == f'(({USER}) AND ("x" = 1)) AND ("near" = \'Z\')'
 
 
 def test_a_target_changed_beyond_recognition_is_left_and_said(env):

@@ -267,6 +267,31 @@ def test_what_a_locked_file_kept_is_deleted_at_the_next_finished(hs, db):
     assert hs.retry_pending_discards() == 0       # nothing left to retry
 
 
+def test_a_row_a_worker_keeps_while_finished_retries_is_not_lost(hs, db, monkeypatch):
+    """The task of a panel keeps its rows from its worker thread while finished() takes the list (M5).
+
+    The worker adds its entry between the copy and the clearing of the list: it was cleared with the others.
+    """
+    import threading
+    worker = []
+
+    class Racing(list):
+        def __getitem__(self, index):
+            copied = super().__getitem__(index)
+            if isinstance(index, slice) and not worker:  # the copy of retry_pending_discards
+                thread = threading.Thread(target=hs.discard_history_rows, args=(db, "p", ["late"]))
+                worker.append(thread)
+                thread.start()
+                thread.join(0.3)  # added at once without the lock; held back with it, until the list is taken
+            return copied
+
+    monkeypatch.setattr(hs, "_delete_rows", lambda *_args: None)  # locked: every row stays pending
+    monkeypatch.setattr(hs, "_PENDING_DISCARDS", Racing([(db, "p", ["early"], None)]))
+    hs.retry_pending_discards()
+    worker[0].join(5)
+    assert sorted(entry[2][0] for entry in hs._PENDING_DISCARDS) == ["early", "late"]
+
+
 def test_a_pending_row_is_not_written_back_by_a_refused_task_meanwhile(hs, db):
     snapshot = hs.take_history_snapshot(db, "p", ["cables"])
     locker = _locked(db)

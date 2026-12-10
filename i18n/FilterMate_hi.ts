@@ -12061,6 +12061,66 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>इसकी कोई भी लक्षित परत अब प्रोजेक्ट में नहीं है।</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>बदलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>अन्य परतें: {others}, स्रोत: {source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>{names} पर इस पैनल के बाद वाले फ़िल्टर ने इसे बदल दिया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>इस पैनल के बाद वाले फ़िल्टर ने इसे बदल दिया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>चयन के रूप में नहीं पढ़ा गया: फ़िल्टर छोड़ दिया गया है। एक तुलना लिखें, जैसे starts_with(&quot;name&quot;, 'A') = true।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>रद्द किया गया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>फ़िल्टरिंग के दौरान प्रोजेक्ट की परतें बदल गईं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>फ़िल्टर करने से पहले इन परतों के संपादन सहेजें या त्यागें: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>FilterMate ने परत {} को अभी तक नहीं पढ़ा है: थोड़ी देर में फिर से फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>परत {} ने फ़िल्टर अस्वीकार कर दिया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>FilterMate व्यस्त है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>इस फ़िल्टर को हटाने से पहले परत के संपादन सहेजें या त्यागें।</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>संख्यात्मक सीमा</translation>

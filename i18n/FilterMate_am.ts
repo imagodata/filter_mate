@@ -12061,6 +12061,66 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>ከዒላማ ንብርብሮቹ አንዳቸውም ከአሁን በኋላ በፕሮጀክቱ ውስጥ የሉም።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="81"/>
+        <source>replace</source>
+        <translation>ተካ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>other layers: {others}, source: {source}</source>
+        <translation>ሌሎች ንብርብሮች፦ {others}፣ ምንጭ፦ {source}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="916"/>
+        <source>Replaced on {names} by a later filter of this panel.</source>
+        <translation>በዚህ ፓነል በኋላ ባለ ማጣሪያ በ{names} ላይ ተተክቷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="919"/>
+        <source>Replaced by a later filter of this panel.</source>
+        <translation>በዚህ ፓነል በኋላ ባለ ማጣሪያ ተተክቷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="506"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
+        <translation>እንደ ምርጫ አልተነበበም፦ ማጣሪያው ተዘሏል። እንደ starts_with(&quot;name&quot;, 'A') = true ያለ ንጽጽር ይጻፉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="823"/>
+        <source>Canceled.</source>
+        <translation>ተሰርዟል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="824"/>
+        <source>The project layers changed during filtering.</source>
+        <translation>በማጣራት ጊዜ የፕሮጀክቱ ንብርብሮች ተለውጠዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="825"/>
+        <source>Save or discard the edits of these layers before filtering: {}</source>
+        <translation>ከማጣራትዎ በፊት የእነዚህን ንብርብሮች ማስተካከያዎች ያስቀምጡ ወይም ይሰርዙ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="826"/>
+        <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
+        <translation>FilterMate ንብርብሩን {} ገና አላነበበም፦ ትንሽ ቆይተው እንደገና ያጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="829"/>
+        <source>The filter was refused by {}.</source>
+        <translation>ንብርብሩ {} ማጣሪያውን አልተቀበለውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="830"/>
+        <source>FilterMate is busy.</source>
+        <translation>FilterMate ስራ ላይ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="831"/>
+        <source>Save or discard layer edits before removing this filter.</source>
+        <translation>ይህን ማጣሪያ ከማስወገድዎ በፊት የንብርብር ማስተካከያዎችን ያስቀምጡ ወይም ይሰርዙ።</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Numeric range</source>
         <translation>የቁጥር ክልል</translation>

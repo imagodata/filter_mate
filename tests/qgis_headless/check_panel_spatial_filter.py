@@ -704,15 +704,24 @@ def store_steps(label, pop, mro, bat):
         info(f'{label}: what the panel says when a target was made editable meanwhile: {status(panel_id)!r}; '
              f'asked: {[text[:80] for text in STATE["modals"]]}')
         layer(bat).rollBack()
-        # The target of the last step made editable while the task of that step runs.
-        run(panel_id, 'filter')
+        # The target of the last step made editable while the task of that step runs: right after its launch, as
+        # polling every 250 ms often saw the task of a small store over already (2026-12-10, on the base too).
+        launch, launched = app().run_native_filter, []
 
-        def last_step_running():
-            under_way = controller()._pass
-            return under_way is None or (under_way._index >= 2 and under_way._waiting is not None)
-        yield last_step_running
-        layer(bat).startEditing()
-        yield settled(1.5, over)
+        def editing_after_the_last_launch(*args, **kwargs):
+            started = launch(*args, **kwargs)
+            launched.append(started)
+            if len(launched) == 2 and started is True:
+                layer(bat).startEditing()
+            return started
+        app().run_native_filter = editing_after_the_last_launch
+        try:
+            run(panel_id, 'filter')
+            yield settled(1.5, over)
+        finally:
+            del app().run_native_filter
+        check(f'{label}: the target of the last step is made editable while its task runs',
+              launched == [True, True] and layer(bat).isEditable(), launched)
         info(f'{label}: the target of the running step made editable meanwhile: status {status(panel_id)!r}, '
              f'subsets {subsets(*everything)}, steps of Undo {undo_steps(panel_id) - steps}, '
              f'applied {sorted(stored(panel_id)["applied"])}')

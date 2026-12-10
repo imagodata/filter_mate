@@ -210,6 +210,22 @@ def test_applied_filters_survive_edits_and_round_trip_without_aliasing():
     assert model.parse(model.dumps(modules)) == (modules, 1)
 
 
+def test_what_a_spatial_pass_left_is_kept_by_the_fingerprints_of_its_conditions():
+    """``left`` held the whole subset the engine left (thousands of ids): its conditions by fingerprint now (I4)."""
+    ids = '"fid" IN (' + ", ".join(str(n) for n in range(5000)) + ")"
+    left = f'("a" = 1) AND ({ids})'
+    prints = [model.fingerprint('"a" = 1'), model.fingerprint(ids)]
+    stamp = {"print": "abc", "conditions": [], "spatial": True, "base": '"a" = 1'}
+    older = [dict(tab(), applied={"L": dict(stamp, left=left)})]  # kept before 10/12/2026: read, then written short
+    read = model.parse(model.dumps(older))[0]
+    assert read[0]["applied"]["L"]["left"] == prints and ids not in model.dumps(read)
+    newer = [dict(tab(), applied={"L": dict(stamp, left=prints)})]
+    assert model.parse(model.dumps(newer))[0] == newer
+    for damaged in ([], ["not a print"], [1], "", 7):
+        assert "left" not in model.parse(model.dumps([dict(tab(), applied={"L": dict(stamp, left=damaged)})]))[0][
+            0]["applied"]["L"]
+
+
 def test_missing_targets_and_invalid_positions_report_module_errors():
     for call in (lambda: model.changed_module([tab()], "m2", title="A"),
                  lambda: model.without_module([tab()], "m2"),
@@ -263,8 +279,11 @@ def test_model_keeps_the_base_of_applied():
 
 
 def test_model_keeps_what_a_spatial_pass_left():
-    applied = {"T": {"print": "abc", "conditions": [], "spatial": True, "base": "", "left": '"fid" IN (1, 2)'}}
+    applied = {"T": {"print": "abc", "conditions": [], "spatial": True, "base": "",
+                     "left": [model.fingerprint('"fid" IN (1, 2)')]}}
     modules = [dict(tab(), applied=applied)]
     assert model.parse(model.dumps(modules)) == (modules, 1)
+    text = dict(applied, T=dict(applied["T"], left='"fid" IN (1, 2)'))  # the text, as kept before 10/12/2026
+    assert model.parse(model.dumps([dict(tab(), applied=text)])) == (modules, 1)
     odd = dict(applied, T=dict(applied["T"], left=["x"]))
     assert "left" not in model.parse(model.dumps([dict(tab(), applied=odd)]))[0][0]["applied"]["T"]
