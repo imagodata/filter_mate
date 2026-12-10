@@ -798,42 +798,86 @@ class WidgetsDriver(QObject):
         return before
 
     def _edit_dashboard_widget(self, host, row):
+        from ..dialogs.dashboard_widget_creator import DashboardWidgetCreator
         from ..dialogs.module_editor import WidgetEditor
 
+        if row is None and isinstance(self._dashboard_editor, DashboardWidgetCreator):
+            self._dashboard_editor.raise_()
+            self._dashboard_editor.activateWindow()
+            return
         self._close_dashboard_editor()
-        active = self._active_layer()
-        editor = WidgetEditor(row, host.strip, project=self._project, dashboard=True, fixed_source=row is not None,
-                              default_layer=active.id() if active is not None else "")
+        if row is None:
+            active = self._active_layer()
+            editor = DashboardWidgetCreator(host.strip, self._project, active.id() if active is not None else "", host.widgets)
+        else:
+            editor = WidgetEditor(row, host.strip, project=self._project, dashboard=True, fixed_source=True)
         self._dashboard_editor = editor
 
         def closed():
             if self._dashboard_editor is editor:
                 self._dashboard_editor = None
 
+        def description():
+            result = editor.description()
+            result.pop("show_title", None)
+            return result
+
         def save():
             before = host.widgets()
-            description = editor.description()
-            description.pop("show_title", None)
             try:
                 if row is None:
-                    after = before + [agent_widgets.prepare_widget(before, **description)]
+                    after = before + [agent_widgets.prepare_widget(before, **description())]
                 else:
                     current = next((item for item in before if item["id"] == row["id"]), None)
                     if current != row:
                         raise WidgetError(QCoreApplication.translate("AgentWidgets", "This widget changed. Open its settings again."))
-                    after = replaced(before, agent_widgets.edit_widget(before, current, description))
+                    after = replaced(before, agent_widgets.edit_widget(before, current, description()))
                 problem = self._commit_dashboard(host, before, after, row["layer_id"] if row is not None else "")
                 if problem:
                     raise WidgetError(problem)
             except (WidgetError, RuntimeError) as exc:
-                editor.show_error(str(exc))
+                if self._dashboard_editor is editor:
+                    editor.show_error(str(exc))
                 return
-            editor.close()
+            if self._dashboard_editor is editor:
+                editor.close()
             self.refresh(host.host_id())
+
+        def preview():
+            try:
+                prepared = agent_widgets.prepare_widget(host.widgets(), **description())
+                total, selection = self._preview_summary(prepared)
+            except (WidgetError, RuntimeError) as exc:
+                if self._dashboard_editor is editor:
+                    editor.show_error(str(exc))
+                return
+            if self._dashboard_editor is editor:
+                editor.show_error("")
+                editor.show_preview(prepared, total, selection)
 
         editor.finished.connect(closed)
         editor.submitted.connect(save)
+        if row is None:
+            editor.preview_requested.connect(preview)
         editor.show()
+
+    def _preview_summary(self, row):
+        if row["kind"] not in (STAT, CHART):
+            return None, None
+        scope = row.get("scope", SELECTION)
+        extent = None
+        if scope == EXTENT:
+            extent = agent_widgets.canvas_extent(agent_widgets.widget_layer(row), self._canvas)
+            if extent is None:
+                return None, None
+        options = {} if extent is None else {"extent": extent}
+        read = agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.chart_bars
+        total = read(row, **options)
+        selection = None
+        if scope == SELECTION:
+            from ...adapters.modules import selection_summary
+            selection = selection_summary.read(row, total if row["kind"] == CHART else None)
+        return total, selection
 
     def _close_dashboard_editor(self):
         if self._dashboard_editor is not None:

@@ -31,7 +31,9 @@ from qgis.core import (  # noqa: E402
 )
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, Qt, QTimer  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
-from qgis.PyQt.QtWidgets import QDialogButtonBox, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget  # noqa: E402
+from qgis.PyQt.QtWidgets import (  # noqa: E402
+    QDialogButtonBox, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
+)
 
 
 def _link(source, target):
@@ -2656,13 +2658,43 @@ def check_widgets(chat, provider, settings, ask, layer):
     chat._refresh_widgets()
     layer.setSubsetString("")
     check("widgets: the add button remains after the last card is removed", add_widget.isVisible() and not strip.cards)
+    dock = chat._widgets_driver._dock
+    previous_layer = getattr(dock, "current_layer", None)
+    dock.current_layer = layer
+    add_widget.click()
+    editor = chat._widgets_driver._dashboard_editor
+    check("dashboard creation: the catalog offers the four widget types",
+          all(editor.findChild(QPushButton, "pushButton_dashboard_kind_" + kind).isVisible()
+              for kind in ("range", "values", "stat", "chart")))
+    check("dashboard creation: options start folded", editor.title.isHidden() and editor.chart_format.isHidden())
+    check("dashboard creation: the active layer is selected automatically", editor.layer.currentData() == layer.id())
+    editor.field.setField("pop")
+    editor.findChild(QPushButton, "pushButton_dashboard_kind_range").click()
+    editor.preview.click()
+    check("dashboard creation: a range previews its available bounds before adding",
+          "100 – 6000" in editor._preview_label.text() and not read_widgets() and not layer.subsetString())
+    editor.details.click()
+    editor.title.setText("Population")
+    add_widget.click()
+    check("dashboard creation: clicking Add again retains the draft",
+          chat._widgets_driver._dashboard_editor is editor and editor.title.text() == "Population")
+    editor.buttons.button(QDialogButtonBox.StandardButton.Cancel).click()
+    check("dashboard creation: cancelling the dialog leaves no card or filter",
+          chat._widgets_driver._dashboard_editor is None and not read_widgets() and not layer.subsetString())
+
     add_widget.click()
     editor = chat._widgets_driver._dashboard_editor
     editor.layer.setCurrentIndex(editor.layer.findData(layer.id()))
     editor.field.setField("pop")
-    editor.kind.setCurrentIndex(editor.kind.findData("chart"))
+    editor.findChild(QPushButton, "pushButton_dashboard_kind_chart").click()
+    editor.preview.click()
+    preview_chart = editor._preview_chart
+    check("dashboard creation: chart preview displays the actual data without applying a filter",
+          preview_chart is not None and sum(bar["count"] for bar in preview_chart.bars) == 60
+          and not read_widgets() and not layer.subsetString())
     editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
     stored = read_widgets()
+    dock.current_layer = previous_layer
     check("dashboard: a chart can be added without an Agent request", len(stored) == 1 and stored[0]["kind"] == "chart", stored)
     card = strip.cards[stored[0]["id"]]
     wait(lambda: bool(card.chart.bars), 3)
@@ -2686,6 +2718,19 @@ def check_widgets(chat, provider, settings, ask, layer):
 
     row = widgets_module.create("range", layer.id(), field="pop")
     chat._refresh_widgets()
+    add_widget.click()
+    editor = chat._widgets_driver._dashboard_editor
+    editor.layer.setCurrentIndex(editor.layer.findData(layer.id()))
+    editor.field.setField("pop")
+    editor.findChild(QPushButton, "pushButton_dashboard_kind_values").click()
+    check("dashboard creation: a duplicate filter is explained before adding",
+          not editor.buttons.button(QDialogButtonBox.StandardButton.Save).isEnabled()
+          and editor._hint.isVisible() and not editor.preview.isEnabled())
+    editor.findChild(QPushButton, "pushButton_dashboard_kind_stat").click()
+    editor.preview.click()
+    check("dashboard creation: a count previews the filtered layer without asking for a field",
+          editor.field.isHidden() and "30" in editor._preview_label.text() and len(read_widgets()) == 1)
+    editor.buttons.button(QDialogButtonBox.StandardButton.Cancel).click()
     range_card = strip.cards[row["id"]]
     check("dashboard: the initial domain follows the filtered layer", row["maximum"] == 3000, row)
     layer.setSubsetString("")

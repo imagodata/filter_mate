@@ -6278,6 +6278,76 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Bileşen seçenekleri</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
+        <source>Filter a numeric field between two bounds.</source>
+        <translation>Filter a numeric field between two bounds.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
+        <source>Filter a field by ticking the values to keep.</source>
+        <translation>Filter a field by ticking the values to keep.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
+        <source>Show a count or a numeric summary.</source>
+        <translation>Show a count or a numeric summary.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
+        <source>Explore the distribution of a field or expression.</source>
+        <translation>Explore the distribution of a field or expression.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
+        <source>Preview</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
+        <source>The dashboard is full. Remove a widget to add another.</source>
+        <translation>The dashboard is full. Remove a widget to add another.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
+        <source>Add a vector layer to the project to create a widget.</source>
+        <translation>Add a vector layer to the project to create a widget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
+        <source>Choose a local layer or make a local copy of this service.</source>
+        <translation>Choose a local layer or make a local copy of this service.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
+        <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
+        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
+        <source>Choose a numeric field for the range.</source>
+        <translation>Choose a numeric field for the range.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
+        <source>Check the chart field and any expressions in Widget options.</source>
+        <translation>Check the chart field and any expressions in Widget options.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
+        <source>Choose a field or a valid expression.</source>
+        <translation>Choose a field or a valid expression.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
+        <source>Choose a field.</source>
+        <translation>Choose a field.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
+        <source>Preview data is unavailable.</source>
+        <translation>Preview data is unavailable.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
         <translation>The dashboard could not be saved in the project.</translation>

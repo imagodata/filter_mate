@@ -89,6 +89,12 @@ def new_id(widgets: Sequence[Dict[str, Any]]) -> str:
     return f"w{number}"
 
 
+def has_field_filter(widgets: Sequence[Dict[str, Any]], layer_id: str, field: str) -> bool:
+    """Whether a range or values widget already owns filtering controls for this field."""
+    return any(widget["layer_id"] == layer_id and widget["kind"] not in SHOWING and widget["field"] == field
+               for widget in widgets)
+
+
 def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name: str, title: str = "",
          field: str = "", aggregate: str = "", minimum: Any = None, maximum: Any = None, integer: bool = False,
          values: Optional[Iterable[Any]] = None, numeric: bool = False, shape: str = "",
@@ -103,8 +109,7 @@ def make(widgets: Sequence[Dict[str, Any]], kind: str, layer_id: str, layer_name
     descriptor = widget_kinds.get(kind)
     if kind not in KINDS or descriptor is None:
         raise WidgetError(f"kind must be one of {', '.join(KINDS)}.")
-    same_layer = [widget for widget in widgets if widget["layer_id"] == layer_id and widget["kind"] not in SHOWING]
-    if kind not in SHOWING and any(widget["field"] == field for widget in same_layer):
+    if kind not in SHOWING and has_field_filter(widgets, layer_id, field):
         raise WidgetError(f"A widget already filters {field!r} of this layer.")
     entry = {"id": new_id(widgets), "kind": kind, "layer_id": layer_id, "layer_name": layer_name,
              "title": (title or "").strip()[:MAX_TITLE], "field": field}

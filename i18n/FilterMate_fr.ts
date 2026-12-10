@@ -6074,6 +6074,76 @@ Activer le serveur MCP ?</translation>
         <translation>Options du widget</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
+        <source>Filter a numeric field between two bounds.</source>
+        <translation>Filtrer un champ numérique entre deux bornes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
+        <source>Filter a field by ticking the values to keep.</source>
+        <translation>Filtrer un champ en cochant les valeurs à conserver.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
+        <source>Show a count or a numeric summary.</source>
+        <translation>Afficher un effectif ou une statistique numérique.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
+        <source>Explore the distribution of a field or expression.</source>
+        <translation>Explorer la répartition des valeurs d’un champ ou d’une expression.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
+        <source>Preview</source>
+        <translation>Aperçu</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
+        <source>The dashboard is full. Remove a widget to add another.</source>
+        <translation>Le tableau de bord est plein. Retirez un widget pour en ajouter un autre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
+        <source>Add a vector layer to the project to create a widget.</source>
+        <translation>Ajoutez une couche vectorielle au projet pour créer un widget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
+        <source>Choose a local layer or make a local copy of this service.</source>
+        <translation>Choisissez une couche locale ou créez une copie locale de ce service.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
+        <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
+        <translation>Ce champ a déjà un widget de filtrage. Choisissez un autre champ, un graphique ou un indicateur.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
+        <source>Choose a numeric field for the range.</source>
+        <translation>Choisissez un champ numérique pour la plage.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
+        <source>Check the chart field and any expressions in Widget options.</source>
+        <translation>Vérifiez le champ du graphique et les expressions dans les options du widget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
+        <source>Choose a field or a valid expression.</source>
+        <translation>Choisissez un champ ou saisissez une expression valide.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
+        <source>Choose a field.</source>
+        <translation>Choisissez un champ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
+        <source>Preview data is unavailable.</source>
+        <translation>Les données de l’aperçu sont indisponibles.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
         <translation>Impossible d’enregistrer le tableau de bord dans le projet.</translation>

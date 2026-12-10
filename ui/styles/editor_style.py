@@ -36,6 +36,12 @@ def _sheet(palette):
             border-radius: 4px; padding: 4px 10px; min-height: 24px;
         }
         QPushButton:hover { background: {fm_hover}; border-color: {fm_accent}; }
+        QPushButton[fm_widget_kind="true"]:checked {
+            background: {fm_active}; border-color: {fm_accent}; font-weight: bold;
+        }
+        QPushButton[fm_widget_kind="true"]:focus {
+            border: 2px solid {fm_accent}; padding: 3px 9px;
+        }
         QPushButton:default { background: {fm_accent}; color: {fm_accent_text}; }
         QPushButton:disabled { background: {fm_bg}; color: {fm_text_disabled}; }
     """
