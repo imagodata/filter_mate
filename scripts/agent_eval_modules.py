@@ -1,0 +1,153 @@
+"""Panel tools on the bench's dictionaries, using the real panel and widget models.
+
+This checks descriptions, destinations and order. It does not simulate Qt, project-file persistence,
+spatial filtering or Undo; those belong to the QGIS benches. A spatial fixture names its stable ``key``
+explicitly: sample values alone cannot prove that a field uniquely identifies every feature.
+"""
+import copy
+
+from agent import widgets
+from agent.tool_executor import ToolFailure
+from modules import kinds, model
+from modules.errors import WidgetError
+
+
+class SimulatedPanels:
+    def __init__(self, project, setup):
+        self.project = project
+        self.modules = []
+        for panel in setup.get("modules", []):
+            self.modules = model.with_module(self.modules, panel)
+        self.widgets = copy.deepcopy(setup.get("widgets", []))
+
+    def _panel(self, reference):
+        for panel in self.modules:
+            if panel["id"] == reference:
+                return panel
+        named = [panel for panel in self.modules if panel["title"].casefold() == str(reference).strip().casefold()]
+        if len(named) == 1:
+            return named[0]
+        choices = ", ".join(f"{panel['id']} ({panel['title']})" for panel in named or self.modules)
+        raise ToolFailure(f"No unambiguous custom panel {reference!r}. Available panels: {choices or 'none'}.")
+
+    def _row(self, args, panel):
+        name, layer = self.project._layer(args["layer"])
+        if layer["kind"] != "vector":
+            raise ToolFailure("A widget needs a vector layer.")
+        kind = args["kind"]
+        descriptor = kinds.get(kind)
+        if descriptor is None:
+            raise ToolFailure("Unknown row kind.")
+        requested = args.get("field") or ""
+        fields = layer.get("fields", {})
+        field = next((field for field in fields if field.casefold() == requested.casefold()), "")
+        if requested and not field:
+            raise ToolFailure(f"No field {requested!r} in {name!r}: see describe_layer.")
+        values = fields.get(field, [])
+        numbers = [value for value in values if isinstance(value, (int, float)) and not isinstance(value, bool)]
+        numeric = bool(numbers) and len(numbers) == len([value for value in values if value is not None])
+        if kind == "range" or (kind == "stat" and args.get("aggregate", "count") != "count"):
+            if not field or not numeric:
+                raise ToolFailure("This row needs a numeric field.")
+        if kind in ("values", "chart") and not field:
+            raise ToolFailure("This row needs a field.")
+        options = dict(aggregate=args.get("aggregate", ""), values=values, numeric=numeric,
+                       minimum=min(numbers) if numbers else None, maximum=max(numbers) if numbers else None,
+                       integer=bool(numbers) and all(isinstance(value, int) for value in numbers))
+        if panel is None:
+            return widgets.make(self.widgets, kind, layer["id"], name, title=args.get("title", ""),
+                                field=field, **options)
+        if descriptor.role == kinds.FIELD and any(row["layer_id"] == layer["id"] and row["field"] == field
+                                                  and kinds.get(row["kind"]) is not None
+                                                  and kinds.get(row["kind"]).role == kinds.FIELD
+                                                  for row in panel["rows"]):
+            raise ToolFailure(f"A row of this panel already filters {field!r} of this layer.")
+        if kind == "cross":
+            key = layer.get("key")
+            if not key or key not in fields:
+                raise ToolFailure(f"The simulated layer {name!r} must declare a stable key field.")
+            targets = []
+            for reference in args.get("targets", []):
+                target_name, target = self.project._layer(reference)
+                if target["kind"] != "vector":
+                    raise ToolFailure("A spatial list needs vector targets.")
+                targets.append(dict(layer_id=target["id"], layer_name=target_name, centroid=False))
+            for reference in args.get("centroid_targets", []):
+                _, target = self.project._layer(reference)
+                found = next((item for item in targets if item["layer_id"] == target["id"]), None)
+                if found is None:
+                    raise ToolFailure("A centroid target must belong to this row's targets.")
+                found["centroid"] = True
+            display = args.get("display") or next((field for field, values in fields.items()
+                                                    if values and isinstance(values[0], str)), key)
+            if display in fields:
+                display = '"' + display.replace('"', '""') + '"'
+            options.update(key=key, display=display, targets=targets,
+                           predicates=args.get("predicates", ["Intersect"]), buffer=args.get("buffer", 0))
+        base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name,
+                    field=field, title=args.get("title", ""), show_title=False)
+        return descriptor.make(base, **options)
+
+    def summary(self):
+        return [dict(id=panel["id"], title=panel["title"], place=panel["place"], layout=panel.get("layout", "rows"),
+                     rows=[dict({key: row.get(key, True if key == "on" else "")
+                                 for key in ("id", "kind", "title", "layer_name", "on")},
+                                **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}))
+                           for row in panel["rows"]]) for panel in self.modules]
+
+    def run(self, name, args):
+        try:
+            return self._run(name, args)
+        except (WidgetError, model.ModuleError, ValueError) as exc:
+            raise ToolFailure(str(exc)) from None
+
+    def _run(self, name, args):
+        made = None
+        if name == "create_module":
+            panel = model.make_module(self.modules, **args)
+            self.modules = model.with_module(self.modules, panel)
+            module_id = panel["id"]
+        elif name == "set_module":
+            module_id = self._panel(args["module_id"])["id"]
+            self.modules = model.changed_module(self.modules, module_id,
+                                                **{key: value for key, value in args.items() if key != "module_id"})
+        elif name == "remove_module":
+            panel = self._panel(args["module_id"])
+            if panel.get("applied"):
+                raise ToolFailure("Removing an applied panel needs the QGIS bench; no filter was changed.")
+            self.modules = model.without_module(self.modules, panel["id"])
+            return {"modules": self.summary()}
+        elif name == "create_widget":
+            reference = args.get("module", args.get("module_id", ""))
+            panel = self._panel(reference) if reference else None
+            row = self._row(args, panel)
+            if panel is None:
+                self.widgets.append(row)
+                return {"widget": copy.deepcopy(row), "widgets": widgets.summary(self.widgets)}
+            module_id, made = panel["id"], row["id"]
+            self.modules = model.with_row(self.modules, module_id, row, args.get("position"))
+        elif name == "remove_widget":
+            row_id = args["widget_id"]
+            if "." not in row_id:
+                self.widgets = [row for row in self.widgets if row["id"] != row_id]
+                return {"widgets": widgets.summary(self.widgets)}
+            module_id = row_id.split(".")[0]
+            self.modules = model.without_row(self.modules, row_id)
+        else:
+            raise ToolFailure("Unknown custom panel tool.")
+        summaries = self.summary()
+        answer = {"modules": summaries, "module": next(panel for panel in summaries if panel["id"] == module_id)}
+        if made:
+            answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        return answer
+
+
+def ordered_fields_match(expected, actual):
+    """Assert selected dict fields, but every list item in its exact position (panel and widget order matters)."""
+    if isinstance(expected, dict):
+        return isinstance(actual, dict) and all(key in actual and ordered_fields_match(value, actual[key])
+                                                for key, value in expected.items())
+    if isinstance(expected, list):
+        return (isinstance(actual, list) and len(expected) == len(actual)
+                and all(ordered_fields_match(left, right) for left, right in zip(expected, actual)))
+    return expected == actual
