@@ -66,6 +66,7 @@ SOURCES = \
     ../ui/controllers/favorites_menu_builder.py \
     ../ui/controllers/favorites_spatial_handler.py \
     ../ui/controllers/unfilter_menu_controller.py \
+    ../ui/controllers/action_tips.py \
     ../extensions/favorites_sharing/ui/git_binary_dialog.py \
     ../extensions/favorites_sharing/ui/repo_manager_dialog.py \
     ../ui/managers/optimization_manager.py \

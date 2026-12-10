@@ -107,9 +107,10 @@ def test_spatial_options_and_targets_survive_the_real_model(bench):
     for step in bench.expected_script(case):
         handlers[step["tool"]](step["args"])
     first, second, _range = project.custom_panels.modules[0]["rows"]
-    assert first["display"] == second["display"] == '"nom"'
-    assert first["predicates"] == ["Intersect"] and first["buffer"] == 0
-    assert second["predicates"] == ["Are within"] and second["buffer"] == 250
+    assert first["kind"] == second["kind"] == "spatial"
+    assert first["expression"] == second["expression"] == '"nom"'
+    assert first["settings"]["geometric_predicates"] == ["Intersect"] and first["settings"]["buffer_value"] == 0
+    assert second["settings"]["geometric_predicates"] == ["Are within"] and second["settings"]["buffer_value"] == 250
     assert second["targets"] == [{"layer_id": "cables_c3", "layer_name": "cables", "centroid": True}]
     before = copy.deepcopy(project.custom_panels.modules)
     for extra in ({"targets": ["POP"]}, {"centroid_targets": ["MRO"]}):
