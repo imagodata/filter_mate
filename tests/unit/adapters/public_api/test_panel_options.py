@@ -6,6 +6,7 @@ layers plain objects, and the few reads of QGIS (vector or not, an expression, a
 are replaced per test.
 """
 import importlib
+import copy
 import pathlib
 import sys
 import types
@@ -107,10 +108,9 @@ def test_current_layer_is_saved_and_shown(dock, project):
                       "shown_in_panel": True}
 
 
-def test_the_layer_shown_is_not_loaded_again_while_the_user_rearranges_exploring(dock, project, monkeypatch):
+def test_the_layer_shown_is_not_loaded_again_while_the_user_rearranges_exploring(dock, project):
     """The panel would load its layer again from the options: its groups, its buttons, under the handles."""
-    drive = importlib.import_module(f"{_PKG}.adapters.public_api.exploring_drive")
-    monkeypatch.setattr(drive, "rearranging", lambda: "the user is rearranging the EXPLORING panel of FilterMate")
+    _edit(dock, "exploring")
     dock.current_layer = COMMUNES
     with pytest.raises(ValueError, match="rearranging the EXPLORING panel"):
         panel_options.set_layer_options(
@@ -224,6 +224,132 @@ def test_no_panel():
     assert "Open the FilterMate panel first" in panel_options.dock_problem(SimpleNamespace(widgets_initialized=False))
     with pytest.raises(ValueError, match="Open the FilterMate panel first"):
         panel_options.export_options(None)
+
+
+def _edit(dock, host):
+    dock._fm_layout_editor = SimpleNamespace(is_editing=lambda panel: host is None or panel == host,
+                                           editing_host=host)
+
+
+@pytest.mark.parametrize("host", ["exporting", None])
+def test_export_options_wait_for_their_panel_before_any_write(dock, project, host):
+    _edit(dock, host)
+    before = copy.deepcopy(dock.project_props)
+    with pytest.raises(ValueError, match="rearranging") as error:
+        panel_options.set_export_options(dock, {"datatype_to_export": "GeoJSON"}, project=project)
+    assert error.value.busy is True
+    assert dock.project_props == before and not dock.calls.mock_calls
+
+
+@pytest.mark.parametrize("host", ["exploring", "filtering", "module_m1"])
+def test_export_options_leave_other_panels_live(dock, project, host):
+    _edit(dock, host)
+    answer = panel_options.set_export_options(dock, {"datatype_to_export": "GeoJSON"}, project=project)
+    assert answer["changed"]["datatype_to_export"] == "GeoJSON"
+
+
+@pytest.mark.parametrize("host", ["exporting", None])
+def test_export_undo_leaves_an_edited_panel_unchanged(dock, project, host):
+    panel_options.set_export_options(dock, {"datatype_to_export": "GeoJSON"}, project=project)
+    _edit(dock, host)
+    dock.calls.reset_mock()
+    before = copy.deepcopy(dock.project_props)
+    part = {"values": {"EXPORTING": {"DATATYPE_TO_EXPORT": "GPKG"}}, "absent": [["EXPORTING", "BATCH_ZIP"]]}
+    assert panel_options.restore_export_state(dock, part) is False
+    assert dock.project_props == before and not dock.calls.mock_calls
+
+
+@pytest.mark.parametrize("host, current, group, refused", [
+    ("filtering", False, "filtering", False), ("exploring", False, "exploring", False),
+    ("filtering", False, "exploring", False), ("exploring", False, "filtering", False),
+    ("filtering", True, "exploring", True), ("exploring", True, "filtering", True),
+    ("exporting", True, "filtering", False), ("module_m1", True, "exploring", False),
+    (None, True, "filtering", True),
+])
+def test_layer_options_hold_what_the_call_changes_or_reloads(dock, project, host, current, group, refused):
+    _edit(dock, host)
+    dock.current_layer = COMMUNES if current else None
+    values = {"buffer_value": 100} if group == "filtering" else {"single_selection_expression": '"nom"'}
+    changes = [{"layer": "communes", group: values}]
+    before = copy.deepcopy(dock.PROJECT_LAYERS)
+    if refused:
+        with pytest.raises(ValueError, match="rearranging") as error:
+            panel_options.set_layer_options(dock, changes, project=project)
+        assert error.value.busy is True
+        assert dock.PROJECT_LAYERS == before
+        dock.settingLayerVariable.emit.assert_not_called()
+        dock.current_layer_changed.assert_not_called()
+    else:
+        answer = panel_options.set_layer_options(dock, changes, project=project)
+        assert all(answer["changed"][0][group][key] == value for key, value in values.items())
+
+
+def test_a_layer_batch_checks_every_panel_before_changing_the_first_layer(dock, project):
+    _edit(dock, "filtering")
+    dock.current_layer = COMMUNES
+    before = copy.deepcopy(dock.PROJECT_LAYERS)
+    with pytest.raises(ValueError, match="FILTERING"):
+        panel_options.set_layer_options(dock, [
+            {"layer": "routes", "exploring": {"single_selection_expression": '"nom"'}},
+            {"layer": "communes", "filtering": {"buffer_value": 100}},
+        ], project=project)
+    assert dock.PROJECT_LAYERS == before
+    dock.settingLayerVariable.emit.assert_not_called()
+
+
+@pytest.mark.parametrize("host, current, group, refused", [
+    ("filtering", True, "filtering", True), ("exploring", True, "exploring", True),
+    ("filtering", False, "exploring", False), ("exploring", False, "filtering", False),
+    ("filtering", True, "exploring", True), ("exploring", True, "filtering", False),
+    ("exporting", True, "filtering", False), (None, True, "filtering", True),
+])
+def test_layer_undo_waits_for_the_affected_panel(dock, project, host, current, group, refused):
+    _edit(dock, host)
+    dock.current_layer = COMMUNES if current else None
+    values = {"buffer_value": 100} if group == "filtering" else {"single_selection_expression": '"nom"'}
+    before = copy.deepcopy(dock.PROJECT_LAYERS)
+    done = panel_options.restore_layer_state(dock, COMMUNES.id(), {"values": {group: values}}, project=project)
+    assert done is not refused
+    if refused:
+        assert dock.PROJECT_LAYERS == before
+        dock.settingLayerVariable.emit.assert_not_called()
+        dock.current_layer_changed.assert_not_called()
+    else:
+        assert dock.PROJECT_LAYERS[COMMUNES.id()][group] == dict(before[COMMUNES.id()][group], **values)
+
+
+def test_layer_undo_cannot_remove_an_option_while_its_panel_is_edited(dock, project):
+    _edit(dock, "filtering")
+    dock.current_layer = COMMUNES
+    before = copy.deepcopy(dock.PROJECT_LAYERS)
+    part = {"values": {}, "absent": [["filtering", "buffer_value"]]}
+    assert panel_options.restore_layer_state(dock, COMMUNES.id(), part, project=project) is False
+    assert dock.PROJECT_LAYERS == before
+    dock.resettingLayerVariable.emit.assert_not_called()
+
+
+def test_a_hidden_dock_keeps_the_existing_operations_policy(dock, project):
+    _edit(dock, None)
+    dock.isVisible = lambda: False
+    assert panel_options.set_export_options(dock, {"datatype_to_export": "GeoJSON"}, project=project)
+    assert panel_options.set_layer_options(dock, [{"layer": "communes", "filtering": {"buffer_value": 100}}],
+                                          project=project)
+
+
+def test_option_undo_can_resume_after_the_edit_session_finishes(dock, project):
+    dock.current_layer = COMMUNES
+    dock.PROJECT_LAYERS[COMMUNES.id()]["filtering"]["buffer_value"] = 100
+    dock.project_props["EXPORTING"]["DATATYPE_TO_EXPORT"] = "GeoJSON"
+    _edit(dock, None)
+    layer_part = {"values": {"filtering": {"buffer_value": 0}}}
+    export_part = {"values": {"EXPORTING": {"DATATYPE_TO_EXPORT": "GPKG"}}}
+    assert panel_options.restore_layer_state(dock, COMMUNES.id(), layer_part, project=project) is False
+    assert panel_options.restore_export_state(dock, export_part) is False
+    dock._fm_layout_editor.is_editing = lambda panel: False
+    assert panel_options.restore_layer_state(dock, COMMUNES.id(), layer_part, project=project) is True
+    assert panel_options.restore_export_state(dock, export_part) is True
+    assert dock.PROJECT_LAYERS[COMMUNES.id()]["filtering"]["buffer_value"] == 0
+    assert dock.project_props["EXPORTING"]["DATATYPE_TO_EXPORT"] == "GPKG"
 
 
 # --- what the turn keeps to undo them (adapters/agent/turn_effects.py) ------------------------------------------------

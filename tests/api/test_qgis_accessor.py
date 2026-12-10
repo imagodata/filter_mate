@@ -809,6 +809,29 @@ class TestPanelOptions:
             with pytest.raises(FilterRejected, match="Open the FilterMate panel first"):
                 call()
 
+    @pytest.mark.parametrize("method, arguments, panel", [
+        ("set_layer_options", [{"layer": "communes", "filtering": {"buffer_value": 100}}], "FILTERING"),
+        ("set_export_options", {"batch_zip": True}, "EXPORTING"),
+    ])
+    def test_option_changes_report_an_edit_session_as_busy(self, public_api, monkeypatch, method, arguments, panel):
+        from filtermate_api.accessors import qgis as qgis_accessor
+        from filtermate_api.accessors.main_thread import QGISBusy
+
+        class Rearranging(ValueError):
+            busy = True
+
+        def held(*_args, **_kwargs):
+            raise Rearranging(f"The user is rearranging the {panel} panel of FilterMate.")
+
+        module = _operations(**{method: held})
+        monkeypatch.setattr(qgis_accessor, "_plugin_module", lambda name: module)
+        monkeypatch.setattr(qgis_accessor, "_refuse_protected", lambda *_args: None)
+        monkeypatch.setattr(qgis_accessor, "run_on_main_thread", lambda call: call())
+        accessor = QGISFilterMateAccessor(public_api=public_api, plugin=types.SimpleNamespace(
+            app=types.SimpleNamespace(dockwidget=types.SimpleNamespace(widgets_initialized=True))))
+        with pytest.raises(QGISBusy, match=f"rearranging the {panel} panel"):
+            getattr(accessor, method)(arguments)
+
     def test_a_panel_the_user_rearranges_is_busy_not_a_wrong_request(self, public_api, monkeypatch):
         """A client tries again after 503; after 400 it takes its request for a wrong one."""
         from filtermate_api.accessors import qgis as qgis_accessor

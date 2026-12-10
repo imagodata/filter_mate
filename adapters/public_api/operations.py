@@ -273,14 +273,16 @@ def busy_reason() -> str:
     return BACKGROUND_BUSY if _background_tasks_running() else ""
 
 
-def editing_reason(panel: str) -> str:
+def editing_reason(panel: str, dock=None) -> str:
     """Why an operation acting for ``panel`` of the dock cannot start now, "" when it can.
 
     The user rearranges that panel (``ui/controllers/layout_editor.py``): its own buttons are held meanwhile, and a
     filter or an export from a script, REST, MCP or the agent would change what the session shows and keeps.
+    ``dock`` can be supplied by a caller which already owns it; otherwise use the running plugin's dock.
     """
-    from .panel_options import running_dock
-    dock = running_dock()
+    if dock is None:
+        from .panel_options import running_dock
+        dock = running_dock()
     editor = getattr(dock, "_fm_layout_editor", None)
     if editor is None or editor.is_editing(panel) is not True:
         return ""
