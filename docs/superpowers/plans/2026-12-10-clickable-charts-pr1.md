@@ -137,7 +137,7 @@ Run: `... -m pytest tests/unit/core/modules/test_chart_picks.py -o addopts= -p n
 - **Tooltip** on the view: `_tr("Click: select on the map · Ctrl+click: add or remove · Esc: clear")` (categories), `_tr("Click or drag: select on the map · Esc: clear")` (histogram).
 - No bars: clicks are ignored.
 
-- [ ] **Step 1: Write the failing tests** (real `QApplication`, offscreen; `QTest.mouseClick` / `mousePress` / `mouseMove` / `mouseRelease`, `QTest.keyClick`):
+- [x] **Step 1: Write the failing tests** (real `QApplication`, offscreen; `QTest.mouseClick` / `mousePress` / `mouseMove` / `mouseRelease`, `QTest.keyClick`):
   - `test_a_click_picks_a_category_and_says_so`: the bars are a, b, and others. A click at the centre of `bar_rects()[1]` gives `picked == {"values": ["b"], "others": False, "named": ["a", "b"]}`, and one `picked_changed` is emitted.
   - `test_ctrl_click_adds_then_removes`: a, then Ctrl+b, then Ctrl+others gives values `["a", "b"]` and others True. Then Ctrl+a gives `["b"]`.
   - `test_clicking_the_only_choice_clears_it`, and `test_escape_and_empty_space_clear`: both give `picked is None`, each with one emission.
@@ -147,13 +147,13 @@ Run: `... -m pytest tests/unit/core/modules/test_chart_picks.py -o addopts= -p n
   - `test_new_bars_keep_the_choice_by_value` (Review Focus 1): pick b, then `set_bars` with the order b, c, a. `picked` is unchanged, and the bar drawn highlighted is the one whose value is b. Check it through a helper `ChartView.highlighted() -> List[int]` that both the paint and the test use.
   - `test_the_control_relays_and_never_changes_the_row`: `ChartControl.picked_changed` fires and `changed` does not, after `APPLY_DELAY_MS` plus 100 ms.
 
-- [ ] **Step 2: Run, expect FAIL**
+- [x] **Step 2: Run, expect FAIL**
 
-- [ ] **Step 3: Implement in `row_controls.py`.** Refactor the geometry out of `paintEvent` into `bar_rects()` without changing the drawing when there is no choice. Use `QPointF` positions from `event.position()` when it exists (Qt6), else `event.pos()`.
+- [x] **Step 3: Implement in `row_controls.py`.** Refactor the geometry out of `paintEvent` into `bar_rects()` without changing the drawing when there is no choice. Use `QPointF` positions from `event.position()` when it exists (Qt6), else `event.pos()`.
 
-- [ ] **Step 4: Run, expect PASS.** Also run `tests/unit/ui/widgets` and `tests/unit/ui/controllers/test_widgets_driver*.py`: no regression in the drawing tests.
+- [x] **Step 4: Run, expect PASS.** Also run `tests/unit/ui/widgets` and `tests/unit/ui/controllers/test_widgets_driver*.py`: no regression in the drawing tests.
 
-- [ ] **Step 5: Commit** `feat(charts): a bar, a part of the others or a histogram interval picked by the mouse (PR 1)`
+- [x] **Step 5: Commit** `feat(charts): a bar, a part of the others or a histogram interval picked by the mouse (PR 1)`
 
 ---
 
