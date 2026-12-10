@@ -6292,6 +6292,21 @@ Aktifkan server MCP?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Histogram memerlukan kolom numerik.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Ekspresi widget terlalu panjang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Ekspresi widget tidak valid.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Widget ini memerlukan kolom atau ekspresi numerik.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Agregat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Label diagram</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

@@ -6292,6 +6292,21 @@ Slå på MCP-servern?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Ett histogram kräver ett numeriskt fält.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Widgetuttrycket är för långt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Widgetuttrycket är ogiltigt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Den här widgeten kräver ett numeriskt fält eller uttryck.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Aggregat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Diagrametikett</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

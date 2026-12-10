@@ -33,7 +33,7 @@ def _tr(text: str) -> str:
 
 def default_title(widget: Dict[str, Any]) -> str:
     if widget["kind"] in (RANGE, VALUES, CHART):
-        return widget["field"]
+        return widget["field"] or QCoreApplication.translate("Modules", "Chart")
     aggregate = {"count": _tr("Count"), "sum": _tr("Sum"), "mean": _tr("Mean"), "min": _tr("Minimum"),
                  "max": _tr("Maximum")}[widget["aggregate"]]
     return f"{aggregate} · {widget['field']}" if widget["field"] else aggregate
@@ -43,7 +43,8 @@ def _shape(widget: Dict[str, Any]) -> tuple:
     """What a card is drawn from, but its state (bounds, ticked values)."""
     return (widget["id"], widget["kind"], widget["title"], widget["field"], widget["layer_id"],
             tuple(map(str, widget.get("values", ()))), widget.get("minimum"), widget.get("maximum"),
-            widget.get("mode"), widget.get("shape"), widget.get("scope"))
+            widget.get("mode"), widget.get("shape"), widget.get("scope"),
+            widget.get("data_expression"), widget.get("label_expression"))
 
 
 class WidgetCard(QFrame):
@@ -102,6 +103,7 @@ class WidgetCard(QFrame):
                                   chart_format(widget), self._change_format)
             self._add_options(menu.addMenu(_tr("Data scope")), row_controls.summary_scopes(),
                               widget.get("scope", SELECTION), self._change_scope)
+            menu.addAction(QCoreApplication.translate("Modules", "Edit widget"), self._edit_summary)
             head.addWidget(options)
         head.addWidget(remove)
         layout.addLayout(head)
@@ -113,6 +115,25 @@ class WidgetCard(QFrame):
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         self.error.hide()
         layout.addWidget(self.error)
+
+    def _edit_summary(self):
+        from ...adapters.agent import agent_widgets
+        from ...core.modules.errors import WidgetError
+        from ..dialogs.module_editor import WidgetEditor
+
+        editor = WidgetEditor(self.widget, self, fixed_source=True)
+
+        def save():
+            try:
+                row = agent_widgets.edit_summary(self.widget, editor.description())
+            except WidgetError as exc:
+                editor.show_error(str(exc))
+                return
+            editor.close()
+            self.changed.emit(row)
+
+        editor.submitted.connect(save)
+        editor.show()
 
     @staticmethod
     def _add_options(menu, options, current, on_change):

@@ -205,8 +205,9 @@ class WidgetsDriver(QObject):
             picks = host.picks()
             chosen = [other for other in rows if other.get("kind") == CHART
                       and other.get("layer_id") == row.get("layer_id") and other["id"] in picks]
-            charts = [(other["field"], picks[other["id"]]) for other in chosen]
-            expression = selection_expression(charts, chart_selection.quote_field, chart_selection.quote_value)
+            charts = [(f"({other['data_expression']})" if other.get("data_expression")
+                       else chart_selection.quote_field(other["field"]), picks[other["id"]]) for other in chosen]
+            expression = selection_expression(charts, lambda expression: expression, chart_selection.quote_value)
             layer = agent_widgets.widget_layer(row)
             select = chart_selection.select
             if expression and any(other.get("scope") == EXTENT for other in chosen):
@@ -479,14 +480,26 @@ class WidgetsDriver(QObject):
         self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
 
     @staticmethod
-    def _cacheable_summary(layer, row):
+    def _cacheable_summary(layer, row, labels=True):
         if row["kind"] == STAT and row.get("aggregate") == "count":
             return True
+        if row.get("data_expression"):
+            return False
         try:
             fields = layer.fields()
-            index = fields.lookupField(row.get("field", ""))
-            origin = fields.fieldOrigin(index) if index >= 0 else None
-            return origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
+            names = [row.get("field", "")]
+            if labels and row.get("label_expression"):
+                from qgis.core import QgsExpression
+                label = QgsExpression(row["label_expression"])
+                if not label.isField():
+                    return False
+                names.extend(label.referencedColumns())
+            for name in names:
+                index = fields.lookupField(name)
+                origin = fields.fieldOrigin(index) if index >= 0 else None
+                if origin is None or int(getattr(origin, "value", origin)) not in (1, 3):
+                    return False
+            return True
         except (AttributeError, RuntimeError, TypeError, ValueError):
             return False
 
@@ -505,7 +518,7 @@ class WidgetsDriver(QObject):
             if layer is None or not callable(getattr(layer, "selectedFeatureCount", None)) or not layer.selectedFeatureCount():
                 return None
             key = self._selection_key(layer, row, total)
-            cacheable = self._cacheable_summary(layer, row)
+            cacheable = self._cacheable_summary(layer, row, labels=False)
             if cacheable:
                 used.add(key)
                 if key in self._selection_summaries:
@@ -539,7 +552,7 @@ class WidgetsDriver(QObject):
         if not self._cacheable_summary(layer, row):
             return read(row, **options)
         key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
-               subset, self._summary_changes.get(layer_id, 0))
+               row.get("label_expression", ""), subset, self._summary_changes.get(layer_id, 0))
         if extent is not None:
             key += (extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum())
         used.add(key)

@@ -6292,6 +6292,21 @@ Activați serverul MCP?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Histograma necesită un câmp numeric.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Expresia widgetului este prea lungă.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Expresia widgetului nu este validă.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Acest widget necesită un câmp sau o expresie numerică.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Agregare</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Eticheta diagramei</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

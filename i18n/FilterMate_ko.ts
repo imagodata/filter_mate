@@ -6292,6 +6292,21 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>히스토그램에는 숫자 필드가 필요합니다.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>위젯 표현식이 너무 깁니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>위젯 표현식이 올바르지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>이 위젯에는 숫자 필드 또는 숫자 표현식이 필요합니다.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>집계</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>차트 레이블</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

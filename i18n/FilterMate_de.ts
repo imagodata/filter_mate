@@ -6292,6 +6292,21 @@ MCP-Server einschalten?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Ein Histogramm benötigt ein numerisches Feld.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Der Widget-Ausdruck ist zu lang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Der Widget-Ausdruck ist ungültig.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Dieses Widget benötigt ein numerisches Feld oder einen numerischen Ausdruck.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Aggregat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Diagrammbeschriftung</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

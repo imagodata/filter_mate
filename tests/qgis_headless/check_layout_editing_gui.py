@@ -14,7 +14,7 @@ import sys
 import time
 import traceback
 
-from qgis.core import Qgis, QgsApplication, QgsProject, QgsProperty, QgsRasterLayer, QgsVectorLayer
+from qgis.core import Qgis, QgsApplication, QgsFieldProxyModel, QgsProject, QgsProperty, QgsRasterLayer, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QDialogButtonBox, QMenu, QProgressBar, QPushButton, QWidget
@@ -97,19 +97,19 @@ def widget_ux(dock, editor, controller):
     form = WidgetEditor(parent=dock, project=isolated)
     form.layer.setCurrentIndex(form.layer.findData(source.id()))
     check("every field is offered until a widget is picked, and the field proposes it",
-          form.field.count() == 2 and form.field.currentData() == "label" and form.kind.currentData() == "values",
-          f"{form.field.count()} {form.field.currentData()} {form.kind.currentData()}")
-    form.field.setCurrentIndex(form.field.findData("depth"))
+          form.field.filters() == QgsFieldProxyModel.AllTypes and form.field.currentField()[0] == "label"
+          and form.kind.currentData() == "values", form.field.currentField())
+    form.field.setField("depth")
     check("a numeric field proposes a numeric range", form.kind.currentData() == "range", form.kind.currentData())
     form.kind.setCurrentIndex(form.kind.findData("values"))
     form.kind.setCurrentIndex(form.kind.findData("range"))
-    check("numeric widgets offer numeric fields only", form.field.count() == 1 and form.field.currentData() == "depth",
-          f"{form.field.count()} {form.field.currentData()}")
+    check("numeric widgets offer numeric fields only",
+          form.field.filters() == QgsFieldProxyModel.Numeric and form.field.currentField()[0] == "depth",
+          form.field.currentField())
     form.kind.setCurrentIndex(form.kind.findData("spatial"))
-    form.display.setCurrentIndex(0)
-    check("display expression offers quoted source fields", form.display.count() == 2
-          and form.description()["expression"] == '"label"')
-    form.display.setEditText('"label" || \' / \' || "depth"')
+    form.display.setField("label")
+    check("display expression offers quoted source fields", form.description()["expression"] == '"label"')
+    form.display.setField('"label" || \' / \' || "depth"')
     menu = form._targets_menu.menu()
     menu.actions()[0].menu().actions()[0].trigger()
     check("right-click bulk checks target layers without changing representative points",

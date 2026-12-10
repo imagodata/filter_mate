@@ -28,7 +28,8 @@ Never use Python to build it, and never configure EXPLORING or FILTERING for thi
      their point on surface: for lines or polygons that cross the boundaries of the zones.
    - range, values, stat, chart: as in the dashboard. Numeric fields for range and for a stat other than count,
      at most 50 values. Charts accept shape bars, columns, histogram or pie; charts and stats accept scope
-     selection, extent or layer.
+     selection, extent or layer. Charts and stats accept a QGIS data_expression. Charts accept a separate
+     label_expression to display on the categories or histogram bins.
    position (0 is the top) places the widget; without it, it goes last.
 4. Nested zones: one cross per level, widest first. Each lower zone layer is among the targets of the list
    above it, then the network layers. The widgets run from the top down.

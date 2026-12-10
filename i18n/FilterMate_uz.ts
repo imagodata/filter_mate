@@ -6292,6 +6292,21 @@ MCP serveri yoqilsinmi?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Gistogramma uchun sonli maydon kerak.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Vidjet ifodasi juda uzun.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Vidjet ifodasi yaroqsiz.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Bu vidjetga sonli maydon yoki ifoda kerak.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Agregat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Diagramma yorligʻi</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

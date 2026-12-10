@@ -6292,6 +6292,21 @@ Zapnout server MCP?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Histogram vyžaduje číselné pole.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Výraz widgetu je příliš dlouhý.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Výraz widgetu není platný.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Tento widget vyžaduje číselné pole nebo výraz.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12032,6 +12047,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Agregace</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Popisek grafu</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

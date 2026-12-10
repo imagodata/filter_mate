@@ -21,7 +21,7 @@ import sys
 import time
 import traceback
 
-from qgis.core import Qgis, QgsApplication, QgsProject, QgsVectorLayer
+from qgis.core import Qgis, QgsApplication, QgsFieldProxyModel, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import (
@@ -289,12 +289,12 @@ def main():
     check("it asks the layer, its field, then the widget", first == [widget_dialog.layer, widget_dialog.field,
                                                                      widget_dialog.kind], [name_of(w) for w in first])
     widget_dialog.layer.setCurrentIndex(widget_dialog.layer.findData(source.id()))
-    names = [widget_dialog.field.itemData(n) for n in range(widget_dialog.field.count())]
-    check("every field of the layer is offered", "fid" in names and "name" in names, names)
-    widget_dialog.field.setCurrentIndex(widget_dialog.field.findData("name"))
+    check("every field of the layer is offered", widget_dialog.field.layer() == source
+          and widget_dialog.field.filters() == QgsFieldProxyModel.AllTypes)
+    widget_dialog.field.setField("name")
     check("a text field proposes a list of values", widget_dialog.kind.currentData() == "values",
           widget_dialog.kind.currentData())
-    widget_dialog.field.setCurrentIndex(widget_dialog.field.findData("fid"))
+    widget_dialog.field.setField("fid")
     check("a number proposes a range", widget_dialog.kind.currentData() == "range", widget_dialog.kind.currentData())
     widget_dialog.title.setText("Identifiant")
     save = widget_dialog.buttons.button(QDialogButtonBox.StandardButton.Save)

@@ -177,7 +177,7 @@ def test_dashboard_options_emit_edits_for_an_existing_widget():
     requested = []
     card.changed.connect(requested.append)
     options = card.findChild(support.QtWidgets.QToolButton, "toolButton_agent_widget_options")
-    formats, scopes = [action.menu().actions() for action in options.menu().actions()]
+    formats, scopes = [action.menu().actions() for action in options.menu().actions() if action.menu() is not None]
     formats[-1].trigger()
     scopes[1].trigger()
     assert requested[0]["id"] == "w1" and requested[0]["shape"] == "pie"

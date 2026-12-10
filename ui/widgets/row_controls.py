@@ -287,15 +287,20 @@ class ChartView(QWidget):
     def label(self, bar) -> str:
         if bar.get("others"):
             return _tr("others")
-        return value_text(bar.get("value"))
+        if bar.get("label"):
+            return bar["label"]
+        return value_text(bar.get("value")) if self.mode == CATEGORIES else short_number(bar["low"])
 
     def event(self, event):
         if event.type() == QEvent.Type.ToolTip:
             index = self.bar_at(event.pos())
             if index is not None:
                 bar = self.bars[index]
-                label = (self.label(bar) if self.mode == CATEGORIES else
-                         f"{short_number(bar['low'])} – {short_number(bar['high'])}")
+                if self.mode == CATEGORIES:
+                    original = _tr("others") if bar.get("others") else value_text(bar.get("value"))
+                else:
+                    original = f"{short_number(bar['low'])} – {short_number(bar['high'])}"
+                label = f"{bar['label']} ({original})" if bar.get("label") and bar["label"] != original else original
                 text = label + " · " + number_text(bar["count"])
                 if self.selected is not None:
                     text = f"{label} · {number_text(self.selected[index])} / {number_text(bar['count'])}"
@@ -393,7 +398,7 @@ class ChartView(QWidget):
                     painter.drawRect(rectangles[index])
             painter.setPen(self.muted)
             baseline = QRectF(0, HISTOGRAM_HEIGHT + 2, width, metrics.height())
-            if self.mode == CATEGORIES:
+            if self.mode == CATEGORIES or any(bar.get("label") for bar in self.bars):
                 step = width / len(self.bars)
                 for index, bar in enumerate(self.bars):
                     label = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, max(0, int(step) - 3))

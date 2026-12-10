@@ -6292,6 +6292,21 @@ Turn the MCP server on?</source>
         <source>A histogram needs a numeric field.</source>
         <translation>Το ιστόγραμμα απαιτεί αριθμητικό πεδίο.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Η έκφραση του γραφικού στοιχείου είναι πολύ μεγάλη.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Η έκφραση του γραφικού στοιχείου δεν είναι έγκυρη.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Το γραφικό στοιχείο απαιτεί αριθμητικό πεδίο ή έκφραση.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Συγκεντρωτικό</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Ετικέτα διαγράμματος</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>

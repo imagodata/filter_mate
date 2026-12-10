@@ -1000,6 +1000,10 @@
     "maxItems": 50,
     "type": "array"
    },
+   "data_expression": {
+    "maxLength": 1000,
+    "type": "string"
+   },
    "display": {
     "maxLength": 1000,
     "type": "string"
@@ -1016,6 +1020,10 @@
      "chart",
      "cross"
     ],
+    "type": "string"
+   },
+   "label_expression": {
+    "maxLength": 1000,
     "type": "string"
    },
    "layer": {

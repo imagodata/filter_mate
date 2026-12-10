@@ -10,8 +10,11 @@ from qgis.PyQt.QtCore import QCoreApplication, Qt
 
 from ...core.agent.widgets import (
     CATEGORIES, CHART, MAX_VALUES, RANGE, STAT, VALUES, WidgetError, category_bars, dumps, histogram_bars,
-    RangeReading, layer_conditions, make, parse, read_range, recomposed, reflected, rest_of_filter, widget_conditions,
+    RangeReading, label_bars, layer_conditions, make, parse, read_range, recomposed, reflected, rest_of_filter,
+    widget_conditions,
 )
+from ...core.modules import kinds
+from ...core.modules.widget_types import MAX_WIDGET_EXPRESSION, _number
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -107,7 +110,8 @@ def _vector(reference: str) -> QgsVectorLayer:
 
 
 def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: str = "",
-           shape: str = "", scope: str = "") -> Dict[str, Any]:
+           shape: str = "", scope: str = "", data_expression: str = "",
+           label_expression: str = "") -> Dict[str, Any]:
     """A widget read from the layer as it shows now, added to the project; what the model is told of it.
 
     Raises:
@@ -133,11 +137,53 @@ def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: s
         options = dict(values=[_plain(value) for value in target.uniqueValues(index, MAX_VALUES + 1)])
     elif kind == CHART:
         options = dict(numeric=definition is not None and definition.isNumeric())
+    if kind in (CHART, STAT):
+        options.update(summary_expressions(target, data_expression, label_expression if kind == CHART else ""))
     widget = make(widgets, kind, target.id(), target.name(), title=title,
                   field=definition.name() if definition is not None else "", aggregate=aggregate,
                   shape=shape, scope=scope, **options)
     write_widgets(widgets + [widget])
     return widget
+
+
+def summary_expressions(layer, data_expression="", label_expression=""):
+    """Validate widget expressions against the source layer before saving their definition."""
+    options = dict(data_expression=data_expression, label_expression=label_expression)
+    if not any(options.values()):
+        return options
+    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
+    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    context.setFields(layer.fields())
+    for key, text in options.items():
+        if not text:
+            continue
+        if not isinstance(text, str) or len(text) > MAX_WIDGET_EXPRESSION:
+            raise WidgetError(_tr("The widget expression is too long."))
+        expression = QgsExpression(text)
+        if expression.hasParserError() or not expression.prepare(context):
+            raise WidgetError(expression.parserErrorString() or expression.evalErrorString()
+                              or _tr("The widget expression is invalid."))
+    return options
+
+
+def edit_summary(row, description):
+    """Rebuild a dashboard chart or stat with its existing identity and source."""
+    layer = widget_layer(row)
+    if layer is None:
+        raise WidgetError(QCoreApplication.translate("AgentChat", "Its layer is no longer in the project."))
+    field = description.get("field") or ""
+    index = layer.fields().lookupField(field) if field else -1
+    if field and index < 0:
+        raise WidgetError(_tr("The widget expression is invalid."))
+    definition = layer.fields().at(index) if index >= 0 else None
+    options = summary_expressions(layer, description.get("data_expression", ""), description.get("label_expression", ""))
+    numeric = definition is not None and definition.isNumeric()
+    if row["kind"] == STAT and description["aggregate"] != "count" and not (numeric or options["data_expression"]):
+        raise WidgetError(_tr("This widget needs a numeric field or expression."))
+    base = {key: row[key] for key in ("id", "kind", "layer_id", "layer_name")}
+    base.update(title=description["title"], field=definition.name() if definition is not None else "")
+    return kinds.get(row["kind"]).make(base, numeric=numeric, aggregate=description.get("aggregate", ""),
+                                      shape=description.get("shape", ""), scope=description.get("scope", ""), **options)
 
 
 # The last filter a widget wrote on a layer: {layer id: (what it asked, what the layer then held)}. A backend may hand
@@ -220,6 +266,16 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
         count = exact_feature_count(layer) if counts_cheaply(layer) else None
         return float(count) if isinstance(count, int) and count >= 0 else None
     from ..public_api.introspection import layer_statistics
+    key = {"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"])
+    if widget["aggregate"] != "count" and widget.get("data_expression"):
+        from ..public_api.introspection import _Series
+        values = _field_values(widget, selected_only, extent=extent)
+        if values is None:
+            return None
+        series = _Series(numeric=True)
+        for value in values:
+            series.add(_number(value))
+        return series.summary().get(key)
     try:
         field = "" if widget.get("aggregate") == "count" else widget["field"]
         if extent is not None:
@@ -232,21 +288,23 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
         return None
     statistics = (answer or {}).get("statistics") or {}
     value = (answer or {}).get("feature_count") if widget["aggregate"] == "count" else \
-        statistics.get({"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"]))
+        statistics.get(key)
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[List[Any]]:
-    """The values of the field of a widget on its layer as filtered now; None when they cannot be read (layer gone,
-    field gone, a web service, too many features)."""
+def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, labels=False) -> Optional[List[Any]]:
+    """Values in the filtered layer, optionally paired with their labels. Return None if the read is unavailable."""
     from qgis.core import QgsFeatureRequest
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
     layer = widget_layer(widget)
     if layer is None:
         return None
-    index = layer.fields().lookupField(widget.get("field", ""))
-    if index < 0:
+    fields = layer.fields()
+    index = fields.lookupField(widget.get("field", ""))
+    data_text = widget.get("data_expression", "")
+    label_text = widget.get("label_expression", "") if labels else ""
+    if index < 0 and not data_text:
         return None
     try:
         _refuse_web_service(layer)
@@ -256,29 +314,63 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     if not isinstance(count, int) or count > MAX_STAT_FEATURES:
         return None
     # A count the provider does not know (-1, or -2 before counting) is read up to the limit, and refused beyond.
-    request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setSubsetOfAttributes([index]) \
-        .setLimit(MAX_STAT_FEATURES + 1)
+    request = QgsFeatureRequest().setLimit(MAX_STAT_FEATURES + 1)
+    data = label = context = None
+    if data_text or label_text:
+        from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
+        context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+        context.setFields(fields)
+        if data_text:
+            data = QgsExpression(data_text)
+            if not data.prepare(context):
+                return None
+        if label_text:
+            candidate = QgsExpression(label_text)
+            if candidate.prepare(context):
+                label = candidate
+    expressions = tuple(expr for expr in (data, label) if expr is not None)
+    if not any(expr.needsGeometry() for expr in expressions):
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+    columns = {name for expr in expressions for name in expr.referencedColumns()}
+    if not columns or QgsFeatureRequest.ALL_ATTRIBUTES not in columns:
+        attributes = {index, *(fields.lookupField(name) for name in columns)}
+        request.setSubsetOfAttributes(sorted(i for i in attributes if i >= 0))
     if selected_only:
         from ..qgis.selected_features import filter_selected
         filter_selected(request, layer)
     if extent is not None:
         request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
-    values = [_plain(feature.attribute(index)) for feature in layer.getFeatures(request)]
+    values = []
+    for feature in layer.getFeatures(request):
+        if context is not None:
+            context.setFeature(feature)
+        value = _plain(data.evaluate(context) if data is not None else feature.attribute(index))
+        if labels:
+            values.append((value, _plain(label.evaluate(context)) if label is not None else None))
+        else:
+            values.append(value)
     return None if len(values) > MAX_STAT_FEATURES else values
 
 
 def chart_bars(widget: Dict[str, Any], *, extent=None) -> Optional[List[Dict[str, Any]]]:
     """The bars of a chart widget on its layer as filtered now; None when they cannot be read (see _field_values)."""
-    values = _field_values(widget) if extent is None else _field_values(widget, extent=extent)
-    if values is None:
+    labeled = bool(widget.get("label_expression"))
+    options = {"extent": extent} if extent is not None else {}
+    if labeled:
+        options["labels"] = True
+    reading = _field_values(widget, **options)
+    if reading is None:
         return None
+    values = [value for value, _label in reading] if labeled else reading
     if widget["mode"] == CATEGORIES:
         counts: Dict[Any, int] = {}
         for value in values:
             key = value if isinstance(value, (str, int, float, bool)) or value is None else str(value)
             counts[key] = counts.get(key, 0) + 1
-        return category_bars(counts.items(), total=len(values))
-    return histogram_bars(values)
+        bars = category_bars(counts.items(), total=len(values))
+    else:
+        bars = histogram_bars(values)
+    return label_bars(bars, reading, widget["mode"]) if labeled else bars
 
 
 def canvas_extent(layer, canvas):

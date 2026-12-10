@@ -6292,6 +6292,21 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>A histogram needs a numeric field.</source>
         <translation>Histogrammi vaatii numeerisen kentän.</translation>
     </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="161"/>
+        <source>The widget expression is too long.</source>
+        <translation>Pienoisohjelman lauseke on liian pitkä.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="165"/>
+        <source>The widget expression is invalid.</source>
+        <translation>Pienoisohjelman lauseke on virheellinen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="182"/>
+        <source>This widget needs a numeric field or expression.</source>
+        <translation>Tämä pienoisohjelma vaatii numeerisen kentän tai lausekkeen.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -12039,6 +12054,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="132"/>
         <source>Aggregate</source>
         <translation>Kooste</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="246"/>
+        <source>Chart label</source>
+        <translation>Kaavion selite</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>
