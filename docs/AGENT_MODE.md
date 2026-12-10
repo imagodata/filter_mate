@@ -1659,12 +1659,19 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-336 cases in French and English (54 shared, 177 with the skills, 71 of the modes and permissions, 34 of coverage; 336
+340 cases in French and English (54 shared, 181 with the skills, 71 of the modes and permissions, 34 of coverage; 340
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
 `--json` writes, for each case, the tools called and their arguments (on the simulated project, no data of a user), to
 read a failure without running it again.
+
+The custom-panel cases also check the resulting panels and widgets: their destination, order and requested fields,
+and that creating or configuring a panel leaves layer filters unchanged. `setup.modules` and `setup.widgets` supply
+existing controls; `project_after.modules` and `project_after.widgets` check selected dictionary fields with exact
+list lengths and order. The bench uses the real panel and widget models, with field values supplied by the fixture.
+Spatial fixtures explicitly declare their stable `key` field. This does not test Qt controls, project-file persistence,
+spatial results or Undo: those still require the QGIS benches.
 
 ### Modes, permissions and turns (2026-11-29)
 
