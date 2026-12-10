@@ -145,3 +145,32 @@ def test_the_stage_of_a_spatial_filter_is_worked_out_from_the_base_and_the_widge
     shown = pass_state.derived_stages(tab, _quote, _quote, {"Z"}, order=["m1.w3", "m1.w2", "m1.w1"])
     assert shown == {"m1.w2": f'({USER}) AND ("u" IN ("x"))'}
 
+
+
+def test_no_stage_is_worked_out_for_a_source_an_earlier_spatial_filter_filtered():
+    """B1: the base and the widgets before it are what a source held at its step only while no spatial filter of
+    the panel filtered it before: a cascade (its target), a « — » that replaced the widgets before it, or a source
+    the step itself filtered. Those read the layer as it is; the first step keeps its stage."""
+    from core.modules import kinds, model
+    tab = model.make_module([], "Zones")
+
+    def spatial(row_id, layer_id, targets, **more):
+        return dict(id=row_id, kind="spatial", layer_id=layer_id, on=True,
+                    targets=[dict(layer_id=key) for key in targets], **more)
+    on_z = dict(kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id="Z", layer_name="Z", field="t",
+                                              title=""), values=["a", "b"]), chosen=["a"])
+    applied = {"Y": {"print": "p", "conditions": [], "base": "y"}, "Z": {"print": "q", "conditions": [], "base": "z"},
+               "B": {"print": "r", "conditions": [], "base": "b"}}
+    carried = {"Y", "Z", "B"}
+
+    cascade = dict(tab, rows=[spatial("m1.w2", "Y", ["Z"]), spatial("m1.w3", "Z", ["B"])], applied=applied)
+    assert pass_state.derived_stages(cascade, _quote, _quote, carried) == {"m1.w2": "y"}
+    replaced = dict(tab, rows=[on_z, spatial("m1.w2", "Y", ["Z"]), spatial("m1.w3", "Z", ["B"])], applied=applied)
+    assert pass_state.derived_stages(replaced, _quote, _quote, carried) == {"m1.w2": "y"}
+    first = dict(tab, rows=[on_z, spatial("m1.w3", "Z", ["B"])], applied=applied)
+    assert pass_state.derived_stages(first, _quote, _quote, carried) == {"m1.w3": '(z) AND ("t" IN ("a"))'}
+    twice = dict(tab, rows=[spatial("m1.w2", "Z", ["B"]), spatial("m1.w3", "Z", ["Y"])], applied=applied)
+    assert pass_state.derived_stages(twice, _quote, _quote, carried) == {"m1.w2": "z"}
+    kept = dict(tab, rows=[spatial("m1.w2", "Z", ["B"], filter_source=False), spatial("m1.w3", "Z", ["Y"])],
+                applied=applied)
+    assert pass_state.derived_stages(kept, _quote, _quote, carried) == {"m1.w2": "z", "m1.w3": "z"}

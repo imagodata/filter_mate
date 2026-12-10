@@ -641,6 +641,8 @@ def _filtered_panel(world, request, monkeypatch):
     panel = request.getfixturevalue("passes")
     world.layers["L"] = FakeLayer("Zones", "L", subset='"id" IN (3)')
     monkeypatch.setattr(panel.project, "mapLayer", lambda key: world.layers.get(key))
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")  # the layers found as the pass finds them
+    monkeypatch.setattr(panel_pass, "layer_of", lambda row, project=None: world.layers.get(row.get("layer_id")))
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     module = panel.state.data[0]
     module["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
@@ -660,6 +662,40 @@ def test_a_project_opened_again_proposes_the_source_before_the_step_of_its_filte
     panel.ctrl.reload()
     control = panel.ctrl.tab("m1").control("m1.w3")
     assert control.control.shown_keys() == [3, 4]
+
+
+def test_a_cascade_opened_again_keeps_the_choice_of_its_later_filter(world, request, monkeypatch):
+    """B1: [Spatial Y→L, Spatial L→…] with « — »: the first step replaced what L had before the panel, so the base of
+    L is not what the second filter's source held. No stage is handed: the list reads L as it is, the keys chosen
+    stay and nothing is saved. The first filter still gets its stage."""
+    panel, runner = _filtered_panel(world, request, monkeypatch)
+    world.layers["Y"] = FakeLayer("Ys", "Y", subset='"id" IN (2)')
+    world.layers["L"].setSubsetString('"id" IN (3, 11)')
+    module = panel.state.data[0]
+    later = module["rows"].pop()
+    module["rows"] += [make_row(id="m1.w4", layer_id="Y", layer_name="Ys", chosen=[2], targets=targets("L")),
+                       dict(later, chosen=[3, 11])]
+    module["applied"] = {
+        "Y": {"print": runner.fingerprint('"id" IN (2)'), "conditions": [], "spatial": True, "base": '"id" < 5'},
+        "L": {"print": runner.fingerprint('"id" IN (3, 11)'), "conditions": [], "spatial": True, "base": '"id" < 10'}}
+    writes = panel.state.writes
+    panel.project.readProject.emit()
+    tab = panel.ctrl.tab("m1")
+    assert tab.control("m1.w3").widget["chosen"] == [3, 11] and tab.control("m1.w3").control.shown_keys() == [3, 11]
+    assert panel.ctrl._stages.get("m1") == {"m1.w4": '"id" < 5'}  # the first step: exact
+    assert tab.control("m1.w4").control.shown_keys() == [1, 2, 3, 4]
+    assert panel.state.writes == writes and panel.state.data[0]["rows"][-1]["chosen"] == [3, 11]
+
+
+def test_the_source_of_a_stage_is_found_as_the_pass_finds_it(world, request, monkeypatch):
+    """B1: a row whose layer id changed (found again by its name, as the pass does) gets the stage of its layer."""
+    panel, _runner = _filtered_panel(world, request, monkeypatch)
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    monkeypatch.setattr(panel_pass, "layer_of", lambda row, project=None: world.layers.get(
+        "L" if row.get("layer_id") == "L-before" else row.get("layer_id")))
+    panel.state.data[0]["rows"][-1]["layer_id"] = "L-before"
+    panel.project.readProject.emit()
+    assert panel.ctrl._stages.get("m1") == {"m1.w3": '"id" < 10'}
 
 
 def test_a_redo_hands_back_the_stages_and_notes_of_its_pass(world, request, monkeypatch):

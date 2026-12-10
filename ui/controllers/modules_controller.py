@@ -951,14 +951,16 @@ class ModulesController(QObject):
 
     def _derived_stages(self, module_id):
         """The stages of a panel worked out from its ``applied``, for the sources that still hold it."""
-        from ...adapters.modules import runner
+        from ...adapters.modules import panel_pass, runner
         module = next((item for item in self.modules() if item["id"] == module_id), None)
         held = runner.carried(module, self._project) if module is not None else set()
         if not held:
             return {}
         from ...adapters.agent import agent_widgets
         from ...core.modules.pass_state import derived_stages
-        return derived_stages(module, agent_widgets.quote_field, agent_widgets.quote_value, held,
+        # The layers of the rows found as the pass finds them (by id, else by a name alone in the project)
+        prepared = panel_pass._prepared(module, self._project, runner.RunReport())
+        return derived_stages(prepared, agent_widgets.quote_field, agent_widgets.quote_value, held,
                               order=self._displayed_order(module))
 
     def _end_pass(self, restore):

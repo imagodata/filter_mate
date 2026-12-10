@@ -104,8 +104,10 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
 
     The state before the panel (``base``) of a source that still holds what the panel left there, with the
     conditions the field widgets placed before the filter wrote on that layer: what the pass wrote before the
-    first spatial step on a layer. A spatial filter run before it on its source (a cascade) is not in it: the list
-    proposes more then, never less, and the choice can always be made again (spec §3).
+    first spatial step on a layer. Exact only there: a source an earlier spatial filter of the panel filtered (as
+    a target, or as its source) held that filter at its step, or held none of the conditions before it when its
+    « — » replaced them. Such a source gets no stage: its list reads the layer as it is, and keeps the choice
+    (a stage would uncheck what it does not propose, spec §3).
 
     Args:
         module: The panel, with its ``applied``.
@@ -115,10 +117,10 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
         order: The ids of the rows in the order the panel shows them (None: the order of the panel).
 
     Returns:
-        ``{row id: subset}`` for the active spatial filters whose source the panel holds; the others read the
-        layer as it is.
+        ``{row id: subset}`` for the active spatial filters whose source the panel holds and no spatial filter
+        before them filtered; the others read the layer as it is.
     """
-    applied, placed, found = module.get("applied") or {}, {}, {}
+    applied, placed, found, filtered = module.get("applied") or {}, {}, {}, set()
     for row in _ordered(module.get("rows", ()), order):
         kind = kinds.get(row.get("kind"))
         if kind is None or not row.get("on", True):
@@ -126,8 +128,11 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
         layer_id = row.get("layer_id")
         if kind.role == kinds.FIELD and kind.condition is not None:
             placed.setdefault(layer_id, []).extend(conjuncts(kind.condition(row, quote_field, quote_value)))
-        elif kind.role == kinds.SPATIAL and layer_id in carried:
+        elif kind.role == kinds.SPATIAL:
             base = (applied.get(layer_id) or {}).get("base")
-            if isinstance(base, str):
+            if layer_id in carried and layer_id not in filtered and isinstance(base, str):
                 found[row["id"]] = recomposed(base, (), placed.get(layer_id, ()))
+            filtered.update(target.get("layer_id") for target in row.get("targets", ()))
+            if row.get("filter_source", True):
+                filtered.add(layer_id)
     return found
