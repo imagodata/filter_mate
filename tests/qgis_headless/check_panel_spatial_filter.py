@@ -1237,8 +1237,10 @@ def s_plan():
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
+        # The project changed during a pass last: on QGIS 4.5 the engine's worker may crash QGIS there (a race of
+        # its thread with the layers the clear deletes), which would lose the steps after it.
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_agent_panel, s_runner_checks,
-                  s_project_changed_during_pass, s_editor_height]
+                  s_editor_height, s_project_changed_during_pass]
     at = STEPS.index(s_plan) + 1
     STEPS[at:at] = steps
 
