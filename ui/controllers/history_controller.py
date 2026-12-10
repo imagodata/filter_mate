@@ -97,6 +97,9 @@ def refusal(items: List[TimelineItem], refs, undo: bool, name_of, first: bool = 
                 _tr("Redo refused: {} changed {}, set back since by the go-back to before: {}."))
         text = text.format(_short(label_of(ref)) or "—", ", ".join(names),
                            _short(getattr(back.ref, "went_back_before", "")) or "—")
+        if not undo:
+            # No way round: the go-back undone, Redo puts it back before this step, undone before it was (back_first)
+            return text + " " + _tr("It cannot be redone after the go-back.")
         return text + " " + _undo_first(items, back, first, elsewhere, name_of)
     return ""
 
@@ -106,13 +109,20 @@ def _undo_first(items: List[TimelineItem], back: TimelineItem, first: bool, else
     when Undo takes it first (``first``); else the newest change that keeps it from being first (``holding``: a step
     of a custom panel, a filter of the dock...), in the history it is undone from, which gives it its place again;
     else the last step of the history of the agent, over it (a turn of the agent; the go-back itself when what holds
-    it is what the API recorded, which the dock does not undo)."""
+    it is what the API recorded, which the dock does not undo).
+
+    That last step from the history panel (its Undo, ``undo_latest_agent``): the action bar reaches the steps of the
+    agent only with AGENT open, or out of it when the rules of its turns give one (``_with_agent_turns``), neither of
+    which holds without the chat, nor with AGENT or FILTERING in a panel of their own, nor from a custom panel. Not
+    taken from the section instead: a change after the go-back on its layers gave the section the hand (rule 4)."""
     if first:
         return _tr("Undo the go-back first.")
     holder = holding(items, back, back.key, elsewhere)
     if holder is None or not any(holder is item for item in items):
-        holder = max((item for item in items if item.kind == KIND_AGENT and item.key == back.key and item.applied),
+        latest = max((item for item in items if item.kind == KIND_AGENT and item.key == back.key and item.applied),
                      key=lambda item: item.position)
+        return _tr("Undo first: {}, in the history of the project (right-click on Undo).").format(
+            _short(label_of(latest.ref)) or "—")
     source = (name_of(holder.key) if holder.kind == KIND_COVERAGE or holder.key.startswith(PANEL_KEY_PREFIX)
               else "")
     return _tr("Undo first: {} ({}).").format(_short(label_of(holder.ref)) or "—",
@@ -729,6 +739,8 @@ class HistoryController(QObject):
                 refused = self._refusal(refs, undo, focus.parts[side])
                 if refused:
                     refs, steps = (), 0
+                else:  # the count stops at the first step a go-back freezes
+                    steps = min(steps, self._unfrozen(refs[0], focus.parts[side]))
                 if refused and follows:
                     turns = self._with_agent_turns(replace(focus, **({"undo": (), "undo_left": 0} if undo else {
                         "redo": (), "redo_left": 0})))
@@ -750,6 +762,24 @@ class HistoryController(QObject):
         """``_elsewhere``, kept until a stack changes (``_memo``)."""
         return self._memo("elsewhere", lambda _items: self._elsewhere())
 
+    def _unfrozen(self, ref, layers: FrozenSet[str]) -> int:
+        """How many steps of its history Undo (Redo) takes one after the other from ``ref`` before one a go-back
+        freezes (``gone_back_over``; ``layers``: the part of ``ref`` restored, empty for all). Each step after it, on
+        all its layers: a part restored later is not known here, the count may stop early, never late."""
+        items = self._memo("items", list)
+        item = next((item for item in items if item.ref is ref), None)
+        if item is None:
+            return 1
+        stack = sorted((other for other in items if other.kind == item.kind and other.key == item.key
+                        and other.applied == item.applied), key=lambda other: -other.position)
+        start = next(index for index, other in enumerate(stack) if other is item)
+        count = 0
+        for other in stack[start:]:
+            if gone_back_over(items, other.ref, (layers or None) if other is item else None) is not None:
+                break
+            count += 1
+        return count
+
     def _refusal(self, refs, undo: bool, layers: Optional[FrozenSet[str]] = None) -> str:
         """``refusal`` of ``refs`` over the whole timeline (``focus``, the go-back of the history panel)."""
         return refusal(self._memo("items", list), refs, undo, self._name, self._backs_first()[0] > 0,
@@ -766,8 +796,8 @@ class HistoryController(QObject):
             logger.warning("History: not read", exc_info=True)
             return False
         refused = focus.refused[0 if undo else 1]
-        if refused:
-            self._say(refused, warning=True)
+        if refused:  # what keeps the dock from taking anything first (a task under way, the agent at work)
+            self._say(self._busy() or refused, warning=True)
             return True
         refs = focus.undo if undo else focus.redo
         if focus.history_of(undo) != KIND_AGENT:

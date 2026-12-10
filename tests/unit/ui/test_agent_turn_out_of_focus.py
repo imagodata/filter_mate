@@ -33,7 +33,7 @@ KEY = "agent-key"
 _DOCK = ("agent_has_focus", "agent_turn_may_follow", "undo_walks_agent", "_agent_turn_walk", "show_agent_turn_state",
          "launchTaskEvent", "_step_agent_from_dock", "undo_refused", "_history_takes_first")
 _HISTORY = ("focus", "_section_focus", "agent_walk", "_with_agent_turns", "_agent_focus", "agent_turns_left", "_memo",
-            "_with_go_back", "_backs_first", "_api_items", "_refusal", "take_first")
+            "_with_go_back", "_backs_first", "_api_items", "_unfrozen", "_refusal", "take_first")
 
 
 def _functions(file_name, class_name, names, extra=(), **globals_):
@@ -681,7 +681,7 @@ def test_under_the_go_back_a_step_of_a_panel_is_frozen_only_on_its_layers(api, m
         assert focus.refused == (
             "Undo refused: tab Panel changed Roads, set back since by the go-back to before: F1. Undo first: F4 "
             "(vector filters of the dock).", "Redo refused: tab Panel 2 changed Roads, set back since by the go-back "
-                                             "to before: F1. Undo first: F4 (vector filters of the dock).")
+                                             "to before: F1. It cannot be redone after the go-back.")
         assert not run.called and [kind for kind, _text in world.messages] == ["warning", "warning"]
         assert world.dock.undo_refused() == focus.refused[0] and world.dock.undo_refused(redo=True) == focus.refused[1]
     else:
@@ -859,8 +859,8 @@ def test_redo_puts_back_first_what_undo_took_last(api, chat):
 def test_a_turn_over_the_go_back_is_undone_before_the_step_it_froze(api, chat):
     """An ordinary turn of the agent over the go-back, FILTERING open: the third filter is refused, and Undo takes
     the turn instead of nothing (the rules of the turns: it is the newest change). Without the chat no turn is taken
-    out of the focus of the agent (``agent_turn_may_follow``): the refusal names the turn to undo first. Undone, the
-    go-back is first."""
+    out of the focus of the agent (``agent_turn_may_follow``): the refusal names the turn to undo first, and where.
+    Undone, the go-back is first."""
     world, _filters = three_filters(api, chat=chat)
     back = api.undo[-1]
     later = turn(500, "turn")
@@ -872,8 +872,8 @@ def test_a_turn_over_the_go_back_is_undone_before_the_step_it_froze(api, chat):
         assert took_back(world, api) is True and api.redo == [later]
     else:
         assert focus.undo == () and focus.refused[0] == (
-            "Undo refused: F3 changed Roads, set back since by the go-back to before: F1. Undo first: turn (turns of "
-            "the agent).")
+            "Undo refused: F3 changed Roads, set back since by the go-back to before: F1. Undo first: turn, in the "
+            "history of the project (right-click on Undo).")
         api.redo.append(api.undo.pop())  # the turn undone from the agent
     focus = world.history.focus()
     assert focus.undo == (back,) and focus.first == (True, False)
@@ -881,14 +881,15 @@ def test_a_turn_over_the_go_back_is_undone_before_the_step_it_froze(api, chat):
 
 def test_from_a_panel_the_refusal_names_the_turn_over_the_go_back(api, monkeypatch):
     """A custom panel open, its step older than the go-back on roads, a turn of the agent over the go-back: the panel
-    takes no turn; the refusal says to undo that turn first, from the turns of the agent."""
+    takes no turn; the refusal says to undo that turn first, from the history of the project (its Undo reaches the
+    last step of the agent from any section)."""
     world, _filters = three_filters(api, tab=3, own=UndoFocus())
     _panel_open(world, monkeypatch)
     world.cross["filtermate_module:m1"] = ([step_on(350, "tab Panel", "roads")], [])
     api.undo.append(turn(500, "turn"))
     assert world.history.focus().refused[0] == (
-        "Undo refused: tab Panel changed Roads, set back since by the go-back to before: F1. Undo first: turn (turns "
-        "of the agent).")
+        "Undo refused: tab Panel changed Roads, set back since by the go-back to before: F1. Undo first: turn, in the "
+        "history of the project (right-click on Undo).")
 
 
 def test_a_go_back_that_changed_no_layer_gives_way_to_the_next_change(api):
@@ -1002,3 +1003,72 @@ def test_the_go_back_is_not_taken_first_while_a_project_is_set_up(api, flag):
     assert world.dock._history_takes_first("undo") is (flag == "")
     assert take_first.called is (flag == "")
     assert world.dock._history_takes_first("filter") is False
+
+
+# --- second review of H7 (2026-12-10): no hint that leads nowhere -------------------------------------------------
+
+BUBBLE_REFUSAL = ("Undo refused: {} changed Roads, set back since by the go-back to before: F1. Undo first: Back to "
+                  "before: F1, in the history of the project (right-click on Undo).")
+
+
+@pytest.mark.parametrize("where", ["no chat", "filtering apart", "agent apart", "panel"])
+def test_what_the_api_recorded_over_the_go_back_points_to_the_history_panel(api, monkeypatch, where):
+    """The Unfilter of the bubble on roads after the go-back (recorded by the API, which the dock does not undo): the
+    go-back is no longer first, and the action bar does not reach it from here. The refusal names the way that does:
+    Undo of the history panel (``undo_latest_agent``); once it is undone, the step is no longer refused."""
+    panel = where == "panel"
+    world, filters = three_filters(api, chat=where != "no chat", apart={"filtering apart": ("filtering",),
+                                                                        "agent apart": ("agent",)}.get(where, ()),
+                                   **({"tab": 3, "own": UndoFocus()} if panel else {}))
+    if panel:
+        _panel_open(world, monkeypatch)
+        world.cross["filtermate_module:m1"] = ([step_on(350, "tab Panel", "roads")], [])
+    world.elsewhere.append(step_on(500, "Unfilter", "roads"))
+    focus = world.history.focus()
+    label = "tab Panel" if panel else "F3"
+    assert focus.undo == () and focus.refused[0] == BUBBLE_REFUSAL.format(label)
+    assert took_back(world, api) is False and world.messages[-1] == ("warning", BUBBLE_REFUSAL.format(label))
+    namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("undo_latest_agent",),
+                           _agent_tr=lambda text: text, __package__=f"{_PKG}.ui.controllers")
+    world.dock._agent_chat = None  # its Undo without the chat: through the history of the agent
+    assert types.MethodType(namespace["undo_latest_agent"], world.history)() is True and not api.undo
+    focus = world.history.focus()
+    assert focus.refused == ("", "") and len(focus.undo) == 1
+
+
+def test_a_step_undone_before_the_go_back_is_said_lost_for_redo_not_sent_round(api):
+    """F3 undone, then back to before F1: Redo of F3 is refused, and says it cannot be redone after the go-back.
+    "Undo the go-back first" led round: the go-back undone, Redo puts it back first (F3 was undone before it was),
+    and refuses F3 again."""
+    filters = [filter_on(100 * (rank + 1), label) for rank, label in enumerate(THREE)]
+    api.undo, api.redo = [gone_back(400)], []
+    world = World(api, vector=filters[:2], tab=0)
+    world.vector_redo = [filters[2]]
+    world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(world.vector[-1],), redo=(world.vector_redo[-1],),
+                                                 undo_left=2, redo_left=1)
+    lost = ("Redo refused: F3 changed Roads, set back since by the go-back to before: F1. It cannot be redone after "
+            "the go-back.")
+    assert world.history.focus().refused[1] == lost
+    assert took_back(world, api) is True  # the go-back undone all the same
+    assert world.history.focus().redo == (api.redo[-1],)  # Redo puts it back first
+    assert took_back(world, api, undo=False) is True
+    assert world.history.focus().refused[1] == lost
+
+
+def test_the_count_of_steps_stops_at_the_first_step_a_go_back_freezes(api):
+    """A filter of towns after the go-back, over the three filters of roads it froze (no longer first: a step of a
+    panel on roads after it): Undo takes the filter of towns, one step, not four."""
+    world, filters = three_filters(api)
+    world.cross["filtermate_module:m1"] = ([step_on(500, "after", "roads")], [])
+    towns = filter_on(450, "T", "towns")
+    world.vector.append(towns)
+    world.history._own_focus = lambda: UndoFocus(KIND_VECTOR, undo=(towns,), undo_left=4)
+    focus = world.history.focus()
+    assert focus.undo == (towns,) and focus.undo_left == 1
+
+
+def test_a_task_under_way_is_said_before_the_refusal(api):
+    world, _filters = three_filters(api)
+    world.cross["filtermate_module:m1"] = ([step_on(500, "after", "roads")], [])
+    world.history._busy = lambda: "A filter is running."
+    assert took_back(world, api) is False and world.messages[-1] == ("warning", "A filter is running.")

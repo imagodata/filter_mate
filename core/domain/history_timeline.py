@@ -204,27 +204,30 @@ def went_back(operation: Any) -> bool:
 
 def step_key(ref: Any) -> Any:
     """What an entry or an operation is known by while it is kept: its ``op_id`` (an operation, rebuilt with the same
-    one when a layer is forgotten), its ``entry_id`` (a filter of the dock), else the object itself."""
-    for name in ("op_id", "entry_id"):
-        value = getattr(ref, name, None)
-        if value is not None:
-            return (name, value)
+    one when a layer is forgotten); its ``entry_id`` and its layers (a filter of the dock: split in two parts when a
+    layer leaves its scope, both keep the ``entry_id``); else the object itself."""
+    op_id = getattr(ref, "op_id", None)
+    if op_id is not None:
+        return ("op_id", op_id)
+    entry_id = getattr(ref, "entry_id", None)
+    if entry_id is not None:
+        return ("entry_id", entry_id, tuple(sorted(str(layer_id) for layer_id in getattr(ref, "layer_ids", ()) or ())))
     return ("object", id(ref))
 
 
 def changed_layers(ref: Any) -> FrozenSet[str]:
-    """The ids of the layers an entry or an operation changed: those it filtered (a filter of the dock: the layers of
-    its entry), and those an operation of the agent changed beside the filters (a layer added, removed, restyled...;
-    the layers of the widgets it changed, whose conditions filter them: ``agent_widgets.apply_layer``)."""
+    """The ids of the layers whose filter or source an entry or an operation changed: those of its entry (a filter of
+    the dock), of its changes (an operation; a go-back keeps those it set back, TurnCheckpoint.back_to), and the
+    layers of the widgets it changed, whose conditions filter them (``agent_widgets.apply_layer``). Not what it did
+    beside them (a style, a selection, the visibility, the edits...): the freeze of H7 keeps a filter or a source from
+    coming back over a go-back, nothing else."""
     changes = getattr(ref, "changes", None)
     if changes is not None:
         ids = {before.layer_id for before, _after in changes}
     else:
         ids = {str(layer_id) for layer_id in getattr(ref, "layer_ids", ()) or ()}
     for effect in getattr(ref, "effects", ()) or ():
-        if len(effect) > 1 and isinstance(effect[1], str) and effect[1]:
-            ids.add(effect[1])
-        elif effect and effect[0] == "widgets" and len(effect) > 3:
+        if effect and effect[0] == "widgets" and len(effect) > 3:
             ids.update(_widget_layers(effect[2], effect[3]))
     return frozenset(ids)
 

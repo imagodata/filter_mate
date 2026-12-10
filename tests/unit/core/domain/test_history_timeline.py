@@ -485,7 +485,7 @@ def test_a_go_back_is_a_step_of_the_history_panel_not_an_undo_back_to_here_nor_a
     back_to_here = operation(400, [(snap("roads", "c"), snap("roads"))], "Back to before: Filter roads")
     back_to_here.effects_reversed = True  # "undo back to here" of the agent: the steps of its last turn
     assert went_back(back) and not went_back(back_to_here) and not went_back(operation(400, [], "Turn"))
-    assert changed_layers(back) == {"roads", "towns"}  # its filters, and what it did beside them to a layer
+    assert changed_layers(back) == {"roads"}  # its filters and sources; not the visibility of towns
     assert changed_layers(entry(100, ["roads", "dem"], [("roads", ""), ("dem", "")])) == {"roads", "dem"}
 
 
@@ -601,8 +601,36 @@ def test_the_steps_are_known_by_their_ids_while_they_are_kept():
     its entry_id: not by the object, whose id Python gives again to another."""
     from core.domain.history_timeline import step_key
     assert step_key(SimpleNamespace(op_id="o1", entry_id=None)) == step_key(SimpleNamespace(op_id="o1"))
-    assert step_key(SimpleNamespace(entry_id="e1")) == ("entry_id", "e1")
+    assert step_key(SimpleNamespace(entry_id="e1", layer_ids=("roads",))) == ("entry_id", "e1", ("roads",))
     assert step_key(SimpleNamespace(op_id="o1")) != step_key(SimpleNamespace(op_id="o2"))
+
+
+def test_the_layers_of_a_go_back_are_those_whose_filter_or_source_it_set_back():
+    """What it did beside the filters (a style, a selection, the visibility, the edits...) freezes no step of the
+    other histories: the freeze keeps a filter or a source from coming back over the go-back."""
+    from core.domain.history_timeline import back_first, changed_layers
+    effects = (("style", "roads", "<a/>", "<b/>", "Roads"), ("visibility", "roads", True, False),
+               ("edits", "roads", 0, 3, "Roads"), ("added", "roads", "<qlr/>", (), "Roads"))
+    back = gone_back(400, [(snap("towns", "c"), snap("towns"))], effects=effects)
+    assert changed_layers(back) == frozenset({"towns"})
+    agent = cross_items("agent", [back], [], name_of, agent=True)
+    roads = entry(500, ["roads"], [("roads", "")], "R")
+    assert back_first(timeline(vector_items([roads], [], name_of), agent), "agent") == (1, 0)
+
+
+def test_the_parts_of_a_filter_split_by_a_layer_taken_out_are_two_steps():
+    """A filter of roads and towns split when a layer leaves its scope keeps its entry_id in both parts: each part is
+    known by its layers too, so the part undone later is not taken for the one undone before the go-back."""
+    from core.domain.history_timeline import back_first, step_key
+    roads = entry(300, ["roads"], [("roads", "")], "E")
+    towns = entry(300, ["towns"], [("towns", "")], "E")
+    roads.entry_id = towns.entry_id = "X"
+    assert step_key(roads) != step_key(towns)
+    back = gone_back(400, [(snap("roads", "c"), snap("roads")), (snap("towns", "c"), snap("towns"))])
+    agent = cross_items("agent", [], [back], name_of, agent=True)
+    undone_with = {step_key(back): frozenset({step_key(roads)})}
+    assert back_first(timeline(vector_items([towns], [roads], name_of), agent), "agent", (), undone_with) == (0, 1)
+    assert back_first(timeline(vector_items([], [roads, towns], name_of), agent), "agent", (), undone_with) == (0, 0)
 
 
 def test_a_go_back_that_changed_no_layer_loses_its_place_at_the_next_change():
