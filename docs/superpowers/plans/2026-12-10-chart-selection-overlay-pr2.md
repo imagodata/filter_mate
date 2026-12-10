@@ -72,11 +72,11 @@
 - `_picks_changed` marks the originating host around selection writes, retaining the actual selected-ID set for echo comparison. Same-ID echoes preserve the originating host; a genuinely different external selection silently clears all host choices on that layer. Another host is external to the origin and clears. Handle a nested selection during the write by distinguishing the first result from a later different result.
 - Refresh stats writes selected / total or total alone and sends chart selected counts/note. Hidden hosts skipped. Lifecycle teardown/reset/layer removal clears selection caches/provenance and disconnects selection signal.
 
-- [ ] **Step 1: Add failing tests**: one signal subscription across two hosts; external signal clears choices without select/apply/save; own click and same-ID echo preserve origin and clear another host; external new IDs clear all; nested different selection is not mistaken for own echo; no selection resets plain total/overlay; selected reads cached across hosts, selection change rereads only selected, data change rereads both, mid-read signal invalidates result, virtual fields not cached; hidden host not read and teardown/layer deletion safe.
-- [ ] **Step 2: Run** new driver tests; expected missing APIs/behavior FAIL.
-- [ ] **Step 3: Implement selection slot/cache/provenance** with existing total cache intact and compatibility for optional host methods.
-- [ ] **Step 4: Run** all widgets_driver tests and new adapter/core/Qt tests; expect PASS and no filter/save/history side effects.
-- [ ] **Step 5: Commit** `feat(charts): follow QGIS selections across visible widget hosts`.
+- [x] **Step 1: Add failing tests**: one signal subscription across two hosts; external signal clears choices without select/apply/save; own click and same-ID echo preserve origin and clear another host; external new IDs clear all; nested different selection is not mistaken for own echo; no selection resets plain total/overlay; selected reads cached across hosts, selection change rereads only selected, data change rereads both, mid-read signal invalidates result, virtual fields not cached; hidden host not read and teardown/layer deletion safe.
+- [x] **Step 2: Run** new driver tests; expected missing APIs/behavior FAIL.
+- [x] **Step 3: Implement selection slot/cache/provenance** with existing total cache intact and compatibility for optional host methods.
+- [x] **Step 4: Run** all widgets_driver tests and new adapter/core/Qt tests; expect PASS and no filter/save/history side effects.
+- [x] **Step 5: Commit** `feat(charts): follow QGIS selections across visible widget hosts`.
 
 ### Task 4: Real QGIS, translations, verification and merge
 

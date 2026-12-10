@@ -108,12 +108,18 @@ class WidgetsDriver(QObject):
         self._layers, self._layer_slots, self._layer_changes = {}, {}, {}
         self._readings, self._opened = {}, {}
         self._summaries, self._summary_changes = {}, {}
+        self._selection_summaries, self._selection_changes = {}, {}
+        self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
         self._writing, self._waiting = set(), set()
         self._closed = False
         self._stat_timer = QTimer(self)
         self._stat_timer.setSingleShot(True)
         self._stat_timer.setInterval(300)
         self._stat_timer.timeout.connect(self.refresh_stats)
+        self._selection_timer = QTimer(self)
+        self._selection_timer.setSingleShot(True)
+        self._selection_timer.setInterval(150)
+        self._selection_timer.timeout.connect(self.refresh_stats)
         self._project = QgsProject.instance()
         self._project_slots = []
         for name, slot in (("cleared", self._project_reset), ("readProject", self._project_reset),
@@ -188,14 +194,91 @@ class WidgetsDriver(QObject):
             charts = [(other["field"], picks.get(other["id"])) for other in rows
                       if other.get("kind") == CHART and other.get("layer_id") == row.get("layer_id")]
             expression = selection_expression(charts, chart_selection.quote_field, chart_selection.quote_value)
-            chart_selection.select(agent_widgets.widget_layer(row), expression)
+            self._select_chart(agent_widgets.widget_layer(row), expression, host_id, chart_selection.select)
         except (RuntimeError, AttributeError, TypeError, ValueError):
             logger.debug("Chart choices could not be selected", exc_info=True)
+
+    @staticmethod
+    def _selected_ids(layer):
+        try:
+            return frozenset(layer.selectedFeatureIds())
+        except (RuntimeError, AttributeError, TypeError):
+            return None
+
+    def _same_selection(self, layer, ids):
+        try:
+            return layer.selectedFeatureCount() == len(ids) and self._selected_ids(layer) == ids
+        except (RuntimeError, AttributeError, TypeError):
+            return False
+
+    def _clear_picks(self, layer_id, origin=None):
+        for key, host in list(self._hosts.items()):
+            clear = getattr(host, "clear_picks", None)
+            if key != origin and callable(clear):
+                try:
+                    clear(layer_id)
+                except RuntimeError:
+                    logger.debug("Chart host went away while clearing its choices", exc_info=True)
+
+    def _select_chart(self, layer, expression, host_id, select):
+        if layer is None:
+            return select(layer, expression)
+        layer_id = layer.id()
+        serial = self._selection_writes.get(layer_id, 0) + 1
+        self._selection_writes[layer_id] = serial
+        token = dict(host=host_id, ids=None)
+        previous = self._selecting.get(layer_id)
+        self._selecting[layer_id] = token
+        try:
+            done = select(layer, expression)
+        finally:
+            if self._selecting.get(layer_id) is token:
+                if previous is None:
+                    self._selecting.pop(layer_id, None)
+                else:
+                    self._selecting[layer_id] = previous
+        if not done or self._selection_writes.get(layer_id) != serial or self._layers.get(layer_id) is not layer:
+            return done  # a nested chart write or project change superseded this one
+        ids = self._selected_ids(layer)
+        origin = token["host"] if token["ids"] is None or token["ids"] == ids else None
+        if origin is not None and ids is not None:
+            self._last_selected[layer_id] = (origin, ids)
+        else:
+            self._last_selected.pop(layer_id, None)
+        self._clear_picks(layer_id, origin)
+        if token["ids"] is None:
+            # QGIS need not emit when the feature IDs were already selected, but the other host's picks retire.
+            self._selection_timer.start(150)
+        return done
+
+    def _on_selection_changed(self, layer_id):
+        if self._closed:
+            return
+        layer = self._layers.get(layer_id)
+        token = self._selecting.get(layer_id)
+        previous = self._last_selected.get(layer_id)
+        origin = None
+        if token is not None:
+            if token["ids"] is None:
+                token["ids"] = self._selected_ids(layer)
+            elif not self._same_selection(layer, token["ids"]):
+                token["host"] = None  # a different selection nested inside the original write
+            origin = token["host"]
+        elif previous is not None:
+            if self._same_selection(layer, previous[1]):
+                origin = previous[0]
+            else:
+                self._last_selected.pop(layer_id, None)
+        self._clear_picks(layer_id, origin)
+        self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
+        self._selection_changes[layer_id] = self._selection_changes.get(layer_id, 0) + 1
+        self._selection_timer.start(150)
 
     def remove_host(self, host_id, host=None):
         if host is not None and self._hosts.get(host_id) is not host:
             return  # an older panel is being destroyed after its replacement was registered
         self._hosts.pop(host_id, None)
+        self._last_selected = {key: value for key, value in self._last_selected.items() if value[0] != host_id}
         self._disconnect(self._host_slots.pop(host_id, []))
         self._waiting.discard(host_id)
         self._sync_layers()
@@ -230,6 +313,8 @@ class WidgetsDriver(QObject):
                 self._layer_changes.pop(layer_id, None)
                 self._forget_summaries(layer_id)
                 self._summary_changes.pop(layer_id, None)
+                for mapping in (self._selection_changes, self._last_selected, self._selecting, self._selection_writes):
+                    mapping.pop(layer_id, None)
                 self._readings = {key: value for key, value in self._readings.items() if key[0] != layer_id}
                 self._opened = {key: value for key, value in self._opened.items() if value[0][0] != layer_id}
         for layer_id, layer in wanted.items():
@@ -247,15 +332,23 @@ class WidgetsDriver(QObject):
             def summary(*_args, key=layer_id):
                 self._forget_summaries(key)
                 self._stat_timer.start()
+
+            def selection(*_args, key=layer_id):
+                self._on_selection_changed(key)
             for name in ("subsetStringChanged",) + self.CHANGES + self.SUMMARY_CHANGES:
                 signal = getattr(layer, name, None)
                 if signal is not None:
                     slot = subset if name == "subsetStringChanged" else summary if name in self.SUMMARY_CHANGES else changed
                     signal.connect(slot)
                     slots.append((layer, name, slot))
+            signal = getattr(layer, "selectionChanged", None)
+            if signal is not None:
+                signal.connect(selection)
+                slots.append((layer, "selectionChanged", selection))
         self._opened = {key: value for key, value in self._opened.items() if key in ids}
         if not self._hosts:
             self._stat_timer.stop()
+            self._selection_timer.stop()
 
     def _layers_changed(self, *_args):
         self.refresh()
@@ -264,6 +357,11 @@ class WidgetsDriver(QObject):
         editor = getattr(getattr(self, "_dock", None), "_fm_layout_editor", None)
         if editor is not None:
             editor.before_project_change()
+        for layer_id in self._layers:
+            self._clear_picks(layer_id)
+        for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
+                        self._selecting, self._selection_writes):
+            mapping.clear()
         self._readings.clear()
         self._opened.clear()
         self._layer_changes.clear()
@@ -303,27 +401,90 @@ class WidgetsDriver(QObject):
     def refresh_stats(self):
         if self._closed:
             return
-        started, used, summaries = time.monotonic(), set(), set()
+        started, used, summaries, selections = time.monotonic(), set(), set(), set()
         for host_id, host in list(self._hosts.items()):
+            if self._hosts.get(host_id) is not host:
+                continue
             if not host.in_view():
                 self._waiting.add(host_id)
                 continue
             self._waiting.discard(host_id)
             for row in self._rows(host):
-                if row["kind"] == STAT:
-                    host.set_value(row["id"], number_text(self._summary(row, summaries)))
-                elif row["kind"] == CHART:
-                    host.set_bars(row["id"], self._summary(row, summaries))
+                if self._hosts.get(host_id) is not host:
+                    break
+                if row["kind"] in (STAT, CHART):
+                    total = self._summary(row, summaries)
+                    if self._hosts.get(host_id) is not host:
+                        break
+                    selected = self._selected_summary(row, total, selections)
+                    if self._hosts.get(host_id) is not host:
+                        break  # a provider callback may have closed/replaced the panel during the read
+                    if row["kind"] == STAT:
+                        text = number_text(total)
+                        if selected is not None and not selected["limited"]:
+                            text = number_text(selected["value"]) + " / " + text
+                        host.set_value(row["id"], text)
+                    else:
+                        host.set_bars(row["id"], total)
+                    set_selection = getattr(host, "set_selection", None)
+                    if callable(set_selection):
+                        note = QCoreApplication.translate("AgentWidgets", "Selection is too large to display.") \
+                            if selected is not None and selected["limited"] else ""
+                        set_selection(row["id"], selected["counts"] if selected is not None else None, note)
                 elif row["kind"] == RANGE:
                     host.set_bars(row["id"], self._range_bars(host_id, row, used))
         self._readings = {key: value for key, value in self._readings.items() if key in used}
         self._summaries = {key: value for key, value in self._summaries.items() if key in summaries}
+        self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key in selections}
         if not self._stat_timer.isActive():
             self._stat_timer.setInterval(min(10_000, max(300, int((time.monotonic() - started) * 3000))))
 
     def _forget_summaries(self, layer_id):
         self._summaries = {key: value for key, value in self._summaries.items() if key[0] != layer_id}
         self._summary_changes[layer_id] = self._summary_changes.get(layer_id, 0) + 1
+        self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
+
+    @staticmethod
+    def _cacheable_summary(layer, row):
+        if row["kind"] == STAT and row.get("aggregate") == "count":
+            return True
+        try:
+            fields = layer.fields()
+            index = fields.lookupField(row.get("field", ""))
+            origin = fields.fieldOrigin(index) if index >= 0 else None
+            return origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            return False
+
+    def _selection_key(self, layer, row, total):
+        layout = tuple((bar.get("value"), bool(bar.get("others")), bar.get("low"), bar.get("high"), bar["count"])
+                       for bar in total) if row["kind"] == CHART and total is not None else None
+        layer_id = layer.id()
+        return (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
+                layer.subsetString() or "", self._summary_changes.get(layer_id, 0),
+                self._selection_changes.get(layer_id, 0), layout)
+
+    def _selected_summary(self, row, total, used):
+        from ...adapters.modules import selection_summary
+        layer = agent_widgets.widget_layer(row)
+        try:
+            if layer is None or not callable(getattr(layer, "selectedFeatureCount", None)) or not layer.selectedFeatureCount():
+                return None
+            key = self._selection_key(layer, row, total)
+            cacheable = self._cacheable_summary(layer, row)
+            if cacheable:
+                used.add(key)
+                if key in self._selection_summaries:
+                    return deepcopy(self._selection_summaries[key])
+            value = selection_summary.read(row, total if row["kind"] == CHART else None)
+            if self._layers.get(layer.id()) is not layer or key != self._selection_key(layer, row, total):
+                return None  # a selection/subset/data notification while reading retired this snapshot
+            if cacheable and value is not None:
+                self._selection_summaries[key] = value
+            return deepcopy(value)
+        except (RuntimeError, AttributeError, TypeError, ValueError):
+            logger.debug("Selected widget summary went away during refresh", exc_info=True)
+            return None
 
     def _summary(self, row, used):
         """Share visible stats and charts until their layer view or data changes, independent of pending criteria.
@@ -339,18 +500,9 @@ class WidgetsDriver(QObject):
         except RuntimeError:
             return None  # a queued refresh may meet a layer whose C++ object has already gone
         read = agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.chart_bars
-        if not (row["kind"] == STAT and row.get("aggregate") == "count"):
-            try:
-                fields = layer.fields()
-                index = fields.lookupField(row.get("field", ""))
-                origin = fields.fieldOrigin(index) if index >= 0 else None
-                # Provider (1) or edit-buffer (3) fields have the layer's change signals. Joined and virtual
-                # values can change through another layer or expression context without a signal here.
-                stored = origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
-            except (AttributeError, RuntimeError, TypeError, ValueError):
-                stored = False
-            if not stored:
-                return read(row)
+        # Joined/virtual values may change through another layer or expression context without a signal here.
+        if not self._cacheable_summary(layer, row):
+            return read(row)
         key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
                subset, self._summary_changes.get(layer_id, 0))
         used.add(key)
@@ -464,7 +616,11 @@ class WidgetsDriver(QObject):
         self._disconnect(self._dock_connections)
         self._dock_connections.clear()
         self._stat_timer.stop()
+        self._selection_timer.stop()
         self._readings.clear()
         self._opened.clear()
         self._summaries.clear()
         self._summary_changes.clear()
+        for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
+                        self._selecting, self._selection_writes):
+            mapping.clear()
