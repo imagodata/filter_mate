@@ -9217,13 +9217,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>Vráceno: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>Filtr na {} byl vrácen zpět</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>Znovu provedeno: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>Filtr na {} byl znovu proveden</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>Visszavonva: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>Szűrő visszavonva: {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>Újra végrehajtva: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>Szűrő újra alkalmazva: {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

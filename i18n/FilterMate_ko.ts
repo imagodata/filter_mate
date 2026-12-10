@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>실행 취소됨: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>{}의 필터를 실행 취소했습니다</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>다시 실행됨: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>{}의 필터를 다시 실행했습니다</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

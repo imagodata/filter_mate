@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>Deshecho: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>Filtro deshecho en {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>Rehecho: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>Filtro rehecho en {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

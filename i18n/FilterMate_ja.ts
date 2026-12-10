@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>元に戻しました: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>{} のフィルターを元に戻しました</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>やり直しました: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>{} のフィルターをやり直しました</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

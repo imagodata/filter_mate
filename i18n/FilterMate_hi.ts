@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>पूर्ववत किया गया: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>{} पर फ़िल्टर पूर्ववत किया गया</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>फिर से किया गया: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>{} पर फ़िल्टर फिर से लागू किया गया</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

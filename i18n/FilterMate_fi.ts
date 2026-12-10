@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>Kumottu: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>Suodatus kumottu: {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>Tehty uudelleen: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>Suodatus tehty uudelleen: {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

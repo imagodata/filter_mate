@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>Desfet: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>S'ha desfet el filtre a {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>Refet: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>S'ha refet el filtre a {}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

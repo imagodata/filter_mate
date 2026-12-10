@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>Bekor qilindi: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>{} bo'yicha filtr bekor qilindi</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>Qayta bajarildi: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>{} bo'yicha filtr qayta bajarildi</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>

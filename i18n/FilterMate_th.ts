@@ -9218,13 +9218,13 @@ What would you like to do?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2956"/>
-        <source>Undone: {}</source>
-        <translation>เลิกทำแล้ว: {}</translation>
+        <source>Filter undone on {}</source>
+        <translation>เลิกทำตัวกรองบน {} แล้ว</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2957"/>
-        <source>Redone: {}</source>
-        <translation>ทำซ้ำแล้ว: {}</translation>
+        <source>Filter redone on {}</source>
+        <translation>ทำซ้ำตัวกรองบน {} แล้ว</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="453"/>
