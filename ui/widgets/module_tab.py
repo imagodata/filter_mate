@@ -43,6 +43,7 @@ class ModuleTab(QWidget):
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
         self._stages = {}  # row id -> the subset its source had just before its step in the last pass
+        self._notes = {}  # row id -> what the last pass says of the row (its filter replaced by a later one)
         self._stage_layers = {}  # row id -> the layer that subset was read on
         self.body_margin = False  # the body of an empty panel stands off the edges
         self._nothing_shown = False  # no row is shown here: what the panel says stands in its middle
@@ -470,7 +471,7 @@ class ModuleTab(QWidget):
                 from qgis.PyQt.QtCore import QCoreApplication
                 self.set_error(row_id, QCoreApplication.translate("AgentChat", "Its layer is no longer in the project."))
             else:
-                self.set_error(row_id, "")
+                self.set_error(row_id, self._notes.get(row_id, ""))
             self._keys.addSpacing(0)
             self._keys.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
             self._values.addWidget(holder)
@@ -493,6 +494,18 @@ class ModuleTab(QWidget):
         self._stage_layers = {row_id: self._rows.get(row_id, {}).get("layer_id") for row_id in self._stages}
         for row_id in self._views:
             self._stage_row(row_id)
+
+    def set_notes(self, notes):
+        """Say on each row what the last pass did with its filter, in the words given (None or {}: nothing).
+
+        A row whose layer is gone keeps saying so.
+        """
+        self._notes = dict(notes or {})
+        for row_id in self._views:
+            row = self._rows.get(row_id, {})
+            if (self.layer_resolver is None or kinds.get(row.get("kind")) is None
+                    or self.layer_resolver(row) is not None):
+                self.set_error(row_id, self._notes.get(row_id, ""))
 
     def _stage_row(self, row_id):
         if row_id in self._stages and self._stage_layers.get(row_id) != self._rows.get(row_id, {}).get("layer_id"):

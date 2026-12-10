@@ -344,6 +344,47 @@ def test_a_source_kept_with_replace_on_its_side_gets_its_filter_back(env):
     assert (zones.subset, buildings.subset) == (USER, '("h" > 1) AND ("near" = \'Z\')')
 
 
+def test_two_spatial_filters_on_one_target_with_replace_keep_the_last_and_the_first_says_so(env):
+    """Both « — »: the second replaces the filter the first left on B; the first is told (I3, the old runner check)."""
+    zones, other, buildings = Layer("Z"), Layer("Y"), Layer("B", subset=USER)
+    project = Project(zones, other, buildings)
+    engine = Engine(project)
+    engine.by_settings = True
+    tab = _panel(env, _spatial(env, "Z", "B"), _spatial(env, "Y", "B"))
+
+    done = _run(env, tab, project, engine)
+
+    first, second = (row["id"] for row in tab["rows"])
+    assert not done.reports[0].error and buildings.subset == "\"near\" = 'Y'"
+    assert done.reports[0].replaced == {first: ["B"]}
+    both = _operators("AND", "AND")  # AND on B: both stay, nothing replaced
+    tab = dict(_panel(env, _spatial(env, "Z", "B", settings=both), _spatial(env, "Y", "B", settings=both)),
+               applied=done.reports[0].applied)
+    done = _run(env, tab, project, engine)
+    assert buildings.subset == f"(({USER}) AND (\"near\" = 'Z')) AND (\"near\" = 'Y')"
+    assert done.reports[0].replaced == {}
+
+
+def test_a_field_widget_whose_condition_a_later_replace_took_off_says_so(env):
+    """[Range on B, Spatial Z→B] with « — »: B holds the spatial filter alone, the range row is told (I3)."""
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.by_settings = True
+    tab = _panel(env, _range(env, 1, 5, layer="B"), _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"))
+
+    done = _run(env, tab, project, engine)
+
+    field, values, spatial = (row["id"] for row in tab["rows"])
+    assert buildings.subset == "\"near\" = 'Z'" and zones.subset == '"code" IN (3)'
+    assert done.reports[0].replaced == {field: ["B"], values: ["Z"]}  # the values on Z went with the source too
+    assert done.reports[0].applied["B"]["conditions"] == []
+    tab = _panel(env, _range(env, 1, 5, layer="B"), _spatial(env, "Z", "B",
+                                                              settings=_operators("AND", "AND")))
+    zones.subset = buildings.subset = ""
+    assert _run(env, tab, project, engine).reports[0].replaced == {}
+
+
 def test_relaunching_starts_from_the_state_before_the_panel(env):
     zones, buildings = Layer("Z", subset='"dep" = 38'), Layer("B", subset='"h" > 1')
     project = Project(zones, buildings)

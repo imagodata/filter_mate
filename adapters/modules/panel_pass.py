@@ -100,6 +100,8 @@ class PanelPass:
         self._module, self._project, self._launch = module, project, launch
         self._environment, self._on_done, self._order = environment, on_done, order
         self.stages = {}  # row id -> the subset its source had just before its step
+        self.replaced = {}  # row id -> the names of the layers where a later spatial filter replaced its filter
+        self._holders = {}  # layer id -> the rows whose filter the layer holds from this pass so far, in order
         self.running = False
         self._report = None
         self._steps, self._index = (), 0
@@ -229,6 +231,7 @@ class PanelPass:
         key = step.layer_id
         layer, parts = self._layer(key), tuple(conjuncts(step.condition))
         self._conditions.setdefault(key, []).extend(parts)
+        self._holders.setdefault(key, []).append(step.row_id)
         text, own, placed, written = self._slots[key]
         current = agent_widgets.filter_of(layer)
         if current == written:
@@ -293,6 +296,10 @@ class PanelPass:
                 # with it: the panel records only those the layer still holds.
                 if key in self._conditions:
                     self._conditions[key] = _held(self._conditions[key], agent_widgets.filter_of(self._layers[key]))
+            source_replaced, targets_replaced = replacing(row)
+            for key, replaced in [(key, targets_replaced) for key in targets] + (
+                    [(source.id(), source_replaced)] if row.get("filter_source", True) else []):
+                self._held_by(key, row["id"], replaced)
             if row.get("filter_source", True):
                 self._spatial.add(source.id())
             else:  # the source keeps the subset it had before the step
@@ -303,6 +310,17 @@ class PanelPass:
             self._fail(str(exc))
             return
         self._next()
+
+    def _held_by(self, key, row_id, replaced):
+        """The spatial filter ``row_id`` filtered the layer ``key``: with « — » it replaced what the rows before it
+        wrote there (said on those rows, the spec's « — » replaces the filter before), else it adds to it."""
+        if replaced:
+            name = self._layers[key].name()
+            for earlier in dict.fromkeys(self._holders.get(key, ())):
+                if earlier and earlier != row_id and name not in self.replaced.setdefault(earlier, []):
+                    self.replaced[earlier].append(name)
+            self._holders[key] = []
+        self._holders.setdefault(key, []).append(row_id)
 
     def _succeed(self):
         applied = {}
@@ -340,4 +358,5 @@ class PanelPass:
         self._project.cleared.disconnect(self._reset)
         self._project.readProject.disconnect(self._reset)
         self._report.stages = dict(self.stages)
+        self._report.replaced = {row_id: names for row_id, names in self.replaced.items() if names}
         self._on_done(self._report)

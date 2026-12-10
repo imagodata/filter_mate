@@ -614,6 +614,18 @@ def test_a_pass_hands_each_spatial_filter_the_source_before_its_step(world, requ
     assert control.control.layer is world.layers["L"] and "m1" not in ctrl._stages
 
 
+def test_a_spatial_filter_replaced_on_a_target_names_it_on_its_row(world, request):
+    """I3: a later spatial filter of the pass replaced its filter of Roads (« — »)."""
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
+    world.layers["L"] = FakeLayer("Zones", "L")
+    state.data[0]["rows"].append(make_row(id="m1.w3", layer_id="L", chosen=[3]))
+    ctrl.reload()
+    assert ctrl.run("m1", "filter", confirmed=True) is None
+    panel.made[0].finish(applied={"L": {"print": "p", "conditions": [], "base": ""}}, replaced={"m1.w3": ["Roads"]})
+    assert ctrl.tab("m1").row_error("m1.w3").text() == "Replaced on Roads by a later filter of this panel."
+
+
 class NullFeature(FakeFeature):
     def isValid(self):  # noqa: N802 - QGIS name
         return False

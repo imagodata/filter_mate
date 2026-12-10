@@ -193,6 +193,21 @@ def test_done_writes_applied_and_the_stages(passes):
     assert ctrl.tab("m1")._status.text() == "" or "Left" not in ctrl.tab("m1")._status.text()
 
 
+def test_a_row_whose_filter_a_later_one_replaced_says_so_until_the_next_pass(passes):
+    """I3: the pass replaced what the range wrote (« — » of a later spatial filter): its row says why."""
+    ctrl = passes.ctrl
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[0].finish(applied={"L": {"print": "p", "conditions": [], "base": ""}}, replaced={"m1.w2": ["Layer"]})
+    tab = ctrl.tab("m1")
+    assert tab.row_error("m1.w2").text() == "Replaced by a later filter of this panel."
+    assert not tab.row_error("m1.w2").isHidden() and tab.row_error("m1.w1").isHidden()
+    tab.set_module(dict(tab._module, title="Renamed"))  # drawn again: still said
+    assert tab.row_error("m1.w2").text() == "Replaced by a later filter of this panel."
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[1].finish(applied={"L": {"print": "p", "conditions": ["x"], "base": ""}})
+    assert tab.row_error("m1.w2").text() == "" and tab.row_error("m1.w2").isHidden()
+
+
 def test_a_failed_pass_writes_nothing_and_says_why(passes):
     ctrl, state = passes.ctrl, passes.state
     ctrl.run("m1", "filter", confirmed=True)

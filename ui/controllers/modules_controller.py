@@ -724,6 +724,7 @@ class ModulesController(QObject):
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
             self._set_stages(module_id, None)  # what its sources held before its steps is no longer what they hold
+            self._set_notes(module_id, None)
             self._apply_report(module_id, tab, result)
             return result
         finally:
@@ -830,6 +831,7 @@ class ModulesController(QObject):
                 if not report.error:
                     self._stages[module_id] = dict(getattr(report, "stages", None) or {})
                     handed = True
+                    self._set_notes(module_id, getattr(report, "replaced", None))
                 try:
                     self._apply_report(module_id, tab, report, built_on=(CHANGED,))
                 except (model.ModuleError, WidgetError) as exc:
@@ -843,6 +845,25 @@ class ModulesController(QObject):
                 self._set_stages(module_id, self._stages.get(module_id))
             finally:
                 self._handing_stages = None
+
+    def _set_notes(self, module_id, replaced):
+        """Say on the rows of a panel which of their filters a later filter of the pass replaced (« — »).
+
+        Args:
+            replaced: ``{row id: names of the layers}`` of the pass that just ended; None or {}: nothing to say.
+        """
+        tab = self._tabs.get(module_id)
+        if tab is None:
+            return
+        rows = {row["id"]: row for row in tab.widgets()}
+        notes = {}
+        for row_id, names in (replaced or {}).items():
+            if rows.get(row_id, {}).get("kind") == "spatial":
+                notes[row_id] = _tr("Replaced on {names} by a later filter of this panel.").format(
+                    names=", ".join(names))
+            elif row_id in rows:
+                notes[row_id] = _tr("Replaced by a later filter of this panel.")
+        tab.set_notes(notes)
 
     def _keep_applied(self, modules, module_id):
         """The panel that was applied as it stood stays applied after a choice is pruned by its own pass.

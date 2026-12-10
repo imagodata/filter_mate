@@ -41,6 +41,7 @@ class RunReport:
     applied: dict = field(default_factory=dict)
     settings: object = None
     stages: dict = field(default_factory=dict)  # row id -> the subset its source had just before its step
+    replaced: dict = field(default_factory=dict)  # row id -> the names of the layers where a later filter replaced it
 
 
 def snapshot(layer):
