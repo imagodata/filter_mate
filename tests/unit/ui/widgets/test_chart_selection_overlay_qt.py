@@ -81,6 +81,28 @@ def test_pie_selects_a_slice_and_its_legend_and_repaints_the_overlay(chart):
     assert chart.grab().toImage() != before
 
 
+@pytest.mark.parametrize("shape", ("bars", "columns", "pie", "histogram"))
+def test_tooltip_uses_the_bar_under_its_integer_position(chart, monkeypatch, shape):
+    chart.shape = shape
+    label = "b"
+    if shape == "histogram":
+        chart.mode = "histogram"
+        chart.set_bars([dict(low=0.0, high=1.0, count=4), dict(low=1.0, high=2.0, count=2)])
+        label = "1 – 2"
+    else:
+        chart.set_bars(chart.bars)
+    chart.set_selection([1, 1])
+    rects = chart._pie_layout()[2] if shape == "pie" else chart.bar_rects()
+    pos = rects[1].center().toPoint()
+    global_pos = chart.mapToGlobal(pos)
+    event = support.QtGui.QHelpEvent(support.QtCore.QEvent.Type.ToolTip, pos, global_pos)
+    tooltips = []
+    monkeypatch.setattr(controls.QToolTip, "showText", lambda *args: tooltips.append(args))
+
+    assert chart.event(event)
+    assert tooltips == [(global_pos, f"<qt>{label} · 1 / 2</qt>", chart)]
+
+
 def test_histogram_overlay_keeps_total_edges_scale_and_baseline(chart):
     chart.mode = "histogram"
     chart.set_bars([dict(low=0.0, high=1.0, count=4), dict(low=1.0, high=2.0, count=2)])

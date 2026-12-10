@@ -11,7 +11,7 @@ from html import escape
 from math import atan2, degrees
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QRectF, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QPainter
 from qgis.PyQt.QtWidgets import (
     QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSizePolicy,
@@ -157,6 +157,7 @@ class ChartView(QWidget):
                 for index, bar in enumerate(self.bars)]
 
     def bar_at(self, pos):
+        pos = QPointF(pos)  # QHelpEvent supplies a QPoint, while the hit areas are QRectF.
         if self.mode == CATEGORIES and self.shape == PIE:
             circle, angles, legend = self._pie_layout()
             dx, dy = pos.x() - circle.center().x(), pos.y() - circle.center().y()
