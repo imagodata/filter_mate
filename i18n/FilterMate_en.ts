@@ -9447,6 +9447,11 @@ What would you like to do?</translation>
         <translation>The map as it was before this step: the filters, styles and layers changed since go back. A new step of the history, that Undo here takes back.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>A panel goes back one step at a time, from its last one: undo its later steps first.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Compare with the pin</translation>

@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>此步骤之前的地图：此后更改的过滤器、样式和图层会恢复原状。这是历史记录中的新步骤，可在此处用“撤销”取消。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>面板每次只能返回一个步骤，且须从其最后一个步骤开始：请先撤销它之后的步骤。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>与已固定的地图比较</translation>

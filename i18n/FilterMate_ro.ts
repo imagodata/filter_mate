@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Harta așa cum era înainte de acest pas: filtrele, stilurile și straturile modificate de atunci revin la starea anterioară. Un pas nou în istoric, pe care Anulează îl poate anula aici.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Un panou revine cu un pas o dată, începând de la ultimul: anulați mai întâi pașii săi următori.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Compară cu harta fixată</translation>

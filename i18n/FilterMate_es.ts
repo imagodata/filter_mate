@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>El mapa tal como estaba antes de este paso: los filtros, los estilos y las capas cambiados desde entonces vuelven atrás. Un paso nuevo del historial, que Deshacer revierte aquí.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Un panel retrocede un paso cada vez, desde el último: deshaga primero sus pasos posteriores.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Comparar con el mapa fijado</translation>

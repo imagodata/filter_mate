@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Kortet, som det var før dette trin: de filtre, stilarter og lag, der er ændret siden, rulles tilbage. Et nyt trin i historikken, som Fortryd tager tilbage her.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Et panel går ét trin tilbage ad gangen, fra det sidste: fortryd først dets senere trin.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Sammenlign med det fastgjorte kort</translation>

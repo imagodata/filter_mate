@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>नक्शा वैसा ही जैसा इस चरण से पहले था: तब से बदले गए फ़िल्टर, शैलियाँ और परतें पहले जैसी हो जाती हैं। इतिहास का एक नया चरण, जिसे यहाँ «पूर्ववत करें» वापस ले लेता है।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>एक पैनल एक बार में एक चरण पीछे जाता है, उसके अंतिम चरण से: पहले उसके बाद के चरणों को पूर्ववत करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>पिन किए गए नक्शे से तुलना करें</translation>

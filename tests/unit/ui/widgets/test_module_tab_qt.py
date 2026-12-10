@@ -1715,3 +1715,16 @@ def test_a_widget_disabled_through_its_parent_follows_it_after_the_session(layou
     assert editor.finish()
     dock.frame_exploring.setEnabled(True)
     assert child.isEnabled() and not own.isEnabled()
+
+
+def test_deleting_the_active_panel_gives_the_action_bar_back(host):
+    """H9: the shared buttons left in the panel that is deleted go back to the bar, as a section change does."""
+    ctrl, state, project, dock, driver = host
+    ctrl.create("Second", source_id="m1")
+    assert ctrl.active_id() == "m2"
+    _APP.processEvents()
+    dock._action_bar_manager = types.SimpleNamespace(sync_sections=Mock())
+    ctrl.save([m for m in state.data if m["id"] != "m2"])
+    assert ctrl.active_id() is None
+    _APP.processEvents()
+    dock._action_bar_manager.sync_sections.assert_called_once_with()

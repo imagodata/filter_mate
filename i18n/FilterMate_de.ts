@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Die Karte, wie sie vor diesem Schritt war: Die seither geänderten Filter, Stile und Layer werden zurückgesetzt. Ein neuer Schritt im Verlauf, den „Rückgängig“ hier zurücknimmt.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Ein Bedienfeld geht jeweils um einen Schritt zurück, ausgehend vom letzten: Machen Sie zuerst seine späteren Schritte rückgängig.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Mit der angehefteten Karte vergleichen</translation>

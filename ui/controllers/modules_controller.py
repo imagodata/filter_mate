@@ -229,7 +229,11 @@ class ModulesController(QObject):
     def _remove(self, module_id):
         tab = self._tabs.pop(module_id)
         if self._active == module_id:
+            # H9: the shared buttons shown in this panel go back to the bar (a reload starts the timer itself)
             self._active = None
+            self._needs_select = True
+            if not self._loading:
+                self._action_timer.start()
         self._rendered.pop(module_id, None)
         tab.blockSignals(True)
         self._driver.remove_host(tab.host_id())

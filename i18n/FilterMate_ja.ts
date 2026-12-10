@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>このステップの前の状態の地図です。それ以降に変更されたフィルタ、スタイル、レイヤーが元に戻ります。履歴に新しいステップとして追加され、ここで「元に戻す」と取り消せます。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>パネルは最後のステップから、一度に1ステップずつ前の状態に戻ります。先に、それより後のステップを元に戻してください。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>固定した地図と比較</translation>

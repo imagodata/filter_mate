@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Kartet slik det var før dette trinnet: filtrene, stilene og lagene som er endret siden, rulles tilbake. Et nytt trinn i historikken, som Angre tar tilbake her.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Et panel går tilbake ett trinn om gangen, fra det siste: angre de senere trinnene først.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Sammenlign med det festede kartet</translation>

@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>الخريطة كما كانت قبل هذه الخطوة: تعود عوامل التصفية والأنماط والطبقات التي تغيّرت منذ ذلك الحين إلى ما كانت عليه. خطوة جديدة في السجل، يتراجع عنها «تراجع» هنا.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>تعود اللوحة إلى الخلف خطوة واحدة في كل مرة، بدءًا من آخر خطوة فيها: تراجع أولًا عن خطواتها اللاحقة.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>المقارنة مع الخريطة المثبتة</translation>

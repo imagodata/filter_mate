@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>La mappa com'era prima di questo passaggio: i filtri, gli stili e i layer modificati da allora tornano indietro. Un nuovo passaggio della cronologia, che Annulla può annullare qui.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Un pannello torna indietro un passaggio alla volta, partendo dall'ultimo: annulla prima i suoi passaggi successivi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Confronta con la mappa fissata</translation>

@@ -169,6 +169,20 @@ def timeline(*groups: Iterable[TimelineItem]) -> List[TimelineItem]:
     return sorted((item for group in groups for item in group), key=_order)
 
 
+PANEL_KEY_PREFIX = "filtermate_module:"
+
+
+def can_go_back(items: Iterable[TimelineItem], item: Optional[TimelineItem]) -> bool:
+    """Whether "go back to before this step" can take ``item`` back: a step the map still holds; a step of a custom
+    panel only when it is the last one applied of that panel, as going back there is the Undo of the panel (H10)."""
+    if item is None or not item.applied:
+        return False
+    if not item.key.startswith(PANEL_KEY_PREFIX):
+        return True
+    return not any(other.key == item.key and other.applied and other.kind != KIND_STEP
+                   and other.position > item.position for other in items)
+
+
 def _step_times(operation: Any) -> Tuple[float, ...]:
     """When each step of a turn began, when its record says so for every step; () otherwise."""
     steps = getattr(operation, "steps", ()) or ()

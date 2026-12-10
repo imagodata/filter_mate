@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>O mapa tal como estava antes deste passo: os filtros, os estilos e as camadas alterados desde então voltam atrás. Um novo passo do histórico, que Anular desfaz aqui.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Um painel recua um passo de cada vez, a partir do último: anule primeiro os seus passos seguintes.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Comparar com o mapa fixado</translation>

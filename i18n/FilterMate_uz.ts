@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Xarita shu qadamdan oldingi holatda: shundan beri o'zgargan filtrlar, uslublar va qatlamlar avvalgi holatiga qaytadi. Tarixning yangi qadami, uni shu yerda Bekor qilish orqali qaytarib olish mumkin.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Panel bir vaqtda bitta qadam orqaga qaytadi, oxirgisidan boshlab: avval uning keyingi qadamlarini bekor qiling.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Mahkamlangan xarita bilan solishtirish</translation>

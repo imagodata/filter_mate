@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>ካርታው ከዚህ ደረጃ በፊት እንደነበረው፦ ከዚያ ወዲህ የተቀየሩት ማጣሪያዎች፣ ቅጦች እና ንብርብሮች ወደ ኋላ ይመለሳሉ። የታሪክ አዲስ ደረጃ ሲሆን እዚህ «ቀልብስ» ይቀለብሰዋል።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>ፓነል በአንድ ጊዜ አንድ ደረጃ ወደ ኋላ ይመለሳል፤ ከመጨረሻው ጀምሮ፦ መጀመሪያ የኋለኞቹን ደረጃዎች ቀልብሱ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>ከተሰካው ካርታ ጋር አነጻጽር</translation>

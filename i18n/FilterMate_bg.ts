@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Картата такава, каквато беше преди тази стъпка: филтрите, стиловете и слоевете, променени оттогава, се връщат назад. Нова стъпка в историята, която „Отмяна“ тук отменя.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Панелът се връща назад с една стъпка наведнъж, започвайки от последната: първо отменете следващите му стъпки.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Сравняване със закачената карта</translation>

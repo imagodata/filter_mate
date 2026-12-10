@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>Kartan som den var före det här steget: de filter, stilar och lager som ändrats sedan dess återställs. Ett nytt steg i historiken, som Ångra tar tillbaka här.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>En panel går tillbaka ett steg i taget, från det sista: ångra först dess senare steg.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Jämför med den fästa kartan</translation>

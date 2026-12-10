@@ -9452,6 +9452,11 @@ What would you like to do?</translation>
         <translation>De kaart zoals die was vóór deze stap: de sindsdien gewijzigde filters, stijlen en lagen worden teruggezet. Een nieuwe stap in de geschiedenis, die Ongedaan maken hier terugdraait.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="203"/>
+        <source>A panel goes back one step at a time, from its last one: undo its later steps first.</source>
+        <translation>Een paneel gaat één stap per keer terug, vanaf de laatste: maak eerst de latere stappen ongedaan.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/history_controller.py" line="148"/>
         <source>Compare with the pin</source>
         <translation>Vergelijken met de vastgezette kaart</translation>
