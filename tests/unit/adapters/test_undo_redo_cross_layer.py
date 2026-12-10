@@ -1057,3 +1057,26 @@ def test_a_project_closed_forgets_the_warning_and_the_steps(env, told):
     handler.forget_project()
 
     assert not history.can_undo and not history.can_redo and handler._left_warned is None
+
+
+def test_the_layers_restored_are_those_said(env):
+    """Friction 17: the message after an Undo names the layers restored, not the whole step (the part of the source
+    alone, H17)."""
+    handler, history, layers, applied = env
+
+    assert handler.handle_undo(layers["mro"], [], False)
+    assert handler.restored_names == [layers["mro"].name()]
+
+    assert handler.handle_redo(layers["mro"], [], False)
+    assert handler.restored_names == [layers["mro"].name()]
+
+
+def test_a_step_given_up_restores_no_layer_said(env, told, monkeypatch):
+    """The second Undo of a filter refused for good moves the history and returns True: nothing was restored."""
+    handler, history, layers, applied = env
+    monkeypatch.setattr(_load(), "_restore_history_subset", lambda *args, **kwargs: False)
+    assert not handler.handle_undo(layers["mro"], [], False)
+
+    assert handler.handle_undo(layers["mro"], [], False)
+
+    assert handler.restored_names == []

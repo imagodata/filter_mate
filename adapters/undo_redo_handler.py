@@ -181,6 +181,9 @@ class UndoRedoHandler:
             show_warning_callback: Optional callback to show warning messages
         """
         self._history_manager = history_manager
+        # Names of the layers the last Undo or Redo restored, for what is said of it (friction 17): a layer left
+        # or given up, or the other layers of a step undone on its source alone, are not among them
+        self.restored_names: List[str] = []
         self._get_project_layers = get_project_layers
         self._get_project = get_project
         self._get_iface = get_iface
@@ -259,6 +262,7 @@ class UndoRedoHandler:
         Returns:
             bool: True if undo was successful, False otherwise
         """
+        self.restored_names = []
         logger.info("=== handle_undo START ===")
         logger.info(f"  source_layer: {source_layer.name() if source_layer else 'None'}")
         logger.info(f"  layers_to_filter: {layers_to_filter}")
@@ -343,6 +347,7 @@ class UndoRedoHandler:
         Returns:
             bool: True if redo was successful, False otherwise
         """
+        self.restored_names = []
         if not source_layer:
             logger.warning("No current layer for redo")
             return False
@@ -532,6 +537,7 @@ class UndoRedoHandler:
             expr_preview = expression[:60] if expression else 'no filter'
             logger.info(f"{'Restored' if undo else 'Redone'} layer {layer.name()}: {expr_preview}")
 
+        self.restored_names = [layer.name() for layer in restored_layers]
         # Refresh all affected layers
         self._refresh_affected_layers(source_layer, restored_layers)
 
@@ -654,6 +660,7 @@ class UndoRedoHandler:
             return True
 
         project_layers[source_layer.id()]["infos"]["is_already_subset"] = bool(previous_expression)
+        self.restored_names = [source_layer.name()]
         logger.info(f"Undo source layer to: {previous_state.description}")
 
         # Refresh
@@ -710,6 +717,7 @@ class UndoRedoHandler:
             return True
         if layer_id in project_layers:
             project_layers[layer_id]["infos"]["is_already_subset"] = bool(expression)
+        self.restored_names = [layer.name()]
         logger.info(f"Redo layer {layer.name()} to: {next_state.description}")
 
         # Refresh
