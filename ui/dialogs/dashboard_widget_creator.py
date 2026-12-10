@@ -1,12 +1,13 @@
 """Choose, configure and preview a widget before adding it to the dashboard."""
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
-    QButtonGroup, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QStyle, QVBoxLayout, QWidget,
+    QButtonGroup, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+    QStyle, QVBoxLayout, QWidget,
 )
 
 from ...adapters.qgis.source_capability_probe import capability_for_layer
 from ...core.agent.widgets import CHART, MAX_WIDGETS, RANGE, STAT, VALUES, has_field_filter
-from ...core.modules.widget_types import chart_format
+from ...core.modules.widget_types import MAX_WIDGET_EXPRESSION, chart_format
 from ..widgets.agent_widgets_strip import default_title
 from ..widgets.row_controls import ChartView, number_text, value_text
 from .module_editor import WidgetEditor, _select
@@ -68,42 +69,79 @@ class DashboardWidgetCreator(WidgetEditor):
         options = QWidget(self)
         disclosure = QHBoxLayout(options)
         disclosure.setContentsMargins(0, 0, 0, 0)
-        self.details = QPushButton(_tr("Widget options"), options)
+        self.details = QPushButton(QCoreApplication.translate("Modules", "Chart label"), options)
         self.details.setCheckable(True)
         self.details.setAutoDefault(False)
         self.details.toggled.connect(self._toggle_options)
         disclosure.addWidget(self.details)
         disclosure.addStretch(1)
-        position, _ = self.form.getWidgetPosition(self.aggregate)
-        self.form.insertRow(position + 1, "", options)
+        original_label = self.form.takeRow(self.label_expression).labelItem.widget()
+        original_label.deleteLater()
+        self.form.addRow("", options)
+        self.form.addRow("", self.label_expression)
+        self._chart_options = options
 
         self._hint = _label(self)
         self._hint.setObjectName("label_dashboard_widget_creation_hint")
-        self.column.insertWidget(self.column.indexOf(self.error), self._hint)
-        self._preview_area = QWidget(self)
-        self._preview_layout = QVBoxLayout(self._preview_area)
-        self._preview_layout.setContentsMargins(0, 0, 0, 0)
-        self._preview_label = _label(self._preview_area)
-        self._preview_label.setObjectName("label_dashboard_widget_preview")
-        self._preview_layout.addWidget(self._preview_label)
-        self._preview_chart = None
-        self._preview_area.hide()
-        self.column.insertWidget(self.column.indexOf(self.buttons), self._preview_area)
-        self.preview = self.buttons.addButton(_tr("Preview"), QDialogButtonBox.ButtonRole.ActionRole)
+        self.preview = QPushButton(_tr("Preview"), self)
         self.preview.setObjectName("pushButton_dashboard_widget_preview")
         self.preview.setAutoDefault(False)
         self.preview.clicked.connect(self.preview_requested.emit)
-        self._save = self.buttons.button(QDialogButtonBox.StandardButton.Save)
-        self._save.setText(QCoreApplication.translate("Modules", "Add widget"))
-        tab_order = (self.layer, *self._buttons_by_kind.values(), self.field, self.aggregate, self.details,
-                     self.chart_format, self.label_expression, self.summary_scope, self.title,
-                     self.preview, self._save, self.buttons.button(QDialogButtonBox.StandardButton.Cancel))
+        preview_action = QHBoxLayout()
+        preview_action.addWidget(self.preview)
+        preview_action.addStretch(1)
+
+        self._preview_area = QFrame(self)
+        self._preview_area.setObjectName("frame_dashboard_widget_preview")
+        self._preview_layout = QVBoxLayout(self._preview_area)
+        self._preview_layout.setContentsMargins(10, 8, 10, 8)
+        self._preview_title = _label(self._preview_area)
+        self._preview_title.setObjectName("label_dashboard_widget_preview_title")
+        self._preview_label = _label(self._preview_area)
+        self._preview_label.setObjectName("label_dashboard_widget_preview")
+        self._preview_layout.addWidget(self._preview_title)
+        self._preview_layout.addWidget(self._preview_label)
+        self._preview_chart = None
+        self._preview_default_title = ""
+        self._preview_area.hide()
+
+        self.column.removeItem(self.form)
+        self.column.removeWidget(self.error)
+        self._body = QWidget(self)
+        form_content = QVBoxLayout(self._body)
+        form_content.setContentsMargins(0, 0, 0, 0)
+        form_content.setSpacing(8)
+        form_content.addLayout(self.form)
+        form_content.addWidget(self._hint)
+        form_content.addWidget(self.error)
+        form_content.addLayout(preview_action)
+        form_content.addWidget(self._preview_area)
+        form_content.addStretch(1)
+        self._scroll = QScrollArea(self)
+        self._scroll.setObjectName("scrollArea_dashboard_widget_creator")
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setWidget(self._body)
+        self.column.insertWidget(0, self._scroll, 1)
+
+        standard_save = self._save
+        self.buttons.removeButton(standard_save)
+        standard_save.deleteLater()
+        self._save = self.buttons.addButton(QCoreApplication.translate("Modules", "Add widget"),
+                                            QDialogButtonBox.ButtonRole.AcceptRole)
+        self._save.setObjectName("pushButton_dashboard_widget_add")
+        self._save.setDefault(True)
+        tab_order = (self.layer, *self._buttons_by_kind.values(), self.field, self.aggregate, self.chart_format,
+                     self.summary_scope, self.title, self.details, self.label_expression, self.preview,
+                     self._save, self.buttons.button(QDialogButtonBox.StandardButton.Cancel))
         for before, after in zip(tab_order, tab_order[1:]):
             QWidget.setTabOrder(before, after)
         self.layer.setFocus()
 
         self.validity_changed.connect(self._configuration_changed)
-        self.title.textChanged.connect(self._configuration_changed)
+        self.title.textChanged.connect(self._update_preview_title)
+        self.kind.currentIndexChanged.connect(self._fit_content)
+        self.aggregate.currentIndexChanged.connect(self._fit_content)
         self.chart_format.currentIndexChanged.connect(self._kind_changed)
         self.summary_scope.currentIndexChanged.connect(self._configuration_changed)
         for signal_name in ("layersAdded", "layersRemoved"):
@@ -116,6 +154,10 @@ class DashboardWidgetCreator(WidgetEditor):
                 _select(self.layer, supported[0].id())
         self._configuration_changed()
 
+    def showEvent(self, event):  # noqa: N802 - Qt
+        super().showEvent(event)
+        self._fit_content()
+
     def _choose_kind(self, kind):
         if self.kind.currentData() == kind:
             self._kind_picked()
@@ -127,12 +169,11 @@ class DashboardWidgetCreator(WidgetEditor):
         self._fit_content()
 
     def _show_options(self, expanded):
-        kind = self.kind.currentData()
+        chart = self.kind.currentData() == CHART
+        self._chart_options.setVisible(chart)
         arrow = QStyle.StandardPixmap.SP_ArrowDown if expanded else QStyle.StandardPixmap.SP_ArrowRight
         self.details.setIcon(self.details.style().standardIcon(arrow))
-        for control in (self.chart_format, self.label_expression, self.summary_scope, self.title):
-            available = control is self.title or kind == CHART or (kind == STAT and control is self.summary_scope)
-            self._visible(control, expanded and available)
+        self._visible(self.label_expression, chart and expanded)
 
     def _configuration_changed(self, *_args):
         layer = self._layers.get(self.layer.currentData())
@@ -151,12 +192,16 @@ class DashboardWidgetCreator(WidgetEditor):
             self.title.setPlaceholderText("")
         hint = self._creation_hint(layer, kind, description)
         ready = self.is_valid() and not hint
+        had_hint = not self._hint.isHidden()
         self._hint.setText(hint)
         self._hint.setVisible(bool(hint))
         self._save.setEnabled(ready)
         self.preview.setEnabled(ready)
         self.show_error("")
+        had_preview = not self._preview_area.isHidden()
         self._clear_preview()
+        if had_preview or had_hint != bool(hint):
+            self._fit_content()
 
     def _creation_hint(self, layer, kind, description):
         rows = self._widgets()
@@ -174,11 +219,18 @@ class DashboardWidgetCreator(WidgetEditor):
             return ""
         if kind == RANGE:
             return _tr("Choose a numeric field for the range.")
-        if kind == CHART:
-            return _tr("Check the chart field and any expressions in Widget options.")
-        if kind == STAT:
+        if kind == CHART and not self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION):
+            label = QCoreApplication.translate("Modules", "Chart label")
+            return label + " · " + _tr("The widget expression is invalid.")
+        if kind in (STAT, CHART):
             return _tr("Choose a field or a valid expression.")
         return _tr("Choose a field.")
+
+    def show_error(self, text):
+        super().show_error(text)
+        if text:
+            self._fit_content()
+            self._scroll.ensureWidgetVisible(self.error, 0, 4)
 
     def _clear_preview(self):
         self._preview_area.hide()
@@ -188,22 +240,27 @@ class DashboardWidgetCreator(WidgetEditor):
             chart.hide()
             chart.deleteLater()
 
+    def _update_preview_title(self):
+        self._preview_title.setText(self.title.text().strip() or self._preview_default_title)
+
     def show_preview(self, row, total=None, selection=None):
         self._clear_preview()
-        caption = row["title"] or default_title(row)
+        self._preview_default_title = default_title(row)
+        self._update_preview_title()
+        caption = ""
         kind = row["kind"]
         if kind == RANGE:
-            caption += " · " + f'{row["minimum"]:.12g} – {row["maximum"]:.12g}'
+            caption = f'{row["minimum"]:.12g} – {row["maximum"]:.12g}'
         elif kind == VALUES:
             values = [value_text(item)[:40] for item in row["values"][:5]]
             if len(row["values"]) > len(values):
                 values.append("…")
-            caption += " · " + _tr("{} values").format(len(row["values"])) + "\n" + ", ".join(values)
+            caption = _tr("{} values").format(len(row["values"])) + "\n" + ", ".join(values)
         elif kind == STAT and total is not None:
             shown = number_text(total)
             if selection and not selection["limited"]:
                 shown = number_text(selection["value"]) + " / " + shown
-            caption += " · " + shown
+            caption = shown
         elif kind == CHART and total:
             chart = ChartView(row["mode"], self._preview_area, shape=chart_format(row))
             chart.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -215,12 +272,21 @@ class DashboardWidgetCreator(WidgetEditor):
             self._preview_layout.addWidget(chart)
             self._preview_chart = chart
         else:
-            caption += "\n" + (_tr("No data in this scope.") if total == [] else _tr("Preview data is unavailable."))
+            caption = _tr("No data in this scope.") if total == [] else _tr("Preview data is unavailable.")
         self._preview_label.setText(caption)
+        self._preview_label.setVisible(bool(caption))
         self._preview_area.show()
         self._fit_content()
+        self._scroll.ensureWidgetVisible(self._preview_area, 0, 4)
 
-    def _fit_content(self):
-        hint = self.sizeHint()
-        self.resize(max(self.width(), hint.width()), hint.height())
+    def _fit_content(self, *_args):
+        if not self.isVisible():
+            return
+        layout = self.column
+        margins = layout.contentsMargins()
+        width = self._body.minimumSizeHint().width() + margins.left() + margins.right()
+        height = self._body.sizeHint().height() + self.buttons.sizeHint().height()
+        height += margins.top() + margins.bottom() + layout.spacing()
+        room = self._room()
+        self.resize(max(self.width(), width), min(height, room) if room else height)
         self._keep_on_screen()

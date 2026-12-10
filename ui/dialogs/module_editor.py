@@ -70,7 +70,8 @@ class _Editor(QDialog):
         self.buttons.rejected.connect(self.close)
         self.column.addWidget(self.buttons)
         self.buttons.setVisible(not embedded)
-        self.buttons.button(QDialogButtonBox.StandardButton.Save).setDefault(not embedded)
+        self._save = self.buttons.button(QDialogButtonBox.StandardButton.Save)
+        self._save.setDefault(not embedded)
         self.resize(440, 220)
 
     def show_error(self, text):
@@ -169,7 +170,7 @@ class ModuleEditor(_Editor):
     def _validate(self):
         source = self._modules.get(self.source.currentData())
         ready = self._allow_empty or bool(source and source["rows"]) or self.widget_editor.is_valid()
-        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(bool(self.title.text().strip()) and ready)
+        self._save.setEnabled(bool(self.title.text().strip()) and ready)
 
     def description(self):
         chosen = self.source.currentData()
@@ -629,7 +630,7 @@ class WidgetEditor(_Editor):
         if kind == "chart":
             valid = valid and self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION)
         self._valid = bool(valid)
-        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(self._valid)
+        self._save.setEnabled(self._valid)
         self.validity_changed.emit(self._valid)
 
     @staticmethod

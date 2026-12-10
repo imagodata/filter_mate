@@ -42,6 +42,10 @@ def _sheet(palette):
         QPushButton[fm_widget_kind="true"]:focus {
             border: 2px solid {fm_accent}; padding: 3px 9px;
         }
+        QFrame#frame_dashboard_widget_preview {
+            background: {fm_field}; border: 1px solid {fm_field_border}; border-radius: 6px;
+        }
+        QLabel#label_dashboard_widget_preview_title { font-weight: bold; }
         QPushButton:default { background: {fm_accent}; color: {fm_accent_text}; }
         QPushButton:disabled { background: {fm_bg}; color: {fm_text_disabled}; }
     """

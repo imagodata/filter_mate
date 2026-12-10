@@ -2666,14 +2666,14 @@ def check_widgets(chat, provider, settings, ask, layer):
     check("dashboard creation: the catalog offers the four widget types",
           all(editor.findChild(QPushButton, "pushButton_dashboard_kind_" + kind).isVisible()
               for kind in ("range", "values", "stat", "chart")))
-    check("dashboard creation: options start folded", editor.title.isHidden() and editor.chart_format.isHidden())
+    check("dashboard creation: the title is directly available",
+          editor.title.isVisible() and not editor.details.isVisible())
     check("dashboard creation: the active layer is selected automatically", editor.layer.currentData() == layer.id())
     editor.field.setField("pop")
     editor.findChild(QPushButton, "pushButton_dashboard_kind_range").click()
     editor.preview.click()
     check("dashboard creation: a range previews its available bounds before adding",
           "100 – 6000" in editor._preview_label.text() and not read_widgets() and not layer.subsetString())
-    editor.details.click()
     editor.title.setText("Population")
     add_widget.click()
     check("dashboard creation: clicking Add again retains the draft",
@@ -2687,15 +2687,36 @@ def check_widgets(chat, provider, settings, ask, layer):
     editor.layer.setCurrentIndex(editor.layer.findData(layer.id()))
     editor.field.setField("pop")
     editor.findChild(QPushButton, "pushButton_dashboard_kind_chart").click()
+    check("dashboard creation: chart format and scope are visible before expanding the label",
+          editor.chart_format.isVisible() and editor.summary_scope.isVisible() and editor.label_expression.isHidden())
+    editor.details.click()
+    check("dashboard creation: the chart label can be expanded separately", editor.label_expression.isVisible())
+    editor.label_expression.setField("upper(")
+    check("dashboard creation: an invalid chart label blocks Preview and Add",
+          editor._hint.isVisible() and not editor.preview.isEnabled()
+          and not editor.findChild(QPushButton, "pushButton_dashboard_widget_add").isEnabled())
+    editor.label_expression.setField("")
+    editor.details.click()
     editor.preview.click()
     preview_chart = editor._preview_chart
     check("dashboard creation: chart preview displays the actual data without applying a filter",
           preview_chart is not None and sum(bar["count"] for bar in preview_chart.bars) == 60
           and not read_widgets() and not layer.subsetString())
-    editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
+    editor.title.setText("Population")
+    check("dashboard creation: renaming updates the existing preview",
+          editor._preview_chart is preview_chart and editor._preview_title.text() == "Population")
+    editor.resize(editor.width(), 220)
+    QCoreApplication.processEvents()
+    save = editor.findChild(QPushButton, "pushButton_dashboard_widget_add")
+    check("dashboard creation: a short window scrolls the form and keeps Add visible",
+          editor._scroll.verticalScrollBar().maximum() > 0
+          and editor.rect().contains(save.mapTo(editor, save.rect().bottomRight()))
+          and save.text() == QCoreApplication.translate("Modules", "Add widget"))
+    save.click()
     stored = read_widgets()
     dock.current_layer = previous_layer
-    check("dashboard: a chart can be added without an Agent request", len(stored) == 1 and stored[0]["kind"] == "chart", stored)
+    check("dashboard: a chart can be added without an Agent request",
+          len(stored) == 1 and stored[0]["kind"] == "chart" and stored[0]["title"] == "Population", stored)
     card = strip.cards[stored[0]["id"]]
     wait(lambda: bool(card.chart.bars), 3)
     layer.setSubsetString('"pop" <= 3000')
@@ -2724,7 +2745,7 @@ def check_widgets(chat, provider, settings, ask, layer):
     editor.field.setField("pop")
     editor.findChild(QPushButton, "pushButton_dashboard_kind_values").click()
     check("dashboard creation: a duplicate filter is explained before adding",
-          not editor.buttons.button(QDialogButtonBox.StandardButton.Save).isEnabled()
+          not editor.findChild(QPushButton, "pushButton_dashboard_widget_add").isEnabled()
           and editor._hint.isVisible() and not editor.preview.isEnabled())
     editor.findChild(QPushButton, "pushButton_dashboard_kind_stat").click()
     editor.preview.click()
