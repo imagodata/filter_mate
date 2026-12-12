@@ -70,8 +70,49 @@ def bindings(definitions, values):
     return rows
 
 
+def layer_geometry(layer):
+    from qgis.core import QgsRasterLayer, QgsVectorLayer, QgsWkbTypes
+
+    if isinstance(layer, QgsVectorLayer):
+        return QgsWkbTypes.geometryDisplayString(layer.geometryType()).lower()
+    return "raster" if isinstance(layer, QgsRasterLayer) else ""
+
+
+def missing_role_fields(layer, role):
+    required = role.get("fields", ())
+    return [name for name in required if layer.fields().indexFromName(name) < 0] if required else []
+
+
+def validate_roles(roles, inputs):
+    from qgis.PyQt.QtCore import QCoreApplication
+    from qgis.core import QgsProject
+
+    project = QgsProject.instance()
+    for role in roles:
+        parameter = role["parameter"]
+        label = QCoreApplication.translate("AgentPanel", role["label"])
+        bindings = [item["layer"] for item in inputs if item["parameter"] == parameter]
+        layer = project.mapLayer(bindings[0]) if len(bindings) == 1 else None
+        if layer is None or not layer.isValid() or layer_geometry(layer) != role["geometry"]:
+            message = QCoreApplication.translate("AgentPanel", "{} requires one layer of the expected geometry ({}).")
+            raise ValueError(message.format(label, parameter))
+        missing = missing_role_fields(layer, role)
+        if missing:
+            message = QCoreApplication.translate("AgentPanel", "{} layer '{}' is missing required fields · {}")
+            raise ValueError(message.format(label, layer.name(), ", ".join(missing)))
+
+
+def available_layout_name(name, project):
+    base, index = name, 2
+    while name and project.layoutManager().layoutByName(name) is not None:
+        ending = f" ({index})"
+        name = base[:100 - len(ending)] + ending
+        index += 1
+    return name
+
+
 def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumptions=(), units=None, network=None,
-            layout_name="", linked=None):
+            layout_name="", linked=None, roles=()):
     from qgis.core import QgsProcessing, QgsProcessingContext, QgsProject
 
     algorithm = tools._algorithm(algorithm_id)
@@ -120,6 +161,8 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
         if isinstance(value, list):
             bound[name] = [layer for layer in value if isinstance(layer, str)]
     links = bindings(definitions, bound)
+    if roles:
+        validate_roles(roles, links)
     if network and "POINT_TOLERANCE" not in definitions:
         _check_legacy_origin(values["INPUT"], values["START_POINT"], network["snap_metres"])
     if algorithm.id() == "filtermate:ndvi":
@@ -137,6 +180,7 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
         "objective": tools._plain(objective, 250), "parameters": portable, "names": names, "fields": fields,
         "inputs": links, "outputs": outputs, "signature": signature,
         "assumptions": list(assumptions), "units": dict(units or {}),
+        "roles": list(roles),
         "network": deepcopy(network), "layout_name": layout_name, "layout_output": next(iter(chosen), "") if layout_name else "",
         "verification": "linked_inputs_pending" if linked else "inputs_checked",
         "deferred": "QGIS will validate the algorithm and any staged inputs at execution.",
@@ -228,7 +272,8 @@ def revise(plan, parameters=None, names=None, layout_name=None):
     return prepare(plan["algorithm_id"], plan["parameters"] if parameters is None else parameters,
                    plan["names"] if names is None else names, objective=plan["objective"],
                    assumptions=plan["assumptions"], units=plan["units"], network=plan["network"],
-                   layout_name=plan.get("layout_name", "") if layout_name is None else layout_name)
+                   layout_name=plan.get("layout_name", "") if layout_name is None else layout_name,
+                   roles=plan.get("roles", ()))
 
 
 def recipe_steps(plan):
@@ -241,7 +286,7 @@ def recipe_steps(plan):
         return [step]
     key = uuid4().hex
     output_name = plan["names"].get(plan["layout_output"]) or plan["name"]
-    step["made"] = [{"id": key, "name": output_name}]
+    step["made"] = [{"id": key, "name": output_name, "output": plan["layout_output"]}]
     return [step, {"tool": "create_layout", "label": name,
                    "arguments": {"name": name, "title": name, "layers": [key], "extent_layer": key}}]
 

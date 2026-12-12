@@ -1571,8 +1571,15 @@ are identified by their QGIS provider and algorithm ID. The details list their s
 draft** opens the QGIS designer and leaves saving to the designer's actions.
 
 A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
-for each role and review the intersection and print layout. The map uses the layer created by the intersection and
-credits the source editions recorded on it. Export or import collections as JSON in a project or a QGIS profile.
+for each role and review the intersection and print layout. The picker identifies layers with the same name and shows
+missing fields when a collection requires them. Use **Save a recipe copy** in the review to keep the steps in the
+destination project. **History → Recipes** shows the collection ID and original revision. Each run checks the current
+tool permissions and required fields. The map uses the new intersection layer, credits its sources and gets a unique name.
+
+Collections travel as one JSON file. The import preview shows the file, the content revision and the prerequisites
+before you choose the project or profile. New exports include a revision that is checked on import. Existing version 1
+files still open. In the destination project, bind each role again and review the recipe before running or saving it.
+
 Reference search results can be pinned to the project and attached to a run from **Processing details**. Use **Mark as
 reviewed** in **Project references** after checking a reference. Reports include the date of the manual review.
 

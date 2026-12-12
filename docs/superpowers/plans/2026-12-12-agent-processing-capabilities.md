@@ -95,13 +95,13 @@ docker run --rm --init -v "$PWD:/src:ro" -e QT_QPA_PLATFORM=offscreen -e FM_DURA
 
 | Image QGIS | Entrées du registre de test | Vérifications Processing |
 | --- | ---: | ---: |
-| 3.22.16 Białowieża | 1 026 | 107 réussies |
+| 3.22.16 Białowieża | 1 026 | 113 réussies |
 | 3.28.15 Firenze | 1 034 | 60 réussies lors du premier passage |
-| 3.44.15 Solothurn | 732 | 108 réussies |
+| 3.44.15 Solothurn | 732 | 114 réussies |
 | 4.2.3 Belém do Pará | 774 | 108 réussies |
-| 4.4.0 Auckland, image stable | 787 | 108 réussies |
-| 4.4.0 Auckland, Debian Trixie | 467 | 108 réussies |
-| 4.3.0 Master | 787 | 60 réussies lors du premier passage |
+| 4.4.0 Auckland, image stable | 787 | 114 réussies |
+| 4.4.0 Auckland, image Trixie | 787 | 114 réussies |
+| 4.3.0 Master | 787 | 114 réussies |
 
 - Sur le réseau projeté, dix minutes à 4,5 km/h atteignent le tronçon à 500 m et excluent la branche déconnectée. Les tests couvrent le point hors tolérance, le changement de sélection et de filtre, le retrait d’un fournisseur, les quatre modes de l’Agent et la lecture d’une couche protégée.
 - Sur QGIS 3.44, un fournisseur synthétique de 1 500 algorithmes donne une première réponse de 12 entrées en 66 ms dans le conteneur de test. La réponse JSON occupe 3 359 octets.

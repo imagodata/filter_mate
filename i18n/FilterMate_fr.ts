@@ -6586,6 +6586,46 @@ Activer le serveur MCP ?</translation>
         <translation>Détails du traitement</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>Révision de la collection · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Champs requis · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Champs manquants · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Collection d’origine · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Enregistrer une copie de la recette</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Le projet ou le mode de l’Agent a changé. Relancez la recette pour la vérifier.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} requiert une couche de la géométrie attendue ({}).</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>Couche {} « {} » · champs requis manquants · {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="433"/>
         <source>Licence reference · {}</source>
         <translation>Référence de la licence · {}</translation>

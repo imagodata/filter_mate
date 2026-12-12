@@ -9,6 +9,8 @@ All notable changes to FilterMate will be documented in this file.
 - The Agent library opens bundled and imported collections locally. A territorial study binds the buildings and zoning
   layers to a reviewed intersection and print layout. Processing details show output checks, source editions and pinned
   references, and offer Markdown and JSON reports, a QGIS console command, and a recipe or model for compatible runs.
+- Collection exports carry a content revision. The layer picker shows required fields and distinguishes layers with the
+  same name. A reviewed recipe can be saved as a project copy with its original revision and checked again at replay.
 - The imagery skill searches Sentinel-2 scenes and prepares `filtermate:ndvi`. The Processing algorithm uses two aligned
   reflectance bands, preserves the pixel grid when clipping, and keeps missing values and zero denominators as NoData.
 - Source details show published Sentinel-2 footprints and measured GMRT grid coverage. Processing traces record valid

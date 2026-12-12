@@ -48,34 +48,31 @@ def refuses(function, *args, **kwargs):
 
 
 def library_check():
-    import json
     from qgis.PyQt.QtCore import QTimer
-    from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox
+    from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QPlainTextEdit
+    from qgis.core import QgsLayoutItemMap
     from filter_mate.adapters.agent import reference_store, source_metadata
     from filter_mate.adapters.agent.processing_trace import attach_reference, for_layer, report_payload
     from filter_mate.adapters.agent.recipes_store import write_recipes
-    from filter_mate.adapters.public_api.layouts import create_layout
-    from filter_mate.adapters.public_api.processing_proposals import recipe_steps
-    from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.core.agent import library
-    from filter_mate.core.agent.recipes import pair_made, remap
     from filter_mate.ui.controllers.agent_library import LibraryDialog, _store, _stored
 
     preset = next(item for item in library.BUILT_IN if item['id'] == 'territorial-study')
+    roles = [dict(role, fields=[field]) for role, field in zip(preset['recipe']['roles'], ('building_id', 'zone_code'))]
+    prepared = library.collection(dict(preset, recipe=dict(preset['recipe'], roles=roles)))
     origin = QgsProject()
-    _store(origin, False, library.collection(preset))
-    collection = library.read_collection(json.dumps(_stored(origin, False)[0]).encode('utf-8'))
+    _store(origin, False, prepared)
+    collection_path = work / 'territorial-study.json'
+    collection_path.write_bytes(library.write_collection(_stored(origin, False)[0]))
+    collection = library.read_collection(collection_path.read_bytes())
     project = QgsProject.instance()
     assert _stored(project, False) == []
-    _store(project, False, collection)
-    check('a collection transfers between projects without machine-specific layer bindings',
-          _stored(project, False) == [collection] and len(collection['recipe']['roles']) == 2)
 
-    def polygons(title, polygons_wkt):
-        layer = QgsVectorLayer('Polygon?crs=EPSG:2154', title, 'memory')
+    def polygons(title, polygons_wkt, field=''):
+        layer = QgsVectorLayer('Polygon?crs=EPSG:2154' + (f'&field={field}:string' if field else ''), title, 'memory')
         features = []
         for wkt in polygons_wkt:
-            feature = QgsFeature()
+            feature = QgsFeature(layer.fields())
             feature.setGeometry(QgsGeometry.fromWkt(wkt))
             features.append(feature)
         layer.dataProvider().addFeatures(features)
@@ -83,9 +80,10 @@ def library_check():
         project.addMapLayer(layer)
         return layer
 
-    buildings = polygons('Buildings', ['POLYGON ((0 0,10 0,10 10,0 10,0 0))', 'POLYGON ((20 0,30 0,30 10,20 10,20 0))'])
-    zoning = polygons('Zoning', ['POLYGON ((5 0,15 0,15 10,5 10,5 0))'])
-    homonym = polygons('Buildings', ['POLYGON ((50 0,60 0,60 10,50 10,50 0))'])
+    buildings = polygons('Buildings', ['POLYGON ((0 0,10 0,10 10,0 10,0 0))', 'POLYGON ((20 0,30 0,30 10,20 10,20 0))'],
+                         'building_id')
+    zoning = polygons('Zoning', ['POLYGON ((5 0,15 0,15 10,5 10,5 0))'], 'zone_code')
+    homonym = polygons('Buildings', ['POLYGON ((50 0,60 0,60 10,50 10,50 0))'], 'building_id')
     source_metadata.keep(buildings, [{'id': 'building-edition', 'title': 'Building reference'}])
     source_metadata.keep(zoning, [{'id': 'zoning-edition', 'title': 'Zoning reference'},
                                   {'id': '67377699831ee9d824c40cbc', 'platform': 'datagouv', 'service': 'wfs', 'format': 'wfs',
@@ -104,6 +102,20 @@ def library_check():
     with patch('filter_mate.adapters.agent.skill_sources.user_folder', return_value=work / 'profile'), \
             patch('filter_mate.adapters.agent.skill_sources.project_folder', return_value=work / 'project'):
         dialog = LibraryDialog(SimpleNamespace(panel=QMainWindow(), _memory_generation=1))
+    preview = []
+
+    def accept_import():
+        picker = QApplication.activeModalWidget()
+        preview.append(picker.findChild(QPlainTextEdit).toPlainText())
+        picker.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).click()
+
+    with patch('filter_mate.ui.controllers.agent_library.QFileDialog.getOpenFileName',
+               return_value=(str(collection_path), '')):
+        QTimer.singleShot(0, accept_import)
+        dialog._import()
+    check('the import previews the filename and revision before transferring its roles to a second project',
+          collection_path.name in preview[0] and library.revision(collection)[:12] in preview[0]
+          and _stored(project, False) == [collection] and collection['recipe']['roles'] == roles)
     dialog.kind.setCurrentIndex(dialog.kind.findData('skill'))
     dialog.query.setText('example')
     origins = {dialog.rows.item(index).text().rsplit(' · ', 1)[-1] for index in range(dialog.rows.count())}
@@ -135,9 +147,19 @@ def library_check():
           dialog.chosen[0] == 'draft' and 'datagouv / 67377699831ee9d824c40cbc' in dialog.chosen[1])
     dialog.kind.setCurrentIndex(dialog.kind.findData('collection'))
     dialog.query.setText('zoning')
+    dialog.rows.setCurrentRow(1)
+    check('the imported collection displays the required fields for both geometry roles',
+          'Required fields · building_id' in dialog.details.toPlainText()
+          and 'Required fields · zone_code' in dialog.details.toPlainText())
+    choices = []
 
     def bind():
         picker = QApplication.activeModalWidget()
+        building_picker = picker.findChildren(QComboBox)[0]
+        choices.append(building_picker.currentData() == '' and building_picker.findData(homonym.id()) > 0
+                       and any('Missing fields · building_id' in building_picker.itemText(index)
+                               and not building_picker.model().item(index).isEnabled()
+                               for index in range(building_picker.count())))
         for combo, layer in zip(picker.findChildren(QComboBox), (buildings, zoning)):
             combo.setCurrentIndex(combo.findData(layer.id()))
         buttons = picker.findChild(QDialogButtonBox)
@@ -147,24 +169,19 @@ def library_check():
     dialog._choose_recipe()
     action, proposal = dialog.chosen
     check('binding a portable recipe selects the correct layers even when two share a name',
-          action == 'recipe' and proposal['parameters']['INPUT'] == buildings.id()
+          choices == [True] and action == 'recipe' and proposal['parameters']['INPUT'] == buildings.id()
           and proposal['parameters']['OVERLAY'] == zoning.id())
     dialog.deleteLater()
-    result = run_algorithm(proposal['algorithm_id'], proposal['parameters'], record_trace=True)
-    layer = project.mapLayer(result['layers'][0]['layer_id'])
+    layer, layout = library_recipe_check(project, proposal, collection, buildings)
     areas = [feature.geometry().area() for feature in layer.getFeatures()]
     check('the territorial recipe reproduces the reference intersection and records its trace',
           areas == [50.0] and for_layer(layer)['status'] == 'succeeded')
     observations = {item['rule']: item['observed'] for item in report_payload(for_layer(layer))['checks']}
     check('the trace measures the sum of polygon areas in square metres and counts identical geometries',
           observations['planar_area_m2'] == 50.0 and observations['duplicate_geometries'] == 0)
-    steps = recipe_steps(proposal)
-    bound = pair_made(steps[0]['made'], [{'id': layer.id(), 'name': layer.name()}])
-    layout_arguments = remap(steps[1]['tool'], steps[1]['arguments'], bound, {})
-    layout = create_layout(**layout_arguments)
-    credits = project.layoutManager().layoutByName(layout['name']).itemById('filtermate-source-credits')
+    credits = layout.itemById('filtermate-source-credits')
     check('the next reviewed step makes a map of the actual intersection layer',
-          layout_arguments['layers'] == [layer.id()] and layout['name'] == proposal['layout_name'])
+          any(isinstance(item, QgsLayoutItemMap) and item.layers() == [layer] for item in layout.items()))
     check('the print layout records both source editions on the map',
           'building-edition' in credits.text() and 'zoning-edition' in credits.text())
     check('the source counts and incomplete acquisition are preserved in the shareable Processing trace',
@@ -188,9 +205,93 @@ def library_check():
     check('search finds a pinned project reference by its URL and shows its manual review',
           reference_dialog.rows.count() == 1 and citation['review']['date'] in reference_dialog.details.toPlainText())
     reference_dialog.deleteLater()
-    project.layoutManager().removeLayout(project.layoutManager().layoutByName(layout['name']))
+    project.layoutManager().removeLayout(layout)
     for item in (buildings, zoning, homonym, layer):
         project.removeMapLayer(item.id())
+
+
+def library_recipe_check(project, proposal, collection, buildings):
+    from dataclasses import replace
+    from qgis.PyQt.QtCore import QTimer
+    from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QToolBox
+    from qgis.core import QgsField, QgsLayoutItemMap
+    from filter_mate.adapters.agent.recipes_store import read_recipes
+    from filter_mate.adapters.agent.settings import load_settings
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.core.agent import library
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
+    from filter_mate.ui.controllers.agent_processing import _review
+
+    host = QToolBox()
+    api = FilterMatePublicAPI(None)
+    chat = AgentChatController(lambda page: host.addItem(page, 'AGENT'), SimpleNamespace(get_public_api=lambda: api), host)
+    chat._posture = 'act'
+    chat._ask_name = lambda *_: 'Local study copy'
+    before = set(project.mapLayers())
+    layout_name = proposal['layout_name']
+
+    def save():
+        dialog = QApplication.activeModalWidget()
+        buttons = dialog.findChild(QDialogButtonBox)
+        button = next(item for item in buttons.buttons() if item.text() == 'Save a recipe copy')
+        button.click()
+        if dialog.revised is None:
+            dialog.reject()
+
+    try:
+        QTimer.singleShot(0, save)
+        _review(chat, None, proposal, chat._memory_generation)
+        recipe = next(row for row in read_recipes(project) if row['name'] == 'Local study copy')
+        check('the reviewed copy saves both steps and its original revision without running either step',
+              set(project.mapLayers()) == before and project.layoutManager().layoutByName(layout_name) is None
+              and len(recipe['steps']) == 2 and recipe['collection']['revision'] == library.revision(collection))
+
+        saved_path = str(work / 'collection-recipe.qgs')
+        previous_path = project.fileName()
+        try:
+            assert project.write(saved_path)
+        finally:
+            project.setFileName(previous_path)
+        reader = QgsProject()
+        assert reader.read(saved_path)
+        check('reopening the destination project preserves the collection revision and role requirements',
+              any(item == recipe for item in read_recipes(reader)))
+        del reader
+
+        disabled = replace(load_settings(), tool_rules='{"run_algorithm": "never"}')
+        with patch('filter_mate.ui.controllers.agent_chat_controller.load_settings', return_value=disabled):
+            check('a saved collection recipe uses current tool permissions before making any output',
+                  not chat.run_recipe(recipe['id']) and set(project.mapLayers()) == before)
+
+        field_index = buildings.fields().indexFromName('building_id')
+        field = QgsField(buildings.fields().at(field_index))
+        assert buildings.dataProvider().deleteAttributes([field_index])
+        buildings.updateFields()
+        check('replay checks the fields again after the destination layer schema changes',
+              not chat.run_recipe(recipe['id']) and set(project.mapLayers()) == before)
+        assert buildings.dataProvider().addAttributes([field])
+        buildings.updateFields()
+
+        assert chat.run_recipe(recipe['id'])
+        first = set(project.mapLayers()) - before
+        assert len(first) == 1
+        output = project.mapLayer(first.pop())
+        layout = project.layoutManager().layoutByName(layout_name)
+        assert layout is not None
+        assert chat.run_recipe(recipe['id'])
+        replayed = project.layoutManager().layoutByName(layout_name + ' (2)')
+        replayed_ids = set(project.mapLayers()) - before - {output.id()}
+        check('running the same saved copy again gives the new layout its own name and newly made layer',
+              len(replayed_ids) == 1 and replayed is not None
+              and any(isinstance(item, QgsLayoutItemMap) and [layer.id() for layer in item.layers()] == list(replayed_ids)
+                      for item in replayed.items()))
+        project.layoutManager().removeLayout(replayed)
+        for layer_id in replayed_ids:
+            project.removeMapLayer(layer_id)
+        return output, layout
+    finally:
+        chat.shutdown()
+        host.close()
 
 
 def library_model_check(registry, spec, face):

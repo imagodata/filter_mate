@@ -10,9 +10,9 @@ from qgis.PyQt.QtCore import QCoreApplication
 from qgis.core import QgsProject
 
 from ...adapters.public_api.processing_catalogue import catalogue
-from ...adapters.public_api.processing_proposals import (SERVICE_AREA, console_command, layer_fingerprint, prepare,
-                                                         prepare_chain, recipe_steps, reviewed, revise, revise_chain,
-                                                         service_area)
+from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available_layout_name, console_command,
+                                                         layer_fingerprint, prepare, prepare_chain, recipe_steps,
+                                                         reviewed, revise, revise_chain, service_area)
 from ...core.agent.open_data import extent_note
 from ...core.agent.postures import RESPOND
 from ...core.agent.tool_executor import ToolFailure
@@ -240,6 +240,8 @@ def _review(chat, card, plan, generation):
                 latest = dict(rebuild(plan), review_note=str(exc))
             except ValueError:
                 pass  # The editor can remap a missing input.
+    if collection := plan.get("collection"):
+        latest = dict(latest, collection=collection)
     project = QgsProject.instance()
     layers = [{"id": layer.id(), "name": layer.name()} for layer in project.mapLayers().values() if layer.isValid()]
     dialog = ProcessingProposalDialog(latest, layers, rebuild, chat.panel, read_only=mode == RESPOND)
@@ -253,6 +255,12 @@ def _review(chat, card, plan, generation):
                              for old, new in zip(latest["steps"], current["steps"])):
                 chat._say(_tr("The Processing provider changed. Review the updated proposal."))
                 _show_proposal(chat, current)
+                return
+            if dialog.save_copy:
+                if chat._memory_generation != generation or chat._posture != mode:
+                    chat._say(_tr("The project or Agent mode changed. Review the Processing proposal again."), error=True)
+                    return
+                chat._save_recipe_from_steps(recipe_steps(current), current["objective"], collection=collection)
                 return
 
             def validate(call):
@@ -269,6 +277,27 @@ def _review(chat, card, plan, generation):
                     card.finish(True)
     finally:
         dialog.deleteLater()
+
+
+def run_collection_recipe(chat, recipe):
+    """Revalidate the destination roles at execution under the usual saved-recipe permissions."""
+    project = QgsProject.instance()
+    generation, mode = chat._memory_generation, chat._posture
+    steps = list(recipe["steps"])
+    if len(steps) == 2:
+        step = steps[1]
+        arguments = step["arguments"]
+        if isinstance(name := arguments.get("name"), str):
+            steps[1] = dict(step, arguments=dict(arguments, name=available_layout_name(name, project)))
+
+    def validate(call):
+        if chat._memory_generation != generation or chat._posture != mode:
+            raise ValueError(_tr("The project or Agent mode changed. Run the recipe again to review it."))
+        if call.name == "run_algorithm":
+            prepare(call.arguments["algorithm_id"], call.arguments.get("parameters"), call.arguments.get("names"),
+                    roles=recipe["collection"]["roles"])
+
+    return chat._run_steps(dict(recipe, steps=steps), validate=validate)
 
 
 def _visible_trace(row):

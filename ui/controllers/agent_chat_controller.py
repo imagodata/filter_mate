@@ -3175,7 +3175,7 @@ class AgentChatController(QObject):
         """From the menu: the last request that changed something, kept under the name the user types."""
         self._save_recipe_from_steps(self._last_steps, self._last_steps_request)
 
-    def _save_recipe_from_steps(self, steps, request):
+    def _save_recipe_from_steps(self, steps, request, *, collection=None):
         if not steps or self.chat_busy():
             return
         generation = self._memory_generation
@@ -3186,7 +3186,7 @@ class AgentChatController(QObject):
         if not name or generation != self._memory_generation:
             return
         try:
-            recipes = recipe_saved(read_recipes(), name, request, steps)
+            recipes = recipe_saved(read_recipes(), name, request, steps, collection=collection)
         except RecipeError as exc:
             self._say(str(exc), error=True)
             return
@@ -3235,6 +3235,10 @@ class AgentChatController(QObject):
         if recipe is None or (live and not self._armed(recipe)):
             self._refresh_recipes()
             return False
+        if recipe.get("collection"):
+            from .agent_processing import run_collection_recipe
+
+            return run_collection_recipe(self, recipe)
         return self._run_steps(recipe, live=live)
 
     def _run_steps(self, recipe, live=False, title="", validate=None) -> bool:
@@ -3245,7 +3249,7 @@ class AgentChatController(QObject):
             self._say(busy, error=True)
             return False
         recipe_id = recipe["id"]
-        strict_mode = validate is not None
+        strict_mode = validate is not None and not recipe.get("collection")
         values = load_settings()
         # No model runs a recipe: the lighter set of a small local model would stop its steps (2026-11-13)
         tools, handlers, _active = self.tools_and_handlers(values, for_chat=False)

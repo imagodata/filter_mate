@@ -1,6 +1,7 @@
 """Local Agent collections and portable, explicitly bound Processing inputs."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from datetime import date
@@ -13,6 +14,7 @@ MAX_ENTRIES = 24
 _ID = re.compile(r"[a-z][a-z0-9_-]{0,63}\Z")
 _ALGORITHM = re.compile(r"[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.:-]+\Z")
 _PARAMETER = re.compile(r"[a-zA-Z][a-zA-Z0-9_]{0,63}\Z")
+_REVISION = re.compile(r"[a-f0-9]{64}\Z")
 
 
 def _text(value, label, maximum):
@@ -27,23 +29,34 @@ def _identifiers(values, label):
     return list(dict.fromkeys(values))
 
 
-def _recipe(value):
-    if not isinstance(value, dict) or set(value) - {"algorithm", "roles", "layout"} or not {"algorithm", "roles"} <= value.keys():
-        raise ValueError("A collection recipe needs an algorithm and input roles")
-    algorithm = _text(value["algorithm"], "algorithm", 180)
-    roles = value["roles"]
-    if not _ALGORITHM.fullmatch(algorithm) or not isinstance(roles, list) or not 1 <= len(roles) <= 8:
-        raise ValueError("Invalid collection algorithm or input roles")
+def _roles(roles):
+    if not isinstance(roles, list) or not 1 <= len(roles) <= 8:
+        raise ValueError("A collection recipe needs one to eight input roles")
     bindings = {}
     for role in roles:
-        if not isinstance(role, dict) or set(role) != {"parameter", "label", "geometry"}:
+        if (not isinstance(role, dict) or set(role) - {"parameter", "label", "geometry", "fields"}
+                or not {"parameter", "label", "geometry"} <= role.keys()):
             raise ValueError("An input role needs its Processing parameter, label and geometry")
         parameter = _text(role["parameter"], "parameter name", 64)
         geometry = _text(role["geometry"], "geometry", 16)
         if not _PARAMETER.fullmatch(parameter) or parameter in bindings or geometry not in ("point", "line", "polygon", "raster"):
             raise ValueError("Invalid or repeated collection input role")
         bindings[parameter] = {"parameter": parameter, "label": _text(role["label"], "role label", 80), "geometry": geometry}
-    cleaned = {"algorithm": algorithm, "roles": list(bindings.values())}
+        fields = role.get("fields", [])
+        if not isinstance(fields, list) or len(fields) > 12 or (geometry == "raster" and fields):
+            raise ValueError("A vector input role can require up to twelve fields")
+        if fields:
+            bindings[parameter]["fields"] = list(dict.fromkeys(_text(name, "field name", 120) for name in fields))
+    return list(bindings.values())
+
+
+def _recipe(value):
+    if not isinstance(value, dict) or set(value) - {"algorithm", "roles", "layout"} or not {"algorithm", "roles"} <= value.keys():
+        raise ValueError("A collection recipe needs an algorithm and input roles")
+    algorithm = _text(value["algorithm"], "algorithm", 180)
+    if not _ALGORITHM.fullmatch(algorithm):
+        raise ValueError("Invalid collection algorithm")
+    cleaned = {"algorithm": algorithm, "roles": _roles(value["roles"])}
     if "layout" in value:
         cleaned["layout"] = _text(value["layout"], "layout title", 100)
     return cleaned
@@ -77,7 +90,7 @@ def reference(value, *, include_review=False):
 
 
 def collection(value):
-    fields = {"version", "id", "title", "description", "prompt", "skills", "sources", "products", "references", "recipe"}
+    fields = {"version", "revision", "id", "title", "description", "prompt", "skills", "sources", "products", "references", "recipe"}
     if (not isinstance(value, dict) or set(value) - fields or type(value.get("version")) is not int
             or value["version"] != 1):
         raise ValueError("This collection format is unavailable")
@@ -105,7 +118,26 @@ def collection(value):
                                     "use": _text(row["use"], "product use", 350)})
     if "recipe" in value:
         cleaned["recipe"] = _recipe(value["recipe"])
+    if "revision" in value and value["revision"] != revision(cleaned):
+        raise ValueError("The collection content does not match its declared revision")
     return cleaned
+
+
+def revision(cleaned):
+    """Revision of validated content, independent of JSON formatting or key order."""
+    payload = json.dumps(cleaned, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def recipe_origin(value):
+    """Provenance and role requirements of a manually bound collection recipe."""
+    if not isinstance(value, dict) or set(value) != {"id", "revision", "roles"}:
+        raise ValueError("A collection recipe needs its original identifier, revision and roles")
+    identifier = _text(value["id"], "identifier", 64)
+    digest = _text(value["revision"], "revision", 64)
+    if not _ID.fullmatch(identifier) or not _REVISION.fullmatch(digest):
+        raise ValueError("Invalid collection recipe identifier or revision")
+    return {"id": identifier, "revision": digest, "roles": _roles(value["roles"])}
 
 
 def read_collection(data):
@@ -116,6 +148,17 @@ def read_collection(data):
     except (ValueError, RecursionError):
         raise ValueError("The collection file is not valid JSON") from None
     return collection(value)
+
+
+def write_collection(value):
+    cleaned = collection(value)
+    document = dict(cleaned, revision=revision(cleaned))
+    data = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    if len(data) > MAX_BYTES:
+        data = (json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    if len(data) > MAX_BYTES:
+        raise ValueError("This collection file is too large")
+    return data
 
 
 BUILT_IN = (

@@ -2,19 +2,20 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from qgis.PyQt.QtCore import QCoreApplication, QIODevice, QSaveFile, QUrl, Qt
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
                                  QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
                                  QPlainTextEdit, QPushButton, QVBoxLayout)
-from qgis.core import QgsProject, QgsSettings, QgsWkbTypes
+from qgis.core import QgsProject, QgsSettings
 
 from ...adapters.agent import reference_store, skill_sources, source_metadata
 from ...adapters.agent.recipes_store import SCOPE, read_recipes
 from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_models import open_model
-from ...adapters.public_api.processing_proposals import prepare
+from ...adapters.public_api.processing_proposals import available_layout_name, layer_geometry, missing_role_fields, prepare
 from ...core.agent import library, library_products, skills
 from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
@@ -59,7 +60,8 @@ def _store(project, profile, row):
 
 def _detail(row, origin):
     source_titles = {source.id: source.title for source in SOURCES}
-    lines = [_tr(row["title"]), origin, "", _tr(row["description"]), "", _tr(row["prompt"])]
+    lines = [_tr(row["title"]), origin, _tr("Collection revision · {}").format(library.revision(row)[:12]),
+             "", _tr(row["description"]), "", _tr(row["prompt"])]
     if row["skills"]:
         lines += ["", _tr("Skills"), ", ".join(row["skills"])]
     if row["sources"]:
@@ -71,12 +73,20 @@ def _detail(row, origin):
         lines += ["", _tr("Processing"), f"{recipe['algorithm']} · {found['status']}"]
         if found.get("reason"):
             lines.append(found["reason"])
-        lines.extend(f"{role['label']} · {role['geometry']}" for role in recipe["roles"])
+        lines.extend(_role_label(role) for role in recipe["roles"])
         if recipe.get("layout"):
             lines.append(_tr("Then create a print layout of the output: {}").format(_tr(recipe["layout"])))
     if row["references"]:
         lines += ["", _tr("References"), *[f"{item['title']}\n{item['url']}" for item in row["references"]]]
     return "\n".join(lines)
+
+
+def _role_label(role):
+    geometry = {"point": _tr("Points"), "line": _tr("Lines"), "polygon": _tr("Polygons"), "raster": _tr("Raster")}
+    parts = [_tr(role["label"]), geometry[role["geometry"]]]
+    if fields := role.get("fields"):
+        parts.append(_tr("Required fields · {}").format(", ".join(fields)))
+    return "\n".join(parts)
 
 
 def _model_detail(model, origin):
@@ -198,15 +208,19 @@ def _parameters(parent, recipe):
         combo = QComboBox(dialog)
         combo.addItem(_tr("Choose a layer"), "")
         for layer in layers:
-            if not layer.isValid():
+            if not layer.isValid() or layer_geometry(layer) != role["geometry"]:
                 continue
-            geometry = (QgsWkbTypes.geometryDisplayString(layer.geometryType()).lower() if hasattr(layer, "geometryType")
-                        else "raster" if hasattr(layer, "bandCount") else "")
-            if geometry == role["geometry"]:
-                combo.addItem(f"{layer.name()} · {layer.crs().authid()} · {layer.id()[-8:]}", layer.id())
+            text = f"{layer.name()} · {layer.crs().authid()} · {layer.id()[-8:]}"
+            missing = missing_role_fields(layer, role)
+            if missing:
+                combo.addItem(text + " · " + _tr("Missing fields · {}").format(", ".join(missing)), "")
+                combo.model().item(combo.count() - 1).setEnabled(False)
+            else:
+                combo.addItem(text, layer.id())
         combo.currentIndexChanged.connect(update)
-        label = QLabel(_tr(role["label"]), dialog)
+        label = QLabel(_role_label(role), dialog)
         label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setWordWrap(True)
         label.setBuddy(combo)
         form.addRow(label, combo)
         selectors[role["parameter"]] = combo
@@ -222,14 +236,14 @@ def _parameters(parent, recipe):
     return None
 
 
-def _import_scope(parent, row):
+def _import_scope(parent, row, filename):
     dialog = QDialog(parent)
     dialog.setWindowTitle(_tr("Import collection"))
     dialog.resize(580, 420)
     layout = QVBoxLayout(dialog)
     text = QPlainTextEdit(dialog)
     text.setReadOnly(True)
-    text.setPlainText(_detail(row, _tr("Imported file")))
+    text.setPlainText(_detail(row, f"{_tr('Imported file')} · {filename}"))
     layout.addWidget(text)
     choices = QComboBox(dialog)
     choices.addItem(_tr("This project"), False)
@@ -324,8 +338,11 @@ class LibraryDialog(QDialog):
             append("product", _tr(product["title"]), origin, keywords, ({"product": product, "references": links}, origin))
         for recipe in read_recipes(self.project):
             origin = _tr("Project recipe")
+            description = _tr("{} steps").format(len(recipe["steps"]))
+            if collection := recipe.get("collection"):
+                description += "\n" + _tr("Source collection · {} · {}").format(collection["id"], collection["revision"])
             append("recipe", recipe["name"], origin, "", ({"saved_recipe": recipe["id"], "title": recipe["name"],
-                   "description": _tr("{} steps").format(len(recipe["steps"]))}, origin))
+                   "description": description}, origin))
         for skill in skills.all_skills().values():
             if "chat" in skill.audience:
                 origin = {"project": _tr("Project skill"), "user": _tr("Profile skill")}.get(skill.trust, _tr("FilterMate"))
@@ -413,14 +430,11 @@ class LibraryDialog(QDialog):
                 raise ValueError(_tr("Review the Processing availability shown in this collection."))
             arguments = _parameters(self, recipe)
             if arguments is not None and self.generation == self.chat._memory_generation:
-                layout = _tr(recipe.get("layout", ""))
-                base, index = layout, 2
-                while layout and self.project.layoutManager().layoutByName(layout) is not None:
-                    ending = f" ({index})"
-                    layout = base[:100 - len(ending)] + ending
-                    index += 1
-                self.chosen = ("recipe", prepare(recipe["algorithm"], arguments, objective=_tr(row["title"]),
-                                                layout_name=layout))
+                layout = available_layout_name(_tr(recipe.get("layout", "")), self.project)
+                plan = prepare(recipe["algorithm"], arguments, objective=_tr(row["title"]),
+                               layout_name=layout, roles=recipe["roles"])
+                plan["collection"] = {"id": row["id"], "revision": library.revision(row), "roles": recipe["roles"]}
+                self.chosen = ("recipe", plan)
                 self.accept()
         except ValueError as exc:
             QMessageBox.warning(self, self.windowTitle(), str(exc))
@@ -472,7 +486,7 @@ class LibraryDialog(QDialog):
         try:
             with open(path, "rb") as stream:
                 row = library.read_collection(stream.read(library.MAX_BYTES + 1))
-            profile = _import_scope(self, row)
+            profile = _import_scope(self, row, Path(path).name)
             if profile is None or self.generation != self.chat._memory_generation:
                 return
             if any(item["id"] == row["id"] for item in _stored(self.project, profile)) and QMessageBox.question(
@@ -488,10 +502,14 @@ class LibraryDialog(QDialog):
 
     def _export(self):
         row, _origin = self._entry()
+        try:
+            data = library.write_collection(row)
+        except ValueError as exc:
+            QMessageBox.warning(self, self.windowTitle(), str(exc))
+            return
         path, _ = QFileDialog.getSaveFileName(self, _tr("Export collection"), row["id"] + ".json", _tr("JSON (*.json)"))
         if not path:
             return
-        data = (json.dumps(row, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
         output = QSaveFile(path)
         if not output.open(QIODevice.OpenModeFlag.WriteOnly) or output.write(data) != len(data) or not output.commit():
             QMessageBox.warning(self, self.windowTitle(), output.errorString())

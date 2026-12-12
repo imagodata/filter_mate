@@ -183,6 +183,7 @@ class ProcessingProposalDialog(QDialog):
         self.plan = plan
         self._revise = revise
         self.revised = None
+        self.save_copy = False
         steps = plan.get("steps")
         self.setWindowTitle(_tr("Processing chain") if steps else _tr("Processing proposal"))
         self.resize(550, 525)
@@ -223,13 +224,16 @@ class ProcessingProposalDialog(QDialog):
             for form in self.forms:
                 form.set_read_only()
         else:
+            if plan.get("collection"):
+                save = actions.addButton(_tr("Save a recipe copy"), QDialogButtonBox.ButtonRole.ActionRole)
+                save.clicked.connect(lambda: self._validate(save_copy=True))
             run = actions.addButton(_tr("Continue to run"), QDialogButtonBox.ButtonRole.AcceptRole)
             run.setDefault(False)
             actions.accepted.connect(self._validate)
         actions.rejected.connect(self.reject)
         layout.addWidget(actions)
 
-    def _validate(self):
+    def _validate(self, *, save_copy=False):
         try:
             if self.plan.get("steps"):
                 steps = []
@@ -245,6 +249,7 @@ class ProcessingProposalDialog(QDialog):
             self.error.setText(str(exc))
             self.error.show()
             return
+        self.save_copy = save_copy
         self.accept()
 
 
