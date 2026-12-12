@@ -598,6 +598,34 @@
   ],
   "type": "object"
  },
+ "bathymetry_sources": {
+  "additionalProperties": false,
+  "properties": {
+   "bbox": {
+    "items": {
+     "type": "number"
+    },
+    "maxItems": 4,
+    "minItems": 4,
+    "type": "array"
+   },
+   "high_resolution_only": {
+    "default": false,
+    "type": "boolean"
+   },
+   "region": {
+    "default": "world",
+    "enum": [
+     "world",
+     "europe",
+     "france",
+     "usa"
+    ],
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
  "bookmark": {
   "properties": {
    "action": {
@@ -1553,6 +1581,27 @@
  "diagnose_performance": {
   "additionalProperties": false,
   "properties": {},
+  "type": "object"
+ },
+ "diagnose_processing": {
+  "additionalProperties": false,
+  "properties": {
+   "algorithm_id": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "plugin_id": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "skill": {
+    "default": "",
+    "maxLength": 40,
+    "type": "string"
+   }
+  },
   "type": "object"
  },
  "duplicate_layer": {
@@ -2529,20 +2578,31 @@
      "analysis",
      "asset-maintenance",
      "basemaps",
+     "bathymetry",
+     "brainstorm",
      "cartograms",
      "cartography",
+     "charts",
      "configuration",
      "dashboards",
+     "datasets",
      "deliver",
+     "designer",
      "editing",
      "electric-networks",
      "find-skills",
      "forms",
+     "imagery-analysis",
      "layouts",
      "modules",
+     "network-analysis",
      "open-data",
      "panels",
+     "processing-diagnostics",
+     "processing-models",
      "projections",
+     "pyqgis",
+     "qgis-interface",
      "raster-objects",
      "styles",
      "telecom-fiber",
@@ -2847,6 +2907,313 @@
   "required": [
    "layer_name",
    "expression"
+  ],
+  "type": "object"
+ },
+ "processing_catalogue": {
+  "additionalProperties": false,
+  "properties": {
+   "algorithm_id": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "geometry": {
+    "default": "",
+    "enum": [
+     "",
+     "point",
+     "line",
+     "polygon",
+     "vector",
+     "raster",
+     "table",
+     "mesh",
+     "pointcloud",
+     "file",
+     "number"
+    ],
+    "type": "string"
+   },
+   "include_hidden": {
+    "default": true,
+    "type": "boolean"
+   },
+   "limit": {
+    "default": 10,
+    "maximum": 20,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "offset": {
+    "default": 0,
+    "minimum": 0,
+    "type": "integer"
+   },
+   "provider": {
+    "default": "",
+    "maxLength": 80,
+    "type": "string"
+   },
+   "query": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "revision": {
+    "default": "",
+    "maxLength": 64,
+    "type": "string"
+   },
+   "status": {
+    "default": "",
+    "enum": [
+     "",
+     "unchecked",
+     "eligible",
+     "unavailable",
+     "obsolete"
+    ],
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "processing_history": {
+  "additionalProperties": false,
+  "properties": {
+   "layer": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "run_id": {
+    "default": "",
+    "maxLength": 64,
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "propose_processing": {
+  "additionalProperties": false,
+  "properties": {
+   "algorithm_id": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "names": {
+    "additionalProperties": true,
+    "default": {},
+    "type": "object"
+   },
+   "objective": {
+    "default": "",
+    "maxLength": 250,
+    "type": "string"
+   },
+   "parameters": {
+    "additionalProperties": true,
+    "default": {},
+    "type": "object"
+   },
+   "service_area": {
+    "additionalProperties": false,
+    "properties": {
+     "backward": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+     },
+     "both": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+     },
+     "boundary": {
+      "default": false,
+      "type": "boolean"
+     },
+     "default_direction": {
+      "default": "both",
+      "enum": [
+       "forward",
+       "backward",
+       "both"
+      ],
+      "type": "string"
+     },
+     "direction_field": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+     },
+     "forward": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+     },
+     "minutes": {
+      "minimum": 0.001,
+      "type": "number"
+     },
+     "network": {
+      "maxLength": 300,
+      "minLength": 1,
+      "type": "string"
+     },
+     "origin": {
+      "additionalProperties": false,
+      "properties": {
+       "crs": {
+        "maxLength": 64,
+        "type": "string"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "x",
+       "y",
+       "crs"
+      ],
+      "type": "object"
+     },
+     "snap_metres": {
+      "default": 100,
+      "minimum": 0.001,
+      "type": "number"
+     },
+     "speed_field": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+     },
+     "speed_kmh": {
+      "minimum": 0.001,
+      "type": "number"
+     }
+    },
+    "required": [
+     "network",
+     "origin",
+     "minutes",
+     "speed_kmh"
+    ],
+    "type": "object"
+   },
+   "steps": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "algorithm_id": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      "id": {
+       "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$",
+       "type": "string"
+      },
+      "names": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "parameters": {
+       "additionalProperties": true,
+       "type": "object"
+      }
+     },
+     "required": [
+      "id",
+      "algorithm_id"
+     ],
+     "type": "object"
+    },
+    "maxItems": 6,
+    "minItems": 2,
+    "type": "array"
+   }
+  },
+  "type": "object"
+ },
+ "propose_processing_extension": {
+  "additionalProperties": false,
+  "properties": {
+   "algorithm_id": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "dependencies": {
+    "default": [],
+    "items": {
+     "maxLength": 120,
+     "type": "string"
+    },
+    "maxItems": 8,
+    "type": "array"
+   },
+   "documentation": {
+    "default": "",
+    "maxLength": 350,
+    "type": "string"
+   },
+   "expected_output": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "kind": {
+    "enum": [
+     "plugin",
+     "python_dependency",
+     "system_dependency",
+     "service",
+     "model",
+     "script"
+    ],
+    "type": "string"
+   },
+   "name": {
+    "maxLength": 120,
+    "minLength": 1,
+    "type": "string"
+   },
+   "plugin_id": {
+    "default": "",
+    "maxLength": 120,
+    "type": "string"
+   },
+   "publisher": {
+    "default": "",
+    "maxLength": 120,
+    "type": "string"
+   },
+   "qgis_max": {
+    "default": "",
+    "maxLength": 12,
+    "type": "string"
+   },
+   "qgis_min": {
+    "default": "",
+    "maxLength": 12,
+    "type": "string"
+   },
+   "version": {
+    "default": "",
+    "maxLength": 50,
+    "type": "string"
+   }
+  },
+  "required": [
+   "kind",
+   "name"
   ],
   "type": "object"
  },
@@ -3203,6 +3570,34 @@
   ],
   "type": "object"
  },
+ "search_geospatial_references": {
+  "additionalProperties": false,
+  "properties": {
+   "kind": {
+    "enum": [
+     "publication",
+     "software"
+    ],
+    "type": "string"
+   },
+   "limit": {
+    "default": 5,
+    "maximum": 8,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "query": {
+    "maxLength": 350,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "query",
+   "kind"
+  ],
+  "type": "object"
+ },
  "search_imagery": {
   "properties": {
    "area": {
@@ -3299,6 +3694,35 @@
   },
   "required": [
    "query"
+  ],
+  "type": "object"
+ },
+ "search_processing_extensions": {
+  "additionalProperties": false,
+  "properties": {
+   "limit": {
+    "default": 5,
+    "maximum": 8,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "query": {
+    "maxLength": 350,
+    "minLength": 1,
+    "type": "string"
+   },
+   "source": {
+    "enum": [
+     "qgis_plugins",
+     "qgis_hub",
+     "github"
+    ],
+    "type": "string"
+   }
+  },
+  "required": [
+   "query",
+   "source"
   ],
   "type": "object"
  },

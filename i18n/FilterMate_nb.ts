@@ -8910,6 +8910,11 @@ Klikk paa ★-indikatoren og velg 'Legg til gjeldende filter i favoritter' for a
         <translation>Sett opp FilterMate med agenten</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Sett inn koordinatene i agenten</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Noen få valg, deretter hver innstilling før og etter: ingen KI-modell trengs</translation>

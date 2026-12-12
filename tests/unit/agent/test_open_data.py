@@ -3,11 +3,23 @@
 import pytest
 
 from core.agent.open_data import (
-    base_url, display_source, parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url,
+    base_url, display_source, extent_relation, parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url,
     source_problem, sweep_empty_data_dirs,
 )
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize("declared, requested, relation", [
+    (None, [-2, 45, 1, 47], "unknown"),
+    ([-2, 45, 1, 47], [0, 46, 2, 47], "partial"),
+    ([-2, 45, 1, 47], [0, 49, 2, 50], "outside"),
+    ([170, -10, -170, 10], [175, -5, -175, 5], "within"),
+    ([170, -10, -170, 10], [165, -5, 175, 5], "partial"),
+    ([170, -10, -170, 10], [-10, -5, 10, 5], "outside"),
+])
+def test_catalogue_extent_comparison_accepts_wrapped_longitudes(declared, requested, relation):
+    assert extent_relation(declared, requested) == relation
 
 
 class TestAllowList:
@@ -51,6 +63,8 @@ class TestRequests:
 class TestAnswers:
     def test_datagouv(self):
         payload = {"data": [{"id": "1", "title": "Communes", "description": "x" * 400, "organization": {"name": "IGN"},
+                             "license": "etalab-2.0", "last_modified": "2026-03-01T10:00:00",
+                             "temporal_coverage": {"start": "2025-01-01", "end": "2025-12-31"},
                              "page": "https://www.data.gouv.fr/datasets/1", "resources": [
                                  {"title": "GeoJSON", "format": "geojson", "url": "https://static.data.gouv.fr/c.geojson"},
                                  {"title": "PDF", "format": "pdf", "url": "https://static.data.gouv.fr/n.pdf"},
@@ -58,6 +72,8 @@ class TestAnswers:
                                  "junk"]}, "junk"]}
         found = parse_results("datagouv", payload, "https://www.data.gouv.fr")
         assert len(found) == 1 and found[0]["publisher"] == "IGN" and len(found[0]["description"]) == 300
+        assert found[0]["metadata"] == {"licence": "etalab-2.0", "updated": "2026-03-01T10:00:00",
+                                          "start": "2025-01-01", "end": "2025-12-31"}
         assert found[0]["resources"] == [{"title": "GeoJSON", "format": "geojson", "url": "https://static.data.gouv.fr/c.geojson"}]
 
     def test_datagouv_exports_of_a_harvested_portal(self):

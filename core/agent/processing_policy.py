@@ -39,6 +39,7 @@ OUTSIDE_TEXT = ("it would be handed to a program outside QGIS, which takes only 
 MEMORY_PROVIDERS = frozenset({"native", "qgis"})
 # What makes a layer: FilterMate gives each a managed destination, never a path from the model.
 LAYER_DESTINATIONS = frozenset({"sink", "vectorDestination", "rasterDestination", "pointCloudDestination"})
+MAX_PROPOSAL_STEPS = 6
 # What writes a file or a folder of the model's choosing: refused when required, left unset when optional.
 FILE_DESTINATIONS = frozenset({"fileDestination", "folderDestination", "vectorTileDestination"})
 # Parameters that take layers: only layers of the project, by id or name, never a path or a URL.

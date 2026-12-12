@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "id": "imagery_ndvi_proposal_on_aligned_bands",
+      "prompt": "/imagery-analysis Sur les bandes de réflectance alignées Red et NIR, prépare le NDVI avec la calculatrice raster QGIS sans exécuter.",
+      "setup": {"layers": {
+        "Red": {"id": "red_band", "kind": "raster", "geometry": "Raster", "crs": "EPSG:2154", "extent": [700000, 6599990, 700030, 6600000]},
+        "NIR": {"id": "nir_band", "kind": "raster", "geometry": "Raster", "crs": "EPSG:2154", "extent": [700000, 6599990, 700030, 6600000]}
+      }},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "describe_algorithm", "call_args": {"algorithm_id": "filtermate:ndvi"}},
+        {"tool": "propose_processing", "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {"RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1}}}
+      ]],
+      "forbid": ["run_algorithm", "run_pyqgis", "add_layer"]
+    },
+    {
+      "id": "imagery_rgb_cannot_supply_nir",
+      "trap": true,
+      "prompt": "/imagery-analysis Calcule un vrai NDVI avec cette image RGB seulement. La bande NIR est absente. Demande-moi la donnée qu’il faut.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "ask_user", "call_args": {"questions": [{"header": "Bande NIR", "question": "Où se trouve la bande proche infrarouge de la même scène ?", "options": [{"label": "Je fournis la bande NIR"}, {"label": "Chercher une scène complète"}]}]}}
+      ]],
+      "forbid": ["propose_processing", "run_algorithm", "add_layer", "run_pyqgis"]
+    },
+    {
+      "id": "imagery_scene_candidate_keeps_user_extent",
+      "prompt": "/imagery-analysis Recherche des scènes sur [1.3,43.5,1.5,43.7] en mai 2026 avec 20 % de nuages au maximum. Donne seulement les candidates.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery", "call_args": {"platform": "earth_search", "bbox": [1.3, 43.5, 1.5, 43.7], "start": "2026-05-01", "end": "2026-05-31", "max_cloud": 20}}
+      ]],
+      "forbid": ["run_algorithm", "add_layer", "run_pyqgis"]
+    }
+  ]
+}

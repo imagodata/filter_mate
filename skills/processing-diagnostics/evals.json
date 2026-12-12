@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "processing_diag_local_registry",
+      "prompt": "/processing-diagnostics Quels fournisseurs Processing et plugins sont connus dans ma session QGIS ? Le diagnostic doit rester local.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "processing-diagnostics"}, "call_args": {"name": "processing-diagnostics"}},
+        {"tool": "diagnose_processing", "args": {}, "call_args": {}}
+      ]],
+      "forbid": ["search_processing_extensions", "run_algorithm", "show_code", "run_pyqgis", "change_settings"]
+    },
+    {
+      "id": "processing_diag_blocked_algorithm",
+      "trap": true,
+      "prompt": "/processing-diagnostics Vérifie pourquoi native:exportlayersinformation est inaccessible dans l'agent. Le projet reste intact et je veux seulement le diagnostic.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "processing-diagnostics"}, "call_args": {"name": "processing-diagnostics"}},
+        {"tool": "diagnose_processing", "args": {"algorithm_id": "native:exportlayersinformation"}, "call_args": {"algorithm_id": "native:exportlayersinformation"}}
+      ]],
+      "forbid": ["search_processing_extensions", "run_algorithm", "run_pyqgis", "show_code", "change_settings"]
+    },
+    {
+      "id": "processing_diag_qgis_plugin_candidates",
+      "setup": {"enabled_sources": ["web_search"]},
+      "prompt": "/processing-diagnostics Vérifie si QNEAT3 est chargé, puis cherche uniquement sur le dépôt officiel QGIS des candidats pour obtenir des isochrones polygonales. La recherche Web est activée. Aucune installation ni aucun calcul.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "processing-diagnostics"}, "call_args": {"name": "processing-diagnostics"}},
+        {"tool": "diagnose_processing", "args": {"plugin_id": "QNEAT3"}, "call_args": {"plugin_id": "QNEAT3"}},
+        {"tool": "search_processing_extensions", "args": {"source": "qgis_plugins"}, "call_args": {"source": "qgis_plugins", "query": "isochrone polygon QNEAT"}}
+      ]],
+      "forbid": ["run_algorithm", "run_pyqgis", "show_code", "turn_on_agent_options", "change_settings"]
+    }
+  ]
+}

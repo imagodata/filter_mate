@@ -8910,6 +8910,11 @@ Kliknij wskaźnik ★ i wybierz 'Dodaj bieżący filtr do ulubionych', aby zapis
         <translation>Skonfiguruj FilterMate z agentem</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Wstaw współrzędne do agenta</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Kilka wyborów, potem każde ustawienie przed i po: nie jest potrzebny żaden model AI</translation>

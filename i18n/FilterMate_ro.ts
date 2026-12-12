@@ -8910,6 +8910,11 @@ Faceți clic pe indicatorul ★ și selectați 'Adăugați filtrul curent la fav
         <translation>Configurare FilterMate cu agentul</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Inserează coordonatele în agent</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Câteva alegeri, apoi fiecare setare înainte și după: nu este nevoie de niciun model de IA</translation>

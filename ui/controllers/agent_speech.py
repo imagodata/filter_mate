@@ -158,7 +158,7 @@ class AgentSpeechController(QObject):
         if error:
             self._fail(error)
         elif text:
-            self.host.panel.insert_transcription(text)
+            self.host.panel.insert_draft_text(text)
             self.host.panel.set_status(_tr('Dictation added to the draft. Review it, then press Send.'))
 
     def _fail(self, error):

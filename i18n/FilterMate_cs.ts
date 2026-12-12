@@ -8909,6 +8909,11 @@ Klikněte na indikátor ★ a vyberte „Přidat aktuální filtr do oblíbenýc
         <translation>Nastavit FilterMate s agentem</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Vložit souřadnice do agenta</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Pár voleb, pak každé nastavení před a po: není potřeba žádný model AI</translation>

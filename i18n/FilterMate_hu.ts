@@ -8910,6 +8910,11 @@ Kattintson a ★ jelzőre és válassza a 'Jelenlegi szűrő hozzáadása a kedv
         <translation>FilterMate beállítása az ügynökkel</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Koordináták beillesztése az ügynökbe</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Néhány választás, majd minden beállítás előtte és utána: nincs szükség MI-modellre</translation>

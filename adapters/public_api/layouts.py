@@ -114,6 +114,39 @@ def _page_size(layout, page: str, orientation: str):
     return size.width(), size.height()
 
 
+def _source_credits(layout, layers, width, height, mm):
+    from qgis.core import QgsLayoutItemLabel, QgsLayoutPoint, QgsLayoutSize
+    from qgis.PyQt.QtCore import QCoreApplication
+    from qgis.PyQt.QtGui import QFont
+    from ..agent.source_metadata import sources_of
+
+    entries = dict.fromkeys((row["id"], row.get("title", "")) for layer in layers for row in sources_of(layer))
+    if not entries:
+        return False
+    translate = QCoreApplication.translate
+    limit = 2
+    credits = [f"{title} · {key}" if title and title != key else key for key, title in list(entries)[:limit]]
+    if len(entries) > limit:
+        credits[-1] += " · " + translate("AgentPanel", "{} more sources").format(len(entries) - limit)
+    label = QgsLayoutItemLabel(layout)
+    label.setId("filtermate-source-credits")
+    # Layout labels evaluate QGIS expressions delimited by [% and %]. Source titles are plain text.
+    label.setText(translate("AgentPanel", "Data sources") + " · " + "\n".join(credits).replace("[%", "[ %"))
+    font = QFont()
+    font.setPointSize(8)
+    if hasattr(label, 'setTextFormat'):
+        from qgis.core import QgsTextFormat
+        text_format = QgsTextFormat.fromQFont(font)
+        text_format.setSize(8)
+        label.setTextFormat(text_format)
+    else:
+        label.setFont(font)
+    layout.addLayoutItem(label)
+    label.attemptMove(QgsLayoutPoint(MARGIN, height - MARGIN, mm))
+    label.attemptResize(QgsLayoutSize(width - 2 * MARGIN, MARGIN, mm))
+    return True
+
+
 def create_layout(name: str, title: str = '', page: str = 'A4', orientation: str = 'landscape',
                   layers: Optional[List[str]] = None, extent: Optional[List[float]] = None, extent_layer: str = '',
                   legend: bool = True, scale_bar: bool = True, north_arrow: bool = True,
@@ -218,6 +251,8 @@ def create_layout(name: str, title: str = '', page: str = 'A4', orientation: str
         arrow.attemptMove(QgsLayoutPoint(MARGIN + 3, top + 3, mm))
         layout.addLayoutItem(arrow)
         items.append('north_arrow')
+    if _source_credits(layout, shown, width, height, mm):
+        items.append('source_credits')
     if not project.layoutManager().addLayout(layout):
         raise ValueError(f"the layout {name!r} could not be added to the project")
     scale = map_item.scale()

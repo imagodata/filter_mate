@@ -8910,6 +8910,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>एजेंट के साथ FilterMate सेट अप करें</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>निर्देशांक एजेंट में डालें</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>कुछ विकल्प, फिर हर सेटिंग पहले और बाद में: AI मॉडल की ज़रूरत नहीं</translation>

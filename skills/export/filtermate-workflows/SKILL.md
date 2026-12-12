@@ -1,6 +1,6 @@
 ---
 name: filtermate-workflows
-description: "Chain the steps of a request through the MCP server of the FilterMate QGIS plugin: requests of several steps in the fewest calls. Use when the user asks for it in QGIS with FilterMate."
+description: "Chain the steps of a request through the MCP server of the FilterMate QGIS plugin: Multi-step tasks and recipes. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/workflows/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->
@@ -22,6 +22,14 @@ leave out the steps the project already answers.
   set_layers_visibility and export_layers take a list.
 - preview_filter only for an expression you wrote; not for a condition already tested here, nor a spatial filter.
 - Report once, at the end: what was kept on each layer, with the numbers the tools answered.
+
+## Review a Processing chain
+
+In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
+and output names, then `propose_processing` with `steps`. Give each step an `id` and `algorithm_id`. In a downstream layer
+parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
+layer names when they help identify results. The card presents the steps and editable parameters for approval.
+Report which layers were actually created if the user declines a later step or a provider or input changes.
 
 ## What lies near, inside or along
 

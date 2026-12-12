@@ -492,8 +492,14 @@ class TestRemoveWidgetOnAProtectedLayer:
                 raise RuntimeError("project closing")
             return "Parcels" if reference == protected else None
 
-        host = SimpleNamespace(_protection=SimpleNamespace(name_of=name_of), _refresh_widgets=lambda: None,
-                               _release_filter=lambda before, after, widget_id: released.append(widget_id) or "")
+        def remove_dashboard_widget(_host, before, after, widget_id, *, remember):
+            assert before == widgets and not remember
+            written.append(after)
+            released.append(widget_id)
+            return ""
+
+        host = SimpleNamespace(_protection=SimpleNamespace(name_of=name_of), _widgets_host=object(),
+                               _widgets_driver=SimpleNamespace(remove_dashboard_widget=remove_dashboard_widget))
         return host, written, released
 
     def _remove(self, host, widget_id="w1"):

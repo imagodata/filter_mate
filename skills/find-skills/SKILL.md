@@ -1,7 +1,7 @@
 ---
 name: find-skills
 title: Find GIS, dataviz and related skills
-description: recommend a listed skill, or look for one elsewhere
+description: Find local or external skills
 metadata:
   version: 2
   plugin_min: 5.1.3

@@ -59,6 +59,25 @@ jobs:
     - name: Pull qgis/qgis:${{ matrix.image }}
       run: docker pull --quiet "qgis/qgis:${{ matrix.image }}"
 
+    - name: Processing inventory and project registry checks
+      if: ${{ !matrix.pdal }}
+      env:
+        IMAGE: qgis/qgis:${{ matrix.image }}
+      run: |
+        mkdir -p processing-inventory
+        docker run --rm --network none -v "$GITHUB_WORKSPACE:/src:ro" -e QT_QPA_PLATFORM=offscreen \
+          "$IMAGE" timeout 120 python3 /src/scripts/processing_inventory.py capture > processing-inventory/registry.json
+        docker run --rm --network none -v "$GITHUB_WORKSPACE:/src:ro" \
+          -e QT_QPA_PLATFORM=offscreen -e FM_DURABLE_DIR=/var/tmp \
+          "$IMAGE" timeout 120 python3 /src/tests/qgis_headless/check_agent_processing.py
+
+    - name: Publish Processing inventory
+      if: ${{ !cancelled() && !matrix.pdal }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: processing-${{ matrix.image }}
+        path: processing-inventory/registry.json
+
     - name: Smoke test
       env:
         IMAGE: qgis/qgis:${{ matrix.image }}
@@ -160,3 +179,28 @@ jobs:
             # The check times GUI heartbeats (2 s budget): a stalled runner fails it whatever the code (#203).
             # One retry; a real regression fails both runs.
             run 1 || { echo "::warning::check_stream_ui_async failed once, retrying"; run 2; }'
+
+  processing-inventory:
+    name: Compare QGIS Processing inventories
+    needs: smoke
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: processing-*
+        path: inventories
+    - name: Compare the oldest supported QGIS with the test matrix
+      run: |
+        mkdir -p differences
+        reference=inventories/processing-release-3_22/registry.json
+        for inventory in inventories/processing-*/registry.json; do
+          if [ "$inventory" = "$reference" ]; then continue; fi
+          image=$(basename "$(dirname "$inventory")")
+          python3 scripts/processing_inventory.py compare "$reference" "$inventory" > "differences/$image.json"
+        done
+    - uses: actions/upload-artifact@v4
+      with:
+        name: processing-inventory-differences
+        path: differences/

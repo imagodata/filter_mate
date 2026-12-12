@@ -1,0 +1,38 @@
+---
+name: imagery-analysis
+title: Prepare satellite imagery and NDVI
+description: Satellite scenes, bands and NDVI
+metadata:
+  version: 2
+  plugin_min: 5.1.5
+  audience: chat
+  tools: search_imagery, add_layer, describe_layer, describe_algorithm, processing_catalogue, propose_processing, run_algorithm, processing_history, ask_user
+  requires: propose_processing, describe_algorithm
+  risk: change
+  trust: builtin
+---
+
+# Satellite imagery and vegetation index
+
+1. Establish the work area, dates and intended product. If suitable bands are not already in the project, search_imagery
+   over that area on an enabled STAC catalogue. Read the scene identifier, acquisition time, declared cloud cover and
+   available assets. Prefer the metadata's `footprint_relation` when known, then `extent_relation` for the catalogue
+   rectangle. For partial or outside coverage, look for a scene covering the area or propose a mosaic. A footprint and
+   scene-wide cloud cover describe the scene; valid output pixels must be checked separately.
+2. For NDVI, use the red and near-infrared reflectance bands of the same acquisition. Inspect the assets before add_layer.
+   A rendered RGB image is for display. If a band is absent, choose another suitable scene or ask for the correct band.
+   Preserve the source record. Compare the scale, offset and offset-applied flag in each asset with its product
+   documentation and the values QGIS reads. The algorithm expects reflectance or a common scale with zero effective
+   offset. Ask for calibrated bands if these conditions are unresolved. Do not infer the correction from the date alone.
+3. Use describe_layer to establish the actual layer names, band numbers, CRS and extent. Check that the input pixels
+   cover the area on a common grid. If the grids differ, offer an explicit alignment step and state the target grid and
+   resampling. Use nearest-neighbour for categorical masks. Do not mix bands from different dates or confuse NoData with 0.
+4. Inspect filtermate:ndvi with describe_algorithm. It accepts RED and NIR raster IDs, one-based RED_BAND and NIR_BAND,
+   and an optional EXTENT for the work area. It applies (NIR − red) / (NIR + red) and preserves NoData on the input grid.
+   Prepare the calculation with propose_processing when the user asks for a proposal. Keep the output grid and validity
+   rules visible, and use the registered tool and the active mode for execution.
+5. After a successful run, use processing_history for the result evidence. Name the scene or supplied layers, their
+   dates and band numbers, the output resolution and area, and how NoData, zero denominators and any mask were handled.
+   Report a clipped requested extent and the valid-pixel count. Distinguish an exact census from sampled windows.
+   Say which observations were checked. If alignment, reflectance calibration or masking could not be established,
+   identify that uncertainty before comparing areas or dates.

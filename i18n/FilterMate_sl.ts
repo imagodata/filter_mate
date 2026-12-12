@@ -8910,6 +8910,11 @@ Kliknite kazalnik ★ in izberite 'Dodaj trenutni filter med priljubljene', da s
         <translation>Nastavi FilterMate z agentom</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Vstavi koordinate v agenta</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Nekaj izbir, nato vsaka nastavitev pred in po: model UI ni potreben</translation>

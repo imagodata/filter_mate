@@ -234,6 +234,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         # Compact only what the model reads; accessor and REST clients retain the complete field rows.
         details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
                                        row.get("filterable", True)) for row in details.get("fields") or ()]
+        if not details.get("source_records"):
+            details.pop("source_records", None)
         return details
 
     def field_values(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -268,7 +270,10 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return asdict(accessor.find_algorithms(args["query"], limit=args["limit"]))
 
     def describe_algorithm(args: Dict[str, Any]) -> Dict[str, Any]:
-        return asdict(accessor.describe_algorithm(args["algorithm_id"]))
+        answer = asdict(accessor.describe_algorithm(args["algorithm_id"]))
+        if not answer.get("outside_note"):
+            answer.pop("outside_note", None)
+        return answer
 
     def run_algorithm(args: Dict[str, Any]) -> Dict[str, Any]:
         # The policy of the chat and of the MCP server of the plugin asked the user before a run of a script the
@@ -279,7 +284,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         counts = [row.get("feature_count") for row in answer["layers"]]
         if len(counts) == 1 and isinstance(counts[0], int):
             answer["feature_count"] = counts[0]  # what the card of the chat shows
-        for key in ("measures", "warnings"):  # said only when the run measured: not in every answer
+        for key in ("measures", "warnings", "trace_id", "output_discrepancies"):
             if not answer.get(key):
                 answer.pop(key, None)
         return answer

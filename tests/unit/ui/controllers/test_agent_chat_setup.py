@@ -52,10 +52,10 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # and the descriptions of use_tools and load_skill lose as much: the fixed part stays at 21,322).
     # 2026-12-01 (agent code cards): one sentence, "A script or a model ... goes through show_code" (+92 each).
     # 2026-12-04: propose source activation through its confirmation tool instead of sending to manual settings.
-    "default": (3970, "b3d43053424993224d77229b0cee133a7213c15effb99f2987bf569491ca2c36"),
-    "no_values_local": (4454, "5e51788b76286e1013af5e11823e234c0e4052579a6cb9d325c3ecd888c2972c"),
-    # 2026-11-27: the optional web-search source adds its explicit scope; default sources remain unchanged.
-    "every_source": (6802, "957618bcd8d6a1f254fb4ed1c1bf6f152f712305fa4ca71c87b1ef0489b5abac"),
+    # 2026-12-12: refresh the fingerprints and include the two public-search tools when web search is enabled.
+    "default": (3984, "aa993094a203abdd037d92c051a380f9d0fbed002520a35709c86c41711a31e7"),
+    "no_values_local": (4468, "1e300602480c21a518283565cdea5f98b46c838f70f4e0f50b86fc56a69e44b2"),
+    "every_source": (6871, "bbc099c3550ba80c15335c5221bf9b484732380b829273d1af31afc58523d2cb"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {
@@ -90,7 +90,8 @@ def test_source_tools():
     chat_setup = importlib.import_module(f"{_PKG}.core.agent.chat_setup")
     assert chat_setup.SOURCE_TOOLS == {"search_open_data", "add_service_layer", "search_imagery", "add_basemap",
                                        "add_elevation", "add_osm_features", "add_population", "find_place",
-                                       "list_database_tables", "add_database_table", 'search_data_sources', 'search_skills'}
+                                       "list_database_tables", "add_database_table", 'search_data_sources', 'search_skills',
+                                       'search_processing_extensions', 'search_geospatial_references'}
 
 
 def test_a_settings_link_turned_off_in_the_tools_tab_is_not_named_by_the_note():

@@ -11,7 +11,7 @@ from core.agent.mcp_client import (
 from core.agent.json_schema import validate
 from core.agent.open_data import (
     RemoteFile, archive_member, follow_redirects, gdal_source, megabytes, parse_extra_domains, parse_results,
-    parse_stac_items, reads_in_place, remote_file, resolve_platform, stac_search_body, valid_day,
+    parse_stac_items, reads_in_place, remote_file, resolve_platform, stac_footprint, stac_search_body, valid_day,
 )
 from core.agent.sources import (
     BUILT_IN, KIND_MCP, all_sources, custom_from_json, database_sources, custom_to_json, describe_enabled, enabled,
@@ -283,6 +283,14 @@ class TestImagery:
         scenes = parse_stac_items(payload)
         assert len(scenes) == 1 and [r["format"] for r in scenes[0]["resources"]] == ["visual"]
         assert "2026-10-31" in scenes[0]["description"] and "2.1" in scenes[0]["description"]
+
+    def test_only_bounded_closed_footprints_can_be_examined(self):
+        triangle = [[179, 0], [180, 0], [179, 1], [179, 0]]
+        east = [[-180, 0], [-179, 0], [-179, 1], [-180, 0]]
+        assert stac_footprint({"type": "MultiPolygon", "coordinates": [[triangle], [east]]}) is not None
+        assert stac_footprint({"type": "Polygon", "coordinates": [[triangle[0], *east, triangle[0]]]}) is None
+        assert stac_footprint({"type": "Polygon", "coordinates": [triangle * 1025]}) is None
+        assert stac_footprint({"type": "Polygon", "coordinates": [triangle[:3] + [[179, 2]]]}) is None
 
     @pytest.mark.parametrize("payload", [None, [], {"features": 3}, {"features": [{"assets": 2}]}])
     def test_odd(self, payload):

@@ -1,7 +1,7 @@
 ---
 name: open-data
 title: Bring data in, take layers out
-description: add or remove data: portals, files, OSM, WFS/WMTS, imagery, elevation, population
+description: Load files, OSM, OGC, imagery, terrain, population
 metadata:
   version: 11
   plugin_min: 5.1.1

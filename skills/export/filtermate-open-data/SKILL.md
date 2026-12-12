@@ -1,6 +1,6 @@
 ---
 name: filtermate-open-data
-description: "Bring data in, take layers out through the MCP server of the FilterMate QGIS plugin: add or remove data: portals, files, OSM, WFS/WMTS, imagery, elevation, population. Use when the user asks for it in QGIS with FilterMate."
+description: "Bring data in, take layers out through the MCP server of the FilterMate QGIS plugin: Load files, OSM, OGC, imagery, terrain, population. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/open-data/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

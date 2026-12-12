@@ -8910,6 +8910,11 @@ Klik penunjuk ★ dan pilih 'Tambah penapis semasa ke kegemaran' untuk menyimpan
         <translation>Sediakan FilterMate dengan ejen</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Sisipkan koordinat ke dalam ejen</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Beberapa pilihan, kemudian setiap tetapan sebelum dan selepas: tiada model AI diperlukan</translation>

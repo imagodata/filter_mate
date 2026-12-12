@@ -96,7 +96,7 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
     if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS}:
         left.add(OPEN_DATA_TOOL)
     if KIND_WEB_SEARCH not in kinds:
-        left.update(("search_data_sources", "search_skills"))
+        left.update(("search_data_sources", "search_skills", "search_processing_extensions", "search_geospatial_references"))
     if not kinds & set(SERVICE_KINDS):
         left.add(SERVICE_TOOL)
     if KIND_STAC not in kinds:

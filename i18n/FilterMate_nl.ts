@@ -8910,6 +8910,11 @@ Klik op de ★-indicator en selecteer 'Huidig filter toevoegen aan favorieten' o
         <translation>FilterMate instellen met de agent</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Coördinaten invoegen in de agent</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Een paar keuzes, daarna elke instelling voor en na: er is geen AI-model nodig</translation>

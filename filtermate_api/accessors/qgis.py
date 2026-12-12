@@ -461,8 +461,9 @@ class QGISFilterMateAccessor:
                 _refuse_agent_script(algorithm_id)
             tools = _plugin_module("adapters.public_api.processing_tools")
             try:
+                options = {"record_trace": True} if agent_scripts_asked else {}
                 return tools.run_algorithm(algorithm_id, parameters=parameters, names=names,
-                                           share_values=share_values)
+                                           share_values=share_values, **options)
             except ValueError as exc:
                 raise FilterRejected(str(exc)) from None
         return AlgorithmRun(**run_on_main_thread(call))

@@ -8910,6 +8910,11 @@ Klik indikator ★ dan pilih 'Tambahkan filter saat ini ke favorit' untuk menyim
         <translation>Siapkan FilterMate dengan agen</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Sisipkan koordinat ke agen</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Beberapa pilihan, lalu setiap pengaturan sebelum dan sesudah: tidak perlu model AI</translation>

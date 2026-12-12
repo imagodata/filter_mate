@@ -85,6 +85,56 @@ def test_a_recipe_asks_a_script_of_the_agent_alone_with_its_warning(ctrl_module,
     assert "script:mine" in alone and WARNING in alone
 
 
+@pytest.mark.parametrize("mode, confirmations", [("respond", 0), ("propose", 1), ("act", 0), ("auto", 0)])
+def test_processing_proposal_follows_the_current_mode(ctrl_module, controller, monkeypatch, mode, confirmations):
+    ran, asked, checked = [], [], []
+    monkeypatch.setattr(ctrl_module, "_agent_script", written_by_the_agent)
+    controller._posture = mode
+    controller._ask_user = lambda title, text: asked.append(text) or True
+    _recipe_tools(monkeypatch, controller, ran, names=("run_algorithm",))
+    controller._protection = SimpleNamespace(name_of=lambda _reference: "Parcels", names=lambda: ["Parcels"])
+    arguments = dict(BUFFER, parameters={"INPUT": "Parcels"})
+    proposal = {"id": "test", "name": "Buffer", "steps": [
+        {"tool": "run_algorithm", "arguments": arguments, "label": "Buffer"}]}
+
+    success = controller._run_steps(proposal, validate=lambda _call: checked.append(True))
+    assert len(asked) == confirmations
+    assert success == (mode != "respond")
+    assert ran == (["run_algorithm"] if success else [])
+    assert len(checked) == int(success)
+    if success:
+        assert controller._last_steps[0]["tool"] == "run_algorithm"
+
+
+@pytest.mark.parametrize("interrupt", ["inputs", "refusal"])
+def test_processing_proposal_preserves_an_intermediate_on_interruption(ctrl_module, controller, monkeypatch, interrupt):
+    from .test_agent_chat_lifecycle import SETTINGS
+
+    ran = []
+    controller._posture = "act"
+    controller._protection = SimpleNamespace(name_of=lambda reference: reference, names=lambda: ["Buildings", "Zoning"])
+    monkeypatch.setattr(ctrl_module, "_agent_script", written_by_the_agent)
+    _recipe_tools(monkeypatch, controller, ran, names=("run_algorithm", "create_layout"))
+    proposal = {"id": "study", "name": "Study", "steps": [
+        {"tool": "run_algorithm", "arguments": {"algorithm_id": "native:intersection",
+         "parameters": {"INPUT": "Buildings", "OVERLAY": "Zoning"}}, "label": "Intersection"},
+        {"tool": "create_layout", "arguments": {"name": "Study map"}, "label": "Study map"}]}
+    if interrupt == "refusal":
+        monkeypatch.setattr(SETTINGS, "rules", {"create_layout": "ask"})
+        controller._ask_user = lambda *_: False
+
+    def validate(_call):
+        if ran and interrupt == "inputs":
+            raise ValueError("The study inputs changed")
+
+    assert controller._run_steps(proposal, validate=validate) is False
+    assert ran == ["run_algorithm"]
+    assert [step["tool"] for step in controller._last_steps] == ["run_algorithm"]
+    note = controller.panel.add_note.call_args[0][0]
+    reason = "The study inputs changed" if interrupt == "inputs" else "Step 2 was not run"
+    assert reason in note and "The 1 steps before stay" in note
+
+
 def test_a_recipe_asks_again_a_script_installed_while_its_list_was_asked(ctrl_module, controller,  # noqa: F811
                                                                          monkeypatch):
     from .test_agent_chat_lifecycle import SETTINGS

@@ -10,12 +10,13 @@ from typing import Any, Dict, Iterable, List, Sequence, Tuple
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .basemaps import BASEMAPS, template_problem
+from .bathymetry import BATHYMETRY_WMS
 from .elevation import SOURCES as ELEVATION_SOURCES
 from .osm import SERVERS as OVERPASS_SERVERS
 from .population import SOURCES as POPULATION_SOURCES
 from .mcp_client import server_url_problem
 from .open_data import (
-    KIND_CKAN, KIND_DATABASE, KIND_DATAGOUV, KIND_ELEVATION, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_OVERPASS,
+    KIND_CKAN, KIND_DATABASE, KIND_DATAGOUV, KIND_ELEVATION, KIND_GEOCODER, KIND_GRID_DOWNLOAD, KIND_OPENDATASOFT, KIND_OVERPASS,
     KIND_POPULATION, KIND_STAC, KIND_WEB_SEARCH, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ,
     NO_DATA_KINDS, base_url,
 )
@@ -65,6 +66,9 @@ BUILT_IN: Tuple[Source, ...] = (
     Source("georisques_wfs", "Géorisques (WFS)", KIND_WFS, "https://mapsref.brgm.fr/wxs/georisques/risques",
            ORIGIN_OFFICIAL, "France, natural and industrial risks as data: perimeters of the risk prevention plans, "
            "communes concerned"),
+    Source("gmrt_bathymetry", "GMRT bathymetry (GeoTIFF)", KIND_GRID_DOWNLOAD,
+           "https://www.gmrt.org/services/GridServer", ORIGIN_OFFICIAL,
+           "Numeric ocean and land elevations. The area bounds are sent to GMRT when requesting a grid."),
     Source("ign_geocoder", "IGN Géoplateforme (places, France)", KIND_GEOCODER, "https://data.geopf.fr/geocodage/search",
            ORIGIN_OFFICIAL, "France: addresses, streets and communes, for where they are"),
     Source("photon", "Photon (places, worldwide)", KIND_GEOCODER, "https://photon.komoot.io/api", ORIGIN_COMMUNITY,
@@ -100,8 +104,11 @@ BUILT_IN: Tuple[Source, ...] = (
            "Places and Overpass queries, worldwide"),
     Source('web_search', 'DuckDuckGo (web source search)', KIND_WEB_SEARCH, 'https://html.duckduckgo.com/html/',
            ORIGIN_COMMUNITY, 'Search queries go to DuckDuckGo. Finds unverified candidate websites; does not visit, '
-           'enable or download from them. May require a browser check.'),
+           'enable or download from them. May require a browser check. Processing extension searches read the '
+           'public QGIS catalogues or send public keywords to GitHub. Reference searches use GitHub or Crossref.'),
 )
+BUILT_IN += tuple(Source(key, title, KIND_WMS, url, ORIGIN_OFFICIAL, note)
+                  for key, title, url, note in BATHYMETRY_WMS)
 BUILT_IN += tuple(Source(server.id, server.title, KIND_OVERPASS, server.url, ORIGIN_COMMUNITY, server.note)
                   for server in OVERPASS_SERVERS)
 BUILT_IN += tuple(Source(source.id, source.title, KIND_ELEVATION, source.base,

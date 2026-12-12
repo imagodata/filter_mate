@@ -28,7 +28,7 @@ def test_dataset_guidance_without_sources_respects_the_catalogue_tool_rule(
 
 
 @pytest.mark.parametrize('web_enabled, forbidden', [(False, False), (True, False), (True, True)])
-@pytest.mark.parametrize('tool_name', ['search_data_sources', 'search_skills'])
+@pytest.mark.parametrize('tool_name', ['search_data_sources', 'search_skills', 'search_processing_extensions'])
 def test_web_search_never_grants_dataset_download_access(
         ctrl_module, controller, monkeypatch, web_enabled, forbidden, tool_name):
     monkeypatch.setattr(controller, '_accessor', lambda: SimpleNamespace(configured_domains=lambda: {}))

@@ -1,12 +1,12 @@
 ---
 name: workflows
 title: Chain the steps of a request
-description: requests of several steps in the fewest calls
+description: Multi-step tasks and recipes
 metadata:
-  version: 10
+  version: 11
   plugin_min: 5.1.1
   audience: chat, mcp
-  tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm
+  tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm, describe_algorithm, propose_processing
   risk: change
   trust: builtin
 ---
@@ -26,6 +26,14 @@ leave out the steps the project already answers.
   set_layers_visibility and export_layers take a list.
 - preview_filter only for an expression you wrote; not for a condition already tested here, nor a spatial filter.
 - Report once, at the end: what was kept on each layer, with the numbers the tools answered.
+
+## Review a Processing chain
+
+In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
+and output names, then `propose_processing` with `steps`. Give each step an `id` and `algorithm_id`. In a downstream layer
+parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
+layer names when they help identify results. The card presents the steps and editable parameters for approval.
+Report which layers were actually created if the user declines a later step or a provider or input changes.
 
 ## What lies near, inside or along
 

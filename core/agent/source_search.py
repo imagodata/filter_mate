@@ -19,6 +19,21 @@ def search_url(query):
     return SEARCH_ENDPOINT + '?' + urlencode({'q': query.strip()})
 
 
+def processing_search_link(query, source):
+    search_url(query)  # validate the original text before building the catalogue link
+    if source == 'qgis_plugins':
+        return 'https://plugins.qgis.org/search/?' + urlencode({'q': query.strip()})
+    if source == 'github':
+        return 'https://github.com/search?' + urlencode({'q': processing_github_query(query), 'type': 'repositories'})
+    if source == 'qgis_hub':
+        return 'https://hub.qgis.org/models/'
+    raise SourceSearchError('Choose qgis_plugins, qgis_hub or github.')
+
+
+def processing_github_query(query):
+    return f'QGIS {query.strip()} in:name,description,readme'
+
+
 def _public_url(value):
     try:
         value = urljoin(SEARCH_ENDPOINT, value)

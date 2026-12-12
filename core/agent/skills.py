@@ -23,10 +23,12 @@ import re
 import stat
 import unicodedata
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Sequence, Tuple
+
+from . import skill_resources
 
 if TYPE_CHECKING:
     from .messages import Message, ToolCallPart, ToolResultPart
@@ -134,6 +136,7 @@ class Skill:
     # Tools that must be offered for the skill to be offered (run_pyqgis: the expert mode).
     requires: Tuple[str, ...] = ()
     folder: Optional[Path] = field(default=None, compare=False)
+    resources: Tuple[skill_resources.Resource, ...] = ()
 
 
 def safe_name(text: str) -> str:
@@ -347,19 +350,19 @@ def _entries(folder: Path, limit: Optional[int]) -> Optional[List[os.DirEntry]]:
     return sorted(entries, key=lambda entry: entry.name)
 
 
-def _read_skill_file(source: str, elsewhere: bool) -> Optional[str]:
+def _read_skill_file(source: str, elsewhere: bool, label: str = "SKILL.md", maximum: int = MAX_FILE) -> Optional[str]:
     """The text of ``source`` (a SKILL.md), read without following a link; None when there is none."""
     try:
         info = os.lstat(source)
     except FileNotFoundError:
         return None
     if stat.S_ISLNK(info.st_mode) or _is_junction(source):
-        raise SkillError("SKILL.md is a link: a skill is a folder of its own, with its own SKILL.md")
+        raise SkillError(f"{label} is a link: a skill is a folder of its own")
     if not stat.S_ISREG(info.st_mode):
         return None
     revision = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
-    if elsewhere and info.st_size > MAX_FILE:
-        raise SkillError(f"SKILL.md is over {MAX_FILE // 1024} KB")
+    if info.st_size > maximum:
+        raise SkillError(f"{label} is over {maximum // 1024} KB")
     cached = _file_cache.get(source) if elsewhere else None
     if cached is not None and cached[0] == revision:
         _file_cache.move_to_end(source)
@@ -371,10 +374,10 @@ def _read_skill_file(source: str, elsewhere: bool) -> Optional[str]:
         opened = os.fstat(stream.fileno())
         if not stat.S_ISREG(opened.st_mode):
             return None
-        data = stream.read(MAX_FILE + 1)  # never more than the limit, even when the file grew since lstat
+        data = stream.read(maximum + 1)
         finished = os.fstat(stream.fileno())
-    if elsewhere and len(data) > MAX_FILE:
-        raise SkillError(f"SKILL.md is over {MAX_FILE // 1024} KB")
+    if len(data) > maximum:
+        raise SkillError(f"{label} is over {maximum // 1024} KB")
     text = data.decode("utf-8")
     # Recheck the open file: a replacement or an edit during the read never creates a reusable cache entry.
     if elsewhere and all((item.st_dev, item.st_ino, item.st_size, item.st_mtime_ns, item.st_ctime_ns) == revision
@@ -445,6 +448,19 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
             if text is None:
                 continue
             skill = _checked_skill(text, Path(entry.path), trust)
+            manifest = _read_skill_file(os.path.join(entry.path, "requirements.json"), elsewhere,
+                                        label="requirements.json", maximum=8192)
+            if manifest is not None:
+                try:
+                    resources = skill_resources.parse(manifest)
+                except ValueError as exc:
+                    raise SkillError(str(exc)) from None
+                displayed = skill_resources.shown(resources)
+                if hidden_character(displayed):
+                    raise SkillError("requirements.json contains a character that does not show")
+                if len(skill.body) + len(displayed) > MAX_BODY:
+                    raise SkillError("instructions and requirements together exceed the skill limit")
+                skill = replace(skill, resources=resources)
             if skill.name != name:
                 raise SkillError(f"its SKILL.md is named {skill.name!r}: the folder and the name are the same")
             if elsewhere and skill.name in reserved:
@@ -501,9 +517,7 @@ def set_extra(skills: Dict[str, Skill]) -> List[str]:
             continue
         # Never served to other applications, never a requirement it could not meet: a skill from elsewhere guides
         # the chat only, and gives no tool.
-        EXTRA[name] = Skill(name=skill.name, title=skill.title, summary=skill.summary, body=skill.body,
-                            version=skill.version, plugin_min=skill.plugin_min, audience=("chat",), tools=(),
-                            risk=skill.risk, trust=skill.trust, requires=skill.requires, folder=skill.folder)
+        EXTRA[name] = replace(skill, audience=("chat",), tools=())
     return left_out
 
 
@@ -520,7 +534,13 @@ def shown(skill: Skill) -> str:
     header = [f"name: {skill.name}", f"title: {skill.title}", f"description: {skill.summary}"]
     if skill.requires:
         header.append(f"requires: {', '.join(skill.requires)}")
-    return "\n".join(header) + "\n\n" + skill.body
+    return "\n".join(header) + "\n\n" + _instructions(skill)
+
+
+def _instructions(skill: Skill) -> str:
+    if skill.resources:
+        return skill.body + "\n\nDeclared Processing resources\n" + skill_resources.shown(skill.resources)
+    return skill.body
 
 
 def fingerprint(skill: Skill) -> str:
@@ -615,8 +635,8 @@ def answer(skill: Skill, offered: Optional[set] = None, audience: str = "chat") 
         raise KeyError(skill.name)
     if skill.trust != "builtin":
         return {"skill": skill.name, "title": skill.title, "from": skill.trust,
-                "instructions": TRUST_NOTE.get(skill.trust, TRUST_NOTE["project"]) + EXTRA_NOTE + skill.body}
-    return {"skill": skill.name, "title": skill.title, "instructions": skill.body}
+                "instructions": TRUST_NOTE.get(skill.trust, TRUST_NOTE["project"]) + EXTRA_NOTE + _instructions(skill)}
+    return {"skill": skill.name, "title": skill.title, "instructions": _instructions(skill)}
 
 
 MCP_PREAMBLE = ("Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab "
@@ -632,4 +652,4 @@ def agent_skill_file(skill: Skill) -> str:
     # (2026-11-13). A JSON string is a YAML double-quoted scalar.
     return (f"---\nname: filtermate-{skill.name}\ndescription: {json.dumps(description, ensure_ascii=False)}\n---\n\n"
             f"<!-- Generated from skills/{skill.name}/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->"
-            "\n\n" + MCP_PREAMBLE + skill.body)
+            "\n\n" + MCP_PREAMBLE + _instructions(skill))

@@ -17,6 +17,7 @@ SOURCES = \
     ../adapters/backends/source_refusal.py \
     ../adapters/backends/ogr/expression_builder.py \
     ../adapters/backends/ogr/filter_executor.py \
+    ../adapters/public_api/layouts.py \
     ../adapters/public_api/operations.py \
     ../adapters/public_api/processing_models.py \
     ../adapters/qgis/async_query.py \
@@ -61,6 +62,7 @@ SOURCES = \
     ../processing/algorithms/common.py \
     ../processing/algorithms/cross_filter_algorithm.py \
     ../processing/algorithms/layer_operations_algorithms.py \
+    ../processing/algorithms/ndvi_algorithm.py \
     ../processing/algorithms/segmentation_algorithm.py \
     ../ui/controllers/favorites_extension_bridge.py \
     ../ui/controllers/favorites_menu_builder.py \
@@ -76,6 +78,8 @@ SOURCES = \
     ../adapters/qgis/coverage_layers/point_cloud_footprint.py \
     ../ui/controllers/action_tips.py \
     ../ui/controllers/agent_chat_controller.py \
+    ../ui/controllers/agent_library.py \
+    ../ui/controllers/agent_processing.py \
     ../ui/controllers/widgets_driver.py \
     ../ui/controllers/modules_controller.py \
     ../ui/controllers/module_editors.py \
@@ -101,6 +105,7 @@ SOURCES = \
     ../ui/layout/section_panels.py \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
+    ../ui/widgets/agent_processing.py \
     ../adapters/agent/cloud_account.py \
     ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \

@@ -1533,6 +1533,65 @@ Processing (`adapters/public_api/processing_tools.py`, rule in `core/agent/proce
   cancels it. An algorithm flagged `NoThreading` (geometry checks) holds QGIS while it runs;
 - without attribute values shared, what an algorithm answers besides its layers (statistics) is left out.
 
+### Processing catalogue, proposals and history
+
+Open **Processing catalogue** from the Agent activity menu to search the live QGIS registry. The provider,
+output geometry and availability filters work with the same catalogue the Agent uses. **Refresh** picks up
+changes to providers, scripts and models. For an eligible algorithm, **Prepare in Agent** puts its identifier
+in the draft. The editable proposal shows inputs, defaults, units and outputs before execution. On the map,
+right-click **Insert coordinates into Agent** to put the clicked point and its CRS in the draft.
+
+For a short sequence of Processing algorithms, ask the Agent to prepare a chain. Each tab in the review shows
+the inputs, parameters and outputs for one step. A downstream input can use the named result of an earlier step.
+The recipe engine rechecks permissions, inputs and providers before each calculation. If a later step stops,
+the Agent lists the layers already produced and the completed work can be undone together.
+
+The network-analysis skill prepares timed service areas from a line network and a point. The native method
+produces reachable lines and optional boundary points. To get polygons, the Agent looks for a dedicated
+algorithm and checks the corresponding provider and dependencies. For native outputs, the report checks the
+connectivity of the reached lines for each start, counts reached points separately from boundary markers and
+reports points QGIS could not route when that output was requested.
+
+Choose **Processing details** in the layer menu or from the Agent result to review the inputs, parameters,
+runtime versions, warnings, sources and output checks. The history is saved with the project. From the details, you
+can remap inputs and rerun, export a Markdown or JSON report, or prepare a QGIS model from compatible connected runs.
+Mixed workflows can be saved as FilterMate recipes.
+
+An extension proposal can open QGIS Plugin Manager or the resource documentation. Use **Recheck Processing
+availability** after configuring QGIS to see which algorithms are now registered and eligible. To add an Agent
+skill, copy the [example folder](examples/skills/local-network-access/) into `FilterMate/skills` in your QGIS
+profile or `filtermate_skills` beside your project. Its optional `requirements.json` declares Processing
+providers, algorithms, compatibility and documentation. FilterMate asks for review when its content changes.
+
+### Agent library
+
+Open **Agent library** in the activity menu to find collections, saved project recipes and custom skills. A collection
+can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
+for each role and review the intersection and print layout. The map uses the layer created by the intersection and
+credits the source editions recorded on it. Export or import collections as JSON in a project or a QGIS profile.
+Reference search results can be pinned to the project and attached to a run from **Processing details**. Use **Mark as
+reviewed** in **Project references** after checking a reference. Reports include the date of the manual review.
+
+For WFS layers and STAC imagery, the source record compares the requested area with the catalogue bounds and uses
+the published STAC footprint when available. NDVI checks the recorded mask across the output grid, exhaustively for
+small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
+
+Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. Verify the
+stored reflectance scale and offset against the product documentation before running. The NDVI report includes band
+provenance when acquired from search results, the extent, pixel size and declared output NoData value.
+
+### Bathymetry
+
+Ask for bathymetry in the Agent to find local data first and then access the source catalogue. It includes
+Shom Litto3D, EMODnet, NOAA NCEI, GEBCO and GMRT. For maps, enable the relevant WMS in **Sources**.
+For numerical depths, use a grid such as a GMRT GeoTIFF for a chosen extent. The Agent shows the bounds
+before requesting the grid and points to the product documentation. The masked `topo-mask` grid shows the GMRT
+high-resolution contribution. The default `topo` can also contain background data. The loaded source record gives
+the grid spacing in its CRS units, valid-pixel coverage and the observed range of elevations in metres. The vertical
+datum is recorded as unknown for these downloads.
+With **Web search** enabled, the Agent can also look for datasets on the web, publications in Crossref,
+software on GitHub, and tools in the QGIS plugin repository and QGIS Hub.
+
 Microphone dictation:
 
 - the first microphone click opens a guided choice: **System dictation**, **Whisper on this computer**, an existing
@@ -1659,7 +1718,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-340 cases in French and English (54 shared, 181 with the skills, 71 of the modes and permissions, 34 of coverage; 340
+354 cases in French and English (54 shared, 195 with the skills, 71 of the modes and permissions, 34 of coverage; 354
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

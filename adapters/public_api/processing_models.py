@@ -126,6 +126,8 @@ def build_model(definition: Dict[str, Any]):
                 continue
             if name.upper() in tools.COMMAND_PARAMETERS:
                 continue
+            if tools._hidden(parameter) and tools._optional(parameter):
+                continue
             default = tools._json(parameter.defaultValue())
             if default is not None:
                 # Older QGIS model validation requires explicit sources even for mandatory parameters with defaults.

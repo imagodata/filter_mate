@@ -1,7 +1,7 @@
 ---
 name: cartography
 title: Make the map look right
-description: styles, labels, CRS, layer tree, themes, bookmarks
+description: Map styles, labels, CRS, themes, tree
 metadata:
   version: 10
   plugin_min: 5.1.0

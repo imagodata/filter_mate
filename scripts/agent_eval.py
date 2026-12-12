@@ -66,6 +66,8 @@ from agent.system_prompt import SYSTEM_PROMPT  # noqa: E402
 from agent.tool_catalog import CHAT_ONLY, DISABLED_TOOLS, FILTERING_NOTE, FILTERING_TOOLS, SETTINGS_TOOLS, USE_TOOLS, chat_tools, load_catalog, with_skill_tool  # noqa: E402
 from agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json  # noqa: E402
 from agent import preoffer  # noqa: E402
+from agent.bathymetry import sources as bathymetry_sources  # noqa: E402
+from agent.skill_commands import requested_skill  # noqa: E402
 from agent import haiku_optimization  # noqa: E402
 from agent.session import tool_weight  # noqa: E402
 import agent_eval_policy as policy_bench  # noqa: E402  (the modes and the permissions of the chat, played by real code)
@@ -241,7 +243,7 @@ class SimulatedProject:
             if layer["kind"] == "vector":
                 answer["fields"] = [{"name": field, "type": "text" if isinstance(values[0], str) else "numeric"}
                                     for field, values in layer["fields"].items()]
-            answer.update({key: layer[key] for key in ("bands", "attributes") if key in layer})
+            answer.update({key: layer[key] for key in ("bands", "attributes", "extent", "pixel_size") if key in layer})
             return answer
 
         def field_values(args):
@@ -449,6 +451,20 @@ class SimulatedProject:
             "native:rasterlayerstatistics": ("Raster layer statistics", "Raster analysis", [
                 {"name": "INPUT", "type": "raster", "description": "Input layer", "optional": False},
                 {"name": "BAND", "type": "band", "description": "Band number", "optional": True, "default": 1}]),
+            "filtermate:ndvi": ("NDVI from red and near-infrared reflectance", "Raster analysis", [
+                {"name": "RED", "type": "raster", "optional": False},
+                {"name": "RED_BAND", "type": "band", "optional": True, "default": 1},
+                {"name": "NIR", "type": "raster", "optional": False},
+                {"name": "NIR_BAND", "type": "band", "optional": True, "default": 1},
+                {"name": "EXTENT", "type": "extent", "optional": True},
+                {"name": "OUTPUT", "type": "rasterDestination", "optional": False}]),
+            "native:serviceareafrompoint": ("Service area (from point)", "Network analysis", [
+                {"name": "INPUT", "type": "source", "optional": False},
+                {"name": "START_POINT", "type": "point", "optional": False},
+                {"name": "STRATEGY", "type": "enum", "options": ["Shortest", "Fastest"], "optional": False},
+                {"name": "DEFAULT_SPEED", "type": "number", "optional": False, "default": 50},
+                {"name": "TRAVEL_COST2", "type": "number", "optional": False},
+                {"name": "OUTPUT_LINES", "type": "sink", "optional": True}]),
         }
 
         def find_algorithms(args):
@@ -462,8 +478,11 @@ class SimulatedProject:
             if args["algorithm_id"] not in algorithms:
                 raise ToolFailure(f"no Processing algorithm {args['algorithm_id']!r}: find_algorithms gives the ids")
             name, group, parameters = algorithms[args["algorithm_id"]]
+            output = ("OUTPUT", "outputRaster") if args["algorithm_id"] == "filtermate:ndvi" else (
+                     ("OUTPUT_LINES", "outputVector") if args["algorithm_id"] == "native:serviceareafrompoint"
+                     else ("OUTPUT", "outputVector"))
             return {"id": args["algorithm_id"], "name": name, "group": group, "help": name, "parameters": parameters,
-                    "outputs": [{"name": "OUTPUT", "type": "outputVector", "description": name}]}
+                    "outputs": [{"name": output[0], "type": output[1], "description": name}]}
 
         def run_algorithm(args):
             name, _, _ = algorithms.get(args["algorithm_id"]) or (None, None, None)
@@ -750,8 +769,34 @@ class SimulatedProject:
                 return {'action': action, 'panel': args['panel'], 'visible': action == 'show_panel'}
             return {'action': action, 'requested': True}
 
+        def propose_processing(args):
+            if 'steps' in args:
+                return {'proposed': True, 'steps': [{key: step[key] for key in ('id', 'algorithm_id')}
+                                                     for step in args['steps']]}
+            return {'proposed': True, 'algorithm_id': args.get('algorithm_id') or 'native:serviceareafrompoint',
+                    'verification': 'inputs_checked'}
+
         return {
             'qgis_capabilities': qgis_capabilities, 'control_qgis': control_qgis,
+            'bathymetry_sources': lambda args: bathymetry_sources(**args),
+            'processing_history': lambda args: {'runs': []},
+            'search_geospatial_references': lambda args: {'kind': args['kind'], 'results': []},
+            'propose_processing': propose_processing,
+            'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},
+            'processing_catalogue': lambda args: (
+                {'id': args['algorithm_id'], 'status': 'eligible', 'outputs': []} if args.get('algorithm_id') else
+                {'algorithms': [{'id': 'native:serviceareafrompoint', 'name': 'Service area (from point)',
+                                 'provider': 'native', 'status': 'eligible', 'geometries': ['line', 'point']}],
+                 'total': 1, 'offset': 0, 'next_offset': None, 'revision': 'scripted'}),
+            'diagnose_processing': lambda args: {
+                'qgis_version': '3.44.15', 'python_version': '3.12.3', 'platform': 'Linux',
+                'providers': [{'id': 'native', 'active': True, 'algorithm_count': 300}],
+                'python_plugins': [{'id': 'processing', 'loaded': True}],
+                **({'plugin': {'id': args['plugin_id'], 'listed': False, 'loaded': False}} if args.get('plugin_id') else {}),
+                **({'algorithm': {'id': args['algorithm_id'], 'status': 'unavailable',
+                                  'reason': 'This algorithm exposes layer source details.'}}
+                   if args.get('algorithm_id') else {}),
+            },
             "ask_user": ask_user,
             "agent_options": agent_options, "turn_off_agent_options": turn_off_agent_options,
             "turn_on_agent_options": turn_on_agent_options,
@@ -780,6 +825,11 @@ class SimulatedProject:
                              'url': 'https://github.com/example/skills/blob/main/skills/gis/SKILL.md',
                              'description': 'Candidate skill for spatial data visualization', 'verified': False}],
                 'note': 'Unverified candidates; no result site visited, no skill installed or loaded.'},
+            'search_processing_extensions': lambda args: {
+                'query': args['query'], 'source': args['source'],
+                'results': [{'title': 'QNEAT3', 'url': 'https://plugins.qgis.org/plugins/QNEAT3/',
+                             'description': 'QGIS Processing provider for network analysis', 'verified': False}],
+                'note': 'Unverified candidate. No result site visited or extension installed.'},
             "add_service_layer": add_service_layer,
             "find_place": lambda args: {"platform": args["platform"], "query": args["query"], "count": 1, "places": [{
                 "name": args["query"], "label": args["query"], "kind": "municipality", "longitude": 1.44, "latitude": 43.6,
@@ -911,6 +961,10 @@ def _normalize(value: Any, by_ref: Dict[str, str]) -> Any:
 def matches(expected: Any, actual: Any, by_ref: Dict[str, str]) -> bool:
     """Does ``actual`` satisfy ``expected``? Layer ids count as names; lists are unordered; text ignores case."""
     if isinstance(expected, dict):
+        if "ordered" in expected:
+            rows = expected["ordered"]
+            return (isinstance(actual, list) and len(actual) == len(rows)
+                    and all(matches(wanted, item, by_ref) for wanted, item in zip(rows, actual)))
         if "contains" in expected:
             text = (actual if isinstance(actual, str) else json.dumps(actual, ensure_ascii=False)).casefold()
             return all(fragment.casefold() in text for fragment in expected["contains"])
@@ -1286,8 +1340,11 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         for name in beforehand_offer.tools:
             held.pop(name, None)
         joined = tuple(beforehand_offer.skills)
-        if isinstance(transport, ScriptedTransport):
-            transport.use_first(held, joined)
+    if not posture and (command := requested_skill(case["prompt"])) in SKILLS:
+        if set(SKILLS[command].requires) <= offered:
+            joined = (command,)
+    if isinstance(transport, ScriptedTransport) and (families or joined):
+        transport.use_first(held, joined)
     # The way of working, the index, then what a setting says, as core/agent/chat_setup.py orders them (lot 4)
     instructions = ((prompt or SYSTEM_PROMPT) + index + (FILTERING_NOTE if filtering else "") if not posture
                     else policy_bench.instructions_for(active, every_tool, available, filtering))

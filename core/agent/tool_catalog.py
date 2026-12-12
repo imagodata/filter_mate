@@ -23,6 +23,7 @@ else:
     from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
+from .processing_policy import MAX_PROPOSAL_STEPS
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
@@ -178,6 +179,136 @@ SETTINGS_TAB_ALIASES = {"autonomy": "permissions", "tools": "permissions", "othe
 FEEDBACK_FORMS = ("usage", "feature", "testers", "services")
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
 CHAT_ONLY = (
+    ToolSpec(
+        'bathymetry_sources',
+        'Read local recommendations for bathymetric grids, surveys and WMS sources. Optional bounds describe '
+        'a numeric GMRT GeoTIFF request for the public area. Set high_resolution_only for the masked contribution grid. '
+        'The tool performs no network request.',
+        {'type': 'object', 'properties': {
+            'region': {'type': 'string', 'enum': ['world', 'europe', 'france', 'usa'], 'default': 'world'},
+            'bbox': {'type': 'array', 'minItems': 4, 'maxItems': 4, 'items': {'type': 'number'},
+                     'description': 'West, south, east, north in EPSG:4326'},
+            'high_resolution_only': {'type': 'boolean', 'default': False}},
+         'additionalProperties': False},
+        title='Find bathymetry sources', read_only=True, chat_only=True),
+    ToolSpec(
+        'search_geospatial_references',
+        'Find public scientific or technical references on Crossref, or geospatial software libraries on GitHub. '
+        'Search terms are public and web_search must be enabled. Returns metadata and links.',
+        {'type': 'object', 'properties': {
+            'query': {'type': 'string', 'minLength': 1, 'maxLength': 350},
+            'kind': {'type': 'string', 'enum': ['publication', 'software']},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 8, 'default': 5}},
+         'required': ['query', 'kind'], 'additionalProperties': False},
+        title='Find geospatial publications and software', read_only=True, open_world=True, chat_only=True),
+    ToolSpec(
+        'propose_processing_extension',
+        'Show a review card for a missing Processing plugin, runtime dependency, published model or script. '
+        'Give the verified or declared metadata and the expected Processing algorithm id when known. '
+        'The user can open the QGIS Plugin Manager or the resource documentation, then recheck the session.',
+        {'type': 'object', 'properties': {
+            'kind': {'type': 'string', 'enum': ['plugin', 'python_dependency', 'system_dependency', 'service', 'model', 'script']},
+            'name': {'type': 'string', 'minLength': 1, 'maxLength': 120},
+            'plugin_id': {'type': 'string', 'maxLength': 120, 'default': ''},
+            'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'documentation': {'type': 'string', 'maxLength': 350, 'default': ''},
+            'publisher': {'type': 'string', 'maxLength': 120, 'default': ''},
+            'version': {'type': 'string', 'maxLength': 50, 'default': ''},
+            'qgis_min': {'type': 'string', 'maxLength': 12, 'default': ''},
+            'qgis_max': {'type': 'string', 'maxLength': 12, 'default': ''},
+            'dependencies': {'type': 'array', 'maxItems': 8, 'items': {'type': 'string', 'maxLength': 120}, 'default': []},
+            'expected_output': {'type': 'string', 'maxLength': 200, 'default': ''}},
+         'required': ['kind', 'name'], 'additionalProperties': False},
+        title='Propose a Processing extension', read_only=True, chat_only=True),
+    ToolSpec(
+        'processing_history',
+        'Read the Processing provenance of an Agent output layer, a run_id, or the last ten Processing runs of the project. '
+        'Returns runtime versions, output layer identifiers, status and warnings. Review or replay from the layer menu.',
+        {'type': 'object', 'properties': {
+            'run_id': {'type': 'string', 'maxLength': 64, 'default': ''},
+            'layer': {'type': 'string', 'maxLength': 200, 'default': ''}},
+         'additionalProperties': False},
+        title='Read Processing history', read_only=True, chat_only=True),
+    ToolSpec(
+        'propose_processing',
+        'Show an editable proposal for a registered QGIS algorithm or a short chain. Use steps for a chain. '
+        'A layer parameter can use {"step":"earlier_id","output":"OUTPUT"} to bind an earlier step result. '
+        'To prepare a timed service area from a map point use service_area with its project network layer, '
+        'origin coordinates and CRS, duration and explicitly chosen speed. This proposal produces reachable lines '
+        'and optional boundary points. Use a confirmed polygon-producing algorithm for polygon isochrones. '
+        'The user can review and run the proposal from its card.',
+        {'type': 'object', 'properties': {
+            'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
+            'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
+            'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
+            'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
+                'type': 'object', 'properties': {
+                    'id': {'type': 'string', 'pattern': '^[A-Za-z][A-Za-z0-9_]{0,39}$'},
+                    'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
+                    'parameters': {'type': 'object', 'additionalProperties': True},
+                    'names': {'type': 'object', 'additionalProperties': True}},
+                'required': ['id', 'algorithm_id'], 'additionalProperties': False}},
+            'service_area': {'type': 'object', 'properties': {
+                'network': {'type': 'string', 'maxLength': 300, 'minLength': 1},
+                'origin': {'type': 'object', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'},
+                                                          'crs': {'type': 'string', 'maxLength': 64}},
+                           'required': ['x', 'y', 'crs'], 'additionalProperties': False},
+                'minutes': {'type': 'number', 'minimum': 0.001},
+                'speed_kmh': {'type': 'number', 'minimum': 0.001},
+                'snap_metres': {'type': 'number', 'minimum': 0.001, 'default': 100},
+                'boundary': {'type': 'boolean', 'default': False},
+                'speed_field': {'type': 'string', 'maxLength': 200, 'default': ''},
+                'direction_field': {'type': 'string', 'maxLength': 200, 'default': ''},
+                'forward': {'type': 'string', 'maxLength': 200, 'default': ''},
+                'backward': {'type': 'string', 'maxLength': 200, 'default': ''},
+                'both': {'type': 'string', 'maxLength': 200, 'default': ''},
+                'default_direction': {'type': 'string', 'enum': ['forward', 'backward', 'both'], 'default': 'both'}},
+                'required': ['network', 'origin', 'minutes', 'speed_kmh'], 'additionalProperties': False}},
+         'additionalProperties': False},
+        title='Prepare a Processing proposal', read_only=True, chat_only=True),
+    ToolSpec(
+        'processing_catalogue',
+        'Browse all registered QGIS Processing algorithms, including unavailable and hidden entries. '
+        'Search by intent or id and filter by provider, output geometry and known availability. '
+        'Pass an exact algorithm_id to check its current eligibility and read its inputs and outputs. '
+        'Continue a search with its next_offset and revision.',
+        {'type': 'object', 'properties': {
+            'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'query': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'provider': {'type': 'string', 'maxLength': 80, 'default': ''},
+            'geometry': {'type': 'string', 'enum': ['', 'point', 'line', 'polygon', 'vector', 'raster', 'table',
+                                                   'mesh', 'pointcloud', 'file', 'number'], 'default': ''},
+            'status': {'type': 'string', 'enum': ['', 'unchecked', 'eligible', 'unavailable', 'obsolete'], 'default': ''},
+            'include_hidden': {'type': 'boolean', 'default': True},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 10},
+            'offset': {'type': 'integer', 'minimum': 0, 'default': 0},
+            'revision': {'type': 'string', 'maxLength': 64, 'default': ''}},
+         'additionalProperties': False},
+        title='Browse the Processing catalogue', read_only=True, chat_only=True),
+    ToolSpec(
+        'diagnose_processing',
+        'Inspect QGIS version, registered Processing providers and algorithm counts, and known Python plugins. '
+        'Pass an exact algorithm_id to check whether it is registered and eligible under the Processing policy. '
+        'An eligible result still needs valid inputs and run permissions. Pass a Python plugin_id to read its '
+        'known state, version and declared dependencies. Runs no algorithm and changes nothing.',
+        {'type': 'object', 'properties': {
+            'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'plugin_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'skill': {'type': 'string', 'maxLength': 40, 'default': ''}},
+         'additionalProperties': False},
+        title='Diagnose QGIS Processing', read_only=True, chat_only=True),
+    ToolSpec(
+        'search_processing_extensions',
+        'Find candidate plugins, Processing models or scripts from the selected public QGIS catalogue or GitHub '
+        'when web_search is enabled. Use public task keywords only. Returns links and declared metadata. Opens no results '
+        'and installs nothing. Use processing-diagnostics to compare candidates with this QGIS session.',
+        {'type': 'object', 'properties': {
+            'query': {'type': 'string', 'minLength': 1, 'maxLength': 350},
+            'source': {'type': 'string', 'enum': ['qgis_plugins', 'qgis_hub', 'github']},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 8, 'default': 5}},
+         'required': ['query', 'source'], 'additionalProperties': False},
+        title='Find Processing extensions on the web', read_only=True, open_world=True, chat_only=True),
     ToolSpec(
         'search_skills',
         'Search the web for Agent Skills in GIS, dataviz and related data domains, only when web_search is enabled. '
@@ -881,7 +1012,8 @@ def chat_tools(path: Optional[Path] = None) -> Tuple[ToolSpec, ...]:
     from .tool_index import SUMMARIES
     tools = (tuple(_for_chat(tool) for tool in load_catalog(path) if tool.name not in NOT_IN_CHAT) + SETTINGS_TOOLS
              + SKILL_TOOLS + CHAT_ONLY)
-    return tuple(replace(tool, summary=SUMMARIES.get(tool.name, tool.summary)) for tool in tools)
+    offered = with_skill_tool(tools, {tool.name for tool in tools})
+    return tuple(replace(tool, summary=SUMMARIES.get(tool.name, tool.summary)) for tool in offered)
 
 
 # What a local model gets when the user asks for the filtering tools only (a slow computer): reading the project and
@@ -930,6 +1062,7 @@ FAMILY_TITLES = {
 _FAMILY_OF = {}
 for _name in ("list_layers", "filter_state", "list_favorites", "describe_layer", "field_values", "layer_statistics",
               "sample_features", "identify_at", "map_context", "find_algorithms", "describe_algorithm",
+              'diagnose_processing', 'processing_catalogue', 'propose_processing', 'processing_history',
               "layer_options", "export_options", "describe_layout", "suggest_crs", "list_style_presets", 'qgis_capabilities',
               "list_palettes", "list_database_tables", "filter_status", "view_map"):
     _FAMILY_OF[_name] = FAMILY_READ
