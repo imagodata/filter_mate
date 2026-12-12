@@ -1268,9 +1268,10 @@ def main():
     print('All agent Processing checks passed', flush=True)
 
 
-try:
-    main()
-except Exception:
-    traceback.print_exc()
-    os._exit(1)
-os._exit(0)
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()
+        os._exit(1)
+    os._exit(0)

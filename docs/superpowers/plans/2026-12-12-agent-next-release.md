@@ -57,11 +57,11 @@ L’accessibilité et l’étude territoriale constituent les deux parcours de s
 | Diagnostic Processing | Lire le registre QGIS local | Rechercher un fournisseur absent dans le dépôt QGIS | Expliquer un algorithme bloqué sans exécution. [Diagnostic](../../../skills/processing-diagnostics/evals.json) |
 | Recherche de données | Chercher les communes sur un portail activé | Le jeu couvre 2023 et le second portail est indisponible | La mise à jour en 2026 ne prouve pas le millésime 2025. Un résultat ne vaut pas autorisation de chargement. [Sources](../../../skills/datasets/evals.json) |
 | Acquisition | Charger les communes d’un WFS sur l’emprise choisie | La copie contient 87 entités pour 120 annoncées | Une copie lisible peut rester incomplète. Le banc QGIS vérifie aussi la nouvelle emprise lors de la réutilisation. [Données ouvertes](../../../skills/open-data/evals.json) · [Banc WFS](../../../tests/qgis_headless/check_stream_copy.py) |
-| Analyse | Calculer une statistique zonale sur un raster numérique | Le projet ne contient qu’une carte du relief | Un WMS ne fournit pas les altitudes nécessaires au calcul. [Analyse](../../../skills/analysis/evals.json) |
+| Analyse | Calculer une statistique zonale sur un raster numérique | Le projet ne contient qu’une carte du relief | Le calcul d’altitudes exige un MNT numérique. [Analyse](../../../skills/analysis/evals.json) |
 | Chaîne et recette | Préparer le tampon suivi des centroïdes en revue | Le projet rouvert contient Bâtiments et le rôle Zonage reste à renseigner | Le banc QGIS couvre le refus d’une étape liée et conserve le tampon déjà produit. [Chaînes](../../../skills/workflows/evals.json) · [Banc Processing](../../../tests/qgis_headless/check_agent_processing.py) |
 | Livraison | Préparer un ZIP avec styles et lire une trace NDVI | Le raster importé n’a aucune trace du calcul | Rapporter zéro pixel valide à partir de la trace et distinguer le rapport Markdown d’un export de couches. [Livraison](../../../skills/deliver/evals.json) |
 
-Le banc scripté vérifie les appels et les permissions. Les cas qui déclarent des faits attendus vérifient aussi le texte du modèle en essai réel. Avec `copilot-agent`, les six nouveaux scénarios ont chacun passé au moins un essai. La copie WFS incomplète a nécessité un rejeu après avoir précisé dans le skill que la vérification d’une copie locale utilise les informations de la couche, même si le service d’origine est désactivé. La stabilité sur plusieurs essais, la comparaison avec un fournisseur hébergé et les mesures de temps de bout en bout restent à faire.
+Le banc scripté vérifie les appels et les permissions. Les cas qui déclarent des faits attendus vérifient aussi le texte du modèle en essai réel. Avec `copilot-agent`, les six nouveaux scénarios ont chacun passé au moins un essai. La copie WFS incomplète a nécessité un rejeu après avoir précisé dans le skill que la vérification d’une copie locale utilise les informations de la couche, même si le service d’origine est désactivé. La stabilité sur plusieurs essais, la comparaison avec un fournisseur hébergé et le temps de bout en bout dans le panneau restent à vérifier.
 
 ## Agrandir et qualifier les sources
 
@@ -123,8 +123,30 @@ Créer une vue **Bibliothèque** dans l’Agent. Un utilisateur peut ouvrir une 
 
 ### Suite de l’implémentation
 
-1. Vérifier la robustesse avec un modèle local et un modèle hébergé sur les mêmes cas. Avec `copilot-agent`, le dernier essai a passé le cas de l’isochrone en 12,9 s. Le cas tampon et centroïdes s’est arrêté après la description des deux algorithmes. Un appel de chaîne produit par ce même modèle lors d’un essai précédent et l’appel d’isochrone du dernier essai ont tous deux ouvert leur carte dans le vrai panneau QGIS 4.4 lors du rejeu, sans créer de couche. La stabilité des deux propositions et l’essai hébergé restent à vérifier. La clé de test du fournisseur hébergé était absente.
-2. Terminer la matrice de scénarios des skills et les mesures de temps de bout en bout sur les parcours de sortie.
+1. Vérifier la robustesse avec un modèle local et un modèle hébergé sur les mêmes cas. Avec `copilot-agent`, un essai a passé l’isochrone en 12,9 s. Avec `qwen3.5:4b`, le scénario a passé en 54,2 s et douze requêtes au modèle. Ce dernier a proposé la chaîne tampon et centroïdes avec une entrée manquante. Les rejeux dans le panneau QGIS 4.4 ont ouvert la revue pour les appels valides, sans créer de couche. La stabilité des propositions et l’essai hébergé restent à vérifier. La clé de test du fournisseur hébergé était absente.
+2. Répéter la matrice des skills de sortie avec les fournisseurs retenus et mesurer le temps jusqu’au premier résultat exploitable dans le panneau.
+
+### Mesures des deux parcours dans QGIS
+
+Chaque chiffre ci-dessous est la médiane de trois essais sur les données locales de référence. La mesure commence à la préparation de la proposition et se termine après lecture de la trace. L’étude inclut l’intersection et la mise en page. Ces mesures excluent l’attente du modèle et le temps de revue de l’utilisateur. [Banc de chronométrage](../../../tests/qgis_headless/measure_agent_release_paths.py)
+
+| QGIS | Desserte à pied | Étude territoriale et mise en page |
+| --- | ---: | ---: |
+| 3.44.15 | 30 ms | 38 ms |
+| 4.4.0 | 18 ms | 22 ms |
+
+La première préparation de la desserte dans chaque processus a pris respectivement 203 ms et 107 ms. Ces mesures décrivent de petits jeux de référence en mémoire.
+
+Sur l’emprise publique `[4.9985, 47.238, 5.033, 47.269]`, le banc QGIS 4.4 a mesuré séparément les acquisitions.
+
+| Source | Temps | Observation |
+| --- | ---: | --- |
+| Tronçons BD TOPO IGN | 19,3 s | 409 sur 409 dans une lecture QGIS bornée en mémoire après l’échec de la copie automatique |
+| Bâtiments BD TOPO IGN, fournisseur WFS QGIS | 71,5 s | 930 sur 931 annoncés, essai interrompu sur l’écart de comptage |
+| Bâtiments BD TOPO IGN, réponse WFS GeoJSON | 0,64 s | 931 identifiants uniques reçus sur 931 annoncés. Le banc retient les 930 bâtiments dont les bornes recoupent l’emprise |
+| Zonage de la DDT | 5,0 à 5,8 s | 2 entités dans la copie locale |
+
+La desserte sur le réseau public déjà chargé a pris 111 ms en médiane. L’étude a produit 211 entités d’intersection et une carte créditant les deux sources en 270 ms en médiane, avec un premier essai à 1,38 s. Dans la réponse GeoJSON, le bâtiment `batiment.17034724` dépasse entièrement la limite nord de l’emprise, avec une latitude minimale de 47,26900294° pour une limite de 47,269°. Le banc conserve le comptage de la réponse brute et consigne séparément l’exclusion de ce bâtiment. Cette acquisition de vérification est propre au banc. La copie WFS automatique reste à stabiliser sur ces produits. [BD TOPO](https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-TOPO) · [Zonage de la DDT](https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1)
 
 ### Vérifications de version
 
