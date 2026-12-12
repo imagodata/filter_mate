@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Ollama tool turns keep the context needed to continue within the same request. After a response with reasoning
+  alone, the Agent can continue with reduced reasoning if the request has attempted only reads.
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
   output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.
 - Propose mode offers the editable Processing proposal when a request calls for review. Timed service-area proposals

@@ -93,7 +93,8 @@ from ...core.agent.request_context import (
 )
 from ...core.agent.messages import request_usage
 from ...core.agent.session import (
-    REASON_REFUSED, REASON_TRUNCATED, REASON_TURN_LIMIT, AgentLimits, AgentSession, history_budget, tools_weight,
+    REASON_NO_ANSWER, REASON_REFUSED, REASON_TRUNCATED, REASON_TURN_LIMIT, AgentLimits, AgentSession, history_budget,
+    tools_weight,
 )
 from ...core.agent.memory import (
     ADD as MEMORY_ADD, DECLINE as MEMORY_DECLINE, DECLINED as MEMORY_DECLINED, EXPECT as MEMORY_EXPECT, FULL as MEMORY_FULL,
@@ -6158,6 +6159,12 @@ class AgentChatController(QObject):
             if outcome.reason == REASON_TURN_LIMIT:
                 self._offer_to_go_on()
                 return
+            if outcome.reason == REASON_NO_ANSWER:
+                note = _tr("The agent stopped before the end ({}).").format(_tr("No answer"))
+                if kept:
+                    note += " " + _tr("The {} steps before stay, and can be undone.").format(kept)
+                self._offer_to_go_on(note)
+                return
             self.panel.show_error(*self._stop_words(outcome.reason, kept))
             return
         if changed_map:
@@ -6474,12 +6481,10 @@ class AgentChatController(QObject):
         return _tr("This request: {} tokens read ({} from the cache), {} written").format(
             *(f"{count:,}".replace(",", "\u202f") for count in spent))
 
-    def _offer_to_go_on(self) -> None:
-        """The request reached its number of steps (``AgentLimits.max_model_turns``): a pause, not a failure. What
-        was done stays; one click sends the request to go on, with the whole conversation behind it (2026-11-22: shown
-        as an error in red, it read as a bug, and the user had to type what was left)."""
-        self.panel.add_note(_tr("The agent paused after many steps, before the end of the request. What it changed "
-                                "stays and can be undone."))
+    def _offer_to_go_on(self, note: str = "") -> None:
+        """Offer to resume the paused request with the conversation and tool results kept."""
+        self.panel.add_note(note or _tr("The agent paused after many steps, before the end of the request. What it "
+                                       "changed stays and can be undone."))
         clicked = []
         posture, selected = self._request_posture, self._posture
         request, generation = self._memory_request, self._memory_generation

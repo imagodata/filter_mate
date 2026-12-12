@@ -83,6 +83,10 @@ weigh about 71,000 characters, near 18,000 tokens, before the conversation: thro
 tools nor the request. `core/agent/providers/ollama_chat.py` asks for `num_ctx` 32,768, or 65,536 for a longer
 request (two sizes only: each new size makes Ollama load the model again), and reads the lines of JSON Ollama streams.
 An address saved with `/v1` still works, and a consent given for it still counts.
+During a request, tool results go back to Ollama with the model's preceding tool turn, including its reasoning field.
+The reasoning stays out of the thread and the saved conversation. If Ollama stops with reasoning alone, the Agent
+can ask for the next turn once more with reduced reasoning. It keeps the original tool results and pauses for review
+if the request already attempted a write or the second response still has no answer. [Ollama streaming tool calls](https://docs.ollama.com/capabilities/tool-calling#tool-calling-with-streaming)
 The settings list the models Ollama has installed (`GET /api/tags`, `installed_models`; 2 s at most, read while the
 dialog stays usable), embedding models left out; a name already typed is kept.
 The Provider tab guides Ollama: when nothing answers at the address typed, a note says to install it (with the link of

@@ -7,18 +7,20 @@ of system prompt and tool definitions before the conversation: through ``/v1`` t
 request, and answered nothing useful. Here ``options.num_ctx`` grows with the request, in three steps only: each
 new size makes Ollama load the model again, which takes seconds.
 
-The response is newline-delimited JSON, one object per line, the last one with ``done``. A model that thinks
-(``message.thinking``) keeps its thoughts: only ``message.content`` is the answer, and a turn that only thought (a
-small model, after its tools, may have nothing to add) ends the request without an error.
+The response is newline-delimited JSON, one object per line, the last one with ``done``. Tool turns send the
+accumulated ``message.thinking`` back to Ollama during this request, alongside the tool results. The chat
+displays ``message.content``. If a model stops after thinking without producing either a call or an answer,
+the session can ask once more with reduced reasoning after checking what has already run.
 """
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from ..messages import (
     ERROR_STREAM, REASON_CUT, REASON_EMPTY, REASON_MODEL, REASON_UNREADABLE, ROLE_ASSISTANT, ROLE_USER, STOP_END,
-    STOP_MAX_TOKENS, STOP_OTHER, STOP_TOOL_USE, Message, ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    STOP_MAX_TOKENS, STOP_OTHER, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart, ProviderError, StreamEvent,
+    StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from ..tool_catalog import ToolSpec
 from ..tool_schema import for_model
@@ -84,6 +86,9 @@ def _wire_messages(system: str, messages: Sequence[Message]) -> List[Dict[str, A
             calls.append({"function": {"name": call.name, "arguments": call.arguments}})
         if calls:
             entry["tool_calls"] = calls
+            for part in message.parts:
+                if isinstance(part, OpaquePart) and part.transient and part.provider == "ollama":
+                    entry["thinking"] = part.data["thinking"]
         wire.append(entry)
     return wire
 
@@ -103,6 +108,21 @@ class OllamaChatProvider:
         # an image after the request that carries it), and never past the step the compaction keeps a conversation
         # in: a request that needs more still gets it, the next ones come back down (review of lot 4).
         self._floor = 0
+        self._continuation_effort: Optional[Union[bool, str]] = None
+
+    def begin_request(self) -> None:
+        self._continuation_effort = None
+
+    def continue_after_thinking(self) -> bool:
+        """Use a lower effort for the rest of the current request, once."""
+        if self._continuation_effort is not None:
+            return False
+        from .effort import valid_effort
+        low = valid_effort("ollama", self._config.model, "low")
+        if low and self._config.effort == low:
+            return False
+        self._continuation_effort = low or False
+        return True
 
     def build_request(self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> HttpRequest:
         config = self._config
@@ -113,7 +133,9 @@ class OllamaChatProvider:
         }
         from .effort import valid_effort
         effort = valid_effort('ollama', config.model, config.effort)
-        if effort:
+        if self._continuation_effort is not None:
+            body['think'] = self._continuation_effort
+        elif effort:
             body['think'] = effort
         if tools:
             body["tools"] = [{"type": "function", "function": {
@@ -143,7 +165,7 @@ class OllamaStreamParser:
         self._done_reason: Optional[str] = None
         self._usage = Usage()
         self._finished = False
-        self._thought = False  # the model thought, even if it then said nothing
+        self._thinking: List[str] = []
 
     def feed(self, data: bytes) -> List[StreamEvent]:
         if self._finished:
@@ -196,15 +218,16 @@ class OllamaStreamParser:
             if isinstance(text, str) and text:
                 self._text.append(text)
                 events.append(TextDelta(text))
-            if message.get("thinking"):
-                self._thought = True
+            thought = message.get("thinking")
+            if isinstance(thought, str) and thought:
+                self._thinking.append(thought)
             for call in message.get("tool_calls") or ():
                 self._on_tool_call(call)
         if payload.get("done"):
             self._finished = True
             self._done_reason = str(payload.get("done_reason") or "stop")
             self._usage = Usage(int(payload.get("prompt_eval_count") or 0), int(payload.get("eval_count") or 0))
-            if not self._text and not self._calls and not self._thought:
+            if not self._text and not self._calls and not self._thinking:
                 events.append(StreamFailure(ProviderError(ERROR_STREAM, "The response was empty.", reason=REASON_EMPTY)))
             else:
                 events.append(self._turn())
@@ -235,6 +258,10 @@ class OllamaStreamParser:
         reason = _STOP_REASONS.get(self._done_reason or "stop", STOP_OTHER)
         if self._calls and reason in (STOP_END, STOP_OTHER):
             reason = STOP_TOOL_USE  # Ollama says "stop" after complete calls
+            if self._thinking:
+                parts.append(OpaquePart("ollama", {"thinking": "".join(self._thinking)}, transient=True))
+        elif reason == STOP_END and self._thinking and not text.strip():
+            return TurnComplete(Message(ROLE_ASSISTANT), STOP_THINKING_ONLY, self._usage)
         return TurnComplete(Message(ROLE_ASSISTANT, tuple(parts)), reason, self._usage)
 
 

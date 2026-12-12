@@ -12,6 +12,7 @@ STOP_END = "end"
 STOP_TOOL_USE = "tool_use"
 STOP_MAX_TOKENS = "max_tokens"
 STOP_REFUSAL = "refusal"
+STOP_THINKING_ONLY = "thinking_only"
 STOP_OTHER = "other"
 
 ERROR_AUTH = "auth"
@@ -72,7 +73,8 @@ class OpaquePart:
     """A block only its provider understands (reasoning...), sent back unchanged to that provider."""
 
     provider: str
-    data: Dict[str, Any] = field(default_factory=dict)
+    data: Dict[str, Any] = field(default_factory=dict, repr=False)
+    transient: bool = False  # keep it only for the current request, outside the saved conversation
 
 
 Part = Union[TextPart, ToolCallPart, ToolResultPart, OpaquePart]

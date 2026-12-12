@@ -14,8 +14,8 @@ from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequenc
 from .compaction import _size, compact, trim_results
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError, StreamFailure,
-    TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
+    ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
@@ -24,12 +24,14 @@ from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
 STATUS_DONE = "done"
+STATUS_CONTINUE = "continue"
 STATUS_RUN_TOOLS = "run_tools"
 STATUS_STOPPED = "stopped"
 
 REASON_TURN_LIMIT = "turn_limit"
 REASON_TRUNCATED = "truncated"
 REASON_REFUSED = "refused"
+REASON_NO_ANSWER = "no_answer"
 
 # Why a request broke off before its end, as the note left in the conversation says it.
 CAUSE_FAILED = "failed"
@@ -117,13 +119,13 @@ NOT_RUN = "Not run: the request was stopped before this call."
 IMAGE_GONE = " (An image of the map came with this answer; it is no longer sent: call the tool again to see it.)"
 
 
-def _without_images(message: Message) -> Message:
-    """An image goes with the request it was taken in only: sent again with each later one, it would weigh on all."""
-    if not any(isinstance(part, ToolResultPart) and part.images for part in message.parts):
-        return message
-    return Message(message.role, tuple(
+def _without_request_parts(message: Message) -> Message:
+    """Keep request-only images and provider blocks out of subsequent requests."""
+    parts = tuple(
         ToolResultPart(part.call_id, part.content + IMAGE_GONE, part.is_error)
-        if isinstance(part, ToolResultPart) and part.images else part for part in message.parts))
+        if isinstance(part, ToolResultPart) and part.images else part
+        for part in message.parts if not (isinstance(part, OpaquePart) and part.transient))
+    return message if parts == message.parts else Message(message.role, parts)
 
 
 def _holds_results(message: Message) -> bool:
@@ -223,7 +225,7 @@ class AgentSession:
         A conversation past ``max_history_chars`` first loses its oldest requests, summed up in their place.
         """
         first = not self._messages or self._restored
-        self._messages = [_without_images(message) for message in self._messages]
+        self._messages = [_without_request_parts(message) for message in self._messages]
         writes = list(self._writers)
         trimmed = 0
         size = sum(_size(message) for message in self._messages)
@@ -420,6 +422,13 @@ class AgentSession:
         calls = turn.message.tool_calls
         if turn.stop_reason == STOP_REFUSAL:
             return TurnDecision(STATUS_STOPPED, reason=REASON_REFUSED, kept=self.interrupt_request(CAUSE_REFUSED))
+        if turn.stop_reason == STOP_THINKING_ONLY:
+            resume = getattr(self._provider, "continue_after_thinking", None)
+            attempted_write = any(call.name in self._writers for message in self._messages[self._request_start:]
+                                  for call in message.tool_calls)
+            if not attempted_write and self._turns < self._limits.max_model_turns and callable(resume) and resume():
+                return TurnDecision(STATUS_CONTINUE)
+            return TurnDecision(STATUS_STOPPED, reason=REASON_NO_ANSWER, kept=self._changes_done())
         if calls and turn.stop_reason != STOP_TOOL_USE:
             return TurnDecision(STATUS_STOPPED, text=turn.message.text, reason=REASON_TRUNCATED)
         if calls:
@@ -521,6 +530,8 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
             return result
         decision = session.accept_turn(turn)
         result.decision = decision
+        if decision.status == STATUS_CONTINUE:
+            continue
         if decision.status != STATUS_RUN_TOOLS:
             return result
 

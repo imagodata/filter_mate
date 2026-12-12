@@ -8,12 +8,12 @@ import pytest
 
 from core.agent.chat_engine import MAX_RETRY_WAIT, NO_RETRY_ABOVE, PUSH_NOT_RUN, ChatEngine
 from core.agent.messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError,
+    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, ProviderError,
     StreamFailure, TextDelta, TextPart, ToolCallPart, TurnComplete,
 )
 from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
-from core.agent.session import NOT_RUN, AgentSession
+from core.agent.session import NOT_RUN, REASON_NO_ANSWER, AgentSession
 from core.agent.tool_catalog import ToolSpec, skill_tool
 from core.agent.tool_executor import ToolExecutor
 
@@ -107,6 +107,33 @@ def setup():
     transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
     engine = ChatEngine(session, ToolExecutor(tools, handlers), transport, listener, checkpoint)
     return engine, session, transport, listener, checkpoint, seen
+
+
+@pytest.mark.parametrize("tool", [READ, WRITE], ids=["read", "write"])
+def test_ollama_can_continue_once_after_a_silent_read_only_turn(tool):
+    provider = create_provider(ProviderConfig("ollama", "qwen3:8b", base_url="http://localhost:11434"))
+    session = AgentSession(provider, [tool], "S")
+    seen = []
+    executor = ToolExecutor([tool], {tool.name: lambda args: seen.append(args) or {"ok": True}})
+    transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
+    engine = ChatEngine(session, executor, transport, listener, checkpoint)
+
+    engine.send("request")
+    transport.emit(turn(STOP_TOOL_USE, call(tool.name)))
+    previous = json.loads(transport.starts[-1][0].body)
+    transport.emit(turn(STOP_THINKING_ONLY))
+    if tool.read_only:
+        continuation = json.loads(transport.starts[-1][0].body)
+        assert len(transport.starts) == 3 and continuation["think"] is False
+        assert continuation["messages"] == previous["messages"]
+        transport.emit(turn(STOP_THINKING_ONLY))
+        assert len(transport.starts) == 3
+    else:
+        assert len(transport.starts) == 2 and listener.outcomes[-1].kept_steps == 1
+    assert listener.outcomes[-1].reason == REASON_NO_ANSWER and seen == [{}]
+    assert json.loads(session.messages[-1].parts[0].content) == {"ok": True}
+    engine.send("next request")
+    assert "think" not in json.loads(transport.starts[-1][0].body)
 
 
 def _skill_setup(setup, handler=None):
