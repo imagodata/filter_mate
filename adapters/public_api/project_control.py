@@ -968,10 +968,11 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
 
 def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str = '', max_cloud: float = 20.0,
                    collections: Optional[List[str]] = None, limit: int = 5, platform: str = 'earth_search',
-                   extra_domains: str = '', area: Any = None) -> Dict[str, Any]:
+                   extra_domains: str = '', area: Any = None, fallback_platform: str = '') -> Dict[str, Any]:
     """Scenes of a STAC catalog over an area (default: the map), with compatible GeoTIFF candidates for ``add_layer``.
 
     Identified scenes without compatible resources are returned in ``catalogue_only``.
+    When the primary catalogue has no compatible candidates, a specified fallback gets the same search.
 
     ``area`` (a layer, a box in degrees or a WKT: read in EPSG:4326 when it says no CRS and its numbers are degrees on
     a projected map, as for every tool of the work area) is the area searched; it wins over ``bbox``.
@@ -983,6 +984,11 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     kind, base = resolve_platform(platform, extra_domains)
     if kind != KIND_STAC:
         raise ValueError(f"{platform} is not a satellite imagery catalog")
+    fallback_base = ''
+    if fallback_platform:
+        fallback_kind, fallback_base = resolve_platform(fallback_platform, extra_domains)
+        if fallback_kind != KIND_STAC:
+            raise ValueError(f"{fallback_platform} is not a satellite imagery catalog")
     from ...core.agent import work_area as rules
     taken, bbox_given = '', bool(bbox)
     if rules.parse_area(area)[0] != 'empty':
@@ -1005,7 +1011,21 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
         raise ValueError("bbox is [west, south, east, north] in degrees")
     default = ['sentinel-2-l2a'] if platform in ('earth_search', 'copernicus_dataspace') else []
     body = stac_search_body(collections or default, list(bbox), start, end, max_cloud, limit)
-    payload = _json_answer(platform, f"{base}/search", json.dumps(body).encode('utf-8'), 'application/geo+json')
+    query = json.dumps(body).encode('utf-8')
+    datasets, catalogue_only = _imagery_catalogue(platform, base, query, bbox)
+    answer = {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}",
+              'datasets': datasets, 'count': len(datasets), 'catalogue_only': catalogue_only}
+    if not datasets and fallback_base and fallback_base != base:
+        datasets, alternate_references = _imagery_catalogue(fallback_platform, fallback_base, query, bbox)
+        answer.update(datasets=datasets, count=len(datasets), fallback={
+            'platform': fallback_platform, 'reason': 'no_compatible_assets' if catalogue_only else 'no_matches',
+            'catalogue_only': alternate_references,
+        })
+    return answer
+
+
+def _imagery_catalogue(platform, base, query, bbox):
+    payload = _json_answer(platform, f"{base}/search", query, 'application/geo+json')
     from .work_area import footprint_relation
     scenes = parse_stac_items(payload, assess_footprint=lambda polygons: footprint_relation(polygons, bbox),
                               include_catalogue_only=True)
@@ -1017,9 +1037,8 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     datasets = [scene for scene in scenes if scene["resources"]]
     catalogue_only = [dict(scene, page=source_metadata._catalogue_link(scene.get("page")))
                       for scene in scenes if not scene["resources"]]
-    source_metadata.remember(platform, base, kind, datasets)
-    return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}",
-            'datasets': datasets, 'count': len(datasets), 'catalogue_only': catalogue_only}
+    source_metadata.remember(platform, base, KIND_STAC, datasets)
+    return datasets, catalogue_only
 
 
 def add_service_layer(platform: str, typename: str, name: str = '', extra_domains: str = '', area: Any = None,

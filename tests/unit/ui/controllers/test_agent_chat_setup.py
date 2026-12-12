@@ -54,9 +54,10 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # 2026-12-04: propose source activation through its confirmation tool instead of sending to manual settings.
     # 2026-12-12: refresh the fingerprints and include the two public-search tools when web search is enabled.
     # Distinguish instructions from reviewed skills from project values or other data in a tool result.
+    # The all-source prompt also lists the Copernicus Data Space catalogue.
     "default": (3980, "5f6079ad659c008085aa246e134e260d5bd007dbc576d699203a653acabffe43"),
     "no_values_local": (4464, "2e534b99ad1488d03ed623400ca78302757c8c004b34564289637dca295600b3"),
-    "every_source": (6867, "bfccfce745bb2a6d156ddd358ef48d038d3ce04c347362b83842291cec741898"),
+    "every_source": (6889, "57b3215f153e80ea2fbd9ff035e91151a34562149f47dae2cf7a6bee1919ee05"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {

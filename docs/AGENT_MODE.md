@@ -1606,6 +1606,9 @@ Enable **Copernicus Data Space (STAC)** under **Sources** to look up Sentinel-2 
 Matches without compatible HTTPS GeoTIFFs include the item ID, date, and published footprint evidence. The returned
 item page can be used as a reference. Use **Earth Search** when you need directly readable bands, and check the
 acquisition date, footprint and resolution before substituting a scene.
+Specify an enabled backup catalogue in the request to run the same search there if the first catalogue returns
+no compatible raster. The result retains the item references from the first catalogue and identifies the source of
+the replacement candidates.
 
 The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
 Finistère 2014. Their product cards report QGIS checks near Brest and identify where a source file needs a horizontal
@@ -1761,7 +1764,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-355 cases in French and English (54 shared, 196 with the skills, 71 of the modes and permissions, 34 of coverage; 355
+356 cases in French and English (54 shared, 197 with the skills, 71 of the modes and permissions, 34 of coverage; 356
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

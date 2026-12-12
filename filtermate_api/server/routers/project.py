@@ -691,6 +691,7 @@ class ImageryBody(BaseModel):
     collections: Optional[List[str]] = Field(default=None, max_length=5)
     limit: int = Field(default=5, ge=1, le=20)
     platform: str = Field(default="earth_search", max_length=200)
+    fallback_platform: str = Field(default="", max_length=200)
     area: Optional[str] = Field(default=None, max_length=100_000, description=(
         "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over bbox"))
 
@@ -701,6 +702,8 @@ def search_imagery(payload: ImageryBody, request: Request) -> OpenDataResult:
     try:
         return _accessor(request).search_imagery(bbox=payload.bbox, start=payload.start, end=payload.end,
                                                  max_cloud=payload.max_cloud, collections=payload.collections,
-                                                 limit=payload.limit, platform=payload.platform, area=payload.area)
+                                                 limit=payload.limit, platform=payload.platform, area=payload.area,
+                                                 **({"fallback_platform": payload.fallback_platform}
+                                                    if payload.fallback_platform else {}))
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None

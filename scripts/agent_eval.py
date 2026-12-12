@@ -629,9 +629,14 @@ class SimulatedProject:
             if platform == "copernicus_dataspace":
                 scene = "S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011"
                 page = "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/" + scene
-                return dict(answer, count=0, datasets=[], catalogue_only=[{
+                primary = dict(answer, count=0, datasets=[], catalogue_only=[{
                     "id": scene, "publisher": "sentinel-2-l2a", "page": page, "resources": [],
                     "metadata": {"start": "2026-05-08T10:36:51Z", "footprint_relation": "within"}}])
+                if args.get("fallback_platform") == "earth_search":
+                    replacement = search_imagery(dict(args, platform="earth_search", fallback_platform=""))
+                    primary.update(datasets=replacement["datasets"], count=replacement["count"], fallback={
+                        "platform": "earth_search", "reason": "no_compatible_assets", "catalogue_only": []})
+                return primary
             visual = {"title": "visual", "format": "visual", "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/TCI.tif"}
             if args.get("start") == "2026-05-01" and args.get("end") == "2026-05-10":
                 bands = [{"title": band, "format": band.lower(), "raster": {"spatial_resolution": 10},

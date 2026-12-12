@@ -3,7 +3,7 @@ name: imagery-analysis
 title: Prepare satellite imagery and NDVI
 description: Satellite scenes, bands and NDVI
 metadata:
-  version: 5
+  version: 6
   plugin_min: 5.1.5
   audience: chat
   tools: search_imagery, add_layer, describe_layer, describe_algorithm, processing_catalogue, propose_processing, run_algorithm, processing_history, ask_user
@@ -24,6 +24,9 @@ metadata:
    The `catalogue_only` list contains matching references without a compatible raster URL. Copernicus Data Space
    can list Sentinel-2 scenes whose JPEG 2000 bands require separate authenticated access. For acquisition, use
    compatible URLs from `datasets`, or search another enabled catalogue for the same area and period.
+   When the request names an enabled backup catalogue, set `fallback_platform` in the same search. If none of the
+   primary scenes provides a compatible raster, the tool checks the backup with the same criteria. Keep the primary
+   references and explain any differences you find in the returned scene.
 2. For NDVI, use the red and near-infrared reflectance bands of the same acquisition. Inspect the assets before add_layer.
    A rendered RGB image is for display. If a band is absent, choose another suitable scene or ask for the correct band.
    Preserve the source record. Compare the scale, offset and offset-applied flag in each asset with its product

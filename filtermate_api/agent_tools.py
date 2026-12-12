@@ -648,10 +648,25 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             args["query"], platform=platform, limit=args["limit"], extra_domains=extra_domains)))
 
     def search_imagery(args: Dict[str, Any]) -> Dict[str, Any]:
-        return _asked(args, lambda platform: asdict(accessor.search_imagery(
-            bbox=args.get("bbox"), start=args["start"], end=args["end"], max_cloud=args["max_cloud"],
-            collections=args.get("collections"), limit=args["limit"], platform=platform,
-            extra_domains=extra_domains, area=args.get("area") or None)))
+        named_fallback = args.get("fallback_platform", "")
+        fallback = _allowed_platform(named_fallback) if named_fallback else ""
+
+        def search(platform):
+            try:
+                answer = asdict(accessor.search_imagery(
+                    bbox=args.get("bbox"), start=args["start"], end=args["end"], max_cloud=args["max_cloud"],
+                    collections=args.get("collections"), limit=args["limit"], platform=platform,
+                    extra_domains=extra_domains, area=args.get("area") or None,
+                    **({"fallback_platform": fallback} if fallback else {})))
+            except FilterRejected as exc:
+                if fallback and fallback != platform:
+                    raise FilterRejected(_renamed(str(exc), fallback, named_fallback)) from None
+                raise
+            if answer.get("fallback"):
+                answer["fallback"]["platform"] = named_fallback
+            return answer
+
+        return _asked(args, search)
 
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(

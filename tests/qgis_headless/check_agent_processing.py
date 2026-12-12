@@ -589,6 +589,24 @@ def imagery_check():
           and candidate['resources'] == [] and candidate['page'] == f'{base}/items/original-product'
           and candidate['metadata']['footprint_relation'] == 'within'
           and request.call_args.args[1] == 'https://stac.dataspace.copernicus.eu/v1/search')
+    search_options = {'bbox': [4, 4, 8, 7], 'start': '2026-05-01', 'end': '2026-05-10', 'max_cloud': 20,
+                      'platform': 'copernicus_dataspace', 'fallback_platform': 'earth_search', 'extra_domains': ''}
+    compatible = {'features': [ordered[3]]}
+    with patch('filter_mate.adapters.public_api.project_control._json_answer',
+               side_effect=[{'features': [catalogue_item]}, compatible]) as request:
+        replacement = QGISFilterMateAccessor(None, None).search_imagery(**search_options)
+    queries = [call.args for call in request.call_args_list]
+    check('an explicit imagery fallback repeats the same bounded search and preserves the primary reference',
+          replacement.platform == 'copernicus_dataspace' and replacement.count == 1
+          and replacement.catalogue_only[0]['id'] == 'original-product'
+          and replacement.datasets[0]['id'] == 'full-first'
+          and replacement.fallback == {'platform': 'earth_search', 'reason': 'no_compatible_assets', 'catalogue_only': []}
+          and len(queries) == 2 and queries[0][2] == queries[1][2]
+          and queries[1][1] == 'https://earth-search.aws.element84.com/v1/search')
+    with patch('filter_mate.adapters.public_api.project_control._json_answer', return_value=compatible) as request:
+        first = QGISFilterMateAccessor(None, None).search_imagery(**search_options)
+    check('imagery keeps the primary source when compatible assets are available',
+          first.count == 1 and first.fallback is None and request.call_count == 1)
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
     check('loaded STAC bands preserve their collection identifier',

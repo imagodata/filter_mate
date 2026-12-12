@@ -558,12 +558,16 @@ class SimilarResult:
 
 @dataclass(frozen=True)
 class OpenDataResult:
-    """Open data matches. catalogue_only lists STAC scenes without a compatible raster URL."""
+    """Open data matches. catalogue_only lists STAC scenes without a compatible raster URL.
+
+    When fallback is present, datasets came from the catalogue identified there.
+    """
     platform: str
     query: str
     datasets: List[Dict[str, Any]] = field(default_factory=list)
     count: int = 0
     catalogue_only: List[Dict[str, Any]] = field(default_factory=list)
+    fallback: Optional[Dict[str, Any]] = None
 
 
 @dataclass(frozen=True)

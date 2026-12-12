@@ -1448,16 +1448,18 @@ def build_server(client: FilterMateClient) -> Any:
         platform: Annotated[str, Field(max_length=200, description="STAC catalog the user allowed, e.g. earth_search")] = "earth_search",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
             "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"))] = None,
+        fallback_platform: Annotated[str, Field(max_length=200, description=(
+            "Optional second enabled STAC catalog to search with identical criteria if the first returns no compatible raster candidates."))] = "",
     ) -> Dict[str, Any]:
-        """Find satellite scenes over an area and date range, with covering footprints first.
-
-        datasets lists scenes with compatible HTTPS GeoTIFF candidates. format visual is the natural colour image.
-        Use add_layer with a returned resource URL and kind raster. catalogue_only lists identified scenes that
-        have no compatible raster URL. Compare acquisition date, coverage and resolution when replacing a scene.
+        """Find satellite scenes for an area and date range. When the request specifies a backup catalogue,
+        set fallback_platform on the first search. Results with covering footprints come first.
+        Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour).
+        catalogue_only lists matches without a compatible raster URL. If fallback is present, datasets came
+        from that catalogue. Compare the dates, coverage and resolution before substituting a scene.
         """
         return await call("POST", "/open-data/imagery", _body(
             bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections, limit=limit, platform=platform,
-            area=area))
+            area=area, fallback_platform=fallback_platform))
 
     @mcp.tool(annotations=_write("Remove layers", idempotent=True, destructive=True))
     async def remove_layers(

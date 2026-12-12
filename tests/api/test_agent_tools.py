@@ -647,6 +647,29 @@ class TestHandlers:
         failed, message = run(accessor, root, "add_basemap", platform="carto_light")
         assert failed and "not enabled" in message  # a basemap is added only when the user ticked it
 
+    def test_imagery_fallback_checks_permissions_and_preserves_the_public_source_name(self, api):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        accessor, root = api
+        called = []
+        address = "https://stac.example.org/api?token=SECRET"
+
+        def search(**kwargs):
+            called.append(kwargs)
+            return OpenDataResult(kwargs["platform"], "", fallback={"platform": kwargs["fallback_platform"]})
+
+        accessor.search_imagery = search
+        args = {"platform": "earth_search", "fallback_platform": "private_catalogue"}
+        failed, message = run(accessor, root, "search_imagery", **args)
+        assert failed and "not enabled" in message and not called
+        executor = ToolExecutor(chat_tools(), build_handlers(
+            accessor, root, platforms=("earth_search", "private_catalogue"),
+            platform_aliases={"private_catalogue": address}))
+        result = executor.execute(ToolCallPart("c", "search_imagery", args))
+        assert not result.is_error and called[0]["fallback_platform"] == address
+        assert json.loads(result.content)["fallback"]["platform"] == "private_catalogue"
+        assert "SECRET" not in result.content
+
     def test_elevation_is_added_only_from_a_source_the_user_ticked(self, tmp_path):
         accessor, lyon = Accessor(), "POLYGON((4.78 45.7, 4.92 45.7, 4.92 45.8, 4.78 45.8, 4.78 45.7))"
         failed, message = run(accessor, tmp_path, "add_elevation", extent_wkt=lyon, crs="EPSG:4326")

@@ -4158,7 +4158,7 @@
   {
    "name": "search_imagery",
    "title": "Search satellite imagery",
-   "description": "Find satellite scenes for an area and date range. Results with covering footprints come first. Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour). catalogue_only lists matching scene references without a compatible raster URL. For a replacement, compare the acquisition date, coverage and resolution. Load a compatible resource with add_layer and kind raster.",
+   "description": "Find satellite scenes for an area and date range. When the request specifies a backup catalogue, set fallback_platform on the first search. Results with covering footprints come first. Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour). catalogue_only lists matches without a compatible raster URL. If fallback is present, datasets came from that catalogue. Compare the dates, coverage and resolution before substituting a scene.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -4242,6 +4242,12 @@
       ],
       "default": null,
       "description": "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"
+     },
+     "fallback_platform": {
+      "default": "",
+      "description": "Optional second enabled STAC catalog to search with identical criteria if the first returns no compatible raster candidates.",
+      "maxLength": 200,
+      "type": "string"
      }
     },
     "type": "object"
